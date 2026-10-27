@@ -1,0 +1,61 @@
+# Development instructions
+
+## Project context
+
+GPX to Trip (`gpx-to-trip`) is an experimental, agent-assisted cycling
+trip planner.
+
+These instructions are for agents developing the repository, not agents
+executing trip planning.
+
+- Read README.md for current status and setup.
+- Read PLAN.md, if present, for the active milestone.
+- Consult the latest executive summary in docs/ for product scope.
+- See docs/trip-planning-procedure.md for the intended runtime behavior.
+- Planned capabilities are not necessarily implemented.
+
+## Working approach
+
+- Build small, runnable increments; avoid speculative infrastructure.
+- Inspect existing code and configuration before introducing conventions.
+- Keep changes focused. Use a brief plan only when the approach is uncertain.
+- Ask before materially changing scope, compatibility, cost, or privacy.
+- Update relevant documentation when behavior or usage changes.
+- Do not commit, push, publish, or perform destructive operations unless asked.
+
+## Code boundaries
+
+- Keep calculations, constraint validation, and exports in deterministic code.
+- Keep core logic usable without an LLM or a specific agent framework.
+- Use structured inputs and outputs at tool and persistence boundaries.
+- Persist trip state and sources outside conversation history.
+- Keep coding instructions, runtime prompts, and harness configuration separate.
+- Start simple; add delegation and abstractions only for demonstrated needs.
+
+## Verification
+
+- Use commands documented or configured in the repository; do not invent them.
+- Add or update tests for changed behavior.
+- Prefer offline fixtures for routine tests.
+- Run a relevant scenario when changing an end-to-end workflow.
+- Never weaken assertions or product constraints just to pass checks.
+- Report checks actually executed, results, and anything left unverified.
+
+## Repository hygiene
+
+- Treat the repository as future-public.
+- Never commit secrets, private GPX tracks, personal data, or private run artifacts.
+- Respect third-party licenses and service terms.
+- Do not enable paid services, new personal-data transfers, or external writes
+  without authorization.
+
+## Product context
+
+Before changing product behavior, read docs/specification.md and the
+relevant part of docs/trip-planning-procedure.md.
+
+- Treat accepted requirements as constraints.
+- Treat provisional assumptions as revisable, not established facts.
+- Do not silently resolve open questions that materially change behavior.
+- Update the specification when an approved change alters requirements,
+  assumptions, or key decisions.
