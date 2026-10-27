@@ -1,0 +1,190 @@
+"""Structured models for the tool and persistence boundaries.
+
+These cover the request, the plan, source records, and worker results. They are
+intentionally small: enough to persist a plan and validate it, not a complete
+domain model.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeFloat, PositiveInt
+
+StopKind = Literal["attraction", "food", "water", "resupply", "other"]
+SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
+
+
+class StrictModel(BaseModel):
+    """Base model that rejects unknown fields.
+
+    A typo in a persisted artifact or a worker result should fail loudly rather
+    than be silently dropped.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class DailyLimits(StrictModel):
+    """Soft preferences and hard limits for a riding day.
+
+    ``preferred_*`` fields may be exceeded with an explanation. ``max_*`` fields
+    are hard limits and must not be silently relaxed.
+    """
+
+    preferred_distance_km: NonNegativeFloat | None = None
+    max_distance_km: NonNegativeFloat | None = None
+    max_ascent_m: NonNegativeFloat | None = None
+    max_day_duration_h: NonNegativeFloat | None = None
+
+
+class TripRequest(StrictModel):
+    """The user's request: route, dates, limits, and fixed decisions."""
+
+    title: str
+    track: str = Field(description="Path to the GPX track used as the route backbone.")
+    start_date: dt.date | None = None
+    days: PositiveInt | None = None
+    default_start_time: dt.time = Field(
+        description="Start time for riding days without an explicit override."
+    )
+    start_time_overrides: dict[int, dt.time] = Field(
+        default_factory=dict,
+        description="Day number to start time, for days that differ from the default.",
+    )
+    limits: DailyLimits = Field(default_factory=DailyLimits)
+    interests: list[str] = Field(default_factory=list)
+    mandatory_stops: list[str] = Field(default_factory=list)
+    locked_decisions: list[str] = Field(
+        default_factory=list,
+        description="Decisions the user has accepted; corrections must preserve these.",
+    )
+    notes: str | None = None
+
+    def start_time_for(self, day: int) -> dt.time:
+        """Start time for ``day``, falling back to the default."""
+        return self.start_time_overrides.get(day, self.default_start_time)
+
+
+class Source(StrictModel):
+    """A record of one external source actually consulted.
+
+    Sources that turned out to be conflicting or inconclusive are recorded too,
+    not only those supporting the final selection.
+    """
+
+    id: str
+    title: str
+    publisher: str | None = None
+    url: str | None = None
+    retrieved_at: dt.datetime | None = None
+    applies_to: str | None = Field(
+        default=None, description="Date or period the information applies to."
+    )
+    claim: str | None = Field(
+        default=None, description="The claim or planning decision this source informed."
+    )
+    status: SourceStatus = "used"
+    limitations: str | None = None
+
+
+class PlannedStop(StrictModel):
+    """A stop placed in the schedule, with the time it is expected to consume."""
+
+    name: str
+    kind: StopKind = "other"
+    duration_min: NonNegativeFloat = 0.0
+    at_km: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    notes: str | None = None
+
+
+class OvernightArea(StrictModel):
+    """A suggested overnight *area*.
+
+    This never asserts that suitable accommodation exists or is available, which
+    is why there is no field for a specific property, price, or booking.
+    """
+
+    area: str
+    rationale: str | None = None
+    at_km: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+
+
+class DayPlan(StrictModel):
+    """One riding day of the plan."""
+
+    day: PositiveInt
+    date: dt.date | None = None
+    start_time: dt.time | None = Field(
+        default=None,
+        description="Required for a valid plan; None marks it as still unresolved.",
+    )
+    start_km: NonNegativeFloat
+    end_km: NonNegativeFloat
+    distance_km: NonNegativeFloat
+    ascent_m: NonNegativeFloat | None = None
+    stops: list[PlannedStop] = Field(default_factory=list)
+    overnight: OvernightArea | None = None
+    schedule: dict[str, object] | None = Field(
+        default=None, description="Output of evaluate_day, including its assumptions."
+    )
+    assumptions: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+
+
+class Plan(StrictModel):
+    """A versioned trip plan.
+
+    Material changes create a new version rather than mutating an existing one.
+    """
+
+    version: PositiveInt = 1
+    created_at: dt.datetime | None = None
+    title: str
+    request: TripRequest
+    route_summary_path: str | None = Field(
+        default=None, description="Path to the saved route summary this plan was built on."
+    )
+    days: list[DayPlan] = Field(default_factory=list)
+    sources: list[Source] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+    open_questions: list[str] = Field(default_factory=list)
+    verification_tasks: list[str] = Field(default_factory=list)
+
+    def source_ids(self) -> set[str]:
+        """Identifiers of every recorded source."""
+        return {source.id for source in self.sources}
+
+
+class Candidate(StrictModel):
+    """One option returned by a research worker, before the coordinator selects."""
+
+    name: str
+    kind: StopKind = "other"
+    at_km: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    notes: str | None = None
+    uncertainty: str | None = None
+
+
+class WorkerResult(StrictModel):
+    """The structured result of one bounded research task.
+
+    Unsuccessful and incomplete research is reported explicitly, so that a
+    worker finding nothing is distinguishable from nothing existing.
+    """
+
+    worker: str
+    task: str
+    candidates: list[Candidate] = Field(default_factory=list)
+    sources: list[Source] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+    failed_research: list[str] = Field(
+        default_factory=list,
+        description="Searches that failed or returned nothing usable.",
+    )
+    budget_note: str | None = None

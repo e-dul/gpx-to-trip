@@ -1,0 +1,308 @@
+# Developer guide
+
+How the code is organised and how to work on it.
+
+For installation and command usage, see [QuickStart.md](../QuickStart.md). For
+why things are built this way, see the Key decisions in
+[specification.md](specification.md). This document covers the code itself.
+
+## What exists today
+
+Only the deterministic layer. It reads GPX tracks, calculates route and
+schedule figures, validates plans, writes daily exports, and manages run
+directories. It does all of this without an LLM.
+
+The coordinator, the research workers, and generated trip reports are not
+implemented. PLAN.md holds the active milestone.
+
+The practical consequence: there is no command that produces a trip plan. The
+tools calculate and check; nothing yet decides.
+
+## Repository layout
+
+```text
+src/gpx_to_trip/     The package: all calculation, validation, and export logic
+tests/               Pytest suite, offline, against example/
+example/             Public-safe GPX tracks and an example request
+docs/                Specification, operating procedure, executive summary
+runs/                Generated run artifacts (git-ignored)
+```
+
+## The package
+
+Each module depends only on those above it. Nothing imports `cli`.
+
+| Module | Responsibility | Depends on |
+|---|---|---|
+| `geo` | Distance, cumulative distance, elevation statistics | nothing |
+| `result` | The response envelope and the `Issue` wire format | nothing |
+| `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
+| `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
+| `models` | Request, plan, source, worker-result contracts | pydantic |
+| `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
+| `validate` | Plan consistency and constraint checks | `models`, `schedule`, `result` |
+| `runs` | Run directories and manifests | nothing |
+| `cli` | Subcommand interface, JSON output, exit codes | all of the above |
+
+`geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
+that everything else rests on, so it stays testable in isolation and can be
+cross-checked against an independent implementation.
+
+### result
+
+Every tool returns a `Result`, which serialises to the one response shape:
+`status`, `command`, `message`, `data`, `issues`. See QuickStart.md for the
+wire format.
+
+`Issue(code, severity, message, detail)` is the single wire format for the
+three things a caller might need to act on: a data-quality finding from
+`route`, a constraint violation from `schedule`, and a failed check from
+`validate`. Before this existed each layer had its own shape and `validate`
+used `warn` where the others used `warning`, so a caller needed two
+vocabularies to read one package.
+
+`status` and `exit_code` are both *derived* from the issues in
+`Result.from_issues`, never passed in. That is the point: a result cannot claim
+success while carrying an error.
+
+The one distinction the three statuses cannot express is bad call versus failed
+check, since both are `error`. `Result.input_error` marks the former, which is
+what sets exit `1` instead of `3`.
+
+### geo
+
+`Point` is a plain frozen dataclass: latitude, longitude, and optional
+elevation. `haversine_m` gives great-circle distance; `path_length_m` and
+`cumulative_distances_m` build on it.
+
+`elevation_stats` returns ascent, descent, extremes, and *the threshold it
+used*. Raw per-point elevation deltas across thousands of GPS samples inflate
+ascent badly, so changes below the threshold are treated as noise. Because the
+figure depends on that choice, it is always reported alongside the result.
+
+Elevation coverage is reported separately from the totals. A track with no
+elevation gives `min_ele_m = None`, not zero.
+
+### gpx_io
+
+`load_track` flattens every track and segment into one list of points, because
+V1 treats the GPX as a single route backbone. Segment counts are retained so
+`route` can report possible gaps.
+
+`slice_points` snaps to the nearest existing track point rather than
+interpolating, so exported files contain only recorded positions. Consecutive
+slices share their boundary point, which a test enforces: without that, every
+day boundary would lose a short section of route.
+
+Failures raise `GpxError` with the path included.
+
+### route
+
+`inspect_route` returns a `RouteSummary` whose `findings` are `Issue`s from
+`result`, so they reach the caller in the same shape as constraint violations
+and failed checks.
+
+Current findings: `too_few_points`, `no_elevation`, `partial_elevation`,
+`no_point_times`, `multiple_segments`, `multiple_tracks`, `large_point_gaps`,
+`duplicate_points`.
+
+Findings are the mechanism for keeping input problems visible instead of
+smoothing them over. Add new ones in `_findings`; choose `error` only when the
+summary itself is not trustworthy.
+
+### models
+
+Pydantic models for the tool and persistence boundaries. They all inherit
+`StrictModel`, which forbids unknown fields: a typo in a persisted artifact or
+a worker result fails loudly rather than being silently dropped.
+
+Two details encode product requirements rather than convenience:
+
+- `DailyLimits` separates `preferred_*` from `max_*`. These are not
+  interchangeable, and the code never treats them alike.
+- `OvernightArea` has no field for a property, price, availability, or booking.
+  V1 suggests areas, so the model offers nowhere to put an offer. A test
+  asserts those field names stay absent.
+
+`DayPlan.start_time` is optional so that an unresolved start time can be
+represented. Validation then fails the plan, which is the intended path:
+unknown is recorded, then caught.
+
+`models.py` imports `datetime as dt` because `DayPlan` has a field named
+`date`, which would otherwise shadow the type and break annotation resolution.
+
+### schedule
+
+`SpeedModel` converts distance and ascent into estimated riding time. Its
+`assumptions()` output accompanies every result and states that the parameters
+are uncalibrated.
+
+This matters more than it looks: the example tracks carry no point timestamps,
+so riding time can never be measured from a track. Estimation is not a
+shortcut, it is the only option, which is why the parameters travel with the
+number. See assumption A-05 in the specification.
+
+`evaluate_day` builds the day budget as riding time plus stops plus buffer, and
+returns `finish_time` with a `finish_date_offset_days` for past-midnight
+finishes.
+
+`check_limits` returns `Issue`s. Severity is the whole point: `warning` for a
+preference, `error` for a hard limit. The limit and the actual value go in
+`detail`, so a caller can act on them without parsing the message.
+`ascent_m=None` against a hard ascent limit produces
+`max_ascent_unverifiable` rather than passing silently.
+
+### validate
+
+`validate_plan` runs every check and combines them into a `ValidationReport`
+whose status is `pass`, `warn`, or `fail`. Each `CheckResult` carries a code,
+status, message, and detail naming the days involved.
+
+`CheckResult` keeps that vocabulary because a check reports an *outcome*, and
+"this check passed" has no equivalent in `Issue`'s severities. `to_issue()`
+maps across for the response, and `report.issues()` drops the passing ones:
+they belong in the full report, not in what needs attention. The envelope
+carries the overall status, so `to_dict()` leaves it out rather than publishing
+a second status in a second vocabulary.
+
+Checks: `has_days`, `explicit_start_times`, `distances_consistent`,
+`hard_limits_respected`, `overnight_is_area`, `claims_have_sources`,
+`source_ids_resolve`, `uncertainty_visible`.
+
+`hard_limits_respected` recomputes each day's budget from the plan's own
+distances and stops rather than trusting a stored figure, so a plan cannot pass
+by carrying a stale or flattering schedule.
+
+`overnight_is_area` is a wordlist check against terms like "hotel" and "per
+night". It is a guard against drift, not a guarantee.
+
+A check should `fail` only when the plan contradicts its own recorded data or
+constraints. Missing information is `warn`: it needs to be visible, not
+treated as an error.
+
+These checks confirm internal consistency. Nothing here establishes that a
+route is rideable or that accommodation exists.
+
+### runs
+
+`create_run` makes `runs/<timestamp>-<slug>/` with `input/`, `exports/`,
+`workers/`, and `manifest.json`, and copies inputs in so a run stays
+reproducible after the originals change. It refuses to overwrite an existing
+directory.
+
+`Run.write_json`, `write_text`, and `update_manifest` write inside the run.
+`update_manifest` refreshes the artifact listing.
+
+### cli
+
+Argparse subcommands, one handler each. A handler returns a `Result`; `main`
+serialises it with `_emit` and returns its `exit_code`. Handlers never choose
+an exit code themselves.
+
+`main` translates exceptions into `Result.input_error` with a stable code:
+
+| Exception | Code |
+|---|---|
+| `GpxError` | `invalid_gpx` |
+| pydantic `ValidationError` | `invalid_plan` |
+| `FileNotFoundError` | `not_found` |
+| `FileExistsError` | `target_exists` |
+| other `OSError` | `io_error` |
+| other `ValueError` | `invalid_input` |
+| argparse failure | `invalid_arguments` |
+
+Order matters in that `except` chain. `GpxError` and pydantic's
+`ValidationError` both subclass `ValueError`, and the file errors subclass
+`OSError`, so the specific cases must come first.
+
+Catching `OSError` rather than only the two file errors is deliberate: an
+unwritable export directory used to escape as a traceback, printing no JSON and
+breaking the contract for a caller parsing stdout.
+
+`_JsonArgumentParser` overrides `error()` so a usage error also comes back in
+the envelope. Argparse would otherwise print plain text to stderr and exit 2,
+which is neither the documented contract nor parseable. Subparsers inherit the
+class automatically, since `add_subparsers` defaults to `type(self)`.
+`--help` and `--version` remain argparse's own output.
+
+Handler conventions:
+
+- Pop the issue list out of the payload (`data.pop("findings")`,
+  `data.pop("violations")`) so the same list is not maintained twice.
+- Write a `message` that states the actual outcome, with the figures in it.
+  It is the first and sometimes only thing a model reads.
+
+No subcommand assumes a default start time. Omitting it is an argparse error,
+because a silently assumed start time is exactly the kind of invented fact the
+procedure forbids.
+
+## Working on the code
+
+```bash
+uv sync                  # install, including dev dependencies
+uv run pytest            # full suite, offline
+uv run pytest -k geo     # one area
+uv run ruff check .      # lint
+uv run ruff format .     # format
+```
+
+Line length is 100. Both are configured in `pyproject.toml`; there is no
+separate config file.
+
+### Conventions
+
+- Keep calculations, validation, and exports in deterministic code. Nothing in
+  this package may call a model or depend on a harness.
+- Report unknowns as unknown. Never default a missing value to zero.
+- When a result depends on a parameter, return the parameter with it.
+- Structured output at boundaries: a code, a severity, and detail, not a
+  formatted string an agent has to parse.
+- Match the surrounding module's style. Docstrings explain why a choice was
+  made where that is not obvious.
+
+### Adding a tool
+
+1. Put the logic in the module that owns the concern, or add one. Keep the
+   dependency direction above intact.
+2. Return a dataclass with a `to_dict`, or a pydantic model. Report anything
+   the caller may need to act on as `Issue`s, not as prose in a message.
+3. Add a `_add_*` parser and a `_handle_*` function in `cli`. The handler
+   returns `Result.ok` or `Result.from_issues`; the status and exit code follow
+   from the issues, so there is no exit code to choose.
+4. Expose parameters that change results as flags, and echo them in the
+   output.
+5. Test the logic directly and the subcommand through `main`, asserting the
+   envelope rather than a bare payload.
+6. If it settles a question, record it in the specification: Key decisions for
+   an accepted decision, Working assumptions for a provisional one.
+
+## Testing
+
+The suite is offline and runs against the committed tracks in `example/`.
+Fixtures are in `tests/conftest.py`.
+
+Tests worth knowing about, because they encode requirements rather than
+implementation:
+
+| Test | What it protects |
+|---|---|
+| `test_multi_day_distance_matches_the_files_own_description` | The GPX states 181 km; the calculation must agree. The figure comes from Locus Map, not this codebase. |
+| `test_distance_agrees_with_gpxpy` | Cross-checks the haversine sum against an independent implementation. |
+| `test_example_tracks_have_no_point_timestamps` | If this ever fails, the speed model is no longer the only option. |
+| `test_consecutive_slices_join_without_gap` | Day exports must not lose route at boundaries. |
+| `test_preference_breach_is_a_warning_not_an_error` | R-02. |
+| `test_unknown_ascent_against_a_hard_ascent_limit_is_unverifiable` | An uncheckable limit must surface, not pass. |
+| `test_overnight_area_has_no_field_for_a_specific_property` | R-04, enforced at the model level. |
+| `test_duration_limit_is_rechecked_from_the_plans_own_numbers` | Validation must not trust a stored schedule. |
+| `test_dangling_source_reference_fails` | A citation pointing at nothing is worse than no citation. |
+
+When changing behaviour, add or update a test. Do not weaken an assertion to
+make a check pass: these encode product constraints from the specification.
+
+## Where to look next
+
+- [PLAN.md](../PLAN.md) — active milestone and what is deferred
+- [specification.md](specification.md) — requirements, assumptions, decisions
+- [trip-planning-procedure.md](trip-planning-procedure.md) — intended runtime
+  behaviour, including the required report notice
+- [AGENTS.md](../AGENTS.md) — instructions for agents developing the repository

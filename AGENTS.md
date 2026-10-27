@@ -10,6 +10,8 @@ executing trip planning.
 
 - Read README.md for current status and setup.
 - Read PLAN.md, if present, for the active milestone.
+- See docs/development.md for the code structure and conventions.
+- See QuickStart.md for setup and the available commands.
 - Consult the latest executive summary in docs/ for product scope.
 - See docs/trip-planning-procedure.md for the intended runtime behavior.
 - Planned capabilities are not necessarily implemented.
@@ -52,7 +54,8 @@ executing trip planning.
 ## Product context
 
 Before changing product behavior, read docs/specification.md and the
-relevant part of docs/trip-planning-procedure.md.
+relevant part of docs/trip-planning-procedure.md. Accepted decisions and
+working assumptions are recorded in docs/specification.md.
 
 - Treat accepted requirements as constraints.
 - Treat provisional assumptions as revisable, not established facts.

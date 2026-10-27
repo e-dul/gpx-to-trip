@@ -1,0 +1,227 @@
+"""Tests for deterministic plan validation."""
+
+from __future__ import annotations
+
+from datetime import time
+
+from gpx_to_trip.models import (
+    DailyLimits,
+    DayPlan,
+    OvernightArea,
+    Plan,
+    PlannedStop,
+    Source,
+    TripRequest,
+)
+from gpx_to_trip.validate import validate_plan
+
+
+def _request(**limits) -> TripRequest:
+    return TripRequest(
+        title="Test trip",
+        track="example/multi-day.gpx",
+        default_start_time=time(9, 0),
+        limits=DailyLimits(**limits),
+    )
+
+
+def _plan(days: list[DayPlan], request: TripRequest | None = None, **extra) -> Plan:
+    defaults = {
+        "title": "Test trip",
+        "request": request or _request(),
+        "days": days,
+        "assumptions": ["Riding times are estimates."],
+    }
+    return Plan(**{**defaults, **extra})
+
+
+def _day(day: int = 1, **overrides) -> DayPlan:
+    defaults = {
+        "day": day,
+        "start_time": time(9, 0),
+        "start_km": 0.0,
+        "end_km": 60.0,
+        "distance_km": 60.0,
+        "ascent_m": 300.0,
+        "overnight": OvernightArea(area="Nowy Sacz area", source_ids=["s1"]),
+    }
+    return DayPlan(**{**defaults, **overrides})
+
+
+def _checks(report) -> dict[str, str]:
+    return {check.code: check.status for check in report.checks}
+
+
+def test_a_sound_plan_passes():
+    plan = _plan([_day()], sources=[Source(id="s1", title="Regional tourism board")])
+    report = validate_plan(plan)
+    assert report.status in ("pass", "warn")
+    assert _checks(report)["explicit_start_times"] == "pass"
+    assert _checks(report)["hard_limits_respected"] == "pass"
+    assert not report.failed
+
+
+def test_empty_plan_fails():
+    report = validate_plan(_plan([]))
+    assert report.failed
+    assert _checks(report)["has_days"] == "fail"
+
+
+def test_duplicate_day_numbers_fail():
+    report = validate_plan(_plan([_day(1), _day(1)]))
+    assert _checks(report)["has_days"] == "fail"
+
+
+def test_missing_start_time_fails():
+    """Procedure requires every riding day to have an explicit start time."""
+    report = validate_plan(_plan([_day(start_time=None)]))
+    assert report.failed
+    assert _checks(report)["explicit_start_times"] == "fail"
+
+
+def test_missing_start_time_names_the_day():
+    report = validate_plan(_plan([_day(1), _day(2, start_time=None)]))
+    check = next(c for c in report.checks if c.code == "explicit_start_times")
+    assert check.detail["days"] == [2]
+
+
+def test_inconsistent_distance_fails():
+    report = validate_plan(_plan([_day(start_km=0, end_km=60, distance_km=95)]))
+    assert _checks(report)["distances_consistent"] == "fail"
+
+
+def test_reversed_day_span_fails():
+    report = validate_plan(_plan([_day(start_km=60, end_km=0, distance_km=60)]))
+    assert _checks(report)["distances_consistent"] == "fail"
+
+
+def test_hard_distance_limit_breach_fails():
+    plan = _plan(
+        [_day(start_km=0, end_km=120, distance_km=120)],
+        request=_request(max_distance_km=90.0),
+    )
+    report = validate_plan(plan)
+    assert report.failed
+    assert _checks(report)["hard_limits_respected"] == "fail"
+
+
+def test_preference_breach_warns_but_does_not_fail():
+    plan = _plan(
+        [_day(start_km=0, end_km=80, distance_km=80)],
+        request=_request(preferred_distance_km=70.0, max_distance_km=90.0),
+        sources=[Source(id="s1", title="Regional tourism board")],
+    )
+    report = validate_plan(plan)
+    assert not report.failed
+    assert _checks(report)["hard_limits_respected"] == "warn"
+
+
+def test_duration_limit_is_rechecked_from_the_plans_own_numbers():
+    """Validation recomputes the budget rather than trusting a stored figure."""
+    plan = _plan(
+        [
+            _day(
+                start_km=0,
+                end_km=85,
+                distance_km=85,
+                ascent_m=1200,
+                stops=[PlannedStop(name="Long lunch", duration_min=120)],
+                schedule={"buffer_h": 1.0},
+            )
+        ],
+        request=_request(max_day_duration_h=7.0),
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["hard_limits_respected"] == "fail"
+
+
+def test_accommodation_offer_in_overnight_area_fails():
+    """Overnight suggestions must stay area-based."""
+    plan = _plan(
+        [_day(overnight=OvernightArea(area="Hotel Krakowiak", source_ids=["s1"]))],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    assert report.failed
+    assert _checks(report)["overnight_is_area"] == "fail"
+
+
+def test_availability_wording_in_rationale_fails():
+    plan = _plan(
+        [
+            _day(
+                overnight=OvernightArea(
+                    area="Nowy Sacz area",
+                    rationale="Several rooms available per night",
+                    source_ids=["s1"],
+                )
+            )
+        ],
+        sources=[Source(id="s1", title="x")],
+    )
+    assert _checks(validate_plan(plan))["overnight_is_area"] == "fail"
+
+
+def test_some_days_without_an_overnight_area_warns():
+    plan = _plan(
+        [_day(1), _day(2, overnight=None)],
+        sources=[Source(id="s1", title="x")],
+    )
+    assert _checks(validate_plan(plan))["overnight_is_area"] == "warn"
+
+
+def test_unsourced_researched_stop_warns():
+    plan = _plan(
+        [_day(stops=[PlannedStop(name="Castle", kind="attraction")])],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["claims_have_sources"] == "warn"
+    assert not report.failed
+
+
+def test_dangling_source_reference_fails():
+    """A citation pointing at nothing is worse than no citation."""
+    plan = _plan(
+        [_day(stops=[PlannedStop(name="Castle", kind="attraction", source_ids=["missing"])])],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    assert report.failed
+    assert _checks(report)["source_ids_resolve"] == "fail"
+
+
+def test_plan_recording_no_uncertainty_at_all_warns():
+    plan = Plan(
+        title="t",
+        request=_request(),
+        days=[_day()],
+        sources=[Source(id="s1", title="x")],
+    )
+    assert _checks(validate_plan(plan))["uncertainty_visible"] == "warn"
+
+
+def test_report_is_json_serialisable():
+    import json
+
+    plan = _plan([_day()], sources=[Source(id="s1", title="x")])
+    data = validate_plan(plan).to_dict()
+    json.dumps(data)
+    assert "checks" in data
+
+
+def test_report_issues_exclude_passing_checks():
+    """Passing checks belong in the report, not in what needs attention."""
+    plan = _plan([_day(start_time=None)], sources=[Source(id="s1", title="x")])
+    report = validate_plan(plan)
+
+    issue_codes = {issue.code for issue in report.issues()}
+    assert "explicit_start_times" in issue_codes
+    assert "has_days" not in issue_codes
+    assert len(report.issues()) < len(report.checks)
+
+
+def test_report_issue_severities_map_from_check_status():
+    plan = _plan([_day(start_time=None)], sources=[Source(id="s1", title="x")])
+    by_code = {issue.code: issue for issue in validate_plan(plan).issues()}
+    assert by_code["explicit_start_times"].severity == "error"

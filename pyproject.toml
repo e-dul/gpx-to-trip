@@ -1,0 +1,34 @@
+[project]
+name = "gpx-to-trip"
+version = "0.1.0"
+description = "Turn a GPX track into a researched cycling trip plan."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "gpxpy>=1.6.2",
+    "pydantic>=2.9",
+]
+
+[project.scripts]
+gpx-to-trip = "gpx_to_trip.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.7",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

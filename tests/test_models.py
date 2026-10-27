@@ -1,0 +1,139 @@
+"""Tests for the request, plan, source, and worker-result models."""
+
+from __future__ import annotations
+
+from datetime import time
+
+import pytest
+from pydantic import ValidationError
+
+from gpx_to_trip.models import (
+    Candidate,
+    DailyLimits,
+    DayPlan,
+    OvernightArea,
+    Plan,
+    PlannedStop,
+    Source,
+    TripRequest,
+    WorkerResult,
+)
+
+
+def test_example_request_parses(example_request_path):
+    request = TripRequest.model_validate_json(example_request_path.read_text(encoding="utf-8"))
+    assert request.days == 3
+    assert request.default_start_time == time(9, 0)
+    assert request.limits.preferred_distance_km == 70.0
+    assert request.limits.max_distance_km == 90.0
+
+
+def test_example_request_matches_the_readme_scenario(example_request_path):
+    """The committed example must stay in step with the README's example request."""
+    request = TripRequest.model_validate_json(example_request_path.read_text(encoding="utf-8"))
+    assert request.start_time_for(1) == time(11, 0)
+    assert request.start_time_for(2) == time(9, 0)
+    assert request.start_time_for(3) == time(9, 0)
+
+
+def test_unknown_fields_are_rejected():
+    """A typo in a persisted artifact should fail loudly, not be dropped."""
+    with pytest.raises(ValidationError):
+        TripRequest(
+            title="x",
+            track="t.gpx",
+            default_start_time=time(9, 0),
+            prefered_distance_km=70,
+        )
+
+
+def test_request_requires_a_start_time():
+    with pytest.raises(ValidationError):
+        TripRequest(title="x", track="t.gpx")
+
+
+def test_negative_limits_are_rejected():
+    with pytest.raises(ValidationError):
+        DailyLimits(max_distance_km=-10)
+
+
+def test_day_number_must_be_positive():
+    with pytest.raises(ValidationError):
+        DayPlan(day=0, start_km=0, end_km=10, distance_km=10)
+
+
+def test_day_plan_start_time_may_be_unresolved():
+    """None records an unresolved start time; validation then fails the plan."""
+    day = DayPlan(day=1, start_km=0, end_km=10, distance_km=10)
+    assert day.start_time is None
+
+
+def test_overnight_area_has_no_field_for_a_specific_property():
+    """V1 suggests areas, so the model offers nowhere to put an offer."""
+    fields = set(OvernightArea.model_fields)
+    assert not fields & {"hotel", "property", "price", "booking_url", "availability"}
+
+
+def test_source_status_is_constrained():
+    with pytest.raises(ValidationError):
+        Source(id="s1", title="t", status="definitely-true")
+
+
+def test_source_defaults_to_used():
+    assert Source(id="s1", title="t").status == "used"
+
+
+def test_source_can_record_inconclusive_research():
+    source = Source(id="s1", title="t", status="inconclusive", limitations="Page unreachable")
+    assert source.status == "inconclusive"
+
+
+def test_worker_result_records_failed_research():
+    """A worker finding nothing must be distinguishable from nothing existing."""
+    result = WorkerResult(
+        worker="attractions",
+        task="Find historic sites near day 1",
+        candidates=[Candidate(name="Castle", kind="attraction", source_ids=["s1"])],
+        sources=[Source(id="s1", title="Local heritage register")],
+        failed_research=["No opening hours found for the castle"],
+        uncertainties=["Opening hours unverified"],
+    )
+    assert result.failed_research
+    assert result.candidates[0].source_ids == ["s1"]
+
+
+def test_worker_result_defaults_are_empty_not_none():
+    result = WorkerResult(worker="w", task="t")
+    assert result.candidates == []
+    assert result.sources == []
+    assert result.failed_research == []
+
+
+def test_plan_source_ids_collects_the_register():
+    plan = Plan(
+        title="t",
+        request=TripRequest(title="t", track="t.gpx", default_start_time=time(9, 0)),
+        sources=[Source(id="s1", title="a"), Source(id="s2", title="b")],
+    )
+    assert plan.source_ids() == {"s1", "s2"}
+
+
+def test_plan_roundtrips_through_json():
+    plan = Plan(
+        title="t",
+        request=TripRequest(title="t", track="t.gpx", default_start_time=time(9, 0)),
+        days=[
+            DayPlan(
+                day=1,
+                start_time=time(9, 0),
+                start_km=0,
+                end_km=60,
+                distance_km=60,
+                ascent_m=400,
+                stops=[PlannedStop(name="Castle", kind="attraction", duration_min=60)],
+                overnight=OvernightArea(area="Somewhere"),
+            )
+        ],
+    )
+    restored = Plan.model_validate_json(plan.model_dump_json())
+    assert restored == plan

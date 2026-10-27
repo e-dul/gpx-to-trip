@@ -27,15 +27,15 @@ that did not happen.
 
 ## 1. Repository setup
 
-- [ ] Add README.md, LICENSE, AGENTS.md, and this plan.
-- [ ] Add the latest executive summary under docs/.
-- [ ] Add docs/trip-planning-procedure.md.
-- [ ] Establish the Python package and dependency management.
-- [ ] Add a minimal test setup.
-- [ ] Ignore credentials, private inputs, caches, and generated runs.
-- [ ] Add public-safe GPX examples.
-- [ ] Add a small example request with explicit preferences and start times.
-- [ ] Add a thin CLAUDE.md referencing shared development instructions,
+- [x] Add README.md, LICENSE, AGENTS.md, and this plan.
+- [x] Add the latest executive summary under docs/.
+- [x] Add docs/trip-planning-procedure.md.
+- [x] Establish the Python package and dependency management.
+- [x] Add a minimal test setup.
+- [x] Ignore credentials, private inputs, caches, and generated runs.
+- [x] Add public-safe GPX examples.
+- [x] Add a small example request with explicit preferences and start times.
+- [x] Add a thin CLAUDE.md referencing shared development instructions,
       if Claude Code is the initial harness.
 
 Done when:
@@ -58,15 +58,16 @@ Read and take brief notes:
 
 Answer these implementation questions:
 
-- [ ] How will the coordinator invoke Python tools?
+- [x] How will the coordinator invoke Python tools?
 - [ ] How will it delegate to workers and collect structured results?
 - [ ] Which search/research tools are available to workers?
 - [ ] How will sources survive delegation?
-- [ ] Where will run artifacts and plan versions be saved?
+- [x] Where will run artifacts and plan versions be saved?
 - [ ] What tool permissions and spending limits are needed?
 
-Record the initial choice and unresolved questions in
-docs/implementation-notes.md.
+Record accepted decisions in docs/specification.md under Key decisions, and
+unresolved questions under Open questions. See docs/development.md for the
+code structure those decisions produced.
 
 Starting preference:
 Use Claude Code with a planning skill, focused subagents, and Python tools.
@@ -78,13 +79,13 @@ experiment has run successfully.
 
 ## 3. Minimal route and artifact tools
 
-- [ ] Parse the example GPX and expose a structured route summary.
-- [ ] Calculate distance and available elevation statistics in code.
-- [ ] Report missing or problematic input data.
-- [ ] Define minimal request, plan, source, and worker-result models.
-- [ ] Save outputs in a separate directory for each run.
-- [ ] Add basic constraint and schedule calculations.
-- [ ] Add focused tests for the deterministic operations.
+- [x] Parse the example GPX and expose a structured route summary.
+- [x] Calculate distance and available elevation statistics in code.
+- [x] Report missing or problematic input data.
+- [x] Define minimal request, plan, source, and worker-result models.
+- [x] Save outputs in a separate directory for each run.
+- [x] Add basic constraint and schedule calculations.
+- [x] Add focused tests for the deterministic operations.
 
 Keep models and tools small. Do not implement a general routing platform
 or comprehensive itinerary optimiser.
@@ -114,7 +115,7 @@ Coordinator
 - [ ] Validate calculations and recorded constraints using code.
 - [ ] Save worker results, sources, the structured plan, and a readable report.
 - [ ] Include the experimental notice and user-verification checklist.
-- [ ] Support daily GPX exports for the selected stage boundaries.
+- [x] Support daily GPX exports for the selected stage boundaries.
 
 Real delegation is required:
 Workers must execute bounded tasks in separate agent contexts.
@@ -214,9 +215,24 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-Complete repository setup, then run a small experiment in which a
-coordinator delegates one bounded research task and receives a structured,
-source-backed result.
+Milestones 1 and 3 are complete. The deterministic tools run as `gpx-to-trip`
+subcommands that return a uniform JSON response, process the example input, and
+report constraint violations without an LLM.
+
+CLAUDE.md points at AGENTS.md for development instructions. That records only
+the development harness; the runtime harness remains milestone 2's question.
+
+Next: milestone 2. Choose how delegation will work, then run a small
+experiment in which a coordinator delegates one bounded research task and
+receives a structured, source-backed result.
+
+The tool-invocation and artifact-storage decisions are already settled by the
+implementation and recorded in docs/specification.md under Key decisions.
+
+Still open: stage boundary proposals. `evaluate-day` scores boundaries it is
+given but does not choose them, because how candidate overnight areas are
+generated and how detour costs are calculated remain open questions in
+docs/specification.md.
 
 ## Future versions
 

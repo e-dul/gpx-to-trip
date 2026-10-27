@@ -64,6 +64,40 @@ Show consequences and remaining conflicts.
 - Workers return structured results with sources and uncertainties.
 - Harness-specific configuration stays separate from shared logic.
 
+### 4.1 Implemented structure
+
+The deterministic layer is the Python package `gpx_to_trip`. It has no
+dependency on an LLM, an agent harness, or a model provider, which is what
+keeps the constraints above enforceable.
+
+| Module | Responsibility |
+|---|---|
+| `geo` | Distance, cumulative distance, and elevation statistics |
+| `result` | The shared response envelope and issue format |
+| `gpx_io` | Reading GPX tracks, slicing them, writing slices back |
+| `route` | Route summaries and input data-quality findings |
+| `models` | Request, plan, source, and worker-result contracts |
+| `schedule` | Speed model, day time budgets, limit checks |
+| `validate` | Plan consistency and constraint checks |
+| `runs` | Run directories and manifests |
+| `cli` | The subcommand interface agents call |
+
+See docs/development.md for how these fit together and how to extend them.
+
+### 4.2 Dependencies
+
+Dependencies are kept few so that the calculation layer stays inspectable.
+
+| Dependency | Why |
+|---|---|
+| `gpxpy` | GPX reading and writing. Daily exports must emit valid GPX, so a tested library is preferred over hand-written XML. |
+| `pydantic` | Validated, self-describing models at the tool and persistence boundaries. Rejects unknown fields so a typo in an artifact fails loudly. |
+
+Geodesic distance is implemented in `geo` rather than taken from a library, so
+the calculation is directly testable and can be cross-checked against an
+independent implementation. Dependency versions are pinned in `uv.lock`, which
+is committed.
+
 ## 5. Working assumptions
 
 These are implementation assumptions, not user requirements or established
@@ -75,10 +109,18 @@ facts. Revisit them when evidence changes.
 | A-02 | Attractions and logistics can be researched by separate workers. | Provisional | Repeated coordination problems reduce result quality. |
 | A-03 | The initial demonstration uses a route within one time zone. | Demo constraint | Adding a cross-time-zone example. |
 | A-04 | Sequential worker execution is sufficient initially. | Provisional | Runtime becomes a practical obstacle. |
+| A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
+| A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
+
+A-05 is not a tuning detail. The example tracks carry no point timestamps, so
+riding time cannot be measured from a track and must be modelled. Every
+estimate therefore reports the parameters that produced it, and R-03's
+"estimated riding time" rests entirely on this assumption.
 
 ## 6. Open questions
 
-- How should missing or unreliable elevation affect stage selection?
+- How should unknown or unreliable elevation affect stage selection?
+  Reporting it as unknown is settled; its effect on selection is not.
 - How should candidate overnight areas be generated?
 - Which routing method will calculate detour costs?
 - What research budget is appropriate for one run?
@@ -110,3 +152,92 @@ List only exclusions needed to prevent ambiguity in the current behavior.
 
 Record short accepted decisions and their reasons here.
 Create a separate design note only when a decision needs more explanation.
+
+### D-01 — Agents invoke deterministic tools as CLI subcommands
+
+`gpx-to-trip` subcommands take arguments and return JSON on stdout. The
+coordinator calls them as subprocesses.
+
+Reason: the simplest interface that satisfies the architecture constraints. It
+needs no server, no protocol, and no framework, and it keeps the calculation
+layer free of any dependency on a harness or model provider. Revisit if
+sharing these tools across clients makes MCP worthwhile.
+
+### D-02 — One response envelope for every tool
+
+Every subcommand returns the same object: `status` (`ok`, `warning`, `error`),
+`command`, a one-line `message`, the command's `data`, and a list of `issues`.
+An issue is `{code, severity, message, detail}` with severity `info`,
+`warning`, or `error`, and is the single wire format for data-quality findings,
+constraint violations, and failed checks alike. `status` is derived from the
+gravest issue rather than set by hand.
+
+Reason: the consumer is a model, not a script. A self-describing response it
+can read the same way every time beats one whose shape it must know per
+command. Deriving the status removes the possibility of a result reporting
+success while carrying an error.
+
+### D-02a — Exit codes distinguish a bad call from failed checks
+
+`0` for status `ok` or `warning`, `1` when the call could not be carried out,
+`3` when the checks ran and did not pass. Errors carry a stable `code`
+(`invalid_gpx`, `invalid_plan`, `not_found`, `target_exists`, `io_error`,
+`invalid_input`, `invalid_arguments`) rather than the name of whichever
+exception was raised.
+
+Reason: an agent needs to tell "I called this wrongly" apart from "the plan
+violates a constraint", and the three statuses cannot express that difference
+on their own. Stable codes keep callers from coupling to internal exception
+types. Argparse failures are routed through the envelope so that no invocation
+can return unparseable output.
+
+### D-03 — Preferences and hard limits produce different severities
+
+Exceeding a preferred value is `severity: "warning"` and still exits `0`.
+Exceeding a hard limit is `severity: "error"` and exits `3`.
+
+Reason: R-02. Collapsing the two would make a hard limit silently relaxable.
+
+### D-04 — Unknown values are never defaulted to zero
+
+Absent elevation yields no ascent figure and a finding, not a flat route. A
+hard ascent limit that cannot be checked yields `max_ascent_unverifiable`.
+
+Reason: R-05. A zero that means "unknown" becomes fabricated certainty once it
+reaches a report.
+
+### D-05 — Estimates carry their assumptions
+
+Every riding-time estimate includes the speed model's parameters and states
+that they are uncalibrated. Every ascent total includes the noise threshold
+used.
+
+Reason: R-05 and procedure §7, which require estimates to be distinguishable
+from deterministic calculations and from source-reported facts.
+
+### D-06 — Run artifacts are saved per run, with inputs copied
+
+Each run is a directory `runs/<timestamp>-<slug>/` containing `input/`,
+`exports/`, `workers/`, and `manifest.json`. Inputs are copied into the run
+rather than referenced.
+
+Reason: A-01, and a run must stay reproducible after the original request or
+track is edited. `runs/` is excluded from version control.
+
+### D-07 — Day boundaries snap to recorded track points
+
+An exported day starts and ends at a point present in the source track, rather
+than at an interpolated position. Requested and exported distances are both
+reported.
+
+Reason: R-01. An exported file should contain only positions that came from the
+supplied track. Consecutive days share a boundary point, so no route is lost.
+
+### D-08 — Geodesic distance is implemented, not imported
+
+`geo.haversine_m` is written in the project; only GPX parsing and model
+validation are delegated to dependencies.
+
+Reason: distance underlies every stage and schedule figure, so it is kept
+directly testable and is cross-checked against an independent implementation
+in the test suite.

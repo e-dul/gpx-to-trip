@@ -1,0 +1,333 @@
+"""Deterministic plan validation.
+
+These checks confirm that a plan is consistent with its own recorded data and
+constraints. They do not confirm that a plan agrees with reality: no check here
+establishes that a route is rideable or that accommodation exists.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any, Literal
+
+from .models import Plan
+from .result import Issue, Severity
+from .schedule import SpeedModel, check_limits
+
+CheckStatus = Literal["pass", "warn", "fail"]
+
+# A check reports an outcome; an issue reports a gravity. The two vocabularies
+# do not line up on their own, so the mapping is explicit. A passing check maps
+# to a note, but :meth:`ValidationReport.issues` drops it: it belongs in the
+# full report, not in what needs attention.
+_SEVERITY_FOR_STATUS: dict[CheckStatus, Severity] = {
+    "pass": "info",
+    "warn": "warning",
+    "fail": "error",
+}
+
+# Wording that would turn an area suggestion into an accommodation offer.
+_OFFER_TERMS = (
+    "hotel",
+    "hostel",
+    "guesthouse",
+    "guest house",
+    "b&b",
+    "bed and breakfast",
+    "campsite",
+    "camping",
+    "booking",
+    "book now",
+    "reserved",
+    "reservation",
+    "per night",
+    "available room",
+    "vacancy",
+)
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    """The outcome of one validation check."""
+
+    code: str
+    status: CheckStatus
+    message: str
+    detail: dict[str, Any] = field(default_factory=dict)
+
+    def to_issue(self) -> Issue:
+        """This check as an issue, for the response envelope.
+
+        Converts any status, including ``pass``. Filtering passing checks out
+        is :meth:`ValidationReport.issues`' job, not this one's.
+        """
+        return Issue(
+            code=self.code,
+            severity=_SEVERITY_FOR_STATUS[self.status],
+            message=self.message,
+            detail=self.detail,
+        )
+
+
+@dataclass(frozen=True)
+class ValidationReport:
+    """The combined outcome of validating one plan."""
+
+    status: CheckStatus
+    checks: list[CheckResult]
+
+    @property
+    def failed(self) -> bool:
+        return self.status == "fail"
+
+    def to_dict(self) -> dict[str, Any]:
+        """The full check report, including the checks that passed.
+
+        The overall status is left out: the response envelope carries it, and
+        repeating it here in a second vocabulary invites the two to disagree.
+        """
+        return {"checks": [asdict(check) for check in self.checks]}
+
+    def issues(self) -> list[Issue]:
+        """The checks needing attention. Passing checks stay in the report."""
+        return [check.to_issue() for check in self.checks if check.status != "pass"]
+
+
+def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> ValidationReport:
+    """Run every check against ``plan`` and combine the results."""
+    checks = [
+        _check_has_days(plan),
+        _check_start_times(plan),
+        _check_distances_consistent(plan),
+        _check_hard_limits(plan, speed_model or SpeedModel()),
+        _check_overnight_is_area(plan),
+        _check_claims_have_sources(plan),
+        _check_source_ids_resolve(plan),
+        _check_uncertainty_visible(plan),
+    ]
+
+    if any(check.status == "fail" for check in checks):
+        status: CheckStatus = "fail"
+    elif any(check.status == "warn" for check in checks):
+        status = "warn"
+    else:
+        status = "pass"
+
+    return ValidationReport(status=status, checks=checks)
+
+
+def _check_has_days(plan: Plan) -> CheckResult:
+    if not plan.days:
+        return CheckResult("has_days", "fail", "Plan contains no riding days.")
+
+    numbers = [day.day for day in plan.days]
+    if len(set(numbers)) != len(numbers):
+        return CheckResult(
+            "has_days",
+            "fail",
+            "Plan contains duplicate day numbers.",
+            {"day_numbers": numbers},
+        )
+    return CheckResult("has_days", "pass", f"Plan contains {len(plan.days)} riding days.")
+
+
+def _check_start_times(plan: Plan) -> CheckResult:
+    """Every riding day must have an explicit start time."""
+    missing = [day.day for day in plan.days if day.start_time is None]
+    if missing:
+        return CheckResult(
+            "explicit_start_times",
+            "fail",
+            f"Days without an explicit start time: {_join(missing)}.",
+            {"days": missing},
+        )
+    return CheckResult(
+        "explicit_start_times", "pass", "Every riding day has an explicit start time."
+    )
+
+
+def _check_distances_consistent(plan: Plan) -> CheckResult:
+    """Each day's distance must match its own start and end position."""
+    mismatched = []
+    for day in plan.days:
+        span = day.end_km - day.start_km
+        if span < 0:
+            mismatched.append({"day": day.day, "reason": "end_km before start_km"})
+        elif abs(span - day.distance_km) > 0.5:
+            mismatched.append(
+                {
+                    "day": day.day,
+                    "reason": "distance_km does not match end_km minus start_km",
+                    "span_km": span,
+                    "distance_km": day.distance_km,
+                }
+            )
+
+    if mismatched:
+        return CheckResult(
+            "distances_consistent",
+            "fail",
+            "Day distances are inconsistent with their start and end positions.",
+            {"days": mismatched},
+        )
+    return CheckResult(
+        "distances_consistent", "pass", "Day distances match their start and end positions."
+    )
+
+
+def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
+    """Re-check every day against the request's limits, independent of stored output."""
+    errors: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+
+    for day in plan.days:
+        stop_h = sum(stop.duration_min for stop in day.stops) / 60.0
+        buffer_h = _stored_float(day.schedule, "buffer_h", default=0.0)
+        riding_h = speed_model.riding_time_h(day.distance_km, day.ascent_m)
+        total_h = riding_h + stop_h + buffer_h
+
+        for violation in check_limits(day.distance_km, day.ascent_m, total_h, plan.request.limits):
+            entry = {"day": day.day, **asdict(violation)}
+            if violation.severity == "error":
+                errors.append(entry)
+            else:
+                warnings.append(entry)
+
+    if errors:
+        return CheckResult(
+            "hard_limits_respected",
+            "fail",
+            f"{len(errors)} hard limit violations remain in the plan.",
+            {"violations": errors, "preference_violations": warnings},
+        )
+    if warnings:
+        return CheckResult(
+            "hard_limits_respected",
+            "warn",
+            (
+                f"Hard limits are respected, but {len(warnings)} preferences are exceeded "
+                "and need an explanation."
+            ),
+            {"preference_violations": warnings},
+        )
+    return CheckResult(
+        "hard_limits_respected", "pass", "All recorded limits and preferences are respected."
+    )
+
+
+def _check_overnight_is_area(plan: Plan) -> CheckResult:
+    """Overnight suggestions must stay area-based, not accommodation offers."""
+    suspects = []
+    for day in plan.days:
+        if day.overnight is None:
+            continue
+        text = " ".join(
+            part for part in (day.overnight.area, day.overnight.rationale or "") if part
+        ).lower()
+        hits = [term for term in _OFFER_TERMS if term in text]
+        if hits:
+            suspects.append({"day": day.day, "area": day.overnight.area, "terms": hits})
+
+    if suspects:
+        return CheckResult(
+            "overnight_is_area",
+            "fail",
+            (
+                "Overnight suggestions name specific accommodation or imply availability. "
+                "V1 suggests areas only."
+            ),
+            {"days": suspects},
+        )
+
+    missing = [day.day for day in plan.days if day.overnight is None]
+    if missing and len(missing) < len(plan.days):
+        return CheckResult(
+            "overnight_is_area",
+            "warn",
+            f"Days without an overnight area: {_join(missing)}.",
+            {"days": missing},
+        )
+    return CheckResult("overnight_is_area", "pass", "Overnight suggestions are area-based.")
+
+
+def _check_claims_have_sources(plan: Plan) -> CheckResult:
+    """Researched stops and overnight areas must link to a source record."""
+    unsourced: list[dict[str, Any]] = []
+    for day in plan.days:
+        for stop in day.stops:
+            if stop.kind != "other" and not stop.source_ids:
+                unsourced.append({"day": day.day, "kind": "stop", "name": stop.name})
+        if day.overnight is not None and not day.overnight.source_ids:
+            unsourced.append({"day": day.day, "kind": "overnight", "name": day.overnight.area})
+
+    if unsourced:
+        return CheckResult(
+            "claims_have_sources",
+            "warn",
+            f"{len(unsourced)} researched entries carry no source reference.",
+            {"entries": unsourced},
+        )
+    return CheckResult("claims_have_sources", "pass", "Researched entries link to source records.")
+
+
+def _check_source_ids_resolve(plan: Plan) -> CheckResult:
+    """Every referenced source id must exist in the plan's source register."""
+    known = plan.source_ids()
+    dangling: list[dict[str, Any]] = []
+    for day in plan.days:
+        referenced = {sid for stop in day.stops for sid in stop.source_ids}
+        if day.overnight is not None:
+            referenced |= set(day.overnight.source_ids)
+        for source_id in sorted(referenced - known):
+            dangling.append({"day": day.day, "source_id": source_id})
+
+    if dangling:
+        return CheckResult(
+            "source_ids_resolve",
+            "fail",
+            "Plan references source ids that are not in its source register.",
+            {"references": dangling},
+        )
+    return CheckResult(
+        "source_ids_resolve", "pass", "Every source reference resolves to a source record."
+    )
+
+
+def _check_uncertainty_visible(plan: Plan) -> CheckResult:
+    """A plan with no recorded gaps at all is more likely incomplete than perfect."""
+    recorded = (
+        len(plan.open_questions)
+        + len(plan.verification_tasks)
+        + len(plan.assumptions)
+        + sum(len(day.uncertainties) + len(day.assumptions) for day in plan.days)
+    )
+    if recorded == 0:
+        return CheckResult(
+            "uncertainty_visible",
+            "warn",
+            (
+                "Plan records no assumptions, open questions, or verification tasks. "
+                "Confirm that nothing was omitted rather than resolved."
+            ),
+        )
+    return CheckResult(
+        "uncertainty_visible",
+        "pass",
+        f"Plan records {recorded} assumptions, open questions, or verification tasks.",
+    )
+
+
+def _stored_float(schedule: dict[str, Any] | None, key: str, default: float) -> float:
+    """Read a numeric value out of a stored schedule, falling back to ``default``."""
+    if not schedule:
+        return default
+    value = schedule.get(key)
+    if value is None:
+        value = (schedule.get("assumptions") or {}).get(key)
+    if isinstance(value, (int, float)):
+        return float(value)
+    return default
+
+
+def _join(numbers: list[int]) -> str:
+    return ", ".join(str(number) for number in sorted(numbers))

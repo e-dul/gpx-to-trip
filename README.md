@@ -62,7 +62,11 @@ Saved plan + report + daily GPX files
 
 Then exercise one correction and show what changed, what remained fixed, and whether any constraints are now in conflict.
 
-The implementation is still being established. Installation instructions and a runnable example will be added when the first working path is available.
+## Getting started
+
+See [QuickStart.md](QuickStart.md) for installation and the commands available today, and [docs/development.md](docs/development.md) for the code structure.
+
+The implementation is still being established. What works now is the deterministic layer: route inspection, daily time budgets, plan validation, daily GPX exports, and run directories, all usable without an LLM. The coordinator, the research workers, and generated trip reports are not implemented yet, so there is no single command that produces a trip plan.
 
 ## Limitations
 
@@ -86,4 +90,4 @@ MIT. See `LICENSE` for the full terms.
 
 ***
 
-Draft based on the executive summary and the naming, scope, and development choices discussed above. The MIT section assumes you selected the recommended license. [gpx-agency-exec-v03](gpx-agency-exec-v03.md)
+Draft based on the executive summary and the naming, scope, and development choices discussed above. The MIT section assumes you selected the recommended license. [executive summary](docs/exec-v04.md)

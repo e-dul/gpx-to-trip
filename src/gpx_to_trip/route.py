@@ -1,0 +1,246 @@
+"""Route inspection: structured summaries and input data-quality findings.
+
+The model works from the summary produced here rather than from the raw GPX.
+Problems with the input are reported as findings instead of being smoothed over,
+so that missing information stays visible in the plan.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from .geo import (
+    DEFAULT_ASCENT_THRESHOLD_M,
+    Point,
+    bounding_box,
+    elevation_stats,
+    path_length_m,
+    segment_lengths_m,
+)
+from .gpx_io import Track
+from .result import Issue
+
+# Consecutive track points further apart than this suggest a recording gap or a
+# straight-line jump rather than a surveyed route.
+DEFAULT_GAP_THRESHOLD_M = 500.0
+
+# Below this many points a route summary is unlikely to be meaningful.
+MIN_USEFUL_POINTS = 10
+
+
+@dataclass(frozen=True)
+class RouteSummary:
+    """Deterministic summary of one GPX track."""
+
+    name: str | None
+    source_path: str
+    creator: str | None
+    point_count: int
+    track_count: int
+    segment_count: int
+    segment_point_counts: list[int]
+    waypoint_count: int
+    distance_km: float
+    ascent_m: float
+    descent_m: float
+    min_elevation_m: float | None
+    max_elevation_m: float | None
+    elevation_coverage: float
+    ascent_threshold_m: float
+    has_point_times: bool
+    start: dict[str, float] | None
+    end: dict[str, float] | None
+    bbox: dict[str, float] | None
+    findings: list[Issue]
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-serialisable form, including the findings.
+
+        The command line interface moves the findings into the response's issue
+        list, so they do not appear twice there.
+        """
+        data = asdict(self)
+        data["findings"] = [f.to_dict() for f in self.findings]
+        return data
+
+
+def inspect_route(
+    track: Track,
+    ascent_threshold_m: float = DEFAULT_ASCENT_THRESHOLD_M,
+    gap_threshold_m: float = DEFAULT_GAP_THRESHOLD_M,
+) -> RouteSummary:
+    """Summarise ``track`` and report problems with the input data."""
+    points = track.points
+    elevation = elevation_stats(points, threshold_m=ascent_threshold_m)
+    box = bounding_box(points)
+
+    return RouteSummary(
+        name=track.name,
+        source_path=track.source_path,
+        creator=track.creator,
+        point_count=len(points),
+        track_count=track.track_count,
+        segment_count=len(track.segment_point_counts),
+        segment_point_counts=list(track.segment_point_counts),
+        waypoint_count=track.waypoint_count,
+        distance_km=path_length_m(points) / 1000.0,
+        ascent_m=elevation.ascent_m,
+        descent_m=elevation.descent_m,
+        min_elevation_m=elevation.min_ele_m,
+        max_elevation_m=elevation.max_ele_m,
+        elevation_coverage=elevation.coverage,
+        ascent_threshold_m=elevation.threshold_m,
+        has_point_times=track.has_point_times,
+        start=_coords(points[0]) if points else None,
+        end=_coords(points[-1]) if points else None,
+        bbox=_bbox_dict(box),
+        findings=_findings(track, elevation.coverage, gap_threshold_m),
+    )
+
+
+def _coords(point: Point) -> dict[str, float]:
+    coords = {"lat": point.lat, "lon": point.lon}
+    if point.ele is not None:
+        coords["ele"] = point.ele
+    return coords
+
+
+def _bbox_dict(box: Any) -> dict[str, float] | None:
+    if box is None:
+        return None
+    return {
+        "min_lat": box.min_lat,
+        "min_lon": box.min_lon,
+        "max_lat": box.max_lat,
+        "max_lon": box.max_lon,
+    }
+
+
+def _findings(track: Track, elevation_coverage: float, gap_threshold_m: float) -> list[Issue]:
+    """Collect data-quality findings for ``track``."""
+    points = track.points
+    findings: list[Issue] = []
+
+    if len(points) < MIN_USEFUL_POINTS:
+        findings.append(
+            Issue(
+                code="too_few_points",
+                severity="error",
+                message=(
+                    f"Track has only {len(points)} points, which is too few for a "
+                    "meaningful route summary."
+                ),
+                detail={"point_count": len(points), "minimum": MIN_USEFUL_POINTS},
+            )
+        )
+
+    if elevation_coverage == 0.0:
+        findings.append(
+            Issue(
+                code="no_elevation",
+                severity="warning",
+                message=(
+                    "No track point carries elevation. Ascent is unknown and must not be "
+                    "presented as zero."
+                ),
+            )
+        )
+    elif elevation_coverage < 1.0:
+        findings.append(
+            Issue(
+                code="partial_elevation",
+                severity="warning",
+                message=(
+                    f"Only {elevation_coverage:.1%} of track points carry elevation. "
+                    "Ascent totals are incomplete."
+                ),
+                detail={"coverage": elevation_coverage},
+            )
+        )
+
+    if not track.has_point_times:
+        findings.append(
+            Issue(
+                code="no_point_times",
+                severity="info",
+                message=(
+                    "Track points carry no timestamps, so riding time cannot be derived "
+                    "from the track and must be estimated from a speed model."
+                ),
+            )
+        )
+
+    if len(track.segment_point_counts) > 1:
+        findings.append(
+            Issue(
+                code="multiple_segments",
+                severity="info",
+                message=(
+                    f"Track contains {len(track.segment_point_counts)} segments, which were "
+                    "concatenated in file order. Segment breaks may indicate route gaps."
+                ),
+                detail={"segment_point_counts": list(track.segment_point_counts)},
+            )
+        )
+
+    if track.track_count > 1:
+        findings.append(
+            Issue(
+                code="multiple_tracks",
+                severity="warning",
+                message=(
+                    f"File contains {track.track_count} tracks, which were concatenated in "
+                    "file order. V1 expects a single route backbone; confirm the order is "
+                    "intended."
+                ),
+                detail={"track_count": track.track_count},
+            )
+        )
+
+    findings.extend(_gap_findings(points, gap_threshold_m))
+
+    duplicates = sum(1 for length in segment_lengths_m(points) if length == 0.0)
+    if duplicates:
+        findings.append(
+            Issue(
+                code="duplicate_points",
+                severity="info",
+                message=f"{duplicates} consecutive point pairs are at an identical position.",
+                detail={"count": duplicates},
+            )
+        )
+
+    return findings
+
+
+def _gap_findings(points: Sequence[Point], gap_threshold_m: float) -> list[Issue]:
+    """Report consecutive points separated by more than ``gap_threshold_m``."""
+    gaps = [
+        {"after_point_index": index, "distance_m": length}
+        for index, length in enumerate(segment_lengths_m(points))
+        if length > gap_threshold_m
+    ]
+    if not gaps:
+        return []
+
+    largest = max(gaps, key=lambda gap: gap["distance_m"])
+    return [
+        Issue(
+            code="large_point_gaps",
+            severity="warning",
+            message=(
+                f"{len(gaps)} point pairs are more than {gap_threshold_m:.0f} m apart. "
+                "These sections are straight lines between recorded positions, not "
+                "surveyed route."
+            ),
+            detail={
+                "count": len(gaps),
+                "threshold_m": gap_threshold_m,
+                "largest_gap_m": largest["distance_m"],
+                "largest_gap_after_point_index": largest["after_point_index"],
+                "gaps": gaps[:20],
+            },
+        )
+    ]

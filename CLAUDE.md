@@ -1,0 +1,40 @@
+# Claude Code instructions
+
+Shared development instructions: @AGENTS.md
+
+Read those first. They cover the working approach, code boundaries,
+verification, and repository hygiene, and they apply to any agent developing
+this repository whatever the harness. This file only adds what is specific to
+running here.
+
+## Commands
+
+Use these. Do not invent alternatives, and do not call bare `pytest` or
+`python`: the project dependencies live in the uv environment, not the system
+one.
+
+```bash
+uv sync                  # install, including dev dependencies
+uv run pytest            # full suite, offline
+uv run ruff check .      # lint
+uv run ruff format .     # format
+```
+
+If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH
+for the session. QuickStart.md covers installing it.
+
+## Orientation
+
+- QuickStart.md — setup, the available commands, and the response contract
+- docs/development.md — code structure, module boundaries, conventions
+- docs/specification.md — requirements, working assumptions, accepted decisions
+- PLAN.md — the active milestone and what is deliberately deferred
+
+## Scope
+
+These instructions are for developing the repository. The behaviour of an agent
+*executing* trip planning is specified separately in
+docs/trip-planning-procedure.md; keep the two apart.
+
+Planned capabilities in README.md are not necessarily implemented. Check
+PLAN.md before assuming something exists.
