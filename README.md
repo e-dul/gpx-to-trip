@@ -42,7 +42,7 @@ Rest days, post-trip feedback, preference memory, and explicit information-refre
 - Uncertainty is part of the result. Missing, conflicting, and unverified information must not be presented as established fact.
 - Preferences are not hard limits. “Prefer 70 km” and “never exceed 90 km” have different meanings.
 - Plans persist outside the conversation. Saved artifacts should make plans and revisions inspectable.
-- Start simple. Establish a useful single-agent workflow before adding delegation or more complex orchestration.
+- Start simple. Use the simplest runtime that supports the workflow—a planning entry point, focused research workers, and deterministic tools—and add orchestration machinery only when a concrete limitation requires it.
 
 ## Initial development target
 
@@ -67,6 +67,8 @@ Then exercise one correction and show what changed, what remained fixed, and whe
 See [QuickStart.md](QuickStart.md) for installation and the commands available today, and [docs/development.md](docs/development.md) for the code structure.
 
 The implementation is still being established. What works now is the deterministic layer: route inspection, daily time budgets, plan validation, daily GPX exports, and run directories, all usable without an LLM. The coordinator, the research workers, and generated trip reports are not implemented yet, so there is no single command that produces a trip plan.
+
+The planning workflow is being built on Claude Code, as a planning skill with focused subagents calling these tools. The deterministic layer stays independent of it and of any model provider.
 
 ## Limitations
 

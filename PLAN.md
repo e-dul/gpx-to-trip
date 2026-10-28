@@ -42,42 +42,7 @@ Done when:
 A fresh checkout can install dependencies and run a minimal test.
 The example input is safe to publish.
 
-## 2. Implementation research
-
-Goal:
-Understand enough of the chosen harness to implement the first workflow.
-Do not turn this stage into an exhaustive survey.
-
-Read and take brief notes:
-
-- [ ] Anthropic — Building effective agents.
-- [ ] Claude Code — Skills and subagents.
-- [ ] Claude Agent SDK overview, to understand what is available if direct
-      Claude Code execution becomes limiting.
-- [ ] Anthropic — Writing effective tools for agents.
-
-Answer these implementation questions:
-
-- [x] How will the coordinator invoke Python tools?
-- [ ] How will it delegate to workers and collect structured results?
-- [ ] Which search/research tools are available to workers?
-- [ ] How will sources survive delegation?
-- [x] Where will run artifacts and plan versions be saved?
-- [ ] What tool permissions and spending limits are needed?
-
-Record accepted decisions in docs/specification.md under Key decisions, and
-unresolved questions under Open questions. See docs/development.md for the
-code structure those decisions produced.
-
-Starting preference:
-Use Claude Code with a planning skill, focused subagents, and Python tools.
-Move to an SDK or graph runtime only if a specific limitation blocks progress.
-
-Done when:
-The initial execution approach is chosen and a small delegation/tool-call
-experiment has run successfully.
-
-## 3. Minimal route and artifact tools
+## 2. Minimal route and artifact tools
 
 - [x] Parse the example GPX and expose a structured route summary.
 - [x] Calculate distance and available elevation statistics in code.
@@ -94,7 +59,107 @@ Done when:
 The tools can process the example input, save structured results, and
 report basic constraint violations without an LLM.
 
-## 4. Multi-agent workflow
+## 3. Implementation research and first runtime experiment
+
+Goal:
+Learn enough to build a working Claude Code workflow using a planning skill,
+focused subagents, Python tools, and persisted artifacts.
+
+Depends on milestone 2: the deterministic tools already exist, so this stage
+connects them rather than building them.
+
+Research should unblock implementation, not become an exhaustive survey.
+Read and build incrementally.
+
+### 3.1. Understand the approach
+
+- [ ] Read Anthropic — Building effective agents.
+- [ ] Read Claude Code — Extend Claude Code.
+- [ ] Sketch the coordinator, research workers, and deterministic tools.
+- [x] Record the initial direction in docs/specification.md.
+
+References:
+
+- [Anthropic — Building effective agents](https://www.anthropic.com/research/building-effective-agents)
+- [Claude Code — Extend Claude Code](https://code.claude.com/docs/en/features-overview)
+
+### 3.2. Create the planning entry point
+
+- [ ] Read Claude Code — Skills.
+- [ ] Create .claude/skills/plan-trip/SKILL.md.
+- [ ] Have the skill load the shared trip-planning procedure.
+- [ ] Connect the existing `gpx-to-trip` route-inspection subcommand.
+- [ ] Run the skill against the public-safe example GPX.
+- [ ] Save the structured route summary.
+
+Reference:
+
+- [Claude Code — Skills](https://code.claude.com/docs/en/skills)
+
+### 3.3. Exercise real delegation
+
+- [ ] Read Claude Code — Create custom subagents.
+- [ ] Define one bounded research worker.
+- [ ] Give it relevant route context, constraints, an output contract,
+      and a research budget.
+- [ ] Confirm its research tools and permissions are available.
+- [ ] Run a real delegated research task.
+- [ ] Preserve candidates, original source references, uncertainties,
+      and any incomplete research in the saved result.
+
+Reference:
+
+- [Claude Code — Create custom subagents](https://code.claude.com/docs/en/sub-agents)
+
+### 3.4. Establish the multi-agent skeleton
+
+- [ ] Add the second research worker.
+- [ ] Run both workers from the coordinator.
+- [ ] Combine their results into a minimal saved proposal and report.
+- [ ] Inspect the artifacts manually.
+- [ ] Record concrete failures and the next implementation tasks.
+
+Sequential execution is acceptable.
+Do not add parallelism, automatic retries, or another runtime merely
+to complete this experiment.
+
+### 3.5. Improve tool interfaces
+
+- [ ] Read Anthropic — Writing effective tools for agents.
+- [ ] Review tool names, descriptions, inputs, outputs, and error messages.
+- [ ] Improve interfaces based on problems observed during the experiment.
+- [ ] Extend the milestone 2 tests to cover any changed interface.
+
+Reference:
+
+- [Anthropic — Writing effective tools for agents](https://www.anthropic.com/research/writing-tools-for-agents)
+
+Done when:
+A planning skill processes the example route through a Python tool,
+delegates real research to two focused subagents, and saves a combined
+result with source references and visible uncertainties.
+
+This is a runtime skeleton, not completion of the V1 planning features.
+
+### Deferred reading
+
+Read these when a concrete implementation question makes them relevant:
+
+- Effective harnesses for long-running agents:
+  session continuity and handoff artifacts.
+- Claude Agent SDK:
+  embedding and programmatic runtime control.
+- LangGraph persistence and interrupts:
+  evaluating explicit orchestration and recovery.
+
+Do not require SDK or LangGraph research before building the initial
+Claude Code workflow.
+
+## 4. Complete the planning workflow
+
+Milestone 3 produces the runtime skeleton — entry point, two real workers,
+a combined saved result. This milestone turns that skeleton into a plan that
+satisfies the behavioral requirements in docs/specification.md §3.
 
 Target structure:
 
@@ -103,19 +168,53 @@ Coordinator
 ├── Overnight-area and resupply research worker
 └── Deterministic route, schedule, validation, and export tools
 
-- [ ] Add the trip-planning entry point.
-- [ ] Connect the coordinator to the route tools.
-- [ ] Give each worker a bounded task, relevant route context, constraints,
-      expected output format, and work budget.
-- [ ] Implement attractions research delegation.
-- [ ] Implement overnight-area and resupply research delegation.
-- [ ] Require workers to return candidates, original source references,
-      uncertainties, and failed or incomplete research.
-- [ ] Have the coordinator combine results into a proposed plan.
-- [ ] Validate calculations and recorded constraints using code.
-- [ ] Save worker results, sources, the structured plan, and a readable report.
+### 4.1. Tools this milestone needs
+
+Milestone 2 built `inspect-route`, `evaluate-day`, `validate-plan`,
+`export-days`, and `new-run`. The behavior below needs more than those, and
+each of these belongs in deterministic code rather than in model output:
+
+- [ ] `read-request` — load and validate a trip request file into the
+      `TripRequest` model, resolving default and per-day start times.
+      The model exists; nothing exposes it to an agent.
+- [ ] `locate-on-route` — place a researched coordinate against the track and
+      report its distance along the route and its detour cost. Required by
+      R-01 and by any assignment of a candidate to a day.
+- [ ] `propose-stages` — generate candidate stage boundaries for the whole
+      route. `evaluate-day` scores boundaries it is given; nothing proposes
+      them. Blocked on the open questions below.
+- [ ] `save-worker-result` — validate a worker's output against the
+      `WorkerResult` model and write it into the run. Workers writing raw
+      JSON would bypass the model boundary the architecture requires.
+- [ ] `save-plan` — validate and persist a `Plan`, and write a new version
+      rather than overwriting one (R-06; milestone 5 exercises corrections).
+- [ ] `render-report` — produce the readable report from a saved plan,
+      including the source register, the experimental notice, and the
+      verification checklist. These must be emitted by code so they cannot
+      be omitted or paraphrased away.
+
+Keep each one small and in the existing response envelope (D-02). Do not add
+tools beyond what the workflow below actually calls.
+
+### 4.2. Workflow behavior
+
+- [ ] Propose stage boundaries for the whole route, not a single day.
+- [ ] Give every riding day an explicit start time and a time budget that
+      includes visits, meals, other stops, and buffer (R-03).
+- [ ] Keep overnight suggestions area-based (R-04).
+- [ ] Make proposed detours from the supplied track explicit (R-01).
+- [ ] Validate the assembled plan and its recorded constraints using code,
+      and surface violations instead of relaxing them (R-02).
+- [ ] Link researched claims in the report to saved source records (R-05).
+- [ ] Handle clarification when the request is underspecified.
 - [ ] Include the experimental notice and user-verification checklist.
 - [x] Support daily GPX exports for the selected stage boundaries.
+
+Depends on an open question:
+Stage boundary proposals need a way to generate candidate overnight areas and
+to cost detours. `evaluate-day` scores boundaries it is given but does not
+choose them. Both questions are open in docs/specification.md §6 and must be
+decided before the first item here.
 
 Real delegation is required:
 Workers must execute bounded tasks in separate agent contexts.
@@ -126,7 +225,9 @@ automatic retries, and sophisticated recovery are optional.
 
 Done when:
 One command or prompt runs the example from GPX and request through actual
-worker delegation to saved plan artifacts and a report.
+worker delegation to a complete multi-day plan, validated in code, with
+sources and a readable report. Every calculation, persistence step, and
+report section in that path runs through a tested tool, not model prose.
 
 ## 5. Exercise the V1 scenario
 
@@ -215,24 +316,21 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-Milestones 1 and 3 are complete. The deterministic tools run as `gpx-to-trip`
-subcommands that return a uniform JSON response, process the example input, and
-report constraint violations without an LLM.
+Read the architecture and Claude Code extension overviews, then create a
+minimal /plan-trip skill that invokes one GPX-inspection tool.
 
-CLAUDE.md points at AGENTS.md for development instructions. That records only
-the development harness; the runtime harness remains milestone 2's question.
+After that works, delegate one bounded research task and save its
+source-backed result.
 
-Next: milestone 2. Choose how delegation will work, then run a small
-experiment in which a coordinator delegates one bounded research task and
-receives a structured, source-backed result.
+Context: milestones 1 and 2 are complete. The deterministic tools run as
+`gpx-to-trip` subcommands that return a uniform JSON response, process the
+example input, and report constraint violations without an LLM. The runtime
+direction is now recorded in docs/specification.md §4.3–§4.6, and the
+tool-invocation and artifact-storage decisions are settled there under
+Key decisions.
 
-The tool-invocation and artifact-storage decisions are already settled by the
-implementation and recorded in docs/specification.md under Key decisions.
-
-Still open: stage boundary proposals. `evaluate-day` scores boundaries it is
-given but does not choose them, because how candidate overnight areas are
-generated and how detour costs are calculated remain open questions in
-docs/specification.md.
+Stage boundary proposals stay blocked on the open questions recorded in
+milestone 4; the runtime skeleton does not need them.
 
 ## Future versions
 

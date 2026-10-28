@@ -18,6 +18,11 @@ implemented. PLAN.md holds the active milestone.
 The practical consequence: there is no command that produces a trip plan. The
 tools calculate and check; nothing yet decides.
 
+The planning workflow will run in Claude Code. Its entry point, worker
+definitions, and permissions belong in `.claude/`, outside the package; the
+shared procedure stays in `docs/`. See specification.md §4.3–§4.6 for the
+runtime direction and its boundaries.
+
 ## Repository layout
 
 ```text

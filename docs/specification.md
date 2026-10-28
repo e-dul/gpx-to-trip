@@ -98,6 +98,68 @@ the calculation is directly testable and can be cross-checked against an
 independent implementation. Dependency versions are pinned in `uv.lock`, which
 is committed.
 
+### 4.3 Initial runtime
+
+Claude Code is the initial runtime for trip planning, not only a development
+assistant.
+
+The initial solution consists of:
+
+- A planning skill that provides the workflow entry point.
+- A main agent that coordinates planning and combines results.
+- Focused subagents for bounded research tasks.
+- Python tools for GPX processing, calculations, validation, and exports.
+- Saved files for requirements, worker results, sources, and plan versions.
+
+The current target is a working multi-agent V1 demonstration. A formal
+single-agent comparison is not a prerequisite.
+
+### 4.4 Responsibilities
+
+- The planning skill loads the shared trip-planning procedure.
+- The coordinator interprets the request, delegates research, assembles the
+  proposal, and handles clarification and corrections.
+- Research workers return structured candidates, original source references,
+  uncertainties, and incomplete or failed research.
+- Python tools perform calculations and validate recorded constraints.
+- Persisted artifacts hold trip state outside conversation history.
+
+Initial workers:
+
+1. Attractions research.
+2. Overnight-area and resupply research.
+
+Sequential worker execution is acceptable initially (A-04).
+
+### 4.5 Implementation boundaries
+
+- Do not build a custom agent loop for the initial demonstration.
+- Do not introduce an Agent SDK application or LangGraph initially.
+- Keep core Python logic and artifact formats independent of Claude.
+- Keep Claude-specific entry points, worker definitions, and configuration in
+  `.claude/`.
+- Keep shared product procedures outside harness-specific configuration.
+- Avoid duplicate copies of workflow instructions.
+
+### 4.6 Possible runtime evolution
+
+Migration is optional, not an automatic next phase.
+
+Consider the Claude Agent SDK when the project needs to embed and control the
+agent runtime from its own application, CLI, or service.
+
+Consider LangGraph when explicit application-controlled transitions,
+checkpointing, interruption, and recovery justify a graph-based runtime.
+
+Before changing runtime:
+
+1. Identify a concrete limitation of the current implementation.
+2. Describe the behavior that is required.
+3. Test the smallest alternative that addresses it.
+4. Reuse existing tools, artifact formats, and scenarios where practical.
+
+Increasing project complexity alone is not sufficient justification.
+
 ## 5. Working assumptions
 
 These are implementation assumptions, not user requirements or established
@@ -111,6 +173,7 @@ facts. Revisit them when evidence changes.
 | A-04 | Sequential worker execution is sufficient initially. | Provisional | Runtime becomes a practical obstacle. |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
+| A-07 | Claude Code provides sufficient runtime capabilities for the first multi-agent demonstration. | Provisional | A required behavior cannot be implemented reliably with the available tools and configuration. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
 riding time cannot be measured from a track and must be modelled. Every

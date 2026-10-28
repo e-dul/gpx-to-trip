@@ -213,6 +213,9 @@ print(summary.distance_km, summary.ascent_m)
   generated is still an open question in
   [docs/specification.md](docs/specification.md).
 - Attraction, overnight-area, and resupply research.
+- Request loading, placing a researched point on the route, saving worker
+  results and plan versions, and report rendering. The `TripRequest` and
+  `WorkerResult` models exist, but no subcommand exposes them yet.
 - The coordinator, research workers, and generated trip reports.
 
 See [PLAN.md](PLAN.md) for the active milestone.
