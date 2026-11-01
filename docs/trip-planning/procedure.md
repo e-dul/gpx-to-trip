@@ -56,6 +56,12 @@ Before proposing stages, establish roughly where the settlements, water, and
 resupply along the track are. This pass is deliberately cheap and bounded: it
 locates candidates and their positions along the route, nothing more.
 
+`find-places-along-route` does it, from OpenStreetMap. Read its service gaps,
+not only its counts: a 40 km stretch with no water found is what a stage
+boundary in §4 has to account for. A count of zero is a negative search result
+within a stated radius, never evidence that nothing is there, and a category
+reported as unknown means the query failed, not that the route has none.
+
 It runs here because a stage boundary chosen without knowing where the next
 settlement is cannot become an overnight area, and because researching every
 candidate in depth before the boundaries exist spends the budget on places no
@@ -63,6 +69,9 @@ day will reach.
 
 Record what was looked for and what was not found. A stretch with no candidate
 is a finding that shapes the stages, not an absence to pass over.
+
+The positions are straight-line offsets from the track, not detour costs. Do
+not present one as the other.
 
 ### 4. Propose stages
 

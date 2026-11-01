@@ -8,10 +8,12 @@ from gpx_to_trip.geo import (
     Point,
     bounding_box,
     cumulative_distances_m,
+    decimate,
     elevation_profile,
     elevation_stats,
     haversine_m,
     path_length_m,
+    project_onto_track,
     segment_lengths_m,
 )
 
@@ -227,3 +229,68 @@ def test_coarsening_a_short_profile_changes_nothing():
 def test_profile_rejects_a_non_positive_bin_width():
     with pytest.raises(ValueError):
         elevation_profile(_climbing_points(), bin_km=0.0)
+
+
+# --- projecting a place onto the track ---------------------------------------
+
+
+def test_projection_finds_the_nearest_recorded_point():
+    points = [Point(49.0 + i * 0.01, 20.0) for i in range(10)]
+    position = project_onto_track(points, Point(49.03, 20.0))
+
+    assert position.point_index == 3
+    assert position.offset_m == pytest.approx(0.0, abs=1.0)
+    assert position.at_km == pytest.approx(cumulative_distances_m(points)[3] / 1000.0)
+
+
+def test_projection_reports_the_offset_from_the_track():
+    """A straight-line offset, which is not the cost of riding there."""
+    points = [Point(49.0 + i * 0.01, 20.0) for i in range(10)]
+    position = project_onto_track(points, Point(49.05, 20.02))
+
+    assert position.offset_m == pytest.approx(haversine_m(points[5], Point(49.05, 20.02)))
+    assert position.offset_m > 1000.0
+
+
+def test_projection_at_km_grows_along_the_track():
+    points = [Point(49.0 + i * 0.01, 20.0) for i in range(10)]
+    near_start = project_onto_track(points, Point(49.01, 20.0))
+    near_end = project_onto_track(points, Point(49.08, 20.0))
+
+    assert near_start.at_km < near_end.at_km
+
+
+def test_projection_needs_a_track():
+    with pytest.raises(ValueError):
+        project_onto_track([], Point(49.0, 20.0))
+
+
+# --- thinning the track for a query ------------------------------------------
+
+
+def test_decimation_respects_the_minimum_spacing():
+    points = [Point(49.0 + i * 0.0002, 20.0) for i in range(200)]  # about 22 m apart
+    thinned = decimate(points, min_spacing_m=250.0)
+
+    assert len(thinned) < len(points)
+    gaps = segment_lengths_m(thinned)
+    # The final hop may be shorter: the last point is always kept.
+    assert all(gap >= 250.0 for gap in gaps[:-1])
+
+
+def test_decimation_keeps_the_route_ends():
+    points = [Point(49.0 + i * 0.0002, 20.0) for i in range(200)]
+    thinned = decimate(points, min_spacing_m=250.0)
+
+    assert thinned[0] == points[0]
+    assert thinned[-1] == points[-1]
+
+
+def test_decimation_leaves_a_sparse_track_alone():
+    points = [Point(49.0 + i * 0.01, 20.0) for i in range(5)]
+    assert decimate(points, min_spacing_m=250.0) == points
+
+
+def test_decimation_rejects_a_non_positive_spacing():
+    with pytest.raises(ValueError):
+        decimate([Point(49.0, 20.0)] * 5, min_spacing_m=0.0)

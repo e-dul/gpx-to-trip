@@ -29,6 +29,12 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The suite is offline. The one test that reaches a public Overpass server is
+# marked and deselected, so a routine run never sends a request.
+addopts = "-m 'not network'"
+markers = [
+    "network: reaches an external service; run deliberately with -m network",
+]
 
 [tool.ruff]
 line-length = 100

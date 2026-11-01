@@ -406,3 +406,64 @@ def elevation_profile(
         )
 
     return ElevationProfile(bin_km=bin_km, threshold_m=threshold_m, bins=bins)
+
+
+# Track vertices closer together than this are dropped when the track is used
+# as query geometry. A corridor around the route does not need 40 m resolution,
+# and a shorter linestring keeps a place query inside the server's time budget.
+DEFAULT_VERTEX_SPACING_M = 250.0
+
+
+@dataclass(frozen=True)
+class TrackPosition:
+    """Where something sits in relation to the track.
+
+    ``offset_m`` is the straight line from the target to the nearest recorded
+    track point. It is not a detour distance: riding there and back may be much
+    further, or impossible. How detours are costed is an open question, so this
+    figure must not be presented as one.
+    """
+
+    at_km: float
+    offset_m: float
+    point_index: int
+
+
+def project_onto_track(points: Sequence[Point], target: Point) -> TrackPosition:
+    """Position ``target`` against the track by its nearest recorded point.
+
+    The nearest recorded point rather than an interpolated position on the
+    segment between two of them, so a reported position is one the supplied
+    track actually contains (D-07).
+    """
+    if not points:
+        raise ValueError("Cannot project onto a track with no points")
+
+    distances = cumulative_distances_m(points)
+    index = min(range(len(points)), key=lambda i: haversine_m(points[i], target))
+    return TrackPosition(
+        at_km=distances[index] / 1000.0,
+        offset_m=haversine_m(points[index], target),
+        point_index=index,
+    )
+
+
+def decimate(
+    points: Sequence[Point], min_spacing_m: float = DEFAULT_VERTEX_SPACING_M
+) -> list[Point]:
+    """Thin ``points`` so consecutive ones are at least ``min_spacing_m`` apart.
+
+    The first and last points are always kept, so the thinned line spans the
+    same route as the original.
+    """
+    if min_spacing_m <= 0:
+        raise ValueError("min_spacing_m must be positive")
+    if len(points) < 3:
+        return list(points)
+
+    kept = [points[0]]
+    for point in points[1:-1]:
+        if haversine_m(kept[-1], point) >= min_spacing_m:
+            kept.append(point)
+    kept.append(points[-1])
+    return kept

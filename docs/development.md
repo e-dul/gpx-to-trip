@@ -29,7 +29,8 @@ shared procedure stays in `docs/trip-planning/`. See specification.md
 .claude/rules/       Rules loaded by CLAUDE.md for agents developing the repo
 src/gpx_to_trip/     The package: all calculation, validation, and export logic
 tests/               Pytest suite, offline, against example/
-example/             Public-safe GPX tracks and an example request
+tests/fixtures/      Recorded third-party responses, so the suite needs no network
+example/             Public-safe GPX tracks and example requests
 docs/                Specification, developer guide, executive summary
 docs/trip-planning/  Read by the agent executing trip planning, not by this one
 runs/                Generated run artifacts (git-ignored)
@@ -47,11 +48,13 @@ Each module depends only on those above it. Nothing imports `cli`.
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| `geo` | Distance, cumulative distance, elevation statistics | nothing |
+| `geo` | Distance, cumulative distance, elevation statistics and profile, projection | nothing |
 | `result` | The response envelope and the `Issue` wire format | nothing |
 | `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
 | `models` | Request, plan, source, worker-result contracts | pydantic |
+| `places` | Place categories, dedup, positions along the route, service gaps | `geo` |
+| `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
 | `validate` | Plan consistency and constraint checks | `models`, `schedule`, `result` |
 | `runs` | Run directories and manifests | nothing |
@@ -60,6 +63,10 @@ Each module depends only on those above it. Nothing imports `cli`.
 `geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
 that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
+
+`overpass` is the only module that uses the network, and only `cli` imports it.
+That is what keeps the rest of the package runnable, and the test suite
+runnable, without a connection.
 
 ### result
 
@@ -165,6 +172,46 @@ what the `schema` subcommand serves, so the boundary contract is published by
 the tool rather than inferred from an example — which matters because
 `extra="forbid"` turns a guessed field name into a failure. A new boundary model
 belongs in that map; a test asserts every entry can produce a schema.
+
+### places
+
+Categories, deduplication, positions along the route, and service gaps. Pure:
+no network and no filesystem, so the parsing and the gap arithmetic are testable
+against recorded responses.
+
+Three things it exists to keep straight. A failed category is `None` and an
+empty one is `[]`, because "no answer" and "nothing there" are different facts
+(D-04). An object may legitimately appear in two categories -- a guest house
+with a restaurant -- so `Place.key` includes the category. And `offset_m` is a
+straight-line distance to the nearest recorded track point; detour costing is
+open, so nothing may present it as a riding cost.
+
+`gaps` returns every stretch between consecutive places, including before the
+first and after the last. Counting them is not useful on its own, so the summary
+counts only those past the warning threshold and reports the longest exactly.
+
+### overpass
+
+Query building and HTTP, and the only module in the package that uses the
+network. Imported by `cli` alone, so nothing else can acquire a dependency on a
+remote service.
+
+`around` takes the thinned track as a linestring, which is why one request
+covers a corridor rather than one request per track point. `nwr` with
+`out center` rather than `node`, because campsites and many guest houses are
+mapped as ways or relations. One query per category per chunk: a combined query
+would lose every category to one timeout, and a per-point query would be
+thousands of requests.
+
+The HTTP call is a `Transport` parameter, so the suite runs offline against
+`tests/fixtures/overpass`. The single live test is marked `network` and
+deselected by `addopts` in `pyproject.toml`.
+
+429 and the gateway statuses get one retry, honouring `Retry-After`; a rejected
+query does not, since retrying something the server understood and declined only
+doubles the load. `OverpassRateLimited` and `OverpassUnavailable` are
+distinguished because a caller backs off on one and tries elsewhere on the
+other.
 
 ### schedule
 
@@ -361,7 +408,14 @@ separate config file.
 ## Testing
 
 The suite is offline and runs against the committed tracks in `example/`.
-Fixtures are in `tests/conftest.py`.
+Fixtures are in `tests/conftest.py`, and recorded Overpass responses are in
+`tests/fixtures/overpass/`.
+
+`addopts = "-m 'not network'"` in `pyproject.toml` deselects the one test that
+reaches a real endpoint, so a routine run sends nothing. Run it deliberately
+with `uv run pytest -m network`. Anything calling an external service takes its
+transport as a parameter, so the offline path is the default rather than a mock
+bolted on in tests.
 
 Tests worth knowing about, because they encode requirements rather than
 implementation:
@@ -380,6 +434,11 @@ implementation:
 | `test_per_day_checks_alone_do_not_catch_a_broken_trip` | R-01. Sound days can still be an unsound trip. |
 | `test_an_unwritable_log_warns_but_keeps_the_result` | Logging is a side record and must not discard a result. |
 | `test_notes_say_they_are_not_the_source_of_truth` | D-06c. Notes must not become state the checks cannot see. |
+| `test_profile_bins_sum_to_the_route_total` | D-09. The profile and the headline ascent must describe one track. |
+| `test_measuring_bins_independently_would_undercount` | Guards the single-pass profile by showing what the naive version loses. |
+| `test_a_failed_category_is_unknown_not_empty` | D-04 at the discovery boundary. A lost query must not read as empty road. |
+| `test_nothing_found_is_reported_as_a_negative_search_result` | "Nothing suitable was found" is not "nothing exists". |
+| `test_the_longest_gap_is_measured_across_bin_edges` | The figure a stage boundary turns on must not be cut at a bin edge. |
 
 When changing behaviour, add or update a test. Do not weaken an assertion to
 make a check pass: these encode product constraints from the specification.

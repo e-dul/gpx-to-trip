@@ -167,6 +167,56 @@ the file, not the summary, when a boundary depends on a single kilometre.
 A bin whose points carry no elevation reports `null` ascent, not `0.0`, and a
 track with no elevation at all has no profile.
 
+### find-places-along-route
+
+Find overnight, resupply, and sightseeing candidates near the track, from
+OpenStreetMap. This is the cheap pass that runs *before* stage boundaries are
+chosen: a boundary can only become an overnight area if something is there.
+
+```bash
+uv run gpx-to-trip find-places-along-route example/multi-day.gpx \
+  --run runs/20261031T192249Z-multi-day --categories water,overnight
+```
+
+`--run` is required here, unlike the other tools: every query is a source
+record the plan needs, and the run is where evidence is kept. The run gains
+
+```text
+places/query-water-1.overpassql   the exact query sent
+places/raw-water-1.json           what came back, unmodified
+places/places.json                every place, with name, coordinates, and at_km
+places/sources.json               one source record per query
+```
+
+Categories are `overnight`, `water`, `food`, `supplies`, `attraction`, `rest`,
+and `toilets`; omit `--categories` for all of them. Each has its own search
+radius, since four kilometres is a reasonable detour to a town and four hundred
+metres is the limit for a water tap. Override one with
+`--radius overnight=6000`.
+
+The response carries the gaps first, then per-bin counts and the nearest named
+place in each. The gap is the figure that moves a stage boundary:
+
+```text
+42.1 km with no water found, from km 88.0 to km 130.1. A stage boundary in this
+stretch has to account for it.
+```
+
+Three distinctions the response keeps, and you should not collapse:
+
+- `found: 0` means nothing with the matched tags is in OpenStreetMap within the
+  radius searched. It is not evidence that nothing is there.
+- `found: null` means that category's query failed. Unknown, not absent.
+- `offset_m` is a straight line to the nearest recorded track point, not a
+  detour distance. Nothing yet costs detours.
+
+Long routes are split into chunks of `--chunk-km` (default 50) and queried once
+per category per chunk, so one timeout costs one stretch rather than the route.
+A rate-limited or unavailable request is retried once and then given up on.
+
+Data is © OpenStreetMap contributors under the Open Database License, and the
+query sends the route's coordinates to a third-party server.
+
 ### evaluate-day
 
 Build the time budget for one riding day and check it against limits.
@@ -326,13 +376,13 @@ print(summary.distance_km, summary.ascent_m)
 
 ## What is not here yet
 
-- Stage boundary proposals. `evaluate-day` scores a span you supply and
-  `inspect-route` now says where the climbing is, but nothing chooses the
-  boundaries. Detour costing and the place data source behind candidate
-  discovery are still open questions in
+- Stage boundary proposals. `evaluate-day` scores a span you supply,
+  `inspect-route` says where the climbing is, and
+  `find-places-along-route` says where the services are, but nothing chooses
+  the boundaries. Detour costing is still an open question in
   [docs/specification.md](docs/specification.md).
-- Finding places along the route, and attraction, overnight-area, and resupply
-  research.
+- Deep research of attractions, overnight areas, and resupply.
+  `find-places-along-route` finds the candidates; nothing researches them yet.
 - Request loading, placing a researched point on the route, saving worker
   results and plan versions, and report rendering. The `TripRequest` and
   `WorkerResult` models exist, and `schema` publishes their contract, but no

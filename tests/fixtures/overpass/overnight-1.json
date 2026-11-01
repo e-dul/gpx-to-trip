@@ -1,0 +1,23 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62",
+  "elements": [
+    {
+      "type": "way",
+      "id": 2001,
+      "center": {"lat": 49.472, "lon": 20.02},
+      "tags": {"tourism": "camp_site", "name": "Camping Dunajec"}
+    },
+    {
+      "type": "relation",
+      "id": 2002,
+      "center": {"lat": 49.48, "lon": 20.05},
+      "tags": {"tourism": "hotel"}
+    },
+    {
+      "type": "node",
+      "id": 2003,
+      "tags": {"tourism": "guest_house", "name": "No coordinates at all"}
+    }
+  ]
+}

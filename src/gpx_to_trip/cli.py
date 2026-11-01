@@ -27,8 +27,8 @@ import json
 import sys
 import time as time_module
 from collections.abc import Sequence
-from dataclasses import dataclass, field
-from datetime import time
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, time
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -38,11 +38,30 @@ from . import __version__
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
+    DEFAULT_VERTEX_SPACING_M,
+    decimate,
     elevation_stats,
     path_length_m,
 )
 from .gpx_io import GpxError, load_track, slice_points, write_gpx
-from .models import MODELS, DailyLimits, Plan
+from .models import MODELS, DailyLimits, Plan, Source
+from .overpass import (
+    DEFAULT_CHUNK_KM,
+    DEFAULT_ENDPOINT,
+    OverpassError,
+    build_query,
+    chunk_track,
+    fetch,
+)
+from .places import (
+    CATEGORIES,
+    DEFAULT_GAP_WARNING_KM,
+    CategoryResult,
+    PlaceSurvey,
+    dedupe,
+    place_from_element,
+    within_radius,
+)
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
 from .route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
 from .runs import DEFAULT_RUNS_DIR, close_run, create_run, open_run, slug_for_track
@@ -229,6 +248,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     _add_schema(subparsers)
     _add_inspect_route(subparsers)
+    _add_find_places(subparsers)
     _add_evaluate_day(subparsers)
     _add_validate_plan(subparsers)
     _add_export_days(subparsers)
@@ -416,6 +436,305 @@ def _write_profile(
         "bin_km": profile.bin_km,
         "bin_count": len(profile.bins),
     }, None
+
+
+# The discovery pass runs before stage boundaries are chosen, so a boundary can
+# be placed where there is somewhere to stay (D-10). It is deliberately cheap:
+# positions and names, not opening hours or judgement.
+PROFILE_PLACES_BIN_KM = 15.0
+
+
+def _add_find_places(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "find-places-along-route",
+        "Find overnight, resupply, and sightseeing candidates near the track (OpenStreetMap).",
+    )
+    parser.add_argument("gpx", help="Path to the GPX file.")
+    parser.add_argument(
+        "--categories",
+        default=",".join(CATEGORIES),
+        help=f"Comma-separated categories to search (default: all of {', '.join(CATEGORIES)}).",
+    )
+    parser.add_argument(
+        "--radius",
+        action="append",
+        default=[],
+        metavar="CATEGORY=METRES",
+        help="Override one category's search radius. Repeatable.",
+    )
+    parser.add_argument(
+        "--bin-km",
+        type=float,
+        default=PROFILE_PLACES_BIN_KM,
+        help=f"Width of one bin in the per-bin counts (default: {PROFILE_PLACES_BIN_KM}).",
+    )
+    parser.add_argument(
+        "--gap-warning-km",
+        type=float,
+        default=DEFAULT_GAP_WARNING_KM,
+        help=(
+            "A stretch longer than this with nothing found is reported as a warning "
+            f"(default: {DEFAULT_GAP_WARNING_KM})."
+        ),
+    )
+    parser.add_argument(
+        "--vertex-spacing-m",
+        type=float,
+        default=DEFAULT_VERTEX_SPACING_M,
+        help=(
+            "Track points closer together than this are dropped from the query geometry "
+            f"(default: {DEFAULT_VERTEX_SPACING_M})."
+        ),
+    )
+    parser.add_argument(
+        "--chunk-km",
+        type=float,
+        default=DEFAULT_CHUNK_KM,
+        help=f"Route length per request (default: {DEFAULT_CHUNK_KM}).",
+    )
+    parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="Overpass API endpoint.")
+    # Required here, unlike the calculation tools: every query is a source
+    # record the plan needs (R-05), and the run is where evidence is kept.
+    _add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_find_places)
+
+
+def _handle_find_places(args: argparse.Namespace) -> Result:
+    categories = _selected_categories(args)
+    track = load_track(args.gpx)
+    line = decimate(track.points, min_spacing_m=args.vertex_spacing_m)
+    chunks = chunk_track(line, chunk_km=args.chunk_km)
+    run = open_run(args.run)
+
+    results: list[CategoryResult] = []
+    sources: list[Source] = []
+    discarded: dict[str, int] = {}
+    for name, category in categories.items():
+        places = []
+        failure: str | None = None
+        for chunk in chunks:
+            query = build_query(category, chunk.line)
+            run.write_text(f"places/query-{name}-{chunk.index}.overpassql", query)
+            try:
+                parsed, body = fetch(args.endpoint, query)
+            except OverpassError as exc:
+                # The whole category is given up on: a category answered for
+                # part of the route would report gaps that are artefacts of the
+                # missing chunk rather than of the route.
+                failure = str(exc)
+                break
+            run.write_text(f"places/raw-{name}-{chunk.index}.json", body)
+            sources.append(_overpass_source(args, name, chunk.index, parsed))
+            places.extend(
+                place
+                for element in parsed["elements"]
+                if (place := place_from_element(element, name, category.tags, track.points))
+                is not None
+            )
+
+        inside, outside = within_radius(places, category.radius_m, args.vertex_spacing_m)
+        if outside:
+            discarded[name] = len(outside)
+
+        results.append(
+            CategoryResult(
+                name=name,
+                radius_m=category.radius_m,
+                places=None if failure else dedupe(inside),
+                error=failure,
+            )
+        )
+
+    if all(result.places is None for result in results):
+        return Result.input_error(
+            "find-places-along-route",
+            "overpass_unreachable",
+            "No category could be retrieved, so nothing is known about places along this "
+            f"route: {results[0].error}",
+            detail={"endpoint": args.endpoint},
+        )
+
+    survey = PlaceSurvey(
+        length_km=path_length_m(track.points) / 1000.0,
+        bin_km=args.bin_km,
+        vertex_spacing_m=args.vertex_spacing_m,
+        endpoint=args.endpoint,
+        results=results,
+        gap_warning_km=args.gap_warning_km,
+    )
+
+    detail_path = run.write_json("places/places.json", survey.detail_dict())
+    run.write_json(
+        "places/sources.json",
+        [source.model_dump(mode="json") for source in sources],
+    )
+    data = survey.to_dict()
+    data["detail"] = {
+        "path": str(detail_path),
+        "count": len(survey.places),
+        "sources": str(run.path / "places/sources.json"),
+    }
+
+    return Result.from_issues(
+        "find-places-along-route",
+        _places_message(survey),
+        data,
+        [*_place_issues(survey), *_discarded_issues(discarded, categories)],
+    )
+
+
+def _discarded_issues(discarded: dict[str, int], categories: dict[str, Any]) -> list[Issue]:
+    """Report places the server returned from outside the radius it was asked for.
+
+    Worth saying out loud rather than dropping quietly: it means the endpoint is
+    not answering the query that was sent, and every count here is suspect.
+    """
+    return [
+        Issue(
+            code="places_outside_radius",
+            severity="warning",
+            message=(
+                f"{count} {name} places were further from the track than the "
+                f"{categories[name].radius_m:.0f} m searched and were discarded. The endpoint "
+                "is not answering the query as sent, so treat this category's figures with "
+                "suspicion."
+            ),
+            detail={"category": name, "discarded": count},
+        )
+        for name, count in sorted(discarded.items())
+    ]
+
+
+def _selected_categories(args: argparse.Namespace) -> dict[str, Any]:
+    """The categories to search, with any radius overrides applied."""
+    names = [name.strip() for name in args.categories.split(",") if name.strip()]
+    unknown = [name for name in names if name not in CATEGORIES]
+    if unknown:
+        raise ValueError(
+            f"Unknown categories {', '.join(unknown)}. Available: {', '.join(CATEGORIES)}."
+        )
+    if not names:
+        raise ValueError("Pass at least one category.")
+
+    selected = {name: CATEGORIES[name] for name in names}
+    for override in args.radius:
+        name, _, value = override.partition("=")
+        if name not in selected:
+            raise ValueError(f"--radius {override} names a category that is not being searched.")
+        try:
+            radius_m = float(value)
+        except ValueError:
+            raise ValueError(f"--radius {override} is not a number of metres.") from None
+        if radius_m <= 0:
+            raise ValueError(f"--radius {override} must be positive.")
+        selected[name] = replace(selected[name], radius_m=radius_m)
+
+    return selected
+
+
+def _overpass_source(
+    args: argparse.Namespace,
+    category: str,
+    chunk_index: int,
+    parsed: dict[str, Any],
+) -> Source:
+    """A source record for one query, for the plan's source register (R-05)."""
+    return Source(
+        id=f"osm-{category}-{chunk_index}",
+        title=f"OpenStreetMap {category} data near the route",
+        publisher="OpenStreetMap contributors, via the Overpass API",
+        url=args.endpoint,
+        retrieved_at=datetime.now(UTC),
+        claim=f"Which {category} places are mapped within the searched radius of the track.",
+        status="used",
+        limitations=(
+            "Open Database License; attribution required in any report using it. Presence in "
+            "OpenStreetMap is not verification that a place exists, is open, or is reachable, "
+            "and absence is not evidence that nothing is there. "
+            f"Returned {len(parsed.get('elements', []))} elements."
+        ),
+    )
+
+
+def _places_message(survey: PlaceSurvey) -> str:
+    """The outcome in figures, including what was not retrieved."""
+    summary = survey.category_summary()
+    found = [f"{entry['found']} {name}" for name, entry in summary.items() if entry["found"]]
+    failed = [name for name, entry in summary.items() if entry["status"] == "failed"]
+
+    worst_name, worst = max(
+        (
+            (name, entry.get("longest_gap"))
+            for name, entry in summary.items()
+            if entry.get("longest_gap")
+        ),
+        key=lambda item: item[1]["length_km"],
+        default=(None, None),
+    )
+    gap = (
+        f" Longest {worst_name} gap {worst['length_km']:.1f} km "
+        f"(km {worst['from_km']:.0f}-{worst['to_km']:.0f})."
+        if worst is not None
+        else ""
+    )
+    missing = f" Not retrieved: {', '.join(failed)}." if failed else ""
+
+    total = len(survey.places)
+    return (
+        f"{total} place{'' if total == 1 else 's'} along {survey.length_km:.1f} km"
+        f"{': ' + ', '.join(found) if found else ''}.{gap}{missing}"
+    )
+
+
+def _place_issues(survey: PlaceSurvey) -> list[Issue]:
+    """What the caller has to act on or must not mistake for a fact."""
+    issues: list[Issue] = []
+    for name, entry in survey.category_summary().items():
+        if entry["status"] == "failed":
+            issues.append(
+                Issue(
+                    code="places_query_failed",
+                    severity="warning",
+                    message=(
+                        f"{name} could not be retrieved, so this route's {name} is unknown "
+                        f"rather than absent: {entry['error']}"
+                    ),
+                    detail={"category": name},
+                )
+            )
+            continue
+
+        if entry["found"] == 0:
+            issues.append(
+                Issue(
+                    code="places_not_found",
+                    severity="info",
+                    message=(
+                        f"Nothing tagged as {name} is in OpenStreetMap within "
+                        f"{entry['radius_m']:.0f} m of this track. That is a negative search "
+                        "result, not evidence that nothing is there."
+                    ),
+                    detail={"category": name, "radius_m": entry["radius_m"]},
+                )
+            )
+            continue
+
+        worst = entry.get("longest_gap")
+        if worst is not None and worst["length_km"] >= survey.gap_warning_km:
+            issues.append(
+                Issue(
+                    code="long_service_gap",
+                    severity="warning",
+                    message=(
+                        f"{worst['length_km']:.1f} km with no {name} found, from km "
+                        f"{worst['from_km']:.1f} to {worst['to_km']:.1f}. A stage boundary "
+                        "in this stretch has to account for it."
+                    ),
+                    detail={"category": name, **worst},
+                )
+            )
+    return issues
 
 
 def _add_evaluate_day(subparsers: Any) -> None:

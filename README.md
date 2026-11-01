@@ -27,7 +27,7 @@ Example correction:
 - Read one GPX track and calculate route and stage statistics, including how the climbing is distributed along the route.
 - Propose daily stages based on preferences, terrain, and hard constraints—a day with 1000 m of climbing is not a day of the same distance on the flat.
 - Include explicit daily start times, estimated riding and stop durations, and finish times.
-- Research selected attractions and resupply options.
+- Find overnight, resupply, and sightseeing candidates along the track, and research the selected ones.
 - Suggest potential overnight areas—not specific accommodation offers.
 - Produce a report with sources, assumptions, unresolved questions, and a preparation checklist.
 - Save a structured plan and export daily GPX files.
@@ -66,7 +66,7 @@ Then exercise one correction and show what changed, what remained fixed, and whe
 
 See [QuickStart.md](QuickStart.md) for installation and the commands available today, and [docs/development.md](docs/development.md) for the code structure.
 
-The implementation is still being established. What works now is the deterministic layer: route inspection with an elevation profile, daily time budgets, plan validation, daily GPX exports, and run directories, all usable without an LLM. The coordinator, the research workers, and generated trip reports are not implemented yet, so there is no single command that produces a trip plan.
+The implementation is still being established. What works now is the deterministic layer: route inspection with an elevation profile, place discovery along the route from OpenStreetMap, daily time budgets, plan validation, daily GPX exports, and run directories, all usable without an LLM. The coordinator, the research workers, and generated trip reports are not implemented yet, so there is no single command that produces a trip plan.
 
 The planning workflow is being built on Claude Code, as a planning skill with focused subagents calling these tools. The deterministic layer stays independent of it and of any model provider.
 
@@ -81,6 +81,10 @@ The planning workflow is being built on Claude Code, as a planning skill with fo
 - Bookings, payments, and contacting service providers are outside the first version.
 
 ## Sources and attribution
+
+Place data comes from [OpenStreetMap](https://www.openstreetmap.org/copyright), queried through the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API). OpenStreetMap data is © OpenStreetMap contributors and available under the Open Database License; any report built on it carries that attribution. Presence in OpenStreetMap is not verification that a place exists, is open, or is reachable, and absence from it is not evidence that nothing is there.
+
+Finding places along a route sends the route's coordinates to a third-party Overpass server. That is the only part of the project that transmits anything, and it happens only when you run `find-places-along-route`.
 
 Generated reports are intended to identify the external sources actually consulted, their retrieval times, the claims or planning decisions they informed, and relevant verification gaps.
 

@@ -87,6 +87,8 @@ keeps the constraints above enforceable.
 | `result` | The shared response envelope and issue format |
 | `gpx_io` | Reading GPX tracks, slicing them, writing slices back |
 | `route` | Route summaries, the profile a response carries, and input data-quality findings |
+| `places` | Place categories, deduplication, positions along the route, and service gaps |
+| `overpass` | Querying OpenStreetMap; the only module that uses the network |
 | `models` | Request, plan, source, and worker-result contracts |
 | `schedule` | Speed model, day time budgets, limit checks |
 | `validate` | Plan consistency and constraint checks |
@@ -103,6 +105,10 @@ Dependencies are kept few so that the calculation layer stays inspectable.
 |---|---|
 | `gpxpy` | GPX reading and writing. Daily exports must emit valid GPX, so a tested library is preferred over hand-written XML. |
 | `pydantic` | Validated, self-describing models at the tool and persistence boundaries. Rejects unknown fields so a typo in an artifact fails loudly. |
+
+`overpass` uses `urllib.request` from the standard library rather than an HTTP
+client dependency: one POST with a timeout and a single retry does not justify
+one, and the module stays readable without knowing a third library.
 
 Geodesic distance is implemented in `geo` rather than taken from a library, so
 the calculation is directly testable and can be cross-checked against an
@@ -187,6 +193,7 @@ facts. Revisit them when evidence changes.
 | A-07 | Claude Code provides sufficient runtime capabilities for the first multi-agent demonstration. | Provisional | A required behavior cannot be implemented reliably with the available tools and configuration. |
 | A-08 | One trip is planned at a time, so runs need no grouping above the run directory. | Provisional | Two trips are planned in parallel, or runs for different tracks become hard to tell apart. |
 | A-09 | One-kilometre profile bins in the artifact, and twelve coarse bins in the response, are enough to choose stage boundaries. | Provisional | A real route's boundary falls where the response's resolution cannot see the climb. |
+| A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies, 2.5 km attractions, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
 riding time cannot be measured from a track and must be modelled. Every
@@ -195,16 +202,13 @@ estimate therefore reports the parameters that produced it, and R-03's
 
 ## 6. Open questions
 
-- **Which place data source backs the discovery pass?** That discovery happens,
-  and that it happens before stage boundaries are chosen, is settled (D-10).
-  Where the candidates come from is not. OpenStreetMap through Overpass or
-  Nominatim is the obvious option and would be the project's first external
-  data service, which brings service terms, attribution, a caching policy
-  (L-03), and a decision about what leaves the machine. Not authorised, and not
-  to be resolved by implementing it.
-- Which routing method will calculate detour costs? This still blocks
-  `propose-stages`.
+- Which routing method will calculate detour costs? This is now the only
+  remaining blocker on `propose-stages`. `find-places-along-route` reports a
+  straight-line `offset_m`, which is not a detour.
 - What research budget is appropriate for one run?
+
+Settled since this list was written: which place data source backs the
+discovery pass (D-11).
 
 Partly settled, recorded here because the remainder is still open:
 
@@ -347,6 +351,45 @@ paper. Researching every candidate first spends the research budget on places
 no day arrives at. Restores the separation of `find_places_along_route` from
 `research_place` in the executive summary §10.3, and is why procedure §3 runs
 before §4. The data source behind discovery is still open (§6).
+
+### D-11 — OpenStreetMap through Overpass is the place data source
+
+`find-places-along-route` queries OpenStreetMap through a public Overpass
+endpoint. Authorised deliberately: it is the project's first external data
+service, and it sends the route's coordinates to a third party.
+
+How it queries, and why:
+
+- One query per category per route chunk, with `around` taking the thinned
+  track as a linestring. Per-point queries would mean thousands of requests
+  with overlapping corridors; one combined query would lose every category to a
+  single timeout.
+- `nwr` with `out center`, because campsites and many guest houses are mapped as
+  ways or relations and a node-only query misses most of them.
+- A radius per category: four kilometres is a reasonable detour to an overnight
+  area, four hundred metres is the limit for a water tap (A-10).
+- Queries declare a timeout; HTTP 429 is retried once, honouring `Retry-After`,
+  then the category is given up on.
+- The query text and the raw response are written into the run beside the parsed
+  artifact, and every query becomes a `Source` record.
+
+What it must never imply:
+
+- Presence in OpenStreetMap is not verification that a place exists, is open, or
+  is reachable. Absence is a negative search result, not evidence that nothing
+  is there — `places_not_found` is worded accordingly, and a failed query
+  reports `null` rather than zero (D-04).
+- `offset_m` is a straight line to the nearest recorded track point, not a
+  detour distance. Detour costing is still open (§6).
+- Data is under the Open Database License. Any report built on it must
+  attribute OpenStreetMap contributors.
+
+Reason: D-10 requires candidates before stage boundaries exist, and nothing
+else available gives positions for settlements, water, and shops along an
+arbitrary track. Overpass is free, needs no account, and its fair-use limits are
+compatible with a few dozen requests per planning run. Revisit if a run's
+request count becomes a problem, at which point a local extract or a
+self-hosted instance is the documented route rather than querying harder.
 
 ### D-03 — Preferences and hard limits produce different severities
 

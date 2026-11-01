@@ -215,14 +215,13 @@ each of these belongs in deterministic code rather than in model output:
       boundary cannot trade distance against climbing from a route total.
 - [ ] `locate-on-route` — place a researched coordinate against the track and
       report its distance along the route and its detour cost. Required by
-      R-01 and by any assignment of a candidate to a day. The arithmetic half
-      of `find-places-along-route`, and not blocked by the data-source
-      question.
-- [ ] `find-places-along-route` — the cheap discovery pass (D-10): candidate
-      settlements, water, and resupply near the track with their positions
-      along it, returned before stage boundaries are chosen. Blocked on which
-      place data source backs it (docs/specification.md §6); the two-phase
-      split itself is settled.
+      R-01 and by any assignment of a candidate to a day. The arithmetic exists
+      as `geo.project_onto_track`, used by `find-places-along-route`; what is
+      missing is a subcommand and the detour cost.
+- [x] `find-places-along-route` — the cheap discovery pass (D-10): candidate
+      overnight, water, food, supplies, attraction, rest, and toilet places
+      near the track with their positions along it and the service gaps between
+      them, from OpenStreetMap through Overpass (D-11).
 - [ ] `propose-stages` — generate candidate stage boundaries for the whole
       route. `evaluate-day` scores boundaries it is given; nothing proposes
       them. Blocked on the open questions below.
@@ -263,13 +262,13 @@ takes a list of coordinates in one call rather than one call per candidate.
 
 Depends on an open question:
 Stage boundary proposals need a way to cost detours. `evaluate-day` scores
-boundaries it is given but does not choose them. That question is open in
-docs/specification.md §6 and must be decided before the first item here.
+boundaries it is given but does not choose them, and `find-places-along-route`
+reports a straight-line offset, not a riding cost. That question is open in
+docs/specification.md §6 and is now the only one blocking the first item here.
 
-No longer blocking: how candidate overnight areas are generated is settled as
-the discovery pass (D-10), and the elevation profile the proposal reasons over
-now exists. What remains open there is the place data source, which blocks
-`find-places-along-route` rather than the design.
+No longer blocking: candidate overnight areas come from the discovery pass
+(D-10) against OpenStreetMap (D-11), and the elevation profile the proposal
+reasons over exists.
 
 Real delegation is required:
 Workers must execute bounded tasks in separate agent contexts.
@@ -394,11 +393,11 @@ working notes, and `close-run` marks the run finished. The skill should create
 a run first and pass it to every call, so the first skeleton run is diagnosable
 from the run directory rather than from the transcript.
 
-Stage boundary proposals stay blocked on detour costing and on the place data
-source, both recorded in docs/specification.md §6; the runtime skeleton does
-not need them. The other two blockers are gone: `inspect-route` now returns an
-elevation profile, and overnight candidates come from the discovery pass
-(D-10).
+Stage boundary proposals stay blocked on detour costing alone
+(docs/specification.md §6); the runtime skeleton does not need it. The other
+blockers are gone: `inspect-route` returns an elevation profile, and
+`find-places-along-route` supplies candidates and service gaps from
+OpenStreetMap.
 
 ## Future versions
 
