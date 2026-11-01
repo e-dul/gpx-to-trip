@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from datetime import time
+from pathlib import Path
 
 import pytest
 
@@ -317,6 +318,161 @@ def test_finish_past_midnight_is_flagged_in_the_message(capsys):
     assert "+1 day" in envelope["message"]
 
 
+# --- evaluate-day from a track -----------------------------------------------
+
+
+def test_evaluate_day_derives_distance_and_ascent_from_the_track(capsys, single_day_gpx):
+    """The figures must match inspect-route's, so no caller has to copy them."""
+    _, inspected = _run(capsys, "inspect-route", str(single_day_gpx))
+    code, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(single_day_gpx)
+    )
+    assert code == EXIT_OK
+    assert envelope["data"]["distance_km"] == pytest.approx(inspected["data"]["distance_km"])
+    assert envelope["data"]["ascent_m"] == pytest.approx(inspected["data"]["ascent_m"])
+    assert envelope["data"]["ascent_known"] is True
+
+
+def test_evaluate_day_measures_only_the_requested_span(capsys, multi_day_gpx):
+    _, whole = _run(capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(multi_day_gpx))
+    _, part = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(multi_day_gpx),
+        "--from-km",
+        "0",
+        "--to-km",
+        "60",
+    )
+    assert part["data"]["distance_km"] == pytest.approx(60, rel=0.05)
+    assert part["data"]["distance_km"] < whole["data"]["distance_km"]
+    assert part["data"]["ascent_m"] < whole["data"]["ascent_m"]
+
+
+def test_evaluate_day_records_where_the_figures_came_from(capsys, multi_day_gpx):
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(multi_day_gpx),
+        "--to-km",
+        "60",
+    )
+    span = envelope["data"]["span"]
+    assert span["gpx"].endswith("multi-day.gpx")
+    assert span["requested_from_km"] == 0.0
+    assert span["requested_to_km"] == 60.0
+    assert span["point_count"] > 0
+    assert "snaps to the nearest recorded track points" in span["note"]
+
+
+def test_evaluate_day_without_a_track_records_no_span(capsys):
+    _, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60")
+    assert "span" not in envelope["data"]
+
+
+def test_evaluate_day_on_a_track_without_elevation_does_not_claim_zero_ascent(capsys, tmp_path):
+    gpx = tmp_path / "flat.gpx"
+    points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(20))
+    gpx.write_text(
+        '<?xml version="1.0"?>'
+        '<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">'
+        f"<trk><name>No elevation</name><trkseg>{points}</trkseg></trk></gpx>",
+        encoding="utf-8",
+    )
+    code, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(gpx))
+    assert code == EXIT_OK
+    assert envelope["data"]["ascent_m"] is None
+    assert envelope["data"]["ascent_known"] is False
+    assert "no_elevation" in _issue_codes(envelope)
+    assert envelope["status"] == "warning"
+
+
+def test_evaluate_day_rejects_a_track_combined_with_copied_figures(capsys, single_day_gpx):
+    """Two sources of truth for the same number would be ambiguous."""
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--distance-km",
+        "60",
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_input"}
+    assert "--distance-km" in envelope["message"]
+
+
+def test_evaluate_day_rejects_a_span_without_a_track(capsys):
+    code, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--to-km", "40"
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "requires --gpx" in envelope["message"]
+
+
+def test_evaluate_day_requires_a_track_or_a_distance(capsys):
+    code, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00")
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_input"}
+    assert "--gpx" in envelope["message"]
+
+
+def test_evaluate_day_rejects_a_span_past_the_track_length(capsys, single_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--to-km",
+        "900",
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "past the track length" in envelope["message"]
+
+
+def test_evaluate_day_rejects_an_inverted_span(capsys, single_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--from-km",
+        "40",
+        "--to-km",
+        "10",
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "must be greater than" in envelope["message"]
+
+
+def test_evaluate_day_checks_a_derived_span_against_limits(capsys, multi_day_gpx):
+    """A hard limit must bite on derived figures exactly as on supplied ones."""
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(multi_day_gpx),
+        "--max-distance-km",
+        "90",
+    )
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue(envelope, "max_distance_exceeded")["severity"] == "error"
+
+
 # --- export-days -------------------------------------------------------------
 
 
@@ -522,6 +678,169 @@ def test_new_run_missing_input_is_an_input_error(capsys, tmp_path):
     assert _issue_codes(envelope) == {"not_found"}
 
 
+def test_new_run_names_the_run_after_the_track(capsys, tmp_path, multi_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "new-run",
+        "--track",
+        str(multi_day_gpx),
+        "--runs-dir",
+        str(tmp_path / "runs"),
+    )
+    assert code == EXIT_OK
+    assert envelope["data"]["run_id"].endswith("-multi-day")
+
+
+def test_new_run_without_a_track_needs_a_slug(capsys, tmp_path):
+    code, envelope = _run(capsys, "new-run", "--runs-dir", str(tmp_path / "runs"))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_input"}
+
+
+# --- the run event log -------------------------------------------------------
+
+
+def _new_run(capsys, tmp_path, *extra: str) -> str:
+    """Create a run and return its path."""
+    _, envelope = _run(capsys, "new-run", "--slug", "test", "--runs-dir", str(tmp_path), *extra)
+    return envelope["data"]["path"]
+
+
+def _events(run_path: str) -> list[dict]:
+    lines = (Path(run_path) / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def test_new_run_records_its_own_creation(capsys, tmp_path):
+    run_path = _new_run(capsys, tmp_path)
+    events = _events(run_path)
+    assert [event["command"] for event in events] == ["new-run"]
+
+
+def test_a_call_is_recorded_with_its_arguments_and_cost(capsys, tmp_path, multi_day_gpx):
+    run_path = _new_run(capsys, tmp_path)
+    code, envelope = _run(capsys, "inspect-route", str(multi_day_gpx), "--run", run_path)
+    assert code == EXIT_OK
+
+    event = _events(run_path)[-1]
+    assert event["kind"] == "tool_call"
+    assert event["command"] == "inspect-route"
+    assert event["status"] == envelope["status"]
+    assert event["exit_code"] == EXIT_OK
+    assert event["duration_ms"] >= 0
+    assert event["response_bytes"] > 0
+    assert event["args"]["gpx"] == str(multi_day_gpx)
+    assert "run" not in event["args"]
+
+
+def test_a_failed_call_is_recorded_too(capsys, tmp_path):
+    """The calls worth reviewing afterwards are the ones that did not work."""
+    run_path = _new_run(capsys, tmp_path)
+    code, _ = _run(capsys, "inspect-route", str(tmp_path / "absent.gpx"), "--run", run_path)
+    assert code == EXIT_INPUT_ERROR
+
+    event = _events(run_path)[-1]
+    assert event["status"] == "error"
+    assert event["issue_codes"]
+
+
+def test_validation_is_recorded_with_the_checks_that_failed(capsys, tmp_path):
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    run_path = _new_run(capsys, tmp_path / "runs")
+    _run(capsys, "validate-plan", str(plan_path), "--run", run_path)
+
+    event = _events(run_path)[-1]
+    assert event["command"] == "validate-plan"
+    assert isinstance(event["issue_codes"], list)
+
+
+def test_a_call_without_a_run_is_simply_unrecorded(capsys, tmp_path, multi_day_gpx):
+    code, envelope = _run(capsys, "inspect-route", str(multi_day_gpx))
+    assert code == EXIT_OK
+    assert "run_log_unwritable" not in _issue_codes(envelope)
+
+
+def test_an_unwritable_log_warns_but_keeps_the_result(capsys, tmp_path, multi_day_gpx):
+    """A mistyped --run must be visible, but must not discard a usable result."""
+    code, envelope = _run(
+        capsys, "inspect-route", str(multi_day_gpx), "--run", str(tmp_path / "absent-run")
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert "run_log_unwritable" in _issue_codes(envelope)
+    assert envelope["data"]["distance_km"] > 0
+
+
+# --- append-note and close-run -----------------------------------------------
+
+
+def test_a_note_is_written_and_recorded(capsys, tmp_path):
+    run_path = _new_run(capsys, tmp_path)
+    code, envelope = _run(
+        capsys,
+        "append-note",
+        "--run",
+        run_path,
+        "--phase",
+        "stages",
+        "--text",
+        "Rejected a 110 km day 2: the climb pushes it past the limit.",
+    )
+    assert code == EXIT_OK
+    notes = (Path(run_path) / "notes.md").read_text(encoding="utf-8")
+    assert "Rejected a 110 km day 2" in notes
+    assert envelope["data"]["phase"] == "stages"
+
+    kinds = [event["kind"] for event in _events(run_path)]
+    assert "note" in kinds
+
+
+def test_a_lesson_note_says_it_is_not_yet_promoted(capsys, tmp_path):
+    """A lesson that should change how planning works needs a person to promote it."""
+    run_path = _new_run(capsys, tmp_path)
+    _, envelope = _run(
+        capsys,
+        "append-note",
+        "--run",
+        run_path,
+        "--phase",
+        "lesson",
+        "--text",
+        "Each day was sound but the trip as a whole had no rest after the climb.",
+    )
+    assert "lesson_not_yet_promoted" in _issue_codes(envelope)
+
+
+def test_an_unknown_note_phase_is_rejected(capsys, tmp_path):
+    run_path = _new_run(capsys, tmp_path)
+    code, envelope = _run_exiting(
+        capsys, "append-note", "--run", run_path, "--phase", "whatever", "--text", "x"
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_arguments"}
+
+
+def test_a_note_needs_a_real_run(capsys, tmp_path):
+    code, envelope = _run(
+        capsys, "append-note", "--run", str(tmp_path), "--phase", "route", "--text", "x"
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"not_found"}
+
+
+def test_closing_a_run_marks_the_manifest(capsys, tmp_path):
+    run_path = _new_run(capsys, tmp_path)
+    code, envelope = _run(capsys, "close-run", "--run", run_path, "--status", "complete")
+    assert code == EXIT_OK
+    assert envelope["data"]["status"] == "complete"
+
+    manifest = json.loads((Path(run_path) / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["status"] == "complete"
+    assert manifest["closed_at"]
+
+
 # --- parser-level behaviour --------------------------------------------------
 
 
@@ -529,6 +848,20 @@ def test_unknown_subcommand_is_reported_as_json(capsys):
     code, envelope = _run_exiting(capsys, "not-a-command")
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_arguments"}
+
+
+def test_usage_errors_name_the_command_the_way_a_result_does(capsys):
+    """A caller reading `command` sees one vocabulary whatever the outcome."""
+    _, failed = _run_exiting(capsys, "evaluate-day", "--distance-km", "60")
+    _, succeeded = _run(capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60")
+    assert failed["command"] == "evaluate-day"
+    assert succeeded["command"] == "evaluate-day"
+
+
+def test_a_call_naming_no_subcommand_reports_the_program(capsys):
+    """There is no subcommand to name, so the program name is the honest answer."""
+    _, envelope = _run_exiting(capsys, "not-a-command")
+    assert envelope["command"] == "gpx-to-trip"
 
 
 def test_no_subcommand_is_reported_as_json(capsys):

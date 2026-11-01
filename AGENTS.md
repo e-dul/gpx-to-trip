@@ -13,13 +13,17 @@ executing trip planning.
 - See docs/development.md for the code structure and conventions.
 - See QuickStart.md for setup and the available commands.
 - Consult the latest executive summary in docs/ for product scope.
-- See docs/trip-planning-procedure.md for the intended runtime behavior.
+- See docs/trip-planning/procedure.md for the intended runtime behavior.
+- See docs/trip-planning/lessons.md for what runs taught us about plan quality.
 - Planned capabilities are not necessarily implemented.
 
 ## Working approach
 
 - Build small, runnable increments; avoid speculative infrastructure.
 - Inspect existing code and configuration before introducing conventions.
+- Do not assume a library, function, or capability exists. Dependencies are
+  in pyproject.toml; what is built is in PLAN.md. Read a file before relying
+  on what it contains.
 - Keep changes focused. Use a brief plan only when the approach is uncertain.
 - Ask before materially changing scope, compatibility, cost, or privacy.
 - Update relevant documentation when behavior or usage changes.
@@ -30,8 +34,13 @@ executing trip planning.
 - Keep calculations, constraint validation, and exports in deterministic code.
 - Keep core logic usable without an LLM or a specific agent framework.
 - Use structured inputs and outputs at tool and persistence boundaries.
+- Report unknowns as unknown. Never default a missing value to zero, and never
+  supply a distance, a time, or a source the input did not provide.
 - Persist trip state and sources outside conversation history.
 - Keep coding instructions, runtime prompts, and harness configuration separate.
+  The planning workflow's entry point, worker definitions, and permissions
+  belong in `.claude/`; its shared procedure in docs/trip-planning/. Coordinator
+  and worker behavior does not go into `src/`.
 - Start simple; add delegation and abstractions only for demonstrated needs.
 
 ## Verification
@@ -54,7 +63,7 @@ executing trip planning.
 ## Product context
 
 Before changing product behavior, read docs/specification.md and the
-relevant part of docs/trip-planning-procedure.md. Accepted decisions and
+relevant part of docs/trip-planning/procedure.md. Accepted decisions and
 working assumptions are recorded in docs/specification.md.
 
 - Treat accepted requirements as constraints.
@@ -62,3 +71,6 @@ working assumptions are recorded in docs/specification.md.
 - Do not silently resolve open questions that materially change behavior.
 - Update the specification when an approved change alters requirements,
   assumptions, or key decisions.
+- A lesson in docs/trip-planning/lessons.md takes effect only where that
+  lesson says it must land: a check in `validate`, a step in the procedure, or
+  open. Implementing it elsewhere leaves it inert.

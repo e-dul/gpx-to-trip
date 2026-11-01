@@ -7,6 +7,7 @@ establishes that a route is rideable or that accommodation exists.
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
@@ -15,6 +16,10 @@ from .result import Issue, Severity
 from .schedule import SpeedModel, check_limits
 
 CheckStatus = Literal["pass", "warn", "fail"]
+
+# Day boundaries snap to recorded track points (D-07), so positions along the
+# route never line up exactly. This is the margin treated as the same place.
+_POSITION_TOLERANCE_KM = 0.5
 
 # A check reports an outcome; an issue reports a gravity. The two vocabularies
 # do not line up on their own, so the mapping is explicit. A passing check maps
@@ -99,6 +104,7 @@ def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> Validati
         _check_has_days(plan),
         _check_start_times(plan),
         _check_distances_consistent(plan),
+        _check_trip_is_continuous(plan),
         _check_hard_limits(plan, speed_model or SpeedModel()),
         _check_overnight_is_area(plan),
         _check_claims_have_sources(plan),
@@ -153,7 +159,7 @@ def _check_distances_consistent(plan: Plan) -> CheckResult:
         span = day.end_km - day.start_km
         if span < 0:
             mismatched.append({"day": day.day, "reason": "end_km before start_km"})
-        elif abs(span - day.distance_km) > 0.5:
+        elif abs(span - day.distance_km) > _POSITION_TOLERANCE_KM:
             mismatched.append(
                 {
                     "day": day.day,
@@ -172,6 +178,86 @@ def _check_distances_consistent(plan: Plan) -> CheckResult:
         )
     return CheckResult(
         "distances_consistent", "pass", "Day distances match their start and end positions."
+    )
+
+
+def _check_trip_is_continuous(plan: Plan) -> CheckResult:
+    """The days must chain into one journey along the supplied route.
+
+    Every other check here looks at a single day. A plan can pass all of them
+    while leaving a stretch of route in no day at all, or putting it in two --
+    which R-01 forbids, since the supplied track is the backbone and its travel
+    order is preserved. Judging whether the trip makes sense as a whole is the
+    agent's job; confirming that it is one unbroken journey is code's.
+    """
+    if not plan.days:
+        # _check_has_days already reports this; repeating it would double the
+        # failure for one cause.
+        return CheckResult("trip_is_continuous", "pass", "No riding days to chain.")
+
+    days = sorted(plan.days, key=lambda day: day.day)
+
+    numbers = [day.day for day in days]
+    expected = list(range(1, len(days) + 1))
+    if numbers != expected:
+        return CheckResult(
+            "trip_is_continuous",
+            "fail",
+            f"Day numbers are not consecutive from 1: {_join(numbers)}.",
+            {"day_numbers": numbers, "expected": expected},
+        )
+
+    breaks: list[dict[str, Any]] = []
+    for previous, current in itertools.pairwise(days):
+        delta = current.start_km - previous.end_km
+        if abs(delta) <= _POSITION_TOLERANCE_KM:
+            continue
+        breaks.append(
+            {
+                "between_days": [previous.day, current.day],
+                "reason": "gap" if delta > 0 else "overlap",
+                "ends_at_km": previous.end_km,
+                "resumes_at_km": current.start_km,
+                "size_km": abs(delta),
+            }
+        )
+
+    covered_km = days[-1].end_km - days[0].start_km
+    detail: dict[str, Any] = {
+        "first_day_starts_at_km": days[0].start_km,
+        "last_day_ends_at_km": days[-1].end_km,
+        "covered_km": covered_km,
+    }
+
+    if breaks:
+        gaps = sum(1 for entry in breaks if entry["reason"] == "gap")
+        overlaps = len(breaks) - gaps
+        return CheckResult(
+            "trip_is_continuous",
+            "fail",
+            (
+                f"The riding days do not chain into one journey: {gaps} gaps and "
+                f"{overlaps} overlaps between consecutive days."
+            ),
+            {**detail, "breaks": breaks},
+        )
+
+    if days[0].start_km > _POSITION_TOLERANCE_KM:
+        return CheckResult(
+            "trip_is_continuous",
+            "warn",
+            (
+                f"The days chain correctly, but the first starts {days[0].start_km:.1f} km "
+                "along the track. Confirm that skipping the start is intended."
+            ),
+            detail,
+        )
+
+    return CheckResult(
+        "trip_is_continuous",
+        "pass",
+        f"{len(days)} riding days chain into one journey covering {covered_km:.1f} km.",
+        detail,
     )
 
 

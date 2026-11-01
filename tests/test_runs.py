@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from gpx_to_trip.runs import create_run
+from gpx_to_trip.runs import close_run, create_run, open_run, slug_for_track
 
 
 def test_create_run_makes_the_standard_layout(tmp_path):
@@ -81,6 +81,86 @@ def test_write_json_creates_nested_directories(tmp_path):
     run = create_run("test", runs_dir=tmp_path)
     path = run.write_json("workers/attractions/result.json", {"candidates": []})
     assert path.is_file()
+
+
+def test_a_new_run_is_in_progress(tmp_path):
+    """With one trip planned at a time, the status is what marks current work."""
+    run = create_run("test", runs_dir=tmp_path)
+    manifest = json.loads(run.manifest_path.read_text(encoding="utf-8"))
+    assert manifest["status"] == "in_progress"
+    assert "closed_at" not in manifest
+
+
+def test_slug_comes_from_the_track_filename():
+    assert slug_for_track("example/Velo Dunajec.gpx") == "velo-dunajec"
+
+
+def test_events_are_appended_in_order(tmp_path):
+    run = create_run("test", runs_dir=tmp_path)
+    run.append_event("tool_call", command="inspect-route", duration_ms=12.0)
+    run.append_event("tool_call", command="evaluate-day", duration_ms=8.0)
+
+    events = run.events()
+    assert [event["seq"] for event in events] == [1, 2]
+    assert [event["command"] for event in events] == ["inspect-route", "evaluate-day"]
+    assert all(event["kind"] == "tool_call" for event in events)
+    assert all(event["ts"] for event in events)
+
+
+def test_sequence_numbers_continue_across_processes(tmp_path):
+    """Each tool call is a separate process, so the sequence comes from the file."""
+    run = create_run("test", runs_dir=tmp_path)
+    run.append_event("tool_call", command="inspect-route")
+    reopened = open_run(run.path)
+    event = reopened.append_event("tool_call", command="validate-plan")
+    assert event["seq"] == 2
+
+
+def test_a_note_lands_in_notes_and_in_the_event_log(tmp_path):
+    run = create_run("test", runs_dir=tmp_path)
+    run.append_note("stages", "Rejected a 110 km day 2: the climb pushes it past the limit.")
+
+    notes = run.notes_path.read_text(encoding="utf-8")
+    assert "Rejected a 110 km day 2" in notes
+    assert "## " in notes
+    assert "stages" in notes
+
+    event = run.events()[-1]
+    assert event["kind"] == "note"
+    assert event["phase"] == "stages"
+    assert "Rejected a 110 km day 2" in event["summary"]
+
+
+def test_notes_say_they_are_not_the_source_of_truth(tmp_path):
+    """Notes must not become state the deterministic checks cannot see."""
+    run = create_run("test", runs_dir=tmp_path)
+    run.append_note("research", "Checked two tourism boards.")
+    assert "not the source of truth" in run.notes_path.read_text(encoding="utf-8")
+
+
+def test_notes_are_appended_not_rewritten(tmp_path):
+    run = create_run("test", runs_dir=tmp_path)
+    run.append_note("stages", "First thought.")
+    run.append_note("stages", "Changed my mind.")
+    notes = run.notes_path.read_text(encoding="utf-8")
+    assert "First thought." in notes
+    assert notes.index("First thought.") < notes.index("Changed my mind.")
+
+
+def test_closing_a_run_records_the_outcome(tmp_path):
+    run = create_run("test", runs_dir=tmp_path)
+    manifest = close_run(run, "abandoned")
+    assert manifest["status"] == "abandoned"
+    assert manifest["closed_at"]
+    event = run.events()[-1]
+    assert event["kind"] == "run_closed"
+    assert event["status"] == "abandoned"
+
+
+def test_opening_something_that_is_not_a_run_fails(tmp_path):
+    (tmp_path / "not-a-run").mkdir()
+    with pytest.raises(FileNotFoundError):
+        open_run(tmp_path / "not-a-run")
 
 
 def test_update_manifest_lists_artifacts(tmp_path):

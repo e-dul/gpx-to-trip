@@ -84,6 +84,11 @@ called and whether or not it succeeded:
 - `message` is a one-line human summary, with a count appended when something
   needs attention.
 - `data` is `null` when the call could not be carried out.
+- `command` is the subcommand you called, named the same way on every path —
+  including a usage error. A call naming no valid subcommand reports
+  `gpx-to-trip`, since there is none to name.
+- Repeated detail inside `issues` is capped at twenty items alongside a total
+  count, and anything left out is marked `<key>_truncated`.
 
 Exit codes:
 
@@ -124,13 +129,31 @@ uv run gpx-to-trip inspect-route example/multi-day.gpx --ascent-threshold-m 10
 
 Build the time budget for one riding day and check it against limits.
 
+Give it the track and the span, and it measures the distance and ascent itself:
+
 ```bash
 uv run gpx-to-trip evaluate-day \
   --day 1 --start-time 11:00 \
-  --distance-km 60 --ascent-m 300 \
+  --gpx example/multi-day.gpx --from-km 0 --to-km 60 \
   --stop-minutes 90 \
   --preferred-distance-km 70 --max-distance-km 90 --max-duration-h 8
 ```
+
+`--from-km` and `--to-km` default to the start and the end of the track. The
+response records the span it measured under `data.span`, including the file,
+the requested boundaries, and the elevation coverage behind the ascent.
+
+Prefer this over copying figures out of an `inspect-route` response: a mistyped
+distance or ascent would produce a confident but wrong schedule, and nothing
+would catch it. For a day that does not come from a track, supply the figures
+instead:
+
+```bash
+uv run gpx-to-trip evaluate-day --start-time 11:00 --distance-km 60 --ascent-m 300
+```
+
+The two forms cannot be combined, since that would give the same number two
+sources of truth.
 
 The day budget is riding time plus stops plus buffer. Riding time is estimated,
 never measured: the example tracks carry no point timestamps, so every result
@@ -140,8 +163,9 @@ Preferences and hard limits are reported differently. Exceeding
 `--preferred-distance-km` gives `status: "warning"` and exits `0`; exceeding
 `--max-distance-km` gives `status: "error"` and exits `3`.
 
-Omitting `--ascent-m` means the ascent is unknown. It is not treated as zero,
-and the output says the estimate is optimistic as a result.
+Omitting `--ascent-m`, or giving a track whose points carry no elevation, means
+the ascent is unknown. It is not treated as zero, and the output says the
+estimate is optimistic as a result.
 
 ### export-days
 
@@ -165,8 +189,9 @@ uv run gpx-to-trip validate-plan path/to/plan.json
 ```
 
 Checks that every riding day has an explicit start time, that hard limits are
-respected, that distances match their day boundaries, that overnight entries
-stay area-based, and that source references resolve.
+respected, that distances match their day boundaries, that the days chain into
+one journey without gaps or overlaps, that overnight entries stay area-based,
+and that source references resolve.
 
 These checks confirm a plan is consistent with what it records. They do not
 confirm that it agrees with reality: nothing here establishes that a route is
@@ -177,13 +202,56 @@ rideable or that accommodation exists.
 Create a timestamped run directory and copy the inputs into it.
 
 ```bash
-uv run gpx-to-trip new-run --slug velo-dunajec \
+uv run gpx-to-trip new-run \
   --request example/request.json --track example/multi-day.gpx
 ```
 
 Produces `runs/<timestamp>-<slug>/` containing `input/`, `exports/`,
-`workers/`, and a `manifest.json`. Inputs are copied rather than referenced so
-a run stays reproducible after the originals change. `runs/` is git-ignored.
+`workers/`, and a `manifest.json`. The slug is the track filename unless
+`--slug` overrides it. Inputs are copied rather than referenced so a run stays
+reproducible after the originals change. `runs/` is git-ignored.
+
+### Recording a run
+
+Pass `--run` to any command to record the call in the run's `events.jsonl`:
+
+```bash
+uv run gpx-to-trip inspect-route example/multi-day.gpx --run runs/20261031T192249Z-multi-day
+```
+
+Each event holds the command, its arguments, how long it took, how large the
+response was, the status, and any issue codes — so a finished run shows what
+planning actually did, not only what it produced. Omit `--run` and the call
+simply goes unrecorded. A `--run` that is not a run directory gives you a
+`run_log_unwritable` warning, not a failed call.
+
+### append-note
+
+Append a working note to the run's `notes.md`, and a line to its event log.
+
+```bash
+uv run gpx-to-trip append-note --run runs/20261031T192249Z-multi-day \
+  --phase stages --text "Day 1 ends at 62 km: the next town cluster would push the climb into the afternoon."
+```
+
+`--phase` is one of `request`, `route`, `stages`, `research`, `schedule`,
+`validation`, `report`, `correction`, or `lesson`.
+
+Notes explain the planning; they do not hold it. Anything the plan depends on
+belongs in the plan, the request, or a worker result, where the checks can see
+it. A `lesson` note applies to that run alone until a person promotes it into
+[docs/trip-planning/lessons.md](docs/trip-planning/lessons.md).
+
+### close-run
+
+```bash
+uv run gpx-to-trip close-run --run runs/20261031T192249Z-multi-day --status complete
+```
+
+Sets the manifest `status` to `complete` or `abandoned`. A run is `in_progress`
+until then, which is what tells work in progress from a previous attempt. One
+trip is assumed to be planned at a time, so runs are not grouped above the run
+directory.
 
 ## Example input
 
@@ -208,8 +276,8 @@ print(summary.distance_km, summary.ascent_m)
 
 ## What is not here yet
 
-- Stage boundary proposals. `evaluate-day` scores boundaries you supply; it
-  does not choose them. How candidate overnight areas and detour costs are
+- Stage boundary proposals. `evaluate-day` scores a span you supply; it does
+  not choose the boundaries. How candidate overnight areas and detour costs are
   generated is still an open question in
   [docs/specification.md](docs/specification.md).
 - Attraction, overnight-area, and resupply research.

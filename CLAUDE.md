@@ -2,6 +2,9 @@
 
 Shared development instructions: @AGENTS.md
 
+Rules for running here: @.claude/rules/communication-style.md and
+@.claude/rules/self-review.md
+
 Read those first. They cover the working approach, code boundaries,
 verification, and repository hygiene, and they apply to any agent developing
 this repository whatever the harness. This file only adds what is specific to
@@ -28,13 +31,18 @@ for the session. QuickStart.md covers installing it.
 - QuickStart.md — setup, the available commands, and the response contract
 - docs/development.md — code structure, module boundaries, conventions
 - docs/specification.md — requirements, working assumptions, accepted decisions
+- docs/trip-planning/lessons.md — run observations, and where each has to land
 - PLAN.md — the active milestone and what is deliberately deferred
 
 ## Scope
 
 These instructions are for developing the repository. The behaviour of an agent
 *executing* trip planning is specified separately in
-docs/trip-planning-procedure.md; keep the two apart.
+docs/trip-planning/procedure.md; keep the two apart.
 
 Planned capabilities in README.md are not necessarily implemented. Check
 PLAN.md before assuming something exists.
+
+## Communication Style
+
+Terse, diff-driven, answer first. See @.claude/rules/communication-style.md.

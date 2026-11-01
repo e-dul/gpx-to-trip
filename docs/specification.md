@@ -32,6 +32,8 @@ Outputs:
 ### R-01 — Preserve the supplied route backbone
 Preserve the original travel order.
 Make proposed detours explicit.
+The riding days must chain into one unbroken journey along the track: no
+stretch left in no day, and none placed in two.
 
 ### R-02 — Respect hard constraints
 Distinguish preferences from hard limits.
@@ -174,6 +176,7 @@ facts. Revisit them when evidence changes.
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
 | A-07 | Claude Code provides sufficient runtime capabilities for the first multi-agent demonstration. | Provisional | A required behavior cannot be implemented reliably with the available tools and configuration. |
+| A-08 | One trip is planned at a time, so runs need no grouping above the run directory. | Provisional | Two trips are planned in parallel, or runs for different tracks become hard to tell apart. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
 riding time cannot be measured from a track and must be modelled. Every
@@ -254,6 +257,28 @@ on their own. Stable codes keep callers from coupling to internal exception
 types. Argparse failures are routed through the envelope so that no invocation
 can return unparseable output.
 
+### D-02b — Responses stay bounded; large artifacts go to the run directory
+
+Tools summarise rather than echo their input, cap long collections and say
+when they did, and write anything unbounded into the run directory, returning
+a path and a summary. No pagination or response-detail modes until a tool
+actually returns too much.
+
+Reason: the consumer is a model with a context budget. Current responses are
+1–2 KB and need no paging; the rule exists so the milestone 4 tools do not
+introduce the problem.
+
+### D-02c — Tools do the work that is cheap in code, and return what the next decision needs
+
+A tool takes the artifacts it operates on, not numbers copied out of another
+tool's response, and derives what it can itself. It returns the fields the
+next decision needs plus anything that must not be dropped; it does not make
+the judgement the agent is there to make.
+
+Reason: a model transcribing values between two deterministic calls spends a
+turn and can get it wrong silently. Code is cheaper and verifiable. Costing
+the options is code's job; choosing among them is the agent's.
+
 ### D-03 — Preferences and hard limits produce different severities
 
 Exceeding a preferred value is `severity: "warning"` and still exits `0`.
@@ -275,7 +300,7 @@ Every riding-time estimate includes the speed model's parameters and states
 that they are uncalibrated. Every ascent total includes the noise threshold
 used.
 
-Reason: R-05 and procedure §7, which require estimates to be distinguishable
+Reason: R-05 and procedure §8, which require estimates to be distinguishable
 from deterministic calculations and from source-reported facts.
 
 ### D-06 — Run artifacts are saved per run, with inputs copied
@@ -286,6 +311,43 @@ rather than referenced.
 
 Reason: A-01, and a run must stay reproducible after the original request or
 track is edited. `runs/` is excluded from version control.
+
+### D-06a — A run records what happened, not only what it produced
+
+Each run keeps two chronological records beside its artifacts.
+`events.jsonl` is machine-written: the CLI appends one event per call, with the
+arguments, duration, response size, status, and issue codes. `notes.md` is
+agent-written through `append-note`: why a candidate was rejected, what is
+still unresolved. Every subcommand takes an optional `--run` saying where to
+record; `new-run` records its own creation. A log that cannot be written is a
+warning on the response, never a failed call.
+
+Reason: the artifacts show the result, not how it was reached, so a
+disappointing plan cannot be diagnosed from them. The same events supply the
+tool-cost figures needed to decide later whether anything is worth caching, at
+no extra cost. Logging is a side record, so it must not be able to turn a
+usable result into an error.
+
+### D-06b — A run is open until it is deliberately closed
+
+`manifest.json` carries `status`: `in_progress` from creation until `close-run`
+sets `complete` or `abandoned`. One trip is planned at a time (A-08), so the
+run directory needs no grouping above it, and the timestamp in the run id
+supplies the chronology. `new-run` names the run after the track by default.
+
+Reason: a run that stopped halfway and one that finished both leave artifacts
+behind, and only the caller knows which happened. A plan *version* is a
+revision inside one run (R-06); a *run* is a separate planning attempt.
+
+### D-06c — Notes are never the source of truth
+
+A note explains; it does not hold state. Anything a plan depends on is also
+recorded in the plan, the request, or a worker result, where the deterministic
+checks can see it.
+
+Reason: state that lives only in prose is invisible to validation, which would
+make R-02 and R-05 hold on paper while a hard limit or a missing source sits
+unchecked in a note.
 
 ### D-07 — Day boundaries snap to recorded track points
 

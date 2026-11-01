@@ -7,7 +7,7 @@ import pytest
 
 from gpx_to_trip.geo import Point
 from gpx_to_trip.gpx_io import Track, load_track
-from gpx_to_trip.route import inspect_route
+from gpx_to_trip.route import MAX_REPORTED_ITEMS, inspect_route
 
 
 def _finding_codes(summary) -> set[str]:
@@ -115,6 +115,29 @@ def test_multiple_segments_is_reported():
     points = [Point(50.0 + i / 100, 16.0, 100) for i in range(20)]
     summary = inspect_route(_track(points, segment_point_counts=[10, 10]))
     assert "multiple_segments" in _finding_codes(summary)
+
+
+def test_long_segment_lists_are_capped_and_declared():
+    """A pause-heavy recording must not spend the response on one integer each."""
+    points = [Point(50.0 + i / 1000, 16.0, 100) for i in range(200)]
+    summary = inspect_route(_track(points, segment_point_counts=[2] * 100))
+
+    data = summary.to_dict()
+    assert len(data["segment_point_counts"]) == MAX_REPORTED_ITEMS
+    assert data["segment_point_counts_truncated"] is True
+    assert data["segment_count"] == 100
+
+    detail = {f.code: f for f in summary.findings}["multiple_segments"].detail
+    assert len(detail["segment_point_counts"]) == MAX_REPORTED_ITEMS
+    assert detail["segment_point_counts_truncated"] is True
+    assert detail["segment_count"] == 100
+
+
+def test_short_segment_lists_are_not_marked_truncated():
+    points = [Point(50.0 + i / 100, 16.0, 100) for i in range(20)]
+    data = inspect_route(_track(points, segment_point_counts=[10, 10])).to_dict()
+    assert data["segment_point_counts"] == [10, 10]
+    assert "segment_point_counts_truncated" not in data
 
 
 def test_multiple_tracks_is_a_warning():

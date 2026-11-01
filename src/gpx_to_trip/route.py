@@ -29,6 +29,12 @@ DEFAULT_GAP_THRESHOLD_M = 500.0
 # Below this many points a route summary is unlikely to be meaningful.
 MIN_USEFUL_POINTS = 10
 
+# A response carries at most this many items of any one repeated detail. The
+# reader is a model with a context budget, and a count plus a sample answers
+# "is this track usable?" as well as the full list does (D-02b). Truncation is
+# always declared, so a short list is never mistaken for the whole of one.
+MAX_REPORTED_ITEMS = 20
+
 
 @dataclass(frozen=True)
 class RouteSummary:
@@ -60,9 +66,15 @@ class RouteSummary:
 
         The command line interface moves the findings into the response's issue
         list, so they do not appear twice there.
+
+        ``segment_point_counts`` is capped: a pause-heavy recording can hold
+        hundreds of segments, and ``segment_count`` already carries the total.
         """
         data = asdict(self)
         data["findings"] = [f.to_dict() for f in self.findings]
+        data["segment_point_counts"] = self.segment_point_counts[:MAX_REPORTED_ITEMS]
+        if self.segment_count > MAX_REPORTED_ITEMS:
+            data["segment_point_counts_truncated"] = True
         return data
 
 
@@ -116,6 +128,23 @@ def _bbox_dict(box: Any) -> dict[str, float] | None:
         "max_lat": box.max_lat,
         "max_lon": box.max_lon,
     }
+
+
+def _capped(
+    key: str,
+    items: list[Any],
+    detail: dict[str, Any],
+) -> dict[str, Any]:
+    """``detail`` with ``items`` added under ``key``, capped and declared.
+
+    ``<key>_truncated`` appears only when something was left out, so an issue
+    reporting a short list stays a short object.
+    """
+    data = dict(detail)
+    data[key] = items[:MAX_REPORTED_ITEMS]
+    if len(items) > MAX_REPORTED_ITEMS:
+        data[f"{key}_truncated"] = True
+    return data
 
 
 def _findings(track: Track, elevation_coverage: float, gap_threshold_m: float) -> list[Issue]:
@@ -181,7 +210,11 @@ def _findings(track: Track, elevation_coverage: float, gap_threshold_m: float) -
                     f"Track contains {len(track.segment_point_counts)} segments, which were "
                     "concatenated in file order. Segment breaks may indicate route gaps."
                 ),
-                detail={"segment_point_counts": list(track.segment_point_counts)},
+                detail=_capped(
+                    "segment_point_counts",
+                    list(track.segment_point_counts),
+                    {"segment_count": len(track.segment_point_counts)},
+                ),
             )
         )
 
@@ -235,12 +268,15 @@ def _gap_findings(points: Sequence[Point], gap_threshold_m: float) -> list[Issue
                 "These sections are straight lines between recorded positions, not "
                 "surveyed route."
             ),
-            detail={
-                "count": len(gaps),
-                "threshold_m": gap_threshold_m,
-                "largest_gap_m": largest["distance_m"],
-                "largest_gap_after_point_index": largest["after_point_index"],
-                "gaps": gaps[:20],
-            },
+            detail=_capped(
+                "gaps",
+                gaps,
+                {
+                    "count": len(gaps),
+                    "threshold_m": gap_threshold_m,
+                    "largest_gap_m": largest["distance_m"],
+                    "largest_gap_after_point_index": largest["after_point_index"],
+                },
+            ),
         )
     ]

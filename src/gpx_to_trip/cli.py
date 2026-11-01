@@ -25,7 +25,9 @@ import argparse
 import itertools
 import json
 import sys
+import time as time_module
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import time
 from pathlib import Path
 from typing import Any, NoReturn
@@ -33,12 +35,12 @@ from typing import Any, NoReturn
 from pydantic import ValidationError
 
 from . import __version__
-from .geo import DEFAULT_ASCENT_THRESHOLD_M, path_length_m
+from .geo import DEFAULT_ASCENT_THRESHOLD_M, elevation_stats, path_length_m
 from .gpx_io import GpxError, load_track, slice_points, write_gpx
 from .models import DailyLimits, Plan
-from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Result
+from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
 from .route import DEFAULT_GAP_THRESHOLD_M, inspect_route
-from .runs import DEFAULT_RUNS_DIR, create_run
+from .runs import DEFAULT_RUNS_DIR, close_run, create_run, open_run, slug_for_track
 from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_BUFFER_H,
@@ -57,6 +59,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     command = args.command
 
+    started = time_module.perf_counter()
     try:
         result = args.handler(args)
     except GpxError as exc:
@@ -78,8 +81,91 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         result = Result.input_error(command, "invalid_input", str(exc))
 
+    duration_ms = (time_module.perf_counter() - started) * 1000.0
+    result = _record_call(args, result, duration_ms)
+
     _emit(result.to_dict())
     return result.exit_code
+
+
+def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -> Result:
+    """Record this call in the run's event log, when the call named a run.
+
+    Every subcommand is logged from here rather than by each handler, so the
+    log also covers the calls that failed, which are the ones most worth seeing
+    afterwards. Argparse failures are the exception: they are rejected before
+    the arguments are parsed, so no run is known. The arguments are recorded as
+    given -- paths, spans, and parameters -- never file contents.
+
+    Returns the result to emit. A log that cannot be written, including a
+    ``--run`` pointing at something that is not a run, is reported as a warning
+    on an otherwise clean call: losing the record silently would make the log
+    untrustworthy. It never turns a usable result into a failure.
+    """
+    run_path = _run_for_logging(args, result)
+    if run_path is None:
+        return result
+
+    try:
+        open_run(run_path).append_event(
+            "tool_call",
+            command=result.command,
+            status=result.status,
+            exit_code=result.exit_code,
+            duration_ms=round(duration_ms, 1),
+            response_bytes=len(json.dumps(result.to_dict(), ensure_ascii=False, default=str)),
+            message=result.message,
+            issue_codes=[issue.code for issue in result.issues],
+            args=_logged_arguments(args),
+        )
+    except OSError as exc:
+        if result.exit_code != EXIT_OK:
+            return result
+        return Result.from_issues(
+            result.command,
+            result.message,
+            result.data,
+            [
+                *result.issues,
+                Issue(
+                    code="run_log_unwritable",
+                    severity="warning",
+                    message=f"The call succeeded but could not be recorded in the run log: {exc}",
+                    detail={"run": str(run_path)},
+                ),
+            ],
+        )
+
+    return result
+
+
+def _run_for_logging(args: argparse.Namespace, result: Result) -> Path | None:
+    """The run directory this call should be logged into, if any.
+
+    ``new-run`` has no run to be given: it logs its own creation into the run
+    it just made. Every other subcommand logs only when ``--run`` says where.
+    """
+    if result.command == "new-run":
+        path = (result.data or {}).get("path")
+        return Path(path) if path else None
+
+    run = getattr(args, "run", None)
+    return Path(run) if run else None
+
+
+# Arguments that say where to log or how to dispatch, rather than what the
+# call did. Recording them would add noise to every event. ``text`` is a note's
+# prose, which belongs in notes.md and in the note event, not in both.
+_UNLOGGED_ARGUMENTS = frozenset({"command", "handler", "run", "text"})
+
+
+def _logged_arguments(args: argparse.Namespace) -> dict[str, Any]:
+    """The call's arguments, as the event log records them."""
+    return {
+        name: value
+        for name, value in sorted(vars(args).items())
+        if name not in _UNLOGGED_ARGUMENTS and value is not None
+    }
 
 
 class _JsonArgumentParser(argparse.ArgumentParser):
@@ -89,10 +175,43 @@ class _JsonArgumentParser(argparse.ArgumentParser):
     promise that every invocation prints one JSON object to stdout.
     """
 
+    def __init__(self, *args: Any, command: str | None = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # The subcommand this parser belongs to, so a usage error names the
+        # command the same way a successful call does. Argparse's own ``prog``
+        # would say "gpx-to-trip inspect-route" where a result says
+        # "inspect-route". The top-level parser has no subcommand and falls
+        # back to the program name, since a call naming no valid subcommand
+        # has none to report.
+        self.command_name = command
+
     def error(self, message: str) -> NoReturn:
-        result = Result.input_error(self.prog, "invalid_arguments", message)
+        result = Result.input_error(self.command_name or self.prog, "invalid_arguments", message)
         _emit(result.to_dict())
         raise SystemExit(EXIT_INPUT_ERROR)
+
+
+def _add_command(subparsers: Any, name: str, help_text: str) -> argparse.ArgumentParser:
+    """Add a subcommand whose usage errors report ``name`` as the command."""
+    return subparsers.add_parser(name, command=name, help=help_text)
+
+
+def _add_run_option(parser: argparse.ArgumentParser, required: bool = False) -> None:
+    """Add ``--run``, which says where to record the call.
+
+    Optional for the calculation tools: an exploratory call outside a run is
+    legitimate and simply goes unrecorded. Required where the run *is* the
+    subject of the call.
+    """
+    parser.add_argument(
+        "--run",
+        required=required,
+        default=None,
+        help=(
+            "Path to a run directory created by new-run. The call is recorded in the run's "
+            "event log" + ("." if required else ", and goes unrecorded when omitted.")
+        ),
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -108,14 +227,17 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_validate_plan(subparsers)
     _add_export_days(subparsers)
     _add_new_run(subparsers)
+    _add_append_note(subparsers)
+    _add_close_run(subparsers)
 
     return parser
 
 
 def _add_inspect_route(subparsers: Any) -> None:
-    parser = subparsers.add_parser(
+    parser = _add_command(
+        subparsers,
         "inspect-route",
-        help="Summarise a GPX track and report input data-quality findings.",
+        "Summarise a GPX track and report input data-quality findings.",
     )
     parser.add_argument("gpx", help="Path to the GPX file.")
     parser.add_argument(
@@ -136,6 +258,7 @@ def _add_inspect_route(subparsers: Any) -> None:
             f"(default: {DEFAULT_GAP_THRESHOLD_M})."
         ),
     )
+    _add_run_option(parser)
     parser.set_defaults(handler=_handle_inspect_route)
 
 
@@ -165,20 +288,58 @@ def _handle_inspect_route(args: argparse.Namespace) -> Result:
 
 
 def _add_evaluate_day(subparsers: Any) -> None:
-    parser = subparsers.add_parser(
+    parser = _add_command(
+        subparsers,
         "evaluate-day",
-        help="Build the time budget for one riding day and check it against limits.",
+        "Build the time budget for one riding day and check it against limits.",
     )
     parser.add_argument("--day", type=int, default=1, help="Day number (default: 1).")
     parser.add_argument(
         "--start-time", required=True, help="Start time as HH:MM. Required: no default is assumed."
     )
-    parser.add_argument("--distance-km", type=float, required=True)
+    parser.add_argument(
+        "--gpx",
+        default=None,
+        help=(
+            "Path to the GPX file. The distance and ascent of the span are derived from the "
+            "track, so they need not be copied from inspect-route."
+        ),
+    )
+    parser.add_argument(
+        "--from-km",
+        type=float,
+        default=None,
+        help="Where the day starts along the track, with --gpx (default: the start).",
+    )
+    parser.add_argument(
+        "--to-km",
+        type=float,
+        default=None,
+        help="Where the day ends along the track, with --gpx (default: the end).",
+    )
+    parser.add_argument(
+        "--distance-km",
+        type=float,
+        default=None,
+        help="Distance for a day not taken from a track. Not valid together with --gpx.",
+    )
     parser.add_argument(
         "--ascent-m",
         type=float,
         default=None,
-        help="Omit when the ascent is unknown; it is not treated as zero.",
+        help=(
+            "Ascent for a day not taken from a track. Omit when the ascent is unknown; it is "
+            "not treated as zero. Not valid together with --gpx."
+        ),
+    )
+    parser.add_argument(
+        "--ascent-threshold-m",
+        type=float,
+        default=DEFAULT_ASCENT_THRESHOLD_M,
+        help=(
+            "With --gpx, elevation change below this is treated as noise "
+            f"(default: {DEFAULT_ASCENT_THRESHOLD_M})."
+        ),
     )
     parser.add_argument("--stop-minutes", type=float, default=0.0)
     parser.add_argument("--buffer-hours", type=float, default=DEFAULT_BUFFER_H)
@@ -192,15 +353,18 @@ def _add_evaluate_day(subparsers: Any) -> None:
     parser.add_argument("--max-distance-km", type=float, default=None)
     parser.add_argument("--max-ascent-m", type=float, default=None)
     parser.add_argument("--max-duration-h", type=float, default=None)
+    _add_run_option(parser)
     parser.set_defaults(handler=_handle_evaluate_day)
 
 
 def _handle_evaluate_day(args: argparse.Namespace) -> Result:
+    span = _day_span(args)
+
     schedule = evaluate_day(
         day=args.day,
         start_time=_parse_time(args.start_time),
-        distance_km=args.distance_km,
-        ascent_m=args.ascent_m,
+        distance_km=span.distance_km,
+        ascent_m=span.ascent_m,
         stop_minutes=args.stop_minutes,
         buffer_h=args.buffer_hours,
         speed_model=SpeedModel(
@@ -216,6 +380,8 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
     )
     data = schedule.to_dict()
     data.pop("violations")
+    if span.source is not None:
+        data["span"] = span.source
 
     finish = schedule.finish_time
     if schedule.finish_date_offset_days:
@@ -225,13 +391,144 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
         f"{schedule.start_time}, finishing about {finish} on a "
         f"{schedule.total_time_h:.1f} h budget."
     )
-    return Result.from_issues("evaluate-day", message, data, schedule.violations)
+    return Result.from_issues("evaluate-day", message, data, [*span.findings, *schedule.violations])
+
+
+@dataclass(frozen=True)
+class _DaySpan:
+    """The distance and ascent for one day, however they were obtained."""
+
+    distance_km: float
+    ascent_m: float | None
+    # Present only when the figures came from a track, so a reader can see
+    # which part of which file produced them.
+    source: dict[str, Any] | None = None
+    findings: list[Issue] = field(default_factory=list)
+
+
+def _day_span(args: argparse.Namespace) -> _DaySpan:
+    """Resolve the day's distance and ascent from the arguments.
+
+    Deriving them from the track is the preferred path: it saves the caller
+    copying figures out of an ``inspect-route`` response, where a mistyped
+    number would produce a confident but wrong schedule (D-02c).
+    """
+    from_track = {"--from-km": args.from_km, "--to-km": args.to_km}
+    given_with_track = [name for name, value in from_track.items() if value is not None]
+
+    if args.gpx is None:
+        if given_with_track:
+            raise ValueError(f"{', '.join(given_with_track)} requires --gpx.")
+        if args.distance_km is None:
+            raise ValueError("Pass either --gpx with an optional span, or --distance-km.")
+        return _DaySpan(distance_km=args.distance_km, ascent_m=args.ascent_m)
+
+    conflicting = [
+        name
+        for name, value in (("--distance-km", args.distance_km), ("--ascent-m", args.ascent_m))
+        if value is not None
+    ]
+    if conflicting:
+        raise ValueError(
+            f"{', '.join(conflicting)} cannot be combined with --gpx, which derives "
+            "both from the track."
+        )
+
+    return _track_span(
+        gpx=args.gpx,
+        from_km=args.from_km,
+        to_km=args.to_km,
+        ascent_threshold_m=args.ascent_threshold_m,
+    )
+
+
+def _track_span(
+    gpx: str,
+    from_km: float | None,
+    to_km: float | None,
+    ascent_threshold_m: float,
+) -> _DaySpan:
+    """Measure the span of ``gpx`` between ``from_km`` and ``to_km``."""
+    track = load_track(gpx)
+    total_km = path_length_m(track.points) / 1000.0
+
+    start_km = 0.0 if from_km is None else from_km
+    end_km = total_km if to_km is None else to_km
+    if start_km < 0:
+        raise ValueError("--from-km must not be negative.")
+    if end_km <= start_km:
+        raise ValueError(f"--to-km ({end_km}) must be greater than --from-km ({start_km}).")
+    if start_km >= total_km:
+        raise ValueError(
+            f"--from-km ({start_km}) is at or past the track length of {total_km:.1f} km."
+        )
+    if end_km > total_km:
+        raise ValueError(f"--to-km ({end_km}) is past the track length of {total_km:.1f} km.")
+
+    points = slice_points(track.points, start_km * 1000.0, end_km * 1000.0)
+    elevation = elevation_stats(points, threshold_m=ascent_threshold_m)
+
+    # An absent elevation is unknown, not zero (D-04): a day budget built on a
+    # zero ascent would understate a climb rather than admit it is unmeasured.
+    ascent_known = elevation.coverage > 0.0
+
+    return _DaySpan(
+        distance_km=path_length_m(points) / 1000.0,
+        ascent_m=elevation.ascent_m if ascent_known else None,
+        source={
+            "gpx": track.source_path,
+            "requested_from_km": start_km,
+            "requested_to_km": end_km,
+            "track_length_km": total_km,
+            "point_count": len(points),
+            "elevation_coverage": elevation.coverage,
+            "ascent_threshold_m": elevation.threshold_m,
+            "note": (
+                "The span snaps to the nearest recorded track points, so its distance "
+                "differs slightly from the requested boundaries."
+            ),
+        },
+        findings=_span_findings(elevation.coverage),
+    )
+
+
+def _span_findings(elevation_coverage: float) -> list[Issue]:
+    """Report elevation gaps that make the derived ascent incomplete.
+
+    These use the same codes as ``inspect-route`` so that a caller reading the
+    issue list needs only one vocabulary.
+    """
+    if elevation_coverage == 0.0:
+        return [
+            Issue(
+                code="no_elevation",
+                severity="warning",
+                message=(
+                    "No point in this span carries elevation. The ascent is unknown, so the "
+                    "riding time excludes any climbing penalty and is optimistic."
+                ),
+            )
+        ]
+    if elevation_coverage < 1.0:
+        return [
+            Issue(
+                code="partial_elevation",
+                severity="warning",
+                message=(
+                    f"Only {elevation_coverage:.1%} of points in this span carry elevation, "
+                    "so the ascent and the riding time are understated."
+                ),
+                detail={"coverage": elevation_coverage},
+            )
+        ]
+    return []
 
 
 def _add_validate_plan(subparsers: Any) -> None:
-    parser = subparsers.add_parser(
+    parser = _add_command(
+        subparsers,
         "validate-plan",
-        help="Check a saved plan against its own recorded data and constraints.",
+        "Check a saved plan against its own recorded data and constraints.",
     )
     parser.add_argument("plan", help="Path to a plan JSON file.")
     parser.add_argument("--flat-speed-kmh", type=float, default=DEFAULT_FLAT_SPEED_KMH)
@@ -240,6 +537,7 @@ def _add_validate_plan(subparsers: Any) -> None:
         type=float,
         default=DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     )
+    _add_run_option(parser)
     parser.set_defaults(handler=_handle_validate_plan)
 
 
@@ -262,9 +560,10 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
 
 
 def _add_export_days(subparsers: Any) -> None:
-    parser = subparsers.add_parser(
+    parser = _add_command(
+        subparsers,
         "export-days",
-        help="Split a GPX track into one file per riding day at the given boundaries.",
+        "Split a GPX track into one file per riding day at the given boundaries.",
     )
     parser.add_argument("gpx", help="Path to the GPX file.")
     parser.add_argument(
@@ -277,6 +576,7 @@ def _add_export_days(subparsers: Any) -> None:
     )
     parser.add_argument("--out-dir", required=True, help="Directory to write the day files into.")
     parser.add_argument("--name-prefix", default="day", help="Filename prefix (default: day).")
+    _add_run_option(parser)
     parser.set_defaults(handler=_handle_export_days)
 
 
@@ -334,11 +634,16 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
 
 
 def _add_new_run(subparsers: Any) -> None:
-    parser = subparsers.add_parser(
+    parser = _add_command(
+        subparsers,
         "new-run",
-        help="Create a timestamped run directory and copy the inputs into it.",
+        "Create a timestamped run directory and copy the inputs into it.",
     )
-    parser.add_argument("--slug", required=True, help="Short name for the run.")
+    parser.add_argument(
+        "--slug",
+        default=None,
+        help="Short name for the run (default: the track filename).",
+    )
     parser.add_argument("--request", default=None, help="Path to a request JSON file.")
     parser.add_argument("--track", default=None, help="Path to the GPX track.")
     parser.add_argument("--runs-dir", default=DEFAULT_RUNS_DIR)
@@ -346,8 +651,14 @@ def _add_new_run(subparsers: Any) -> None:
 
 
 def _handle_new_run(args: argparse.Namespace) -> Result:
+    slug = args.slug
+    if slug is None:
+        if args.track is None:
+            raise ValueError("Pass --slug, or --track to name the run after the track.")
+        slug = slug_for_track(args.track)
+
     run = create_run(
-        slug=args.slug,
+        slug=slug,
         runs_dir=args.runs_dir,
         request_path=args.request,
         track_path=args.track,
@@ -355,12 +666,120 @@ def _handle_new_run(args: argparse.Namespace) -> Result:
     data = {
         "run_id": run.run_id,
         "path": str(run.path),
+        "status": "in_progress",
         "input_dir": str(run.input_dir),
         "exports_dir": str(run.exports_dir),
         "workers_dir": str(run.workers_dir),
         "manifest": str(run.manifest_path),
+        "events": str(run.events_path),
+        "notes": str(run.notes_path),
     }
-    return Result.ok("new-run", f"Created run {run.run_id} at {run.path}.", data)
+    message = (
+        f"Created run {run.run_id} at {run.path}. "
+        "Pass --run to record later calls in its event log."
+    )
+    return Result.ok("new-run", message, data)
+
+
+# The steps of the trip-planning procedure, so a note says which part of
+# planning it belongs to, plus "lesson" for an observation worth carrying
+# beyond this run.
+NOTE_PHASES = (
+    "request",
+    "route",
+    "stages",
+    "research",
+    "schedule",
+    "validation",
+    "report",
+    "correction",
+    "lesson",
+)
+
+
+def _add_append_note(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "append-note",
+        "Append a working note to the run's notes.md and its event log.",
+    )
+    parser.add_argument(
+        "--phase", required=True, choices=NOTE_PHASES, help="Which step this note belongs to."
+    )
+    parser.add_argument(
+        "--text",
+        required=True,
+        help=(
+            "The note. Record why a decision was made, what was rejected, and what is still "
+            "unresolved. Anything the plan depends on belongs in the plan as well."
+        ),
+    )
+    _add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_append_note)
+
+
+def _handle_append_note(args: argparse.Namespace) -> Result:
+    run = open_run(args.run)
+    event = run.append_note(phase=args.phase, text=args.text)
+
+    data = {
+        "run_id": run.run_id,
+        "notes": str(run.notes_path),
+        "phase": args.phase,
+        "seq": event["seq"],
+    }
+    issues = []
+    if args.phase == "lesson":
+        issues.append(
+            Issue(
+                code="lesson_not_yet_promoted",
+                severity="info",
+                message=(
+                    "Recorded in this run only. A lesson that should change how planning works "
+                    "has to be promoted into docs/trip-planning/lessons.md by a person."
+                ),
+            )
+        )
+    return Result.from_issues(
+        "append-note",
+        f"Appended a {args.phase} note to {run.notes_path}.",
+        data,
+        issues,
+    )
+
+
+def _add_close_run(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "close-run",
+        "Record that a run is finished, and whether it completed or was abandoned.",
+    )
+    parser.add_argument(
+        "--status",
+        required=True,
+        choices=("complete", "abandoned"),
+        help="How the run ended. A run stays in_progress until this is set.",
+    )
+    _add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_close_run)
+
+
+def _handle_close_run(args: argparse.Namespace) -> Result:
+    run = open_run(args.run)
+    manifest = close_run(run, status=args.status)
+
+    data = {
+        "run_id": run.run_id,
+        "status": manifest["status"],
+        "closed_at": manifest["closed_at"],
+        "artifacts": manifest["artifacts"],
+    }
+    return Result.ok(
+        "close-run",
+        f"Closed run {run.run_id} as {manifest['status']} with "
+        f"{len(manifest['artifacts'])} artifacts.",
+        data,
+    )
 
 
 def _parse_time(value: str) -> time:

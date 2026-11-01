@@ -20,18 +20,26 @@ tools calculate and check; nothing yet decides.
 
 The planning workflow will run in Claude Code. Its entry point, worker
 definitions, and permissions belong in `.claude/`, outside the package; the
-shared procedure stays in `docs/`. See specification.md §4.3–§4.6 for the
-runtime direction and its boundaries.
+shared procedure stays in `docs/trip-planning/`. See specification.md
+§4.3–§4.6 for the runtime direction and its boundaries.
 
 ## Repository layout
 
 ```text
+.claude/rules/       Rules loaded by CLAUDE.md for agents developing the repo
 src/gpx_to_trip/     The package: all calculation, validation, and export logic
 tests/               Pytest suite, offline, against example/
 example/             Public-safe GPX tracks and an example request
-docs/                Specification, operating procedure, executive summary
+docs/                Specification, developer guide, executive summary
+docs/trip-planning/  Read by the agent executing trip planning, not by this one
 runs/                Generated run artifacts (git-ignored)
 ```
+
+`docs/trip-planning/` is split out by reader rather than by topic: those two
+files are what the planning workflow loads at runtime, and the rest of `docs/`
+is for developing the repository. `specification.md` stays outside it because
+both read it — the behavioral requirements bind the planning agent, the key
+decisions bind this one.
 
 ## The package
 
@@ -198,6 +206,29 @@ directory.
 `Run.write_json`, `write_text`, and `update_manifest` write inside the run.
 `update_manifest` refreshes the artifact listing.
 
+`open_run` loads an existing run and refuses a directory without a manifest, so
+a mistyped path fails instead of scattering logs across the filesystem.
+`close_run` sets the manifest `status` to `complete` or `abandoned`; a run is
+`in_progress` until then.
+
+Two chronological records sit beside the artifacts:
+
+| File | Writer | Holds |
+|---|---|---|
+| `events.jsonl` | `cli`, automatically | One event per tool call: arguments, duration, response size, status, issue codes |
+| `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
+
+`append_event` gives every event the same outer shape — `seq`, `ts`, `kind` —
+with the kind's own fields alongside, so one parse handles all of them. The
+sequence number is counted from the file, because each tool call is a separate
+process with no shared state. `append_note` writes the prose to `notes.md` and
+a `note` event to the log, so the two records interleave by timestamp without
+duplicating the text.
+
+Neither record is the source of truth (D-06c). Nothing in `validate` reads
+them, and nothing should: state that lives only in a note is state the checks
+cannot see.
+
 ### cli
 
 Argparse subcommands, one handler each. A handler returns a `Result`; `main`
@@ -229,6 +260,17 @@ the envelope. Argparse would otherwise print plain text to stderr and exit 2,
 which is neither the documented contract nor parseable. Subparsers inherit the
 class automatically, since `add_subparsers` defaults to `type(self)`.
 `--help` and `--version` remain argparse's own output.
+
+`_record_call` appends the event for every call after the handler returns, so
+one place covers the calls that failed as well as those that worked. Argparse
+failures are the gap: they are rejected before the arguments are parsed, so no
+run is known. `--run` is optional on the calculation tools and required where
+the run is the subject of the call. A log that cannot be written becomes a
+`run_log_unwritable` warning rather than a failure, because a side record must
+not be able to discard a usable result.
+
+`duration_ms` is measured around the handler, so it excludes interpreter
+startup — roughly the same again per call, as the agent pays it.
 
 Handler conventions:
 
@@ -300,6 +342,9 @@ implementation:
 | `test_overnight_area_has_no_field_for_a_specific_property` | R-04, enforced at the model level. |
 | `test_duration_limit_is_rechecked_from_the_plans_own_numbers` | Validation must not trust a stored schedule. |
 | `test_dangling_source_reference_fails` | A citation pointing at nothing is worse than no citation. |
+| `test_per_day_checks_alone_do_not_catch_a_broken_trip` | R-01. Sound days can still be an unsound trip. |
+| `test_an_unwritable_log_warns_but_keeps_the_result` | Logging is a side record and must not discard a result. |
+| `test_notes_say_they_are_not_the_source_of_truth` | D-06c. Notes must not become state the checks cannot see. |
 
 When changing behaviour, add or update a test. Do not weaken an assertion to
 make a check pass: these encode product constraints from the specification.
@@ -308,6 +353,8 @@ make a check pass: these encode product constraints from the specification.
 
 - [PLAN.md](../PLAN.md) — active milestone and what is deferred
 - [specification.md](specification.md) — requirements, assumptions, decisions
-- [trip-planning-procedure.md](trip-planning-procedure.md) — intended runtime
+- [trip-planning/procedure.md](trip-planning/procedure.md) — intended runtime
   behaviour, including the required report notice
+- [trip-planning/lessons.md](trip-planning/lessons.md) — what runs taught us
+  about plan quality, and where each lesson has to land to take effect
 - [AGENTS.md](../AGENTS.md) — instructions for agents developing the repository

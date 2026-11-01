@@ -29,7 +29,7 @@ that did not happen.
 
 - [x] Add README.md, LICENSE, AGENTS.md, and this plan.
 - [x] Add the latest executive summary under docs/.
-- [x] Add docs/trip-planning-procedure.md.
+- [x] Add docs/trip-planning/procedure.md.
 - [x] Establish the Python package and dependency management.
 - [x] Add a minimal test setup.
 - [x] Ignore credentials, private inputs, caches, and generated runs.
@@ -51,6 +51,11 @@ The example input is safe to publish.
 - [x] Save outputs in a separate directory for each run.
 - [x] Add basic constraint and schedule calculations.
 - [x] Add focused tests for the deterministic operations.
+- [x] Record every tool call in the run's event log, with its arguments,
+      duration, response size, and outcome (D-06a).
+- [x] Give a run working notes and a deliberate open/closed status (D-06b).
+- [x] Check that the riding days chain into one journey, not only that each
+      day is sound (R-01).
 
 Keep models and tools small. Do not implement a general routing platform
 or comprehensive itinerary optimiser.
@@ -73,14 +78,23 @@ Read and build incrementally.
 
 ### 3.1. Understand the approach
 
-- [ ] Read Anthropic — Building effective agents.
-- [ ] Read Claude Code — Extend Claude Code.
+- [x] Read Anthropic — Building effective agents (for the patterns; the tooling
+      it describes is outdated).
+- [x] Read Anthropic — Effective context engineering for AI agents.
+- [x] Read Anthropic — Writing effective tools for agents.
+- [x] Read Claude Code — Extend Claude Code.
 - [ ] Sketch the coordinator, research workers, and deterministic tools.
 - [x] Record the initial direction in docs/specification.md.
 
 References:
 
 - [Anthropic — Building effective agents](https://www.anthropic.com/research/building-effective-agents)
+  (December 2024; the post now carries a notice that much of the tooling
+  landscape it describes has changed. The workflow-versus-agent patterns still
+  hold, so keep it for those and take current practice from the two posts
+  below.)
+- [Anthropic — Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
+- [Anthropic — Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)
 - [Claude Code — Extend Claude Code](https://code.claude.com/docs/en/features-overview)
 
 ### 3.2. Create the planning entry point
@@ -117,22 +131,40 @@ Reference:
 - [ ] Run both workers from the coordinator.
 - [ ] Combine their results into a minimal saved proposal and report.
 - [ ] Inspect the artifacts manually.
+- [ ] Review the run's `events.jsonl` and `notes.md` rather than the
+      transcript, and say whether they were enough to diagnose what happened.
 - [ ] Record concrete failures and the next implementation tasks.
+- [ ] Promote anything the run taught about plan quality into
+      docs/trip-planning/lessons.md.
 
 Sequential execution is acceptable.
 Do not add parallelism, automatic retries, or another runtime merely
 to complete this experiment.
 
+Reference:
+
+- [Claude Code — How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system)
+
 ### 3.5. Improve tool interfaces
 
 - [ ] Read Anthropic — Writing effective tools for agents.
 - [ ] Review tool names, descriptions, inputs, outputs, and error messages.
+- [ ] Settle the subcommand naming convention before 4.1 adds six more tools;
+      `append-note` and `close-run` follow the existing verb-first names and
+      are part of whatever sweep this decides;
+      resource-first names group the route, schedule, and artifact families.
+- [ ] Make `command` in the envelope report the subcommand on every path,
+      including argparse failures (D-02 promises one vocabulary).
+- [ ] Cap or summarise `segment_point_counts`, and label truncated
+      collections as truncated.
+- [ ] Let `evaluate-day` take the track and a span rather than distance and
+      ascent copied from `inspect-route` (D-02c).
 - [ ] Improve interfaces based on problems observed during the experiment.
 - [ ] Extend the milestone 2 tests to cover any changed interface.
 
 Reference:
 
-- [Anthropic — Writing effective tools for agents](https://www.anthropic.com/research/writing-tools-for-agents)
+- [Anthropic — Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)
 
 Done when:
 A planning skill processes the example route through a Python tool,
@@ -195,6 +227,11 @@ each of these belongs in deterministic code rather than in model output:
 
 Keep each one small and in the existing response envelope (D-02). Do not add
 tools beyond what the workflow below actually calls.
+
+These follow the naming convention settled in 3.5. Tools that can return an
+unbounded collection write the artifact into the run directory and return a
+path with a bounded summary, as `export-days` does (D-02b). `locate-on-route`
+takes a list of coordinates in one call rather than one call per candidate.
 
 ### 4.2. Workflow behavior
 
@@ -329,6 +366,12 @@ direction is now recorded in docs/specification.md §4.3–§4.6, and the
 tool-invocation and artifact-storage decisions are settled there under
 Key decisions.
 
+A run now records what happened as well as what it produced: `--run` on any
+subcommand appends the call to `runs/<run>/events.jsonl`, `append-note` keeps
+working notes, and `close-run` marks the run finished. The skill should create
+a run first and pass it to every call, so the first skeleton run is diagnosable
+from the run directory rather than from the transcript.
+
 Stage boundary proposals stay blocked on the open questions recorded in
 milestone 4; the runtime skeleton does not need them.
 
@@ -352,6 +395,10 @@ Do not implement future features unless they are part of the active task.
 - [ ] Do not introduce relocation without an explicit decision.
 
 #### Feedback and preference memory
+
+docs/trip-planning/lessons.md is the manual stand-in: an observation recorded
+during a run becomes a rule only when a person promotes it. This section is
+what would replace that with something automatic.
 
 - [ ] Collect feedback after planning and after the trip.
 - [ ] Distinguish the original plan, actual execution, user assessment,
@@ -435,6 +482,26 @@ rather than building them all in advance.
 - [ ] Reject stale worker results after requirements change.
 - [ ] Improve dependency tracking for local plan corrections.
 - [ ] Add restart/resume support where session continuity is insufficient.
+
+### Observability and reuse
+
+The run event log exists (D-06a) and is the evidence these items need. Build
+them when the figures in it, or a real replanning session, show the need.
+
+- [ ] Aggregate the event log: calls per command, durations, response sizes,
+      and recurring issue codes. Deferred until there are real runs to
+      aggregate; the raw log is readable in the meantime.
+- [ ] Cache expensive lookups along a track, such as querying OpenStreetMap for
+      points near the route. These are the calls worth caching: deterministic
+      recalculation is cheap and reproducible, so a tool-output cache would add
+      staleness risk for no gain. Needs a cache key, an expiry policy, and a
+      way to tell a cached answer from a fresh one in the source records.
+- [ ] Reuse a previous run's worker results when replanning the same track,
+      rather than researching again. Needs `derived_from` in the manifest and a
+      freshness policy, so a reused finding is not presented as newly verified.
+- [ ] Group runs above the run directory when more than one trip is planned at
+      a time. A-08 assumes one; until that breaks, the timestamped run id and
+      the manifest status are enough.
 
 ### Evaluation and agent design
 
