@@ -1,8 +1,12 @@
 # GPX to Trip — Executive Summary
 ### From a GPX track to a cycling trip plan
-Version 0.4 — revised working draft
+Version 0.5 — revised working draft
 
-This revision renames the project from GPX Agency to GPX to Trip and updates the repository name to `gpx-to-trip`. The scope and technical direction from version 0.3 remain unchanged, including the experimental-use disclaimer, transparent source attribution, daily start times, area-based overnight suggestions in V1, and rest days in V1.1. Claude Code / Claude Agent SDK and LangGraph remain alternative implementation paths.
+This document carries the version; the filename does not, so references to it do not break on each revision.
+
+Version 0.5 revises the planning model in three places, after implementation showed the earlier draft could not be executed as written. Daily load is now explicitly a function of ascent as well as distance (§4.2), place discovery is separated into a cheap pass before stage boundaries are chosen and deep research afterwards (§10.1, §10.3), and the elevation profile is stated as a required output with the purpose it serves (§2.3). Scope is otherwise unchanged.
+
+Version 0.4 renamed the project from GPX Agency to GPX to Trip and the repository to `gpx-to-trip`. The scope and technical direction from version 0.3 remain unchanged, including the experimental-use disclaimer, transparent source attribution, daily start times, area-based overnight suggestions in V1, and rest days in V1.1. Claude Code / Claude Agent SDK and LangGraph remain alternative implementation paths.
 
 ## 1. Purpose and project status
 
@@ -71,7 +75,9 @@ The system distinguishes preferences from hard constraints. “Prefer approximat
 ### 2.3. Expected output
 
 - A proposed division into daily stages, with reasons for stage boundaries.
-- Route and stage statistics, including distance, ascent, and elevation profile.
+- Route and stage statistics, including distance, ascent, and an elevation profile.
+
+The elevation profile is not a decoration on the report. It is what makes a stage boundary decidable: totals alone cannot tell a flat 90 km day from one with 1000 m of climbing, so the profile must report how the climbing is distributed along the route and be available before stages are proposed.
 - Explicit daily start times.
 - Estimated riding time, stop time, total day duration, and finish time.
 - Potential overnight areas and alternative stage-ending areas.
@@ -155,6 +161,10 @@ T_{\text{buffer}}
 \]
 
 The estimated finish time follows from the start time and total planned duration.
+
+Distance alone does not set the day's load. A preferred distance may be undershot deliberately where the profile shows the climbing to pay for it: a day of 70 km with 1000 m of ascent is not the same day as 70 km on the flat, and planning that treats the preferred distance as a target to hit regardless of terrain produces days that are nominally within preference and actually too long. The reason for the shortfall is recorded with the stage boundary.
+
+A hard limit still binds either way. Relaxing a preference to respect terrain is planning; relaxing a limit is not.
 
 Each day should show:
 
@@ -359,9 +369,12 @@ Route processing and data-quality checks
                           ↓
 Requirement interpretation and clarification
                           ↓
+Bounded place discovery along the route
+  (settlements, water, resupply — positions only)
+                          ↓
 Candidate daily stages and overnight areas
                           ↓
-Attraction and resupply research
+Deep research of the selected attractions and services
                           ↓
 Detour calculations and schedule assembly
                           ↓

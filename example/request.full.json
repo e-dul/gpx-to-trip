@@ -1,0 +1,30 @@
+{
+  "title": "Velo Dunajec over three dated days",
+  "track": "example/multi-day.gpx",
+  "start_date": "2026-06-12",
+  "days": 3,
+  "default_start_time": "08:30",
+  "start_time_overrides": {
+    "1": "10:00",
+    "3": "07:30"
+  },
+  "limits": {
+    "preferred_distance_km": 65.0,
+    "max_distance_km": 85.0,
+    "max_ascent_m": 900.0,
+    "max_day_duration_h": 7.5
+  },
+  "interests": [
+    "historic sites",
+    "river views",
+    "local food"
+  ],
+  "mandatory_stops": [
+    "Nowy Sacz old town",
+    "Czorsztyn castle"
+  ],
+  "locked_decisions": [
+    "Day 2 ends in Nowy Sacz."
+  ],
+  "notes": "Exercises every field of TripRequest, so it is a complete template rather than the README scenario. Trip dates are set, so day dates follow from start_date."
+}

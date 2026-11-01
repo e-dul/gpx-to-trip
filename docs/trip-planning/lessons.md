@@ -39,7 +39,7 @@ Whether the days make sense *as a sequence* cannot be decided from the plan's
 own numbers.
 
 Landed as a procedure step: review the trip as a whole before validating, and
-record the assessment. See docs/trip-planning/procedure.md §6.
+record the assessment. See docs/trip-planning/procedure.md §7.
 
 ## L-03 — Repeated lookups along a track are the expensive part
 

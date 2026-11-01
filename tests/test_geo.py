@@ -8,11 +8,17 @@ from gpx_to_trip.geo import (
     Point,
     bounding_box,
     cumulative_distances_m,
+    elevation_profile,
     elevation_stats,
     haversine_m,
     path_length_m,
     segment_lengths_m,
 )
+
+
+def _climbing_points(count: int = 50, step_m: float = 1.0) -> list[Point]:
+    """A steady climb of ``step_m`` per point, roughly 200 m apart."""
+    return [Point(50.0 + i * 0.0018, 16.0, 100 + i * step_m) for i in range(count)]
 
 
 def test_haversine_zero_for_identical_points():
@@ -123,3 +129,101 @@ def test_elevation_coverage_reports_partial_data():
     assert stats.points_total == 3
     assert stats.points_with_elevation == 2
     assert stats.coverage == pytest.approx(2 / 3)
+
+
+def test_profile_bins_sum_to_the_route_total():
+    """The profile must not disagree with the headline ascent for one track.
+
+    This is why the profile is measured in a single pass: the threshold carries
+    a moving reference, so measuring each bin on its own undercounts a climb
+    that spans a bin boundary.
+    """
+    points = _climbing_points()
+    stats = elevation_stats(points, threshold_m=3.0)
+    profile = elevation_profile(points, bin_km=1.0, threshold_m=3.0)
+
+    assert profile.ascent_m == pytest.approx(stats.ascent_m)
+    assert sum(b.ascent_m for b in profile.bins) == pytest.approx(stats.ascent_m)
+
+
+def test_measuring_bins_independently_would_undercount():
+    """Guards the single-pass design by showing what the naive version costs."""
+    points = _climbing_points()
+    distances = cumulative_distances_m(points)
+
+    groups: dict[int, list[Point]] = {}
+    for point, distance in zip(points, distances, strict=True):
+        groups.setdefault(int(distance // 1000), []).append(point)
+    naive = sum(elevation_stats(group, threshold_m=3.0).ascent_m for group in groups.values())
+
+    whole = elevation_stats(points, threshold_m=3.0).ascent_m
+    assert naive < whole
+    assert elevation_profile(points, bin_km=1.0, threshold_m=3.0).ascent_m == pytest.approx(whole)
+
+
+def test_profile_cumulative_ascent_is_monotone_and_ends_at_the_total():
+    profile = elevation_profile(_climbing_points(), bin_km=1.0, threshold_m=3.0)
+    cumulative = [b.cumulative_ascent_m for b in profile.bins]
+
+    assert cumulative == sorted(cumulative)
+    assert cumulative[-1] == pytest.approx(profile.ascent_m)
+
+
+def test_profile_span_ascent_is_the_difference_of_two_cumulative_figures():
+    """What a candidate stage boundary is priced with."""
+    profile = elevation_profile(_climbing_points(), bin_km=1.0, threshold_m=3.0)
+    first, last = profile.bins[1], profile.bins[4]
+    between = sum(b.ascent_m for b in profile.bins[2:5])
+
+    assert last.cumulative_ascent_m - first.cumulative_ascent_m == pytest.approx(between)
+
+
+def test_profile_is_none_without_any_elevation():
+    """An all-unknown profile would add nothing to the no_elevation finding."""
+    assert elevation_profile([Point(50.0 + i / 100, 16.0) for i in range(20)]) is None
+
+
+def test_profile_bin_without_elevation_reports_unknown_not_flat():
+    points = [Point(50.0, 16.0, 100), Point(50.0005, 16.0, 140)]
+    # A second kilometre of points carrying no elevation at all.
+    points += [Point(50.01 + i / 1000, 16.0) for i in range(5)]
+    profile = elevation_profile(points, bin_km=1.0, threshold_m=3.0)
+
+    unmeasured = [b for b in profile.bins if b.points_with_elevation == 0]
+    assert unmeasured
+    for bin_ in unmeasured:
+        assert bin_.ascent_m is None
+        assert bin_.net_m is None
+        assert bin_.cumulative_ascent_m is None
+        assert bin_.coverage == 0.0
+
+
+def test_profile_reports_the_steepest_bin_and_average_gradient():
+    points = [Point(50.0 + i * 0.0018, 16.0, 100) for i in range(10)]
+    points += [Point(50.0 + (10 + i) * 0.0018, 16.0, 100 + i * 20) for i in range(10)]
+    profile = elevation_profile(points, bin_km=1.0, threshold_m=3.0)
+
+    steepest = profile.steepest_bin
+    assert steepest.from_km >= 1.0
+    assert profile.ascent_per_km == pytest.approx(profile.ascent_m / profile.length_km)
+
+
+def test_coarsening_preserves_the_totals():
+    profile = elevation_profile(_climbing_points(count=200), bin_km=1.0, threshold_m=3.0)
+    coarse = profile.coarsen(12)
+
+    assert len(coarse.bins) <= 12
+    assert coarse.ascent_m == pytest.approx(profile.ascent_m)
+    assert coarse.bins[0].from_km == profile.bins[0].from_km
+    assert coarse.bins[-1].to_km == profile.bins[-1].to_km
+    assert coarse.bin_km > profile.bin_km
+
+
+def test_coarsening_a_short_profile_changes_nothing():
+    profile = elevation_profile(_climbing_points(count=20), bin_km=1.0, threshold_m=3.0)
+    assert profile.coarsen(12) is profile
+
+
+def test_profile_rejects_a_non_positive_bin_width():
+    with pytest.raises(ValueError):
+        elevation_profile(_climbing_points(), bin_km=0.0)

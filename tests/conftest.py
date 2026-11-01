@@ -32,3 +32,9 @@ def multi_day_gpx() -> Path:
 @pytest.fixture(scope="session")
 def example_request_path() -> Path:
     return EXAMPLE_DIR / "request.json"
+
+
+@pytest.fixture(scope="session")
+def full_request_path() -> Path:
+    """The request example that populates every field, used as a template."""
+    return EXAMPLE_DIR / "request.full.json"

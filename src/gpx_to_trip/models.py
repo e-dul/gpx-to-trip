@@ -3,6 +3,10 @@
 These cover the request, the plan, source records, and worker results. They are
 intentionally small: enough to persist a plan and validate it, not a complete
 domain model.
+
+:data:`MODELS` names every model a caller writes or reads, so the ``schema``
+subcommand can hand out the contract instead of a caller inferring it from an
+example.
 """
 
 from __future__ import annotations
@@ -188,3 +192,18 @@ class WorkerResult(StrictModel):
         description="Searches that failed or returned nothing usable.",
     )
     budget_note: str | None = None
+
+
+# The models a caller actually produces or consumes, under the names the
+# ``schema`` subcommand accepts. Kebab-case to match the subcommand names.
+MODELS: dict[str, type[StrictModel]] = {
+    "candidate": Candidate,
+    "daily-limits": DailyLimits,
+    "day-plan": DayPlan,
+    "overnight-area": OvernightArea,
+    "plan": Plan,
+    "planned-stop": PlannedStop,
+    "source": Source,
+    "trip-request": TripRequest,
+    "worker-result": WorkerResult,
+}

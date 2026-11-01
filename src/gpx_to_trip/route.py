@@ -13,8 +13,11 @@ from typing import Any
 
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
+    DEFAULT_PROFILE_BIN_KM,
+    ElevationProfile,
     Point,
     bounding_box,
+    elevation_profile,
     elevation_stats,
     path_length_m,
     segment_lengths_m,
@@ -35,6 +38,12 @@ MIN_USEFUL_POINTS = 10
 # always declared, so a short list is never mistaken for the whole of one.
 MAX_REPORTED_ITEMS = 20
 
+# How many profile bins the response itself carries. The full profile is a run
+# artifact; this is the shape of it a model can read in one go (D-02d). It is a
+# target bin count rather than a cap: an elevation profile is ordered data, so
+# truncating it would delete the end of the route rather than shorten a list.
+SUMMARY_PROFILE_BINS = 12
+
 
 @dataclass(frozen=True)
 class RouteSummary:
@@ -49,8 +58,8 @@ class RouteSummary:
     segment_point_counts: list[int]
     waypoint_count: int
     distance_km: float
-    ascent_m: float
-    descent_m: float
+    ascent_m: float | None
+    descent_m: float | None
     min_elevation_m: float | None
     max_elevation_m: float | None
     elevation_coverage: float
@@ -60,6 +69,9 @@ class RouteSummary:
     end: dict[str, float] | None
     bbox: dict[str, float] | None
     findings: list[Issue]
+    # Full resolution, as calculated. The response carries a coarsened form of
+    # it; the whole thing belongs in a run artifact.
+    profile: ElevationProfile | None
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-serialisable form, including the findings.
@@ -75,18 +87,33 @@ class RouteSummary:
         data["segment_point_counts"] = self.segment_point_counts[:MAX_REPORTED_ITEMS]
         if self.segment_count > MAX_REPORTED_ITEMS:
             data["segment_point_counts_truncated"] = True
+        data["profile"] = self.profile_summary()
         return data
+
+    def profile_summary(self) -> dict[str, Any] | None:
+        """The profile as the response carries it: aggregates and coarse bins.
+
+        ``detail`` is left for the caller to fill in once it knows where the
+        full profile was written, and stays None when it was not persisted.
+        """
+        if self.profile is None:
+            return None
+        summary = self.profile.coarsen(SUMMARY_PROFILE_BINS).to_dict()
+        summary["detail"] = None
+        return summary
 
 
 def inspect_route(
     track: Track,
     ascent_threshold_m: float = DEFAULT_ASCENT_THRESHOLD_M,
     gap_threshold_m: float = DEFAULT_GAP_THRESHOLD_M,
+    profile_bin_km: float = DEFAULT_PROFILE_BIN_KM,
 ) -> RouteSummary:
     """Summarise ``track`` and report problems with the input data."""
     points = track.points
     elevation = elevation_stats(points, threshold_m=ascent_threshold_m)
     box = bounding_box(points)
+    measured = elevation.coverage > 0.0
 
     return RouteSummary(
         name=track.name,
@@ -98,8 +125,10 @@ def inspect_route(
         segment_point_counts=list(track.segment_point_counts),
         waypoint_count=track.waypoint_count,
         distance_km=path_length_m(points) / 1000.0,
-        ascent_m=elevation.ascent_m,
-        descent_m=elevation.descent_m,
+        # Without a single elevation value there is no ascent figure, only an
+        # unmeasured route. Zero here would read as flat ground (D-04).
+        ascent_m=elevation.ascent_m if measured else None,
+        descent_m=elevation.descent_m if measured else None,
         min_elevation_m=elevation.min_ele_m,
         max_elevation_m=elevation.max_ele_m,
         elevation_coverage=elevation.coverage,
@@ -109,6 +138,11 @@ def inspect_route(
         end=_coords(points[-1]) if points else None,
         bbox=_bbox_dict(box),
         findings=_findings(track, elevation.coverage, gap_threshold_m),
+        profile=elevation_profile(
+            points,
+            bin_km=profile_bin_km,
+            threshold_m=ascent_threshold_m,
+        ),
     )
 
 

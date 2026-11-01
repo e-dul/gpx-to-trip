@@ -22,6 +22,8 @@ Inputs:
 
 Outputs:
 - Structured, persisted plan.
+- Route statistics and an elevation profile.
+- Candidate places along the route, from the discovery pass.
 - Daily stages and schedules.
 - Overnight-area, attraction, and resupply suggestions.
 - Source register and unresolved verification tasks.
@@ -58,6 +60,13 @@ Create a new plan version for material changes.
 Keep locked decisions unless the user approves changing them.
 Show consequences and remaining conflicts.
 
+### R-07 — Stage proposals account for climbing, not distance alone
+A day's load is distance, ascent, and the resulting riding time together.
+A preferred distance may be undershot where the elevation profile shows the
+climbing to pay for it, and the reason is recorded with the stage boundary.
+Relaxing a preference to respect terrain is planning; relaxing a hard limit is
+not (R-02).
+
 ## 4. Architecture constraints
 
 - Route and schedule calculations and validation run in code.
@@ -74,10 +83,10 @@ keeps the constraints above enforceable.
 
 | Module | Responsibility |
 |---|---|
-| `geo` | Distance, cumulative distance, and elevation statistics |
+| `geo` | Distance, cumulative distance, elevation statistics, and the elevation profile |
 | `result` | The shared response envelope and issue format |
 | `gpx_io` | Reading GPX tracks, slicing them, writing slices back |
-| `route` | Route summaries and input data-quality findings |
+| `route` | Route summaries, the profile a response carries, and input data-quality findings |
 | `models` | Request, plan, source, and worker-result contracts |
 | `schedule` | Speed model, day time budgets, limit checks |
 | `validate` | Plan consistency and constraint checks |
@@ -177,6 +186,7 @@ facts. Revisit them when evidence changes.
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
 | A-07 | Claude Code provides sufficient runtime capabilities for the first multi-agent demonstration. | Provisional | A required behavior cannot be implemented reliably with the available tools and configuration. |
 | A-08 | One trip is planned at a time, so runs need no grouping above the run directory. | Provisional | Two trips are planned in parallel, or runs for different tracks become hard to tell apart. |
+| A-09 | One-kilometre profile bins in the artifact, and twelve coarse bins in the response, are enough to choose stage boundaries. | Provisional | A real route's boundary falls where the response's resolution cannot see the climb. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
 riding time cannot be measured from a track and must be modelled. Every
@@ -185,11 +195,25 @@ estimate therefore reports the parameters that produced it, and R-03's
 
 ## 6. Open questions
 
-- How should unknown or unreliable elevation affect stage selection?
-  Reporting it as unknown is settled; its effect on selection is not.
-- How should candidate overnight areas be generated?
-- Which routing method will calculate detour costs?
+- **Which place data source backs the discovery pass?** That discovery happens,
+  and that it happens before stage boundaries are chosen, is settled (D-10).
+  Where the candidates come from is not. OpenStreetMap through Overpass or
+  Nominatim is the obvious option and would be the project's first external
+  data service, which brings service terms, attribution, a caching policy
+  (L-03), and a decision about what leaves the machine. Not authorised, and not
+  to be resolved by implementing it.
+- Which routing method will calculate detour costs? This still blocks
+  `propose-stages`.
 - What research budget is appropriate for one run?
+
+Partly settled, recorded here because the remainder is still open:
+
+- *How should unknown or unreliable elevation affect stage selection?* The
+  profile reports coverage per bin and reports an unmeasured bin's ascent as
+  unknown rather than zero (D-04, D-09), so a boundary can no longer be chosen
+  across unknown terrain while appearing to respect an ascent limit. What a
+  proposal should *do* about a route that is only partly measured — refuse,
+  warn, or plan conservatively — is not decided.
 
 Do not treat unanswered questions as settled decisions.
 
@@ -279,6 +303,51 @@ Reason: a model transcribing values between two deterministic calls spends a
 turn and can get it wrong silently. Code is cheaper and verifiable. Costing
 the options is code's job; choosing among them is the agent's.
 
+### D-02d — Detail goes to a file; the response carries the decision and the path
+
+A tool whose natural output is long writes the full data as a run artifact and
+returns the figures the next decision needs, a bounded summary, and the
+artifact's path. The response is sized for a model's context; the file is sized
+for the next tool. Truncation stays available for unordered collections and is
+never applied to data whose order carries meaning.
+
+Reason: D-02b made the artifact the overflow case; experience with the
+elevation profile makes it the normal one. A profile dense enough to place a
+stage boundary is too long to read in context, and truncating it would delete
+the end of the route rather than shorten a list. Keeping both — the shape in the
+response, the resolution in a file — costs one path field.
+
+### D-09 — The elevation profile is measured in one pass, and reports both forms
+
+`geo.elevation_profile` bins ascent and descent along the route in a single
+traversal, carrying the noise threshold's moving reference across bin edges, so
+the bins sum to the ascent `inspect-route` reports. Each bin carries its own
+ascent and the cumulative ascent to its end. A bin whose points have no
+elevation reports unknown, not zero.
+
+Reason: R-07 needs the shape of the climbing, not just its total. Measuring
+each bin independently would restart the threshold reference at every edge and
+undercount any climb spanning a boundary — on a steady 1 m-per-point climb it
+loses over a third of the ascent, so two tools would describe one track
+differently. Per-bin ascent is what a day's effort is summed from; cumulative
+ascent is what a boundary at one kilometre mark is priced with, as the
+difference of two figures. Emitting one would make the caller reconstruct the
+other.
+
+### D-10 — Place discovery is cheap first, deep later
+
+A bounded discovery pass locates candidate settlements, water, and resupply
+along the track, returning positions along the route and little else, *before*
+stage boundaries are chosen. Deep per-place research runs after the boundaries
+exist, only for places the chosen stages can reach.
+
+Reason: a boundary chosen without knowing where the next settlement is cannot
+become an overnight area, which is how R-04 fails in practice rather than on
+paper. Researching every candidate first spends the research budget on places
+no day arrives at. Restores the separation of `find_places_along_route` from
+`research_place` in the executive summary §10.3, and is why procedure §3 runs
+before §4. The data source behind discovery is still open (§6).
+
 ### D-03 — Preferences and hard limits produce different severities
 
 Exceeding a preferred value is `severity: "warning"` and still exits `0`.
@@ -300,7 +369,7 @@ Every riding-time estimate includes the speed model's parameters and states
 that they are uncalibrated. Every ascent total includes the noise threshold
 used.
 
-Reason: R-05 and procedure §8, which require estimates to be distinguishable
+Reason: R-05 and procedure §9, which require estimates to be distinguishable
 from deterministic calculations and from source-reported facts.
 
 ### D-06 — Run artifacts are saved per run, with inputs copied

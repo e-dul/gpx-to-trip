@@ -9,7 +9,8 @@ from __future__ import annotations
 import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import asin, cos, radians, sin, sqrt
+from math import asin, ceil, cos, radians, sin, sqrt
+from typing import Any
 
 # IUGG mean earth radius.
 EARTH_RADIUS_M = 6371008.8
@@ -147,3 +148,261 @@ def elevation_stats(
         points_with_elevation=len(elevations),
         points_total=len(points),
     )
+
+
+# Full-resolution profile bins are this wide by default. One kilometre is finer
+# than any stage boundary needs and keeps the artifact small enough to read.
+DEFAULT_PROFILE_BIN_KM = 1.0
+
+
+@dataclass(frozen=True)
+class ProfileBin:
+    """Elevation change over one stretch of the route.
+
+    ``ascent_m`` is the climbing inside this bin; ``cumulative_ascent_m`` is the
+    climbing from the route start to the end of it. Both are reported because
+    they answer different questions: a day's effort is the sum of its bins,
+    while the cost of a boundary at one kilometre mark is the difference of two
+    cumulative figures.
+
+    A bin whose points carry no elevation reports every figure as None. Zero
+    would read as flat ground (D-04).
+    """
+
+    from_km: float
+    to_km: float
+    point_count: int
+    points_with_elevation: int
+    ascent_m: float | None
+    descent_m: float | None
+    min_elevation_m: float | None
+    max_elevation_m: float | None
+    cumulative_ascent_m: float | None
+
+    @property
+    def net_m(self) -> float | None:
+        """Elevation gained less elevation lost, or None when unmeasured."""
+        if self.ascent_m is None or self.descent_m is None:
+            return None
+        return self.ascent_m - self.descent_m
+
+    @property
+    def coverage(self) -> float:
+        """Fraction of this bin's points carrying an elevation value."""
+        if self.point_count == 0:
+            return 0.0
+        return self.points_with_elevation / self.point_count
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-serialisable form, with the derived figures included.
+
+        Metre figures are rounded to a decimetre. Elevation is not measured to
+        anything like that precision, and the unrounded floats make a profile
+        tiring to read for no gain.
+        """
+        return {
+            "from_km": round(self.from_km, 3),
+            "to_km": round(self.to_km, 3),
+            "ascent_m": _rounded(self.ascent_m),
+            "descent_m": _rounded(self.descent_m),
+            "net_m": _rounded(self.net_m),
+            "cumulative_ascent_m": _rounded(self.cumulative_ascent_m),
+            "min_elevation_m": _rounded(self.min_elevation_m),
+            "max_elevation_m": _rounded(self.max_elevation_m),
+            "point_count": self.point_count,
+            "elevation_coverage": round(self.coverage, 4),
+        }
+
+
+@dataclass(frozen=True)
+class ElevationProfile:
+    """How a route's climbing is distributed along it.
+
+    The totals equal :func:`elevation_stats` for the same points and threshold.
+    That is not incidental: a profile whose bins disagreed with the headline
+    ascent would make two tools describe the same track differently.
+    """
+
+    bin_km: float
+    threshold_m: float
+    bins: list[ProfileBin]
+
+    @property
+    def length_km(self) -> float:
+        return self.bins[-1].to_km if self.bins else 0.0
+
+    @property
+    def ascent_m(self) -> float:
+        """Total counted ascent. Bins without elevation contribute nothing."""
+        return sum(b.ascent_m for b in self.bins if b.ascent_m is not None)
+
+    @property
+    def coverage(self) -> float:
+        """Fraction of all points carrying an elevation value."""
+        total = sum(b.point_count for b in self.bins)
+        if total == 0:
+            return 0.0
+        return sum(b.points_with_elevation for b in self.bins) / total
+
+    @property
+    def ascent_per_km(self) -> float | None:
+        """Average climbing per kilometre, or None when nothing was measured.
+
+        The figure a stage proposal reads first: it says whether a day on this
+        route is limited by distance or by climbing.
+        """
+        if self.length_km == 0.0 or self.coverage == 0.0:
+            return None
+        return self.ascent_m / self.length_km
+
+    @property
+    def steepest_bin(self) -> ProfileBin | None:
+        """The bin with the most climbing, or None when none was measured."""
+        measured = [b for b in self.bins if b.ascent_m is not None]
+        if not measured:
+            return None
+        return max(measured, key=lambda b: b.ascent_m)
+
+    def coarsen(self, max_bins: int) -> ElevationProfile:
+        """Merge adjacent bins until at most ``max_bins`` remain.
+
+        Merging adds the per-bin figures rather than recomputing them, so a
+        coarse profile reports exactly the same totals as the full one. The
+        alternative -- rerunning the threshold pass over wider bins -- would
+        give slightly different numbers for the same track.
+        """
+        if max_bins < 1:
+            raise ValueError("max_bins must be at least 1")
+        if len(self.bins) <= max_bins:
+            return self
+
+        group = ceil(len(self.bins) / max_bins)
+        merged = [
+            _merge_bins(self.bins[index : index + group])
+            for index in range(0, len(self.bins), group)
+        ]
+        return ElevationProfile(
+            bin_km=self.bin_km * group,
+            threshold_m=self.threshold_m,
+            bins=merged,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-serialisable form, aggregates first."""
+        steepest = self.steepest_bin
+        return {
+            "bin_km": self.bin_km,
+            "bin_count": len(self.bins),
+            "length_km": round(self.length_km, 3),
+            "ascent_threshold_m": self.threshold_m,
+            "ascent_m": _rounded(self.ascent_m),
+            "ascent_per_km": _rounded(self.ascent_per_km, 2),
+            "elevation_coverage": round(self.coverage, 4),
+            "steepest_bin": steepest.to_dict() if steepest is not None else None,
+            "bins": [b.to_dict() for b in self.bins],
+        }
+
+
+def _rounded(value: float | None, digits: int = 1) -> float | None:
+    """``value`` rounded, keeping None as None so unknown stays unknown."""
+    return None if value is None else round(value, digits)
+
+
+def _merge_bins(bins: Sequence[ProfileBin]) -> ProfileBin:
+    """One bin covering the span of ``bins``, with their figures added."""
+    measured = [b for b in bins if b.ascent_m is not None]
+    elevations = [b.min_elevation_m for b in bins if b.min_elevation_m is not None]
+    maxima = [b.max_elevation_m for b in bins if b.max_elevation_m is not None]
+
+    return ProfileBin(
+        from_km=bins[0].from_km,
+        to_km=bins[-1].to_km,
+        point_count=sum(b.point_count for b in bins),
+        points_with_elevation=sum(b.points_with_elevation for b in bins),
+        ascent_m=sum(b.ascent_m for b in measured) if measured else None,
+        descent_m=sum(b.descent_m for b in measured) if measured else None,
+        min_elevation_m=min(elevations) if elevations else None,
+        max_elevation_m=max(maxima) if maxima else None,
+        # The running total at the end of the span, which is the last bin's.
+        cumulative_ascent_m=bins[-1].cumulative_ascent_m,
+    )
+
+
+def elevation_profile(
+    points: Sequence[Point],
+    bin_km: float = DEFAULT_PROFILE_BIN_KM,
+    threshold_m: float = DEFAULT_ASCENT_THRESHOLD_M,
+) -> ElevationProfile | None:
+    """Distribute a route's climbing into bins of ``bin_km`` along the track.
+
+    Returns None when no point carries elevation: an all-unknown profile would
+    say nothing that the absence of elevation does not already say.
+
+    The threshold reference is carried across bin boundaries in a single pass,
+    rather than each bin being measured on its own. Measuring bins separately
+    would restart the reference at every edge, so a climb spanning two bins
+    would be counted differently than it is in :func:`elevation_stats`, and the
+    bins would not sum to the route total.
+    """
+    if bin_km <= 0:
+        raise ValueError("bin_km must be positive")
+    if not points or all(p.ele is None for p in points):
+        return None
+
+    bin_m = bin_km * 1000.0
+    distances = cumulative_distances_m(points)
+    bin_count = max(1, ceil(distances[-1] / bin_m))
+
+    counts = [0] * bin_count
+    with_elevation = [0] * bin_count
+    ascent = [0.0] * bin_count
+    descent = [0.0] * bin_count
+    minima: list[float | None] = [None] * bin_count
+    maxima: list[float | None] = [None] * bin_count
+
+    reference: float | None = None
+    for point, distance in zip(points, distances, strict=True):
+        index = min(int(distance / bin_m), bin_count - 1)
+        counts[index] += 1
+        if point.ele is None:
+            continue
+
+        with_elevation[index] += 1
+        minima[index] = point.ele if minima[index] is None else min(minima[index], point.ele)
+        maxima[index] = point.ele if maxima[index] is None else max(maxima[index], point.ele)
+
+        if reference is None:
+            reference = point.ele
+            continue
+
+        delta = point.ele - reference
+        # Attributed to the bin holding the point that completed the move, so
+        # every counted metre lands in exactly one bin.
+        if delta >= threshold_m:
+            ascent[index] += delta
+            reference = point.ele
+        elif delta <= -threshold_m:
+            descent[index] += -delta
+            reference = point.ele
+
+    bins: list[ProfileBin] = []
+    running = 0.0
+    for index in range(bin_count):
+        measured = with_elevation[index] > 0
+        if measured:
+            running += ascent[index]
+        bins.append(
+            ProfileBin(
+                from_km=index * bin_km,
+                to_km=min((index + 1) * bin_km, distances[-1] / 1000.0),
+                point_count=counts[index],
+                points_with_elevation=with_elevation[index],
+                ascent_m=ascent[index] if measured else None,
+                descent_m=descent[index] if measured else None,
+                min_elevation_m=minima[index],
+                max_elevation_m=maxima[index],
+                cumulative_ascent_m=running if measured else None,
+            )
+        )
+
+    return ElevationProfile(bin_km=bin_km, threshold_m=threshold_m, bins=bins)

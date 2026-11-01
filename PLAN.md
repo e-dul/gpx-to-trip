@@ -155,9 +155,9 @@ Reference:
       resource-first names group the route, schedule, and artifact families.
 - [ ] Make `command` in the envelope report the subcommand on every path,
       including argparse failures (D-02 promises one vocabulary).
-- [ ] Cap or summarise `segment_point_counts`, and label truncated
+- [x] Cap or summarise `segment_point_counts`, and label truncated
       collections as truncated.
-- [ ] Let `evaluate-day` take the track and a span rather than distance and
+- [x] Let `evaluate-day` take the track and a span rather than distance and
       ascent copied from `inspect-route` (D-02c).
 - [ ] Improve interfaces based on problems observed during the experiment.
 - [ ] Extend the milestone 2 tests to cover any changed interface.
@@ -209,9 +209,20 @@ each of these belongs in deterministic code rather than in model output:
 - [ ] `read-request` — load and validate a trip request file into the
       `TripRequest` model, resolving default and per-day start times.
       The model exists; nothing exposes it to an agent.
+- [x] An elevation profile from `inspect-route`: ascent and descent per bin
+      along the route, the full resolution saved as a run artifact and a coarse
+      summary in the response (D-02d, D-09). Required by R-07 — a stage
+      boundary cannot trade distance against climbing from a route total.
 - [ ] `locate-on-route` — place a researched coordinate against the track and
       report its distance along the route and its detour cost. Required by
-      R-01 and by any assignment of a candidate to a day.
+      R-01 and by any assignment of a candidate to a day. The arithmetic half
+      of `find-places-along-route`, and not blocked by the data-source
+      question.
+- [ ] `find-places-along-route` — the cheap discovery pass (D-10): candidate
+      settlements, water, and resupply near the track with their positions
+      along it, returned before stage boundaries are chosen. Blocked on which
+      place data source backs it (docs/specification.md §6); the two-phase
+      split itself is settled.
 - [ ] `propose-stages` — generate candidate stage boundaries for the whole
       route. `evaluate-day` scores boundaries it is given; nothing proposes
       them. Blocked on the open questions below.
@@ -247,11 +258,18 @@ takes a list of coordinates in one call rather than one call per candidate.
 - [ ] Include the experimental notice and user-verification checklist.
 - [x] Support daily GPX exports for the selected stage boundaries.
 
+- [ ] Trade distance against climbing when proposing stages, and record the
+      reason with the boundary (R-07).
+
 Depends on an open question:
-Stage boundary proposals need a way to generate candidate overnight areas and
-to cost detours. `evaluate-day` scores boundaries it is given but does not
-choose them. Both questions are open in docs/specification.md §6 and must be
-decided before the first item here.
+Stage boundary proposals need a way to cost detours. `evaluate-day` scores
+boundaries it is given but does not choose them. That question is open in
+docs/specification.md §6 and must be decided before the first item here.
+
+No longer blocking: how candidate overnight areas are generated is settled as
+the discovery pass (D-10), and the elevation profile the proposal reasons over
+now exists. What remains open there is the place data source, which blocks
+`find-places-along-route` rather than the design.
 
 Real delegation is required:
 Workers must execute bounded tasks in separate agent contexts.
@@ -359,6 +377,10 @@ minimal /plan-trip skill that invokes one GPX-inspection tool.
 After that works, delegate one bounded research task and save its
 source-backed result.
 
+Before either, 3.1's sketch needs the human procedure review signed off: the
+procedure now has ten steps, with place discovery at §3 ahead of stage
+proposal.
+
 Context: milestones 1 and 2 are complete. The deterministic tools run as
 `gpx-to-trip` subcommands that return a uniform JSON response, process the
 example input, and report constraint violations without an LLM. The runtime
@@ -372,8 +394,11 @@ working notes, and `close-run` marks the run finished. The skill should create
 a run first and pass it to every call, so the first skeleton run is diagnosable
 from the run directory rather than from the transcript.
 
-Stage boundary proposals stay blocked on the open questions recorded in
-milestone 4; the runtime skeleton does not need them.
+Stage boundary proposals stay blocked on detour costing and on the place data
+source, both recorded in docs/specification.md §6; the runtime skeleton does
+not need them. The other two blockers are gone: `inspect-route` now returns an
+elevation profile, and overnight candidates come from the discovery pass
+(D-10).
 
 ## Future versions
 

@@ -24,8 +24,8 @@ Example correction:
 
 ## Planned first version
 
-- Read one GPX track and calculate route and stage statistics.
-- Propose daily stages based on preferences and hard constraints.
+- Read one GPX track and calculate route and stage statistics, including how the climbing is distributed along the route.
+- Propose daily stages based on preferences, terrain, and hard constraints—a day with 1000 m of climbing is not a day of the same distance on the flat.
 - Include explicit daily start times, estimated riding and stop durations, and finish times.
 - Research selected attractions and resupply options.
 - Suggest potential overnight areas—not specific accommodation offers.
@@ -66,7 +66,7 @@ Then exercise one correction and show what changed, what remained fixed, and whe
 
 See [QuickStart.md](QuickStart.md) for installation and the commands available today, and [docs/development.md](docs/development.md) for the code structure.
 
-The implementation is still being established. What works now is the deterministic layer: route inspection, daily time budgets, plan validation, daily GPX exports, and run directories, all usable without an LLM. The coordinator, the research workers, and generated trip reports are not implemented yet, so there is no single command that produces a trip plan.
+The implementation is still being established. What works now is the deterministic layer: route inspection with an elevation profile, daily time budgets, plan validation, daily GPX exports, and run directories, all usable without an LLM. The coordinator, the research workers, and generated trip reports are not implemented yet, so there is no single command that produces a trip plan.
 
 The planning workflow is being built on Claude Code, as a planning skill with focused subagents calling these tools. The deterministic layer stays independent of it and of any model provider.
 
@@ -92,4 +92,4 @@ MIT. See `LICENSE` for the full terms.
 
 ***
 
-Draft based on the executive summary and the naming, scope, and development choices discussed above. The MIT section assumes you selected the recommended license. [executive summary](docs/exec-v04.md)
+Draft based on the executive summary and the naming, scope, and development choices discussed above. The MIT section assumes you selected the recommended license. [executive summary](docs/executive-summary.md)

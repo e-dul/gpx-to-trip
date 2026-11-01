@@ -35,11 +35,16 @@ from typing import Any, NoReturn
 from pydantic import ValidationError
 
 from . import __version__
-from .geo import DEFAULT_ASCENT_THRESHOLD_M, elevation_stats, path_length_m
+from .geo import (
+    DEFAULT_ASCENT_THRESHOLD_M,
+    DEFAULT_PROFILE_BIN_KM,
+    elevation_stats,
+    path_length_m,
+)
 from .gpx_io import GpxError, load_track, slice_points, write_gpx
-from .models import DailyLimits, Plan
+from .models import MODELS, DailyLimits, Plan
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
-from .route import DEFAULT_GAP_THRESHOLD_M, inspect_route
+from .route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
 from .runs import DEFAULT_RUNS_DIR, close_run, create_run, open_run, slug_for_track
 from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
@@ -222,6 +227,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"gpx-to-trip {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    _add_schema(subparsers)
     _add_inspect_route(subparsers)
     _add_evaluate_day(subparsers)
     _add_validate_plan(subparsers)
@@ -231,6 +237,38 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_close_run(subparsers)
 
     return parser
+
+
+def _add_schema(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "schema",
+        "Print the JSON Schema of one of the models a caller writes or reads.",
+    )
+    parser.add_argument(
+        "--model",
+        required=True,
+        choices=sorted(MODELS),
+        help="Which model to describe.",
+    )
+    parser.set_defaults(handler=_handle_schema)
+
+
+def _handle_schema(args: argparse.Namespace) -> Result:
+    model = MODELS[args.model]
+    schema = model.model_json_schema()
+
+    data = {
+        "model": args.model,
+        "class": model.__name__,
+        "schema": schema,
+    }
+    required = ", ".join(schema.get("required", ())) or "nothing"
+    message = (
+        f"JSON Schema for {model.__name__}. Required: {required}. "
+        "Unknown fields are rejected, so a misspelled field fails rather than being dropped."
+    )
+    return Result.ok("schema", message, data)
 
 
 def _add_inspect_route(subparsers: Any) -> None:
@@ -258,6 +296,24 @@ def _add_inspect_route(subparsers: Any) -> None:
             f"(default: {DEFAULT_GAP_THRESHOLD_M})."
         ),
     )
+    parser.add_argument(
+        "--bin-km",
+        type=float,
+        default=DEFAULT_PROFILE_BIN_KM,
+        help=(
+            "Width of one elevation-profile bin in the saved profile "
+            f"(default: {DEFAULT_PROFILE_BIN_KM}). The response always carries a coarser "
+            "summary of it."
+        ),
+    )
+    parser.add_argument(
+        "--profile-out",
+        default=None,
+        help=(
+            "Where to write the full-resolution elevation profile. Defaults to "
+            "route/profile-<track>.json inside the run when --run is given."
+        ),
+    )
     _add_run_option(parser)
     parser.set_defaults(handler=_handle_inspect_route)
 
@@ -268,6 +324,7 @@ def _handle_inspect_route(args: argparse.Namespace) -> Result:
         track,
         ascent_threshold_m=args.ascent_threshold_m,
         gap_threshold_m=args.gap_threshold_m,
+        profile_bin_km=args.bin_km,
     )
 
     # The findings are the issues; carrying them in data as well would mean
@@ -275,16 +332,90 @@ def _handle_inspect_route(args: argparse.Namespace) -> Result:
     data = summary.to_dict()
     data.pop("findings")
 
+    issues = list(summary.findings)
+    if data["profile"] is not None:
+        detail, detail_issue = _write_profile(summary, args)
+        data["profile"]["detail"] = detail
+        if detail_issue is not None:
+            issues.append(detail_issue)
+
     ascent = (
         f"{summary.ascent_m:.0f} m ascent"
-        if summary.elevation_coverage
+        if summary.ascent_m is not None
         else "ascent unknown (no elevation data)"
     )
-    message = (
-        f"{summary.name or 'Route'}: {summary.distance_km:.1f} km, {ascent}, "
-        f"{summary.point_count} points."
+    profile = summary.profile
+    shape = (
+        f" {profile.ascent_per_km:.0f} m/km"
+        if profile is not None and profile.ascent_per_km is not None
+        else ""
     )
-    return Result.from_issues("inspect-route", message, data, summary.findings)
+    message = (
+        f"{summary.name or 'Route'}: {summary.distance_km:.1f} km, {ascent},"
+        f"{shape}, {summary.point_count} points."
+    )
+    return Result.from_issues("inspect-route", message, data, issues)
+
+
+def _write_profile(
+    summary: RouteSummary,
+    args: argparse.Namespace,
+) -> tuple[dict[str, Any] | None, Issue | None]:
+    """Write the full-resolution profile, and say where it went.
+
+    The response carries a coarse summary of the profile; this is the file the
+    next tool reads when it needs every bin (D-02d). ``--profile-out`` wins over
+    the run default, so an exploratory call can put it anywhere.
+
+    Returning no file is a reported outcome, not silence: a caller that passed
+    neither destination should know that finer data existed and was discarded.
+    A destination that cannot be written is a warning on an otherwise usable
+    summary, for the same reason a lost run-log entry is (D-06a).
+    """
+    profile = summary.profile
+    if profile is None:
+        return None, None
+
+    document = {
+        "source_path": summary.source_path,
+        "name": summary.name,
+        **profile.to_dict(),
+    }
+    relative = f"route/profile-{slug_for_track(summary.source_path)}.json"
+
+    try:
+        if args.profile_out is not None:
+            path = Path(args.profile_out)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+        elif args.run is not None:
+            path = open_run(args.run).write_json(relative, document)
+        else:
+            return None, Issue(
+                code="profile_detail_not_persisted",
+                severity="info",
+                message=(
+                    f"The response carries {len(profile.coarsen(SUMMARY_PROFILE_BINS).bins)} "
+                    f"coarse profile bins; the {len(profile.bins)} measured bins were not "
+                    "saved. Pass --run or --profile-out to keep them."
+                ),
+                detail={"bin_km": profile.bin_km, "bin_count": len(profile.bins)},
+            )
+    except OSError as exc:
+        return None, Issue(
+            code="profile_detail_unwritable",
+            severity="warning",
+            message=f"The route was summarised but the full profile could not be written: {exc}",
+            detail={"target": args.profile_out or args.run},
+        )
+
+    return {
+        "path": str(path),
+        "bin_km": profile.bin_km,
+        "bin_count": len(profile.bins),
+    }, None
 
 
 def _add_evaluate_day(subparsers: Any) -> None:

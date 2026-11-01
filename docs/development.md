@@ -96,6 +96,16 @@ figure depends on that choice, it is always reported alongside the result.
 Elevation coverage is reported separately from the totals. A track with no
 elevation gives `min_ele_m = None`, not zero.
 
+`elevation_profile` bins ascent and descent along the route in one traversal,
+carrying the noise threshold's moving reference across bin edges. Measuring each
+bin separately would restart that reference at every edge and undercount a climb
+spanning a boundary -- on a steady one-metre-per-point climb it loses over a
+third of the ascent -- so the bins would not sum to the ascent `inspect-route`
+reports. Each bin carries its own ascent and the cumulative ascent to its end:
+a day's effort is the sum of bins, while a boundary's cost is the difference of
+two cumulative figures. `coarsen` merges adjacent bins by addition rather than
+remeasuring, so a coarse profile reports the same totals (D-09).
+
 ### gpx_io
 
 `load_track` flattens every track and segment into one list of points, because
@@ -137,12 +147,24 @@ Two details encode product requirements rather than convenience:
   V1 suggests areas, so the model offers nowhere to put an offer. A test
   asserts those field names stay absent.
 
+`RouteSummary.profile` holds the full-resolution profile; `to_dict` emits the
+coarsened `SUMMARY_PROFILE_BINS` form of it and leaves `detail` for the caller
+to fill in once it knows where the full profile was written. `ascent_m` and
+`descent_m` are `None` when no point carries elevation, since a zero there
+would read as flat ground (D-04).
+
 `DayPlan.start_time` is optional so that an unresolved start time can be
 represented. Validation then fails the plan, which is the intended path:
 unknown is recorded, then caught.
 
 `models.py` imports `datetime as dt` because `DayPlan` has a field named
 `date`, which would otherwise shadow the type and break annotation resolution.
+
+`MODELS` maps a kebab-case name to each model a caller writes or reads. It is
+what the `schema` subcommand serves, so the boundary contract is published by
+the tool rather than inferred from an example — which matters because
+`extra="forbid"` turns a guessed field name into a failure. A new boundary model
+belongs in that map; a test asserts every entry can produce a schema.
 
 ### schedule
 
@@ -235,6 +257,13 @@ Argparse subcommands, one handler each. A handler returns a `Result`; `main`
 serialises it with `_emit` and returns its `exit_code`. Handlers never choose
 an exit code themselves.
 
+`schema` is the one subcommand that answers a question about the interface
+rather than about a trip. It takes no `--run`, for the same reason `--help` and
+`--version` do not: it describes the tool instead of doing planning work, so
+there is nothing about a run to record. Its `--model` uses `choices=sorted(MODELS)`,
+which makes an unknown name an argparse failure and so already an
+`invalid_arguments` response — no code of its own.
+
 `main` translates exceptions into `Result.input_error` with a stable code:
 
 | Exception | Code |
@@ -318,9 +347,15 @@ separate config file.
    from the issues, so there is no exit code to choose.
 4. Expose parameters that change results as flags, and echo them in the
    output.
-5. Test the logic directly and the subcommand through `main`, asserting the
+5. If the natural output is long, write the full data as a run artifact and
+   return a bounded summary with its path, as `inspect-route` does with the
+   elevation profile (D-02d). The response is sized for a model's context; the
+   file is sized for the next tool. Say in the response when no file was
+   written. Truncate only unordered collections -- cutting ordered data such as
+   a profile deletes the end of the route instead of shortening a list.
+6. Test the logic directly and the subcommand through `main`, asserting the
    envelope rather than a bare payload.
-6. If it settles a question, record it in the specification: Key decisions for
+7. If it settles a question, record it in the specification: Key decisions for
    an accepted decision, Working assumptions for a provisional one.
 
 ## Testing

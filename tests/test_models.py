@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import time
+import json
+from datetime import date, time
 
 import pytest
 from pydantic import ValidationError
 
 from gpx_to_trip.models import (
+    MODELS,
     Candidate,
     DailyLimits,
     DayPlan,
@@ -34,6 +36,40 @@ def test_example_request_matches_the_readme_scenario(example_request_path):
     assert request.start_time_for(1) == time(11, 0)
     assert request.start_time_for(2) == time(9, 0)
     assert request.start_time_for(3) == time(9, 0)
+
+
+def test_full_example_request_parses(full_request_path):
+    request = TripRequest.model_validate_json(full_request_path.read_text(encoding="utf-8"))
+    assert request.start_date == date(2026, 6, 12)
+    assert request.limits.max_ascent_m == 900.0
+    assert request.start_time_for(1) == time(10, 0)
+    assert request.start_time_for(2) == time(8, 30)
+    assert request.start_time_for(3) == time(7, 30)
+
+
+def test_full_example_covers_every_field(full_request_path):
+    """The full example is a complete template, so adding a field must break it.
+
+    Without this, a new ``TripRequest`` field would quietly leave the one file
+    advertised as showing every field incomplete.
+    """
+    raw = json.loads(full_request_path.read_text(encoding="utf-8"))
+
+    assert set(raw) == set(TripRequest.model_fields)
+    assert set(raw["limits"]) == set(DailyLimits.model_fields)
+
+    for key, value in list(raw.items()) + list(raw["limits"].items()):
+        assert value is not None, f"{key} is unset"
+        if isinstance(value, (list, dict, str)):
+            assert value, f"{key} is empty"
+
+
+def test_every_registered_model_has_a_schema():
+    """A registry entry must point at something that can describe itself."""
+    assert MODELS
+    for name, model in MODELS.items():
+        schema = model.model_json_schema()
+        assert schema["additionalProperties"] is False, name
 
 
 def test_unknown_fields_are_rejected():

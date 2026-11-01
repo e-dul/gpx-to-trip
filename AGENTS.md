@@ -12,7 +12,7 @@ executing trip planning.
 - Read PLAN.md, if present, for the active milestone.
 - See docs/development.md for the code structure and conventions.
 - See QuickStart.md for setup and the available commands.
-- Consult the latest executive summary in docs/ for product scope.
+- See docs/executive-summary.md for product scope; it carries its version at the top.
 - See docs/trip-planning/procedure.md for the intended runtime behavior.
 - See docs/trip-planning/lessons.md for what runs taught us about plan quality.
 - Planned capabilities are not necessarily implemented.

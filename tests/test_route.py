@@ -7,7 +7,7 @@ import pytest
 
 from gpx_to_trip.geo import Point
 from gpx_to_trip.gpx_io import Track, load_track
-from gpx_to_trip.route import MAX_REPORTED_ITEMS, inspect_route
+from gpx_to_trip.route import MAX_REPORTED_ITEMS, SUMMARY_PROFILE_BINS, inspect_route
 
 
 def _finding_codes(summary) -> set[str]:
@@ -96,8 +96,12 @@ def test_missing_elevation_is_reported_as_warning():
     summary = inspect_route(_track([Point(50.0 + i / 100, 16.0) for i in range(20)]))
     codes = _finding_codes(summary)
     assert "no_elevation" in codes
-    assert summary.ascent_m == 0.0
+    # Unknown, not flat: a zero here would reach a report as fabricated
+    # certainty (D-04).
+    assert summary.ascent_m is None
+    assert summary.descent_m is None
     assert summary.min_elevation_m is None
+    assert summary.profile is None
 
 
 def test_partial_elevation_is_reported():
@@ -167,3 +171,43 @@ def test_clean_track_reports_no_warnings_or_errors():
     points = [Point(50.0 + i / 1000, 16.0, 100 + i) for i in range(50)]
     summary = inspect_route(_track(points))
     assert [f for f in summary.findings if f.severity in ("warning", "error")] == []
+
+
+def test_summary_profile_describes_the_route_shape(multi_day_gpx):
+    summary = inspect_route(load_track(multi_day_gpx))
+    data = summary.to_dict()["profile"]
+
+    assert data["bin_count"] == SUMMARY_PROFILE_BINS
+    assert data["ascent_m"] == pytest.approx(summary.ascent_m, abs=0.1)
+    assert data["ascent_per_km"] > 0
+    assert data["steepest_bin"]["ascent_m"] > 0
+    # Filled in by the caller once it knows where the full profile went.
+    assert data["detail"] is None
+
+
+def test_summary_profile_bin_count_is_bounded_for_any_route(multi_day_gpx, single_day_gpx):
+    """A profile is ordered data, so it is coarsened rather than truncated."""
+    for path in (multi_day_gpx, single_day_gpx):
+        summary = inspect_route(load_track(path))
+        bins = summary.to_dict()["profile"]["bins"]
+        assert len(bins) <= SUMMARY_PROFILE_BINS
+        assert bins[0]["from_km"] == 0.0
+        assert bins[-1]["to_km"] == pytest.approx(summary.distance_km, rel=0.01)
+        assert "bins_truncated" not in summary.to_dict()["profile"]
+
+
+def test_profile_bin_width_is_configurable(multi_day_gpx):
+    track = load_track(multi_day_gpx)
+    fine = inspect_route(track, profile_bin_km=1.0)
+    coarse = inspect_route(track, profile_bin_km=10.0)
+
+    assert len(fine.profile.bins) > len(coarse.profile.bins)
+    assert fine.profile.ascent_m == pytest.approx(coarse.profile.ascent_m, abs=1.0)
+
+
+def test_profile_uses_the_ascent_threshold_given(multi_day_gpx):
+    track = load_track(multi_day_gpx)
+    summary = inspect_route(track, ascent_threshold_m=10.0)
+
+    assert summary.profile.threshold_m == 10.0
+    assert summary.profile.ascent_m == pytest.approx(summary.ascent_m, abs=0.1)

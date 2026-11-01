@@ -107,6 +107,25 @@ Bad arguments come back in this same envelope, not as argparse's usual plain
 text. The exceptions are `--help` and `--version`, which are argparse's own
 output.
 
+### schema
+
+Print the JSON Schema of one of the models you write or read.
+
+```bash
+uv run gpx-to-trip schema --model trip-request
+```
+
+`--model` is one of `candidate`, `daily-limits`, `day-plan`, `overnight-area`,
+`plan`, `planned-stop`, `source`, `trip-request`, or `worker-result`. The
+response carries the schema under `data.schema`, with the class name and the
+model name it was asked for.
+
+Every model rejects unknown fields, which the schema states as
+`additionalProperties: false`. A misspelled field name is an error rather than
+a silently dropped value, so a mistyped `max_distance_km` cannot turn into a
+plan with no hard limit. Read the schema rather than inferring the fields from
+an example.
+
 ### inspect-route
 
 Summarise a GPX track and report problems with the input data.
@@ -124,6 +143,29 @@ threshold is a flag and the value used is always reported back:
 ```bash
 uv run gpx-to-trip inspect-route example/multi-day.gpx --ascent-threshold-m 10
 ```
+
+It also measures where the climbing is, not only how much of it there is. The
+response carries twelve coarse bins, the average metres of ascent per
+kilometre, and the steepest bin — enough to see that a day should be shorter
+than the preferred distance. The full profile, one bin per kilometre, is
+written to a file for the tools that need every bin:
+
+```bash
+uv run gpx-to-trip inspect-route example/multi-day.gpx --run runs/20261031T192249Z-multi-day
+# -> runs/.../route/profile-multi-day.json, and data.profile.detail says where
+
+uv run gpx-to-trip inspect-route example/multi-day.gpx \
+  --bin-km 0.5 --profile-out /tmp/profile.json
+```
+
+`--bin-km` sets the saved resolution; `--profile-out` overrides where it goes
+and wins over the run. With neither `--run` nor `--profile-out` the measured
+bins are discarded and the response says so (`profile_detail_not_persisted`),
+rather than leaving you to assume the coarse summary was all there was. Read
+the file, not the summary, when a boundary depends on a single kilometre.
+
+A bin whose points carry no elevation reports `null` ascent, not `0.0`, and a
+track with no elevation at all has no profile.
 
 ### evaluate-day
 
@@ -257,7 +299,15 @@ directory.
 
 `example/request.json` holds the request from the README: the Velo Dunajec
 track over three days, 09:00 starts with an 11:00 start on day one, a preferred
-70 km per day, and a hard 90 km limit.
+70 km per day, and a hard 90 km limit. It is a realistic request, so it leaves
+the fields it has no use for unset.
+
+`example/request.full.json` is the complete template: every field of
+`TripRequest` populated, including the ones the README scenario omits
+(`start_date`, `max_ascent_m`, `mandatory_stops`, `locked_decisions`). Copy it
+when writing a request by hand, and use `schema --model trip-request` for what
+each field means. A test asserts it stays complete, so a new field cannot leave
+it behind.
 
 The tracks in `example/` are public-safe. Keep personal tracks and requests out
 of the repository; `private/` and `*.private.*` are git-ignored for that.
@@ -276,14 +326,17 @@ print(summary.distance_km, summary.ascent_m)
 
 ## What is not here yet
 
-- Stage boundary proposals. `evaluate-day` scores a span you supply; it does
-  not choose the boundaries. How candidate overnight areas and detour costs are
-  generated is still an open question in
+- Stage boundary proposals. `evaluate-day` scores a span you supply and
+  `inspect-route` now says where the climbing is, but nothing chooses the
+  boundaries. Detour costing and the place data source behind candidate
+  discovery are still open questions in
   [docs/specification.md](docs/specification.md).
-- Attraction, overnight-area, and resupply research.
+- Finding places along the route, and attraction, overnight-area, and resupply
+  research.
 - Request loading, placing a researched point on the route, saving worker
   results and plan versions, and report rendering. The `TripRequest` and
-  `WorkerResult` models exist, but no subcommand exposes them yet.
+  `WorkerResult` models exist, and `schema` publishes their contract, but no
+  subcommand loads or saves them yet.
 - The coordinator, research workers, and generated trip reports.
 
 See [PLAN.md](PLAN.md) for the active milestone.
