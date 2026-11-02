@@ -11,7 +11,11 @@ executing trip planning.
 - Read docs/vision.md for what the project is for and what counts as a good
   plan; its non-negotiables outrank any feature.
 - Read README.md for current status and setup.
-- Read PLAN.md, if present, for the active milestone.
+- Read PLAN.md § Orientation and § Next action, if present, for the state of
+  the code and the active slice. That is the whole of what a session needs by
+  default. The rest of the file is reference — completed milestones, design
+  notes for work not yet started, and future versions — and is read when the
+  task at hand reaches it, not up front.
 - See docs/development.md for the code structure and conventions.
 - See QuickStart.md for setup and the available commands.
 - See docs/executive-summary.md for product scope as originally proposed; it

@@ -36,6 +36,65 @@ piece is a decision rather than an oversight.
 Each slice ends by recording what the run taught in the run's own notes. A
 lesson reaches docs/trip-planning/lessons.md only when a person promotes it.
 
+## Orientation
+
+Read this section and § Next action. Everything else here is reference, read
+when the work reaches it.
+
+- **§ Next action** — the active slice: what to build, what to decide, what it
+  deliberately leaves out, and how to tell it is done.
+- **Milestones 1–7** — the checklists. 1 and 2 are complete; 3 is being
+  delivered in slices; 4 onward is not started.
+- **§ Engineering improvements** — design notes for work not yet begun, each
+  waiting for the slice that needs it. Reference material, not a reading list.
+- **§ Future versions** — proposed directions, not commitments.
+- **§ Where slice N got to** — one paragraph each, pointing at the run and the
+  lessons. The detail lives in the runs and in lessons.md.
+
+Where things go when they leave this file, because nothing stays here forever:
+a design note becomes a `D-` entry in docs/specification.md when it is built
+and the note is then deleted; an observation from a run becomes a lesson in
+docs/trip-planning/lessons.md when a person promotes it; a rule the agent has
+to follow becomes a step in docs/trip-planning/procedure.md. Restating any of
+them here afterwards is the duplication docs/vision.md forbids.
+
+### The state of the code a session will not guess
+
+Milestones 1 and 2 are complete. The deterministic tools run as `gpx-to-trip`
+subcommands returning one JSON envelope without an LLM; the runtime direction
+is docs/specification.md §4.3–§4.6, with accepted decisions under Key
+decisions. Every subcommand takes `--run`, and a call made without it is absent
+from the record.
+
+Slice 3 changed things a session reading older notes will not expect:
+
+- A corridor query is a **union of one circle per vertex**, not one `around`
+  over a linestring. The linestring form is valid Overpass, is accepted by
+  `overpass-api.de`, and matches nothing (L-05). Do not "simplify" it back.
+- **Vertex spacing is derived per category** at 0.75 of its own radius
+  (`places.vertex_spacing_for`), so a query's size scales with how narrow the
+  search is. `--vertex-spacing-m` overrides it for every category at once.
+- **An empty answer is re-queried once** before it is believed (L-04). A
+  confirmed empty answer still reports as a zero.
+- `places.KEPT_TAGS` retains `heritage`, `ref:nid`, `wikidata`, `wikipedia`,
+  `website` and `opening_hours` beyond the tags a category matched on. A brief
+  passes `website` as a starting point and `opening_hours` only as a claim to
+  verify (L-08, procedure §5).
+- `find-places-along-route` prints progress to stderr; the JSON envelope is
+  still the only thing on stdout.
+- The `discovery` note phase exists, between `route` and `stages`.
+- L-06 and L-07 have to be read together: a day's `finish_time` includes stops
+  at the route's end, so it is **not** when the rider stops riding.
+
+Stage boundary proposals remain blocked on detour costing alone
+(docs/specification.md §6), which no slice so far has needed — and slice 4 is
+deliberately single-day so that it still does not.
+
+Two closed runs are worth opening before starting:
+`runs/20261102T183155Z-single-day`, which is what slice 3 produced, and
+`runs/20261102T170721Z-single-day`, `abandoned`, which holds the evidence for
+L-04 and for what overwriting a run's own artifacts costs.
+
 ## 1. Repository setup
 
 - [x] Add README.md, LICENSE, AGENTS.md, and this plan.
@@ -121,11 +180,11 @@ References:
 - [x] Save the structured route summary.
 
 The skill walks the spine — procedure §1, §2, §6, §8, §9 — on one track and
-one day, with no research and no stage boundary to choose. First run:
-`example/request.single-day.json`, closed complete, plan validated at exit 0
-with nine of ten checks passing. Two lessons are recorded in that run and
-await promotion: a plan with no evidence passes the four source checks
-vacuously, and the plan is hand-written because no `save-plan` exists.
+one day, with no research and no stage boundary to choose. See § Where the
+slices got to. Of the two lessons that run recorded, the hand-written plan was
+answered by `save-plan` (D-13); that a plan with no evidence passes the four
+source checks vacuously is still unpromoted, and slice 3 is the first run whose
+plan carried enough evidence for those checks to mean anything.
 
 Reference:
 
@@ -482,111 +541,279 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 3 — discovery feeds research.** The first slice whose plan rests on
-something outside this repository.
+**Slice 4 — a stop is a place, or says why not.** The slice that stops the plan
+inventing the places a rider actually needs, without pretending it can always
+find one.
 
-Run, from a clean working tree:
+Today a day's breaks are fictions, and they say so: *"Derived from the stop
+rule, not from a place. Nothing has been looked up here; find somewhere to stop
+before relying on it."* Three of the four stops in the slice-3 plan were that,
+including the meal. The route was searched for `attraction` and for nothing
+else, so no run has ever asked where the water, the food, the shops or a bench
+in the shade are — the categories a rider's day actually turns on. That is the
+largest gap between what the tools can do and what a plan currently says.
 
-```bash
-/plan-trip example/request.single-day.json
-```
+The goal is an **attempt**, not a guarantee, and the difference matters. A
+stretch can genuinely have no water within 400 m, and a rule that demanded
+every break be a real place would be satisfied two bad ways: by moving the stop
+until it reaches one, which distorts a schedule the riding time determined, or
+by naming a place nothing established. So a break keeps the position the rule
+gave it, takes a discovered place only if one is in reach of that position, and
+otherwise stays a position and says what was searched for within what radius.
+"In reach" needs a stated along-track tolerance, not the category's offset
+radius: a break at km 21.9 may become a café at km 21.5 and may not become one
+at km 30.
 
-With procedure §3 added before §5: `find-places-along-route` against the live
-Overpass API for the attractions category, then one research brief carrying the
-candidates it positioned.
+Still one day, still `example/request.single-day.json`. Splitting a track into
+days is the slice after this one at the earliest, and it stays blocked on
+detour costing (docs/specification.md §6).
+
+Four tasks, in this order, because each makes the next one safe or possible.
+
+**1. Build the Overpass cache.** The design is settled under *Overpass cache*
+below and L-03's evidence is now in hand — 54 s per category over 65 km. This
+slice turns one live query per run into four or more, so a development session
+would otherwise put dozens of corridor queries through a free public service.
+The cache is what makes the rest of this slice iterable at all, and the usage
+policy makes it the polite thing to do rather than only the fast one.
+
+**2. Persist candidate density, binned at the profile's resolution.** Per
+category, 1 km bins, in its own artifact beside the places — not merged into
+`route/profile-*.json`, which §2 wrote before any place was known. See
+*Systematic candidate selection* for why the counts in the response are not
+enough and why 15 km hides what 1 km shows.
+
+Bin it as several dimensions over the same kilometres, not one count. The
+profile already carries ascent, descent and cumulative gain per bin; a count
+per category adds one column each, and a day is read from the combination
+rather than from any of them alone — flat and dense is a stop, steep and empty
+is not, and a long climb whose top has a bench is a different day from one
+whose top has nothing. Keeping the dimensions separate and aligned on the same
+bins is what makes that readable; collapsing them into a single score decides
+in advance which question is being asked.
+
+One dimension is worth testing against another while this slice has both.
+`attraction` density looks like a proxy for a settlement, and therefore for
+services: on the slice-3 route its four clusters are Bardo, the fortress
+village, Krzyżowa and Świdnica. If that holds, an attraction count predicts
+where food and water will be found before those categories are queried, which
+is worth knowing for a long route where every category costs a query. This
+slice is the first to hold both sets of counts over one track, so it can
+measure the correlation instead of assuming it — and a negative result is as
+useful, because it would stop a later slice leaning on the proxy.
+
+**3. Discover the categories a day needs.** `attraction`, `food`, `water`,
+`supplies` and `rest`, each with the spacing derived from its own radius. This
+is the first multi-category live run, and the first time a narrow radius has
+been queried at all.
+
+`rest` is the category this slice is named after and the one most likely to be
+incomplete: it matches `amenity=shelter`, `amenity=bench`,
+`tourism=picnic_site` and `leisure=park`, which leaves out the bus stop — a
+roofed bench by the road, mapped as `highway=bus_stop` or
+`public_transport=platform`, and in rain the best rest spot on a Polish back
+road. Extend the category before the run rather than after it, so the run
+measures the category the rider needs rather than the one we happened to
+define. Keep the addition to what is genuinely a place to stop; a `rest` that
+matches every roadside object stops being a finding.
+
+**4. Let §6 use it.** A rule-placed break near a discovered place becomes that
+place, with the reason recorded — the rule procedure §6 has carried since
+before §3 existed and which no run has ever exercised. The dense centre at the
+end of the route becomes an area allowance with its measured density, which is
+the other §6 rule never yet run.
+
+**5. Update the skill, which currently forbids this slice.**
+`.claude/skills/plan-trip/SKILL.md` says of `overnight`, `water`, `food` and
+`supplies`: "belong to §4, which does not run here, so do not query them for
+completeness' sake." That was right when only sights mattered and is now the
+instruction standing between the run and its purpose. A session that follows
+the skill as written cannot do task 3. The skill also needs the break-matching
+step, which does not exist in it at all, and its `derived: true` guidance needs
+to say what happens when a break stops being derived.
+
+### Files slice 4 has to change
+
+Named so a later session does not have to rediscover them:
+
+- `src/gpx_to_trip/overpass.py` — the cache, around `fetch`. Its `transport`
+  and `sleep` seams are already injectable, which is where the tests go.
+- `src/gpx_to_trip/places.py` — the `rest` category's tags; the binned density,
+  alongside `gaps` and `PlaceSurvey.bins` which already do the per-bin work at
+  a coarser width.
+- `src/gpx_to_trip/cli.py` — the density artifact written into the run, beside
+  `places/places.json`; `PROFILE_PLACES_BIN_KM` if the response width changes.
+- `.claude/skills/plan-trip/SKILL.md` — task 5 above.
+- `docs/trip-planning/procedure.md` — only if a rule changes. §3's density
+  finding, §6's break-matching and §6's area allowance are already written;
+  this slice exercises them rather than adding to them.
+- `docs/specification.md` — the cache is a key decision and needs a `D-` entry,
+  and A-12/D-14's derived stop budget now has a second outcome.
+
+### Decisions slice 4 has to make, and record
+
+These are deliberately left open because they are judgement, not oversight.
+Each one is cheap to decide and expensive to get wrong silently:
+
+- **The along-track tolerance** for matching a break to a discovered place.
+  Not the category's offset radius, which measures a different distance. Pick a
+  figure, say why, and put it where a reader can find it.
+- **Where the density artifact lives and what it is called.** `places/` is the
+  obvious home; the shape has to keep the dimensions separate and aligned on
+  the same bins.
+- **How far the `rest` category extends.** Bus stops yes; the line beyond that
+  is a judgement about what counts as somewhere to stop.
+- **Whether the response's bin width changes too**, or only the artifact's.
+  `inspect-route` keeps a coarse summary and a fine artifact, which is the
+  precedent.
 
 Done when, all observable in the closed run directory:
 
-- `events.jsonl` holds the `find-places-along-route` call with its duration.
-  That duration is the figure L-03 asks for, and the cache is built next with
-  it in hand — not before.
-- `workers/research-places-1.json` holds either at least one candidate with a
-  source whose `tier` is set, or a `failed_research` entry saying why not. Both
-  are acceptable outcomes; a candidate with no source is not.
-- The brief carried **only OSM-derived names** (D-19), and said so.
-- `claims_have_sources` and `source_ids_resolve` pass over real content, with
-  the plan's `sources` resolving every `source_ids` a stop cites.
-- The report's source register is **not empty**, for the first time.
-- Day 1 drops `provisional` only if research actually established something.
-  If it did not, the day stays provisional and the report says why.
-- `validate-plan` exits `0`; the run closes `complete`.
+- **No stop claims nothing is known where something is.** Every rule-placed
+  break either became a discovered place in reach of its position, or says what
+  was searched for within what radius and along how much track, and found
+  nothing. A break that stays a position is a correct outcome; one that reads
+  "nothing is known to exist here" while discovery found a café 400 m along the
+  road is the failure this slice exists to remove.
+- **A stop that could not be matched says so usefully.** Not "nothing was
+  looked up here" — which is now untrue, because something was — but which
+  categories were searched, at what radius, and what the nearest thing of each
+  was and how far along the route it fell. The rider can act on that; the
+  current sentence only warns them off.
+- At least one stop is a **cluster area** carrying its measured density and an
+  estimated duration labelled as an estimate, not a visit to one place chosen
+  from the cluster.
+- `events.jsonl` shows the cache working: a repeated identical query is a hit,
+  its duration collapsing from tens of seconds to milliseconds, and the
+  `Source` record carries the entry's age rather than the moment of the hit
+  (R-05, D-12). A failed query is never cached.
+- The density artifact holds per-bin counts per category at 1 km, and the four
+  clusters the slice-3 route contains are visible in it without further
+  arithmetic.
+- Each category reports `found: n`, `0` or `null` distinctly, and an empty
+  answer was re-queried before being believed (L-04).
+- `claims_have_sources`, `source_ids_resolve` and
+  `provisional_days_name_their_blocker` pass; `validate-plan` exits `0`; the
+  run closes `complete`.
 
-Deliberately not in this slice: the Overpass cache (designed under Engineering
-improvements, built after this run produces the figure), `locate-on-route`,
-stage boundaries, a second worker, `render-report`, and the audit pass.
+**The risk this slice is most likely to find.** The corridor query is now one
+circle per vertex, so its cost is bound by statement count, and spacing is
+derived from the radius — which means a *narrow* radius over a long route
+produces the biggest query. `water` at 400 m gives 300 m spacing and about 176
+statements per chunk against `attraction`'s 27. No narrow-radius category has
+ever been run live. If a query fault remains, this is where it is, and L-05
+says a wrong query shape returns a plausible answer rather than an error. Build
+the cache first and probe one category at a time.
 
-Before it runs: this is the first call that leaves the machine. Read-only GET
-requests to the public Overpass API, bounded by its usage policy, for the
-attractions category along one public example track. No request text is
-searched (D-19).
+**Research stays one brief, with a bound per purpose rather than one pot.**
+Procedure §5 now requires depth and budget to be set per purpose and not shared,
+because the cheap question eats the dear one: confirming café hours would spend
+the budget that establishes whether a fortress is worth the detour. So the brief
+carries a deep bound for the sights and a shallow one for services — and
+"shallow" here usually means none at all, because for food, water and resupply
+the discovery pass has already answered the question the day asks. A service is
+researched only where the day turns on it: one shop across a long gap, a stretch
+whose only water is a single tap. Splitting the purposes across separate workers
+is the better shape and is the slice after this one; one brief with two bounds is
+what keeps this slice thin without letting the purposes compromise each other.
 
-### Where slice 3 got to
+Deliberately not in this slice: `rank-candidates` and the systematic brief
+selection, which improve inspectability rather than what the rider gets;
+`propose-stages` and multi-day; daylight; `render-report`; the audit pass; a
+second worker; and research-evidence snapshots.
 
-Done, in `runs/20261102T175438Z-single-day`, closed `complete` with
-`validate-plan` at exit 0. The plan carries two researched stops citing five
-source records out of a register of ten, `claims_have_sources` and
-`source_ids_resolve` passed over real content, and the report's source register
-is not empty. Day 1 stayed `provisional`, naming seven unresolved items — the
-assumed date above all, which every opening hour depends on.
+**Acceptance, until there is a benchmark.** The done-conditions above are
+observable in the run, and they say nothing about whether the plan is any
+*good*. For this slice that judgement is the rider's, against their own
+knowledge of this route — which is how the three query faults in slice 3 were
+caught, and the reason that worked is that someone knew the area. It is not a
+method, it does not scale past one route, and it is the thing slice 5 exists to
+replace. Record what that judgement found in the run as `lesson` notes, because
+until a benchmark exists they are the only measure of plan quality the project
+has.
 
-The L-03 figure, measured: **62 s** for one category over a 65 km route, one
-query. Earlier calls on the same route took 77–116 s while the query was
-split in two. The cache can now be built against that.
+**The chief risk to the slice itself, carried over unfixed:** assembling a day
+by hand is still the one step where a wrong figure passes every check, and this
+slice adds stops rather than removing them. See *Tooling gaps the slice-3 runs
+exposed*. If the assembly produces a single wrong figure, stop and build the
+tool before finishing the slice.
 
-What the slice cost, and why it was worth more than the plan: **the discovery
-query was wrong, and nothing in the project could tell.** Three defects, each
-reporting a false negative as `found: 0`:
+Before it runs: read-only GET requests to the public Overpass API for five
+categories along one public example track, bounded by its usage policy and
+served from the cache on repeat. No request text is searched (D-19).
 
-- `around:` with a coordinate list — the documented linestring form — is
-  accepted by `overpass-api.de` and matches nothing. 27 correct vertices at a
-  2500 m radius returned no elements while one of those same vertices returned
-  36. Fixed by emitting one circle per vertex, unioned (`build_query`). The
-  route went from 221 candidates to 406, and the first 50 km from none to
-  dozens — a user who knew the area spotted the gap, no check did.
-- One fixed vertex spacing for every radius sent 177 vertices for a 2500 m
-  search. Spacing is now derived per category at 0.75 of its own radius
-  (`places.vertex_spacing_for`), which keeps the corridor at ~93% of the radius
-  at its narrowest and cut the attraction query from 177 vertices to 27.
-- The last per-bin count dropped every place projecting onto the route's end,
-  so a destination town reported 48 of its 201 candidates.
+### Slice 5 — a benchmark, so plan quality stops being one person's opinion
 
-Also fixed: the `discovery` note phase was missing, so §3 had nowhere to record
-what it found; span errors rounded the track length to one decimal and so
-rejected 64.651 as "past 64.7"; and `research-places` told its worker to run a
-command it has no shell for.
+Not defined yet, and named here so the commitment survives this session. Its
+core is establishing a benchmark: a way to say whether a plan is good that does
+not depend on the reader happening to know the route.
 
-Three lessons are in the run awaiting promotion: an overloaded Overpass answers
-HTTP 200 with no elements and no remark, which arrives as `0` rather than as
-unknown; discovery discards the `heritage`, `ref:nid`, `wikidata`,
-`opening_hours` and `website` tags that would let code rank candidates, leaving
-selection to unrecorded judgement and making the worker re-search what was
-already retrieved; and the schedule has no daylight model, so a 16:17 finish on
-3 November passes every check while putting the last stretch after dusk.
+Why it is the next thing after slice 4 rather than a later refinement. Every
+check the project has asks whether a plan agrees with itself — procedure §8 is
+explicit that the checks "do not confirm that it agrees with the world". Three
+query faults in slice 3 passed every one of them and were caught by a rider who
+knew the area; the 54.6 km "gap" that was really a broken query was measured,
+binned, warned about and reported, all consistently and all wrong. That is
+docs/vision.md § The riskiest unknown in practice: whether the reasoning holds
+up is still unmeasured, and after slice 4 the plan will have more in it to be
+wrong about, not less.
 
-### Where slices 1 and 2 got to
+What it has to produce, at minimum: a route whose answers are known
+independently of the tools, a statement of what a good plan for it contains,
+and a way to run the workflow against it and see the difference. Whether that
+is one reference route with a hand-written expected plan, several routes scored
+on specific properties, or a set of regression fixtures over recorded
+retrievals is exactly the design question the slice opens.
 
-Slice 1 (3.2) built `.claude/skills/plan-trip/SKILL.md` and walked procedure
-§1, §2, §6, §8, §9 on `example/request.single-day.json`. It produced
+Two constraints it inherits. It cannot be a test over live retrievals, because
+the answers change and the service is free and shared — recorded responses are
+the only honest fixture, which is the safe half of the caching question under
+*Does the cache extend to research?*. And a benchmark that only checks figures
+would miss everything slice 3's faults were about; what went wrong there was a
+retrieval returning a plausible answer, so the benchmark has to be able to say
+"this plan is coherent and wrong".
+
+### Where the slices got to
+
+One paragraph each. The detail is in the runs and, where it became a rule, in
+docs/trip-planning/lessons.md and docs/specification.md; restating it here
+would be the duplication docs/vision.md forbids.
+
+**Slice 1** (3.2) built `.claude/skills/plan-trip/SKILL.md` and walked
+procedure §1, §2, §6, §8, §9 on `example/request.single-day.json`. It produced
 `save-plan` (D-13) once the run showed the plan was hand-written, and the
-derived stop budget (A-12, D-14) once it showed a day of riding was being
-reported as a day of touring.
+derived stop budget (A-12, D-14) once it showed a day of riding being reported
+as a day of touring.
 
-Slice 2 (3.3) added §5: one delegated brief to `.claude/agents/research-places.md`
-and `save-worker-result` (D-17) as the only way its output enters a run. It ran
-deliberately with **no candidate list**, because the path worth testing before
-adding a live dependency is the one where research establishes nothing — where
-a worker is most likely to invent a place and nothing downstream could detect
-it. The worker returned empty with its reasons recorded, the day went
-provisional (D-15), and the report said nothing was looked for rather than that
-nothing is there.
+**Slice 2** (3.3) added §5: one delegated brief to
+`.claude/agents/research-places.md`, with `save-worker-result` (D-17) as the
+only way its output enters a run. It ran deliberately with no candidate list,
+to exercise the path where research establishes nothing before adding a live
+dependency. The day went provisional (D-15) and the report said nothing was
+looked for rather than that nothing is there.
 
-Context a new session needs: milestones 1 and 2 are complete, and the
-deterministic tools run as `gpx-to-trip` subcommands returning one JSON
-envelope without an LLM. The runtime direction is in docs/specification.md
-§4.3–§4.6, with the accepted decisions under Key decisions. Every subcommand
-takes `--run`, and a call made without it is absent from the record. Stage
-boundary proposals remain blocked on detour costing alone
-(docs/specification.md §6), which no slice so far has needed.
+**Slice 3** (3.4, discovery) is done in `runs/20261102T183155Z-single-day`,
+closed `complete`, `validate-plan` at exit 0, two researched stops citing five
+of eleven source records, and day 1 provisional naming seven unresolved items.
+`runs/20261102T175438Z-single-day` is an earlier walk, superseded;
+`runs/20261102T170721Z-single-day` is `abandoned` after a re-query overwrote
+its own discovery evidence.
+
+What it cost and what it bought: **the discovery query was wrong in three ways
+and nothing in the project could tell.** All three reported a false negative as
+`found: 0`, and a rider who knew the area caught what no check could — the
+route went from 221 candidates to 406, and its first 50 km from none to dozens.
+The fixes are in `overpass.build_query`, `places.vertex_spacing_for` and
+`places.bins`; the reasoning is L-04 and L-05; the state they left the code in
+is under § Orientation. L-03's figure, which unblocks the cache: **54 s** per
+category over a 65 km route, reproduced across two runs, against 77–116 s while
+the query was wrongly split in two.
+
+Lessons L-04 to L-08 are promoted and carry their landing places. The
+tag-retention finding landed as `places.KEPT_TAGS` and as *Systematic candidate
+selection*, not as a lesson. Smaller fixes: the missing `discovery` note phase,
+span errors that rounded a track length until the message contradicted itself,
+and a worker told to run a command it had no shell for.
 
 ## Future versions
 
@@ -736,9 +963,55 @@ them when the figures in it, or a real replanning session, show the need.
 - [ ] Reuse a previous run's worker results when replanning the same track,
       rather than researching again. Needs `derived_from` in the manifest and a
       freshness policy, so a reused finding is not presented as newly verified.
+      Harder than it reads: see *Does the cache extend to research?* below, where
+      the slice-3 runs show the freshness policy has to be per claim rather than
+      per retrieval, because one page carries both a description that never
+      changes and an opening time that changes without notice.
 - [ ] Group runs above the run directory when more than one trip is planned at
       a time. A-08 assumes one; until that breaks, the timestamped run id and
       the manifest status are enough.
+
+#### Tooling gaps the slice-3 runs exposed
+
+Every ad-hoc script a planning run needs is a tool that should exist. Slice 3
+was walked twice and needed four scripts plus a dozen one-line readers of the
+run's own files; each is listed here with what it stood in for. The test for
+whether one matters is not how awkward it was: **a figure that reaches the plan
+or the report has to come from a tool, and a figure that only informs the
+agent's judgement may come from a script but is never cited as evidence.** The
+prominence ranking in the second run was the latter and is recorded as such.
+The plan assembly below was the former, which is why it comes first.
+
+- [ ] **Assemble a day, rather than hand-copying one.** Nothing between an
+      `evaluate-day` response and a valid `Plan` is a tool. The skill forbids
+      retyping a figure and says why — "neither `save-plan` nor `validate-plan`
+      can catch it: one checks the structure, the other checks the plan against
+      itself, so a consistently wrong figure passes both" — and that leaves
+      hand-assembly as the single place in the whole workflow where a wrong
+      number passes every check. Both runs used a ~150-line script to copy
+      values across, which mitigates the risk without removing it. A tool
+      taking the day's schedule response, its stops and its uncertainties, and
+      emitting the `DayPlan`, removes the class of fault entirely. `save-plan`
+      validates a draft; this is what would build one.
+- [ ] **Re-derive `places.json` from a run's recorded raw responses, offline.**
+      This is how the per-bin counting fix was verified against the real
+      407-element answer without a live query, and it needed a script that
+      monkey-patched `fetch`. It is also the honest half of the caching
+      question: replaying recorded evidence to re-test our own parsing is not
+      the same as replaying it as current fact, and only the first is safe.
+- [ ] **Read a run back.** The run directory is the project's deliverable and
+      no tool inspects it. Listing the tool calls with their durations, the
+      notes by phase, the worker results and the plan versions was done three
+      times with inline Python. Related to the event-log aggregation item
+      above, but smaller and needed sooner: this is `cat` and `jq` today.
+- [ ] **Show the query without sending it.** Diagnosing the `around` fault
+      meant reading a query out of a closed run directory, because there is no
+      way to see what `find-places-along-route` would send. A dry run would
+      have shortened that investigation and costs nothing to the server.
+- [ ] **Query what discovery found.** Named candidates within a radius of the
+      track, candidates inside a span, counts per tag — all needed repeatedly
+      to build a brief, all done by hand. `rank-candidates` below covers the
+      ranking; this is the plainer need underneath it.
 
 #### Systematic candidate selection
 
@@ -752,20 +1025,68 @@ give listing status, `wikidata` and `wikipedia` give a prominence signal, and
 `name` separates a mapped object from an anonymous one. What is missing is the
 rule.
 
-- [ ] Rank candidates in code, from the kept tags and the geometry: listing
-      status, whether the object is named, distance from the track, and how
-      the day's span covers it. Code owns the ranking; the agent still owns
-      which ranked candidates are worth a brief and why.
-- [ ] Report the ranking with the candidates, so a brief's selection can be
-      read against it and a departure from it has to be stated.
-- [ ] Decide what a cluster is. 80 wayside chapels in the first 1.5 km and 200
-      objects in the last kilometre each dominated a route's counts while
-      saying one thing, not hundreds; a ranked list that does not collapse them
-      is as unusable as an unranked one.
+- [ ] `rank-candidates` — a subcommand of its own, reading a run's
+      `places/places.json` and writing the ranking back into the run. Not part
+      of `find-places-along-route`: the query is the expensive, rate-limited
+      part and the ranking is pure computation over its output, so re-ranking
+      with different weights or a different span must not cost a live query.
+      As its own call it also lands in `events.jsonl` with its parameters,
+      which is what makes the ranking a brief rests on reproducible. The name
+      says the boundary: code **ranks**, the agent still **selects**, and a
+      selection that departs from the ranking states why.
+- [ ] Rank from the kept tags and the geometry: listing status, whether the
+      object is named, distance from the track, and the span it falls in.
+- [ ] Detect clusters, and treat this as part of the ranking rather than a
+      later tidy-up. 80 wayside chapels in the first 1.5 km around Bardo and
+      about 200 objects in the last kilometre in Świdnica each say one thing,
+      not hundreds; a ranked list that does not recognise them is as unusable
+      as an unranked one.
+- [ ] **Bin the candidate counts at the profile's resolution, and persist
+      them.** This is what makes cluster detection mechanical instead of a
+      judgement, and it is the original intent behind the name
+      `PROFILE_PLACES_BIN_KM`. The per-bin counts exist only in the response,
+      at a 15 km default chosen for D-10's stage-boundary question — "is there
+      somewhere to stay in this stretch" is a coarse question, and "where do I
+      spend an hour" is not. On the slice-3 route 15 km bins report
+      "km 60–75: 200" and hide that 178 of them are inside one kilometre, and
+      "km 0–15: 89" while 75 are in the first. At 1 km the same data names four
+      clusters outright: km 0–1 (75, Bardo), km 19–20 (15, the fortress
+      complex), km 56–57 (14, Krzyżowa) and km 63–65 (193, Świdnica).
+      `inspect-route` already has the right shape — a coarse profile in the
+      response, every bin at 1 km in the saved artifact. `find-places-along-route`
+      has the coarse summary and nothing binned in its artifact at all.
+- [ ] Decide where the joined view lives, and do not join it by mutating
+      `route/profile-*.json`. Terrain and density together is the view §6
+      wants — flat and dense is a stop, steep and empty is not — but §2 writes
+      the profile before any place is known, so §3 would have to go back and
+      edit another step's artifact. A run that overwrote its own evidence is
+      already recorded as a lesson in `runs/20261102T170721Z-single-day`; the
+      density belongs in its own artifact beside the places, or in whatever
+      `rank-candidates` emits, with the profile left as §2 wrote it.
+- [ ] Report a cluster as a candidate in its own right, not merely collapse it.
+      A dense historic centre is an area worth an hour, which procedure §6 now
+      prefers over committing the day to one place inside it, so the ranking
+      has to be able to emit the area alongside the individual candidates and
+      carry its measured density. This is the overnight rule (R-04) applied to
+      sightseeing, and it needs a modelling decision first: `PlannedStop.at_km`
+      is a point, an area spans kilometres, and there is no `from_km`/`to_km`
+      on a stop. For a cluster at the route's end a point is adequate; for a
+      town mid-route it is not.
 - [ ] Pass `website` and `opening_hours` into the brief where discovery already
-      has them, so a worker's budget goes on what is not already known. On the
-      slice-3 run twelve searches went on hours and official pages that had
-      been retrieved and discarded.
+      has them, so a worker's budget goes on what is not already known.
+
+What a first ranking must not do, measured on the slice-3 re-run rather than
+supposed. Scoring 406 candidates on `heritage`, `ref:nid`, `wikidata`,
+`wikipedia` and `website` put Kościół Pokoju first — it holds the only
+`heritage=1` on the route — and Fort Ostróg seventh, which is right. It also
+put **Twierdza Srebrna Góra 39th**, the largest and most visitable site
+anywhere on the track, because nobody has tagged it `heritage` or `ref:nid`;
+and seven of its top ten sat in Świdnica at km 64.65. So the tags measure how
+completely an object is mapped, which correlates with significance and is not
+the same thing. A ranking is a candidate generator to be read, never an
+ordering to be trusted: spread along the route and cluster collapsing have to
+bind it, and the agent's departure from it is a legitimate outcome rather than
+an error to be designed out.
 
 Not a prerequisite for anything: a hand-built brief works, it is just not
 reproducible. This matters when a run has to be defended or repeated.
@@ -788,11 +1109,12 @@ reproducible. This matters when a run has to be defended or repeated.
 
 #### Overpass cache
 
-Designed 2026-11-02, deliberately not built. It lands after the discovery
-slice's first run, because L-03 says caching waits until a run demonstrates the
-need and that run is what produces the figure. Settling the design early costs
-nothing; building it early would override a recorded lesson to save work nobody
-has measured.
+Designed 2026-11-02, and now the first task of slice 4. L-03 said caching waits
+until a run demonstrates the need; slice 3's runs produced the figure — 54 s
+per category over 65 km, reproduced across two runs — and slice 4 turns one
+query per run into four or more, so the need is measured rather than supposed.
+Settling the design before the evidence cost nothing; building it then would
+have overridden a recorded lesson to save work nobody had measured.
 
 It also reduces load on a free public service, which matters for Overpass's
 usage policy independently of speed.
@@ -827,6 +1149,85 @@ into a persistent "unknown" for a month, which is the opposite of what
 **A hit is not a fresh retrieval.** The entry's age travels with the response
 into the `Source` record's `retrieved_at`, so a report can never show cached
 evidence as newly checked (R-05, D-12).
+
+#### Does the cache extend to research?
+
+Partly, and the part that does is not the part that looks obvious. Three things
+get conflated under "cache web research", and they have different answers.
+
+**Search result lists — no.** A search is not a source at all (§ Source
+records: "A search that found nothing is not a source"), the result list is
+volatile, and it is the cheapest unit in the budget. Nothing to gain.
+
+**Fetched pages, replayed as current fact — no**, and this is where research
+differs from Overpass. The Overpass cache is defensible because OSM facts are
+comparatively stable and an entry can be dated and labelled. What §5 establishes
+is the volatile class by definition: opening hours, seasonal closures, ticket
+prices, whether a place can be entered. Replaying those would manufacture the
+exact failure this project exists to prevent — a confident claim whose basis
+expired silently. For the Overpass cache, "distinguishable from a fresh answer"
+is a sufficient safeguard; for an opening time it is not, because a stale hour
+is not merely old, it is wrong.
+
+Two measurements from the slice-3 runs, rather than a supposition:
+
+- OpenStreetMap's own `opening_hours` for Kościół Pokoju covered April to
+  October. The real November hours are 09:00-16:30, two and a half hours
+  shorter in the afternoon. A cached value, served confidently, would have put
+  a rider at a closed door.
+- `spitzberg.pl` for Fort Ostróg **was** a stale cache, served by the open web:
+  a page last updated in November 2022, publishing an April-to-June season. The
+  correct behaviour was to refuse to plan on it and say why. Any cache we build
+  must make that refusal possible, which means the age has to be as visible as
+  the content.
+
+The cost case is weak anyway. L-03 is about lookups that repeat along a track
+and across replans of one route; research runs once per plan, ten to twelve
+retrievals, a few minutes. That is not the expensive part relative to what it
+buys.
+
+**Fetched content kept as evidence, never replayed — yes, and there is a real
+gap.** Note the asymmetry the slice-3 runs make visible: §3 keeps the exact
+query *and* the unmodified response body, while §5 keeps a `Source` record with
+a URL and the worker's paraphrase. So the step whose claims are most
+contestable is the one where nothing preserves what the source actually said.
+If `forty.pl` changes its timetable, "guided entries at 10:20, 11:00, 12:00" is
+unfalsifiable. R-05, D-12 and "disclose when an original source could not be
+inspected" all point the same way.
+
+- [ ] Snapshot what a research retrieval returned, as audit evidence that is
+      never read back as fact. Extracted text with a content hash and
+      `retrieved_at`, not a mirror of the page — proportionate to the audit and
+      consistent with respecting third-party licences. `runs/` is git-ignored,
+      so snapshots stay local; committing them would be a licensing problem,
+      keeping them is not.
+- [ ] Decide where it lives. It cannot go in `src/`: the fetch happens in a
+      tool the package does not own, and core logic has to work without an
+      agent framework. The package can define the format; the harness layer has
+      to write it. This is the first thing in the project wanting to persist
+      evidence from outside the package, and it is worth deciding deliberately
+      rather than by accident.
+- [ ] Cheapest version first, available with no infrastructure at all: require
+      the decisive line verbatim in each `Source`'s `claim` or `limitations` —
+      "listopad - marzec 10:00-17:00, guided entries to 15:50". That captures
+      most of the audit value for the cost of a sentence in the worker's
+      definition, and `save-worker-result` already validates the records.
+
+**If a reuse cache is ever built, its granularity is the claim and not the
+page.** One page carries both "an 18th-century Prussian mountain fortress",
+which does not change, and "58 zł, last entry 15:50", which changes without
+notice. A per-URL expiry cannot tell them apart, so it would either discard
+stable description or serve stale hours. That makes the existing item above —
+reusing a previous run's worker results, with `derived_from` and a freshness
+policy — a per-claim problem rather than a per-fetch one, and the reason it is
+harder than it looks.
+
+**Replaying our own recorded responses is a different thing and is safe.** The
+slice-3 fix to the per-bin counts was verified against the real 407-element
+answer with no live query, by replaying the run's stored body through the
+parser. Re-testing our own parsing against kept evidence is not replaying that
+evidence as current fact; only the second is unsafe. See the tooling-gaps item
+for re-deriving `places.json` offline.
 
 **The run says which it was.** A hit is an event in `events.jsonl` carrying the
 entry's age. Without that the log shows a two-millisecond Overpass query that

@@ -98,10 +98,17 @@ person can recognise as wrong.
 
 ## L-06 — A day can fit its limits and still be unridable
 
-A plan finishing at 16:17 on 3 November at 50.8°N passes every check and uses
-7.3 of its 8 permitted hours, and its last stretch would be ridden after dusk.
-Riding time, stops and buffer are all modelled; the light is not, so nothing in
-the plan or the checks notices.
+A plan ending its ride about 15:38 on 3 November at 50.8°N passes every check
+and uses 7.3 of its 8 permitted hours, and nothing in it can say whether that
+is before dusk. Riding time, stops and buffer are all modelled; the light is
+not, so nothing in the plan or the checks notices.
+
+The figure to ask the question of is when riding ends, not when the day ends,
+which is L-07 below. The first report written on this plan asked it of the day's
+16:17 finish and told the rider the last stretch would be ridden in the dark,
+when riding had been over for 39 minutes. A daylight check that read
+`finish_time` would inherit that mistake, so the two lessons have to be read
+together.
 
 Open. The options and what each would cost are under *Daylight* in PLAN.md,
 Engineering improvements, and the choice between them has to be made before
@@ -109,3 +116,54 @@ anything is built: a check in `validate` or a field on the request changes what
 counts as a feasible day, while a stated non-goal leaves it with the rider. A
 report cannot carry this on its own, because a report is written after the
 figures are fixed and this decides which figures are acceptable.
+
+## L-07 — `finish_time` is not when the rider stops riding
+
+`evaluate-day` returns one `finish_time` covering riding, stops and buffer. A
+stop placed at the route's end — a museum or a church in the destination town —
+therefore pushes it past the moment the ride actually finished. On the slice-3
+day, riding ended about 15:38 and `finish_time` read 16:17, the difference being
+a 40-minute church visit on foot.
+
+The figures were right and the sentence drawn from them was not: the report
+read `finish_time` as a riding time and warned the rider about riding in the
+dark. Nothing was wrong with the schedule, the plan or the checks. The fault
+was entirely in reading one number as answering a question it does not answer.
+
+Open. The options are under *Daylight* in PLAN.md: a separate riding-end time
+in the schedule response, which would make the daylight question answerable
+against the right figure, or a documented rule that a report derives it. It
+cannot be left to the report writer's care, because the writer who got it wrong
+is the one this lesson came from. Any check or field that reads a day's finish
+has to say which finish it means.
+
+## L-08 — A mapped opening time is a lead; a mapped website is worth its weight
+
+Discovery retains tags beyond those its category matched on, so that research
+does not pay a search to rediscover what was already retrieved. Measured across
+two runs of the same route with the same 20-minute, 12-retrieval budget, the
+two tags that look equally useful are not.
+
+`website` paid. The addresses OpenStreetMap carried let the worker fetch
+operators directly instead of searching for them, saved about three lookups —
+the whole of its surplus, it finished with two retrievals unspent — and settled
+the one candidate an earlier run had failed on, Fort Ostróg, from the operator's
+own site rather than from an undated blog.
+
+`opening_hours` did not, and arguably cost. Both values had to be verified
+anyway and both were misleading: Kościół Pokoju's covered April to October while
+the real November hours are 09:00–16:30, two and a half hours shorter in the
+afternoon, and the cathedral's contradicted the parish's own page and is still
+unresolved. A plan trusting either would have sent a rider to a closed door or
+asserted a conflict as fact.
+
+Landed as a procedure step: docs/trip-planning/procedure.md §5 now requires a
+brief to carry discovered contact details as a starting point and a discovered
+opening time as a claim to verify, marked as one, with the operator's own
+version winning a disagreement and the disagreement recorded.
+
+The distinction generalises past these two tags — a crowd-sourced description of
+what a place *is* ages well, and a crowd-sourced statement of when it is *open*
+does not — and it is the same distinction a research cache would have to be
+built on, which is why *Does the cache extend to research?* in PLAN.md says its
+granularity is the claim and not the page.
