@@ -430,6 +430,9 @@ def test_find_places_writes_its_evidence_into_the_run(capsys, tmp_path, multi_da
         record = Source.model_validate(source)
         assert "OpenStreetMap" in record.publisher
         assert "Open Database License" in record.limitations
+        # The tier is set by the tool, not left for a worker to assert.
+        assert record.tier == "crowd_sourced"
+        assert record.original_id is None
 
 
 def test_find_places_lists_its_artifacts_when_the_run_closes(

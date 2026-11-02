@@ -254,6 +254,79 @@ def test_dangling_source_reference_fails():
     assert _checks(report)["source_ids_resolve"] == "fail"
 
 
+def test_derived_source_without_its_original_warns():
+    """A restatement that names no original would be counted as a second source."""
+    plan = _plan(
+        [_day()],
+        sources=[
+            Source(id="s1", title="Trip report", tier="editorial"),
+            Source(id="s2", title="Overview repeating it", tier="derived"),
+        ],
+    )
+    report = validate_plan(plan)
+    check = _check(report, "derived_sources_name_their_original")
+    assert check.status == "warn"
+    assert check.detail["derived_without_original"] == [
+        {"source_id": "s2", "title": "Overview repeating it"}
+    ]
+    assert not report.failed
+
+
+def test_derived_source_naming_its_original_passes():
+    plan = _plan(
+        [_day()],
+        sources=[
+            Source(id="s1", title="Trip report", tier="editorial"),
+            Source(id="s2", title="Overview repeating it", tier="derived", original_id="s1"),
+        ],
+    )
+    assert _checks(validate_plan(plan))["derived_sources_name_their_original"] == "pass"
+
+
+def test_original_id_that_does_not_resolve_warns():
+    plan = _plan(
+        [_day()],
+        sources=[Source(id="s1", title="Overview", tier="derived", original_id="missing")],
+    )
+    check = _check(validate_plan(plan), "derived_sources_name_their_original")
+    assert check.status == "warn"
+    assert check.detail["original_does_not_resolve"] == [
+        {"source_id": "s1", "original_id": "missing"}
+    ]
+
+
+def test_source_restating_itself_warns():
+    plan = _plan(
+        [_day()],
+        sources=[Source(id="s1", title="Overview", tier="derived", original_id="s1")],
+    )
+    check = _check(validate_plan(plan), "derived_sources_name_their_original")
+    assert check.status == "warn"
+    assert check.detail["original_does_not_resolve"] == [{"source_id": "s1", "original_id": "s1"}]
+
+
+def test_original_id_on_a_non_derived_source_warns():
+    """An original on an official record means one of the two fields is wrong."""
+    plan = _plan(
+        [_day()],
+        sources=[
+            Source(id="s1", title="Operator notice", tier="official"),
+            Source(id="s2", title="Museum page", tier="official", original_id="s1"),
+        ],
+    )
+    check = _check(validate_plan(plan), "derived_sources_name_their_original")
+    assert check.status == "warn"
+    assert check.detail["original_on_non_derived_source"] == [
+        {"source_id": "s2", "tier": "official"}
+    ]
+
+
+def test_sources_of_unknown_tier_do_not_warn():
+    """An unstated tier is reported as unknown elsewhere, not failed here."""
+    plan = _plan([_day()], sources=[Source(id="s1", title="x")])
+    assert _checks(validate_plan(plan))["derived_sources_name_their_original"] == "pass"
+
+
 def test_plan_recording_no_uncertainty_at_all_warns():
     plan = Plan(
         title="t",

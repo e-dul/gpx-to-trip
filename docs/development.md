@@ -249,7 +249,8 @@ a second status in a second vocabulary.
 
 Checks: `has_days`, `explicit_start_times`, `distances_consistent`,
 `hard_limits_respected`, `overnight_is_area`, `claims_have_sources`,
-`source_ids_resolve`, `uncertainty_visible`.
+`source_ids_resolve`, `derived_sources_name_their_original`,
+`uncertainty_visible`.
 
 `hard_limits_respected` recomputes each day's budget from the plan's own
 distances and stops rather than trusting a stored figure, so a plan cannot pass

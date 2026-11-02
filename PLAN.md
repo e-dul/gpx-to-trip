@@ -259,6 +259,13 @@ takes a list of coordinates in one call rather than one call per candidate.
 
 - [ ] Trade distance against climbing when proposing stages, and record the
       reason with the boundary (R-07).
+- [ ] Settle the research budget for procedure §5 and record it as a working
+      assumption: how many candidates get deep research, how many lookups each,
+      whether the budget is per worker or per run, and what a worker returns
+      when it runs out. `WorkerResult.budget_note` and `failed_research` are
+      the fields an exhausted worker reports through, so the budget must be a
+      stated number rather than the worker's discretion. Open in
+      docs/specification.md §6.
 
 Depends on an open question:
 Stage boundary proposals need a way to cost detours. `evaluate-day` scores
@@ -309,11 +316,52 @@ Done when:
 The main scenario and correction work, actual delegation is observable,
 and no critical issue prevents demonstrating the result.
 
-## 6. Demo GIF
+## 6. Demo GIF and static run viewer
+
+A plan is a route, places along it, and the gaps between them; those read off a
+map in a second and off JSON slowly. The viewer exists to make the demo legible
+and, before that, to make a run inspectable while developing — the whole-trip
+judgement in procedure §7 is the kind of thing a map answers and a transcript
+does not.
+
+### 6.1. Static run viewer
+
+- [ ] Build one static page that renders a run: the track, the places found
+      with their categories, the service gaps, the elevation profile, the day
+      exports, and the plan once one is saved.
+- [ ] Keep it outside the package. It reads a run's saved artifacts and the run
+      manifest, imports nothing from `src/`, and writes nothing. Anything it
+      can display therefore has to exist in an artifact, which is the same
+      boundary D-06c draws for notes.
+- [ ] Serve it from a local static file server; no application server, no
+      session state, no second interface to the tools.
+- [ ] Draw the searched corridor and the service gaps explicitly, and show
+      unmeasured elevation as unknown rather than flat. A blank region of a map
+      reads as "nothing is there" when it means "nothing was searched", which
+      is D-04's rule with more at stake than in text.
+- [ ] Attribute OpenStreetMap contributors on the map and respect the tile
+      provider's usage policy (ODbL, D-11).
+- [ ] Record that tile requests disclose roughly where the route is to the tile
+      provider. Acceptable for a page opened locally; a decision to take before
+      anything is hosted or a private track is viewed.
+- [ ] Add a check that a closed run contains the artifacts the viewer expects,
+      so the contract is tested without a browser.
+
+Read-only on purpose. Clicking a candidate set, adjudicating which place a
+name meant, or anything else that feeds a choice back into planning is not part
+of this milestone, and the deferred "polished UI" is still deferred.
+
+Depends on: the track, places and profile views work on the artifacts that
+exist today; the plan and stage views need `save-plan` and `propose-stages`
+from milestone 4.1.
+
+### 6.2. The recording
 
 - [ ] Choose a short, representative scenario.
 - [ ] Prepare a clean run with public-safe input and output.
 - [ ] Capture the request, worker delegation, validation, and final report.
+- [ ] Show the viewer beside the terminal, so the result is visible as a route
+      and not only as output.
 - [ ] Include a brief correction if it remains readable.
 - [ ] Remove secrets and sensitive information from the recording.
 - [ ] Label edited or accelerated playback.
@@ -323,7 +371,8 @@ and no critical issue prevents demonstrating the result.
 
 Done when:
 A visitor can quickly understand what the project does and see evidence
-that the multi-agent workflow actually runs.
+that the multi-agent workflow actually runs, and a run can be inspected on a
+map without a browser test being required to prove it works.
 
 ## 7. Documentation update and publication check
 
@@ -449,6 +498,9 @@ what would replace that with something automatic.
 - [ ] Integrate weather information with explicit forecast limitations.
 - [ ] Improve fallback suggestions for unavailable stops or services.
 - [ ] Revalidate affected days when new information changes feasibility.
+- [ ] Support routes that cross a time-zone boundary: carry the zone with each
+      day's times and say which zone a start or finish time is in. V1 declines
+      such a route instead (procedure §1, A-03).
 
 ### V2 — Broader trip composition
 

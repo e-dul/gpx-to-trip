@@ -648,6 +648,9 @@ def _overpass_source(
         retrieved_at=datetime.now(UTC),
         claim=f"Which {category} places are mapped within the searched radius of the track.",
         status="used",
+        # Every record from this pass is crowd-sourced by construction, so the
+        # tier is set here rather than left for a worker to assert.
+        tier="crowd_sourced",
         limitations=(
             "Open Database License; attribution required in any report using it. Presence in "
             "OpenStreetMap is not verification that a place exists, is open, or is reachable, "

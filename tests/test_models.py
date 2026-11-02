@@ -119,6 +119,23 @@ def test_source_defaults_to_used():
     assert Source(id="s1", title="t").status == "used"
 
 
+def test_source_tier_is_constrained():
+    with pytest.raises(ValidationError):
+        Source(id="s1", title="t", tier="trustworthy")
+
+
+def test_source_tier_is_unknown_until_stated():
+    """The kind of source is not guessed from the absence of a statement."""
+    assert Source(id="s1", title="t").tier == "unknown"
+    assert Source(id="s1", title="t").original_id is None
+
+
+def test_source_status_and_tier_are_separate_axes():
+    """What the plan did with a source is not what kind of source it is."""
+    source = Source(id="s1", title="t", status="superseded", tier="official")
+    assert (source.status, source.tier) == ("superseded", "official")
+
+
 def test_source_can_record_inconclusive_research():
     source = Source(id="s1", title="t", status="inconclusive", limitations="Page unreachable")
     assert source.status == "inconclusive"

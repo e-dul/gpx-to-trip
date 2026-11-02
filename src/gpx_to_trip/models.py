@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, NonNegativeFloat, PositiveInt
 
 StopKind = Literal["attraction", "food", "water", "resupply", "other"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
+SourceTier = Literal["official", "crowd_sourced", "editorial", "derived", "unknown"]
 
 
 class StrictModel(BaseModel):
@@ -74,8 +75,18 @@ class TripRequest(StrictModel):
 class Source(StrictModel):
     """A record of one external source actually consulted.
 
+    One record per retrieval, not per claim: ``claim`` says what planning role
+    the retrieval served, and the per-claim wiring is the ``source_ids`` on the
+    stop or overnight area that rests on it.
+
     Sources that turned out to be conflicting or inconclusive are recorded too,
     not only those supporting the final selection.
+
+    ``status`` and ``tier`` answer different questions and are kept apart:
+    ``status`` is what this plan did with the source, ``tier`` is what kind of
+    source it is. Neither is a credibility score — a report states the tier and
+    lets the reader weigh it rather than asserting a confidence this project
+    cannot justify.
     """
 
     id: str
@@ -90,6 +101,23 @@ class Source(StrictModel):
         default=None, description="The claim or planning decision this source informed."
     )
     status: SourceStatus = "used"
+    tier: SourceTier = Field(
+        default="unknown",
+        description=(
+            "What kind of source this is: the operator's or authority's own publication "
+            "(official), a crowd-sourced dataset such as OpenStreetMap (crowd_sourced), "
+            "a publication reporting on it (editorial), or a restatement of another source "
+            "(derived). Left unknown rather than guessed."
+        ),
+    )
+    original_id: str | None = Field(
+        default=None,
+        description=(
+            "The source this one restates, required when the tier is derived. Several "
+            "summaries of one original are not independent confirmation, and without this "
+            "link they look like several sources."
+        ),
+    )
     limitations: str | None = None
 
 

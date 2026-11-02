@@ -109,6 +109,7 @@ def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> Validati
         _check_overnight_is_area(plan),
         _check_claims_have_sources(plan),
         _check_source_ids_resolve(plan),
+        _check_derived_sources_name_their_original(plan),
         _check_uncertainty_visible(plan),
     ]
 
@@ -376,6 +377,55 @@ def _check_source_ids_resolve(plan: Plan) -> CheckResult:
         )
     return CheckResult(
         "source_ids_resolve", "pass", "Every source reference resolves to a source record."
+    )
+
+
+def _check_derived_sources_name_their_original(plan: Plan) -> CheckResult:
+    """A restatement must name what it restates, and the original must exist.
+
+    Several summaries of one original source are not independent confirmation.
+    Without the link they are indistinguishable from several sources, which is
+    the difference between a corroborated claim and an echo.
+    """
+    known = plan.source_ids()
+    unlinked: list[dict[str, Any]] = []
+    dangling: list[dict[str, Any]] = []
+    misplaced: list[dict[str, Any]] = []
+
+    for source in plan.sources:
+        if source.tier == "derived" and source.original_id is None:
+            unlinked.append({"source_id": source.id, "title": source.title})
+        elif source.original_id is not None:
+            if source.tier != "derived":
+                misplaced.append({"source_id": source.id, "tier": source.tier})
+            # A record restating itself is as unusable as one pointing nowhere.
+            if source.original_id not in known or source.original_id == source.id:
+                dangling.append({"source_id": source.id, "original_id": source.original_id})
+
+    problems = len(unlinked) + len(dangling) + len(misplaced)
+    if problems:
+        detail = {
+            key: value
+            for key, value in (
+                ("derived_without_original", unlinked),
+                ("original_does_not_resolve", dangling),
+                ("original_on_non_derived_source", misplaced),
+            )
+            if value
+        }
+        return CheckResult(
+            "derived_sources_name_their_original",
+            "warn",
+            (
+                f"{problems} source records do not say what they restate, so repeated "
+                "summaries of one original may be counted as independent sources."
+            ),
+            detail,
+        )
+    return CheckResult(
+        "derived_sources_name_their_original",
+        "pass",
+        "Every restated source names the original it restates.",
     )
 
 

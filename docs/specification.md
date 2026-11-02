@@ -186,7 +186,7 @@ facts. Revisit them when evidence changes.
 |---|---|---|---|
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
 | A-02 | Attractions and logistics can be researched by separate workers. | Provisional | Repeated coordination problems reduce result quality. |
-| A-03 | The initial demonstration uses a route within one time zone. | Demo constraint | Adding a cross-time-zone example. |
+| A-03 | Routes stay within one time zone; V1 declines a route that crosses a time-zone boundary rather than planning it (procedure §1). | Demo constraint | Cross-time-zone support is taken up as a later-version feature (PLAN.md, V1.1). |
 | A-04 | Sequential worker execution is sufficient initially. | Provisional | Runtime becomes a practical obstacle. |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
@@ -194,6 +194,7 @@ facts. Revisit them when evidence changes.
 | A-08 | One trip is planned at a time, so runs need no grouping above the run directory. | Provisional | Two trips are planned in parallel, or runs for different tracks become hard to tell apart. |
 | A-09 | One-kilometre profile bins in the artifact, and twelve coarse bins in the response, are enough to choose stage boundaries. | Provisional | A real route's boundary falls where the response's resolution cannot see the climb. |
 | A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies, 2.5 km attractions, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
+| A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
 riding time cannot be measured from a track and must be modelled. Every
@@ -206,6 +207,16 @@ estimate therefore reports the parameters that produced it, and R-03's
   remaining blocker on `propose-stages`. `find-places-along-route` reports a
   straight-line `offset_m`, which is not a detour.
 - What research budget is appropriate for one run?
+- How does user input that arrives after the request reaches the request
+  record? The deterministic checks read the request a plan was built from, so a
+  constraint supplied mid-run — the position of a named stop, a confirmed
+  assumption, a limit stated in answer to a question — has to reach it or it is
+  honoured by the agent and verified by nobody. `TripRequest` is a flat
+  snapshot of the file: it has nowhere to record that a value arrived later,
+  nowhere to put a constraint's position, and no history. Either constraints
+  gain structure of their own, or the request is rebuilt from a separate record
+  of clarifications. Procedure, *Reading user input*, states what the behaviour
+  must be; this is how it would be represented.
 
 Settled since this list was written: which place data source backs the
 discovery pass (D-11).
@@ -390,6 +401,39 @@ arbitrary track. Overpass is free, needs no account, and its fair-use limits are
 compatible with a few dozen requests per planning run. Revisit if a run's
 request count becomes a problem, at which point a local extract or a
 self-hosted instance is the documented route rather than querying harder.
+
+### D-12 — A source record says what kind of source it is, and never how good
+
+`Source` carries a `tier` — `official`, `crowd_sourced`, `editorial`,
+`derived`, or `unknown` — and a `derived` record carries `original_id`, the
+source it restates.
+
+How they are used:
+
+- `status` and `tier` are separate axes. `status` is what this plan did with
+  the source (used, conflicting, superseded, inconclusive); `tier` is what the
+  source is. A superseded record is still an official one.
+- A tool that knows its own tier sets it: every record written by
+  `find-places-along-route` is `crowd_sourced` (D-11). A tier nobody
+  established stays `unknown` rather than being inferred from a URL (D-04).
+- `derived_sources_name_their_original` in `validate` warns when a `derived`
+  record names no original, when the original does not resolve, when a record
+  restates itself, or when a non-derived record carries one. This makes the
+  procedure's "multiple summaries of one original source are not independent
+  confirmation" checkable rather than only stated.
+- One record per retrieval, not per claim; the per-claim link is `source_ids`
+  on the stop or overnight area (R-05).
+
+What it deliberately does not do: there is no credibility score, weight, or
+confidence number anywhere in the register. A tier is a fact about a source; a
+score would be the model asserting a confidence the project cannot justify,
+which is the failure the evidence rules exist to prevent. A report prints the
+tier next to the claim and leaves the weighing to the reader.
+
+Reason: before this, a plan could hold a municipality's own notice and two
+restatements of one blog post and render all three identically as "source
+reported". That makes an echo indistinguishable from corroboration, which is
+the one thing the source register exists to keep apart.
 
 ### D-03 — Preferences and hard limits produce different severities
 
