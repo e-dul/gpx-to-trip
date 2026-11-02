@@ -390,10 +390,15 @@ service, and it sends the route's coordinates to a third party.
 
 How it queries, and why:
 
-- One query per category per route chunk, with `around` taking the thinned
-  track as a linestring. Per-point queries would mean thousands of requests
-  with overlapping corridors; one combined query would lose every category to a
-  single timeout.
+- One query per category per route chunk, holding a union of one `around` per
+  thinned vertex. Thousands of separate requests would mean overlapping
+  corridors and a request per point; one combined query would lose every
+  category to a single timeout. The linestring form of `around` is valid
+  Overpass, is accepted by this endpoint, and matches nothing (L-05), so the
+  union of circles is the form that answers.
+- Vertex spacing is derived per category at a fraction of its own radius, so a
+  query's size scales with how narrow the search is rather than with a fixed
+  step.
 - `nwr` with `out center`, because campsites and many guest houses are mapped as
   ways or relations and a node-only query misses most of them.
 - A radius per category: four kilometres is a reasonable detour to an overnight
@@ -543,6 +548,76 @@ Status: the constraint is the current decision, not the intended end state. A
 later iteration lifts it, and what that needs is recorded in PLAN.md — the
 rider's agreement, disclosure in the report of what was sent where, and
 escaping for any user string that reaches a query language.
+
+### D-20 — Overpass answers are cached locally, and a hit says how old it is
+
+Responses from Overpass are cached on disk, keyed on
+`sha256(cache_format_version, endpoint, query_body)`. The query body already
+encodes the category's tags, its radius and the thinned corridor for that
+chunk, so geometry and tags are in the key by construction and a change to the
+query misses rather than answering a question that was never asked. It is
+deliberately *not* keyed on the request: one request makes many queries, and a
+request digest also changes with the title or the start date, which affect no
+query — so replanning the same track would miss everything, and replanning is
+the session where hits matter. The category and the chunk span are stored as
+metadata instead, so entries can be read and later pruned without being matched
+on.
+
+The cache lives in `.cache/overpass/` beside the run directories, not inside
+one: inside a run it would be listed among that run's artifacts and would be
+inert, since the only query a single run repeats is the confirmation of an
+empty answer. `--cache-dir`, `--no-cache` and `--refresh` control it.
+
+Four rules it holds to:
+
+- **A hit is not a fresh retrieval.** The entry's own fetch time travels into
+  the `Source` record's `retrieved_at`, so a report can never present cached
+  evidence as newly checked (R-05, D-12).
+- **A failure is never cached.** Storing a timeout would turn a transient
+  outage into a persistent "nothing is known here", which is the opposite of
+  what `places_query_failed` means.
+- **An entry expires.** Thirty days for an answer with elements, seven for an
+  empty one, because "nothing found" is the answer most likely to be wrong and
+  the cheapest to ask again. Past that it is a miss, decided by the cache, so
+  no caller weighs an age against a policy.
+- **A damaged entry is a miss, not an error.** An unreadable, truncated or
+  foreign entry is ignored and re-queried; a cache must not be able to fail a
+  planning run.
+- **A hit and a miss answer identically.** The retrieval time and the cache
+  flag are the only permitted differences, and that is a tested invariant.
+
+The cache sits outside `fetch`, not inside it: `fetch` asks an empty answer a
+second time before believing it (L-04) with the byte-identical query, so a
+cache consulted inside `fetch` or around its transport would answer that
+confirmation from the entry the first attempt had just written, and the
+false-negative guard would silently stop existing. A run keeps its own copy of
+every raw response regardless, so a closed run stays readable after the cache
+is pruned or expires.
+
+Reason: L-03 held caching back until a run measured the need, and slice 3
+measured it — about 54 seconds per category over a 65 km route, reproduced
+across two runs, with a planning run now querying several categories. It also
+reduces load on a free public service, which Overpass's usage policy asks for
+independently of speed. What makes it acceptable at all is that a cached answer
+is distinguishable from a fresh one; that is sufficient for OSM facts and
+explicitly not sufficient for the volatile claims research establishes, which
+is why §5 retrievals are not cached.
+
+### D-21 — Every Overpass query is its own event in the run log
+
+`events.jsonl` carries an `overpass_query` event per category per chunk,
+alongside the `tool_call` event for the subcommand: the category, the chunk and
+its span, the vertex count, the radius, a short digest of the query, the
+duration, the outcome, and — for a cache hit — `cached: true` with the entry's
+age in seconds.
+
+Reason: one call to `find-places-along-route` sends a query per category per
+chunk, so a single `tool_call` record cannot say what any one of them cost.
+Without the per-query event a cache hit appears in the log as a
+two-millisecond Overpass query that never happened, and the measured cost of a
+category — the figure L-03 and D-20 both rest on — exists only in whatever
+terminal someone had open. The progress lines on stderr stay as they are: those
+are for the person watching a fifty-second call, the log is for the closed run.
 
 ### D-17 — A worker's output enters a run only through `save-worker-result`
 

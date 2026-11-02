@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import time
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -26,7 +26,8 @@ from gpx_to_trip.models import (
     TripRequest,
     WorkerResult,
 )
-from gpx_to_trip.overpass import OverpassError
+from gpx_to_trip.overpass import DEFAULT_ENDPOINT, OverpassError
+from gpx_to_trip.overpass_cache import FileCache
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.route import SUMMARY_PROFILE_BINS
 
@@ -352,6 +353,10 @@ def _fake_overpass(monkeypatch, bodies: dict[str, str] | None = None, fail: set 
 
     Keyed by category, which the query text carries in its tag filter, so one
     stub serves a multi-category call.
+
+    Replaces ``overpass.fetch`` rather than the cached wrapper the handler
+    calls, so the cache itself runs for real in every one of these tests and
+    the returned list counts the queries that actually reached the transport.
     """
     calls: list[str] = []
     fail = fail or set()
@@ -372,7 +377,7 @@ def _fake_overpass(monkeypatch, bodies: dict[str, str] | None = None, fail: set 
         body = bodies.get(category, empty)
         return json.loads(body), body
 
-    monkeypatch.setattr("gpx_to_trip.cli.fetch", fake_fetch)
+    monkeypatch.setattr("gpx_to_trip.overpass.fetch", fake_fetch)
     return calls
 
 
@@ -718,6 +723,208 @@ def test_places_response_stays_small(capsys, tmp_path, multi_day_gpx, monkeypatc
     _, envelope = _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
 
     assert len(json.dumps(envelope)) < 10000
+
+
+def test_every_category_reports_the_same_route_in_its_query_events(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """A chunk's span is route kilometres, whatever spacing the category used.
+
+    The fault this guards against was visible in a real run and in no test:
+    `attraction` at 1875 m reported a 48.3 km route and `water` at 300 m
+    reported 57.7 km, for one 64.7 km track, because both spans were measured
+    on the thinned line. The spans sit beside `places.json`'s `at_km`, so two
+    kilometre domains in one artifact is a unit collision.
+    """
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+    _, envelope = _run(
+        capsys,
+        "find-places-along-route",
+        str(multi_day_gpx),
+        "--run",
+        run,
+        "--categories",
+        "water,overnight",
+    )
+
+    route_km = envelope["data"]["length_km"]
+    events = [event for event in _events(run) if event["kind"] == "overpass_query"]
+    spacings = {event["radius_m"] for event in events}
+    finishes = {
+        event["category"]: max(e["to_km"] for e in events if e["category"] == event["category"])
+        for event in events
+    }
+
+    assert len(spacings) == 2, "the two categories must have been queried at different radii"
+    assert len(set(finishes.values())) == 1, finishes
+    for category, finish in finishes.items():
+        # The response rounds its length to a tenth; the events do not.
+        assert finish == pytest.approx(route_km, abs=0.1), category
+    assert min(event["from_km"] for event in events) == 0.0
+
+
+# --- find-places-along-route: the response cache -----------------------------
+
+
+def _places_events(run: str) -> list[dict]:
+    return [event for event in _events(run) if event["kind"] == "overpass_query"]
+
+
+def _find_water(capsys, run: str, gpx, *extra: str) -> dict:
+    _, envelope = _run(
+        capsys,
+        "find-places-along-route",
+        str(gpx),
+        "--run",
+        run,
+        "--categories",
+        "water",
+        *extra,
+    )
+    return envelope
+
+
+def test_the_cache_lives_beside_the_runs_not_inside_one(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """Inside a run it would be listed as that run's evidence, and be inert.
+
+    Shared across runs is the point: replanning the same track is the session
+    where hits matter.
+    """
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+    _find_water(capsys, run, multi_day_gpx)
+
+    assert list((tmp_path / ".cache" / "overpass").rglob("*.json"))
+    assert not (Path(run) / ".cache").exists()
+    assert not any(".cache" in artifact for artifact in _run_artifacts(capsys, run))
+
+
+def _run_artifacts(capsys, run: str) -> list[str]:
+    _, envelope = _run(capsys, "close-run", "--run", run, "--status", "complete")
+    return envelope["data"]["artifacts"]
+
+
+def test_a_second_identical_call_is_served_from_the_cache(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """The same track and category twice sends one set of queries, not two."""
+    calls = _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+
+    first = _find_water(capsys, run, multi_day_gpx)
+    sent = len(calls)
+    second = _find_water(capsys, run, multi_day_gpx)
+
+    assert sent > 0
+    assert len(calls) == sent, "the repeated call reached the endpoint again"
+    assert second["data"] == first["data"], "a hit and a miss must answer the same"
+
+    events = _places_events(run)
+    assert [event["cached"] for event in events] == [False] * sent + [True] * sent
+    assert all(event["status"] == "ok" for event in events)
+
+
+def test_a_cache_hit_is_logged_with_the_entrys_age(capsys, tmp_path, multi_day_gpx, monkeypatch):
+    """Without the age the log shows a two-millisecond Overpass query.
+
+    That is what would make the recorded cost of a category meaningless.
+    """
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+    _find_water(capsys, run, multi_day_gpx)
+
+    fetched_at = datetime.now(UTC) - timedelta(days=4)
+    cache = FileCache(tmp_path / ".cache" / "overpass")
+    query = (Path(run) / "places" / "query-water-1.overpassql").read_text(encoding="utf-8")
+    body = (Path(run) / "places" / "raw-water-1.json").read_text(encoding="utf-8")
+    cache.put(DEFAULT_ENDPOINT, query, body, empty=False, now=fetched_at)
+
+    _find_water(capsys, run, multi_day_gpx)
+
+    # The seeded entry is chunk 1's; the later chunks were cached by the first
+    # call moments ago and would report an age of nearly nothing.
+    hit = next(e for e in _places_events(run) if e["cached"] and e["chunk"] == 1)
+    assert hit["age_s"] == pytest.approx(timedelta(days=4).total_seconds(), rel=0.01)
+    assert hit["category"] == "water"
+    assert hit["chunk"] == 1
+    assert hit["elements"] > 0
+    assert len(hit["digest"]) == 12
+
+
+def test_a_source_record_carries_the_age_of_what_it_served(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """R-05 and D-12: a month-old answer is never shown as newly retrieved."""
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+    _find_water(capsys, run, multi_day_gpx)
+
+    # Inside the entry's usable life: an older one would correctly be a miss.
+    fetched_at = datetime.now(UTC) - timedelta(days=11)
+    cache = FileCache(tmp_path / ".cache" / "overpass")
+    query = (Path(run) / "places" / "query-water-1.overpassql").read_text(encoding="utf-8")
+    body = (Path(run) / "places" / "raw-water-1.json").read_text(encoding="utf-8")
+    cache.put(DEFAULT_ENDPOINT, query, body, empty=False, now=fetched_at)
+
+    _find_water(capsys, run, multi_day_gpx)
+
+    sources = json.loads((Path(run) / "places" / "sources.json").read_text(encoding="utf-8"))
+    retrieved = Source.model_validate(sources[0]).retrieved_at
+    assert retrieved == fetched_at
+
+
+def test_no_cache_queries_every_time_and_stores_nothing(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    calls = _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+
+    _find_water(capsys, run, multi_day_gpx, "--no-cache")
+    sent = len(calls)
+    _find_water(capsys, run, multi_day_gpx, "--no-cache")
+
+    assert len(calls) == sent * 2
+    assert not (tmp_path / ".cache").exists()
+    assert all(event["cached"] is False for event in _places_events(run))
+
+
+def test_refresh_replaces_what_the_cache_held(capsys, tmp_path, multi_day_gpx, monkeypatch):
+    calls = _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+
+    _find_water(capsys, run, multi_day_gpx)
+    sent = len(calls)
+    _find_water(capsys, run, multi_day_gpx, "--refresh")
+
+    assert len(calls) == sent * 2
+    assert all(event["cached"] is False for event in _places_events(run))
+
+
+def test_a_failed_query_is_logged_and_not_cached(capsys, tmp_path, multi_day_gpx, monkeypatch):
+    calls = _fake_overpass(monkeypatch, fail={"water"})
+    run = _new_run(capsys, tmp_path)
+
+    _find_water(capsys, run, multi_day_gpx)
+    sent = len(calls)
+    _find_water(capsys, run, multi_day_gpx)
+
+    assert len(calls) == sent * 2, "a stored failure would make an outage permanent"
+    assert [event["status"] for event in _places_events(run)] == ["failed", "failed"]
+    assert _places_events(run)[0]["error"]
+
+
+def test_a_cache_dir_can_be_given(capsys, tmp_path, multi_day_gpx, monkeypatch):
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+    elsewhere = tmp_path / "shared-cache"
+
+    _find_water(capsys, run, multi_day_gpx, "--cache-dir", str(elsewhere))
+
+    assert list(elsewhere.rglob("*.json"))
+    assert not (tmp_path / ".cache").exists()
 
 
 # --- evaluate-day ------------------------------------------------------------

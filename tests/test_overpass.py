@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import itertools
 import json
+import subprocess
+import sys
 import urllib.error
 from pathlib import Path
 
 import pytest
 
-from gpx_to_trip.geo import Point
+from gpx_to_trip.geo import Point, cumulative_distances_m, decimate, decimate_indices
+from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
     DEFAULT_RETRY_AFTER_S,
     OverpassError,
@@ -24,7 +27,7 @@ from gpx_to_trip.overpass import (
     chunk_track,
     fetch,
 )
-from gpx_to_trip.places import CATEGORIES
+from gpx_to_trip.places import CATEGORIES, vertex_spacing_for
 
 FIXTURES = Path(__file__).parent / "fixtures" / "overpass"
 
@@ -113,6 +116,63 @@ def test_a_short_route_is_one_chunk():
     chunks = chunk_track(_line(5), chunk_km=50.0)
     assert len(chunks) == 1
     assert chunks[0].line == _line(5)
+
+
+def _wiggly_track(count: int = 400) -> list[Point]:
+    """A track that bends, so thinning it genuinely loses length.
+
+    A straight line thins without shortening, which is why a synthetic
+    straight track cannot show the fault this guards against: the loss comes
+    from cutting corners.
+    """
+    return [
+        Point(49.4717 + i * 0.00018, 20.0192 + (0.0012 if i % 2 else -0.0012)) for i in range(count)
+    ]
+
+
+def test_a_chunk_reports_where_it_is_on_the_route_not_how_long_its_geometry_was():
+    """The span is route kilometres, the same measure as a place's ``at_km``.
+
+    Thinning a track loses length -- the more so the wider the search radius --
+    so the thinned line's own distances understate where a chunk sits, and by a
+    different amount for every category.
+    """
+    track = _wiggly_track()
+    route_m = cumulative_distances_m(track)
+    kept = decimate_indices(track, min_spacing_m=900.0)
+    line = [track[index] for index in kept]
+
+    spans = chunk_track(line, chunk_km=2.0, positions_m=[route_m[i] for i in kept])
+    thinned = chunk_track(line, chunk_km=2.0)
+
+    # The last chunk ends where the route ends, whatever the spacing was.
+    assert spans[-1].to_km == pytest.approx(route_m[-1] / 1000.0)
+    assert thinned[-1].to_km < spans[-1].to_km
+    assert [chunk.line for chunk in spans] == [chunk.line for chunk in thinned]
+
+
+def test_two_spacings_over_one_route_report_the_same_finish():
+    """The regression: `attraction` reported a 48 km route and `water` 58 km."""
+    track = _wiggly_track()
+    route_m = cumulative_distances_m(track)
+
+    finishes = set()
+    for spacing in (300.0, 1875.0):
+        kept = decimate_indices(track, min_spacing_m=spacing)
+        chunks = chunk_track(
+            [track[index] for index in kept],
+            chunk_km=50.0,
+            positions_m=[route_m[i] for i in kept],
+        )
+        finishes.add(round(chunks[-1].to_km, 6))
+
+    assert len(finishes) == 1
+    assert finishes.pop() == pytest.approx(route_m[-1] / 1000.0)
+
+
+def test_positions_must_match_the_points_they_describe():
+    with pytest.raises(ValueError, match="one distance per point"):
+        chunk_track(_line(10), chunk_km=20.0, positions_m=[0.0, 1.0])
 
 
 def test_chunking_rejects_a_non_positive_length():
@@ -336,3 +396,59 @@ def test_live_endpoint_answers_a_small_query():
 
     parsed, _ = fetch(DEFAULT_ENDPOINT, build_query(CATEGORIES["water"], _line(5)))
     assert "elements" in parsed
+
+
+# --- query determinism ------------------------------------------------------
+#
+# The Overpass cache keys on the query body, so the same track at the same
+# spacing has to produce byte-identical text or the cache never hits and
+# nothing says so. These tests exist to make that a tested property rather
+# than an assumption about float formatting.
+
+
+def _query_digest_script(gpx: Path) -> str:
+    return (
+        "from gpx_to_trip.geo import decimate\n"
+        "from gpx_to_trip.gpx_io import load_track\n"
+        "from gpx_to_trip.overpass import build_query, chunk_track\n"
+        "from gpx_to_trip.places import CATEGORIES, vertex_spacing_for\n"
+        "import hashlib\n"
+        f"track = load_track({str(gpx)!r})\n"
+        "category = CATEGORIES['water']\n"
+        "line = decimate(track.points, vertex_spacing_for(category.radius_m))\n"
+        "bodies = [build_query(category, chunk.line) for chunk in chunk_track(line)]\n"
+        "print(hashlib.sha256('\\n'.join(bodies).encode()).hexdigest())\n"
+    )
+
+
+def test_the_same_track_builds_the_same_query_text(single_day_gpx):
+    """Thinning, chunking, and formatting are all deterministic."""
+    category = CATEGORIES["water"]
+    spacing = vertex_spacing_for(category.radius_m)
+
+    def build() -> list[str]:
+        line = decimate(load_track(single_day_gpx).points, spacing)
+        return [build_query(category, chunk.line) for chunk in chunk_track(line)]
+
+    assert build() == build()
+
+
+def test_query_text_is_stable_across_processes(single_day_gpx):
+    """A cache shared between runs is worthless if the digest moves per process.
+
+    Run in a subprocess rather than compared in-process: this is the check that
+    nothing env-dependent -- hash ordering, locale-sensitive float formatting --
+    reaches the text the key is taken from.
+    """
+    digests = {
+        subprocess.run(
+            [sys.executable, "-I", "-c", _query_digest_script(single_day_gpx)],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=Path(__file__).resolve().parent.parent,
+        ).stdout.strip()
+        for _ in range(2)
+    }
+
+    assert len(digests) == 1

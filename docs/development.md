@@ -55,6 +55,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `models` | Request, plan, source, worker-result contracts | pydantic |
 | `places` | Place categories, dedup, positions along the route, service gaps | `geo` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
+| `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
 | `validate` | Plan consistency and constraint checks | `models`, `schedule`, `result` |
 | `runs` | Run directories and manifests | nothing |
@@ -196,12 +197,14 @@ Query building and HTTP, and the only module in the package that uses the
 network. Imported by `cli` alone, so nothing else can acquire a dependency on a
 remote service.
 
-`around` takes the thinned track as a linestring, which is why one request
-covers a corridor rather than one request per track point. `nwr` with
-`out center` rather than `node`, because campsites and many guest houses are
-mapped as ways or relations. One query per category per chunk: a combined query
-would lose every category to one timeout, and a per-point query would be
-thousands of requests.
+One request covers a corridor as a union of one `around` per thinned vertex.
+The linestring form of `around` is valid Overpass and matches nothing against
+this server (L-05) — do not simplify it back. Vertex spacing is derived per
+category from its own radius (`places.vertex_spacing_for`), so a narrow search
+sends more geometry than a wide one. `nwr` with `out center` rather than `node`,
+because campsites and many guest houses are mapped as ways or relations. One
+query per category per chunk: a combined query would lose every category to one
+timeout, and a per-point query would be thousands of requests.
 
 The HTTP call is a `Transport` parameter, so the suite runs offline against
 `tests/fixtures/overpass`. The single live test is marked `network` and
@@ -212,6 +215,41 @@ query does not, since retrying something the server understood and declined only
 doubles the load. `OverpassRateLimited` and `OverpassUnavailable` are
 distinguished because a caller backs off on one and tries elsewhere on the
 other.
+
+A `Chunk`'s `from_km`/`to_km` are route kilometres, taken from
+`positions_m` — the distances of the kept vertices on the original track, via
+`geo.decimate_indices`. Where to split is still decided on the thinned line,
+since that is what the server's work scales with. The two differ by several
+kilometres and by a different amount per category, so a span measured on the
+thinned line understates where a chunk is: `attraction` at 1875 m reported a
+48.3 km route where `water` at 300 m reported 57.7 km, for one 64.7 km track.
+
+`fetch` returns the parsed response and the raw body. `fetch_cached` wraps it
+and returns a `FetchResult`, which additionally carries `retrieved_at` and
+`cached`. Callers take the retrieval time from that field rather than reading a
+clock — on a hit it is the entry's own fetch time, which may be weeks old.
+
+### overpass_cache
+
+`FileCache` and `MemoryCache` implement the `ResponseCache` seam that `overpass`
+declares, which is how the network module stays free of the filesystem: the
+seam is network code's, the implementation is this module's. The design and its
+rules are D-20; what matters when editing either module:
+
+- The cache is consulted **outside** `fetch`, never inside it or around its
+  transport. `fetch` re-asks an empty answer before believing it (L-04) with
+  the byte-identical query, so a cache any closer in would answer that
+  confirmation from the entry the first attempt just wrote and the
+  false-negative guard would vanish with every test still green.
+  `test_an_empty_answer_is_still_confirmed_when_the_cache_is_warm` is what
+  catches that.
+- Expiry is the store's own decision: `get` returning an entry means the entry
+  is usable, so no caller compares an age against a policy.
+- `CACHE_FORMAT_VERSION` covers the *entry format*. A changed query needs no
+  bump, because it changes the body the key is taken from and misses by itself.
+- The key rests on the query text being byte-identical for the same track and
+  spacing. `test_query_text_is_stable_across_processes` locks that down; if it
+  ever fails the cache silently stops hitting and nothing else says so.
 
 ### schedule
 

@@ -86,6 +86,24 @@ Slice 3 changed things a session reading older notes will not expect:
 - L-06 and L-07 have to be read together: a day's `finish_time` includes stops
   at the route's end, so it is **not** when the rider stops riding.
 
+Slice 4's first task adds four more:
+
+- **`cli` calls `fetch_cached`, not `fetch`** (D-20). It returns a
+  `FetchResult`, and `retrieved_at` comes off that object — a caller that reads
+  a clock instead would date a month-old cached answer as newly retrieved.
+- **The cache is deliberately outside `fetch`.** `fetch` re-asks an empty
+  answer before believing it (L-04) with the byte-identical query, so a cache
+  moved to the `transport` seam would answer that confirmation from the entry
+  the first attempt had just written, and the guard would vanish with every
+  test still passing. `test_an_empty_answer_is_still_confirmed_when_the_cache_is_warm`
+  is the one that notices.
+- **Entries live in `.cache/overpass/` beside the run directories**, shared by
+  every run over the same track. Inside a run they would be listed as its
+  artifacts and would never be hit.
+- **`events.jsonl` now carries an `overpass_query` event per query** (D-21):
+  category, chunk, span, vertices, radius, duration, outcome, and `cached` with
+  the entry's age. Per-category timings no longer exist only on stderr.
+
 Stage boundary proposals remain blocked on detour costing alone
 (docs/specification.md §6), which no slice so far has needed — and slice 4 is
 deliberately single-day so that it still does not.
@@ -93,7 +111,7 @@ deliberately single-day so that it still does not.
 Two closed runs are worth opening before starting:
 `runs/20261102T183155Z-single-day`, which is what slice 3 produced, and
 `runs/20261102T170721Z-single-day`, `abandoned`, which holds the evidence for
-L-04 and for what overwriting a run's own artifacts costs.
+L-04 and for L-09, what overwriting a run's own artifacts costs.
 
 ## 1. Repository setup
 
@@ -568,14 +586,20 @@ Still one day, still `example/request.single-day.json`. Splitting a track into
 days is the slice after this one at the earliest, and it stays blocked on
 detour costing (docs/specification.md §6).
 
-Four tasks, in this order, because each makes the next one safe or possible.
+Five tasks, in this order, because each makes the next one safe or possible.
 
-**1. Build the Overpass cache.** The design is settled under *Overpass cache*
-below and L-03's evidence is now in hand — 54 s per category over 65 km. This
-slice turns one live query per run into four or more, so a development session
-would otherwise put dozens of corridor queries through a free public service.
-The cache is what makes the rest of this slice iterable at all, and the usage
-policy makes it the polite thing to do rather than only the fast one.
+**1. Build the Overpass cache. Done** — D-20, with the per-query event it
+needed to be observable at all (D-21). L-03's evidence was in hand — 54 s per
+category over 65 km — and this slice turns one live query per run into four or
+more, so a development session would otherwise put dozens of corridor queries
+through a free public service. Four decisions it settled beyond the recorded
+design: the cache sits outside `fetch` rather than at its transport seam, or
+L-04's confirmation of an empty answer would have been served from the entry
+the first attempt just wrote; `FetchResult` carries `retrieved_at` so no caller
+invents a retrieval time; the entries live in `.cache/overpass/` beside the run
+directories, not inside one, where they would be a run's artifacts and inert;
+and a per-query event exists because a single `tool_call` record cannot say
+what any one of a category's chunks cost.
 
 **2. Persist candidate density, binned at the profile's resolution.** Per
 category, 1 km bins, in its own artifact beside the places — not merged into
@@ -738,9 +762,10 @@ slice adds stops rather than removing them. See *Tooling gaps the slice-3 runs
 exposed*. If the assembly produces a single wrong figure, stop and build the
 tool before finishing the slice.
 
-Before it runs: read-only GET requests to the public Overpass API for five
-categories along one public example track, bounded by its usage policy and
-served from the cache on repeat. No request text is searched (D-19).
+Before it runs: read-only queries to the public Overpass API for five
+categories along one public example track — POSTed, since the query is the
+request body — bounded by its usage policy and served from the cache on repeat.
+No request text is searched (D-19).
 
 ### Slice 5 — a benchmark, so plan quality stops being one person's opinion
 
@@ -797,7 +822,7 @@ closed `complete`, `validate-plan` at exit 0, two researched stops citing five
 of eleven source records, and day 1 provisional naming seven unresolved items.
 `runs/20261102T175438Z-single-day` is an earlier walk, superseded;
 `runs/20261102T170721Z-single-day` is `abandoned` after a re-query overwrote
-its own discovery evidence.
+its own discovery evidence, now L-09.
 
 What it cost and what it bought: **the discovery query was wrong in three ways
 and nothing in the project could tell.** All three reported a false negative as
@@ -956,8 +981,8 @@ them when the figures in it, or a real replanning session, show the need.
 - [ ] Aggregate the event log: calls per command, durations, response sizes,
       and recurring issue codes. Deferred until there are real runs to
       aggregate; the raw log is readable in the meantime.
-- [ ] Cache the Overpass lookups along a track. See *Overpass cache* below for
-      the design; only the lookups are worth caching, because deterministic
+- [x] Cache the Overpass lookups along a track (D-20), with a per-query event
+      in the run log (D-21). Only the lookups are cached: deterministic
       recalculation is cheap and reproducible, so caching a tool's output would
       add staleness risk for no gain.
 - [ ] Reuse a previous run's worker results when replanning the same track,
@@ -1059,9 +1084,8 @@ rule.
       `route/profile-*.json`. Terrain and density together is the view §6
       wants — flat and dense is a stop, steep and empty is not — but §2 writes
       the profile before any place is known, so §3 would have to go back and
-      edit another step's artifact. A run that overwrote its own evidence is
-      already recorded as a lesson in `runs/20261102T170721Z-single-day`; the
-      density belongs in its own artifact beside the places, or in whatever
+      edit another step's artifact — the same fault as L-09, one step out.
+      The density belongs in its own artifact beside the places, or in whatever
       `rank-candidates` emits, with the profile left as §2 wrote it.
 - [ ] Report a cluster as a candidate in its own right, not merely collapse it.
       A dense historic centre is an area worth an hour, which procedure §6 now
@@ -1106,49 +1130,6 @@ reproducible. This matters when a run has to be defended or repeated.
 - [ ] Until then, say it in the report. The slice-3 report foregrounds the
       finish time and states that no daylight check exists, which is the most
       the procedure can do without a model.
-
-#### Overpass cache
-
-Designed 2026-11-02, and now the first task of slice 4. L-03 said caching waits
-until a run demonstrates the need; slice 3's runs produced the figure — 54 s
-per category over 65 km, reproduced across two runs — and slice 4 turns one
-query per run into four or more, so the need is measured rather than supposed.
-Settling the design before the evidence cost nothing; building it then would
-have overridden a recorded lesson to save work nobody had measured.
-
-It also reduces load on a free public service, which matters for Overpass's
-usage policy independently of speed.
-
-**Key** — `sha256(cache_format_version, endpoint, query_body)`. The query body
-already encodes the category tags, the radius and the thinned corridor for that
-chunk, so geometry and tags are in the key by construction, and a change to
-`build_query` misses rather than returning the answer to a different question.
-
-**Not keyed on the request.** One request produces one query per category per
-chunk, so a request digest is not unique per entry. It also changes with the
-start date, the title or a limit, none of which affect any query — so
-replanning the same track would miss everything, and replanning is the one
-session where hits matter (L-03). Two different requests over the same track
-share identical queries and should share entries. The track digest, the
-category and the chunk span are stored as **metadata**, so entries can be
-pruned per track and read per run without being part of the key.
-
-**Layout** — `.cache/gpx-to-trip/overpass/<nn>/<digest>.json`, already
-git-ignored, holding `{meta, response}` with the response raw and unparsed.
-Written to a temporary file and renamed, so a future parallel worker cannot
-read half an entry.
-
-**Expiry** — every entry stores `fetched_at`. 30 days for a result with
-elements, 7 for an empty one, since "nothing found" is the answer most likely to
-be wrong and the cheapest to re-ask. Past that it is a miss.
-
-**A failure is never cached.** Storing a timeout would turn a transient outage
-into a persistent "unknown" for a month, which is the opposite of what
-`places_query_failed` means.
-
-**A hit is not a fresh retrieval.** The entry's age travels with the response
-into the `Source` record's `retrieved_at`, so a report can never show cached
-evidence as newly checked (R-05, D-12).
 
 #### Does the cache extend to research?
 
@@ -1228,21 +1209,6 @@ answer with no live query, by replaying the run's stored body through the
 parser. Re-testing our own parsing against kept evidence is not replaying that
 evidence as current fact; only the second is unsafe. See the tooling-gaps item
 for re-deriving `places.json` offline.
-
-**The run says which it was.** A hit is an event in `events.jsonl` carrying the
-entry's age. Without that the log shows a two-millisecond Overpass query that
-never happened, and L-03's figures stop meaning anything.
-
-**The run keeps its own copy regardless.** A run's raw responses stay run
-artifacts, so the run is readable after the cache is pruned or expires. The
-cache avoids re-asking; it is not where a run's evidence lives.
-
-**Controls** — `--cache-dir`, `--no-cache`, and `--refresh` to force a miss and
-rewrite.
-
-**The invariant to test** — a hit and a miss produce identical `data`. The only
-permitted differences are the reported retrieval time and the cache field
-itself.
 
 ### Evaluation and agent design
 

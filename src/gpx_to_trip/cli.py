@@ -39,7 +39,8 @@ from . import __version__
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
-    decimate,
+    cumulative_distances_m,
+    decimate_indices,
     elevation_profile,
     elevation_stats,
     path_length_m,
@@ -49,11 +50,14 @@ from .models import MODELS, DailyLimits, Plan, Source, WorkerResult
 from .overpass import (
     DEFAULT_CHUNK_KM,
     DEFAULT_ENDPOINT,
+    Chunk,
+    FetchResult,
     OverpassError,
     build_query,
     chunk_track,
-    fetch,
+    fetch_cached,
 )
+from .overpass_cache import FileCache, cache_key
 from .places import (
     CATEGORIES,
     DEFAULT_GAP_WARNING_KM,
@@ -67,7 +71,7 @@ from .places import (
 )
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
 from .route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
-from .runs import DEFAULT_RUNS_DIR, close_run, create_run, open_run, slug_for_track
+from .runs import DEFAULT_RUNS_DIR, Run, close_run, create_run, open_run, slug_for_track
 from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_BUFFER_H,
@@ -512,9 +516,32 @@ def _add_find_places(subparsers: Any) -> None:
         "--chunk-km",
         type=float,
         default=DEFAULT_CHUNK_KM,
-        help=f"Route length per request (default: {DEFAULT_CHUNK_KM}).",
+        help=(
+            "Length of query geometry per request, measured along the thinned line "
+            f"(default: {DEFAULT_CHUNK_KM}). A chunk therefore covers more route than "
+            "this where the thinning cut corners; its reported span is route kilometres."
+        ),
     )
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="Overpass API endpoint.")
+    parser.add_argument(
+        "--cache-dir",
+        default=None,
+        help=(
+            "Where Overpass responses are cached. Defaults to .cache/overpass beside the "
+            "run directories, so repeated and replanned queries are served locally "
+            "instead of from a free public service."
+        ),
+    )
+    parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Query the endpoint for every chunk, and write nothing to the cache.",
+    )
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Ignore any cached answer and replace it with a fresh one.",
+    )
     # Required here, unlike the calculation tools: every query is a source
     # record the plan needs (R-05), and the run is where evidence is kept.
     _add_run_option(parser, required=True)
@@ -525,6 +552,8 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     categories = _selected_categories(args)
     track = load_track(args.gpx)
     run = open_run(args.run)
+    cache = _places_cache(args, run)
+    route_distances_m = cumulative_distances_m(track.points)
 
     results: list[CategoryResult] = []
     sources: list[Source] = []
@@ -535,8 +564,16 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         # four-kilometre overnight search does not, and sending it the close
         # geometry anyway buys nothing and costs the server a great deal.
         spacing_m = args.vertex_spacing_m or vertex_spacing_for(category.radius_m)
-        line = decimate(track.points, min_spacing_m=spacing_m)
-        chunks = chunk_track(line, chunk_km=args.chunk_km)
+        kept = decimate_indices(track.points, min_spacing_m=spacing_m)
+        # Each chunk reports where it is on the route, not how long the thinned
+        # geometry it sent was: those differ by several kilometres, and by a
+        # different amount per category, so the span is read from the original
+        # track's distances.
+        chunks = chunk_track(
+            [track.points[index] for index in kept],
+            chunk_km=args.chunk_km,
+            positions_m=[route_distances_m[index] for index in kept],
+        )
         places = []
         failure: str | None = None
         for chunk in chunks:
@@ -549,25 +586,39 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
             )
             started = time_module.perf_counter()
             try:
-                parsed, body = fetch(args.endpoint, query)
+                answer = fetch_cached(
+                    args.endpoint,
+                    query,
+                    cache=cache,
+                    refresh=args.refresh,
+                    meta={
+                        "category": name,
+                        "chunk": chunk.index,
+                        "from_km": round(chunk.from_km, 3),
+                        "to_km": round(chunk.to_km, 3),
+                        "gpx": args.gpx,
+                    },
+                )
             except OverpassError as exc:
                 # The whole category is given up on: a category answered for
                 # part of the route would report gaps that are artefacts of the
                 # missing chunk rather than of the route.
-                _progress(
-                    f"{name}: failed after {time_module.perf_counter() - started:.0f}s: {exc}"
-                )
+                elapsed = time_module.perf_counter() - started
+                _progress(f"{name}: failed after {elapsed:.0f}s: {exc}")
+                _log_query(run, args, name, category, chunk, query, elapsed, error=str(exc))
                 failure = str(exc)
                 break
+            elapsed = time_module.perf_counter() - started
             _progress(
-                f"{name}: {len(parsed['elements'])} elements in "
-                f"{time_module.perf_counter() - started:.0f}s"
+                f"{name}: {answer.elements} elements in {elapsed:.0f}s"
+                + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
             )
-            run.write_text(f"places/raw-{name}-{chunk.index}.json", body)
-            sources.append(_overpass_source(args, name, chunk.index, parsed))
+            _log_query(run, args, name, category, chunk, query, elapsed, answer=answer)
+            run.write_text(f"places/raw-{name}-{chunk.index}.json", answer.body)
+            sources.append(_overpass_source(args, name, chunk.index, answer))
             places.extend(
                 place
-                for element in parsed["elements"]
+                for element in answer.parsed["elements"]
                 if (place := place_from_element(element, name, category.tags, track.points))
                 is not None
             )
@@ -675,19 +726,109 @@ def _selected_categories(args: argparse.Namespace) -> dict[str, Any]:
     return selected
 
 
+def _places_cache(args: argparse.Namespace, run: Run) -> FileCache | None:
+    """The response cache for this call, or ``None`` when it is switched off.
+
+    Default location: ``.cache/overpass`` *beside* the run directories, not
+    inside one. Inside a run it would be listed among that run's artifacts and,
+    worse, would be inert -- the only query a single run repeats is the
+    confirmation of an empty answer, which is deliberately not cached. Beside
+    them it is shared by every run over the same track, which is the replanning
+    case the cache exists for, and it is covered by the same git-ignore rule.
+    """
+    if args.no_cache:
+        return None
+    root = Path(args.cache_dir) if args.cache_dir else run.path.parent / ".cache" / "overpass"
+    return FileCache(root)
+
+
+def _log_query(
+    run: Run,
+    args: argparse.Namespace,
+    name: str,
+    category: Any,
+    chunk: Chunk,
+    query: str,
+    elapsed_s: float,
+    answer: FetchResult | None = None,
+    error: str | None = None,
+) -> None:
+    """Record one Overpass query in the run's event log.
+
+    Its own event kind rather than a ``tool_call`` field: one call to this
+    subcommand sends a query per category per chunk, and the retrieval history
+    is what the per-category timings and the cache's behaviour are read from
+    afterwards. Without it a hit appears as a two-millisecond Overpass query
+    that never happened, and the measured cost of a category exists only in a
+    terminal someone had open.
+
+    ``age_s`` is the entry's age on a hit and zero on a miss, so the log
+    distinguishes a cached answer from a fresh one and says how old it was.
+    """
+    fields: dict[str, Any] = {
+        "category": name,
+        "chunk": chunk.index,
+        "from_km": round(chunk.from_km, 3),
+        "to_km": round(chunk.to_km, 3),
+        "vertices": len(chunk.line),
+        "radius_m": category.radius_m,
+        "digest": cache_key(args.endpoint, query)[:12],
+        "duration_ms": round(elapsed_s * 1000.0, 1),
+    }
+    if answer is None:
+        fields.update(status="failed", error=error, cached=False, age_s=0.0)
+    else:
+        fields.update(
+            status="empty" if answer.elements == 0 else "ok",
+            cached=answer.cached,
+            age_s=round(_age_s(answer), 1),
+            elements=answer.elements,
+            response_bytes=len(answer.body),
+        )
+    try:
+        run.append_event("overpass_query", **fields)
+    except OSError:
+        # The response is already in hand; losing the log line is reported by
+        # the tool_call record that follows, and must not fail the query.
+        pass
+
+
+def _age_s(answer: FetchResult) -> float:
+    """How old the answer was when it was used. Zero for a fresh retrieval."""
+    if not answer.cached:
+        return 0.0
+    return max((datetime.now(UTC) - answer.retrieved_at).total_seconds(), 0.0)
+
+
+def _age_phrase(answer: FetchResult) -> str:
+    """The age of a cache hit, for the progress line a person is watching."""
+    hours = _age_s(answer) / 3600.0
+    if hours < 1.0:
+        return "minutes ago"
+    if hours < 48.0:
+        return f"{hours:.0f} h ago"
+    return f"{hours / 24.0:.0f} days ago"
+
+
 def _overpass_source(
     args: argparse.Namespace,
     category: str,
     chunk_index: int,
-    parsed: dict[str, Any],
+    answer: FetchResult,
 ) -> Source:
-    """A source record for one query, for the plan's source register (R-05)."""
+    """A source record for one query, for the plan's source register (R-05).
+
+    ``retrieved_at`` comes from the answer, never from the clock. On a cache
+    hit it is the time the entry was fetched, which may be weeks ago, and a
+    report that showed it as the moment of the hit would claim a verification
+    that did not happen (R-05, D-12).
+    """
     return Source(
         id=f"osm-{category}-{chunk_index}",
         title=f"OpenStreetMap {category} data near the route",
         publisher="OpenStreetMap contributors, via the Overpass API",
         url=args.endpoint,
-        retrieved_at=datetime.now(UTC),
+        retrieved_at=answer.retrieved_at,
         claim=f"Which {category} places are mapped within the searched radius of the track.",
         status="used",
         # Every record from this pass is crowd-sourced by construction, so the
@@ -697,7 +838,7 @@ def _overpass_source(
             "Open Database License; attribution required in any report using it. Presence in "
             "OpenStreetMap is not verification that a place exists, is open, or is reachable, "
             "and absence is not evidence that nothing is there. "
-            f"Returned {len(parsed.get('elements', []))} elements."
+            f"Returned {answer.elements} elements."
         ),
     )
 

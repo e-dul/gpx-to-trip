@@ -448,6 +448,30 @@ def project_onto_track(points: Sequence[Point], target: Point) -> TrackPosition:
     )
 
 
+def decimate_indices(
+    points: Sequence[Point], min_spacing_m: float = DEFAULT_VERTEX_SPACING_M
+) -> list[int]:
+    """Indices of the points ``decimate`` keeps.
+
+    A thinned line loses length -- a 65 km route thinned at 1875 m measures
+    48 km along its own vertices -- so a caller that has to report *where* a
+    thinned vertex is needs its position on the original track, not on the
+    thinned line. The indices are what make that possible, and they are exact
+    where projecting a coordinate back onto the track would only be nearest.
+    """
+    if min_spacing_m <= 0:
+        raise ValueError("min_spacing_m must be positive")
+    if len(points) < 3:
+        return list(range(len(points)))
+
+    kept = [0]
+    for index in range(1, len(points) - 1):
+        if haversine_m(points[kept[-1]], points[index]) >= min_spacing_m:
+            kept.append(index)
+    kept.append(len(points) - 1)
+    return kept
+
+
 def decimate(
     points: Sequence[Point], min_spacing_m: float = DEFAULT_VERTEX_SPACING_M
 ) -> list[Point]:
@@ -456,14 +480,4 @@ def decimate(
     The first and last points are always kept, so the thinned line spans the
     same route as the original.
     """
-    if min_spacing_m <= 0:
-        raise ValueError("min_spacing_m must be positive")
-    if len(points) < 3:
-        return list(points)
-
-    kept = [points[0]]
-    for point in points[1:-1]:
-        if haversine_m(kept[-1], point) >= min_spacing_m:
-            kept.append(point)
-    kept.append(points[-1])
-    return kept
+    return [points[index] for index in decimate_indices(points, min_spacing_m)]

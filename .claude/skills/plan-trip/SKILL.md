@@ -90,6 +90,14 @@ uv run gpx-to-trip find-places-along-route <track.gpx> --run <run> \
 track's coordinates to a public Overpass server. Nothing the rider wrote is
 sent with it, and no name from the request reaches a query (D-19).
 
+A query this track has already been asked is served from a local cache instead,
+so a repeated or replanned run may send nothing at all. That changes what the
+evidence says, not only how fast it arrives: the source record carries the age
+of the answer the cache held, and `events.jsonl` marks the query `cached` with
+that age. Read it before treating the answer as current — and use `--refresh`
+when the day turns on something that may have changed, which is a deliberate
+request to the public server rather than the default.
+
 - Search only the categories the request's interests imply. For an interest in
   sights, that is `attraction`. The categories a stage boundary needs —
   `overnight`, `water`, `food`, `supplies` — belong to §4, which does not run

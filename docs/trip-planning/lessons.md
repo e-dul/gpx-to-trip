@@ -47,12 +47,19 @@ Deterministic recalculation is cheap and reproducible; researching points along
 the route is neither. If replanning becomes slow or costly, the figures in each
 run's `events.jsonl` show where the time actually went.
 
-Open, and deliberately so. The cache is designed — key, expiry, and how a
-cached answer stays distinguishable from a fresh one — under *Overpass cache*
-in PLAN.md, Engineering improvements. It is not built, because this lesson says
-to wait for a run that demonstrates the need, and the discovery slice's first
-live run is what produces the figure. Having the design settled is not the same
-as having the evidence.
+Landed in `overpass_cache` (D-20), with a per-query event in the run log
+(D-21) because a single `tool_call` record cannot say what any one of a
+category's chunks cost. Built once a run demonstrated the need, which is what
+this lesson asked for: having the design settled was not the same as having the
+evidence.
+
+The figures, which are a budget rather than a constant: 54 s per category over
+65 km, reproduced across two slice-3 runs, and 67 s for the same category on
+the same track on the day the cache was built. The duration is endpoint load,
+not route size, so the number to reason from is whatever the run's own
+`overpass_query` events say. A hit on that answer took 1.5 ms and carried the
+age of what it served, so a cached answer is never reported as newly
+retrieved.
 
 ## L-04 — An empty answer from a loaded server is not a negative result
 
@@ -167,3 +174,44 @@ what a place *is* ages well, and a crowd-sourced statement of when it is *open*
 does not — and it is the same distinction a research cache would have to be
 built on, which is why *Does the cache extend to research?* in PLAN.md says its
 granularity is the claim and not the page.
+
+## L-09 — A step re-run inside a live run destroys the evidence of the first one
+
+`find-places-along-route` writes `places/raw-<category>-<chunk>.json`,
+`places/query-<category>-<chunk>.overpassql`, `places/places.json` and
+`places/sources.json` at fixed paths. Calling it a second time in the same run
+replaces all four in place. Nothing warns, nothing versions them, and the run
+afterwards shows one set of evidence with no sign that an earlier one existed.
+
+Observed in `runs/20261102T170721Z-single-day`, which had to be abandoned for
+exactly this: a re-query overwrote the answers that would have shown what the
+first query returned, and the run could no longer support the finding it was
+opened to establish. The same shape is why slice 4's density artifact must not
+be joined into `route/profile-*.json` — §2 wrote that file before any place was
+known, so §3 editing it would be another step overwriting evidence it did not
+produce.
+
+What changed with the Overpass cache (D-20): a repeated discovery call now
+costs nothing and returns in about a millisecond, against 54–67 s for the live
+query. The risk was previously bounded by how expensive it was to re-run a
+step; it no longer is. A second call is now the cheapest thing in the run, and
+it is still destructive.
+
+The distinction that matters: re-querying is legitimate, overwriting is not. A
+rider's day can genuinely turn on something that may have changed since the
+entry was cached, which is what `--refresh` is for. What must stop is the
+re-query silently taking the place of the record of the first one.
+
+Has to land as a check in the tool, not as a rule in the procedure: the failure
+is that someone did not think about it, so an instruction to think about it is
+the one remedy that cannot work. `find-places-along-route` should refuse to run
+against a run that already holds `places/` artifacts unless the caller says to
+replace them, and say in the refusal what is already there. Discovery runs once
+per run by design, so the guard costs a check and a flag, and the legitimate
+re-query stays available by being explicit. Versioning the artifacts instead —
+the shape `save-plan` uses for plans (R-06) — was considered and is worse here:
+it would make every reader of a run, and the static viewer, decide which set is
+current.
+
+Not built. Until it is, nothing prevents the fault that abandoned a run, and
+the cache has made triggering it cheaper.

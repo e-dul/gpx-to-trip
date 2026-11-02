@@ -22,9 +22,10 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from datetime import UTC, datetime
+from typing import Any, Protocol
 
 from . import __version__
 from .geo import Point, cumulative_distances_m
@@ -74,8 +75,69 @@ class OverpassUnavailable(OverpassError):
 
 
 @dataclass(frozen=True)
+class CachedResponse:
+    """A response a cache already held, with the time it was actually fetched."""
+
+    body: str
+    fetched_at: datetime
+
+
+class ResponseCache(Protocol):
+    """What ``fetch_cached`` needs of a cache, and nothing more.
+
+    Declared here, beside ``Transport``, so this module stays free of the
+    filesystem: the seam is network code's, the implementation is
+    ``overpass_cache``'s. A cache applies its own expiry, so ``get`` returning
+    an entry means that entry is usable and this module never weighs its age.
+    """
+
+    def get(
+        self, endpoint: str, query: str, now: datetime | None = None
+    ) -> CachedResponse | None: ...
+
+    def put(
+        self,
+        endpoint: str,
+        query: str,
+        body: str,
+        *,
+        empty: bool,
+        meta: Mapping[str, Any] | None = None,
+        now: datetime | None = None,
+    ) -> str: ...
+
+
+@dataclass(frozen=True)
+class FetchResult:
+    """One answer, and whether it came from the network or from a cache.
+
+    ``retrieved_at`` is the entry's own fetch time on a hit and the moment the
+    response arrived on a miss -- never the moment of the hit. It is what a
+    ``Source`` record carries, so a month-old answer cannot be reported as
+    newly checked (R-05, D-12). The caller takes this field rather than reading
+    a clock, which is the whole reason this type exists.
+    """
+
+    parsed: dict[str, Any]
+    body: str
+    retrieved_at: datetime
+    cached: bool
+
+    @property
+    def elements(self) -> int:
+        return len(self.parsed["elements"])
+
+
+@dataclass(frozen=True)
 class Chunk:
-    """One stretch of route queried in a single request."""
+    """One stretch of route queried in a single request.
+
+    ``from_km`` and ``to_km`` are kilometres along the *route*, the same
+    measure as a place's ``at_km``, so a chunk's span can be read beside the
+    places it contains. They are not the length of the geometry sent: a thinned
+    line is shorter than the route it follows, and how much shorter depends on
+    the category's spacing.
+    """
 
     index: int
     from_km: float
@@ -86,19 +148,32 @@ class Chunk:
 def chunk_track(
     points: Sequence[Point],
     chunk_km: float = DEFAULT_CHUNK_KM,
+    positions_m: Sequence[float] | None = None,
 ) -> list[Chunk]:
     """Split already-thinned ``points`` into stretches of at most ``chunk_km``.
 
     Consecutive chunks share their boundary vertex, so the corridor has no seam
     at which a place could fall outside every chunk. The overlap is why results
     are deduplicated.
+
+    Where to split is decided on the thinned line's own distances, which is
+    what the limit is for: the server's work scales with the number of
+    statements, and for a given spacing that is proportional to the thinned
+    length rather than to the route's. ``positions_m`` gives each vertex's
+    distance along the original track -- from ``geo.decimate_indices`` -- and
+    is what the reported span is taken from. Without it the span falls back to
+    the thinned distances, which understates where a chunk actually is.
     """
     if chunk_km <= 0:
         raise ValueError("chunk_km must be positive")
+    if positions_m is not None and len(positions_m) != len(points):
+        raise ValueError("positions_m must give one distance per point")
     if len(points) < 2:
-        return [Chunk(index=1, from_km=0.0, to_km=0.0, line=list(points))]
+        at_km = (positions_m[0] / 1000.0) if positions_m else 0.0
+        return [Chunk(index=1, from_km=at_km, to_km=at_km, line=list(points))]
 
     distances = cumulative_distances_m(points)
+    reported = positions_m if positions_m is not None else distances
     chunk_m = chunk_km * 1000.0
 
     chunks: list[Chunk] = []
@@ -113,8 +188,8 @@ def chunk_track(
         chunks.append(
             Chunk(
                 index=len(chunks) + 1,
-                from_km=distances[start] / 1000.0,
-                to_km=distances[end] / 1000.0,
+                from_km=reported[start] / 1000.0,
+                to_km=reported[end] / 1000.0,
                 line=list(points[start : end + 1]),
             )
         )
@@ -232,6 +307,71 @@ def fetch(
         return parsed, body
 
     return _confirm_empty(endpoint, query, transport, sleep, parsed, body)
+
+
+def fetch_cached(
+    endpoint: str,
+    query: str,
+    cache: ResponseCache | None = None,
+    transport: Transport = http_transport,
+    sleep: Callable[[float], None] | None = None,
+    refresh: bool = False,
+    meta: Mapping[str, Any] | None = None,
+) -> FetchResult:
+    """``fetch``, served from ``cache`` when it already holds this query.
+
+    A wrapper rather than a branch inside ``fetch``, for one reason worth
+    stating because it is easy to undo: ``fetch`` asks an empty answer a second
+    time before believing it (L-04), and that second request carries the
+    byte-identical query. A cache consulted inside ``fetch``, or around its
+    ``transport``, would answer the confirmation from the entry the first
+    attempt just wrote -- and the false-negative guard would silently stop
+    existing while every test still passed. Here the cache is strictly outside
+    the retry and the confirmation, so the structure, not someone's memory,
+    keeps them live.
+
+    ``refresh`` forces a miss and rewrites the entry. A failed query raises and
+    nothing is written, so an outage never becomes a cached "nothing here".
+    """
+    if cache is not None and not refresh:
+        hit = _from_cache(cache, endpoint, query)
+        if hit is not None:
+            return hit
+
+    parsed, body = fetch(endpoint, query, transport=transport, sleep=sleep)
+    retrieved_at = datetime.now(UTC)
+    if cache is not None:
+        cache.put(
+            endpoint,
+            query,
+            body,
+            empty=not parsed["elements"],
+            meta=meta,
+            now=retrieved_at,
+        )
+    return FetchResult(parsed=parsed, body=body, retrieved_at=retrieved_at, cached=False)
+
+
+def _from_cache(cache: ResponseCache, endpoint: str, query: str) -> FetchResult | None:
+    """A usable entry as a result, or ``None`` for anything else.
+
+    A cache that cannot be read, or that holds a body which no longer parses,
+    is a miss. A damaged cache must not be able to fail a planning run, and the
+    network answer is always available to replace it.
+    """
+    entry = cache.get(endpoint, query)
+    if entry is None:
+        return None
+    try:
+        parsed = _parse(entry.body)
+    except OverpassError:
+        return None
+    return FetchResult(
+        parsed=parsed,
+        body=entry.body,
+        retrieved_at=entry.fetched_at,
+        cached=True,
+    )
 
 
 def _parse(body: str) -> dict[str, Any]:

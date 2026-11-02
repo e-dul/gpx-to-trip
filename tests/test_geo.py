@@ -9,6 +9,7 @@ from gpx_to_trip.geo import (
     bounding_box,
     cumulative_distances_m,
     decimate,
+    decimate_indices,
     elevation_profile,
     elevation_stats,
     haversine_m,
@@ -294,3 +295,28 @@ def test_decimation_leaves_a_sparse_track_alone():
 def test_decimation_rejects_a_non_positive_spacing():
     with pytest.raises(ValueError):
         decimate([Point(49.0, 20.0)] * 5, min_spacing_m=0.0)
+
+
+def test_decimate_indices_point_back_at_the_original_track():
+    """The indices are what let a thinned vertex be placed on the route again.
+
+    A thinned line is shorter than the route it follows, so its own distances
+    cannot say where one of its vertices is.
+    """
+    points = [Point(49.0 + i * 0.001, 20.0) for i in range(40)]
+    indices = decimate_indices(points, min_spacing_m=250.0)
+
+    assert [points[i] for i in indices] == decimate(points, min_spacing_m=250.0)
+    assert indices[0] == 0
+    assert indices[-1] == len(points) - 1
+    assert indices == sorted(set(indices))
+
+
+def test_decimate_indices_of_a_short_track_keep_every_point():
+    points = [Point(49.0, 20.0), Point(49.001, 20.0)]
+    assert decimate_indices(points, min_spacing_m=250.0) == [0, 1]
+
+
+def test_decimate_indices_reject_a_non_positive_spacing():
+    with pytest.raises(ValueError, match="must be positive"):
+        decimate_indices([Point(49.0, 20.0)] * 5, min_spacing_m=0.0)

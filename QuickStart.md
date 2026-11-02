@@ -227,7 +227,11 @@ Three distinctions the response keeps, and you should not collapse:
 
 Long routes are split into chunks of `--chunk-km` (default 50) and queried once
 per category per chunk, so one timeout costs one stretch rather than the route.
-A rate-limited or unavailable request is retried once and then given up on.
+A rate-limited or unavailable request is retried once and then given up on. The
+limit measures the thinned geometry, which is what the server's work scales
+with, so a chunk covers more route than 50 km wherever the thinning cut
+corners — while the span it reports is route kilometres, the same measure as a
+place's `at_km`.
 Each query names one circle per track vertex rather than one corridor around
 the whole line: the linestring form of Overpass's `around` is valid and matched
 nothing against the public endpoint, while a union of circles answers.
@@ -240,7 +244,23 @@ reported beside its radius in the response.
 
 A long call prints its progress to stderr — which category, which chunk, how
 many elements, how long each query took — while the JSON envelope goes to
-stdout as usual.
+stdout as usual. The same figures land in the run's `events.jsonl` as one
+`overpass_query` event per query, which is where they can be read after the
+fact.
+
+**Answers are cached locally.** A category over a 65 km route takes about 54
+seconds, so a repeated or replanned call is served from
+`.cache/overpass/` beside the run directories rather than from the public
+endpoint. Three things to know:
+
+- A hit is not a fresh retrieval. The `Source` record carries the age of what
+  the cache held, so a month-old answer is never reported as newly checked, and
+  the `overpass_query` event says `cached: true` with that age in seconds.
+- An entry lasts 30 days, or 7 if it found nothing, and a failed query is never
+  cached. An outage cannot become a persistent "nothing is known here".
+- `--no-cache` queries every time and stores nothing, `--refresh` replaces what
+  was held, and `--cache-dir` puts it elsewhere. A cached answer and a fresh
+  one are otherwise identical.
 
 Data is © OpenStreetMap contributors under the Open Database License, and the
 query sends the route's coordinates to a third-party server.
