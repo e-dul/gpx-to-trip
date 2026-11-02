@@ -1,19 +1,51 @@
 # Runtime sketch
 
-Status: **settled for milestone 3**, except the two items that say otherwise —
-the post-§9 audit pass needs a procedure sign-off (§8), and the open questions
-in §7 are routed around rather than answered.
+Status: **being retired.** The design is written and slices 1 and 2 have built
+part of it, so the authority has moved: what is implemented is specified in
+docs/specification.md under Key decisions, and this file is the record of what
+was predicted. Where the two disagree, the specification is right and this file
+is history.
 
 Working material for PLAN.md milestone 3.1, "Sketch the coordinator, research
-workers, and deterministic tools". It is the design that 3.2–3.4 implement
-against, and the place where a blocked item should become visible before any
-`.claude/` configuration is written.
+workers, and deterministic tools". It was the design that 3.2 onward implements
+against, and the place where a blocked item became visible before any
+`.claude/` configuration was written.
 
-This file is temporary. Once the skeleton runs, its settled parts move into
-docs/development.md and specification.md §4.4, and this file goes away.
+## What has overtaken it
 
-Scope: no code, no `.claude/` files, and no new tools are produced by 3.1.
-Those belong to 3.2–3.4 and 4.1.
+| Section | State |
+|---|---|
+| §1 control flow | updated below as slices land; the step-by-step contract is docs/trip-planning/procedure.md |
+| §2 components | **superseded in part.** What exists is one agent and one skill, not two roles and three skills — see *Divergences* |
+| §3 worker contracts | **superseded.** The research contract is `.claude/agents/research-places.md` and D-17; the audit contract is still only here |
+| §4 tool verdicts | updated below; `save-worker-result` (D-17) and `save-plan` (D-13) are built |
+| §5 artifacts, §6 lifecycle | updated below; what a closed run holds is now observable in `runs/` |
+| §7 open questions | still open, and still routed around |
+| §8 changes elsewhere | all recorded except the audit sign-off, which PLAN.md 4.1 now tracks |
+
+It goes away when the audit agent has a home in procedure.md and §3's audit
+contract has moved into the specification. Nothing else here is load-bearing.
+
+## Divergences from what was predicted
+
+Recorded rather than quietly corrected, because the gap between the two is the
+useful part of having sketched it.
+
+- **One agent, not two roles.** `research-places` exists; the audit agent does
+  not. §7 and §9's delegated passes are PLAN.md 4.1 work.
+- **One skill, not three.** `plan-trip` wraps the procedure. The research
+  contract went **into** the agent definition rather than into a separate
+  research skill — the opposite of §2's reasoning, and so far the simpler
+  arrangement: one file the worker reads, with the brief supplying what varies.
+  Revisit if a second worker role needs the same contract.
+- **No slash command.** The skill is invoked directly and runs `new-run` as its
+  first step, which is what §2's command existed to guarantee.
+- **One brief, not two.** Slice 2 ran a single brief with no candidates on
+  purpose. The attractions and overnight/resupply split is still the intended
+  shape.
+- **`save-plan` was not deferrable** (§4 called it deferred with a stated gap).
+  The first run showed the gap was the plan being hand-written, so it was built
+  immediately (D-13).
 
 ## What the sketch has to settle
 
@@ -39,27 +71,34 @@ Those belong to 3.2–3.4 and 4.1.
 ## 1. Control flow
 
 One pass through the procedure, with the single revision loop §7 and §8 share.
-Nine subcommands exist today: `schema`, `inspect-route`,
-`find-places-along-route`, `evaluate-day`, `export-days`, `validate-plan`,
-`new-run`, `append-note`, `close-run`. Everything in the *Code, missing*
-column has a verdict in §4.
+Eleven subcommands exist: `schema`, `inspect-route`,
+`find-places-along-route`, `evaluate-day`, `save-worker-result`, `save-plan`,
+`validate-plan`, `export-days`, `new-run`, `append-note`, `close-run`.
+Everything in the *Code, missing* column has a verdict in §4.
 
-| Step | Code, exists | Code, missing | Delegated | Coordinator judgement | Skeleton |
+*Walked* replaces the original *Skeleton* column: it says which slice has run
+the step for real, against `example/request.single-day.json`. "no" is a step no
+run has reached yet, not a step that failed.
+
+| Step | Code, exists | Code, missing | Delegated | Coordinator judgement | Walked |
 |---|---|---|---|---|---|
-| §1 request | `new-run` | `read-request` | — | preference vs hard limit; which gap to ask about and which to carry as a labelled assumption; whether the request is coherent | yes |
-| §2 route | `inspect-route`, with the profile artifact | the route-total-against-limits contradiction check | — | whether the track is a usable backbone; whether it plausibly is the trip described | yes |
-| §3 discovery | `find-places-along-route` | `locate-on-route` | — | only the name matches code cannot make, and declaring one unresolved | yes |
-| §4 stages | — | `propose-stages` | — | the order and the recommendation; the distance-against-climbing trade and its recorded reason; which candidate becomes the proposed overnight area | yes |
-| §5 research | §3's `places.json` as input | `save-worker-result`, `locate-on-route` | research agent, once per brief | what is worth researching inside the budget; when the evidence is strong enough; how to state a conflict it cannot settle | yes |
-| §6 schedule | `evaluate-day`, once per day | `save-plan` | — | which stops belong to which day and for how long; what buffer this trip warrants; how to word an assumption | yes |
-| §7 review | `validate-plan`'s `trip_is_continuous`; the day figures | — | audit agent, pass 1 | none — the judgement is the delegated work; the coordinator acts on the outcome | 3.4 |
-| §8 validate | `validate-plan` | — | — | how to revise within the existing constraints; when a conflict is the user's call; when to stop and report a partial result | yes |
-| §9 report | `export-days` | `render-report`, `save-plan` | audit agent, pass 2 | what the report foregrounds and how the trip is described | thin |
-| §10 corrections | `validate-plan` | `save-plan` versioning | — | what the change means, which parts it touches, how far back to re-enter | 4.x |
+| §1 request | `new-run` | `read-request` | — | preference vs hard limit; which gap to ask about and which to carry as a labelled assumption; whether the request is coherent | slice 1, by eye |
+| §2 route | `inspect-route`, with the profile artifact | the route-total-against-limits contradiction check | — | whether the track is a usable backbone; whether it plausibly is the trip described | slice 1 |
+| §3 discovery | `find-places-along-route` | `locate-on-route` | — | only the name matches code cannot make, and declaring one unresolved | slice 3 |
+| §4 stages | — | `propose-stages` | — | the order and the recommendation; the distance-against-climbing trade and its recorded reason; which candidate becomes the proposed overnight area | no |
+| §5 research | §3's `places.json` as input; `save-worker-result` | `locate-on-route` | research agent, once per brief | what is worth researching inside the budget; when the evidence is strong enough; how to state a conflict it cannot settle | slice 2, with no candidates |
+| §6 schedule | `evaluate-day` once per day, with its derived stop budget; `save-plan` | — | — | which *researched* stops belong to which day and for how long; whether a derived break moves or goes; what buffer this trip warrants; how to word an assumption | slice 1 |
+| §7 review | `validate-plan`'s `trip_is_continuous`; the day figures | — | audit agent, pass 1 | none — the judgement is the delegated work; the coordinator acts on the outcome | no |
+| §8 validate | `validate-plan` | — | — | how to revise within the existing constraints; when a conflict is the user's call; when to stop and report a partial result | slice 1 |
+| §9 report | `export-days`, `save-plan` | `render-report` | audit agent, pass 2 | what the report foregrounds and how the trip is described | slice 1, report by hand |
+| §10 corrections | `validate-plan`, `save-plan` versioning | — | — | what the change means, which parts it touches, how far back to re-enter | no |
 
-*Skeleton* says what 3.2–3.4 walks. "thin" means the step runs but without the
-code-emitted report (§4); "4.x" means the skeleton does not reach it, and the
-components are named here so 4.x has somewhere to attach them.
+Two predictions this table got wrong, both fixed above. §6's stop times were
+assumed to come from researched stops alone; a day with no research turned out
+to need a derived budget or it reported riding as touring (A-12, D-14). And
+§10's versioning arrived with `save-plan` in slice 1 rather than waiting for
+4.x, so corrections are closer than this row suggests — a second `save-plan`
+call in one run already produces `plan-v2.json` without overwriting `v1`.
 
 Four things this mapping makes explicit.
 
@@ -215,14 +254,14 @@ can do more than advise.
 
 ## 4. Verdicts on the milestone 4.1 tools
 
-| Tool | Verdict |
-|---|---|
-| `read-request` | pull forward |
-| `save-worker-result` | pull forward |
-| `propose-stages` | pull forward, without detour costing |
-| `locate-on-route` | skeleton works without it |
-| `save-plan` | deferred, with a stated gap |
-| `render-report` | deferred, with a stated gap |
+| Tool | Verdict | Outcome |
+|---|---|---|
+| `read-request` | pull forward | **not built.** Slices 1–2 read the request by eye and validated it against `schema --model trip-request` by hand. The gap the verdict predicted is real and open |
+| `save-worker-result` | pull forward | **built**, slice 2 (D-17) |
+| `propose-stages` | pull forward, without detour costing | not built; no slice has needed §4 |
+| `locate-on-route` | skeleton works without it | **held.** Slice 3's brief is restricted to candidates discovery positioned, so nothing needs placing |
+| `save-plan` | deferred, with a stated gap | **wrong, built in slice 1** (D-13). See *Divergences* |
+| `render-report` | deferred, with a stated gap | not built; the report is still agent prose, and the gap is now D-16 |
 
 **`read-request` — pull forward.** §1 cannot start from prose. The
 `TripRequest` model exists and `schema --model trip-request` publishes it, but
@@ -255,10 +294,18 @@ output alone. A researched coordinate §3 did not find is recorded as unplaced
 and attached to the day as an open question (§6 of the procedure). Nothing
 estimates a position: a guessed kilometre becomes a stage boundary.
 
-**`save-plan` — deferred, gap stated.** The skeleton writes the plan as a run
-artifact and validates it with `validate-plan`. What is unverified without the
-tool: R-06's versioning. The skeleton therefore does not exercise corrections,
-which is why §10 is 4.x work.
+**`save-plan` — deferred, gap stated.** *Superseded: built in slice 1.* The
+reasoning below was wrong in a specific way worth keeping. It treated "the
+coordinator writes the plan and `validate-plan` checks it" as sufficient, but
+`validate-plan` checks a plan against **itself** — so a figure mistyped between
+the tool that measured it and the file that recorded it produced a consistent
+and confidently wrong plan that passed every check. The first run made that
+obvious and the tool was built immediately (D-13).
+
+> The skeleton writes the plan as a run artifact and validates it with
+> `validate-plan`. What is unverified without the tool: R-06's versioning. The
+> skeleton therefore does not exercise corrections, which is why §10 is 4.x
+> work.
 
 **`render-report` — deferred, gap stated.** The skeleton's report is agent
 prose. What is unverified without the tool: the required notice, the source
@@ -287,11 +334,18 @@ file; nothing in this table lives in the conversation.
 | §2 | `route/profile-<slug>.json`, the full-resolution elevation profile |
 | §3 | `places/query-<category>-<chunk>.overpassql`, `places/raw-<category>-<chunk>.json`, `places/places.json`, `places/sources.json` |
 | §4 | the candidate boundary sets, ordered, with each set's day loads and the recommendation's reason |
-| §5 | `workers/<worker>-<round>.json`, one per brief per round |
-| §6 | the assembled plan |
+| §5 | `workers/<worker>-<n>.json`, one per brief per round |
+| §6 | `plans/plan-v<N>.json`, written by `save-plan` |
 | §7 | the audit assessment and its outcome (see §3 — where it lives is unsettled) |
 | §8 | the validation report, with the round it came from |
-| §9 | the plan version, the report, `exports/day-*.gpx` |
+| §9 | `report.md`, `exports/day-*.gpx` |
+
+**The run keeps its own copy of what it fetched.** §3's raw Overpass responses
+are run artifacts, and they stay so once the cross-run cache exists (PLAN.md,
+Engineering improvements). The two are not alternatives: the cache exists to
+avoid re-asking, and the run's copy exists so the run remains reproducible
+after the cache is pruned or expires. A run that could only be read with a live
+cache beside it would not be a record of anything.
 
 Three facts about the run directory the coordinator has to compensate for,
 because the tools do not:
@@ -299,8 +353,9 @@ because the tools do not:
 - `exports/` is created by `new-run` but nothing writes there on its own.
   `export-days --out-dir` has to be pointed at it explicitly, or the day files
   land outside the run.
-- `workers/` stays empty until `save-worker-result` exists. Part of why it is
-  pulled forward (§4).
+- `plans/` and `workers/` are created by `save-plan` and `save-worker-result`
+  on first use, not by `new-run`. A run with neither directory reached neither
+  step.
 - `manifest.json`'s `artifacts` list is refreshed only by `new-run` and
   `close-run`, so mid-run it lags. To know what exists, read the directory, not
   the manifest.
@@ -343,7 +398,7 @@ leave a run open, since neither feels like an ending.
 | Open question | How the skeleton routes around it |
 |---|---|
 | Detour costing (specification.md §6) | `propose-stages` prices days along the track only; an overnight candidate's `offset_m` is reported beside the day, uncosted, never inside it (§4) |
-| Research budget (§6) | the skeleton states a provisional number in the research skill, so `budget_note` has something to report against; the figure is a working assumption, not the agent's discretion |
+| Research budget (§6) | the brief states a provisional number, so `budget_note` has something to report against; the figure is the coordinator's to state, not the agent's discretion. Slice 2 used ten minutes and the worker reported two spent, which is the mechanism working; what the number should be is still open, and slice 3 adds a search count because minutes alone do not bound a public API |
 | How later user input reaches the request record (§6) | the skeleton re-runs `read-request` on an amended request file rather than patching a request in place, and anything it cannot represent — a constraint's position, that a value arrived late — is recorded as an open question on the plan rather than honoured only in conversation |
 | What a partly measured route should do to stage selection (§6, partly settled) | the profile already reports unknown coverage per bin, so a boundary cannot be chosen across unknown terrain while appearing to respect an ascent limit; the skeleton warns and plans, and does not refuse |
 | Where the audit assessment is persisted (§3) | the skeleton treats pass 1 as advisory and records its outcome as a note plus an open question on the plan, which is weaker than a checked record and is stated as such |
@@ -382,15 +437,38 @@ workers.
 **Needs a fresh human sign-off, stated here rather than applied.** The
 post-§9 audit pass (§2) has no home in procedure.md: §9 ends at save-and-report
 and §10 begins at the user's correction. Adding a review pass after §9 changes
-the procedure's structure and the ownership of §9, which the signed-off item at
-the top of this file says needs a new sign-off. procedure.md is unchanged until
-then, and the skeleton runs pass 2 as an advisory step outside the procedure's
-ten.
+the procedure's structure and the ownership of §9, which the signed-off item in
+*What the sketch has to settle* says needs a new sign-off. procedure.md is
+unchanged until then.
+
+This is the one open item that still blocks something, and it no longer blocks
+any current slice: the audit pass is PLAN.md 4.1 work, tracked there, and
+D-16 records why it is a delegated pass rather than a check. Nothing in slices
+1–3 waits on it.
 
 ## Done when
 
-- Every item in PLAN.md 3.2, 3.3 and 3.4 maps to a named component here.
-- No component on the skeleton path depends on an undecided open question.
-- Each milestone 4.1 tool has a verdict.
-- Anything the sketch settled is recorded in specification.md: Key decisions
-  for an accepted decision, Working assumptions for a provisional one.
+As written, and all four met:
+
+- [x] Every item in PLAN.md 3.2, 3.3 and 3.4 maps to a named component here.
+- [x] No component on the skeleton path depends on an undecided open question.
+- [x] Each milestone 4.1 tool has a verdict — and now an outcome beside it.
+- [x] Anything the sketch settled is recorded in specification.md: Key
+      decisions for an accepted decision, Working assumptions for a provisional
+      one.
+
+## Retiring this file
+
+Two things have to move before it can be deleted, and both are the audit
+agent's:
+
+- §2's audit agent and §3's audit context contract go into the specification,
+  once the audit pass has a home in procedure.md (§8's sign-off).
+- §2's permission surface goes wherever the settings file lives, since two of
+  its three rows are restrictions and restrictions belong with the
+  configuration that enforces them.
+
+Everything else here is either implemented and specified, or recorded above as
+a divergence worth keeping. Do not add to this file: a new design decision
+belongs in docs/specification.md, and what a slice is to do belongs in PLAN.md
+§ Next action.

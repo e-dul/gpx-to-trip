@@ -47,5 +47,65 @@ Deterministic recalculation is cheap and reproducible; researching points along
 the route is neither. If replanning becomes slow or costly, the figures in each
 run's `events.jsonl` show where the time actually went.
 
-Open. Caching such lookups is deferred until a run demonstrates the need
-(PLAN.md, Engineering improvements).
+Open, and deliberately so. The cache is designed — key, expiry, and how a
+cached answer stays distinguishable from a fresh one — under *Overpass cache*
+in PLAN.md, Engineering improvements. It is not built, because this lesson says
+to wait for a run that demonstrates the need, and the discovery slice's first
+live run is what produces the figure. Having the design settled is not the same
+as having the evidence.
+
+## L-04 — An empty answer from a loaded server is not a negative result
+
+`find-places-along-route` distinguishes `found: 0` (nothing matched within the
+radius searched) from `found: null` (the query failed), and that distinction is
+the whole basis for "nothing found is not nothing there". A public Overpass
+instance at capacity collapses it: it answers HTTP 200 with an empty element
+list and no remark, so a dropped result is written into the run as evidence
+that the route has nothing. Observed on one route at one radius, 11 minutes
+after two calls that each returned hundreds of candidates.
+
+Landed in `overpass.fetch`: an empty answer is re-queried once before it is
+believed, and whichever attempt found something wins. A zero that survives the
+second query is reported as a zero, so a route that really has no water still
+reports none; if the second attempt fails, the first empty answer stands and
+the caller reports a count nothing could confirm rather than losing the
+category.
+
+The deeper point is not fixed and may not be fixable from the response alone:
+nothing in an empty body distinguishes a true zero from a dropped one, so the
+retry raises the cost of the false negative without eliminating it.
+
+## L-05 — A query shape can be wrong and every check still pass
+
+`around:` with a list of coordinates — the documented linestring form — is
+accepted by `overpass-api.de` and matches nothing. The whole first 50 km of a
+route reported no attractions through two successful runs, and every figure
+derived from that was internally consistent: the gap was measured, binned,
+reported as a warning, and would have shaped a stage boundary. A reader who
+knew the area caught it; no check could, because the project has no second
+source to disagree with the first.
+
+Landed in `overpass.build_query`: one `around` per vertex, unioned, which is
+the form that answers, with the geometry thinned per category to 0.75 of its
+own radius so a wide search does not pay for vertices it cannot use. A test
+asserts no statement ever carries more than one coordinate pair.
+
+What stays open is the class of fault, not this instance. A retrieval that
+returns a plausible, wrong answer is invisible to deterministic checking of the
+plan against itself, which is what §8 does and all it does. The protections
+available are cheap ones: a sanity probe whose answer is known, or a figure a
+person can recognise as wrong.
+
+## L-06 — A day can fit its limits and still be unridable
+
+A plan finishing at 16:17 on 3 November at 50.8°N passes every check and uses
+7.3 of its 8 permitted hours, and its last stretch would be ridden after dusk.
+Riding time, stops and buffer are all modelled; the light is not, so nothing in
+the plan or the checks notices.
+
+Open. The options and what each would cost are under *Daylight* in PLAN.md,
+Engineering improvements, and the choice between them has to be made before
+anything is built: a check in `validate` or a field on the request changes what
+counts as a feasible day, while a stated non-goal leaves it with the rider. A
+report cannot carry this on its own, because a report is written after the
+figures are fixed and this decides which figures are acceptable.

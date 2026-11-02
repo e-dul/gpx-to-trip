@@ -25,6 +25,17 @@ that did not happen.
   a demonstrated need.
 - Mark tasks complete only after running the relevant check or scenario.
 
+Milestone 3 onward is built in **slices**: one thin path through the whole
+procedure, end to end, finishing with a closed run directory someone can open.
+A slice is not a layer. It adds one capability across every step it touches
+rather than completing one step for every future capability, and it is defined
+by a command to run and an outcome to observe — never by a document describing
+what it would do. What a slice deliberately leaves out is stated, so a missing
+piece is a decision rather than an oversight.
+
+Each slice ends by recording what the run taught in the run's own notes. A
+lesson reaches docs/trip-planning/lessons.md only when a person promotes it.
+
 ## 1. Repository setup
 
 - [x] Add README.md, LICENSE, AGENTS.md, and this plan.
@@ -83,7 +94,10 @@ Read and build incrementally.
 - [x] Read Anthropic — Effective context engineering for AI agents.
 - [x] Read Anthropic — Writing effective tools for agents.
 - [x] Read Claude Code — Extend Claude Code.
-- [ ] Sketch the coordinator, research workers, and deterministic tools.
+- [x] Sketch the coordinator, research workers, and deterministic tools.
+      docs/trip-planning/runtime-sketch.md, now being retired: what has been
+      built is specified under Key decisions, and the file records what was
+      predicted and where that diverged.
 - [x] Record the initial direction in docs/specification.md.
 
 References:
@@ -120,13 +134,25 @@ Reference:
 ### 3.3. Exercise real delegation
 
 - [ ] Read Claude Code — Create custom subagents.
-- [ ] Define one bounded research worker.
-- [ ] Give it relevant route context, constraints, an output contract,
+- [x] Define one bounded research worker.
+- [x] Give it relevant route context, constraints, an output contract,
       and a research budget.
-- [ ] Confirm its research tools and permissions are available.
-- [ ] Run a real delegated research task.
-- [ ] Preserve candidates, original source references, uncertainties,
+- [ ] Confirm its research tools and permissions are available. Not yet: the
+      first delegation ran with no retrieval tools on purpose, to exercise the
+      empty-evidence path before adding a live dependency.
+- [x] Run a real delegated research task.
+- [x] Preserve candidates, original source references, uncertainties,
       and any incomplete research in the saved result.
+
+The worker is `.claude/agents/research-places.md`; `save-worker-result` is the
+only way its output enters a run, and it refuses a result whose citations do
+not resolve. The first delegation ran deliberately with **no candidate list**,
+because place discovery is held back to the next slice: the path worth testing
+first is the one where research establishes nothing, since that is where a
+worker is most likely to invent a place and nothing downstream could detect it.
+It returned zero candidates with its reasons recorded, the day went
+provisional, and the report says nothing was looked for rather than that
+nothing is there.
 
 Reference:
 
@@ -232,9 +258,14 @@ each of these belongs in deterministic code rather than in model output:
 - [ ] `propose-stages` — generate candidate stage boundaries for the whole
       route. `evaluate-day` scores boundaries it is given; nothing proposes
       them. Blocked on the open questions below.
-- [ ] `save-worker-result` — validate a worker's output against the
+- [x] `save-worker-result` — validate a worker's output against the
       `WorkerResult` model and write it into the run. Workers writing raw
       JSON would bypass the model boundary the architecture requires.
+      Brought forward with the first delegation. It refuses a result whose
+      citations do not resolve, warns about a candidate carrying no source,
+      and treats an empty result as information rather than a defect — the
+      warning is reserved for an empty result that explains nothing, which a
+      reader cannot tell from research that never ran.
 - [x] `save-plan` — validate and persist a `Plan`, and write a new version
       rather than overwriting one (R-06; milestone 5 exercises corrections).
       Brought forward from this milestone: the first spine run showed the plan
@@ -451,35 +482,111 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-Read the architecture and Claude Code extension overviews, then create a
-minimal /plan-trip skill that invokes one GPX-inspection tool.
+**Slice 3 — discovery feeds research.** The first slice whose plan rests on
+something outside this repository.
 
-After that works, delegate one bounded research task and save its
-source-backed result.
+Run, from a clean working tree:
 
-The human procedure review that blocked 3.1 is signed off (2026-11-01), so the
-sketch can proceed: the procedure's ten steps, their per-step ownership, and
-the single bounded revision loop are the contract to map the coordinator and
-workers onto.
+```bash
+/plan-trip example/request.single-day.json
+```
 
-Context: milestones 1 and 2 are complete. The deterministic tools run as
-`gpx-to-trip` subcommands that return a uniform JSON response, process the
-example input, and report constraint violations without an LLM. The runtime
-direction is now recorded in docs/specification.md §4.3–§4.6, and the
-tool-invocation and artifact-storage decisions are settled there under
-Key decisions.
+With procedure §3 added before §5: `find-places-along-route` against the live
+Overpass API for the attractions category, then one research brief carrying the
+candidates it positioned.
 
-A run now records what happened as well as what it produced: `--run` on any
-subcommand appends the call to `runs/<run>/events.jsonl`, `append-note` keeps
-working notes, and `close-run` marks the run finished. The skill should create
-a run first and pass it to every call, so the first skeleton run is diagnosable
-from the run directory rather than from the transcript.
+Done when, all observable in the closed run directory:
 
-Stage boundary proposals stay blocked on detour costing alone
-(docs/specification.md §6); the runtime skeleton does not need it. The other
-blockers are gone: `inspect-route` returns an elevation profile, and
-`find-places-along-route` supplies candidates and service gaps from
-OpenStreetMap.
+- `events.jsonl` holds the `find-places-along-route` call with its duration.
+  That duration is the figure L-03 asks for, and the cache is built next with
+  it in hand — not before.
+- `workers/research-places-1.json` holds either at least one candidate with a
+  source whose `tier` is set, or a `failed_research` entry saying why not. Both
+  are acceptable outcomes; a candidate with no source is not.
+- The brief carried **only OSM-derived names** (D-19), and said so.
+- `claims_have_sources` and `source_ids_resolve` pass over real content, with
+  the plan's `sources` resolving every `source_ids` a stop cites.
+- The report's source register is **not empty**, for the first time.
+- Day 1 drops `provisional` only if research actually established something.
+  If it did not, the day stays provisional and the report says why.
+- `validate-plan` exits `0`; the run closes `complete`.
+
+Deliberately not in this slice: the Overpass cache (designed under Engineering
+improvements, built after this run produces the figure), `locate-on-route`,
+stage boundaries, a second worker, `render-report`, and the audit pass.
+
+Before it runs: this is the first call that leaves the machine. Read-only GET
+requests to the public Overpass API, bounded by its usage policy, for the
+attractions category along one public example track. No request text is
+searched (D-19).
+
+### Where slice 3 got to
+
+Done, in `runs/20261102T175438Z-single-day`, closed `complete` with
+`validate-plan` at exit 0. The plan carries two researched stops citing five
+source records out of a register of ten, `claims_have_sources` and
+`source_ids_resolve` passed over real content, and the report's source register
+is not empty. Day 1 stayed `provisional`, naming seven unresolved items — the
+assumed date above all, which every opening hour depends on.
+
+The L-03 figure, measured: **62 s** for one category over a 65 km route, one
+query. Earlier calls on the same route took 77–116 s while the query was
+split in two. The cache can now be built against that.
+
+What the slice cost, and why it was worth more than the plan: **the discovery
+query was wrong, and nothing in the project could tell.** Three defects, each
+reporting a false negative as `found: 0`:
+
+- `around:` with a coordinate list — the documented linestring form — is
+  accepted by `overpass-api.de` and matches nothing. 27 correct vertices at a
+  2500 m radius returned no elements while one of those same vertices returned
+  36. Fixed by emitting one circle per vertex, unioned (`build_query`). The
+  route went from 221 candidates to 406, and the first 50 km from none to
+  dozens — a user who knew the area spotted the gap, no check did.
+- One fixed vertex spacing for every radius sent 177 vertices for a 2500 m
+  search. Spacing is now derived per category at 0.75 of its own radius
+  (`places.vertex_spacing_for`), which keeps the corridor at ~93% of the radius
+  at its narrowest and cut the attraction query from 177 vertices to 27.
+- The last per-bin count dropped every place projecting onto the route's end,
+  so a destination town reported 48 of its 201 candidates.
+
+Also fixed: the `discovery` note phase was missing, so §3 had nowhere to record
+what it found; span errors rounded the track length to one decimal and so
+rejected 64.651 as "past 64.7"; and `research-places` told its worker to run a
+command it has no shell for.
+
+Three lessons are in the run awaiting promotion: an overloaded Overpass answers
+HTTP 200 with no elements and no remark, which arrives as `0` rather than as
+unknown; discovery discards the `heritage`, `ref:nid`, `wikidata`,
+`opening_hours` and `website` tags that would let code rank candidates, leaving
+selection to unrecorded judgement and making the worker re-search what was
+already retrieved; and the schedule has no daylight model, so a 16:17 finish on
+3 November passes every check while putting the last stretch after dusk.
+
+### Where slices 1 and 2 got to
+
+Slice 1 (3.2) built `.claude/skills/plan-trip/SKILL.md` and walked procedure
+§1, §2, §6, §8, §9 on `example/request.single-day.json`. It produced
+`save-plan` (D-13) once the run showed the plan was hand-written, and the
+derived stop budget (A-12, D-14) once it showed a day of riding was being
+reported as a day of touring.
+
+Slice 2 (3.3) added §5: one delegated brief to `.claude/agents/research-places.md`
+and `save-worker-result` (D-17) as the only way its output enters a run. It ran
+deliberately with **no candidate list**, because the path worth testing before
+adding a live dependency is the one where research establishes nothing — where
+a worker is most likely to invent a place and nothing downstream could detect
+it. The worker returned empty with its reasons recorded, the day went
+provisional (D-15), and the report said nothing was looked for rather than that
+nothing is there.
+
+Context a new session needs: milestones 1 and 2 are complete, and the
+deterministic tools run as `gpx-to-trip` subcommands returning one JSON
+envelope without an LLM. The runtime direction is in docs/specification.md
+§4.3–§4.6, with the accepted decisions under Key decisions. Every subcommand
+takes `--run`, and a call made without it is absent from the record. Stage
+boundary proposals remain blocked on detour costing alone
+(docs/specification.md §6), which no slice so far has needed.
 
 ## Future versions
 
@@ -526,6 +633,19 @@ what would replace that with something automatic.
 
 #### Better scheduling and fallback options
 
+- [ ] Research the rider's own place names, not only OSM-derived ones (D-19).
+      Lifting the constraint needs three things, none of them optional: the
+      rider's agreement to the transfer, recorded where a check can see it;
+      disclosure in the report of what was sent to which service; and escaping
+      for any user string that reaches a query language, since Overpass QL is
+      built as text today and nothing user-supplied enters it yet.
+- [ ] Harden the untrusted-input boundary beyond the structural cases D-18
+      covers. The caps stop line breaks and runaway length; they do not stop a
+      well-formed sentence that reads as an instruction. What would help, in
+      order of value: quoting the rider's words in a brief so their boundary is
+      unambiguous, keeping retrieved page text out of any position where it
+      could be read as direction, and a worker that reports an apparent
+      instruction rather than acting on it.
 - [ ] Improve riding-time estimates and expose their assumptions.
 - [ ] Refine the rest and meal rule (A-12). Ten minutes per hour plus five per
       200 m climbed, a meal every second hour, and nothing in the final hour is
@@ -609,17 +729,119 @@ them when the figures in it, or a real replanning session, show the need.
 - [ ] Aggregate the event log: calls per command, durations, response sizes,
       and recurring issue codes. Deferred until there are real runs to
       aggregate; the raw log is readable in the meantime.
-- [ ] Cache expensive lookups along a track, such as querying OpenStreetMap for
-      points near the route. These are the calls worth caching: deterministic
-      recalculation is cheap and reproducible, so a tool-output cache would add
-      staleness risk for no gain. Needs a cache key, an expiry policy, and a
-      way to tell a cached answer from a fresh one in the source records.
+- [ ] Cache the Overpass lookups along a track. See *Overpass cache* below for
+      the design; only the lookups are worth caching, because deterministic
+      recalculation is cheap and reproducible, so caching a tool's output would
+      add staleness risk for no gain.
 - [ ] Reuse a previous run's worker results when replanning the same track,
       rather than researching again. Needs `derived_from` in the manifest and a
       freshness policy, so a reused finding is not presented as newly verified.
 - [ ] Group runs above the run directory when more than one trip is planned at
       a time. A-08 assumes one; until that breaks, the timestamped run id and
       the manifest status are enough.
+
+#### Systematic candidate selection
+
+Discovery positions hundreds of candidates and a research brief can afford a
+handful. Slice 3 chose six of 406 by hand, on criteria stated in prose, with
+nothing able to check them — the selection is the least inspectable step in the
+whole workflow, and it decides what the plan can possibly know.
+
+The data to decide it deterministically is now kept: `heritage` and `ref:nid`
+give listing status, `wikidata` and `wikipedia` give a prominence signal, and
+`name` separates a mapped object from an anonymous one. What is missing is the
+rule.
+
+- [ ] Rank candidates in code, from the kept tags and the geometry: listing
+      status, whether the object is named, distance from the track, and how
+      the day's span covers it. Code owns the ranking; the agent still owns
+      which ranked candidates are worth a brief and why.
+- [ ] Report the ranking with the candidates, so a brief's selection can be
+      read against it and a departure from it has to be stated.
+- [ ] Decide what a cluster is. 80 wayside chapels in the first 1.5 km and 200
+      objects in the last kilometre each dominated a route's counts while
+      saying one thing, not hundreds; a ranked list that does not collapse them
+      is as unusable as an unranked one.
+- [ ] Pass `website` and `opening_hours` into the brief where discovery already
+      has them, so a worker's budget goes on what is not already known. On the
+      slice-3 run twelve searches went on hours and official pages that had
+      been retrieved and discarded.
+
+Not a prerequisite for anything: a hand-built brief works, it is just not
+reproducible. This matters when a run has to be defended or repeated.
+
+#### Daylight
+
+- [ ] Decide whether a riding day has to end in daylight, and make it
+      checkable. The slice-3 plan finishes at 16:17 on 3 November at 50.8°N and
+      passes every check, including an 8 h limit it uses 7.3 h of; it would be
+      ridden to its end after dusk. The figures confirm the day fits its stated
+      limits and say nothing about the light, because the project has no notion
+      of sunset.
+- [ ] Choose where it lands before building it: a check in `validate` that
+      needs a date and a location for the day, a field on the request, or a
+      stated non-goal that leaves it to the rider. The first two change what
+      counts as a feasible day, so this is not a reporting change.
+- [ ] Until then, say it in the report. The slice-3 report foregrounds the
+      finish time and states that no daylight check exists, which is the most
+      the procedure can do without a model.
+
+#### Overpass cache
+
+Designed 2026-11-02, deliberately not built. It lands after the discovery
+slice's first run, because L-03 says caching waits until a run demonstrates the
+need and that run is what produces the figure. Settling the design early costs
+nothing; building it early would override a recorded lesson to save work nobody
+has measured.
+
+It also reduces load on a free public service, which matters for Overpass's
+usage policy independently of speed.
+
+**Key** — `sha256(cache_format_version, endpoint, query_body)`. The query body
+already encodes the category tags, the radius and the thinned corridor for that
+chunk, so geometry and tags are in the key by construction, and a change to
+`build_query` misses rather than returning the answer to a different question.
+
+**Not keyed on the request.** One request produces one query per category per
+chunk, so a request digest is not unique per entry. It also changes with the
+start date, the title or a limit, none of which affect any query — so
+replanning the same track would miss everything, and replanning is the one
+session where hits matter (L-03). Two different requests over the same track
+share identical queries and should share entries. The track digest, the
+category and the chunk span are stored as **metadata**, so entries can be
+pruned per track and read per run without being part of the key.
+
+**Layout** — `.cache/gpx-to-trip/overpass/<nn>/<digest>.json`, already
+git-ignored, holding `{meta, response}` with the response raw and unparsed.
+Written to a temporary file and renamed, so a future parallel worker cannot
+read half an entry.
+
+**Expiry** — every entry stores `fetched_at`. 30 days for a result with
+elements, 7 for an empty one, since "nothing found" is the answer most likely to
+be wrong and the cheapest to re-ask. Past that it is a miss.
+
+**A failure is never cached.** Storing a timeout would turn a transient outage
+into a persistent "unknown" for a month, which is the opposite of what
+`places_query_failed` means.
+
+**A hit is not a fresh retrieval.** The entry's age travels with the response
+into the `Source` record's `retrieved_at`, so a report can never show cached
+evidence as newly checked (R-05, D-12).
+
+**The run says which it was.** A hit is an event in `events.jsonl` carrying the
+entry's age. Without that the log shows a two-millisecond Overpass query that
+never happened, and L-03's figures stop meaning anything.
+
+**The run keeps its own copy regardless.** A run's raw responses stay run
+artifacts, so the run is readable after the cache is pruned or expires. The
+cache avoids re-asking; it is not where a run's evidence lives.
+
+**Controls** — `--cache-dir`, `--no-cache`, and `--refresh` to force a miss and
+rewrite.
+
+**The invariant to test** — a hit and a miss produce identical `data`. The only
+permitted differences are the reported retrieval time and the cache field
+itself.
 
 ### Evaluation and agent design
 

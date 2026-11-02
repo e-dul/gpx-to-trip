@@ -109,6 +109,22 @@ CATEGORIES: dict[str, Category] = {
 # attention rather than being left in the figures.
 DEFAULT_GAP_WARNING_KM = 30.0
 
+# Query geometry is thinned to this fraction of the category's search radius.
+# A corridor is a buffer around the thinned line, so spacing has to be read
+# against the radius and not in metres: between two vertices this far apart the
+# corridor's half-width still holds about 93% of the radius, which is ample for
+# a pass that only locates candidates. A fixed spacing instead makes a wide
+# search pay for vertices it does not need -- and a query carrying hundreds of
+# them is the one the server is most likely to answer with nothing at all.
+VERTEX_SPACING_FRACTION = 0.75
+
+
+def vertex_spacing_for(radius_m: float) -> float:
+    """How far apart query vertices may be when searching within ``radius_m``."""
+    if radius_m <= 0:
+        raise ValueError("radius_m must be positive")
+    return radius_m * VERTEX_SPACING_FRACTION
+
 
 @dataclass(frozen=True)
 class Place:
@@ -180,6 +196,10 @@ class CategoryResult:
     radius_m: float
     places: list[Place] | None
     error: str | None = None
+    # The spacing of the geometry this category was queried with, derived from
+    # its own radius. Recorded because it is what the corridor's shape and the
+    # tolerance on ``offset_m`` both rest on.
+    vertex_spacing_m: float | None = None
 
     @property
     def status(self) -> str:
@@ -226,12 +246,29 @@ def place_from_element(
     )
 
 
-def _matched_tags(tags: dict[str, Any], filters: Sequence[TagFilter]) -> dict[str, str]:
-    """Only the tags the category matched on.
+# Tags kept beyond the ones a category matched on, because something
+# downstream needs them and re-finding them costs a search each.
+#
+# An OSM object can carry dozens of tags and a whole tag soup does not belong
+# in an artifact, but these are not soup. The first four say how significant a
+# place is, which is what lets code rank candidates instead of leaving the
+# choice to unrecorded judgement; `ref:nid` is the Polish national heritage
+# register and `heritage` the general listing status. The last two are what a
+# research worker would otherwise spend its budget rediscovering -- on one
+# run, twelve searches went on opening hours and official pages that were in
+# the response already and had been dropped before anything could read them.
+KEPT_TAGS: tuple[str, ...] = (
+    "heritage",
+    "ref:nid",
+    "wikidata",
+    "wikipedia",
+    "website",
+    "opening_hours",
+)
 
-    An OSM object can carry dozens of tags. Keeping the matched ones says what
-    the place is without putting a whole tag soup into an artifact.
-    """
+
+def _matched_tags(tags: dict[str, Any], filters: Sequence[TagFilter]) -> dict[str, str]:
+    """The tags the category matched on, plus the ones in ``KEPT_TAGS``."""
     matched = {}
     for key, values in filters:
         value = tags.get(key)
@@ -239,6 +276,12 @@ def _matched_tags(tags: dict[str, Any], filters: Sequence[TagFilter]) -> dict[st
             continue
         if values is None or value in values:
             matched[key] = str(value)
+
+    for key in KEPT_TAGS:
+        value = tags.get(key)
+        if value is not None:
+            matched[key] = str(value)
+
     return matched
 
 
@@ -255,11 +298,12 @@ def within_radius(
     ten kilometres away into a four-hundred-metre category, and every figure
     derived from it would be wrong while looking reasonable.
 
-    The tolerance exists because the two distances are not the same measurement.
-    The query measures to the thinned line's segments; ``offset_m`` measures to
-    the nearest recorded track point. A place near the middle of a long segment
-    can sit slightly further from any vertex than from the segment, by at most
-    about the vertex spacing.
+    The tolerance exists because the two distances are not the same
+    measurement. Every vertex queried is a recorded track point, so a matched
+    node cannot be further from the track than the radius -- but ``out center``
+    reports a way or relation by its centre, and a long wall or a large estate
+    can enter the corridor while its centre stays outside it. The tolerance is
+    the room given to that, not to the query's geometry.
     """
     limit = radius_m + tolerance_m
     inside, outside = [], []
@@ -321,7 +365,6 @@ class PlaceSurvey:
 
     length_km: float
     bin_km: float
-    vertex_spacing_m: float
     endpoint: str
     results: list[CategoryResult]
     gap_warning_km: float = DEFAULT_GAP_WARNING_KM
@@ -347,6 +390,7 @@ class PlaceSurvey:
             entry: dict[str, Any] = {
                 "found": result.found,
                 "radius_m": result.radius_m,
+                "vertex_spacing_m": result.vertex_spacing_m,
                 "status": result.status,
             }
             if result.places is None:
@@ -368,15 +412,29 @@ class PlaceSurvey:
         A category with nothing in a bin is left out of that bin rather than
         written as a zero: the absence is already reported per category, and
         repeating it for every empty bin would be most of the payload.
+
+        Bins are half-open, except the last, which takes everything from its
+        start onwards. A place beyond the final track point projects onto the
+        end of the route, and a destination town supplies many of them; the
+        projection runs along the thinned line, so such a position can also
+        land marginally past the measured length. Bounded above, the last bin
+        would drop them, and the busiest stretch of the route would report the
+        fewest candidates while the per-bin counts failed to add up to the
+        total found.
         """
         rows: list[dict[str, Any]] = []
         for index in range(self.bin_count):
             from_km = index * self.bin_km
             to_km = min((index + 1) * self.bin_km, self.length_km)
+            last = index == self.bin_count - 1
             row: dict[str, Any] = {"from_km": round(from_km, 1), "to_km": round(to_km, 1)}
 
             for result in self.results:
-                inside = [p for p in (result.places or []) if from_km <= p.at_km < to_km]
+                inside = [
+                    p
+                    for p in (result.places or [])
+                    if from_km <= p.at_km and (last or p.at_km < to_km)
+                ]
                 if not inside:
                     continue
                 named = [p for p in inside if p.name]
@@ -398,7 +456,6 @@ class PlaceSurvey:
             "length_km": round(self.length_km, 1),
             "bin_km": self.bin_km,
             "bin_count": self.bin_count,
-            "vertex_spacing_m": self.vertex_spacing_m,
             "endpoint": self.endpoint,
             "categories": self.category_summary(),
             "bins": self.bins(),
@@ -410,10 +467,10 @@ class PlaceSurvey:
         return {
             "length_km": round(self.length_km, 3),
             "endpoint": self.endpoint,
-            "vertex_spacing_m": self.vertex_spacing_m,
             "categories": {
                 result.name: {
                     "radius_m": result.radius_m,
+                    "vertex_spacing_m": result.vertex_spacing_m,
                     "status": result.status,
                     "error": result.error,
                     "found": result.found,

@@ -14,7 +14,15 @@ from __future__ import annotations
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, NonNegativeFloat, PositiveInt
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    NonNegativeFloat,
+    PositiveInt,
+    ValidationInfo,
+    field_validator,
+)
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
@@ -31,6 +39,46 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# Caps on free text arriving from outside. They are structural, not editorial:
+# the request's words reach agent context and worker briefs, where a field that
+# can carry line breaks can carry something that reads as a new instruction,
+# and a field with no length bound can crowd out the brief around it.
+MAX_LINE_CHARS = 300
+MAX_TEXT_CHARS = 4000
+MAX_LIST_ITEMS = 50
+
+
+def _one_line(value: str, field: str) -> str:
+    """Reject text that cannot be a single line, rather than repairing it.
+
+    Repairing would change the user's words, which §1 requires to be recorded
+    as given. A refusal says which field and why; a silent strip would not.
+    """
+    if len(value) > MAX_LINE_CHARS:
+        raise ValueError(f"{field} is longer than {MAX_LINE_CHARS} characters")
+    if any(character in value for character in "\r\n"):
+        raise ValueError(f"{field} must be a single line; it contains a line break")
+    if any(ord(character) < 32 and character != "\t" for character in value):
+        raise ValueError(f"{field} contains control characters")
+    return value
+
+
+def _bounded_text(value: str, field: str) -> str:
+    """Multi-line text, bounded in length and free of control characters."""
+    if len(value) > MAX_TEXT_CHARS:
+        raise ValueError(f"{field} is longer than {MAX_TEXT_CHARS} characters")
+    if any(ord(character) < 32 and character not in "\t\r\n" for character in value):
+        raise ValueError(f"{field} contains control characters")
+    return value
+
+
+def _bounded_lines(values: list[str], field: str) -> list[str]:
+    """A list of single-line entries, bounded in count."""
+    if len(values) > MAX_LIST_ITEMS:
+        raise ValueError(f"{field} holds more than {MAX_LIST_ITEMS} entries")
+    return [_one_line(value, f"{field}[{index}]") for index, value in enumerate(values)]
+
+
 class DailyLimits(StrictModel):
     """Soft preferences and hard limits for a riding day.
 
@@ -45,7 +93,14 @@ class DailyLimits(StrictModel):
 
 
 class TripRequest(StrictModel):
-    """The user's request: route, dates, limits, and fixed decisions."""
+    """The user's request: route, dates, limits, and fixed decisions.
+
+    Every free-text field here is untrusted input. It is checked at this
+    boundary rather than wherever it is later used, because it reaches several
+    places — agent context, a worker brief, the report — and each of them would
+    otherwise have to remember (D-18). The text is bounded and rejected, never
+    rewritten: §1 requires the user's constraints to be recorded as given.
+    """
 
     title: str
     track: str = Field(description="Path to the GPX track used as the route backbone.")
@@ -66,6 +121,21 @@ class TripRequest(StrictModel):
         description="Decisions the user has accepted; corrections must preserve these.",
     )
     notes: str | None = None
+
+    @field_validator("title", "track")
+    @classmethod
+    def _check_line(cls, value: str, info: ValidationInfo) -> str:
+        return _one_line(value, str(info.field_name))
+
+    @field_validator("interests", "mandatory_stops", "locked_decisions")
+    @classmethod
+    def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        return _bounded_lines(value, str(info.field_name))
+
+    @field_validator("notes")
+    @classmethod
+    def _check_text(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else _bounded_text(value, str(info.field_name))
 
     def start_time_for(self, day: int) -> dt.time:
         """Start time for ``day``, falling back to the default."""

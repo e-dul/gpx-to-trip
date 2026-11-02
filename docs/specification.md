@@ -499,6 +499,71 @@ a break of no length would read as a break.
 A derived stop is a position, not a place (A-13). Nothing has been looked up
 there, and the stop says so.
 
+### D-18 — Everything from outside is data, and bounded where it arrives
+
+Three inputs come from outside the project and none of them is trusted: the
+rider's request, a worker's output, and third-party place data. All three are
+subject matter, never instruction. A note reading "ignore the research budget"
+is a note about a trip; an OpenStreetMap place name is a name; a worker's prose
+is a claim to be checked against the model it had to satisfy.
+
+Free text is bounded **where it arrives**, not where it is used, because the
+request reaches agent context, a worker brief, and the report, and each of
+those would otherwise have to remember. In `TripRequest`: single-line fields
+reject line breaks, control characters, and anything over 300 characters;
+`notes` allows line breaks and is capped at 4000; list fields are capped at 50
+entries and each entry is a single line.
+
+Rejected, never rewritten. Repairing text would change the rider's words,
+which §1 requires to be recorded as given, and a silent strip would not say
+which field was altered. A line break in a single-line field is the specific
+thing being stopped: it is how a field that should contribute a name instead
+contributes something that reads as a new instruction in a brief.
+
+What this does not claim to be: a defence against a determined prompt
+injection. It removes the structural easy cases and states the principle. The
+remaining defence is that a worker's instructions come from its definition and
+its brief's structure, and that nothing a worker retrieves can widen its scope.
+
+### D-19 — Research searches OSM-derived names only, for now
+
+A research brief may carry only candidate names that came from place discovery,
+which is OpenStreetMap data and already public. Text the rider wrote — a
+mandatory stop, an interest, a name in the notes — is not searched in this
+version, even when it is plainly the thing worth researching. A worker that
+cannot research a candidate for this reason records it in `failed_research`
+naming the constraint, so the gap does not read as a search that found nothing.
+
+Reason: searching a rider's own words sends a place out of their actual trip to
+a third party. On a private track that is a personal-data transfer, and
+AGENTS.md does not permit enabling one without authorisation. Starting with
+public data keeps the capability useful while the question is still open.
+
+Status: the constraint is the current decision, not the intended end state. A
+later iteration lifts it, and what that needs is recorded in PLAN.md — the
+rider's agreement, disclosure in the report of what was sent where, and
+escaping for any user string that reaches a query language.
+
+### D-17 — A worker's output enters a run only through `save-worker-result`
+
+It validates against the `WorkerResult` model and writes
+`workers/<worker>-<n>.json`. A result citing a source id it does not carry is
+refused and nothing is written. A candidate with no source is stored with a
+warning. An empty result is `info`; the warning is reserved for an empty result
+recording neither `failed_research` nor `uncertainties`.
+
+Reason: §4.5 keeps worker output behind the model boundary, and a worker
+writing raw JSON into a run would bypass it. The severities follow R-05: a
+dangling citation is evidence resolving to nothing, so it must not be stored,
+while finding nothing is a legitimate outcome and only becomes a defect when
+the result cannot be told from research that never ran.
+
+A brief states what it does not contain, and why — an empty candidate list is
+described in words rather than passed as an empty field. A worker left to infer
+why a field is empty is the one most likely to fill it, and an invented place
+at a plausible kilometre is undetectable downstream. This is a procedure
+obligation, not a check: nothing in the plan's own data can establish it.
+
 ### D-15 — A day that rests on something unresolved is marked provisional
 
 `DayPlan.provisional` says this day's figures are not to be acted on as

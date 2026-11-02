@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import re
 import sys
 import time as time_module
 from collections.abc import Sequence
@@ -38,14 +39,13 @@ from . import __version__
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
-    DEFAULT_VERTEX_SPACING_M,
     decimate,
     elevation_profile,
     elevation_stats,
     path_length_m,
 )
 from .gpx_io import GpxError, load_track, slice_points, write_gpx
-from .models import MODELS, DailyLimits, Plan, Source
+from .models import MODELS, DailyLimits, Plan, Source, WorkerResult
 from .overpass import (
     DEFAULT_CHUNK_KM,
     DEFAULT_ENDPOINT,
@@ -57,10 +57,12 @@ from .overpass import (
 from .places import (
     CATEGORIES,
     DEFAULT_GAP_WARNING_KM,
+    VERTEX_SPACING_FRACTION,
     CategoryResult,
     PlaceSurvey,
     dedupe,
     place_from_element,
+    vertex_spacing_for,
     within_radius,
 )
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
@@ -115,6 +117,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     _emit(result.to_dict())
     return result.exit_code
+
+
+def _progress(message: str) -> None:
+    """Say what a slow call is waiting on, without touching the response.
+
+    Network calls take tens of seconds each, and a tool that prints nothing
+    until it is finished is indistinguishable from one that has hung. This goes
+    to stderr so the JSON envelope on stdout stays machine-readable.
+    """
+    print(f"... {message}", file=sys.stderr, flush=True)
 
 
 def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -> Result:
@@ -255,6 +267,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_inspect_route(subparsers)
     _add_find_places(subparsers)
     _add_evaluate_day(subparsers)
+    _add_save_worker_result(subparsers)
     _add_save_plan(subparsers)
     _add_validate_plan(subparsers)
     _add_export_days(subparsers)
@@ -487,10 +500,12 @@ def _add_find_places(subparsers: Any) -> None:
     parser.add_argument(
         "--vertex-spacing-m",
         type=float,
-        default=DEFAULT_VERTEX_SPACING_M,
+        default=None,
         help=(
-            "Track points closer together than this are dropped from the query geometry "
-            f"(default: {DEFAULT_VERTEX_SPACING_M})."
+            "Track points closer together than this are dropped from the query geometry. "
+            f"Derived per category as {VERTEX_SPACING_FRACTION} of its search radius when "
+            "not given, so a wide search sends fewer vertices than a narrow one. One value "
+            "here applies to every category searched."
         ),
     )
     parser.add_argument(
@@ -509,27 +524,45 @@ def _add_find_places(subparsers: Any) -> None:
 def _handle_find_places(args: argparse.Namespace) -> Result:
     categories = _selected_categories(args)
     track = load_track(args.gpx)
-    line = decimate(track.points, min_spacing_m=args.vertex_spacing_m)
-    chunks = chunk_track(line, chunk_km=args.chunk_km)
     run = open_run(args.run)
 
     results: list[CategoryResult] = []
     sources: list[Source] = []
     discarded: dict[str, int] = {}
     for name, category in categories.items():
+        # Each category is thinned and chunked for its own radius: a four-
+        # hundred-metre water search needs the track followed closely, while a
+        # four-kilometre overnight search does not, and sending it the close
+        # geometry anyway buys nothing and costs the server a great deal.
+        spacing_m = args.vertex_spacing_m or vertex_spacing_for(category.radius_m)
+        line = decimate(track.points, min_spacing_m=spacing_m)
+        chunks = chunk_track(line, chunk_km=args.chunk_km)
         places = []
         failure: str | None = None
         for chunk in chunks:
             query = build_query(category, chunk.line)
             run.write_text(f"places/query-{name}-{chunk.index}.overpassql", query)
+            _progress(
+                f"{name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
+                f"({chunk.index}/{len(chunks)}), {len(chunk.line)} points "
+                f"within {category.radius_m:.0f} m"
+            )
+            started = time_module.perf_counter()
             try:
                 parsed, body = fetch(args.endpoint, query)
             except OverpassError as exc:
                 # The whole category is given up on: a category answered for
                 # part of the route would report gaps that are artefacts of the
                 # missing chunk rather than of the route.
+                _progress(
+                    f"{name}: failed after {time_module.perf_counter() - started:.0f}s: {exc}"
+                )
                 failure = str(exc)
                 break
+            _progress(
+                f"{name}: {len(parsed['elements'])} elements in "
+                f"{time_module.perf_counter() - started:.0f}s"
+            )
             run.write_text(f"places/raw-{name}-{chunk.index}.json", body)
             sources.append(_overpass_source(args, name, chunk.index, parsed))
             places.extend(
@@ -539,7 +572,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 is not None
             )
 
-        inside, outside = within_radius(places, category.radius_m, args.vertex_spacing_m)
+        inside, outside = within_radius(places, category.radius_m, spacing_m)
         if outside:
             discarded[name] = len(outside)
 
@@ -549,6 +582,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 radius_m=category.radius_m,
                 places=None if failure else dedupe(inside),
                 error=failure,
+                vertex_spacing_m=spacing_m,
             )
         )
 
@@ -564,7 +598,6 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     survey = PlaceSurvey(
         length_km=path_length_m(track.points) / 1000.0,
         bin_km=args.bin_km,
-        vertex_spacing_m=args.vertex_spacing_m,
         endpoint=args.endpoint,
         results=results,
         gap_warning_km=args.gap_warning_km,
@@ -593,8 +626,11 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
 def _discarded_issues(discarded: dict[str, int], categories: dict[str, Any]) -> list[Issue]:
     """Report places the server returned from outside the radius it was asked for.
 
-    Worth saying out loud rather than dropping quietly: it means the endpoint is
-    not answering the query that was sent, and every count here is suspect.
+    Worth saying out loud rather than dropping quietly, though it is not on its
+    own evidence of a misbehaving endpoint: a way or relation reported by its
+    centre can have entered the corridor while its centre stayed outside. Many
+    of them, or any at all for a category of nodes, is the signal that the
+    answer does not match the query.
     """
     return [
         Issue(
@@ -602,9 +638,9 @@ def _discarded_issues(discarded: dict[str, int], categories: dict[str, Any]) -> 
             severity="warning",
             message=(
                 f"{count} {name} places were further from the track than the "
-                f"{categories[name].radius_m:.0f} m searched and were discarded. The endpoint "
-                "is not answering the query as sent, so treat this category's figures with "
-                "suspicion."
+                f"{categories[name].radius_m:.0f} m searched and were discarded. A way or "
+                "relation reported by its centre can account for a few; more than that means "
+                "the endpoint is not answering the query as sent."
             ),
             detail={"category": name, "discarded": count},
         )
@@ -943,10 +979,13 @@ def _track_span(
         raise ValueError(f"--to-km ({end_km}) must be greater than --from-km ({start_km}).")
     if start_km >= total_km:
         raise ValueError(
-            f"--from-km ({start_km}) is at or past the track length of {total_km:.1f} km."
+            f"--from-km ({start_km}) is at or past the track length of {total_km:.4f} km."
         )
     if end_km > total_km:
-        raise ValueError(f"--to-km ({end_km}) is past the track length of {total_km:.1f} km.")
+        # Four decimals, not one: a limit rounded to 64.7, or even to 64.651,
+        # reads as no smaller than the 64.651 it has just rejected, and the
+        # caller is left to guess by how much they overshot.
+        raise ValueError(f"--to-km ({end_km}) is past the track length of {total_km:.4f} km.")
 
     points = slice_points(track.points, start_km * 1000.0, end_km * 1000.0)
     elevation = elevation_stats(points, threshold_m=ascent_threshold_m)
@@ -1035,6 +1074,159 @@ def _span_findings(elevation_coverage: float) -> list[Issue]:
             )
         ]
     return []
+
+
+def _add_save_worker_result(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "save-worker-result",
+        "Check a research worker's output against the WorkerResult model and save it in a run.",
+    )
+    parser.add_argument("result", help="Path to the worker result JSON to save.")
+    parser.add_argument(
+        "--run",
+        required=True,
+        help=(
+            "Path to a run directory created by new-run. The result is saved inside it and "
+            "the call is recorded in its event log."
+        ),
+    )
+    parser.set_defaults(handler=_handle_save_worker_result)
+
+
+def _handle_save_worker_result(args: argparse.Namespace) -> Result:
+    """Validate a worker's output against the model, then save it into the run.
+
+    This is the only way a worker's output enters a run. A worker writing raw
+    JSON into the run directory would bypass the model boundary the
+    architecture requires, so the structure is checked here and a result that
+    cites a source it does not carry is refused rather than stored: a dangling
+    citation inside a worker result would reach the plan as evidence that
+    resolves to nothing.
+    """
+    run = open_run(args.run)
+    result = WorkerResult.model_validate_json(Path(args.result).read_text(encoding="utf-8"))
+
+    issues = _worker_result_issues(result)
+    if any(issue.severity == "error" for issue in issues):
+        return Result.from_issues(
+            "save-worker-result",
+            (
+                f"Refused to save {result.worker!r}'s result: its citations do not resolve "
+                "within it. Nothing was written."
+            ),
+            None,
+            issues,
+        )
+
+    previous = _worker_result_count(run.path, result.worker)
+    relative = f"workers/{_slug(result.worker)}-{previous + 1}.json"
+    path = run.write_json(relative, result.model_dump(mode="json"))
+    run.update_manifest()
+
+    message = (
+        f"Saved {result.worker!r}'s result for {result.task!r}: "
+        f"{len(result.candidates)} candidates, {len(result.sources)} sources, "
+        f"{len(result.failed_research)} unsuccessful searches."
+    )
+    data = {
+        "path": str(path),
+        "worker": result.worker,
+        "task": result.task,
+        "candidates": len(result.candidates),
+        "sources": len(result.sources),
+        "uncertainties": len(result.uncertainties),
+        "failed_research": len(result.failed_research),
+        "budget_note": result.budget_note,
+        "note": (
+            "Saving checks the result's structure and that its citations resolve. It "
+            "establishes nothing about whether the research was any good."
+        ),
+    }
+    return Result.from_issues("save-worker-result", message, data, issues)
+
+
+def _worker_result_issues(result: WorkerResult) -> list[Issue]:
+    """What the saved result says about itself that a reader has to know."""
+    issues: list[Issue] = []
+    known = {source.id for source in result.sources}
+
+    dangling = sorted(
+        {
+            source_id
+            for candidate in result.candidates
+            for source_id in candidate.source_ids
+            if source_id not in known
+        }
+    )
+    if dangling:
+        issues.append(
+            Issue(
+                code="worker_source_ids_resolve",
+                severity="error",
+                message=(
+                    f"{len(dangling)} cited source ids are not carried in this result: "
+                    f"{', '.join(dangling)}. A citation pointing at nothing is worse than "
+                    "no citation."
+                ),
+                detail={"source_ids": dangling},
+            )
+        )
+
+    unsourced = [candidate.name for candidate in result.candidates if not candidate.source_ids]
+    if unsourced:
+        issues.append(
+            Issue(
+                code="worker_candidate_without_source",
+                severity="warning",
+                message=(
+                    f"{len(unsourced)} candidates carry no source, so nothing supports them. "
+                    "The coordinator cannot put an unsupported candidate in a plan as a "
+                    "researched claim."
+                ),
+                detail={"candidates": unsourced[:20], "total": len(unsourced)},
+            )
+        )
+
+    if not result.candidates:
+        issues.append(
+            Issue(
+                code="worker_found_nothing",
+                severity="info",
+                message=(
+                    "This result holds no candidate. That is what the research returned, not "
+                    "evidence that nothing is there, and the plan has to say which."
+                ),
+                detail={
+                    "failed_research": len(result.failed_research),
+                    "uncertainties": len(result.uncertainties),
+                },
+            )
+        )
+        if not result.failed_research and not result.uncertainties:
+            issues.append(
+                Issue(
+                    code="worker_silent_about_finding_nothing",
+                    severity="warning",
+                    message=(
+                        "The result holds no candidate and says nothing about why. A reader "
+                        "cannot tell a search that failed from a search that was never run."
+                    ),
+                    detail={},
+                )
+            )
+
+    return issues
+
+
+def _worker_result_count(run_path: Path, worker: str) -> int:
+    """How many results this worker has already saved in the run."""
+    return len(list((run_path / "workers").glob(f"{_slug(worker)}-*.json")))
+
+
+def _slug(value: str) -> str:
+    """Reduce ``value`` to a lowercase, filesystem-safe slug."""
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "worker"
 
 
 def _add_save_plan(subparsers: Any) -> None:
@@ -1293,6 +1485,7 @@ def _handle_new_run(args: argparse.Namespace) -> Result:
 NOTE_PHASES = (
     "request",
     "route",
+    "discovery",
     "stages",
     "research",
     "schedule",

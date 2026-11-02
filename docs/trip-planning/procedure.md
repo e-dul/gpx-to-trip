@@ -360,6 +360,26 @@ looked up there and nothing is known to exist (A-13). Say so where it appears.
 Once discovery has run, a break near a candidate may become that candidate;
 until then the two must not be conflated.
 
+A researched stop whose full visit the day cannot afford is not thereby
+dropped. Consider the reduced form first — seeing a place from the outside,
+passing it rather than entering, a shorter route around a site than the one its
+operator sells — and where that is what the day can carry, plan it and say that
+is what it is. A day that silently omits the best thing on the route is worse
+than one that stops briefly, and the choice between them is the rider's: both
+the reduced visit and the full one are reported, each with what it costs, so a
+correction (§10) can swap them.
+
+Two obligations come with the reduced form, and they are what keep it honest.
+Its duration is an estimate unless a source gives one, and it is labelled as
+such (§9) even though the place itself is source-reported — the sources
+establish what the place is and the terms of the visit being declined, which is
+not the same as establishing what a shorter visit costs. And what the reduced
+form does not establish is stated: whether anything can be seen from outside,
+whether a site can be entered without a ticket, whether the stop is worth
+making at all. Nothing in a discovery pass or a research brief answers those by
+default, and a plan that implies otherwise has invented the part the rider
+most needs.
+
 Nothing unresolved is dropped here. A mandatory stop or locked decision §3
 could not place, a place category §3 could not retrieve, a stretch whose
 elevation is unknown, research §5 could not complete — each one stays attached

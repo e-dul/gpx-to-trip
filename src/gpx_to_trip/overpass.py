@@ -130,10 +130,14 @@ def build_query(
 ) -> str:
     """An Overpass QL query for ``category`` within its radius of ``line``.
 
-    ``around`` takes the whole route as a linestring, so one request covers the
-    corridor instead of one request per track point. Available from Overpass
-    0.7.55; an older server will reject the query rather than silently return
-    something else.
+    One ``around`` per vertex, unioned, rather than one ``around`` carrying the
+    whole line. The linestring form is documented and accepted, and against
+    this server it matched nothing: 27 correct vertices at a 2500 m radius
+    returned no elements while a single one of those same vertices returned 36.
+    A union of circles is the form that answers, and the geometry is sound
+    because the vertices are thinned against the radius rather than to a fixed
+    spacing -- see ``places.VERTEX_SPACING_FRACTION``, which keeps the corridor
+    at roughly 93% of the radius at its narrowest, midway between two vertices.
 
     ``nwr`` and ``out center`` rather than ``node`` and ``out``: campsites and
     many guest houses are mapped as ways or relations, and a node-only query
@@ -143,10 +147,11 @@ def build_query(
     if not line:
         raise ValueError("Cannot build a query for an empty line")
 
-    coordinates = ",".join(f"{point.lat:.6f},{point.lon:.6f}" for point in line)
     statements = "\n".join(
-        f"  nwr{_tag_filter(key, values)}(around:{category.radius_m:.0f},{coordinates});"
+        f"  nwr{_tag_filter(key, values)}"
+        f"(around:{category.radius_m:.0f},{point.lat:.6f},{point.lon:.6f});"
         for key, values in category.tags
+        for point in line
     )
     return f"[out:json][timeout:{timeout_s}];\n(\n{statements}\n);\nout center tags;"
 
@@ -201,6 +206,15 @@ def fetch(
     a connection as readily as it refuses one, and a lost connection is no more
     final than a 503.
 
+    An empty answer is asked for a second time before it is believed. A server
+    at capacity returns HTTP 200 with an empty element list and no remark,
+    which is indistinguishable from a genuinely empty corridor and arrives at
+    the caller as a count of zero rather than as a failure -- a false negative
+    in the one direction this project must not be wrong in. A true zero
+    survives being asked twice; a dropped result usually does not. If the
+    second answer is also empty the empty answer stands, so a route that really
+    has no water still reports none.
+
     Anything else -- a rejected query, a bad endpoint -- fails immediately.
     Retrying a request the server understood and declined only doubles the load.
     """
@@ -213,6 +227,15 @@ def fetch(
     except OSError as exc:
         body = _retry(endpoint, query, transport, sleep, DEFAULT_RETRY_AFTER_S, None, exc)
 
+    parsed = _parse(body)
+    if parsed["elements"]:
+        return parsed, body
+
+    return _confirm_empty(endpoint, query, transport, sleep, parsed, body)
+
+
+def _parse(body: str) -> dict[str, Any]:
+    """The response as JSON, or an error naming what came back instead."""
     try:
         parsed = json.loads(body)
     except ValueError as exc:
@@ -222,7 +245,33 @@ def fetch(
         remark = parsed.get("remark", "no elements and no remark")
         raise OverpassError(f"Overpass returned no elements: {remark}")
 
-    return parsed, body
+    return parsed
+
+
+def _confirm_empty(
+    endpoint: str,
+    query: str,
+    transport: Transport,
+    sleep: Callable[[float], None] | None,
+    parsed: dict[str, Any],
+    body: str,
+) -> tuple[dict[str, Any], str]:
+    """Ask once more, and prefer whichever answer found something.
+
+    A failure on the second attempt is not allowed to turn an answer we already
+    have into an error: the first empty result stands, and the caller reports a
+    zero it was unable to confirm rather than losing the category entirely.
+    """
+    (sleep or _sleep)(DEFAULT_RETRY_AFTER_S)
+    try:
+        second_body = transport(endpoint, query)
+        second = _parse(second_body)
+    except (OverpassError, urllib.error.HTTPError, OSError):
+        return parsed, body
+
+    if second["elements"]:
+        return second, second_body
+    return second, second_body
 
 
 def _retry(

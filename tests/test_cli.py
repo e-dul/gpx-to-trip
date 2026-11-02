@@ -8,6 +8,7 @@ a bad call, and checks that ran and failed.
 from __future__ import annotations
 
 import json
+import re
 from datetime import time
 from pathlib import Path
 
@@ -16,12 +17,14 @@ import pytest
 from gpx_to_trip.cli import main
 from gpx_to_trip.models import (
     MODELS,
+    Candidate,
     DailyLimits,
     DayPlan,
     OvernightArea,
     Plan,
     Source,
     TripRequest,
+    WorkerResult,
 )
 from gpx_to_trip.overpass import OverpassError
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
@@ -433,6 +436,64 @@ def test_find_places_writes_its_evidence_into_the_run(capsys, tmp_path, multi_da
         # The tier is set by the tool, not left for a worker to assert.
         assert record.tier == "crowd_sourced"
         assert record.original_id is None
+
+
+def _query_vertices(path: Path) -> int:
+    """Distinct points the query searches around, however many filters use them."""
+    text = path.read_text(encoding="utf-8")
+    return len(set(re.findall(r"around:[0-9.]+,(-?[0-9.]+,-?[0-9.]+)\)", text)))
+
+
+def test_each_category_is_queried_with_geometry_for_its_own_radius(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """A four-kilometre search does not need the track followed to 300 m.
+
+    The 177-vertex corridor that came of one spacing for every radius is the
+    query a server is most likely to answer with nothing at all.
+    """
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+    _, envelope = _run(
+        capsys,
+        "find-places-along-route",
+        str(multi_day_gpx),
+        "--run",
+        run,
+        "--categories",
+        "water,overnight",
+    )
+
+    categories = envelope["data"]["categories"]
+    assert categories["water"]["vertex_spacing_m"] == pytest.approx(300.0)
+    assert categories["overnight"]["vertex_spacing_m"] == pytest.approx(3000.0)
+
+    places = Path(run) / "places"
+    assert _query_vertices(places / "query-water-1.overpassql") > _query_vertices(
+        places / "query-overnight-1.overpassql"
+    )
+
+
+def test_an_explicit_vertex_spacing_overrides_the_derived_one(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+    _, envelope = _run(
+        capsys,
+        "find-places-along-route",
+        str(multi_day_gpx),
+        "--run",
+        run,
+        "--categories",
+        "water,overnight",
+        "--vertex-spacing-m",
+        "500",
+    )
+
+    categories = envelope["data"]["categories"]
+    assert categories["water"]["vertex_spacing_m"] == pytest.approx(500.0)
+    assert categories["overnight"]["vertex_spacing_m"] == pytest.approx(500.0)
 
 
 def test_find_places_lists_its_artifacts_when_the_run_closes(
@@ -1261,6 +1322,17 @@ def test_a_note_is_written_and_recorded(capsys, tmp_path):
     assert "note" in kinds
 
 
+def test_every_procedure_step_that_produces_notes_has_a_phase(capsys, tmp_path):
+    """A step whose phase is missing has nowhere to record what it found."""
+    run_path = _new_run(capsys, tmp_path)
+    for phase in ("request", "route", "discovery", "stages", "research", "schedule"):
+        code, envelope = _run(
+            capsys, "append-note", "--run", run_path, "--phase", phase, "--text", f"On {phase}."
+        )
+        assert code == EXIT_OK
+        assert envelope["data"]["phase"] == phase
+
+
 def test_a_lesson_note_says_it_is_not_yet_promoted(capsys, tmp_path):
     """A lesson that should change how planning works needs a person to promote it."""
     run_path = _new_run(capsys, tmp_path)
@@ -1514,3 +1586,141 @@ def test_save_plan_rejects_a_directory_that_is_not_a_run(capsys, tmp_path):
     code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", str(tmp_path))
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"not_found"}
+
+
+# --- save-worker-result ------------------------------------------------------
+
+
+def _worker_result(**overrides) -> WorkerResult:
+    defaults = {
+        "worker": "research-places",
+        "task": "Historic sites near the route",
+        "candidates": [],
+        "sources": [],
+        "uncertainties": [],
+        "failed_research": [],
+        "budget_note": None,
+    }
+    return WorkerResult(**{**defaults, **overrides})
+
+
+def _write_result(tmp_path, result: WorkerResult):
+    path = tmp_path / "worker.json"
+    path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    return path
+
+
+def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[Candidate(name="Castle", kind="attraction", at_km=20.0, source_ids=["s1"])],
+        sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
+    )
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_OK
+    assert envelope["data"]["candidates"] == 1
+    assert envelope["data"]["sources"] == 1
+    assert Path(envelope["data"]["path"]).is_file()
+    assert Path(envelope["data"]["path"]).name == "research-places-1.json"
+
+
+def test_save_worker_result_refuses_a_dangling_citation(capsys, tmp_path):
+    """A citation pointing at nothing must not reach the run as evidence."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[Candidate(name="Castle", kind="attraction", source_ids=["missing"])],
+        sources=[Source(id="s1", title="x")],
+    )
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_CHECKS_FAILED
+    assert envelope["data"] is None
+    assert _issue(envelope, "worker_source_ids_resolve")["severity"] == "error"
+    assert not list((Path(run) / "workers").glob("*.json"))
+
+
+def test_save_worker_result_warns_about_an_unsupported_candidate(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(candidates=[Candidate(name="Castle", kind="attraction")])
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert "worker_candidate_without_source" in _issue_codes(envelope)
+    # Stored anyway: it is a record of what the worker said.
+    assert Path(envelope["data"]["path"]).is_file()
+
+
+def test_an_empty_result_is_saved_and_says_so(capsys, tmp_path):
+    """Finding nothing is a legitimate outcome, and the run must record it."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        failed_research=["No candidate list was supplied, so nothing could be researched."],
+        uncertainties=["Whether any historic site is near the route is unknown."],
+        budget_note="None of the budget was spent.",
+    )
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "ok"
+    found_nothing = _issue(envelope, "worker_found_nothing")
+    assert found_nothing["severity"] == "info"
+    assert "not evidence that nothing is there" in found_nothing["message"]
+    assert envelope["data"]["failed_research"] == 1
+
+
+def test_an_empty_result_that_explains_nothing_is_a_warning(capsys, tmp_path):
+    """A silent empty result cannot be told from research that never ran."""
+    run = _new_run(capsys, tmp_path)
+    code, envelope = _run(
+        capsys,
+        "save-worker-result",
+        str(_write_result(tmp_path, _worker_result())),
+        "--run",
+        run,
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert "worker_silent_about_finding_nothing" in _issue_codes(envelope)
+
+
+def test_save_worker_result_numbers_repeated_results(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write_result(tmp_path, _worker_result(failed_research=["nothing found"]))
+
+    _run(capsys, "save-worker-result", str(path), "--run", run)
+    _, second = _run(capsys, "save-worker-result", str(path), "--run", run)
+
+    assert Path(second["data"]["path"]).name == "research-places-2.json"
+    assert (Path(run) / "workers" / "research-places-1.json").is_file()
+
+
+def test_save_worker_result_rejects_an_unknown_field(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload["confidence"] = 0.9
+    path = tmp_path / "worker.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-worker-result", str(path), "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_plan"}
+
+
+def test_save_worker_result_records_the_call_in_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write_result(tmp_path, _worker_result(failed_research=["nothing found"]))
+    _run(capsys, "save-worker-result", str(path), "--run", run)
+    assert "save-worker-result" in (Path(run) / "events.jsonl").read_text(encoding="utf-8")
+
+
+def test_save_worker_result_requires_a_run(capsys, tmp_path):
+    path = _write_result(tmp_path, _worker_result(failed_research=["x"]))
+    code, envelope = _run_exiting(capsys, "save-worker-result", str(path))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_arguments"}

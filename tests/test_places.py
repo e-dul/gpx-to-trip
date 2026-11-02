@@ -21,6 +21,7 @@ from gpx_to_trip.places import (
     gaps,
     longest_gap,
     place_from_element,
+    vertex_spacing_for,
     within_radius,
 )
 
@@ -80,7 +81,12 @@ def test_way_and_relation_are_read_from_their_centre():
     assert places[2] is None
 
 
-def test_only_the_matched_tags_are_kept():
+def test_the_matched_tags_are_kept_and_so_is_an_opening_time():
+    """Tags outside the filters and KEPT_TAGS are dropped; those two are not.
+
+    ``cuisine`` says nothing a plan can use and goes. ``opening_hours`` is what
+    a research worker would otherwise spend a search establishing, so it stays.
+    """
     element = {
         "type": "node",
         "id": 9,
@@ -89,7 +95,7 @@ def test_only_the_matched_tags_are_kept():
         "tags": {"amenity": "cafe", "cuisine": "coffee_shop", "opening_hours": "Mo-Fr 08:00-17:00"},
     }
     place = place_from_element(element, "food", CATEGORIES["food"].tags, _line())
-    assert place.tags == {"amenity": "cafe"}
+    assert place.tags == {"amenity": "cafe", "opening_hours": "Mo-Fr 08:00-17:00"}
 
 
 def test_a_value_free_filter_accepts_any_value():
@@ -152,7 +158,6 @@ def test_the_longest_gap_is_measured_across_bin_edges():
     survey = PlaceSurvey(
         length_km=100.0,
         bin_km=15.0,
-        vertex_spacing_m=250.0,
         endpoint="test",
         results=[CategoryResult(name="water", radius_m=400.0, places=places)],
     )
@@ -166,6 +171,56 @@ def test_longest_gap_of_nothing_is_none():
     assert longest_gap([]) is None
 
 
+def test_vertex_spacing_follows_the_search_radius():
+    """Spacing is meaningful against the radius, not in absolute metres."""
+    assert vertex_spacing_for(400.0) == pytest.approx(300.0)
+    assert vertex_spacing_for(4000.0) == pytest.approx(3000.0)
+    assert vertex_spacing_for(2500.0) < 2500.0
+
+
+def test_a_wider_search_is_thinned_further():
+    """Every category in CATEGORIES gets geometry proportional to its radius."""
+    spacings = {name: vertex_spacing_for(c.radius_m) for name, c in CATEGORIES.items()}
+    assert spacings["water"] < spacings["food"] < spacings["attraction"] < spacings["overnight"]
+
+
+def test_a_radius_of_zero_has_no_spacing_to_derive():
+    with pytest.raises(ValueError):
+        vertex_spacing_for(0.0)
+
+
+def test_a_place_keeps_the_tags_that_say_how_significant_it_is():
+    """Dropped, these cost a research search each to rediscover."""
+    element = {
+        "type": "way",
+        "id": 42,
+        "center": {"lat": 49.4717, "lon": 20.0192},
+        "tags": {
+            "name": "Zamek",
+            "historic": "castle",
+            "heritage": "2",
+            "ref:nid": "123/456",
+            "wikidata": "Q1",
+            "wikipedia": "pl:Zamek",
+            "website": "https://example.invalid/",
+            "opening_hours": "Tu-Su 10:00-17:00",
+            "building:material": "brick",
+            "source": "survey",
+        },
+    }
+    place = place_from_element(element, "attraction", CATEGORIES["attraction"].tags, _line(4))
+
+    assert place.tags["historic"] == "castle"
+    assert place.tags["heritage"] == "2"
+    assert place.tags["ref:nid"] == "123/456"
+    assert place.tags["wikidata"] == "Q1"
+    assert place.tags["website"] == "https://example.invalid/"
+    assert place.tags["opening_hours"] == "Tu-Su 10:00-17:00"
+    # Still not a tag soup: nothing outside the matched filters and KEPT_TAGS.
+    assert "building:material" not in place.tags
+    assert "source" not in place.tags
+
+
 # --- the survey payloads -----------------------------------------------------
 
 
@@ -173,7 +228,6 @@ def _survey(**overrides) -> PlaceSurvey:
     defaults = {
         "length_km": 60.0,
         "bin_km": 15.0,
-        "vertex_spacing_m": 250.0,
         "endpoint": "https://example.invalid/api",
         "results": [
             CategoryResult(
@@ -217,6 +271,34 @@ def test_bin_counts_sum_to_the_places_found():
 
     assert counted == 3
     assert len(rows) == 4
+
+
+def test_the_last_bin_counts_a_place_at_the_route_end():
+    """A place past the final track point projects onto the end exactly.
+
+    A destination town supplies many of them. Dropped from the last bin, the
+    busiest stretch of the route would report the fewest candidates.
+    """
+    survey = _survey(
+        results=[
+            CategoryResult(
+                name="water",
+                radius_m=400.0,
+                places=[
+                    _place(at_km=2.0, osm_id=1, name="Tap"),
+                    _place(at_km=60.0, osm_id=2, name="Town fountain"),
+                    # Projected along the thinned line, marginally past the
+                    # measured length. Still the last bin's.
+                    _place(at_km=60.04, osm_id=3, name="Town museum"),
+                ],
+            )
+        ]
+    )
+    rows = survey.bins()
+
+    assert rows[-1]["to_km"] == pytest.approx(60.0)
+    assert rows[-1]["water"]["n"] == 2
+    assert sum(row["water"]["n"] for row in rows if "water" in row) == 3
 
 
 def test_a_bin_omits_categories_with_nothing_in_it():

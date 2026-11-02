@@ -184,9 +184,16 @@ record the plan needs, and the run is where evidence is kept. The run gains
 ```text
 places/query-water-1.overpassql   the exact query sent
 places/raw-water-1.json           what came back, unmodified
-places/places.json                every place, with name, coordinates, and at_km
+places/places.json                every place, with name, coordinates, at_km, and tags
 places/sources.json               one source record per query
 ```
+
+Each place carries the tags its category matched on, plus `heritage`,
+`ref:nid`, `wikidata`, `wikipedia`, `website` and `opening_hours` where the
+object has them. The first four are what let a candidate be ranked by
+significance rather than chosen by eye; the last two are what a research brief
+would otherwise pay a search each to rediscover. Nothing else is kept — an OSM
+object's remaining tags are not a plan's business.
 
 Categories are `overnight`, `water`, `food`, `supplies`, `attraction`, `rest`,
 and `toilets`; omit `--categories` for all of them. Each has its own search
@@ -207,12 +214,33 @@ Three distinctions the response keeps, and you should not collapse:
 - `found: 0` means nothing with the matched tags is in OpenStreetMap within the
   radius searched. It is not evidence that nothing is there.
 - `found: null` means that category's query failed. Unknown, not absent.
+- **A `found: 0` has already been asked twice.** An empty answer is re-queried
+  once before it is believed, because the public endpoint at capacity answers
+  HTTP 200 with no elements and no remark — a dropped result arriving in the
+  shape of a negative one. A zero that survives the second query is reported as
+  a zero; if the second query fails, the first empty answer stands and the
+  count is one nothing could confirm. Where a whole category comes back empty
+  and matters, <https://overpass-api.de/api/status> says whether the server is
+  busy.
 - `offset_m` is a straight line to the nearest recorded track point, not a
   detour distance. Nothing yet costs detours.
 
 Long routes are split into chunks of `--chunk-km` (default 50) and queried once
 per category per chunk, so one timeout costs one stretch rather than the route.
 A rate-limited or unavailable request is retried once and then given up on.
+Each query names one circle per track vertex rather than one corridor around
+the whole line: the linestring form of Overpass's `around` is valid and matched
+nothing against the public endpoint, while a union of circles answers.
+
+How closely the track is followed is derived per category from its own radius,
+at `0.75` of it — about 1875 m for `attraction`, 300 m for `water` — so a wide
+search sends a fraction of the vertices a narrow one does. `--vertex-spacing-m`
+overrides it for every category at once. The spacing each category used is
+reported beside its radius in the response.
+
+A long call prints its progress to stderr — which category, which chunk, how
+many elements, how long each query took — while the JSON envelope goes to
+stdout as usual.
 
 Data is © OpenStreetMap contributors under the Open Database License, and the
 query sends the route's coordinates to a third-party server.
@@ -297,6 +325,29 @@ uv run gpx-to-trip export-days example/multi-day.gpx \
 Boundaries are cumulative distances where days end, excluding the start and the
 end of the track. They snap to the nearest recorded track point, so exported
 distances differ slightly from the requested figures; the output reports both.
+
+### save-worker-result
+
+Check a research worker's output against the `WorkerResult` model and save it
+in a run.
+
+```bash
+uv run gpx-to-trip save-worker-result worker.json --run runs/20261031T192249Z-multi-day
+```
+
+Writes `workers/<worker>-<n>.json` inside the run. This is the only way a
+worker's output enters a run: a worker writing raw JSON into the run directory
+would bypass the model boundary.
+
+A result citing a source id it does not carry is **refused** and nothing is
+written — a dangling citation would reach the plan as evidence resolving to
+nothing. A candidate with no source at all is stored with a warning, since the
+result is still a record of what the worker said.
+
+An empty result is `info`, not a failure: finding nothing is a legitimate
+outcome, and `places_not_found` makes the same distinction. The warning is
+reserved for an empty result that records no `failed_research` and no
+`uncertainties` — one a reader cannot tell from research that never ran.
 
 ### save-plan
 

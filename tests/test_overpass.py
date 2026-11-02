@@ -46,13 +46,30 @@ def _http_error(code: int, headers: dict | None = None) -> urllib.error.HTTPErro
 # --- query building ----------------------------------------------------------
 
 
-def test_query_searches_a_corridor_around_the_whole_line():
-    """One request per stretch, not one per track point."""
+def test_query_searches_a_circle_around_every_vertex():
+    """One request per stretch, and inside it one circle per vertex.
+
+    The linestring form of ``around`` is accepted and matches nothing against
+    this server, so the corridor is built as a union of circles instead.
+    """
     query = build_query(CATEGORIES["water"], _line(4))
 
     assert "[out:json][timeout:120];" in query
-    assert "(around:400,49.471700,20.019200,49.473500,20.019200," in query
-    assert query.count("around:") == 2  # one per tag filter in the category
+    assert "(around:400,49.471700,20.019200);" in query
+    assert "(around:400,49.473500,20.019200);" in query
+    # One statement per vertex per tag filter, not one per tag filter.
+    assert query.count("around:") == 4 * len(CATEGORIES["water"].tags)
+
+
+def test_a_vertex_is_never_folded_into_a_linestring():
+    """The regression this shape exists to prevent."""
+    query = build_query(CATEGORIES["water"], _line(4))
+
+    for statement in query.splitlines():
+        if "around:" not in statement:
+            continue
+        coordinates = statement.split("around:")[1].rstrip(");").split(",")
+        assert len(coordinates) == 3, statement  # radius, lat, lon -- one point
 
 
 def test_query_asks_for_ways_and_relations_by_their_centre():
@@ -116,7 +133,7 @@ def test_fetch_returns_the_parsed_response_and_the_raw_body():
 
 
 def test_fetch_retries_once_after_a_rate_limit():
-    body = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    body = (FIXTURES / "water-1.json").read_text(encoding="utf-8")
     attempts = []
     waited = []
 
@@ -132,7 +149,7 @@ def test_fetch_retries_once_after_a_rate_limit():
 
     assert len(attempts) == 2
     assert waited == [2.0]
-    assert parsed["elements"] == []
+    assert parsed["elements"]
 
 
 def test_fetch_waits_a_default_when_the_server_names_no_delay():
@@ -141,10 +158,83 @@ def test_fetch_waits_a_default_when_the_server_names_no_delay():
     def transport(endpoint: str, query: str) -> str:
         if not waited:
             raise _http_error(429)
-        return (FIXTURES / "empty.json").read_text(encoding="utf-8")
+        return (FIXTURES / "water-1.json").read_text(encoding="utf-8")
 
     fetch("https://example.invalid/api", "query", transport=transport, sleep=waited.append)
     assert waited == [DEFAULT_RETRY_AFTER_S]
+
+
+def test_an_empty_answer_is_asked_again_before_it_is_believed():
+    """A server at capacity answers 200 with no elements and no remark.
+
+    That arrives as a count of zero -- a false negative in the one direction
+    this project must not be wrong in -- so it is re-queried.
+    """
+    empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    full = (FIXTURES / "water-1.json").read_text(encoding="utf-8")
+    attempts = []
+    waited = []
+
+    def transport(endpoint: str, query: str) -> str:
+        attempts.append(query)
+        return empty if len(attempts) == 1 else full
+
+    parsed, raw = fetch(
+        "https://example.invalid/api", "query", transport=transport, sleep=waited.append
+    )
+
+    assert len(attempts) == 2
+    assert waited == [DEFAULT_RETRY_AFTER_S]
+    assert [element["id"] for element in parsed["elements"]] == [1001, 1002]
+    assert raw == full
+
+
+def test_a_confirmed_empty_answer_stands():
+    """A route that really has no water must still be able to report none."""
+    empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    attempts = []
+
+    def transport(endpoint: str, query: str) -> str:
+        attempts.append(query)
+        return empty
+
+    parsed, _ = fetch(
+        "https://example.invalid/api", "query", transport=transport, sleep=lambda _: None
+    )
+
+    assert len(attempts) == 2
+    assert parsed["elements"] == []
+
+
+def test_a_failed_confirmation_keeps_the_empty_answer():
+    """Losing the second attempt must not cost the answer we already have."""
+    empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    attempts = []
+
+    def transport(endpoint: str, query: str) -> str:
+        attempts.append(query)
+        if len(attempts) == 1:
+            return empty
+        raise _http_error(429)
+
+    parsed, raw = fetch(
+        "https://example.invalid/api", "query", transport=transport, sleep=lambda _: None
+    )
+
+    assert len(attempts) == 2
+    assert parsed["elements"] == []
+    assert raw == empty
+
+
+def test_an_answer_with_elements_is_not_queried_twice():
+    attempts = []
+
+    def transport(endpoint: str, query: str) -> str:
+        attempts.append(query)
+        return (FIXTURES / "water-1.json").read_text(encoding="utf-8")
+
+    fetch("https://example.invalid/api", "query", transport=transport, sleep=lambda _: None)
+    assert len(attempts) == 1
 
 
 def test_fetch_gives_up_after_a_second_rate_limit():
@@ -185,7 +275,7 @@ def test_an_unreachable_server_is_retried_then_reported():
 @pytest.mark.parametrize("status", [502, 503, 504])
 def test_a_gateway_error_is_retried(status):
     """What a loaded public instance returns instead of an answer."""
-    body = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    body = (FIXTURES / "water-1.json").read_text(encoding="utf-8")
     attempts = []
 
     def transport(endpoint: str, query: str) -> str:
@@ -198,7 +288,7 @@ def test_a_gateway_error_is_retried(status):
         "https://example.invalid/api", "query", transport=transport, sleep=lambda _: None
     )
     assert len(attempts) == 2
-    assert parsed["elements"] == []
+    assert parsed["elements"]
 
 
 def test_a_gateway_error_twice_is_unavailable_not_rate_limited():
