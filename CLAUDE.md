@@ -28,6 +28,7 @@ for the session. QuickStart.md covers installing it.
 
 ## Orientation
 
+- docs/vision.md — the job, what makes a plan good, the non-negotiables
 - QuickStart.md — setup, the available commands, and the response contract
 - docs/development.md — code structure, module boundaries, conventions
 - docs/specification.md — requirements, working assumptions, accepted decisions

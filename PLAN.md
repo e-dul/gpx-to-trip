@@ -100,11 +100,18 @@ References:
 ### 3.2. Create the planning entry point
 
 - [ ] Read Claude Code — Skills.
-- [ ] Create .claude/skills/plan-trip/SKILL.md.
-- [ ] Have the skill load the shared trip-planning procedure.
-- [ ] Connect the existing `gpx-to-trip` route-inspection subcommand.
-- [ ] Run the skill against the public-safe example GPX.
-- [ ] Save the structured route summary.
+- [x] Create .claude/skills/plan-trip/SKILL.md.
+- [x] Have the skill load the shared trip-planning procedure.
+- [x] Connect the existing `gpx-to-trip` route-inspection subcommand.
+- [x] Run the skill against the public-safe example GPX.
+- [x] Save the structured route summary.
+
+The skill walks the spine — procedure §1, §2, §6, §8, §9 — on one track and
+one day, with no research and no stage boundary to choose. First run:
+`example/request.single-day.json`, closed complete, plan validated at exit 0
+with nine of ten checks passing. Two lessons are recorded in that run and
+await promotion: a plan with no evidence passes the four source checks
+vacuously, and the plan is hand-written because no `save-plan` exists.
 
 Reference:
 
@@ -228,12 +235,37 @@ each of these belongs in deterministic code rather than in model output:
 - [ ] `save-worker-result` — validate a worker's output against the
       `WorkerResult` model and write it into the run. Workers writing raw
       JSON would bypass the model boundary the architecture requires.
-- [ ] `save-plan` — validate and persist a `Plan`, and write a new version
+- [x] `save-plan` — validate and persist a `Plan`, and write a new version
       rather than overwriting one (R-06; milestone 5 exercises corrections).
+      Brought forward from this milestone: the first spine run showed the plan
+      was hand-written, so the model was enforced only by `validate-plan` after
+      the fact (D-13).
 - [ ] `render-report` — produce the readable report from a saved plan,
       including the source register, the experimental notice, and the
       verification checklist. These must be emitted by code so they cannot
       be omitted or paraphrased away.
+- [ ] A report that reads as the rider's document, not the planner's. The
+      first spine run's report carries every §9 obligation and still reads as
+      developer output: check codes, requirement ids, and run-relative paths on
+      the page a rider takes on the ride. Two parts, and the template is what
+      makes it repeatable rather than a matter of who wrote it:
+      - [ ] Settle the register the report is written in — what a rider is
+            shown about provenance, and in what words, given that the
+            distinction between measured, estimated and unverified is the one
+            thing the project cannot drop (§9, specification.md §2).
+      - [ ] A report template `render-report` fills, so two runs produce
+            comparably structured reports and no obligation depends on the
+            agent remembering it. The template is what carries §9's four
+            obligations — the notice, the source register, the preparation and
+            verification checklist, and the provenance class on each statement
+            (D-16). None of them is then the agent's to drop.
+- [ ] An audit pass over the finished plan and report, from the rider's point
+      of view: does this read as a trip someone would ride, and does the report
+      say what it needs to say to be acted on. Judgement, so it is a delegated
+      pass rather than a check — a check can confirm the template was filled,
+      not that it communicates (D-16). Pairs with the §7 whole-trip review; the
+      runtime sketch already carries it as the audit agent's second pass, which
+      needs the procedure sign-off recorded there.
 
 Keep each one small and in the existing response envelope (D-02). Do not add
 tools beyond what the workflow below actually calls.
@@ -425,9 +457,10 @@ minimal /plan-trip skill that invokes one GPX-inspection tool.
 After that works, delegate one bounded research task and save its
 source-backed result.
 
-Before either, 3.1's sketch needs the human procedure review signed off: the
-procedure now has ten steps, with place discovery at §3 ahead of stage
-proposal.
+The human procedure review that blocked 3.1 is signed off (2026-11-01), so the
+sketch can proceed: the procedure's ten steps, their per-step ownership, and
+the single bounded revision loop are the contract to map the coordinator and
+workers onto.
 
 Context: milestones 1 and 2 are complete. The deterministic tools run as
 `gpx-to-trip` subcommands that return a uniform JSON response, process the
@@ -494,6 +527,15 @@ what would replace that with something automatic.
 #### Better scheduling and fallback options
 
 - [ ] Improve riding-time estimates and expose their assumptions.
+- [ ] Refine the rest and meal rule (A-12). Ten minutes per hour plus five per
+      200 m climbed, a meal every second hour, and nothing in the final hour is
+      a starting figure settled without any ride data behind it. What it needs:
+      real ride times to calibrate against, a way for a rider to state their
+      own pattern rather than one `--stop-minutes` scalar that cannot say
+      "longer lunch, fewer breaks", and a decision on whether a long climb
+      should move a break rather than only lengthen it.
+- [ ] Match a derived break to a real place once discovery has run, so a stop
+      at a kilometre becomes a stop somewhere that exists (A-13).
 - [ ] Add opening-hour and arrival-window checks.
 - [ ] Integrate weather information with explicit forecast limitations.
 - [ ] Improve fallback suggestions for unavailable stops or services.

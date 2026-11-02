@@ -8,6 +8,7 @@ number whose origin is unclear.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Any
@@ -24,6 +25,33 @@ DEFAULT_ASCENT_PENALTY_H_PER_1000M = 1.0
 
 # Unallocated time held back for navigation errors, mechanicals, and delays.
 DEFAULT_BUFFER_H = 0.75
+
+# The initial rest rule, in the same class as the speed model above: a starting
+# figure to be calibrated against real rides, not a measured constant. Ten
+# minutes off the bike for every hour ridden, and five more for every 200 m
+# climbed, because a climb costs more than the time it adds.
+DEFAULT_REST_MINUTES_PER_HOUR = 10.0
+DEFAULT_REST_MINUTES_PER_ASCENT_STEP = 5.0
+DEFAULT_REST_ASCENT_STEP_M = 200.0
+
+# Nothing is budgeted for the final hour of riding: a rider within an hour of
+# the finish rides on. The climbing inside that hour is excluded with it, which
+# is why this is applied along the track rather than to the day's totals.
+DEFAULT_UNBROKEN_TAIL_H = 1.0
+
+# A meal stop at every second hour of riding. Eating is resting, so a meal is
+# not extra time: it is the share of the rest budget reserved for the stop where
+# the rider eats, and the rest of the budget spreads over the other breaks.
+#
+# The meal has a floor as well as a ceiling. Below the floor it is not a meal,
+# and a day that cannot afford one is better planned with fewer meal stops than
+# with a stop too short to eat at.
+DEFAULT_MEAL_INTERVAL_H = 2.0
+DEFAULT_MEAL_MINUTES = 30.0
+DEFAULT_MIN_MEAL_MINUTES = 20.0
+
+# Two time marks are the same mark within this tolerance, in hours.
+_MARK_TOLERANCE_H = 1e-9
 
 
 @dataclass(frozen=True)
@@ -63,6 +91,343 @@ class SpeedModel:
 
 
 @dataclass(frozen=True)
+class Leg:
+    """One stretch of a riding day, with the climbing recorded inside it.
+
+    The rest rule excludes the final hour of riding, so it has to know where
+    along the day that hour begins. Totals cannot say: a day that climbs early
+    and descends to the finish and a day that climbs at the end have the same
+    totals and different final hours. A sequence of legs can say, to whatever
+    resolution the caller supplies them at.
+
+    ``ascent_m`` of None means the climbing in this stretch is unmeasured. It is
+    never read as flat ground (D-04).
+    """
+
+    from_km: float
+    to_km: float
+    ascent_m: float | None
+
+    def __post_init__(self) -> None:
+        if self.to_km < self.from_km:
+            raise ValueError("A leg cannot end before it starts")
+        if self.ascent_m is not None and self.ascent_m < 0:
+            raise ValueError("ascent_m must not be negative")
+
+    @property
+    def distance_km(self) -> float:
+        return self.to_km - self.from_km
+
+
+@dataclass(frozen=True)
+class RestModel:
+    """Turns a day's riding into rest and meal stops.
+
+    Every parameter is a starting figure. None of them is calibrated against a
+    rider, a bike, or a surface, and the model reports them with every result
+    for the same reason :class:`SpeedModel` does.
+    """
+
+    rest_minutes_per_hour: float = DEFAULT_REST_MINUTES_PER_HOUR
+    rest_minutes_per_ascent_step: float = DEFAULT_REST_MINUTES_PER_ASCENT_STEP
+    ascent_step_m: float = DEFAULT_REST_ASCENT_STEP_M
+    unbroken_tail_h: float = DEFAULT_UNBROKEN_TAIL_H
+    meal_interval_h: float = DEFAULT_MEAL_INTERVAL_H
+    meal_minutes: float = DEFAULT_MEAL_MINUTES
+    min_meal_minutes: float = DEFAULT_MIN_MEAL_MINUTES
+    name: str = "hourly-rest-with-ascent-surcharge"
+    """A meal takes between ``min_meal_minutes`` and ``meal_minutes`` out of the
+    budget, never on top of it. A budget that cannot give every meal stop its
+    floor loses meal stops rather than shortening them past it."""
+
+    def __post_init__(self) -> None:
+        for field_name in (
+            "rest_minutes_per_hour",
+            "rest_minutes_per_ascent_step",
+            "unbroken_tail_h",
+            "meal_minutes",
+            "min_meal_minutes",
+        ):
+            if getattr(self, field_name) < 0:
+                raise ValueError(f"{field_name} must not be negative")
+        if self.ascent_step_m <= 0:
+            raise ValueError("ascent_step_m must be greater than zero")
+        if self.meal_interval_h <= 0:
+            raise ValueError("meal_interval_h must be greater than zero")
+        if self.min_meal_minutes > self.meal_minutes:
+            raise ValueError("min_meal_minutes must not exceed meal_minutes")
+
+    def assumptions(self) -> dict[str, Any]:
+        """The parameters behind a derived stop budget."""
+        return {
+            "model": self.name,
+            "rest_minutes_per_hour": self.rest_minutes_per_hour,
+            "rest_minutes_per_ascent_step": self.rest_minutes_per_ascent_step,
+            "ascent_step_m": self.ascent_step_m,
+            "unbroken_tail_h": self.unbroken_tail_h,
+            "meal_interval_h": self.meal_interval_h,
+            "meal_minutes": self.meal_minutes,
+            "min_meal_minutes": self.min_meal_minutes,
+            "basis": (
+                "Derived from riding time and climbing, both themselves estimated. One "
+                "budget covers every stop: a meal is the share of it reserved for the stop "
+                "where the rider eats, not time added on top. The final hour of riding and "
+                "the climbing inside it carry no stop. These parameters are a starting "
+                "rule, not calibrated against this rider, and no stop is placed at a real "
+                "place: discovery and research do that."
+            ),
+        }
+
+
+@dataclass(frozen=True)
+class StopPlan:
+    """Rest and meal stops derived for one day, and what produced them.
+
+    ``total_minutes`` is the whole budget the rule produced. ``meal_minutes``
+    and ``rest_minutes`` are the two parts it was split into, and they sum to
+    it: a meal is time off the bike like any other break, so it comes out of
+    the budget rather than being added after it.
+    """
+
+    rest_minutes: float
+    meal_minutes: float
+    total_minutes: float
+    stops: list[dict[str, Any]]
+    activity_h: float
+    counted_h: float
+    counted_ascent_m: float | None
+    assumptions: dict[str, Any]
+    findings: list[Issue] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["findings"] = [finding.to_dict() for finding in self.findings]
+        return data
+
+
+def derive_stop_plan(
+    legs: Sequence[Leg],
+    speed_model: SpeedModel | None = None,
+    rest_model: RestModel | None = None,
+) -> StopPlan:
+    """Place rest and meal stops along a day, and budget their time.
+
+    Ten minutes per hour ridden plus five per 200 m climbed, both measured over
+    everything but the final hour of riding. That is the day's whole stop
+    budget. A stop falls at each hour mark, and the one at every second hour is
+    the meal: eating is resting, so the meal takes its share of the budget
+    rather than adding to it. A meal takes between the floor and the ceiling the
+    rest model sets; its share is reserved first, and what remains spreads
+    evenly over the other breaks — so a day with a lot of climbing takes longer
+    breaks rather than more of them. A budget that cannot give every meal stop
+    its floor keeps fewer meal stops instead of shortening them past it, and the
+    marks it gives up become ordinary breaks.
+
+    Where the climbing inside the counted stretch is unmeasured, the surcharge
+    cannot be computed. It is reported as unknown and the budget holds only the
+    hourly component, which understates the day (D-04).
+    """
+    speed = speed_model or SpeedModel()
+    rest = rest_model or RestModel()
+
+    leg_times = [speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs]
+    activity_h = sum(leg_times)
+    counted_h = max(0.0, activity_h - rest.unbroken_tail_h)
+
+    counted_ascent_m, ascent_measured = _ascent_within(legs, leg_times, counted_h)
+
+    findings: list[Issue] = []
+    if not ascent_measured:
+        findings.append(
+            Issue(
+                code="rest_time_ascent_unverifiable",
+                severity="warning",
+                message=(
+                    "The climbing in this day's stretch is partly or wholly unmeasured, so "
+                    "the rest budget holds only its hourly component and understates the "
+                    "day. It is not treated as flat."
+                ),
+                detail={"counted_time_h": counted_h, "counted_ascent_m": None},
+            )
+        )
+
+    budget_minutes = rest.rest_minutes_per_hour * counted_h
+    if ascent_measured and counted_ascent_m is not None:
+        budget_minutes += rest.rest_minutes_per_ascent_step * (
+            counted_ascent_m / rest.ascent_step_m
+        )
+
+    meal_marks = _meal_marks(counted_h, rest.meal_interval_h)
+    rest_marks = _rest_marks(counted_h, meal_marks)
+    if not meal_marks and not rest_marks and budget_minutes > 0 and counted_h > 0:
+        # Shorter than an hour of counted riding, so no hour mark falls inside
+        # it. The break is still owed; it goes in the middle.
+        rest_marks = [counted_h / 2.0]
+
+    # The meal is served out of the budget first, and never more than there is.
+    # A budget too small to give every meal its floor keeps fewer meal stops,
+    # earliest first: a stop too short to eat at is not a meal, and a rider is
+    # better served by one proper meal than by two inadequate ones.
+    meal_marks, rest_marks = _afford_meals(
+        meal_marks, rest_marks, budget_minutes, rest.min_meal_minutes
+    )
+
+    per_meal = min(rest.meal_minutes, budget_minutes / len(meal_marks)) if meal_marks else 0.0
+    meal_total = per_meal * len(meal_marks)
+    rest_total = budget_minutes - meal_total
+    per_rest = rest_total / len(rest_marks) if rest_marks else 0.0
+
+    stops = [
+        _stop_at(
+            mark,
+            legs,
+            leg_times,
+            kind="rest",
+            name="Rest stop",
+            duration_min=per_rest,
+            note=(
+                "Derived from the stop rule, not from a place. Nothing has been looked up "
+                "here; find somewhere to stop before relying on it."
+            ),
+        )
+        for mark in rest_marks
+        # A mark the budget cannot pay for is not a stop. It would read as a
+        # break of no length, which is not a break.
+        if per_rest > 0
+    ] + [
+        _stop_at(
+            mark,
+            legs,
+            leg_times,
+            kind="meal",
+            name="Meal stop",
+            duration_min=per_meal,
+            note=(
+                "The meal is this day's longest break, taken out of the same stop budget "
+                "as the others. Derived from the meal interval, not from a place: no food "
+                "source was looked up here, and none is known to exist."
+            ),
+        )
+        for mark in meal_marks
+        if per_meal > 0
+    ]
+    stops.sort(key=lambda stop: stop["after_h"])
+
+    return StopPlan(
+        rest_minutes=rest_total,
+        meal_minutes=meal_total,
+        total_minutes=budget_minutes,
+        stops=stops,
+        activity_h=activity_h,
+        counted_h=counted_h,
+        counted_ascent_m=counted_ascent_m if ascent_measured else None,
+        assumptions=rest.assumptions(),
+        findings=findings,
+    )
+
+
+def _ascent_within(
+    legs: Sequence[Leg], leg_times: Sequence[float], counted_h: float
+) -> tuple[float | None, bool]:
+    """Climbing inside the first ``counted_h`` of riding, and whether it is known.
+
+    A leg only partly inside the counted stretch contributes that fraction of
+    its climbing, which assumes the climb is spread evenly within the leg. The
+    assumption is the caller's to control: it disappears as the legs get shorter.
+    """
+    remaining = counted_h
+    total = 0.0
+    for leg, leg_time in zip(legs, leg_times, strict=True):
+        if remaining <= 0:
+            break
+        share = 1.0 if leg_time <= remaining else remaining / leg_time
+        if leg.ascent_m is None:
+            return None, False
+        total += leg.ascent_m * share
+        remaining -= leg_time
+    return total, True
+
+
+def _afford_meals(
+    meal_marks: list[float],
+    rest_marks: list[float],
+    budget_minutes: float,
+    min_meal_minutes: float,
+) -> tuple[list[float], list[float]]:
+    """Keep only the meal stops the budget can give their floor.
+
+    A dropped meal mark does not vanish: the rider still passes that point, so
+    it becomes an ordinary break and takes its share of what is left.
+    """
+    kept = list(meal_marks)
+    while kept and budget_minutes < min_meal_minutes * len(kept):
+        rest_marks = sorted([*rest_marks, kept.pop()])
+    return kept, rest_marks
+
+
+def _meal_marks(counted_h: float, interval_h: float) -> list[float]:
+    """Riding-time marks where a meal stop falls."""
+    marks: list[float] = []
+    mark = interval_h
+    while mark <= counted_h + _MARK_TOLERANCE_H:
+        marks.append(mark)
+        mark += interval_h
+    return marks
+
+
+def _rest_marks(counted_h: float, meal_marks: Sequence[float]) -> list[float]:
+    """Hourly marks that are not already a meal stop."""
+    marks: list[float] = []
+    hour = 1.0
+    while hour <= counted_h + _MARK_TOLERANCE_H:
+        if not any(abs(hour - meal) <= _MARK_TOLERANCE_H for meal in meal_marks):
+            marks.append(hour)
+        hour += 1.0
+    return marks
+
+
+def _stop_at(
+    mark_h: float,
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+    *,
+    kind: str,
+    name: str,
+    duration_min: float,
+    note: str,
+) -> dict[str, Any]:
+    """One derived stop, positioned along the track by riding time."""
+    return {
+        "kind": kind,
+        "name": name,
+        "duration_min": duration_min,
+        "at_km": _km_at_time(mark_h, legs, leg_times),
+        "after_h": mark_h,
+        "derived": True,
+        "notes": note,
+    }
+
+
+def _km_at_time(mark_h: float, legs: Sequence[Leg], leg_times: Sequence[float]) -> float | None:
+    """Where ``mark_h`` of riding reaches along the track, in kilometres.
+
+    Interpolated within the leg it falls in, so the resolution of the answer is
+    the resolution of the legs supplied.
+    """
+    if not legs:
+        return None
+    elapsed = 0.0
+    for leg, leg_time in zip(legs, leg_times, strict=True):
+        if elapsed + leg_time >= mark_h:
+            if leg_time <= 0:
+                return leg.to_km
+            share = (mark_h - elapsed) / leg_time
+            return leg.from_km + leg.distance_km * share
+        elapsed += leg_time
+    return legs[-1].to_km
+
+
+@dataclass(frozen=True)
 class DaySchedule:
     """The computed time budget for one riding day."""
 
@@ -78,6 +443,7 @@ class DaySchedule:
     finish_date_offset_days: int
     ascent_known: bool
     assumptions: dict[str, Any]
+    stops: list[dict[str, Any]] = field(default_factory=list)
     violations: list[Issue] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -100,11 +466,17 @@ def evaluate_day(
     buffer_h: float = DEFAULT_BUFFER_H,
     speed_model: SpeedModel | None = None,
     limits: DailyLimits | None = None,
+    stop_plan: StopPlan | None = None,
 ) -> DaySchedule:
     """Build the time budget for one riding day and check it against ``limits``.
 
     The day budget covers riding time, stops, and buffer. ``ascent_m`` of None
     means the ascent is unknown, which is recorded rather than treated as zero.
+
+    ``stop_plan`` supplies derived rest and meal stops and their time. It
+    replaces ``stop_minutes`` rather than adding to it: a caller who states a
+    stop budget has decided, and a derived figure must not be added on top of a
+    stated one.
     """
     if distance_km < 0:
         raise ValueError("distance_km must not be negative")
@@ -117,13 +489,27 @@ def evaluate_day(
     limits = limits or DailyLimits()
 
     riding_h = model.riding_time_h(distance_km, ascent_m)
-    stop_h = stop_minutes / 60.0
+    stop_h = (stop_plan.total_minutes if stop_plan else stop_minutes) / 60.0
     total_h = riding_h + stop_h + buffer_h
 
     finish, offset_days = _add_hours(start_time, total_h)
 
     assumptions = model.assumptions()
     assumptions["buffer_h"] = buffer_h
+    if stop_plan is not None:
+        assumptions["stops"] = stop_plan.assumptions
+        assumptions["stop_budget"] = {
+            "total_minutes": stop_plan.total_minutes,
+            "rest_minutes": stop_plan.rest_minutes,
+            "meal_minutes": stop_plan.meal_minutes,
+            "counted_time_h": stop_plan.counted_h,
+            "counted_ascent_m": stop_plan.counted_ascent_m,
+            "excluded_tail_h": stop_plan.activity_h - stop_plan.counted_h,
+        }
+    else:
+        assumptions["stops"] = (
+            "Stop time was stated by the caller, not derived. No rest or meal stop is placed."
+        )
     if ascent_m is None:
         assumptions["ascent"] = (
             "Unknown for this day. Riding time excludes any climbing penalty and is "
@@ -143,7 +529,11 @@ def evaluate_day(
         finish_date_offset_days=offset_days,
         ascent_known=ascent_m is not None,
         assumptions=assumptions,
-        violations=check_limits(distance_km, ascent_m, total_h, limits),
+        stops=list(stop_plan.stops) if stop_plan else [],
+        violations=[
+            *(stop_plan.findings if stop_plan else []),
+            *check_limits(distance_km, ascent_m, total_h, limits),
+        ],
     )
 
 

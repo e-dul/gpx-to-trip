@@ -678,6 +678,8 @@ def test_evaluate_day_emits_a_schedule(capsys):
         "0",
         "--buffer-hours",
         "0.5",
+        "--stop-minutes",
+        "0",
     )
     assert code == EXIT_OK
     assert envelope["status"] == "ok"
@@ -1337,3 +1339,178 @@ def test_version_flag_exits_cleanly():
     with pytest.raises(SystemExit) as excinfo:
         main(["--version"])
     assert excinfo.value.code == 0
+
+
+# --- evaluate-day derived rest and meal stops --------------------------------
+
+
+def test_evaluate_day_derives_stops_when_none_are_stated(capsys, single_day_gpx):
+    """A silence about stop time is filled from the rule, not left at zero."""
+    _, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(single_day_gpx)
+    )
+    data = envelope["data"]
+
+    assert data["stop_time_h"] > 0
+    kinds = [stop["kind"] for stop in data["stops"]]
+    assert "rest" in kinds and "meal" in kinds
+    assert all(stop["at_km"] is not None for stop in data["stops"])
+    assert data["stop_time_h"] == pytest.approx(
+        sum(stop["duration_min"] for stop in data["stops"]) / 60.0
+    )
+
+
+def test_derived_stops_exclude_the_final_hour(capsys, single_day_gpx):
+    _, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(single_day_gpx)
+    )
+    budget = envelope["data"]["assumptions"]["stop_budget"]
+
+    assert budget["excluded_tail_h"] == pytest.approx(1.0)
+    assert budget["counted_time_h"] == pytest.approx(envelope["data"]["riding_time_h"] - 1.0)
+    # The track climbs early and descends to the finish, so excluding the last
+    # hour must leave less climbing than the day's total.
+    assert budget["counted_ascent_m"] < envelope["data"]["ascent_m"]
+
+
+def test_stated_stop_minutes_suppresses_derivation(capsys, single_day_gpx):
+    """A caller who states a budget has decided; nothing is added to it."""
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-minutes",
+        "0",
+    )
+    assert envelope["data"]["stop_time_h"] == 0.0
+    assert envelope["data"]["stops"] == []
+    assert "stated by the caller" in envelope["data"]["assumptions"]["stops"]
+
+
+def test_derived_stops_report_unknown_climbing(capsys, tmp_path):
+    """Unmeasured climbing leaves the surcharge unknown, never zero (D-04)."""
+    gpx = tmp_path / "no-elevation.gpx"
+    points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(60))
+    gpx.write_text(
+        '<?xml version="1.0"?>'
+        '<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">'
+        f"<trk><name>No elevation</name><trkseg>{points}</trkseg></trk></gpx>",
+        encoding="utf-8",
+    )
+
+    _, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(gpx))
+    assert "rest_time_ascent_unverifiable" in _issue_codes(envelope)
+    assert envelope["data"]["assumptions"]["stop_budget"]["counted_ascent_m"] is None
+
+
+# --- save-plan ---------------------------------------------------------------
+
+
+def test_save_plan_writes_the_first_version(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert code == EXIT_OK
+    assert envelope["data"]["version"] == 1
+    assert envelope["data"]["previous_versions"] == []
+    assert Path(envelope["data"]["path"]).is_file()
+    assert Path(envelope["data"]["path"]).name == "plan-v1.json"
+
+
+def test_save_plan_assigns_the_next_version_rather_than_overwriting(capsys, tmp_path):
+    """A revision never replaces the plan it revises (R-06)."""
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _run(capsys, "save-plan", str(plan_path), "--run", run)
+    _, second = _run(capsys, "save-plan", str(plan_path), "--run", run)
+
+    assert second["data"]["version"] == 2
+    assert second["data"]["previous_versions"] == [1]
+    assert (Path(run) / "plans" / "plan-v1.json").is_file()
+    assert (Path(run) / "plans" / "plan-v2.json").is_file()
+
+
+def test_save_plan_says_when_it_assigned_a_different_version(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan = _sound_plan().model_copy(update={"version": 7})
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert envelope["status"] == "ok"
+    issue = _issue(envelope, "plan_version_assigned")
+    assert issue["detail"] == {"submitted": 7, "assigned": 1}
+    assert envelope["data"]["version"] == 1
+
+
+def test_save_plan_rejects_an_unknown_field(capsys, tmp_path):
+    """The template is enforced where the plan is written, not only when checked."""
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    plan["max_distance_km"] = 90.0
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_plan"}
+    assert not (Path(run) / "plans").exists()
+
+
+def test_save_plan_warns_about_a_plan_with_no_days(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan = _sound_plan().model_copy(update={"days": []})
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert "plan_has_no_days" in _issue_codes(envelope)
+
+
+def test_save_plan_stamps_the_time_it_was_saved(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["created_at"] is not None
+    assert saved["version"] == 1
+
+
+def test_save_plan_records_the_call_in_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _run(capsys, "save-plan", str(plan_path), "--run", run)
+    events = (Path(run) / "events.jsonl").read_text(encoding="utf-8")
+    assert "save-plan" in events
+
+
+def test_save_plan_requires_a_run(capsys, tmp_path):
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run_exiting(capsys, "save-plan", str(plan_path))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_arguments"}
+    assert "--run" in envelope["message"]
+
+
+def test_save_plan_rejects_a_directory_that_is_not_a_run(capsys, tmp_path):
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", str(tmp_path))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"not_found"}

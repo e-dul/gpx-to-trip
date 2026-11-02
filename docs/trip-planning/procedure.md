@@ -338,10 +338,14 @@ evidence is the user's decision, taken as a correction (§10).
   every unresolved item attached to the day it affects, with a verification
   task against it and the day marked provisional.
 - **Code owns:** all of the arithmetic — durations, totals, finish times — and
-  the assumptions each estimate rests on.
-- **Agent owns:** which stops belong to which day and how long to allow for
-  each; what buffer this trip warrants; how to word an assumption so a reader
-  can judge it.
+  the assumptions each estimate rests on. Also the baseline rest and meal
+  budget where the user stated none, derived from the day's riding and climbing
+  and placed along the track (A-12, D-14), so a day never carries an unstated
+  zero for the time a rider spends off the bike.
+- **Agent owns:** which *researched* stops belong to which day and how long to
+  allow for each; whether a derived break should move, lengthen, or go,
+  with the reason recorded; what buffer this trip warrants; how to word an
+  assumption so a reader can judge it.
 - **Not settled here:** nothing unknown becomes a number in this step, and no
   unresolved constraint is resolved by the schedule needing it.
 
@@ -351,12 +355,24 @@ is still unresolved.
 
 Calculate durations and finish times using code rather than model arithmetic.
 
+A derived break is a position along the track, not a place: nothing has been
+looked up there and nothing is known to exist (A-13). Say so where it appears.
+Once discovery has run, a break near a candidate may become that candidate;
+until then the two must not be conflated.
+
 Nothing unresolved is dropped here. A mandatory stop or locked decision §3
 could not place, a place category §3 could not retrieve, a stretch whose
 elevation is unknown, research §5 could not complete — each one stays attached
 to the day it affects and is recorded as an open question of the plan, with a
 verification task where a person can settle it. A day that rests on one is
 marked provisional, and says which unresolved item makes it so.
+
+Provisional is `provisional` on the day, and the item behind it goes in that
+day's `uncertainties` (D-15). Both halves are required: the mark says the day's
+figures are not to be acted on as planned, and the item says what would settle
+it. `validate-plan` warns when a day carries the mark and names nothing. A
+caveat that does not block the day — a preference exceeded for a stated reason
+— is not a blocker and does not make the day provisional.
 
 Assembling the schedule never resolves one of these by choosing a value for
 it. An unplaced stop does not acquire a kilometre because the day needs a
@@ -464,7 +480,9 @@ first one did. Say which round the validated plan comes from.
   paraphrased away. Where a statement came from is derived from where its value
   sits in the plan, not asserted after the fact.
 - **Agent owns:** what the report foregrounds and how the trip is described to
-  a reader.
+  a reader. The report is written for the rider — the only output that is — so
+  it is written in their terms, not the project's: a check code, a requirement
+  id, or an internal path belongs in the run, not in the report.
 - **Not settled here:** the notice, the register, and the checklist are not the
   agent's to rewrite, shorten, or decide to leave out.
 

@@ -361,3 +361,98 @@ def test_report_issue_severities_map_from_check_status():
     plan = _plan([_day(start_time=None)], sources=[Source(id="s1", title="x")])
     by_code = {issue.code: issue for issue in validate_plan(plan).issues()}
     assert by_code["explicit_start_times"].severity == "error"
+
+
+def test_a_derived_stop_needs_no_source():
+    """A rule placed it; there is no source to cite and none may be invented."""
+    plan = _plan(
+        [
+            _day(
+                stops=[
+                    PlannedStop(
+                        name="Rest stop",
+                        kind="rest",
+                        duration_min=25.0,
+                        at_km=11.0,
+                        derived=True,
+                    )
+                ]
+            )
+        ],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["claims_have_sources"] == "pass"
+    assert not report.failed
+
+
+def test_a_researched_stop_still_needs_a_source():
+    """The exemption is for derived stops only, not for the kind of stop."""
+    plan = _plan(
+        [_day(stops=[PlannedStop(name="Cafe", kind="meal")])],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["claims_have_sources"] == "warn"
+
+
+def test_a_derived_stop_matched_to_a_place_is_checked_like_any_other():
+    """Once research backs it, the exemption no longer applies."""
+    plan = _plan(
+        [
+            _day(
+                stops=[
+                    PlannedStop(
+                        name="Cafe at the pass",
+                        kind="meal",
+                        at_km=22.0,
+                        derived=True,
+                        source_ids=["s1"],
+                    )
+                ]
+            )
+        ],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["claims_have_sources"] == "pass"
+    assert _checks(report)["source_ids_resolve"] == "pass"
+
+
+def test_a_provisional_day_must_say_what_blocks_it():
+    plan = _plan([_day(provisional=True)], sources=[Source(id="s1", title="x")])
+    report = validate_plan(plan)
+    check = _check(report, "provisional_days_name_their_blocker")
+    assert check.status == "warn"
+    assert check.detail == {"days": [1]}
+
+
+def test_a_provisional_day_that_names_its_blocker_passes():
+    plan = _plan(
+        [_day(provisional=True, uncertainties=["No overnight area researched for this day."])],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["provisional_days_name_their_blocker"] == "pass"
+    assert not report.failed
+
+
+def test_a_day_with_a_benign_caveat_is_not_inferred_provisional():
+    """Not every recorded uncertainty makes a day unfinished."""
+    plan = _plan(
+        [_day(uncertainties=["Exceeds the distance preference by 4 km."])],
+        sources=[Source(id="s1", title="x")],
+    )
+    report = validate_plan(plan)
+    check = _check(report, "provisional_days_name_their_blocker")
+    assert check.status == "pass"
+    assert "No day is marked provisional" in check.message
+
+
+def test_a_provisional_day_does_not_fail_the_plan():
+    """Provisional is a state of the work, not a broken plan."""
+    plan = _plan(
+        [_day(provisional=True, uncertainties=["Research incomplete."])],
+        sources=[Source(id="s1", title="x")],
+    )
+    assert not validate_plan(plan).failed

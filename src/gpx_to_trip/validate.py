@@ -111,6 +111,7 @@ def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> Validati
         _check_source_ids_resolve(plan),
         _check_derived_sources_name_their_original(plan),
         _check_uncertainty_visible(plan),
+        _check_provisional_days_name_their_blocker(plan),
     ]
 
     if any(check.status == "fail" for check in checks):
@@ -338,10 +339,18 @@ def _check_overnight_is_area(plan: Plan) -> CheckResult:
 
 
 def _check_claims_have_sources(plan: Plan) -> CheckResult:
-    """Researched stops and overnight areas must link to a source record."""
+    """Researched stops and overnight areas must link to a source record.
+
+    A stop a rule placed is exempt: it is a calculated position, not a claim
+    about the world, and it has no source because none exists. Requiring one
+    would make inventing a source record the easiest way to pass, which is the
+    failure the source rules exist to prevent (D-12, A-13).
+    """
     unsourced: list[dict[str, Any]] = []
     for day in plan.days:
         for stop in day.stops:
+            if stop.derived:
+                continue
             if stop.kind != "other" and not stop.source_ids:
                 unsourced.append({"day": day.day, "kind": "stop", "name": stop.name})
         if day.overnight is not None and not day.overnight.source_ids:
@@ -450,6 +459,45 @@ def _check_uncertainty_visible(plan: Plan) -> CheckResult:
         "uncertainty_visible",
         "pass",
         f"Plan records {recorded} assumptions, open questions, or verification tasks.",
+    )
+
+
+def _check_provisional_days_name_their_blocker(plan: Plan) -> CheckResult:
+    """A day marked provisional must say what makes it so.
+
+    Procedure §6 requires both halves: the mark, and the unresolved item behind
+    it. A day flagged provisional with nothing recorded tells a reader to
+    distrust it without saying what to settle, which is a dead end rather than a
+    finding. The reverse is not checked: a benign caveat is not a blocker, and
+    inferring one from any recorded uncertainty would mark finished days.
+    """
+    silent = [day.day for day in plan.days if day.provisional and not day.uncertainties]
+    provisional = [day.day for day in plan.days if day.provisional]
+
+    if silent:
+        return CheckResult(
+            "provisional_days_name_their_blocker",
+            "warn",
+            (
+                f"Day {_join(silent)} is marked provisional but records no uncertainty, so "
+                "what has to be settled is not stated."
+            ),
+            {"days": silent},
+        )
+    if provisional:
+        return CheckResult(
+            "provisional_days_name_their_blocker",
+            "pass",
+            (
+                f"{len(provisional)} provisional days each record what has to be settled. "
+                "A provisional day's figures are not settled either."
+            ),
+            {"days": provisional},
+        )
+    return CheckResult(
+        "provisional_days_name_their_blocker",
+        "pass",
+        "No day is marked provisional.",
     )
 
 

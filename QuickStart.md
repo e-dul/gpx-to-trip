@@ -251,6 +251,32 @@ The day budget is riding time plus stops plus buffer. Riding time is estimated,
 never measured: the example tracks carry no point timestamps, so every result
 includes the speed model's parameters.
 
+Omit `--stop-minutes` and the stops are derived instead of left at zero. The
+day's whole stop budget is ten minutes per hour ridden plus five per 200 m
+climbed, over everything but the final hour of riding — a rider within an hour
+of the finish rides on, and the climbing inside that hour is excluded with it.
+
+A stop falls at each hour mark, and the one at every second hour is the meal.
+Eating is resting, so the meal takes up to 30 minutes *out of* that budget
+rather than adding to it, and the remainder spreads over the other breaks. A
+day whose budget is smaller than a meal becomes one short meal and no other
+stop.
+
+Each stop comes back under `data.stops` with the kilometre it falls at, the
+split sits in `data.assumptions.stop_budget`, and the parameters in
+`data.assumptions.stops` (A-12, D-14).
+
+A derived stop is a *position*, not a place. Nothing has been looked up there
+and nothing is known to exist; `find-places-along-route` is what finds places.
+
+Pass `--stop-minutes` to state the budget yourself, which suppresses the
+derivation rather than adding to it. `--stop-minutes 0` plans a day with no
+stops at all.
+
+Where the climbing in the counted stretch is unmeasured, the surcharge cannot
+be computed: the result carries `rest_time_ascent_unverifiable` and the budget
+holds only the hourly part. It is not treated as flat.
+
 Preferences and hard limits are reported differently. Exceeding
 `--preferred-distance-km` gives `status: "warning"` and exits `0`; exceeding
 `--max-distance-km` gives `status: "error"` and exits `3`.
@@ -272,6 +298,23 @@ Boundaries are cumulative distances where days end, excluding the start and the
 end of the track. They snap to the nearest recorded track point, so exported
 distances differ slightly from the requested figures; the output reports both.
 
+### save-plan
+
+Check a plan against the `Plan` model and save it as the next version in a run.
+
+```bash
+uv run gpx-to-trip save-plan draft.json --run runs/20261031T192249Z-multi-day
+```
+
+Writes `plans/plan-v<N>.json` inside the run, where `N` is the next version
+there. A submitted `version` is reported as reassigned rather than honoured, so
+a revision cannot overwrite the plan it revises (R-06). A misspelled field is
+rejected here — `invalid_plan`, exit `1` — instead of becoming a plan carrying
+a limit nobody applied.
+
+Saving checks the plan's structure, not its truth. A plan that saves cleanly
+has had nothing verified; run `validate-plan` for the checks.
+
 ### validate-plan
 
 Check a saved plan against its own recorded data and constraints.
@@ -283,7 +326,12 @@ uv run gpx-to-trip validate-plan path/to/plan.json
 Checks that every riding day has an explicit start time, that hard limits are
 respected, that distances match their day boundaries, that the days chain into
 one journey without gaps or overlaps, that overnight entries stay area-based,
-and that source references resolve.
+that source references resolve, and that a day marked `provisional` says in its
+`uncertainties` what has to be settled (D-15).
+
+A stop flagged `derived` is exempt from the source checks: a break a rule
+placed is a calculation, not a claim about the world, and it has no source
+because none exists (A-13).
 
 These checks confirm a plan is consistent with what it records. They do not
 confirm that it agrees with reality: nothing here establishes that a route is
@@ -384,9 +432,9 @@ print(summary.distance_km, summary.ascent_m)
 - Deep research of attractions, overnight areas, and resupply.
   `find-places-along-route` finds the candidates; nothing researches them yet.
 - Request loading, placing a researched point on the route, saving worker
-  results and plan versions, and report rendering. The `TripRequest` and
-  `WorkerResult` models exist, and `schema` publishes their contract, but no
-  subcommand loads or saves them yet.
+  results, and report rendering. The `TripRequest` and `WorkerResult` models
+  exist, and `schema` publishes their contract, but no subcommand loads or
+  saves them yet. Plan versions do have a home: `save-plan`.
 - The coordinator, research workers, and generated trip reports.
 
 See [PLAN.md](PLAN.md) for the active milestone.

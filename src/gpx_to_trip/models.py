@@ -16,7 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeFloat, PositiveInt
 
-StopKind = Literal["attraction", "food", "water", "resupply", "other"]
+StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
 SourceTier = Literal["official", "crowd_sourced", "editorial", "derived", "unknown"]
 
@@ -129,6 +129,16 @@ class PlannedStop(StrictModel):
     duration_min: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None
     source_ids: list[str] = Field(default_factory=list)
+    derived: bool = Field(
+        default=False,
+        description=(
+            "True when a rule placed this stop rather than research finding it: a position "
+            "along the track, with nothing looked up there and nothing known to exist. A "
+            "derived stop has no source because none exists, and demanding one would invite "
+            "an invented record. Once research matches it to a real place it carries source "
+            "ids like any other stop."
+        ),
+    )
     notes: str | None = None
 
 
@@ -166,6 +176,16 @@ class DayPlan(StrictModel):
     )
     assumptions: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
+    provisional: bool = Field(
+        default=False,
+        description=(
+            "True when this day rests on something still unresolved, so its figures are "
+            "not to be acted on as planned. It is a state, not a caveat: `uncertainties` "
+            "says what to note about a day, this says the day is not finished. A "
+            "provisional day must say in `uncertainties` which unresolved item makes it "
+            "so (procedure §6)."
+        ),
+    )
 
 
 class Plan(StrictModel):

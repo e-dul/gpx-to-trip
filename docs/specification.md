@@ -29,6 +29,12 @@ Outputs:
 - Source register and unresolved verification tasks.
 - Readable report and supported GPX exports.
 
+The report is the only output written for the rider. Everything else a run
+holds — the plan, the event log, the working notes, the manifest — is written
+for the planner and for whoever later audits the run. The report is therefore
+the one artifact whose register is the rider's, not the project's, and its
+obligations under procedure §9 are what it must carry whatever else it says.
+
 ## 3. Behavioral requirements
 
 ### R-01 — Preserve the supplied route backbone
@@ -195,6 +201,8 @@ facts. Revisit them when evidence changes.
 | A-09 | One-kilometre profile bins in the artifact, and twelve coarse bins in the response, are enough to choose stage boundaries. | Provisional | A real route's boundary falls where the response's resolution cannot see the climb. |
 | A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies, 2.5 km attractions, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
+| A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it. A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
+| A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Provisional | Discovery can place a break at somewhere that actually exists, at which point a derived position becomes a candidate to match against. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
 riding time cannot be measured from a track and must be modelled. Every
@@ -207,6 +215,17 @@ estimate therefore reports the parameters that produced it, and R-03's
   remaining blocker on `propose-stages`. `find-places-along-route` reports a
   straight-line `offset_m`, which is not a detour.
 - What research budget is appropriate for one run?
+- What should a check be able to say about what a plan *left out*? Every check
+  today reads what the plan records, so an absence passes: a plan that
+  researched nothing passes the four source checks because nothing could fail,
+  and `save-plan` confirms a structure without confirming a figure. The first
+  spine run recorded this; the shape of the answer — a check that counts
+  researched claims, a required declaration of what was skipped, or both — is
+  not settled.
+- Is the derived stop budget (A-12) right, and in what terms should a rider
+  override it? A single scalar `--stop-minutes` is the only override today,
+  which cannot say "longer lunch, fewer breaks". No ride data supports or
+  contradicts the parameters.
 - How does user input that arrives after the request reaches the request
   record? The deterministic checks read the request a plan was built from, so a
   constraint supplied mid-run — the position of a named stop, a confirmed
@@ -434,6 +453,88 @@ Reason: before this, a plan could hold a municipality's own notice and two
 restatements of one blog post and render all three identically as "source
 reported". That makes an echo indistinguishable from corroboration, which is
 the one thing the source register exists to keep apart.
+
+### D-13 — A plan enters a run through `save-plan`, which assigns the version
+
+`save-plan` validates against the `Plan` model and writes
+`plans/plan-v<N>.json` inside the run, where `N` is the next version in that
+run. A submitted version is reported as reassigned rather than honoured.
+
+Reason: R-06 and D-06. Before this the plan was hand-written and the model was
+enforced only by `validate-plan`, which checks that a plan agrees with itself —
+so a figure mistyped between the tool that measured it and the file that
+records it produced a consistent and confidently wrong plan that passed. The
+structure is now enforced where the plan is written. Assigning the version
+there is what stops a revision overwriting the plan it revises.
+
+What it does not do: saving checks structure, not truth. A plan that saves
+cleanly has had nothing verified.
+
+### D-14 — Rest and meal stops are derived when the user states no stop time
+
+`evaluate-day` with no `--stop-minutes` derives the budget from A-12 and places
+each stop along the track; `--stop-minutes` states the budget and suppresses
+the derivation. The parameters travel with the result, as a speed-model
+estimate does (D-05).
+
+Reason: R-03 requires meals and other stops in the day budget. A silence
+previously left the budget at zero, which made a day of riding look like a day
+of touring and put the error in the one figure a reader acts on — the finish
+time. A derived figure that reports its rule is a stated assumption; a zero is
+a wrong measurement.
+
+The exclusion of the final hour is applied along the track, not to the day's
+totals, because a day that climbs early and descends to the finish and a day
+that climbs at the end have the same totals and different final hours. Where
+the climbing inside the counted stretch is unmeasured, the surcharge is
+reported unknown and the budget understates the day, which is stated rather
+than filled in (D-04).
+
+One budget covers every stop. A meal is not extra time: eating is resting, so
+the meal stop takes its share of the same budget and the breaks around it take
+what is left. A day whose budget is smaller than a meal becomes one short meal
+and no other stop, and a mark the budget cannot pay for is not a stop at all —
+a break of no length would read as a break.
+
+A derived stop is a position, not a place (A-13). Nothing has been looked up
+there, and the stop says so.
+
+### D-15 — A day that rests on something unresolved is marked provisional
+
+`DayPlan.provisional` says this day's figures are not to be acted on as
+planned. It is a state, not a caveat: `uncertainties` says what to note about a
+day, `provisional` says the day is not finished. A provisional day must record
+in `uncertainties` which unresolved item makes it so, which
+`provisional_days_name_their_blocker` in `validate` warns about when it does
+not.
+
+The reverse is deliberately not inferred. A benign caveat — a preference
+exceeded for a stated reason — is not a blocker, and deriving the state from
+any recorded uncertainty would mark finished days unfinished.
+
+Reason: procedure §6 required both the mark and the item behind it, and nothing
+carried either. A reader could not tell a day whose research had not run from
+one that was complete, and no check or report could, because the distinction
+existed only in prose.
+
+### D-16 — The report's §9 obligations are carried by a template, and audited
+
+The experimental notice, the source register, the preparation and verification
+checklist, and the per-statement provenance classes are emitted from a report
+template rather than reproduced by the agent, so none of them depends on the
+agent remembering it. Whether the resulting plan and report make sense *to a
+rider* is then a delegated audit pass, not a deterministic check.
+
+Reason: these four obligations are not decidable from the plan's own data —
+whether a notice reads prominently, or a trip reads as sensible, is judgement.
+A check can confirm a template was filled; only a reader can confirm it
+communicates. Splitting them this way keeps the mechanical half enforceable and
+names the other half as judgement rather than leaving it to whoever writes the
+report.
+
+Status: the template and `render-report` are PLAN.md 4.1; the audit pass is a
+later slice. Until both exist, every obligation rests on the agent following
+procedure §9, and nothing detects a report that drops one.
 
 ### D-03 — Preferences and hard limits produce different severities
 

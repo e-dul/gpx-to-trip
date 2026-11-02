@@ -40,6 +40,7 @@ from .geo import (
     DEFAULT_PROFILE_BIN_KM,
     DEFAULT_VERTEX_SPACING_M,
     decimate,
+    elevation_profile,
     elevation_stats,
     path_length_m,
 )
@@ -69,7 +70,11 @@ from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_BUFFER_H,
     DEFAULT_FLAT_SPEED_KMH,
+    Leg,
+    RestModel,
     SpeedModel,
+    StopPlan,
+    derive_stop_plan,
     evaluate_day,
 )
 from .validate import validate_plan
@@ -250,6 +255,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_inspect_route(subparsers)
     _add_find_places(subparsers)
     _add_evaluate_day(subparsers)
+    _add_save_plan(subparsers)
     _add_validate_plan(subparsers)
     _add_export_days(subparsers)
     _add_new_run(subparsers)
@@ -794,7 +800,16 @@ def _add_evaluate_day(subparsers: Any) -> None:
             f"(default: {DEFAULT_ASCENT_THRESHOLD_M})."
         ),
     )
-    parser.add_argument("--stop-minutes", type=float, default=0.0)
+    parser.add_argument(
+        "--stop-minutes",
+        type=float,
+        default=None,
+        help=(
+            "Total stop time for the day. Omit it and rest and meal stops are derived "
+            "from the riding time and the climbing, and placed along the track. Pass 0 "
+            "for a day planned with no stops at all."
+        ),
+    )
     parser.add_argument("--buffer-hours", type=float, default=DEFAULT_BUFFER_H)
     parser.add_argument("--flat-speed-kmh", type=float, default=DEFAULT_FLAT_SPEED_KMH)
     parser.add_argument(
@@ -812,18 +827,25 @@ def _add_evaluate_day(subparsers: Any) -> None:
 
 def _handle_evaluate_day(args: argparse.Namespace) -> Result:
     span = _day_span(args)
+    speed_model = SpeedModel(
+        flat_speed_kmh=args.flat_speed_kmh,
+        ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
+    )
+
+    # A stated stop budget is a decision; only a silence is filled in.
+    stop_plan: StopPlan | None = None
+    if args.stop_minutes is None:
+        stop_plan = derive_stop_plan(span.legs, speed_model=speed_model, rest_model=RestModel())
 
     schedule = evaluate_day(
         day=args.day,
         start_time=_parse_time(args.start_time),
         distance_km=span.distance_km,
         ascent_m=span.ascent_m,
-        stop_minutes=args.stop_minutes,
+        stop_minutes=0.0 if args.stop_minutes is None else args.stop_minutes,
+        stop_plan=stop_plan,
         buffer_h=args.buffer_hours,
-        speed_model=SpeedModel(
-            flat_speed_kmh=args.flat_speed_kmh,
-            ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
-        ),
+        speed_model=speed_model,
         limits=DailyLimits(
             preferred_distance_km=args.preferred_distance_km,
             max_distance_km=args.max_distance_km,
@@ -857,6 +879,10 @@ class _DaySpan:
     # which part of which file produced them.
     source: dict[str, Any] | None = None
     findings: list[Issue] = field(default_factory=list)
+    # How the day's climbing is distributed along it, at the resolution the
+    # track allows. The rest rule needs this to find the final hour; a span
+    # given as bare figures has one leg and no distribution to read.
+    legs: list[Leg] = field(default_factory=list)
 
 
 def _day_span(args: argparse.Namespace) -> _DaySpan:
@@ -874,7 +900,11 @@ def _day_span(args: argparse.Namespace) -> _DaySpan:
             raise ValueError(f"{', '.join(given_with_track)} requires --gpx.")
         if args.distance_km is None:
             raise ValueError("Pass either --gpx with an optional span, or --distance-km.")
-        return _DaySpan(distance_km=args.distance_km, ascent_m=args.ascent_m)
+        return _DaySpan(
+            distance_km=args.distance_km,
+            ascent_m=args.ascent_m,
+            legs=[Leg(from_km=0.0, to_km=args.distance_km, ascent_m=args.ascent_m)],
+        )
 
     conflicting = [
         name
@@ -942,7 +972,37 @@ def _track_span(
             ),
         },
         findings=_span_findings(elevation.coverage),
+        legs=_legs_from_points(points, start_km, ascent_threshold_m),
     )
+
+
+def _legs_from_points(
+    points: Sequence[Any], start_km: float, ascent_threshold_m: float
+) -> list[Leg]:
+    """Split a span into one-kilometre legs carrying their own climbing.
+
+    The profile is reused rather than recomputed per leg: its bins already
+    carry the threshold reference across their boundaries, so the legs sum to
+    the span's ascent instead of disagreeing with it.
+
+    Positions are absolute along the whole track, because a stop placed in a
+    plan is read against the track and not against the day.
+    """
+    profile = elevation_profile(points, bin_km=1.0, threshold_m=ascent_threshold_m)
+    if profile is None:
+        # No elevation anywhere in the span. One leg with unknown climbing says
+        # exactly that; a kilometre-by-kilometre list of unknowns would not.
+        return [
+            Leg(from_km=start_km, to_km=start_km + path_length_m(points) / 1000.0, ascent_m=None)
+        ]
+    return [
+        Leg(
+            from_km=start_km + bin_.from_km,
+            to_km=start_km + bin_.to_km,
+            ascent_m=bin_.ascent_m,
+        )
+        for bin_ in profile.bins
+    ]
 
 
 def _span_findings(elevation_coverage: float) -> list[Issue]:
@@ -975,6 +1035,99 @@ def _span_findings(elevation_coverage: float) -> list[Issue]:
             )
         ]
     return []
+
+
+def _add_save_plan(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "save-plan",
+        "Check a plan against the Plan model and save it as the next version in a run.",
+    )
+    parser.add_argument("plan", help="Path to the plan JSON to save.")
+    parser.add_argument(
+        "--run",
+        required=True,
+        help=(
+            "Path to a run directory created by new-run. The plan is saved inside it and "
+            "the call is recorded in its event log."
+        ),
+    )
+    parser.set_defaults(handler=_handle_save_plan)
+
+
+def _handle_save_plan(args: argparse.Namespace) -> Result:
+    """Validate a plan against the model, then save it as a new version.
+
+    This is the only way a plan enters a run, so the structure is enforced
+    where the plan is written rather than only where it is later checked. A
+    misspelled field is rejected here instead of becoming a plan with a limit
+    nobody applied, and a version is assigned rather than taken on trust (R-06).
+    """
+    run = open_run(args.run)
+    submitted = Plan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
+
+    previous = _plan_versions(run.path)
+    version = (previous[-1] if previous else 0) + 1
+    plan = submitted.model_copy(update={"version": version, "created_at": datetime.now(UTC)})
+
+    relative = f"plans/plan-v{version}.json"
+    path = run.write_json(relative, plan.model_dump(mode="json"))
+    run.update_manifest()
+
+    issues: list[Issue] = []
+    if submitted.version != version:
+        issues.append(
+            Issue(
+                code="plan_version_assigned",
+                severity="info",
+                message=(
+                    f"The submitted plan said version {submitted.version}; it was saved as "
+                    f"version {version}, the next one in this run. Versions are assigned "
+                    "here so a revision cannot overwrite the plan it revises."
+                ),
+                detail={"submitted": submitted.version, "assigned": version},
+            )
+        )
+    if not plan.days:
+        issues.append(
+            Issue(
+                code="plan_has_no_days",
+                severity="warning",
+                message=(
+                    "The plan holds no riding day. It is saved as given, and validate-plan "
+                    "will report it: a plan with no day is a record of work in progress, "
+                    "not a trip."
+                ),
+                detail={},
+            )
+        )
+
+    message = f"Saved version {version} of {plan.title!r} with {len(plan.days)} days to {path}."
+    data = {
+        "path": str(path),
+        "version": version,
+        "previous_versions": previous,
+        "title": plan.title,
+        "days": len(plan.days),
+        "created_at": plan.created_at.isoformat() if plan.created_at else None,
+        "note": (
+            "Saving checks the plan's structure, not its truth. Run validate-plan for the "
+            "constraint and consistency checks."
+        ),
+    }
+    return Result.from_issues("save-plan", message, data, issues)
+
+
+def _plan_versions(run_path: Path) -> list[int]:
+    """Versions already saved in this run, ascending."""
+    versions = []
+    for path in (run_path / "plans").glob("plan-v*.json"):
+        try:
+            versions.append(int(path.stem.removeprefix("plan-v")))
+        except ValueError:
+            # A file someone else dropped in the directory is not a version.
+            continue
+    return sorted(versions)
 
 
 def _add_validate_plan(subparsers: Any) -> None:
