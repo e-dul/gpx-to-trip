@@ -525,7 +525,8 @@ make a check pass: these encode product constraints from the specification.
 
 ## Where to look next
 
-- [PLAN.md](../PLAN.md) — active milestone and what is deferred
+- [PLAN.md](../PLAN.md) — active milestone and what is deferred; the slice
+  detail, engineering notes and future versions are under [docs/plan/](plan/)
 - [specification.md](specification.md) — requirements, assumptions, decisions
 - [trip-planning/procedure.md](trip-planning/procedure.md) — intended runtime
   behaviour, including the required report notice

@@ -1,0 +1,395 @@
+# Engineering improvements
+
+Design notes for work not yet begun, each waiting for the slice that needs it.
+Reference material, not a reading list. PLAN.md § Where the rest of the plan
+lives says when this file is read.
+
+A note here is deleted once the work is built and the reasoning has become a
+`D-` entry in docs/specification.md. Restating it afterwards is the
+duplication docs/vision.md forbids.
+
+Prioritise these when they solve problems encountered during real runs,
+rather than building them all in advance.
+
+## Reliability
+
+- [ ] Improve handling of failed, interrupted, and partially completed runs.
+- [ ] Add bounded retries and clearer recovery paths.
+- [ ] Reject stale worker results after requirements change.
+- [ ] Improve dependency tracking for local plan corrections.
+- [ ] Add restart/resume support where session continuity is insufficient.
+
+## Observability and reuse
+
+The run event log exists (D-06a) and is the evidence these items need. Build
+them when the figures in it, or a real replanning session, show the need.
+
+- [ ] Aggregate the event log: calls per command, durations, response sizes,
+      and recurring issue codes. Deferred until there are real runs to
+      aggregate; the raw log is readable in the meantime.
+- [x] Cache the Overpass lookups along a track (D-20), with a per-query event
+      in the run log (D-21). Only the lookups are cached: deterministic
+      recalculation is cheap and reproducible, so caching a tool's output would
+      add staleness risk for no gain.
+- [ ] Reuse a previous run's worker results when replanning the same track,
+      rather than researching again. Needs `derived_from` in the manifest and a
+      freshness policy, so a reused finding is not presented as newly verified.
+      Harder than it reads: see *Does the cache extend to research?* below, where
+      the slice-3 runs show the freshness policy has to be per claim rather than
+      per retrieval, because one page carries both a description that never
+      changes and an opening time that changes without notice.
+- [ ] Group runs above the run directory when more than one trip is planned at
+      a time. A-08 assumes one; until that breaks, the timestamped run id and
+      the manifest status are enough.
+- [ ] **Profile where a run's tokens go, before trying to spend fewer.** The
+      event log records duration per call and nothing records context cost, so
+      the two resources this project actually spends are half measured. They
+      diverge sharply: the `rest` probe cost 224 s and almost no tokens, while
+      hand-assembling a day costs many tokens and no wall clock. A profile that
+      shows both axes separates the slow work from the expensive work, and they
+      are not the same work.
+
+      Tokens are spent by the harness, not by the package, so nothing in
+      `src/` measures this and nothing in it should try. The figures land in
+      the run directory, where this project keeps its evidence — a usage record
+      beside `events.jsonl`, written by harness configuration. Keyed by
+      procedure phase, the vocabulary `append-note --phase` already defines,
+      because "what did discovery cost" is the question and "what did message
+      14 cost" is not.
+
+      Four counters, not one: fresh input, cache creation, cache read, output.
+      Prompt caching makes re-reading the docs at session start nearly free, so
+      a single total would report startup as a major cost centre and prompt
+      exactly the wrong edit — trimming the documentation a session needs.
+
+      Per-call attribution is not available and the record has to say so: a
+      tool result's cost appears in the following request, so the honest unit
+      is a turn, and a per-call figure is an approximation from diffing
+      cumulative usage. Good enough to find waste, not good enough to cite.
+
+      The figure worth having is comparative, not a breakdown. A single run's
+      split across prompt, docs and tool results is guessable. The same phase
+      measured across runs says whether discovery is inherently expensive or
+      whether one run read something it should not have. The one absolute
+      number that would change a design decision is **context spent on evidence
+      that did not reach the plan**: slice 3 put 406 candidates through
+      discovery and six into the brief, and the cost of that discard is the
+      quantitative argument for `rank-candidates` below that this file
+      currently makes in prose.
+
+      Recorded as profiling, never as a budget, and the intent stated next to
+      the numbers. A target would push toward reading fewer artifacts, which is
+      backwards for a project whose thesis is that figures come from evidence
+      rather than memory.
+
+### Tooling gaps the slice-3 runs exposed
+
+Every ad-hoc script a planning run needs is a tool that should exist. Slice 3
+was walked twice and needed four scripts plus a dozen one-line readers of the
+run's own files; each is listed here with what it stood in for. The test for
+whether one matters is not how awkward it was: **a figure that reaches the plan
+or the report has to come from a tool, and a figure that only informs the
+agent's judgement may come from a script but is never cited as evidence.** The
+prominence ranking in the second run was the latter and is recorded as such.
+The plan assembly below was the former, which is why it comes first.
+
+- [ ] **Assemble a day, rather than hand-copying one.** Nothing between an
+      `evaluate-day` response and a valid `Plan` is a tool. The skill forbids
+      retyping a figure and says why — "neither `save-plan` nor `validate-plan`
+      can catch it: one checks the structure, the other checks the plan against
+      itself, so a consistently wrong figure passes both" — and that leaves
+      hand-assembly as the single place in the whole workflow where a wrong
+      number passes every check. Both runs used a ~150-line script to copy
+      values across, which mitigates the risk without removing it. A tool
+      taking the day's schedule response, its stops and its uncertainties, and
+      emitting the `DayPlan`, removes the class of fault entirely. `save-plan`
+      validates a draft; this is what would build one.
+- [ ] **Re-derive `places.json` from a run's recorded raw responses, offline.**
+      This is how the per-bin counting fix was verified against the real
+      407-element answer without a live query, and it needed a script that
+      monkey-patched `fetch`. It is also the honest half of the caching
+      question: replaying recorded evidence to re-test our own parsing is not
+      the same as replaying it as current fact, and only the first is safe.
+- [ ] **Read a run back.** The run directory is the project's deliverable and
+      no tool inspects it. Listing the tool calls with their durations, the
+      notes by phase, the worker results and the plan versions was done three
+      times with inline Python. Related to the event-log aggregation item
+      above, but smaller and needed sooner: this is `cat` and `jq` today.
+- [ ] **Show the query without sending it.** Diagnosing the `around` fault
+      meant reading a query out of a closed run directory, because there is no
+      way to see what `find-places-along-route` would send. A dry run would
+      have shortened that investigation and costs nothing to the server.
+- [ ] **Query what discovery found.** Named candidates within a radius of the
+      track, candidates inside a span, counts per tag — all needed repeatedly
+      to build a brief, all done by hand. `rank-candidates` below covers the
+      ranking; this is the plainer need underneath it.
+- [x] **Bound a request by its statement count** — done, D-24, and the
+      per-category chunk width it was first written as is not needed: with the
+      budget global and the width derived, there is no per-category parameter
+      left. It cost `food` and `rest` their cached entries and kept
+      `attraction`, `supplies` and `water`, the budget having been set to
+      water's proven 304.
+
+- [ ] **The cache location follows the run, which makes a cold cache silent.**
+      `_places_cache` derives `.cache/overpass` from `run.path.parent`, so a run
+      created under a different `--runs-dir` — a scratch directory, a second
+      checkout — shares nothing with the warm cache and re-queries every
+      category live, with no indication beyond the timings that it is doing so.
+      That cost about four minutes of needless querying on 2026-11-03. The
+      sharing rule is right and the default is right; what is missing is that
+      a miss on a query some *other* cache root holds is invisible. Options: an
+      `--cache-dir` default anchored to the repository rather than to the runs
+      directory, or a line on stderr naming the cache root at the start of a
+      call, which is the cheaper half and would have caught this immediately.
+
+- [ ] **Back off properly on a gateway fault.** `DEFAULT_RETRY_AFTER_S` is 5,
+      and a 502 or 504 from the public endpoint means its queue is full — the
+      server's own status page asks for exponential backoff, doubling. A retry
+      five seconds later hits the same full queue and then the whole category
+      is given up on, which on 2026-11-03 cost three attempts at `rest` chunk 2
+      and left the category unusable while the query itself was fine. 429 is
+      different: it carries `Retry-After` and that is already honoured. What
+      this wants is a longer, doubling delay for the gateway statuses, and
+      probably more than one retry, since the cost of waiting is far below the
+      cost of re-querying a category from scratch.
+
+### The first run on a track waits five minutes, and the wait is usable
+
+A cold cache costs five categories at 60–90 s each, about five minutes before
+the agent has anything to plan with. The cache makes that a once-per-track
+cost, which is why this is a sequencing item and not a performance one. Nothing
+here is an argument for parallel queries: Overpass's usage policy asks for
+minimal concurrency against the public endpoint, this repository commits to
+respecting third-party service terms, and the saving would be about two minutes
+once per track.
+
+- [ ] **Start discovery before §1 finishes, and spend the wait on the
+      request.** Discovery needs the track, which §0 has. It needs the category
+      list, which depends on the rider's interests — but only for `attraction`.
+      A riding day turns on `food`, `water`, `supplies` and `rest` whatever the
+      rider is interested in, so those four can be sent on the track alone
+      while §1 establishes the interests that decide the fifth. The wait is
+      spent on the conversation that was going to happen anyway, no query is
+      wasted, and the ordering is forced by the data rather than chosen for the
+      interface. The mechanism is a background call; no new infrastructure.
+- [ ] **Define what happens when a query fails mid-conversation.** The cost of
+      interleaving: Overpass failing on chunk 2 of 3 while the rider is
+      answering a question about preferred daily distance. Surface it
+      immediately rather than finishing the question first — a failed category
+      changes what the rest of the run can claim, and a run that buries that
+      under a conversation ends with a gap nobody noticed.
+- [ ] **Say what is happening, and never imply work that is not.** Per-chunk
+      progress on stderr already states the category, the chunk, the vertex
+      count and the radius, which is a true statement about a call in flight.
+      What it should add is the cache's age on a hit, because that is the figure
+      the rider's trust rests on. A spinner implying work the run is not doing
+      is the one interface move this project cannot make, given that its whole
+      posture is that unknown is reported as unknown.
+
+Where this lands: the interleaving is a step-ordering change in
+docs/trip-planning/procedure.md §3 and in the skill, not a code change. The
+cache-age line is `cli`. If cold-start latency ever genuinely matters beyond
+this, the answer is a local Overpass instance or a regional extract, not
+concurrency — milliseconds per query, no policy question, no staleness. That is
+a real option for a project that only ever asks about one region.
+
+### Systematic candidate selection
+
+Discovery positions hundreds of candidates and a research brief can afford a
+handful. Slice 3 chose six of 406 by hand, on criteria stated in prose, with
+nothing able to check them — the selection is the least inspectable step in the
+whole workflow, and it decides what the plan can possibly know.
+
+The data to decide it deterministically is now kept: `heritage` and `ref:nid`
+give listing status, `wikidata` and `wikipedia` give a prominence signal, and
+`name` separates a mapped object from an anonymous one. What is missing is the
+rule.
+
+- [ ] `rank-candidates` — a subcommand of its own, reading a run's
+      `places/places.json` and writing the ranking back into the run. Not part
+      of `find-places-along-route`: the query is the expensive, rate-limited
+      part and the ranking is pure computation over its output, so re-ranking
+      with different weights or a different span must not cost a live query.
+      As its own call it also lands in `events.jsonl` with its parameters,
+      which is what makes the ranking a brief rests on reproducible. The name
+      says the boundary: code **ranks**, the agent still **selects**, and a
+      selection that departs from the ranking states why.
+- [ ] Rank from the kept tags and the geometry: listing status, whether the
+      object is named, distance from the track, and the span it falls in.
+- [ ] Detect clusters, and treat this as part of the ranking rather than a
+      later tidy-up. 80 wayside chapels in the first 1.5 km around Bardo and
+      about 200 objects in the last kilometre in Świdnica each say one thing,
+      not hundreds; a ranked list that does not recognise them is as unusable
+      as an unranked one.
+- [ ] **Bin the candidate counts at the profile's resolution, and persist
+      them.** This is what makes cluster detection mechanical instead of a
+      judgement, and it is the original intent behind the name
+      `PROFILE_PLACES_BIN_KM`. The per-bin counts exist only in the response,
+      at a 15 km default chosen for D-10's stage-boundary question — "is there
+      somewhere to stay in this stretch" is a coarse question, and "where do I
+      spend an hour" is not. On the slice-3 route 15 km bins report
+      "km 60–75: 200" and hide that 178 of them are inside one kilometre, and
+      "km 0–15: 89" while 75 are in the first. At 1 km the same data names four
+      clusters outright: km 0–1 (75, Bardo), km 19–20 (15, the fortress
+      complex), km 56–57 (14, Krzyżowa) and km 63–65 (193, Świdnica).
+      `inspect-route` already has the right shape — a coarse profile in the
+      response, every bin at 1 km in the saved artifact. `find-places-along-route`
+      has the coarse summary and nothing binned in its artifact at all.
+- [ ] Decide where the joined view lives, and do not join it by mutating
+      `route/profile-*.json`. Terrain and density together is the view §6
+      wants — flat and dense is a stop, steep and empty is not — but §2 writes
+      the profile before any place is known, so §3 would have to go back and
+      edit another step's artifact — the same fault as L-09, one step out.
+      The density belongs in its own artifact beside the places, or in whatever
+      `rank-candidates` emits, with the profile left as §2 wrote it.
+- [ ] Report a cluster as a candidate in its own right, not merely collapse it.
+      A dense historic centre is an area worth an hour, which procedure §6 now
+      prefers over committing the day to one place inside it, so the ranking
+      has to be able to emit the area alongside the individual candidates and
+      carry its measured density. This is the overnight rule (R-04) applied to
+      sightseeing, and it needs a modelling decision first: `PlannedStop.at_km`
+      is a point, an area spans kilometres, and there is no `from_km`/`to_km`
+      on a stop. For a cluster at the route's end a point is adequate; for a
+      town mid-route it is not. Slice 4 answers the modelling half with a
+      `StopSpan` submodel; what stays open here is the ranking *emitting* the
+      area alongside the individual candidates.
+- [ ] Pass `website` and `opening_hours` into the brief where discovery already
+      has them, so a worker's budget goes on what is not already known.
+
+What a first ranking must not do, measured on the slice-3 re-run rather than
+supposed. Scoring 406 candidates on `heritage`, `ref:nid`, `wikidata`,
+`wikipedia` and `website` put Kościół Pokoju first — it holds the only
+`heritage=1` on the route — and Fort Ostróg seventh, which is right. It also
+put **Twierdza Srebrna Góra 39th**, the largest and most visitable site
+anywhere on the track, because nobody has tagged it `heritage` or `ref:nid`;
+and seven of its top ten sat in Świdnica at km 64.65. So the tags measure how
+completely an object is mapped, which correlates with significance and is not
+the same thing. A ranking is a candidate generator to be read, never an
+ordering to be trusted: spread along the route and cluster collapsing have to
+bind it, and the agent's departure from it is a legitimate outcome rather than
+an error to be designed out.
+
+Not a prerequisite for anything: a hand-built brief works, it is just not
+reproducible. This matters when a run has to be defended or repeated.
+
+### Daylight
+
+- [ ] Decide whether a riding day has to end in daylight, and make it
+      checkable. The slice-3 plan finishes at 16:17 on 3 November at 50.8°N and
+      passes every check, including an 8 h limit it uses 7.3 h of; it would be
+      ridden to its end after dusk. The figures confirm the day fits its stated
+      limits and say nothing about the light, because the project has no notion
+      of sunset.
+- [ ] Choose where it lands before building it: a check in `validate` that
+      needs a date and a location for the day, a field on the request, or a
+      stated non-goal that leaves it to the rider. The first two change what
+      counts as a feasible day, so this is not a reporting change.
+- [ ] Until then, say it in the report. The slice-3 report foregrounds the
+      finish time and states that no daylight check exists, which is the most
+      the procedure can do without a model.
+
+### Does the cache extend to research?
+
+Partly, and the part that does is not the part that looks obvious. Three things
+get conflated under "cache web research", and they have different answers.
+
+**Search result lists — no.** A search is not a source at all (§ Source
+records: "A search that found nothing is not a source"), the result list is
+volatile, and it is the cheapest unit in the budget. Nothing to gain.
+
+**Fetched pages, replayed as current fact — no**, and this is where research
+differs from Overpass. The Overpass cache is defensible because OSM facts are
+comparatively stable and an entry can be dated and labelled. What §5 establishes
+is the volatile class by definition: opening hours, seasonal closures, ticket
+prices, whether a place can be entered. Replaying those would manufacture the
+exact failure this project exists to prevent — a confident claim whose basis
+expired silently. For the Overpass cache, "distinguishable from a fresh answer"
+is a sufficient safeguard; for an opening time it is not, because a stale hour
+is not merely old, it is wrong.
+
+Two measurements from the slice-3 runs, rather than a supposition:
+
+- OpenStreetMap's own `opening_hours` for Kościół Pokoju covered April to
+  October. The real November hours are 09:00-16:30, two and a half hours
+  shorter in the afternoon. A cached value, served confidently, would have put
+  a rider at a closed door.
+- `spitzberg.pl` for Fort Ostróg **was** a stale cache, served by the open web:
+  a page last updated in November 2022, publishing an April-to-June season. The
+  correct behaviour was to refuse to plan on it and say why. Any cache we build
+  must make that refusal possible, which means the age has to be as visible as
+  the content.
+
+The cost case is weak anyway. L-03 is about lookups that repeat along a track
+and across replans of one route; research runs once per plan, ten to twelve
+retrievals, a few minutes. That is not the expensive part relative to what it
+buys.
+
+**Fetched content kept as evidence, never replayed — yes, and there is a real
+gap.** Note the asymmetry the slice-3 runs make visible: §3 keeps the exact
+query *and* the unmodified response body, while §5 keeps a `Source` record with
+a URL and the worker's paraphrase. So the step whose claims are most
+contestable is the one where nothing preserves what the source actually said.
+If `forty.pl` changes its timetable, "guided entries at 10:20, 11:00, 12:00" is
+unfalsifiable. R-05, D-12 and "disclose when an original source could not be
+inspected" all point the same way.
+
+- [ ] Snapshot what a research retrieval returned, as audit evidence that is
+      never read back as fact. Extracted text with a content hash and
+      `retrieved_at`, not a mirror of the page — proportionate to the audit and
+      consistent with respecting third-party licences. `runs/` is git-ignored,
+      so snapshots stay local; committing them would be a licensing problem,
+      keeping them is not.
+- [ ] Decide where it lives. It cannot go in `src/`: the fetch happens in a
+      tool the package does not own, and core logic has to work without an
+      agent framework. The package can define the format; the harness layer has
+      to write it. This is the first thing in the project wanting to persist
+      evidence from outside the package, and it is worth deciding deliberately
+      rather than by accident.
+- [ ] Cheapest version first, available with no infrastructure at all: require
+      the decisive line verbatim in each `Source`'s `claim` or `limitations` —
+      "listopad - marzec 10:00-17:00, guided entries to 15:50". That captures
+      most of the audit value for the cost of a sentence in the worker's
+      definition, and `save-worker-result` already validates the records.
+
+**If a reuse cache is ever built, its granularity is the claim and not the
+page.** One page carries both "an 18th-century Prussian mountain fortress",
+which does not change, and "58 zł, last entry 15:50", which changes without
+notice. A per-URL expiry cannot tell them apart, so it would either discard
+stable description or serve stale hours. That makes the existing item above —
+reusing a previous run's worker results, with `derived_from` and a freshness
+policy — a per-claim problem rather than a per-fetch one, and the reason it is
+harder than it looks.
+
+**Replaying our own recorded responses is a different thing and is safe.** The
+slice-3 fix to the per-bin counts was verified against the real 407-element
+answer with no live query, by replaying the run's stored body through the
+parser. Re-testing our own parsing against kept evidence is not replaying that
+evidence as current fact; only the second is unsafe. See the tooling-gaps item
+for re-deriving `places.json` offline.
+
+## Evaluation and agent design
+
+- [ ] Grow a small regression set from actual failures.
+- [ ] Compare planning on fixed evidence with end-to-end live research.
+- [ ] Measure constraint violations, source traceability, correction stability,
+      latency, and cost.
+- [ ] Compare the multi-agent workflow with a single-agent baseline.
+- [ ] Refine worker responsibilities and context boundaries using results.
+- [ ] Add parallel execution where it provides practical value.
+
+## Runtime and integration
+
+- [ ] Evaluate Agent SDK or explicit graph orchestration if the initial
+      harness becomes limiting.
+- [ ] Consider MCP when sharing domain tools across clients becomes useful.
+- [ ] Add provider adapters when a second provider is actually needed.
+- [ ] Improve structured logging while protecting private trip data.
+- [ ] Add packaging or deployment options when someone needs to run the
+      project outside the initial development environment.
+
+## Documentation and demonstrations
+
+- [ ] Update setup instructions and known limitations as behavior changes.
+- [ ] Add representative examples for new capabilities.
+- [ ] Refresh the demo GIF when the user-visible workflow changes materially.
+- [ ] Keep runtime procedures aligned with implemented behavior.

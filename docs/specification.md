@@ -192,7 +192,7 @@ facts. Revisit them when evidence changes.
 |---|---|---|---|
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
 | A-02 | Attractions and logistics can be researched by separate workers. | Provisional | Repeated coordination problems reduce result quality. |
-| A-03 | Routes stay within one time zone; V1 declines a route that crosses a time-zone boundary rather than planning it (procedure §1). | Demo constraint | Cross-time-zone support is taken up as a later-version feature (PLAN.md, V1.1). |
+| A-03 | Routes stay within one time zone; V1 declines a route that crosses a time-zone boundary rather than planning it (procedure §1). | Demo constraint | Cross-time-zone support is taken up as a later-version feature (docs/plan/future.md, V1.1). |
 | A-04 | Sequential worker execution is sufficient initially. | Provisional | Runtime becomes a practical obstacle. |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
@@ -272,7 +272,7 @@ Then:
 
 ## 8. Out of scope for the current milestone
 
-Refer to PLAN.md for future-version priorities.
+Refer to docs/plan/future.md for future-version priorities.
 List only exclusions needed to prevent ambiguity in the current behavior.
 
 ## 9. Key decisions
@@ -551,7 +551,8 @@ AGENTS.md does not permit enabling one without authorisation. Starting with
 public data keeps the capability useful while the question is still open.
 
 Status: the constraint is the current decision, not the intended end state. A
-later iteration lifts it, and what that needs is recorded in PLAN.md — the
+later iteration lifts it, and what that needs is recorded in
+docs/plan/engineering.md — the
 rider's agreement, disclosure in the report of what was sent where, and
 escaping for any user string that reaches a query language.
 
@@ -841,7 +842,8 @@ query. The example track shows why the split is needed: 498 rest places hold 76
 roofed ones, and the bin at km 63–64 has 161 rest places of which 5 are
 sheltered.
 
-Reason: *Systematic candidate selection* in PLAN.md measured the need. At the
+Reason: *Systematic candidate selection* in docs/plan/engineering.md
+measured the need. At the
 15 km response width the example route reports "km 60–75: 200" and hides that
 178 are inside one kilometre; at 1 km the same data names four clusters
 outright — km 0–1 (75, Bardo), km 19–20 (15, the fortress), km 56–57 (14,

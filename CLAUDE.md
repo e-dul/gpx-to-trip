@@ -34,8 +34,11 @@ for the session. QuickStart.md covers installing it.
 - docs/specification.md — requirements, working assumptions, accepted decisions
 - docs/trip-planning/lessons.md — run observations, and where each has to land
 - PLAN.md § Orientation and § Next action — the state of the code and the
-  active slice. The rest of that file is reference; read it when the task
-  reaches it
+  active slice. The rest of that file is the milestone checklists; read them
+  when the task reaches them
+- docs/plan/ — the working detail: slice-<n>.md per slice, engineering.md for
+  design notes not yet begun, future.md for V1.1+. Read the active slice's
+  file; the others when the work reaches them
 
 ## Scope
 

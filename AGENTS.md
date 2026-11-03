@@ -13,9 +13,12 @@ executing trip planning.
 - Read README.md for current status and setup.
 - Read PLAN.md § Orientation and § Next action, if present, for the state of
   the code and the active slice. That is the whole of what a session needs by
-  default. The rest of the file is reference — completed milestones, design
-  notes for work not yet started, and future versions — and is read when the
-  task at hand reaches it, not up front.
+  default. The rest of the file is the milestone checklists, read when the
+  task at hand reaches them, not up front.
+- The working detail is under docs/plan/: slice-<n>.md per slice, engineering.md
+  for design notes awaiting the slice that needs them, future.md for V1.1 and
+  beyond. A slice file is tracked and a run directory is not, so a measurement
+  a decision rests on belongs in the slice file, not only in the run.
 - See docs/development.md for the code structure and conventions.
 - See QuickStart.md for setup and the available commands.
 - See docs/executive-summary.md for product scope as originally proposed; it

@@ -17,7 +17,8 @@ Each lesson says where it has to end up to take effect:
 - **Open**, when neither is settled yet.
 
 Runtime preference memory — inferring preferences from feedback and carrying
-them between trips — is a separate, deferred capability (PLAN.md, V1.1). Until
+them between trips — is a separate, deferred capability
+(docs/plan/future.md, V1.1). Until
 it exists, this file is how a lesson survives a run.
 
 ## L-01 — A plan of sound days is not a sound trip
@@ -117,8 +118,8 @@ when riding had been over for 39 minutes. A daylight check that read
 `finish_time` would inherit that mistake, so the two lessons have to be read
 together.
 
-Open. The options and what each would cost are under *Daylight* in PLAN.md,
-Engineering improvements, and the choice between them has to be made before
+Open. The options and what each would cost are under *Daylight* in
+docs/plan/engineering.md, and the choice between them has to be made before
 anything is built: a check in `validate` or a field on the request changes what
 counts as a feasible day, while a stated non-goal leaves it with the rider. A
 report cannot carry this on its own, because a report is written after the
@@ -137,7 +138,8 @@ read `finish_time` as a riding time and warned the rider about riding in the
 dark. Nothing was wrong with the schedule, the plan or the checks. The fault
 was entirely in reading one number as answering a question it does not answer.
 
-Open. The options are under *Daylight* in PLAN.md: a separate riding-end time
+Open. The options are under *Daylight* in docs/plan/engineering.md: a
+separate riding-end time
 in the schedule response, which would make the daylight question answerable
 against the right figure, or a documented rule that a report derives it. It
 cannot be left to the report writer's care, because the writer who got it wrong
@@ -172,7 +174,8 @@ version winning a disagreement and the disagreement recorded.
 The distinction generalises past these two tags — a crowd-sourced description of
 what a place *is* ages well, and a crowd-sourced statement of when it is *open*
 does not — and it is the same distinction a research cache would have to be
-built on, which is why *Does the cache extend to research?* in PLAN.md says its
+built on, which is why *Does the cache extend to research?* in
+docs/plan/engineering.md says its
 granularity is the claim and not the page.
 
 ## L-09 — A step re-run inside a live run destroys the evidence of the first one
