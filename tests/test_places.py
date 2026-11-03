@@ -20,6 +20,7 @@ from gpx_to_trip.places import (
     PlaceSurvey,
     StopPosition,
     dedupe,
+    density_scan,
     density_windows,
     gaps,
     longest_gap,
@@ -787,3 +788,95 @@ def test_a_weight_changes_the_score_without_changing_its_shape():
 def test_a_non_positive_core_factor_is_refused():
     with pytest.raises(ValueError, match="core_factor"):
         density_windows(_bins([1, 2]), "attraction", core_factor=0.0)
+
+
+def test_a_scan_keeps_what_the_occupancy_bound_turned_down():
+    """A stretch that cleared the core and held too little is a measured result.
+
+    Kept for the reason an unmatched stop keeps its search: a reader who sees
+    only the accepted windows cannot tell a route with no centre from a rule
+    that came close and said no.
+    """
+    # Seven kilometres of one candidate each and one of three: the mean over
+    # occupied kilometres is 1.25, so the core is 2.5 and the three clears it,
+    # while three candidates cannot fill an hour at ten minutes each.
+    counts = [1, 1, 1, 1, 1, 1, 1, 3]
+    scan = density_scan(_bins(counts), "attraction")
+
+    assert scan is not None
+    assert scan.background_per_km == pytest.approx(1.25)
+    assert scan.core_per_km == pytest.approx(2.5)
+    assert scan.accepted == []
+    assert [(window.from_km, window.count) for window in scan.rejected] == [(7.0, 3)]
+    # The thin wrapper returns only what was accepted, which is why the scan
+    # exists for a caller that has to write down the whole answer.
+    assert density_windows(_bins(counts), "attraction") == []
+
+
+def test_a_scan_of_a_category_never_counted_is_none_not_empty():
+    """None says unknown; an empty accepted list says searched and nothing found."""
+    assert density_scan(_bins([75, 1, 178]), "rest") is None
+
+    searched = density_scan(_bins([1, 2, 1, 2]), "attraction")
+    assert searched is not None
+    assert searched.accepted == []
+
+
+def test_a_scan_scores_every_bin_not_only_the_selected_ones():
+    """The selection is a filter; the scan keeps the table it filtered.
+
+    A reader given only the chosen windows cannot check the choice without
+    redoing its arithmetic, which is not review.
+    """
+    counts = [1, 1, 1, 1, 1, 1, 1, 20, 1, 1]
+    scan = density_scan(_bins(counts), "attraction")
+
+    assert scan is not None
+    assert len(scan.bins) == len(counts)
+    roles = [b.role for b in scan.bins]
+    assert roles.count("core") == 1
+    assert roles[7] == "core"
+    assert scan.bins[7].window == 1
+    assert scan.bins[7].ratio_to_background == pytest.approx(20 / scan.background_per_km)
+    # A kilometre below the background belongs to no window and says so.
+    assert scan.bins[0].role == "below"
+    assert scan.bins[0].window is None
+
+
+def test_a_bin_with_no_count_for_the_category_is_unknown_not_below():
+    """A bin omits a category whose query failed, and absence is not a low score."""
+    # Enough quiet kilometres that the busy one clears twice the background:
+    # with only two counted bins the larger would dominate the mean it is
+    # compared against, and nothing could ever be a core.
+    bins = [
+        DensityBin(from_km=0.0, to_km=1.0, counts={"attraction": 40}),
+        DensityBin(from_km=1.0, to_km=2.0, counts={}),
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 1})
+            for km in range(2, 10)
+        ),
+    ]
+    scan = density_scan(bins, "attraction")
+
+    assert scan is not None
+    assert [b.role for b in scan.bins[:3]] == ["core", "unknown", "below"]
+    assert scan.bins[1].count is None
+    assert scan.bins[1].per_km is None
+    assert scan.bins[1].ratio_to_background is None
+
+
+def test_a_short_final_bin_reports_its_own_density():
+    """per_km divides by the bin's own length, so a part-kilometre is not read as one."""
+    bins = [
+        DensityBin(from_km=0.0, to_km=1.0, counts={"attraction": 10}),
+        DensityBin(from_km=1.0, to_km=1.5, counts={"attraction": 10}),
+    ]
+    scan = density_scan(bins, "attraction")
+
+    assert scan is not None
+    assert scan.bins[0].per_km == pytest.approx(10.0)
+    assert scan.bins[1].per_km == pytest.approx(20.0)
+    # The threshold, however, is still compared against the raw count: both
+    # bins carry 10 and both score the same ratio. That is the inconsistency
+    # the per-bin table exposes, pinned here so a fix is a deliberate change.
+    assert scan.bins[0].ratio_to_background == scan.bins[1].ratio_to_background

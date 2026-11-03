@@ -203,6 +203,14 @@ class NearestCandidate(StrictModel):
         default=None,
         description="None for a place mapped without a name. Not a reason to omit it.",
     )
+    what: str | None = Field(
+        default=None,
+        description=(
+            "The tags the category matched on, which are the whole of what identifies an "
+            "unnamed place: a picnic site and a bench are both rest matches and are not "
+            "the same offer to a rider."
+        ),
+    )
     at_km: NonNegativeFloat
     delta_km: float = Field(
         description="Signed distance along the route from the stop to the place."

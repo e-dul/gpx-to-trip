@@ -159,6 +159,13 @@ Give it: the rider's interests, the candidate places to research with their
 positions, the route span, **a depth and a bound per purpose**, and the path to
 write its result to.
 
+**That path goes outside the run.** A worker writing into `<run>/workers/`
+puts unvalidated output into the run by its own hand, which is the one thing
+`save-worker-result` exists to prevent — and the boundary then writes a second,
+checked copy beside the first, so the directory holds two files and nobody can
+tell from it which the plan was built on. Give the worker a scratch path and
+let the boundary be what puts the result in the run.
+
 One brief, two bounds — not one pot. Procedure §5 is explicit that the purposes
 do not share a budget, because the cheap question eats the dear one: an hour
 confirming café hours is an hour not spent establishing whether the fortress is

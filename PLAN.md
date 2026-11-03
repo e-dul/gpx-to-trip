@@ -1075,6 +1075,82 @@ whose only water is a single tap. Splitting the purposes across separate workers
 is the better shape and is the slice after this one; one brief with two bounds is
 what keeps this slice thin without letting the purposes compromise each other.
 
+**6. Run the slice. Done** — `runs/20261103T173718Z-single-day`, closed
+`complete`, 32 artifacts, `validate-plan` exit 0 with 12 of 13 checks passing
+and one preference warning. Every done-condition above is met and auditable
+from the directory.
+
+What the run established that no earlier run could:
+
+- **Searching the whole day cost nothing.** All five categories, seven chunks,
+  **zero live requests**, 2.4 s. The `overpass_query` events carry statement
+  counts of 56, 304, 50, 88, 300, 285 and 54, every one `cached` with its own
+  age from 741 s to 73172 s — D-21 and D-24 visible in one log. The source
+  records carry those ages too, so the report shows the water answer as 20
+  hours old and the rest answer as minutes old without anyone saying so.
+- **Two of three breaks became places.** The break at km 10.88 took an unnamed
+  picnic site at km 10.54, 43 m off; the meal at km 21.867 took *Dom pod
+  twierdzą* at +0.02 km, 170 m off. Both kept their derived durations exactly.
+- **The third break stayed a position, and both reach bounds did different
+  work on it.** At km 36.32 the nearest `rest` place is 74 m off the track but
+  **+1.80 km along it**, and the nearest `attraction` is **+0.13 km along** but
+  1470 m off. Either bound alone would have admitted one of them. That is the
+  clearest evidence the slice produced that the two measurements are not
+  interchangeable (A-14).
+- **D-26 was demonstrated, not assumed.** With the hour in Świdnica nested as
+  an alternative to the 40-minute church visit, the plan validates at exit 0 on
+  a 7.255 h day. The same hour promoted into `stops`, nothing else changed,
+  fails `hard_limits_respected` with `max_duration_exceeded` at 8.255 h against
+  the 8.0 limit. Nesting is the difference between offering a rider a choice and
+  being invalid for having offered it.
+- **Research split its bounds and both were spent in full**: 18 retrievals for
+  the sights, 3 searches for the one service the day turns on, no borrowing.
+  Four sights established, two not, and Krzyżowa established as *unschedulable*
+  — a 90–120 minute tour arranged by email, which is a finding, not a failure.
+  The water gap stayed unknown after three searches, and the day is correctly
+  **not** provisional for it.
+
+**Three things the run taught, recorded as `lesson` notes in it:**
+
+- **The reach cost cannot tell a roof from a bench, and at km 10.54 that was
+  the whole question.** A picnic site 43.2 m off and a shelter 47.0 m off sit at
+  the same kilometre; reach costs are 430.4 m against 438.0 m, so **7.6 metres
+  of noise** chose between them. In rain the shelter is far the better stop.
+  `KEPT_TAGS` retains `shelter`, `covered` and `bench` precisely so the
+  discrimination happens at match time, and match time is exactly where it does
+  not happen. Where it lands: a tie-break term in `places.match_stops`. The
+  shape that fits is the candidate weight `density_scan` already carries at
+  1.0 — one weight per place, from its tags, serving both the window score and
+  the match tie-break, which also absorbs the ranking question this slice
+  deferred.
+- **A matched unnamed place said nothing about itself.** The first
+  `match-stops` call produced a stop reading "Unnamed rest
+  (node/1394271217)" — which satisfies the done-condition to the letter and
+  tells a rider nothing. Fixed during the run: `places.place_label` and
+  `identifying_tags` now give "Picnic site (unnamed, OSM node/1394271217)", and
+  a nearest candidate carries `what: "tourism=viewpoint"`. The done-condition
+  should say a matched stop names what the place *is*.
+- **My own brief broke the model boundary.** I gave the worker an output path
+  inside `<run>/workers/`, so its unvalidated file entered the run by its own
+  hand and `save-worker-result` wrote a second, checked copy beside it — two
+  files, and nothing in the directory saying which the plan used. The boundary
+  itself worked: it validated 6 candidates, 14 sources and 12 unsuccessful
+  searches and raised nothing. Fixed in the skill, which now says the path goes
+  outside the run, and in the worker definition, which now refuses a path
+  inside one — the stronger fix, because a worker that cannot write into a run
+  cannot bypass the boundary even when the brief is wrong, and the brief was
+  wrong because I wrote it.
+
+**Also fixed during the run, from a question about where the figures live:**
+`propose-areas` recorded only its accepted windows, while `match-stops` records
+its negative results in full. It now carries `core_per_km`, `background_per_km`
+and a `rejected` list with the reason each stretch was turned down —
+`places.density_scan` is the rule keeping what it rejected, and
+`density_windows` is the thin wrapper over its `accepted`. On this route
+`rejected` is empty, which is itself worth knowing: nothing cleared the
+threshold and then failed the occupancy floor, so that path is exercised by
+tests rather than by this run.
+
 Deliberately not in this slice: `rank-candidates` and the systematic brief
 selection, which improve inspectability rather than what the rider gets;
 `propose-stages` and multi-day; daylight; `render-report`; the audit pass; a
@@ -1101,6 +1177,90 @@ example track — POSTed, since the query is the request body — bounded by its
 usage policy. Four of the five categories are already in the cache, so what
 remains to send is `rest`, once its tags are settled. No request text is
 searched (D-19).
+
+### What slice 4's run exposed, for whichever slice takes it
+
+Four defects the rider found reading the closed run's own report, recorded in
+`runs/20261103T173718Z-single-day` as `lesson` notes. None is a wrong figure;
+all four are the plan failing to say what it did.
+
+- **A stop never says why it is where it is.** Every derived break's criterion
+  is a riding-time mark and nothing else, and the kilometre is that mark
+  interpolated within the leg it lands in. Elevation enters the *budget* —
+  18.79 of the day's 57.57 stop-minutes came from 751.5 m of counted ascent —
+  but never the *placement*. So the km 10.88 break landing immediately after
+  the route's steepest kilometres (km 8–11 at 41.9, 76.4, 76.0 and 34.0 m) is a
+  coincidence of the 1.0 h mark, not a decision, and the plan cannot say "stop
+  here because you have just climbed". The rider expected the climb to be the
+  reason, which is the reading the rule invites and does not support. Lands in
+  two places: a stop's note stating its criterion and the terrain it follows,
+  and — the larger question — whether placement should consider terrain at all
+  rather than only budget. The second is a change to the rest rule and so to
+  A-12.
+- **`duration_min: 13.785585942258145` is false precision on a remainder.**
+  It is `27.571 / 2`, what the budget has left after the meal takes 30, split
+  between the two rest stops. It reads as a recommendation. Round it, and have
+  the stop say what it is.
+- **A stop placed on time looks forced to a distance, because it is.** The
+  3.0 h mark fell at km 36.32 where the terrain is mild, 74.4 m across km
+  30–37, so nothing about the route chose that kilometre and the plan does not
+  admit it.
+- **The source register's OpenStreetMap rows are machine-generated.**
+  "OpenStreetMap food data near the route" comes from a format string, while
+  `CATEGORIES` already carries human descriptions nothing uses — `rest` is
+  "Somewhere to stop without a service." A row should read like "Cafés,
+  restaurants, bars and pubs within 1.2 km of the route (OpenStreetMap)", the
+  way the research rows already read. Lands in `_overpass_source`.
+
+**The sharpest one, found by reading the run: the along-track tolerance is a
+gate where it should be a cost, and it threw away a town.** Stop 3 stayed a
+bare position at km 36.32, and 1.8 km further along the route sits Bielawa —
+the km 38–39 bin holds 26 supplies, 15 rest places of which 7 are sheltered,
+and 2 food. Several are *nearer the track* than anything the stop rejected for
+being too far off it: a sheltered bus stop 14 m off at +2.06 km, a convenience
+shop 37 m at +1.96, a park 61 m, and *Pizzeria Czapla* with a website and
+opening hours 86 m at +2.15. All of it was rejected on the 1.0 km along-track
+tolerance, not on the 500 m offset bound.
+
+A-14's tolerance was justified by "1 km is about four minutes of riding against
+a 15–25 minute break, so the match cannot distort a schedule the riding time
+determined". That justifies a tolerance on **moving the stop**; it was built as
+a **gate on candidate admissibility**, and those differ. A candidate 2 km
+further along distorts nothing — the rider rides those 2 km regardless and only
+the break's position within the day shifts. The gate runs before the reach cost
+and so discards exactly what the reach cost exists to weigh.
+
+One budget replaces both bounds, gated on the cost rather than on raw Δkm:
+
+```
+cost = 0.2 × |Δ along route| + 2 × offset_m      (metres of equivalent riding)
+
+Bielawa Frankowskiego   0.2×2060 + 2×14   =  440   now admissible, ranks well
+picnic site (stop 1)    0.2× 340 + 2×43   =  154   still the best match
+viewpoint at +0.13 km   0.2× 130 + 2×1470 = 2966   still correctly rejected
+```
+
+One number instead of A-14's two, and it keeps what A-14 actually wanted: a
+bound on how much a match may add, not on where candidates may be. Along-route
+distance is cheap in both directions — a stop behind the derived position is
+reached earlier, not backtracked to — and the small nonzero weight is what
+still stops a match ten kilometres away from moving a break relative to the
+fatigue that placed it. This supersedes A-14 and A-15 together rather than
+amending either.
+
+**And a second defect in the same stretch:** the day's water uncertainty says
+no water was found from km 19.7 to km 63.4 and the rider should carry bottles.
+True of the `water` category, which is taps and fountains — while Bielawa at
+km 38.2 has 26 shops within 300 m of the route, several with recorded opening
+hours. The service-gap finding never cross-references the other categories, so
+the plan warns about 43.7 km of dry route as the rider passes a supermarket
+43 m off the track. Lands in the gap report in `places`, which should say which
+other categories cover a gap it reports.
+
+Two more from the same run, both already recorded above: the reach cost cannot
+tell a roof from a bench (7.6 m of noise chose a picnic site over a shelter),
+and the density rule's background is a mean of raw counts while every figure it
+reports is per kilometre.
 
 ### Slice 5 — a benchmark, so plan quality stops being one person's opinion
 

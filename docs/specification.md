@@ -654,6 +654,22 @@ Four things it settles:
   say; the density answers only whether the stretch can absorb it. Deriving a
   duration from the count would propose thirty hours for a town centre.
 
+**The whole derivation is recorded, not only the selection.** The artifact
+carries the background and the core threshold it implies, a scored row for
+every bin -- count, per kilometre, per square kilometre, ratio to the
+background, its role and its window -- and the stretches that cleared the core
+and then failed the occupancy bound. A reader handed only the accepted windows
+cannot check the rule without recomputing it, which is doing the work again
+rather than reviewing it, and the same argument is why an unmatched stop
+carries its whole search (D-25).
+
+A known inconsistency, recorded rather than hidden: the background and the core
+are a mean and a multiple of the **raw count per bin**, while every reported
+figure is per kilometre. Where a route's bins are not all the same length -- a
+final part-kilometre -- that bin's count enters both comparisons as though it
+covered a full one. Computing both over per-kilometre densities is the fix and
+would change A-16's wording.
+
 The score is carried as a weight per kilometre and per square kilometre of the
 corridor searched — the span by twice the radius, which is what makes two
 categories comparable at all. Every weight is 1 for now; the sum keeps its

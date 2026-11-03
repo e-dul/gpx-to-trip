@@ -448,6 +448,150 @@ class DensityWindow:
         return self.weight / (self.span_km * 2.0 * radius_m / 1000.0)
 
 
+@dataclass(frozen=True)
+class DensityBinScore:
+    """One kilometre of route with the density figures the rule computed for it.
+
+    Every bin, not only the ones that ended up in a window. A reader checking
+    why a stretch was or was not selected needs the figure the rule saw for
+    each kilometre and the threshold it was compared against; recomputing both
+    from the counts is not review, it is doing the work again.
+
+    ``count`` is None where the category was never counted in this bin, which
+    is unknown and not zero. ``per_km`` divides by the bin's own length, so the
+    short final bin of a route is not read as though it were a full kilometre.
+    """
+
+    from_km: float
+    to_km: float
+    count: int | None
+    per_km: float | None
+    ratio_to_background: float | None
+    role: str
+    window: int | None
+
+
+@dataclass(frozen=True)
+class DensityScan:
+    """Every window the density rule considered, and what it decided about each.
+
+    The rejected windows are carried, not dropped, for the reason an unmatched
+    stop carries its search: a stretch that reached the core and then held too
+    little to fill an allowance is a measured negative result, and a reader who
+    cannot see it cannot tell a route with no centre from a rule that was never
+    close. ``core_per_km`` is recorded rather than left to be recomputed from
+    the factor and the background.
+    """
+
+    category: str
+    background_per_km: float
+    core_per_km: float
+    min_candidates: int
+    accepted: list[DensityWindow]
+    rejected: list[DensityWindow]
+    # Every bin the rule looked at, in route order, with what it computed for
+    # each. The accepted windows are a filter over this; the scan keeps the
+    # input to that filter so the filtering can be checked.
+    bins: list[DensityBinScore]
+
+
+def density_scan(
+    bins: Sequence[DensityBin],
+    category: str,
+    core_factor: float = DEFAULT_DENSITY_CORE_FACTOR,
+    min_candidates: int = DEFAULT_DENSITY_MIN_CANDIDATES,
+    weights: Mapping[int, float] | None = None,
+) -> DensityScan | None:
+    """Run the density rule over ``bins`` and keep what it rejected as well.
+
+    None where the category was never searched, which is not the same as a
+    route with no dense stretch: a bin omits a category whose query failed, so
+    a count that is nowhere is unknown rather than zero.
+    """
+    if core_factor <= 0:
+        raise ValueError("core_factor must be positive")
+    counts = [bin_.counts.get(category) for bin_ in bins]
+    occupied = [count for count in counts if count]
+    if not occupied:
+        return None
+
+    background = sum(occupied) / len(occupied)
+    core = background * core_factor
+
+    accepted: list[DensityWindow] = []
+    rejected: list[DensityWindow] = []
+    # role and window index per bin, filled as the windows are walked, so the
+    # per-bin table says which window a kilometre ended up in rather than
+    # leaving that to be inferred from the spans.
+    roles: list[str] = [
+        "unknown" if count is None else "core" if count >= core else "below" for count in counts
+    ]
+    membership: list[int | None] = [None] * len(bins)
+
+    index = 0
+    while index < len(bins):
+        if (counts[index] or 0) < core:
+            index += 1
+            continue
+        start = end = index
+        while start > 0 and (counts[start - 1] or 0) >= background:
+            start -= 1
+        while end + 1 < len(bins) and (counts[end + 1] or 0) >= background:
+            end += 1
+
+        total = sum(counts[position] or 0 for position in range(start, end + 1))
+        weighted = (
+            total
+            if weights is None
+            else sum(
+                (counts[position] or 0) * weights.get(position, 1.0)
+                for position in range(start, end + 1)
+            )
+        )
+        window = DensityWindow(
+            category=category,
+            from_km=bins[start].from_km,
+            to_km=bins[end].to_km,
+            count=total,
+            weight=float(weighted),
+            background_per_km=background,
+        )
+        (accepted if total >= min_candidates else rejected).append(window)
+        number = len(accepted) + len(rejected)
+        for position in range(start, end + 1):
+            membership[position] = number
+            if roles[position] != "core":
+                roles[position] = "shoulder"
+        index = end + 1
+
+    scored = [
+        DensityBinScore(
+            from_km=bin_.from_km,
+            to_km=bin_.to_km,
+            count=count,
+            per_km=(
+                None
+                if count is None or bin_.to_km <= bin_.from_km
+                else count / (bin_.to_km - bin_.from_km)
+            ),
+            ratio_to_background=None if count is None else count / background,
+            role=roles[position],
+            window=membership[position],
+        )
+        for position, (bin_, count) in enumerate(zip(bins, counts, strict=True))
+    ]
+
+    return DensityScan(
+        category=category,
+        background_per_km=background,
+        core_per_km=core,
+        min_candidates=min_candidates,
+        accepted=accepted,
+        rejected=rejected,
+        bins=scored,
+    )
+
+
 def density_windows(
     bins: Sequence[DensityBin],
     category: str,
@@ -472,54 +616,11 @@ def density_windows(
     ranking can say that one place is worth more than sixty. Absent, every
     candidate weighs one and the score is the count.
 
-    Returns an empty list where the category was never searched, which is not
-    the same as a route with no dense stretch: a bin omits a category whose
-    query failed, so a count that is nowhere is unknown rather than zero.
+    Only the accepted windows. ``density_scan`` is the same rule keeping what
+    it rejected, which is what a caller writing an artifact wants.
     """
-    if core_factor <= 0:
-        raise ValueError("core_factor must be positive")
-    counts = [bin_.counts.get(category) for bin_ in bins]
-    occupied = [count for count in counts if count]
-    if not occupied:
-        return []
-
-    background = sum(occupied) / len(occupied)
-    core = background * core_factor
-
-    windows: list[DensityWindow] = []
-    index = 0
-    while index < len(bins):
-        if (counts[index] or 0) < core:
-            index += 1
-            continue
-        start = end = index
-        while start > 0 and (counts[start - 1] or 0) >= background:
-            start -= 1
-        while end + 1 < len(bins) and (counts[end + 1] or 0) >= background:
-            end += 1
-
-        total = sum(counts[position] or 0 for position in range(start, end + 1))
-        if total >= min_candidates:
-            weighted = (
-                total
-                if weights is None
-                else sum(
-                    (counts[position] or 0) * weights.get(position, 1.0)
-                    for position in range(start, end + 1)
-                )
-            )
-            windows.append(
-                DensityWindow(
-                    category=category,
-                    from_km=bins[start].from_km,
-                    to_km=bins[end].to_km,
-                    count=total,
-                    weight=float(weighted),
-                    background_per_km=background,
-                )
-            )
-        index = end + 1
-    return windows
+    scan = density_scan(bins, category, core_factor, min_candidates, weights)
+    return [] if scan is None else scan.accepted
 
 
 @dataclass(frozen=True)
@@ -642,6 +743,38 @@ def match_stops(
             )
         )
     return matches
+
+
+def identifying_tags(place: Place, category: Category) -> dict[str, str]:
+    """The tags that say what ``place`` is, as opposed to what was kept about it.
+
+    The ones the category matched on, in the order the category lists its
+    filters, so the answer is stable. These are the whole of what identifies an
+    unnamed place: "picnic site" and "bus stop with no shelter" are both
+    ``rest`` matches and are not the same offer to a rider, and a stop that
+    says only "unnamed rest" has dropped the one thing that distinguishes them.
+    """
+    return {
+        key: place.tags[key]
+        for key, values in category.tags
+        if key in place.tags and (values is None or place.tags[key] in values)
+    }
+
+
+def place_label(place: Place, category: Category) -> str:
+    """How a stop names ``place``: its own name, or what the tags say it is.
+
+    An OSM reference alone is not a name a rider can act on, and neither is the
+    bare category: this falls back to the matched tag's value, which is the
+    level at which a picnic site stops being indistinguishable from a bench.
+    """
+    if place.name:
+        return place.name
+    identifying = identifying_tags(place, category)
+    if identifying:
+        what = next(iter(identifying.values())).replace("_", " ")
+        return f"{what[:1].upper()}{what[1:]} (unnamed, OSM {place.osm_type}/{place.osm_id})"
+    return f"Unnamed {place.category} (OSM {place.osm_type}/{place.osm_id})"
 
 
 def _match_rank(place: Place, at_km: float) -> tuple[int, float, tuple[str, int, str]]:

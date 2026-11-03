@@ -1378,8 +1378,10 @@ def _apply_match(
         return
 
     moved_from = match.stop.at_km
+    category = CATEGORIES[place.category]
+    identifying = places.identifying_tags(place, category)
     stop["derived"] = False
-    stop["name"] = place.name or f"Unnamed {place.category} ({place.osm_type}/{place.osm_id})"
+    stop["name"] = places.place_label(place, category)
     stop["at_km"] = place.at_km
     stop["source_ids"] = sorted(
         {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
@@ -1389,12 +1391,21 @@ def _apply_match(
         after_h = riding_h_at_km(place.at_km, legs, leg_times)
         if after_h is not None:
             stop["after_h"] = round(after_h, 4)
+    described = ", ".join(f"{key}={value}" for key, value in identifying.items())
+    # What the tags establish beyond the match itself. For a rest place this is
+    # the difference between waiting out a shower and standing in it, and it is
+    # the reason those tags are kept at all (KEPT_TAGS).
+    qualities = ", ".join(
+        f"{key}={place.tags[key]}" for key in ("shelter", "covered", "bench") if key in place.tags
+    )
     stop["notes"] = (
-        f"Found in the {place.category} search, {place.offset_m:.0f} m from the track, and "
-        f"taken for the break the stop rule placed at km {moved_from:.2f} "
-        f"({match.delta_km:+.2f} km along the route). Its duration is unchanged: matching "
-        "establishes what the stop is, not how long it lasts. Mapped in OpenStreetMap, "
-        "which is not verification that it exists, is open, or is reachable."
+        f"Found in the {place.category} search as {described or 'an untagged match'}, "
+        f"{place.offset_m:.0f} m from the track, and taken for the break the stop rule "
+        f"placed at km {moved_from:.2f} ({match.delta_km:+.2f} km along the route)."
+        + (f" Tagged {qualities}." if qualities else "")
+        + " Its duration is unchanged: matching establishes what the stop is, not how long "
+        "it lasts. Mapped in OpenStreetMap, which is not verification that it exists, is "
+        "open, or is reachable."
     )
 
 
@@ -1432,8 +1443,8 @@ def _unmatched_note(
     if nearest is not None:
         parts.append(
             f"The nearest of any searched category is "
-            f"{nearest.name or 'an unnamed place'} ({nearest.category}) at km "
-            f"{nearest.at_km:.2f}, {nearest.delta_km:+.2f} km along the route and "
+            f"{nearest.name or nearest.what or 'an unnamed place'} ({nearest.category}) at "
+            f"km {nearest.at_km:.2f}, {nearest.delta_km:+.2f} km along the route and "
             f"{nearest.offset_m:.0f} m off it."
         )
     if search.not_searched:
@@ -1467,6 +1478,13 @@ def _stop_search(
             NearestCandidate(
                 category=place.category,
                 name=place.name,
+                what=", ".join(
+                    f"{key}={value}"
+                    for key, value in places.identifying_tags(
+                        place, CATEGORIES[place.category]
+                    ).items()
+                )
+                or None,
                 at_km=place.at_km,
                 delta_km=round(place.at_km - match.stop.at_km, 3),
                 offset_m=place.offset_m,
@@ -1628,17 +1646,27 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
     # allowance at the assumed rate, which is why it is derived here and not a
     # constant someone has to defend.
     min_candidates = max(1, ceil(args.allowance_min / args.look_min))
-    windows = places.density_windows(
+    scan = places.density_scan(
         bins,
         args.category,
         core_factor=args.core_factor,
         min_candidates=min_candidates,
     )
+    if scan is None:
+        return Result.input_error(
+            "propose-areas",
+            "category_not_counted",
+            f"No bin carries a count for {args.category}, so its density is unknown rather "
+            "than zero. A bin omits a category whose query failed (D-04).",
+        )
+    windows = scan.accepted
 
     radius_m = category.get("radius_m")
     source_ids = _bin_source_ids(run, args.category)
+    numbered = {id(window): index + 1 for index, window in enumerate(scan.accepted + scan.rejected)}
     areas = [
         {
+            "window": numbered[id(window)],
             "span": StopSpan(
                 from_km=window.from_km,
                 to_km=window.to_km,
@@ -1669,6 +1697,10 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
         "allowance_min": args.allowance_min,
         "rule": {
             "core_factor": args.core_factor,
+            # Recorded rather than left to be recomputed from the factor and
+            # the background, so a reader can check the selection directly.
+            "core_per_km": round(scan.core_per_km, 2),
+            "background_per_km": round(scan.background_per_km, 2),
             "min_candidates": min_candidates,
             "look_min": args.look_min,
             "basis": (
@@ -1678,6 +1710,50 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             ),
         },
         "areas": areas,
+        # Every bin the rule scored, in route order, not only the ones that
+        # ended in a window. The accepted areas are a filter over this table,
+        # and a reader who is given only the filter's output cannot check the
+        # filter -- recomputing the figures from the counts is doing the work
+        # again rather than reviewing it.
+        "scored_bins": [
+            {
+                "from_km": b.from_km,
+                "to_km": b.to_km,
+                "count": b.count,
+                "per_km": None if b.per_km is None else round(b.per_km, 2),
+                "per_km2": (
+                    None
+                    if b.per_km is None or radius_m is None
+                    else round(b.per_km / (2.0 * radius_m / 1000.0), 2)
+                ),
+                "ratio_to_background": (
+                    None if b.ratio_to_background is None else round(b.ratio_to_background, 3)
+                ),
+                "role": b.role,
+                "window": b.window,
+            }
+            for b in scan.bins
+        ],
+        # What the rule reached and then turned down. Kept for the reason an
+        # unmatched stop keeps its search: a stretch that cleared the core and
+        # held too little to fill an allowance is a measured negative result,
+        # and a reader who cannot see it cannot tell a route with no centre
+        # from a rule that came close twice.
+        "rejected": [
+            {
+                "window": numbered[id(window)],
+                "from_km": window.from_km,
+                "to_km": window.to_km,
+                "count": window.count,
+                "per_km": round(window.per_km or 0.0, 2),
+                "reason": (
+                    f"Reached the core of {scan.core_per_km:.1f}/km but holds {window.count} "
+                    f"candidates, under the {min_candidates} that would fill "
+                    f"{args.allowance_min:.0f} minutes at {args.look_min:.0f} each."
+                ),
+            }
+            for window in scan.rejected
+        ],
     }
     relative = f"plans/areas-{args.category}.json"
     data["artifact"] = str(run.write_json(relative, data))
@@ -1688,6 +1764,12 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             f"No stretch of this route is dense enough in {args.category} to spend "
             f"{args.allowance_min:.0f} minutes in. That is an answer, not a gap: a route "
             "through open country has no centre to wander."
+        ) + (
+            f" {len(scan.rejected)} stretch(es) reached the core of "
+            f"{scan.core_per_km:.1f}/km and held too little to fill it; they are under "
+            "'rejected'."
+            if scan.rejected
+            else ""
         )
     else:
         message = "; ".join(

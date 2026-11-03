@@ -199,9 +199,15 @@ caller. The tie-break is a named place first and then `reach_cost_m`, which is
 `2 * offset_m + |delta_m|` -- one figure in one unit, in metres rather than
 minutes so that re-running the speed model cannot change which places matched.
 
-`density_windows` finds the stretches dense enough in one category to be spent
-time in, against the route's own mean count per occupied kilometre rather than
-an absolute figure. It takes `DensityBin`, not `RouteBin`: density asks nothing
+`density_scan` is the density rule, and it returns everything it computed: the
+background, the core threshold, the accepted windows, the ones the occupancy
+bound rejected, and a `DensityBinScore` for **every** bin with its role and the
+window it fell in. `density_windows` is the thin wrapper returning only the
+accepted windows. The scan exists because a caller writing an artifact has to
+record the table the selection filtered, not just the selection -- a reader
+given only the chosen stretches cannot check the choice. It measures against
+the route's own mean count per occupied kilometre rather than an absolute
+figure. It takes `DensityBin`, not `RouteBin`: density asks nothing
 of the terrain or the accrued stop time, and taking the whole row would make
 every caller rebuild a profile it never reads. The weight is carried beside the
 count even while every weight is one, so that ranking candidates later changes

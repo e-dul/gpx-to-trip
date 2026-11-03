@@ -449,7 +449,21 @@ budget, which is what keeps offering the choice from inflating a day already
 near its limit.
 
 Finding nothing is an answer, not a gap: a route through open country has no
-centre to wander. The areas are written to `plans/areas-<category>.json`.
+centre to wander.
+
+The artifact at `plans/areas-<category>.json` carries the **whole derivation**,
+not only what was selected: `rule` holds `background_per_km` and the
+`core_per_km` it implies; `scored_bins` holds every bin with its count,
+`per_km`, `per_km2`, `ratio_to_background`, its role (`core`, `shoulder`,
+`below`, `unknown`) and the window it belongs to; `rejected` holds the
+stretches that cleared the core and then failed the occupancy bound. The
+selection is a filter over `scored_bins`, and a reader given only the filter's
+output cannot check the filter without redoing its arithmetic.
+
+One inconsistency to know about: `background_per_km` and `core_per_km` are a
+mean and a multiple of the **raw count per bin**, while the reported figures
+are per kilometre. Where a route's final bin is shorter than the rest, its
+count enters both comparisons as though it covered a full kilometre.
 
 ### export-days
 

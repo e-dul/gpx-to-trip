@@ -29,7 +29,12 @@ research*.
 
 ## What you return
 
-One `WorkerResult` as JSON, at the path the brief gives you. Get the contract
+One `WorkerResult` as JSON, at the path the brief gives you — **unless that
+path is inside a run directory**, which you refuse. A run's `workers/` holds
+results that have been through `save-worker-result`, and a file you wrote
+there yourself would be indistinguishable from one that was checked. If the
+brief gives you such a path, write beside the run instead and say in your
+report that you did, and why. Get the contract
 from the code rather than from this file, by reading the `WorkerResult`,
 `Candidate`, and `Source` models in `src/gpx_to_trip/models.py`.
 
