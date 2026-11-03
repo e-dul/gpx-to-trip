@@ -19,6 +19,7 @@ import pytest
 from gpx_to_trip.geo import Point, cumulative_distances_m, decimate, decimate_indices
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
+    DEFAULT_QUERY_BUDGET,
     DEFAULT_RETRY_AFTER_S,
     OverpassError,
     OverpassRateLimited,
@@ -26,6 +27,7 @@ from gpx_to_trip.overpass import (
     build_query,
     chunk_track,
     fetch,
+    max_vertices_for,
 )
 from gpx_to_trip.places import CATEGORIES, vertex_spacing_for
 
@@ -102,7 +104,7 @@ def test_query_needs_a_line():
 def test_chunks_cover_the_route_without_a_seam():
     """Consecutive chunks share a vertex, so no place falls between them."""
     line = [Point(49.0 + i * 0.01, 20.0) for i in range(60)]  # about 66 km
-    chunks = chunk_track(line, chunk_km=20.0)
+    chunks = chunk_track(line, max_vertices=20)
 
     assert len(chunks) > 1
     assert chunks[0].from_km == 0.0
@@ -113,7 +115,7 @@ def test_chunks_cover_the_route_without_a_seam():
 
 
 def test_a_short_route_is_one_chunk():
-    chunks = chunk_track(_line(5), chunk_km=50.0)
+    chunks = chunk_track(_line(5), max_vertices=152)
     assert len(chunks) == 1
     assert chunks[0].line == _line(5)
 
@@ -142,8 +144,8 @@ def test_a_chunk_reports_where_it_is_on_the_route_not_how_long_its_geometry_was(
     kept = decimate_indices(track, min_spacing_m=900.0)
     line = [track[index] for index in kept]
 
-    spans = chunk_track(line, chunk_km=2.0, positions_m=[route_m[i] for i in kept])
-    thinned = chunk_track(line, chunk_km=2.0)
+    spans = chunk_track(line, max_vertices=3, positions_m=[route_m[i] for i in kept])
+    thinned = chunk_track(line, max_vertices=3)
 
     # The last chunk ends where the route ends, whatever the spacing was.
     assert spans[-1].to_km == pytest.approx(route_m[-1] / 1000.0)
@@ -161,7 +163,7 @@ def test_two_spacings_over_one_route_report_the_same_finish():
         kept = decimate_indices(track, min_spacing_m=spacing)
         chunks = chunk_track(
             [track[index] for index in kept],
-            chunk_km=50.0,
+            max_vertices=152,
             positions_m=[route_m[i] for i in kept],
         )
         finishes.add(round(chunks[-1].to_km, 6))
@@ -172,12 +174,67 @@ def test_two_spacings_over_one_route_report_the_same_finish():
 
 def test_positions_must_match_the_points_they_describe():
     with pytest.raises(ValueError, match="one distance per point"):
-        chunk_track(_line(10), chunk_km=20.0, positions_m=[0.0, 1.0])
+        chunk_track(_line(10), max_vertices=20, positions_m=[0.0, 1.0])
 
 
-def test_chunking_rejects_a_non_positive_length():
-    with pytest.raises(ValueError):
-        chunk_track(_line(), chunk_km=0.0)
+def test_chunking_rejects_a_chunk_too_short_to_be_a_corridor():
+    with pytest.raises(ValueError, match="at least 2"):
+        chunk_track(_line(), max_vertices=1)
+
+
+def test_a_chunk_holds_no_more_statements_than_the_budget_allows():
+    """The budget is per request, so every chunk of every category obeys it.
+
+    ``build_query`` emits one ``around`` per tag filter per vertex, so the
+    statement count is counted off the query itself rather than recomputed from
+    the same arithmetic the split used.
+    """
+    track = _wiggly_track(2000)
+    budget = 304
+
+    for name, category in CATEGORIES.items():
+        kept = decimate_indices(track, min_spacing_m=vertex_spacing_for(category.radius_m))
+        chunks = chunk_track(
+            [track[index] for index in kept],
+            max_vertices=max_vertices_for(category, budget),
+        )
+        for chunk in chunks:
+            statements = build_query(category, chunk.line).count("(around:")
+            assert statements <= budget, f"{name} chunk {chunk.index}"
+
+
+def test_a_budget_too_small_for_a_corridor_is_refused():
+    """Not a one-vertex chunk: a single circle is not a corridor.
+
+    ``rest`` carries the most tag filters, so it is the category a low budget
+    starves first.
+    """
+    with pytest.raises(ValueError, match="not a corridor"):
+        max_vertices_for(CATEGORIES["rest"], query_budget=len(CATEGORIES["rest"].tags))
+
+
+def test_the_chunks_the_warm_cache_holds_are_still_the_chunks_asked_for():
+    """The cache is keyed on the query text, so a split change strands entries.
+
+    These three categories' cached answers over ``example/single-day.gpx`` cost
+    live querying against a free public service, and the budget was chosen at
+    304 to keep them reachable: their splits under it are the ones the width of
+    50 km produced. Vertex counts rather than digests, so the test says what
+    changed when it fails.
+    """
+    track = load_track("example/single-day.gpx").points
+    route_m = cumulative_distances_m(track)
+    expected = {"attraction": [27], "supplies": [44], "water": [152, 25]}
+
+    for name, counts in expected.items():
+        category = CATEGORIES[name]
+        kept = decimate_indices(track, min_spacing_m=vertex_spacing_for(category.radius_m))
+        chunks = chunk_track(
+            [track[index] for index in kept],
+            max_vertices=max_vertices_for(category, DEFAULT_QUERY_BUDGET),
+            positions_m=[route_m[index] for index in kept],
+        )
+        assert [len(chunk.line) for chunk in chunks] == counts, name
 
 
 # --- fetching ----------------------------------------------------------------
@@ -410,13 +467,13 @@ def _query_digest_script(gpx: Path) -> str:
     return (
         "from gpx_to_trip.geo import decimate\n"
         "from gpx_to_trip.gpx_io import load_track\n"
-        "from gpx_to_trip.overpass import build_query, chunk_track\n"
+        "from gpx_to_trip.overpass import build_query, chunk_track, max_vertices_for\n"
         "from gpx_to_trip.places import CATEGORIES, vertex_spacing_for\n"
         "import hashlib\n"
         f"track = load_track({str(gpx)!r})\n"
         "category = CATEGORIES['water']\n"
         "line = decimate(track.points, vertex_spacing_for(category.radius_m))\n"
-        "bodies = [build_query(category, chunk.line) for chunk in chunk_track(line)]\n"
+        "bodies = [build_query(category, chunk.line) for chunk in chunk_track(line, max_vertices_for(category))]\n"
         "print(hashlib.sha256('\\n'.join(bodies).encode()).hexdigest())\n"
     )
 
@@ -428,7 +485,10 @@ def test_the_same_track_builds_the_same_query_text(single_day_gpx):
 
     def build() -> list[str]:
         line = decimate(load_track(single_day_gpx).points, spacing)
-        return [build_query(category, chunk.line) for chunk in chunk_track(line)]
+        return [
+            build_query(category, chunk.line)
+            for chunk in chunk_track(line, max_vertices_for(category))
+        ]
 
     assert build() == build()
 

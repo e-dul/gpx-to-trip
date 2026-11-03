@@ -7,10 +7,14 @@ from datetime import time
 from gpx_to_trip.models import (
     DailyLimits,
     DayPlan,
+    NearestCandidate,
     OvernightArea,
     Plan,
     PlannedStop,
     Source,
+    StopAlternative,
+    StopSearch,
+    StopSpan,
     TripRequest,
 )
 from gpx_to_trip.validate import validate_plan
@@ -456,3 +460,176 @@ def test_a_provisional_day_does_not_fail_the_plan():
         sources=[Source(id="s1", title="x")],
     )
     assert not validate_plan(plan).failed
+
+
+# --- stops that are places, or say why not ----------------------------------
+
+
+def test_a_rule_placed_stop_with_no_search_is_warned_about():
+    """The failure slice 4 exists to remove: silence where something was found."""
+    report = validate_plan(
+        _plan([_day(stops=[PlannedStop(name="Rest stop", derived=True, at_km=10.9)])])
+    )
+
+    assert _checks(report)["derived_stops_report_their_search"] == "warn"
+    assert _check(report, "derived_stops_report_their_search").detail["stops"] == [
+        {"day": 1, "stop": "Rest stop", "at_km": 10.9}
+    ]
+
+
+def test_a_rule_placed_stop_that_records_its_search_passes():
+    """A stretch with nothing in reach is a correct outcome, not a fault."""
+    report = validate_plan(
+        _plan(
+            [
+                _day(
+                    stops=[
+                        PlannedStop(
+                            name="Rest stop",
+                            derived=True,
+                            at_km=36.3,
+                            search=StopSearch(
+                                categories=["food", "supplies"],
+                                not_searched=["rest"],
+                                tolerance_km=1.0,
+                                max_offset_m=500.0,
+                                radius_m={"food": 1200.0, "supplies": 1500.0},
+                                nearest=[
+                                    NearestCandidate(
+                                        category="food",
+                                        name="Siesta",
+                                        at_km=38.2,
+                                        delta_km=1.896,
+                                        offset_m=964.0,
+                                        source_id="osm-node-1",
+                                    )
+                                ],
+                            ),
+                        )
+                    ]
+                )
+            ]
+        )
+    )
+
+    assert _checks(report)["derived_stops_report_their_search"] == "pass"
+
+
+def test_an_area_stop_without_its_density_fails():
+    """Prose puts the figures past every check, which is why they are fields."""
+    report = validate_plan(
+        _plan(
+            [
+                _day(
+                    stops=[
+                        PlannedStop(
+                            name="Swidnica centre",
+                            duration_min=60.0,
+                            at_km=64.0,
+                            span=StopSpan(
+                                from_km=63.0,
+                                to_km=65.0,
+                                category="attraction",
+                                count=0,
+                                per_km=0.0,
+                            ),
+                        )
+                    ]
+                )
+            ]
+        )
+    )
+
+    check = _check(report, "area_stops_name_their_density")
+    assert check.status == "fail"
+    assert set(check.detail["stops"][0]["missing"]) == {"count", "source_ids"}
+
+
+def test_an_area_stop_that_states_its_measured_density_passes():
+    report = validate_plan(
+        _plan(
+            [
+                _day(
+                    stops=[
+                        PlannedStop(
+                            name="Swidnica centre",
+                            duration_min=60.0,
+                            at_km=64.0,
+                            source_ids=["s1"],
+                            span=StopSpan(
+                                from_km=63.0,
+                                to_km=65.0,
+                                category="attraction",
+                                count=193,
+                                per_km=96.5,
+                                per_km2=19.3,
+                                source_ids=["s1"],
+                            ),
+                        )
+                    ]
+                )
+            ]
+        )
+    )
+
+    assert _checks(report)["area_stops_name_their_density"] == "pass"
+
+
+def test_an_alternative_is_not_counted_into_the_day():
+    """The whole reason alternatives are nested: an hour offered must not inflate a day.
+
+    Sixty minutes of wandering offered beside a forty-minute visit is a choice,
+    not a hundred minutes off the bike. The limit here is set so the difference
+    decides the check: the day passes with the visit alone and fails once the
+    same hour is counted as well, which is what the nesting prevents.
+    """
+
+    def area(**overrides: object) -> dict[str, object]:
+        return {
+            "name": "Swidnica centre",
+            "duration_min": 60.0,
+            "at_km": 64.0,
+            "source_ids": ["s1"],
+            "span": StopSpan(
+                from_km=63.0,
+                to_km=65.0,
+                category="attraction",
+                count=193,
+                per_km=96.5,
+                source_ids=["s1"],
+            ),
+            **overrides,
+        }
+
+    visit = PlannedStop(
+        name="Kosciol Pokoju",
+        duration_min=40.0,
+        at_km=64.2,
+        source_ids=["s1"],
+        alternatives=[StopAlternative(**area())],
+    )
+    request = _request(max_day_duration_h=6.0)
+    spans = {
+        "distance_km": 64.7,
+        "end_km": 64.7,
+        "schedule": {"buffer_h": 0.5},
+    }
+
+    offered = validate_plan(_plan([_day(stops=[visit], **spans)], request=request))
+    assert _checks(offered)["hard_limits_respected"] == "pass"
+    # The alternative's own span is still checked, nested or not.
+    assert _checks(offered)["area_stops_name_their_density"] == "pass"
+
+    # The same hour taken as well as the visit, rather than instead of it.
+    taken = validate_plan(
+        _plan(
+            [
+                _day(
+                    stops=[visit.model_copy(update={"alternatives": []}), PlannedStop(**area())],
+                    **spans,
+                )
+            ],
+            request=request,
+        )
+    )
+    assert _checks(taken)["hard_limits_respected"] == "fail"

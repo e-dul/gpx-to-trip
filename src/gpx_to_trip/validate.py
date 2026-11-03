@@ -112,6 +112,8 @@ def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> Validati
         _check_derived_sources_name_their_original(plan),
         _check_uncertainty_visible(plan),
         _check_provisional_days_name_their_blocker(plan),
+        _check_derived_stops_report_their_search(plan),
+        _check_area_stops_name_their_density(plan),
     ]
 
     if any(check.status == "fail" for check in checks):
@@ -122,6 +124,76 @@ def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> Validati
         status = "pass"
 
     return ValidationReport(status=status, checks=checks)
+
+
+def _check_derived_stops_report_their_search(plan: Plan) -> CheckResult:
+    """A stop still placed by the rule has to say what was looked for there.
+
+    "Nothing has been looked up here" stops being true the moment a run
+    searches the route, and a stop that keeps saying it warns a rider off a
+    place that was found four hundred metres along the road. A warning rather
+    than a failure: a plan built without a discovery pass is legitimate, and
+    this check cannot tell one from a plan that had the places and ignored
+    them. What it can do is make the silence visible.
+    """
+    silent = [
+        {"day": day.day, "stop": stop.name, "at_km": stop.at_km}
+        for day in plan.days
+        for stop in day.stops
+        if stop.derived and stop.search is None
+    ]
+    if not silent:
+        return CheckResult(
+            "derived_stops_report_their_search",
+            "pass",
+            "Every rule-placed stop either took a discovered place or records what was "
+            "searched for and not found.",
+        )
+    return CheckResult(
+        "derived_stops_report_their_search",
+        "warn",
+        f"{len(silent)} rule-placed stops record no search. If this run searched the "
+        "route, each of them claims nothing is known where something may be.",
+        {"stops": silent},
+    )
+
+
+def _check_area_stops_name_their_density(plan: Plan) -> CheckResult:
+    """An area stop is its measured density; without the figures it is prose.
+
+    A failure rather than a warning, because the rule that places an area
+    requires the density measured and reported: an hour among "lots of sights"
+    is a figure a rider cannot weigh against a named visit. The provenance is
+    required for the same reason a claim needs a source -- a count with no
+    origin cannot be checked against the artifact that produced it.
+    """
+    faults: list[dict[str, Any]] = []
+    for day in plan.days:
+        for stop in day.stops:
+            span = stop.span
+            if span is None:
+                continue
+            missing = []
+            if span.count <= 0:
+                missing.append("count")
+            if not span.source_ids:
+                missing.append("source_ids")
+            if span.to_km <= span.from_km:
+                missing.append("span")
+            if missing:
+                faults.append({"day": day.day, "stop": stop.name, "missing": missing})
+    if not faults:
+        return CheckResult(
+            "area_stops_name_their_density",
+            "pass",
+            "Every area stop carries a measured count over a stated span, with its source.",
+        )
+    return CheckResult(
+        "area_stops_name_their_density",
+        "fail",
+        f"{len(faults)} area stops do not state the density they rest on.",
+        {"stops": faults},
+    )
 
 
 def _check_has_days(plan: Plan) -> CheckResult:

@@ -27,18 +27,20 @@ import json
 import re
 import sys
 import time as time_module
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, time
+from math import ceil
 from pathlib import Path
 from typing import Any, NoReturn
 
 from pydantic import ValidationError
 
-from . import __version__
+from . import __version__, places
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
+    Point,
     cumulative_distances_m,
     decimate_indices,
     elevation_profile,
@@ -46,26 +48,40 @@ from .geo import (
     path_length_m,
 )
 from .gpx_io import GpxError, load_track, slice_points, write_gpx
-from .models import MODELS, DailyLimits, Plan, Source, WorkerResult
+from .models import (
+    MODELS,
+    DailyLimits,
+    NearestCandidate,
+    Plan,
+    Source,
+    StopSearch,
+    StopSpan,
+    WorkerResult,
+)
 from .overpass import (
-    DEFAULT_CHUNK_KM,
     DEFAULT_ENDPOINT,
+    DEFAULT_QUERY_BUDGET,
     Chunk,
     FetchResult,
     OverpassError,
     build_query,
     chunk_track,
     fetch_cached,
+    max_vertices_for,
 )
 from .overpass_cache import FileCache, cache_key
 from .places import (
     CATEGORIES,
+    DEFAULT_DENSITY_CORE_FACTOR,
     DEFAULT_GAP_WARNING_KM,
+    DEFAULT_MATCH_TOLERANCE_KM,
+    DEFAULT_MAX_MATCH_OFFSET_M,
     VERTEX_SPACING_FRACTION,
     CategoryResult,
     PlaceSurvey,
     dedupe,
     place_from_element,
+    route_bins,
     vertex_spacing_for,
     within_radius,
 )
@@ -82,6 +98,7 @@ from .schedule import (
     StopPlan,
     derive_stop_plan,
     evaluate_day,
+    riding_h_at_km,
 )
 from .validate import validate_plan
 
@@ -271,6 +288,8 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_inspect_route(subparsers)
     _add_find_places(subparsers)
     _add_evaluate_day(subparsers)
+    _add_match_stops(subparsers)
+    _add_propose_areas(subparsers)
     _add_save_worker_result(subparsers)
     _add_save_plan(subparsers)
     _add_validate_plan(subparsers)
@@ -493,6 +512,27 @@ def _add_find_places(subparsers: Any) -> None:
         help=f"Width of one bin in the per-bin counts (default: {PROFILE_PLACES_BIN_KM}).",
     )
     parser.add_argument(
+        "--ascent-threshold-m",
+        type=float,
+        default=DEFAULT_ASCENT_THRESHOLD_M,
+        help=(
+            "Elevation change below this is treated as noise in the saved route table "
+            f"(default: {DEFAULT_ASCENT_THRESHOLD_M}). Pass the figure the route step "
+            "used, or the table's terrain will not match the profile."
+        ),
+    )
+    parser.add_argument(
+        "--route-bin-km",
+        type=float,
+        default=DEFAULT_PROFILE_BIN_KM,
+        help=(
+            "Width of one bin in the saved route table, which joins the terrain, the "
+            f"candidate counts and the accrued stop time (default: {DEFAULT_PROFILE_BIN_KM}). "
+            "The response keeps the coarser summary; a cluster is only visible at this "
+            "width."
+        ),
+    )
+    parser.add_argument(
         "--gap-warning-km",
         type=float,
         default=DEFAULT_GAP_WARNING_KM,
@@ -513,13 +553,14 @@ def _add_find_places(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
-        "--chunk-km",
-        type=float,
-        default=DEFAULT_CHUNK_KM,
+        "--query-budget",
+        type=int,
+        default=DEFAULT_QUERY_BUDGET,
         help=(
-            "Length of query geometry per request, measured along the thinned line "
-            f"(default: {DEFAULT_CHUNK_KM}). A chunk therefore covers more route than "
-            "this where the thinning cut corners; its reported span is route kilometres."
+            "Overpass statements per request, one per tag filter per vertex "
+            f"(default: {DEFAULT_QUERY_BUDGET}). How much route a request covers is "
+            "derived from this and the category's own spacing, so a category with "
+            "more filters is split into more chunks over the same track."
         ),
     )
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="Overpass API endpoint.")
@@ -542,16 +583,53 @@ def _add_find_places(subparsers: Any) -> None:
         action="store_true",
         help="Ignore any cached answer and replace it with a fresh one.",
     )
+    parser.add_argument(
+        "--replace-places",
+        action="store_true",
+        help=(
+            "Overwrite the places/ artifacts this run already holds. Without it a run "
+            "that has been searched once is refused, because the second answer would "
+            "take the place of the record of the first with nothing to show it had "
+            "existed (L-09)."
+        ),
+    )
     # Required here, unlike the calculation tools: every query is a source
     # record the plan needs (R-05), and the run is where evidence is kept.
     _add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_find_places)
 
 
+def _existing_place_artifacts(run: Run) -> list[str]:
+    """The places/ files this run already holds, relative to the run directory.
+
+    Checked before the first query rather than before the first write: a refusal
+    that still spent four corridor queries would have cost the caller the
+    expensive part of the call to tell them it would not finish it.
+    """
+    places_dir = run.path / "places"
+    if not places_dir.is_dir():
+        return []
+    return sorted(
+        str(path.relative_to(run.path)) for path in places_dir.rglob("*") if path.is_file()
+    )
+
+
 def _handle_find_places(args: argparse.Namespace) -> Result:
     categories = _selected_categories(args)
     track = load_track(args.gpx)
     run = open_run(args.run)
+
+    existing = _existing_place_artifacts(run)
+    if existing and not args.replace_places:
+        return Result.input_error(
+            "find-places-along-route",
+            "places_artifacts_exist",
+            f"This run already holds {len(existing)} places/ artifact(s) from an earlier "
+            "search, which this call would replace in place. Pass --replace-places to "
+            "overwrite them deliberately, or search in a new run to keep both answers.",
+            detail={"run": str(run.path), "artifacts": existing},
+        )
+
     cache = _places_cache(args, run)
     route_distances_m = cumulative_distances_m(track.points)
 
@@ -571,7 +649,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         # track's distances.
         chunks = chunk_track(
             [track.points[index] for index in kept],
-            chunk_km=args.chunk_km,
+            max_vertices=max_vertices_for(category, args.query_budget),
             positions_m=[route_distances_m[index] for index in kept],
         )
         places = []
@@ -665,13 +743,90 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         "count": len(survey.places),
         "sources": str(run.path / "places/sources.json"),
     }
+    table, table_issue = _write_route_bins(args, run, track.points, results)
+    data["route_bins"] = table
 
     return Result.from_issues(
         "find-places-along-route",
         _places_message(survey),
         data,
-        [*_place_issues(survey), *_discarded_issues(discarded, categories)],
+        [
+            *_place_issues(survey),
+            *_discarded_issues(discarded, categories),
+            *([table_issue] if table_issue is not None else []),
+        ],
     )
+
+
+def _write_route_bins(
+    args: argparse.Namespace,
+    run: Run,
+    points: Sequence[Point],
+    results: Sequence[CategoryResult],
+) -> tuple[dict[str, Any] | None, Issue | None]:
+    """Write the joined per-bin table, and say where it went.
+
+    The terrain is recomputed here from the same track with the same function
+    the route step uses, rather than read out of ``route/profile-*.json`` or
+    joined into it. Reading it would make this step depend on an earlier one
+    having run; writing into it would be one step overwriting evidence it did
+    not produce, which is L-09 one step out. Recomputing costs a pass over the
+    points and cannot drift from the profile as long as the threshold matches,
+    which is why the threshold is recorded in the table.
+    """
+    profile = elevation_profile(
+        points, bin_km=args.route_bin_km, threshold_m=args.ascent_threshold_m
+    )
+    if profile is None:
+        return None, Issue(
+            code="route_bins_without_elevation",
+            severity="info",
+            message=(
+                "No point on this track carries an elevation, so the per-bin table would "
+                "hold candidate counts and no terrain or stop-time accrual. It was not "
+                "written; places/places.json has every candidate with its position."
+            ),
+            detail={"bin_km": args.route_bin_km},
+        )
+
+    speed = SpeedModel(
+        flat_speed_kmh=DEFAULT_FLAT_SPEED_KMH,
+        ascent_penalty_h_per_1000m=DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+    )
+    rest = RestModel()
+
+    def riding_minutes(distance_km: float, ascent_m: float | None) -> float | None:
+        if ascent_m is None:
+            # The bin's climbing is unmeasured, so its riding time is unknown
+            # rather than its flat-ground time (D-04).
+            return None
+        return speed.riding_time_h(distance_km, ascent_m) * 60.0
+
+    def rest_minutes(riding_min: float | None, ascent_m: float | None) -> float | None:
+        if riding_min is None or ascent_m is None:
+            return None
+        return (riding_min / 60.0) * rest.rest_minutes_per_hour + (
+            ascent_m / rest.ascent_step_m
+        ) * rest.rest_minutes_per_ascent_step
+
+    table = route_bins(
+        profile.bins,
+        results,
+        bin_km=profile.bin_km,
+        length_km=profile.length_km,
+        ascent_threshold_m=profile.threshold_m,
+        riding_minutes=riding_minutes,
+        rest_minutes=rest_minutes,
+        assumptions={**speed.assumptions(), **rest.assumptions()},
+    )
+    relative = f"places/route-bins-{slug_for_track(args.gpx)}.json"
+    path = run.write_json(relative, table.to_dict())
+    return {
+        "path": str(path),
+        "bin_km": table.bin_km,
+        "bin_count": len(table.bins),
+        "counts": sorted({name for bin_ in table.bins for name in bin_.counts}),
+    }, None
 
 
 def _discarded_issues(discarded: dict[str, int], categories: dict[str, Any]) -> list[Issue]:
@@ -771,6 +926,9 @@ def _log_query(
         "from_km": round(chunk.from_km, 3),
         "to_km": round(chunk.to_km, 3),
         "vertices": len(chunk.line),
+        # What the server's run time is actually bound by, and what the chunk
+        # count was chosen against: one ``around`` per tag filter per vertex.
+        "statements": len(chunk.line) * len(category.tags),
         "radius_m": category.radius_m,
         "digest": cache_key(args.endpoint, query)[:12],
         "duration_ms": round(elapsed_s * 1000.0, 1),
@@ -921,6 +1079,655 @@ def _place_issues(survey: PlaceSurvey) -> list[Issue]:
                 )
             )
     return issues
+
+
+# Which categories may answer which kind of stop. Planning guidance rather than
+# arithmetic, which is why it lives here at the command line and is overridable
+# per call rather than being a table inside ``places``. Water is deliberately
+# absent: a four-hundred-metre tap presented as a break is worse than the
+# day-level service gap the discovery pass already measures.
+DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
+    "rest": ("rest", "food", "supplies", "attraction"),
+    "meal": ("food", "supplies"),
+}
+
+
+def _add_match_stops(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "match-stops",
+        "Resolve a day's rule-placed stops against the places discovered in the run.",
+    )
+    parser.add_argument(
+        "day",
+        help=(
+            "An evaluate-day response, as written to a file. Its stops are rewritten in "
+            "place: one call, one set of arithmetic, rather than a position at a time."
+        ),
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help=(
+            "A places.json from find-places-along-route (default: the run's own). A run "
+            "that has not searched cannot match, and the refusal says so."
+        ),
+    )
+    parser.add_argument(
+        "--tolerance-km",
+        type=float,
+        default=DEFAULT_MATCH_TOLERANCE_KM,
+        help=(
+            "How far along the route a stop may reach for a place, either side of the "
+            f"position the rule gave it (default: {DEFAULT_MATCH_TOLERANCE_KM}). A stop is "
+            "never moved further to find one."
+        ),
+    )
+    parser.add_argument(
+        "--max-offset-m",
+        type=float,
+        default=DEFAULT_MAX_MATCH_OFFSET_M,
+        help=(
+            "How far off the track a place may be and still answer a stop "
+            f"(default: {DEFAULT_MAX_MATCH_OFFSET_M:.0f}). A detour is not costed anywhere, "
+            "so this keeps the uncosted riding within the same few minutes the along-track "
+            "tolerance allows, whatever radius the category was searched at."
+        ),
+    )
+    parser.add_argument(
+        "--target",
+        action="append",
+        default=None,
+        metavar="KIND=CATEGORY[,CATEGORY]",
+        help=(
+            "Which categories may answer a kind of stop; repeatable. Default: "
+            + "; ".join(f"{kind}={','.join(names)}" for kind, names in DEFAULT_STOP_TARGETS.items())
+            + ". Water is not a target by default."
+        ),
+    )
+    _add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_match_stops)
+
+
+def _handle_match_stops(args: argparse.Namespace) -> Result:
+    run = open_run(args.run)
+    try:
+        targets = _stop_targets(args.target)
+    except ValueError as exc:
+        return Result.input_error("match-stops", "stop_target_invalid", str(exc))
+
+    try:
+        day = json.loads(Path(args.day).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "match-stops", "day_unreadable", f"Could not read the day response: {exc}"
+        )
+    # Either the whole envelope or the data it carries, because both are things
+    # a caller has in hand and neither is wrong to pass.
+    data = day.get("data", day)
+    stops = data.get("stops")
+    if not isinstance(stops, list) or not stops:
+        return Result.input_error(
+            "match-stops",
+            "day_has_no_stops",
+            "That response carries no stops to match. Only a day whose stop time was "
+            "derived places stops along the track; one given --stop-minutes has none.",
+        )
+
+    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    try:
+        discovered = _discovered_places(places_path)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "match-stops",
+            "places_unreadable",
+            f"Could not read discovered places from {places_path}: {exc}. Run "
+            "find-places-along-route first; matching cannot invent what was never searched.",
+        )
+
+    positions = [
+        places.StopPosition(index=index, kind=str(stop.get("kind", "other")), at_km=at_km)
+        for index, stop in enumerate(stops)
+        if (at_km := stop.get("at_km")) is not None
+    ]
+    matches = places.match_stops(
+        positions,
+        discovered.places,
+        targets,
+        tolerance_km=args.tolerance_km,
+        max_offset_m=args.max_offset_m,
+    )
+
+    legs, leg_times = _day_legs(data)
+    rewritten = [dict(stop) for stop in stops]
+    for match in matches:
+        _apply_match(
+            rewritten[match.stop.index],
+            match,
+            discovered,
+            args.tolerance_km,
+            args.max_offset_m,
+            legs,
+            leg_times,
+        )
+
+    matched = [m for m in matches if m.place is not None]
+    out = dict(data)
+    out["stops"] = rewritten
+    out["matching"] = {
+        "tolerance_km": args.tolerance_km,
+        "max_offset_m": args.max_offset_m,
+        "targets": {kind: list(names) for kind, names in targets.items()},
+        "places": str(places_path),
+        "matched": len(matched),
+        "unmatched": len(matches) - len(matched),
+    }
+    relative = f"plans/day-{data.get('day', 1)}-stops.json"
+    path = run.write_json(relative, out)
+    run.update_manifest()
+
+    message = (
+        f"{len(matched)} of {len(matches)} stops took a discovered place within "
+        f"{args.tolerance_km:.1f} km; {len(matches) - len(matched)} stayed a position and "
+        f"say what was searched for. Written to {relative}."
+    )
+    return Result.from_issues(
+        "match-stops",
+        message,
+        {**out, "artifact": str(path)},
+        _match_issues(matches, args.tolerance_km),
+    )
+
+
+def _stop_targets(given: list[str] | None) -> dict[str, tuple[str, ...]]:
+    """Parse ``--target KIND=CATEGORY[,CATEGORY]``, or return the documented default."""
+    if not given:
+        return dict(DEFAULT_STOP_TARGETS)
+    targets: dict[str, tuple[str, ...]] = {}
+    for entry in given:
+        kind, _, names = entry.partition("=")
+        wanted = tuple(name.strip() for name in names.split(",") if name.strip())
+        if not kind.strip() or not wanted:
+            raise ValueError(f"Expected KIND=CATEGORY[,CATEGORY], got {entry!r}.")
+        unknown = [name for name in wanted if name not in CATEGORIES]
+        if unknown:
+            raise ValueError(
+                f"Unknown categor{'y' if len(unknown) == 1 else 'ies'} {', '.join(unknown)} "
+                f"in {entry!r}. Known: {', '.join(sorted(CATEGORIES))}."
+            )
+        targets[kind.strip()] = wanted
+    return targets
+
+
+@dataclass(frozen=True)
+class _Discovered:
+    """The places a run found, with the radius each category was searched at."""
+
+    places: list[places.Place]
+    radius_m: dict[str, float]
+    source_ids: dict[str, list[str]]
+
+
+def _discovered_places(path: Path) -> _Discovered:
+    """Read a ``places.json`` artifact back into places, radii and source ids.
+
+    A matched stop's ``source_ids`` name every source of its category rather
+    than the one chunk the place came from: a place carries no chunk index, and
+    naming the category's whole discovery pass is accurate where guessing a
+    chunk would not be. The ids come from the ``sources.json`` written beside
+    the places, so a source this run never recorded is never claimed.
+    """
+    document = json.loads(path.read_text(encoding="utf-8"))
+    found = [
+        places.Place(
+            osm_type=entry["osm_type"],
+            osm_id=entry["osm_id"],
+            category=entry["category"],
+            name=entry.get("name"),
+            lat=entry["lat"],
+            lon=entry["lon"],
+            at_km=entry["at_km"],
+            offset_m=entry["offset_m"],
+            tags=entry.get("tags", {}),
+        )
+        for entry in document["places"]
+    ]
+    radius = {
+        name: detail["radius_m"]
+        for name, detail in (document.get("categories") or {}).items()
+        if detail.get("radius_m") is not None
+    }
+
+    ids: dict[str, list[str]] = {}
+    sources_path = path.parent / "sources.json"
+    try:
+        recorded = json.loads(sources_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        recorded = []
+    for source in recorded:
+        identifier = source.get("id", "")
+        for name in radius:
+            if identifier.startswith(f"osm-{name}-"):
+                ids.setdefault(name, []).append(identifier)
+    return _Discovered(places=found, radius_m=radius, source_ids=ids)
+
+
+def _day_legs(data: Mapping[str, Any]) -> tuple[list[Leg], list[float]]:
+    """The day's legs and their riding times, for repositioning a matched stop.
+
+    Rebuilt from the span the day recorded -- its track, its boundaries and its
+    ascent threshold -- rather than from arguments passed again here: the
+    figures that placed the stops are the figures that must move them, and a
+    second set could disagree with the first. A day given bare figures has no
+    span to rebuild from and keeps the hour marks it was placed on.
+    """
+    span = data.get("span") or {}
+    if not span.get("gpx"):
+        return [], []
+    try:
+        rebuilt = _track_span(
+            gpx=span["gpx"],
+            from_km=span.get("requested_from_km"),
+            to_km=span.get("requested_to_km"),
+            ascent_threshold_m=span.get("ascent_threshold_m", DEFAULT_ASCENT_THRESHOLD_M),
+        )
+    except (GpxError, OSError, ValueError):
+        # The track has moved or become unreadable since the day was built.
+        # A stop then keeps the hour mark the rule gave it, which is stated in
+        # the artifact rather than silently corrected.
+        return [], []
+
+    assumptions = data.get("assumptions") or {}
+    model = SpeedModel(
+        flat_speed_kmh=assumptions.get("flat_speed_kmh", DEFAULT_FLAT_SPEED_KMH),
+        ascent_penalty_h_per_1000m=assumptions.get(
+            "ascent_penalty_h_per_1000m", DEFAULT_ASCENT_PENALTY_H_PER_1000M
+        ),
+    )
+    return rebuilt.legs, [
+        model.riding_time_h(leg.distance_km, leg.ascent_m) for leg in rebuilt.legs
+    ]
+
+
+def _apply_match(
+    stop: dict[str, Any],
+    match: places.StopMatch,
+    discovered: _Discovered,
+    tolerance_km: float,
+    max_offset_m: float,
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+) -> None:
+    """Rewrite one stop in place, as a match or as a recorded negative result.
+
+    The whole transition happens together or not at all: a stop that keeps
+    ``derived: true`` while naming a place would assert a position nothing
+    looked up, and one that drops it without a source would assert a place with
+    no evidence.
+    """
+    place = match.place
+    if place is None:
+        search = _stop_search(match, discovered, tolerance_km, max_offset_m)
+        stop["search"] = search.model_dump(mode="json")
+        # The note is rewritten, not left alone. The stop rule wrote "nothing
+        # has been looked up here", which was true when it was placed and is
+        # false now: something was looked for and the answer was negative. A
+        # stop carrying both would contradict its own search block, in the one
+        # field a reader sees first.
+        stop["notes"] = _unmatched_note(match, search, tolerance_km, max_offset_m)
+        return
+
+    moved_from = match.stop.at_km
+    stop["derived"] = False
+    stop["name"] = place.name or f"Unnamed {place.category} ({place.osm_type}/{place.osm_id})"
+    stop["at_km"] = place.at_km
+    stop["source_ids"] = sorted(
+        {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
+    )
+    stop.pop("search", None)
+    if legs:
+        after_h = riding_h_at_km(place.at_km, legs, leg_times)
+        if after_h is not None:
+            stop["after_h"] = round(after_h, 4)
+    stop["notes"] = (
+        f"Found in the {place.category} search, {place.offset_m:.0f} m from the track, and "
+        f"taken for the break the stop rule placed at km {moved_from:.2f} "
+        f"({match.delta_km:+.2f} km along the route). Its duration is unchanged: matching "
+        "establishes what the stop is, not how long it lasts. Mapped in OpenStreetMap, "
+        "which is not verification that it exists, is open, or is reachable."
+    )
+
+
+def _unmatched_note(
+    match: places.StopMatch,
+    search: StopSearch,
+    tolerance_km: float,
+    max_offset_m: float,
+) -> str:
+    """Prose for a stop that stayed a position, consistent with its search block.
+
+    The figures live in the block; this says the same thing in the field a
+    reader sees first, so the two cannot disagree.
+    """
+    if not search.categories:
+        return (
+            "Still a position. None of the categories admissible for a "
+            f"{match.stop.kind} stop was searched in this run"
+            + (f" ({', '.join(search.not_searched)})." if search.not_searched else ".")
+            + " Nothing here has been established either way."
+        )
+
+    opening = (
+        f"Still a position: {', '.join(search.categories)} searched, nothing within "
+        f"{tolerance_km:.1f} km along the route and {max_offset_m:.0f} m of the track."
+    )
+    parts = [opening]
+    if match.taken_elsewhere is not None:
+        parts.append(
+            f"The nearest candidate in reach, "
+            f"{match.taken_elsewhere.name or 'an unnamed place'} at km "
+            f"{match.taken_elsewhere.at_km:.2f}, was taken by another stop."
+        )
+    nearest = min(search.nearest, key=lambda entry: abs(entry.delta_km), default=None)
+    if nearest is not None:
+        parts.append(
+            f"The nearest of any searched category is "
+            f"{nearest.name or 'an unnamed place'} ({nearest.category}) at km "
+            f"{nearest.at_km:.2f}, {nearest.delta_km:+.2f} km along the route and "
+            f"{nearest.offset_m:.0f} m off it."
+        )
+    if search.not_searched:
+        parts.append(
+            f"Not searched in this run: {', '.join(search.not_searched)} — so this is a "
+            "negative result for what was looked for, not for everything that could be."
+        )
+    return " ".join(parts)
+
+
+def _stop_search(
+    match: places.StopMatch,
+    discovered: _Discovered,
+    tolerance_km: float,
+    max_offset_m: float,
+) -> StopSearch:
+    """The negative result for a stop that stayed a position.
+
+    Not "nothing has been looked up here", which stops being true the moment a
+    run searches: which categories were looked for, within what radius, and
+    what the nearest candidate of each was.
+    """
+    searched = [name for name in match.categories if name in discovered.radius_m]
+    return StopSearch(
+        categories=searched,
+        not_searched=[name for name in match.categories if name not in discovered.radius_m],
+        tolerance_km=tolerance_km,
+        max_offset_m=max_offset_m,
+        radius_m={name: discovered.radius_m[name] for name in searched},
+        nearest=[
+            NearestCandidate(
+                category=place.category,
+                name=place.name,
+                at_km=place.at_km,
+                delta_km=round(place.at_km - match.stop.at_km, 3),
+                offset_m=place.offset_m,
+                source_id=f"osm-{place.osm_type}-{place.osm_id}",
+            )
+            for place in match.nearest
+        ],
+    )
+
+
+def _match_issues(matches: Sequence[places.StopMatch], tolerance_km: float) -> list[Issue]:
+    """One finding per stop that stayed a position, so the gap is on the wire.
+
+    Informational, not a warning: a stretch can genuinely have nothing within
+    reach, and a rule that treated that as a fault would be satisfied by
+    naming a place nothing established.
+    """
+    issues: list[Issue] = []
+    for match in matches:
+        if match.place is not None:
+            continue
+        nearest = min(
+            match.nearest,
+            key=lambda place: abs(place.at_km - match.stop.at_km),
+            default=None,
+        )
+        issues.append(
+            Issue(
+                code="stop_has_no_place_in_reach",
+                severity="info",
+                message=(
+                    f"The {match.stop.kind} stop at km {match.stop.at_km:.2f} stays a "
+                    f"position: nothing in "
+                    f"{', '.join(match.categories) or 'any target category'} was found "
+                    f"within {tolerance_km:.1f} km along the route."
+                    + (
+                        f" The nearest is {nearest.name or 'an unnamed candidate'} at km "
+                        f"{nearest.at_km:.2f}."
+                        if nearest is not None
+                        else ""
+                    )
+                ),
+                detail={
+                    "stop_index": match.stop.index,
+                    "kind": match.stop.kind,
+                    "at_km": round(match.stop.at_km, 3),
+                    "categories": list(match.categories),
+                },
+            )
+        )
+    return issues
+
+
+# How long a rider is assumed to spend looking at one thing, used only to turn
+# an allowance into the number of candidates that could fill it. Not a claim
+# about any particular place: it exists so the occupancy bound is stated in the
+# unit of the decision rather than as a count nothing justifies.
+DEFAULT_LOOK_MINUTES = 10.0
+
+# The allowance an area stop is proposed for. An input, not a derivation: how
+# long a rider wants to wander is theirs to say, and the density only answers
+# whether the stretch can absorb it.
+DEFAULT_AREA_ALLOWANCE_MIN = 60.0
+
+
+def _add_propose_areas(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "propose-areas",
+        "Find the stretches dense enough to spend an allowance in rather than visit one place in.",
+    )
+    parser.add_argument(
+        "--bins",
+        default=None,
+        help=(
+            "A route-bins artifact from find-places-along-route (default: the run's own). "
+            "The counts are read from it; nothing is queried here."
+        ),
+    )
+    parser.add_argument(
+        "--category",
+        default="attraction",
+        help=(
+            "Which category's density defines an area (default: attraction). The rule is "
+            "the overnight rule applied to sightseeing, so sixty-five shops in a kilometre "
+            "is not a reason to spend an hour."
+        ),
+    )
+    parser.add_argument(
+        "--allowance-min",
+        type=float,
+        default=DEFAULT_AREA_ALLOWANCE_MIN,
+        help=(
+            f"The time an area stop is proposed for (default: {DEFAULT_AREA_ALLOWANCE_MIN:.0f}). "
+            "Stated, never derived from the count: the density says only whether the "
+            "stretch can absorb it."
+        ),
+    )
+    parser.add_argument(
+        "--look-min",
+        type=float,
+        default=DEFAULT_LOOK_MINUTES,
+        help=(
+            f"Minutes assumed per thing looked at (default: {DEFAULT_LOOK_MINUTES:.0f}), used "
+            "only to turn the allowance into the candidates that could fill it."
+        ),
+    )
+    parser.add_argument(
+        "--core-factor",
+        type=float,
+        default=DEFAULT_DENSITY_CORE_FACTOR,
+        help=(
+            "A core kilometre carries this many times the route's own mean count per "
+            f"occupied kilometre (default: {DEFAULT_DENSITY_CORE_FACTOR}). The window "
+            "extends outward while kilometres stay above that mean."
+        ),
+    )
+    _add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_propose_areas)
+
+
+def _handle_propose_areas(args: argparse.Namespace) -> Result:
+    run = open_run(args.run)
+    if args.look_min <= 0:
+        return Result.input_error(
+            "propose-areas", "look_min_invalid", "--look-min must be positive."
+        )
+
+    bins_path = Path(args.bins) if args.bins else _run_route_bins(run)
+    if bins_path is None:
+        return Result.input_error(
+            "propose-areas",
+            "route_bins_missing",
+            "This run holds no route-bins artifact. Run find-places-along-route first; "
+            "a density cannot be proposed from a route nothing was counted along.",
+            detail={"run": str(run.path)},
+        )
+    try:
+        table = json.loads(bins_path.read_text(encoding="utf-8"))
+        bins = places.density_bins_from_rows(table["bins"])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return Result.input_error(
+            "propose-areas",
+            "route_bins_unreadable",
+            f"Could not read the route bins from {bins_path}: {exc}",
+        )
+
+    category = table.get("categories", {}).get(args.category)
+    if category is None:
+        return Result.input_error(
+            "propose-areas",
+            "category_not_searched",
+            f"{args.category} was never searched along this route, so its density is "
+            "unknown rather than zero. Search it first, or name a category that was.",
+            detail={"searched": sorted(table.get("categories", {}))},
+        )
+
+    # The occupancy bound in the unit of the decision: enough to fill the
+    # allowance at the assumed rate, which is why it is derived here and not a
+    # constant someone has to defend.
+    min_candidates = max(1, ceil(args.allowance_min / args.look_min))
+    windows = places.density_windows(
+        bins,
+        args.category,
+        core_factor=args.core_factor,
+        min_candidates=min_candidates,
+    )
+
+    radius_m = category.get("radius_m")
+    source_ids = _bin_source_ids(run, args.category)
+    areas = [
+        {
+            "span": StopSpan(
+                from_km=window.from_km,
+                to_km=window.to_km,
+                category=window.category,
+                count=window.count,
+                per_km=round(window.per_km or 0.0, 2),
+                per_km2=_density_per_km2(window, radius_m),
+                source_ids=source_ids,
+            ).model_dump(mode="json"),
+            "allowance_min": args.allowance_min,
+            "at_km": round((window.from_km + window.to_km) / 2.0, 3),
+            "background_per_km": round(window.background_per_km, 2),
+            "notes": (
+                f"An estimate, not a measured visit: {window.count} {window.category} "
+                f"candidates over km {window.from_km:.1f}-{window.to_km:.1f}, against this "
+                f"route's own mean of {window.background_per_km:.1f} per occupied kilometre. "
+                f"The {args.allowance_min:.0f} minutes is an allowance for wandering among "
+                "them, not time at any one of them, and no candidate here has been "
+                "established to be open or worth the stop."
+            ),
+        }
+        for window in windows
+    ]
+
+    data = {
+        "category": args.category,
+        "bins": str(bins_path),
+        "allowance_min": args.allowance_min,
+        "rule": {
+            "core_factor": args.core_factor,
+            "min_candidates": min_candidates,
+            "look_min": args.look_min,
+            "basis": (
+                "A core of kilometres at core_factor times the route's mean count per "
+                "occupied kilometre, extended while kilometres stay above that mean, and "
+                "accepted when it holds enough candidates to fill the allowance."
+            ),
+        },
+        "areas": areas,
+    }
+    relative = f"plans/areas-{args.category}.json"
+    data["artifact"] = str(run.write_json(relative, data))
+    run.update_manifest()
+
+    if not areas:
+        message = (
+            f"No stretch of this route is dense enough in {args.category} to spend "
+            f"{args.allowance_min:.0f} minutes in. That is an answer, not a gap: a route "
+            "through open country has no centre to wander."
+        )
+    else:
+        message = "; ".join(
+            f"km {area['span']['from_km']:.1f}-{area['span']['to_km']:.1f} holds "
+            f"{area['span']['count']} ({area['span']['per_km']:.0f}/km)"
+            for area in areas
+        )
+        message = f"{len(areas)} area(s) for a {args.allowance_min:.0f} min allowance: {message}."
+    return Result.ok("propose-areas", message, data)
+
+
+def _density_per_km2(window: places.DensityWindow, radius_m: float | None) -> float | None:
+    """The area figure, or None where the radius this category was searched at is unknown."""
+    if radius_m is None:
+        return None
+    value = window.per_km2(radius_m)
+    return None if value is None else round(value, 2)
+
+
+def _run_route_bins(run: Run) -> Path | None:
+    """The run's own route-bins artifact, whatever track it was written for."""
+    found = sorted((run.path / "places").glob("route-bins-*.json"))
+    return found[0] if found else None
+
+
+def _bin_source_ids(run: Run, category: str) -> list[str]:
+    """The discovery sources for ``category`` that this run recorded.
+
+    An area's count has to be traceable to the pass that produced it, which is
+    what ``area_stops_name_their_density`` fails a plan for omitting.
+    """
+    try:
+        recorded = json.loads((run.path / "places" / "sources.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return sorted(
+        source["id"]
+        for source in recorded
+        if str(source.get("id", "")).startswith(f"osm-{category}-")
+    )
 
 
 def _add_evaluate_day(subparsers: Any) -> None:

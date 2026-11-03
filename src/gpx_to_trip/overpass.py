@@ -14,7 +14,8 @@ runs offline against recorded responses.
 Server limits this works within: requests are rate-limited per IP and refused
 with HTTP 429, and each request is capped by run time and memory, defaulting to
 180 seconds. Queries therefore declare their own timeout, long routes are split
-into chunks, and a 429 is retried once before the category is given up on.
+into chunks of a bounded statement count, and a 429 is retried once before the
+category is given up on.
 """
 
 from __future__ import annotations
@@ -40,9 +41,23 @@ DEFAULT_QUERY_TIMEOUT_S = 120
 # Local socket timeout, generous enough to let the server reach its own.
 DEFAULT_HTTP_TIMEOUT_S = 180.0
 
-# Route length per request. A corridor query over a whole long route can exceed
-# the server's time budget, and one failure then costs the entire route.
-DEFAULT_CHUNK_KM = 50.0
+# Overpass statements per request. A corridor query over a whole long route can
+# exceed the server's time budget, and one failure then costs the entire route,
+# so a route is split until each request fits under this budget.
+#
+# The server's work is bound by the number of statements it runs, which is one
+# ``around`` per tag filter per vertex -- so the budget is stated in the unit
+# the limit is actually in, and the route length per request is derived from it
+# rather than configured. A route kilometre is the wrong unit for the same
+# limit: vertex spacing is derived from each category's radius, so one width
+# spanned 18 statements for ``overnight`` and 560 for ``rest`` at 50 km.
+#
+# 304 is the largest request this project has measured answering: ``water``
+# over 152 vertices at two filters, in 99 s. Per-statement cost rises with the
+# radius, so a wide-radius category can be dearer than its statement count
+# suggests; that is a reason to watch a new category's first run, not to lower
+# a budget that is proven.
+DEFAULT_QUERY_BUDGET = 304
 
 # How long to wait before the single retry when no Retry-After is given.
 DEFAULT_RETRY_AFTER_S = 5.0
@@ -145,46 +160,61 @@ class Chunk:
     line: list[Point]
 
 
+def max_vertices_for(category: Category, query_budget: int = DEFAULT_QUERY_BUDGET) -> int:
+    """How many vertices of ``category``'s corridor fit in one request.
+
+    ``build_query`` emits one ``around`` per tag filter per vertex, so a
+    category with five filters reaches the budget on a fifth of the vertices a
+    single-filter one does. The budget is per request and global, because the
+    limit it stands for is the server's rather than the category's.
+    """
+    filters = len(category.tags)
+    if query_budget < filters * 2:
+        raise ValueError(
+            f"A query budget of {query_budget} cannot hold two vertices of "
+            f"{filters} tag filters; a chunk of one vertex is not a corridor"
+        )
+    return query_budget // filters
+
+
 def chunk_track(
     points: Sequence[Point],
-    chunk_km: float = DEFAULT_CHUNK_KM,
+    max_vertices: int,
     positions_m: Sequence[float] | None = None,
 ) -> list[Chunk]:
-    """Split already-thinned ``points`` into stretches of at most ``chunk_km``.
+    """Split already-thinned ``points`` into stretches of at most ``max_vertices``.
 
     Consecutive chunks share their boundary vertex, so the corridor has no seam
     at which a place could fall outside every chunk. The overlap is why results
-    are deduplicated.
+    are deduplicated, and it is why a chunk advances by ``max_vertices - 1``.
 
-    Where to split is decided on the thinned line's own distances, which is
-    what the limit is for: the server's work scales with the number of
-    statements, and for a given spacing that is proportional to the thinned
-    length rather than to the route's. ``positions_m`` gives each vertex's
-    distance along the original track -- from ``geo.decimate_indices`` -- and
-    is what the reported span is taken from. Without it the span falls back to
-    the thinned distances, which understates where a chunk actually is.
+    Splitting on the vertex count rather than on a route or thinned length is
+    what makes the request bound exact instead of proportional: the server's
+    work follows the statements it runs, and ``max_vertices_for`` converts the
+    statement budget into this figure. The chunks are filled in order rather
+    than equalised in size -- equalising gives the same number of requests,
+    since both take ``ceil((n - 1) / (max_vertices - 1))``, so it would change
+    every query's text for no saving.
+
+    ``positions_m`` gives each vertex's distance along the original track --
+    from ``geo.decimate_indices`` -- and is what the reported span is taken
+    from. Without it the span falls back to the thinned line's own distances,
+    which understates where a chunk actually is.
     """
-    if chunk_km <= 0:
-        raise ValueError("chunk_km must be positive")
+    if max_vertices < 2:
+        raise ValueError("max_vertices must be at least 2")
     if positions_m is not None and len(positions_m) != len(points):
         raise ValueError("positions_m must give one distance per point")
     if len(points) < 2:
         at_km = (positions_m[0] / 1000.0) if positions_m else 0.0
         return [Chunk(index=1, from_km=at_km, to_km=at_km, line=list(points))]
 
-    distances = cumulative_distances_m(points)
-    reported = positions_m if positions_m is not None else distances
-    chunk_m = chunk_km * 1000.0
+    reported = positions_m if positions_m is not None else cumulative_distances_m(points)
 
     chunks: list[Chunk] = []
     start = 0
     while start < len(points) - 1:
-        limit = distances[start] + chunk_m
-        end = start
-        while end < len(points) - 1 and distances[end + 1] <= limit:
-            end += 1
-        if end == start:  # a single hop longer than one chunk
-            end = start + 1
+        end = min(start + max_vertices - 1, len(points) - 1)
         chunks.append(
             Chunk(
                 index=len(chunks) + 1,

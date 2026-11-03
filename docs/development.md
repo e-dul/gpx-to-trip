@@ -53,7 +53,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
 | `models` | Request, plan, source, worker-result contracts | pydantic |
-| `places` | Place categories, dedup, positions along the route, service gaps | `geo` |
+| `places` | Place categories, dedup, positions along the route, service gaps, the per-bin route table | `geo` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
@@ -191,6 +191,29 @@ open, so nothing may present it as a riding cost.
 first and after the last. Counting them is not useful on its own, so the summary
 counts only those past the warning threshold and reports the longest exactly.
 
+`match_stops` resolves rule-placed stop positions against discovered places. It
+takes the kind-to-category mapping as a parameter rather than holding a table:
+which category may answer which kind of stop is planning guidance, the same
+boundary candidate ranking draws, and a table here would put it past every
+caller. The tie-break is a named place first and then `reach_cost_m`, which is
+`2 * offset_m + |delta_m|` -- one figure in one unit, in metres rather than
+minutes so that re-running the speed model cannot change which places matched.
+
+`density_windows` finds the stretches dense enough in one category to be spent
+time in, against the route's own mean count per occupied kilometre rather than
+an absolute figure. It takes `DensityBin`, not `RouteBin`: density asks nothing
+of the terrain or the accrued stop time, and taking the whole row would make
+every caller rebuild a profile it never reads. The weight is carried beside the
+count even while every weight is one, so that ranking candidates later changes
+what the score says without changing its shape.
+
+`route_bins` joins the terrain, the per-category counts and the accrued stop
+time into one row per kilometre (D-23). The speed model and the rest rule arrive
+as callables, not as models: both live in `schedule`, which sits below this
+module, and importing them here would reverse the dependency for two pieces of
+arithmetic. `is_sheltered` is the one tag judgement the module makes, and it
+reads only tags that establish a roof.
+
 ### overpass
 
 Query building and HTTP, and the only module in the package that uses the
@@ -288,7 +311,8 @@ a second status in a second vocabulary.
 Checks: `has_days`, `explicit_start_times`, `distances_consistent`,
 `hard_limits_respected`, `overnight_is_area`, `claims_have_sources`,
 `source_ids_resolve`, `derived_sources_name_their_original`,
-`uncertainty_visible`.
+`uncertainty_visible`, `provisional_days_name_their_blocker`,
+`derived_stops_report_their_search`, `area_stops_name_their_density`.
 
 `hard_limits_respected` recomputes each day's budget from the plan's own
 distances and stops rather than trusting a stored figure, so a plan cannot pass
@@ -296,6 +320,17 @@ by carrying a stale or flattering schedule.
 
 `overnight_is_area` is a wordlist check against terms like "hotel" and "per
 night". It is a guard against drift, not a guarantee.
+
+`derived_stops_report_their_search` warns rather than fails: a plan built
+without a discovery pass is legitimate, and the check cannot tell one from a
+plan that had the places and ignored them. `area_stops_name_their_density`
+fails, because an area stop *is* its measured density -- an hour among "lots of
+sights" is not a figure a rider can weigh against a named visit.
+
+Neither check reads a stop's `at_km` against the places it claims, and
+`hard_limits_respected` sums durations only, so a stop naming a place eight
+kilometres away still passes. That arithmetic lives in `match-stops`, which is
+the one place it happens; nothing re-derives it here.
 
 A check should `fail` only when the plan contradicts its own recorded data or
 constraints. Missing information is `warn`: it needs to be visible, not

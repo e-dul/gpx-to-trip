@@ -397,10 +397,32 @@ is still unresolved.
 
 Calculate durations and finish times using code rather than model arithmetic.
 
-A derived break is a position along the track, not a place: nothing has been
-looked up there and nothing is known to exist (A-13). Say so where it appears.
-Once discovery has run, a break near a candidate may become that candidate;
-until then the two must not be conflated.
+A derived break is a position along the track, not a place. Say so where it
+appears, and never conflate the two.
+
+Once §3 has run, each break is resolved against what it found: a break with a
+candidate in reach of its position becomes that candidate, and one with nothing
+in reach stays a position and records what was searched for there (D-25). The
+distinction between the two outcomes is the whole of this rule. A break that
+stays a position is a correct answer — a stretch can genuinely have nothing
+within reach, and a rule demanding every break be a real place would be
+satisfied two bad ways: by moving the break until it reached one, which
+distorts a schedule the riding time determined, or by naming a place nothing
+established.
+
+What an unresolved break may no longer say is that nothing is known there. That
+was true before §3 ran and is false after it. It carries instead which
+categories were searched and within what radius, which were not searched at
+all, and what the nearest candidate of each was and how far along the route it
+fell — because a rider can act on "the nearest water is 3.2 km on" and can only
+be warned off by "nothing has been looked up here". A break reading the latter
+while the pass found a café four hundred metres along the road is the failure
+this rule exists to prevent.
+
+Resolution does not change a break's duration. The stop budget is set by the
+day's riding and climbing (A-12); matching establishes what a stop *is*, not
+how long it lasts, and a match that lengthened it would inflate the day every
+time it succeeded.
 
 A researched stop whose full visit the day cannot afford is not thereby
 dropped. Consider the reduced form first — seeing a place from the outside,

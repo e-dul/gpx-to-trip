@@ -202,7 +202,10 @@ facts. Revisit them when evidence changes.
 | A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies, 2.5 km attractions, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 | A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it. A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
-| A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Provisional | Discovery can place a break at somewhere that actually exists, at which point a derived position becomes a candidate to match against. |
+| A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Spent | Discovery can now place a break at somewhere that exists: D-25. A stop that stays a position records what was searched for there instead of claiming nothing is known. |
+| A-14 | A stop may take a discovered place within 1.0 km along the route of the position the rule gave it, and within 500 m of the track. | Provisional | A real ride shows either bound wrong -- a match that distorted the day, or a place passed over that should have been taken. |
+| A-15 | Within reach, the place that answers a stop is a named one before an unnamed one, and then the one with the smallest `2 x offset_m + abs(delta_m)`. | Provisional | A real ride shows the weighting wrong, most likely by sending a rider off the route where riding on was better. |
+| A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
 riding time cannot be measured from a track and must be modelled. Every
@@ -501,8 +504,11 @@ what is left. A day whose budget is smaller than a meal becomes one short meal
 and no other stop, and a mark the budget cannot pay for is not a stop at all —
 a break of no length would read as a break.
 
-A derived stop is a position, not a place (A-13). Nothing has been looked up
-there, and the stop says so.
+A derived stop is a position, not a place. Before anything is searched, nothing
+has been looked up there and the stop says so. Once a run has searched, it
+either takes a place in reach of that position or records what was searched for
+and not found; the sentence about nothing being known stops being available
+either way (D-25).
 
 ### D-18 — Everything from outside is data, and bounded where it arrives
 
@@ -607,9 +613,9 @@ is why §5 retrievals are not cached.
 
 `events.jsonl` carries an `overpass_query` event per category per chunk,
 alongside the `tool_call` event for the subcommand: the category, the chunk and
-its span, the vertex count, the radius, a short digest of the query, the
-duration, the outcome, and — for a cache hit — `cached: true` with the entry's
-age in seconds.
+its span, the vertex count, the statement count, the radius, a short digest of
+the query, the duration, the outcome, and — for a cache hit — `cached: true`
+with the entry's age in seconds.
 
 Reason: one call to `find-places-along-route` sends a query per category per
 chunk, so a single `tool_call` record cannot say what any one of them cost.
@@ -618,6 +624,242 @@ two-millisecond Overpass query that never happened, and the measured cost of a
 category — the figure L-03 and D-20 both rest on — exists only in whatever
 terminal someone had open. The progress lines on stderr stay as they are: those
 are for the person watching a fifty-second call, the log is for the closed run.
+
+### D-27 — An area is measured against the route's own density, not a fixed count
+
+`propose-areas` reads the route-bins table and returns the stretches dense
+enough in one category to spend an allowance *in* rather than to visit one
+place in. A candidate stretch is a run of kilometres at or above a factor
+(default 2.0) times the route's own mean count per **occupied** kilometre,
+extended outward while kilometres stay at or above that mean. It is accepted
+when it holds enough candidates to fill the allowance at an assumed ten minutes
+each — six for an hour (A-16).
+
+Four things it settles:
+
+- **Relative to the route, not an absolute count.** A count per kilometre is a
+  number nothing can justify, and a route's own candidates are the only scale it
+  has. Measured over one 65 km route, factors of 2, 3 and 4 select exactly the
+  same two town centres, so the factor is not load-bearing over that range —
+  which is the property an absolute threshold cannot have.
+- **A window, not a bin.** A cluster is a run of route a rider rides into. Two
+  levels of one background figure give the core and its approach; on the
+  measured route a bin threshold returned km 64–65 with 178 candidates where
+  the window returns km 63–65 with 193.
+- **The occupancy bound is in the unit of the decision.** Stating it as "enough
+  to fill the allowance" rather than as a count is what rejects noise on a flat
+  route: where the mean occupied kilometre holds 1.5, a kilometre holding 3
+  clears twice the mean and fails the occupancy.
+- **The allowance is an input.** How long a rider wants to wander is theirs to
+  say; the density answers only whether the stretch can absorb it. Deriving a
+  duration from the count would propose thirty hours for a town centre.
+
+The score is carried as a weight per kilometre and per square kilometre of the
+corridor searched — the span by twice the radius, which is what makes two
+categories comparable at all. Every weight is 1 for now; the sum keeps its
+shape so that candidate ranking changes what the score says without a rewrite,
+and `heritage`, `wikidata` and `wikipedia` are already kept tags, so a first
+weight needs no research.
+
+Weighting happens where an area is read, never in the bins table: that table is
+per track and shared by every run over it (D-23), while a request's interests
+are per request, so weights written into it would hand the next run someone
+else's preferences.
+
+Two things deliberately not done. Categories are not summed into one
+"interestingness" figure: a bench and a museum both weighing 1 measures
+*built-up*, not interesting, and if that figure is wanted it should be named for
+what it measures. And an isolated essential — one shop in a thirty-kilometre
+stretch — is not a density finding and no density rule will surface it, its
+density being near zero. That is the service-gap machinery, and it belongs in a
+day's uncertainties.
+
+### D-25 — A stop takes a place in reach of its position, or records the search
+
+`match-stops` resolves a day's rule-placed stops against the places the run
+discovered, every stop in one call. A stop keeps the position the rule gave it
+and takes a place only if one is within 1.0 km along the route of that position
+and within 500 m of the track (A-14). It is never moved further to find one.
+
+A match rewrites the stop whole: `derived` becomes false, `source_ids` gain the
+category's discovery sources, `at_km` becomes the place's, the riding time it
+falls after is recomputed from that, and `duration_min` is **unchanged**.
+Matching establishes what a stop is, never how long it lasts; otherwise every
+success would inflate the day (A-12).
+
+A stop with nothing in reach keeps `derived: true` and carries a `StopSearch`:
+the categories searched and at what radius, the categories the run never
+searched, and the nearest candidate of each with its distance along the route.
+That is the point of the whole decision. A stretch can genuinely have nothing
+within reach, so a rule demanding every break be a real place would be
+satisfied two bad ways -- by moving the stop until it reached one, which
+distorts a schedule the riding time determined, or by naming a place nothing
+established. The outcome is an attempt; a stop that stays a position is a
+correct answer, and the recorded negative result is what a rider can act on.
+
+Four things it settles:
+
+- **One call for the whole day, not one per position.** The rule that one place
+  answers one stop is global across a day's stops and cannot be applied a stop
+  at a time; four calls would also be four chances to mistranscribe a figure.
+- **Which categories may answer which kind of stop is a parameter**, not a
+  table in `places`: that is planning guidance, the same boundary candidate
+  ranking draws. Water is not a target by default -- a tap found within 400 m
+  and presented as a break is worse than the service gap already measured.
+- **The reach cost is in metres, not minutes.** `2 x offset_m + abs(delta_m)`,
+  the detour doubled because it is ridden out and back. A cost in riding
+  minutes would be more correct and couples matching to the speed model, so
+  re-running the model would change which places matched (A-15).
+- **The offset bound exists separately from the category radius.** The corridor
+  is how widely the route was searched; it is not how far a rider will ride for
+  a fifteen-minute break, and no detour is costed anywhere in this project. A
+  2.5 km attraction corridor would otherwise send a rider 2.5 km off the route.
+
+Two checks hold the result to its claims: `derived_stops_report_their_search`
+warns when a rule-placed stop records no search, and
+`area_stops_name_their_density` fails when an area stop states no measured
+count over a span with its provenance. Neither reads a stop's `at_km` against
+the place it names -- that arithmetic happens once, in `match-stops`.
+
+### D-26 — A choice between stops is nested, so offering one cannot inflate a day
+
+A `PlannedStop` carries `alternatives`, a list of `StopAlternative`: stops it
+could be replaced by, never stops taken as well as it. Their time is not in the
+day's stop budget, because every check sums `day.stops` and nothing else.
+
+Reason: a dense centre can be offered either as an hour's wandering or as a
+visit to one known place inside it, and a rider has to be able to weigh them.
+Adding both to `stops` would count both, which on a day already near its limit
+fails the limit -- so the day would be made invalid by the act of offering a
+choice. Nesting makes the exclusion structural rather than a rule each check
+has to remember.
+
+`StopAlternative` is deliberately not a `PlannedStop`. A self-referencing model
+serves a schema whose root is a bare reference, which is what the `schema`
+subcommand hands the planning agent, and the restrictions are real: an
+alternative is already established, so it carries no `derived` flag and no
+search, and it carries no alternatives of its own. A shared model would have to
+forbid all three by a check.
+
+### D-24 — A request is bounded by its statement count, not by a route length
+
+`find-places-along-route` splits a category's thinned corridor into chunks of
+at most `--query-budget` Overpass statements, default **304**. A query holds one
+`around` per tag filter per vertex, so the vertices a chunk may carry are
+`budget // len(category.tags)` and the route length per request is derived from
+that and the category's own spacing. There is no per-category setting: the cap
+belongs to the server, so one global budget expresses it.
+
+Reason: a chunk length in kilometres is the same limit in the wrong unit. Vertex
+spacing is already derived per category from its radius (`vertex_spacing_for`),
+and the filter count varies from one to five, so a single width of 50 km spanned
+18 statements for `overnight` and 560 for `rest` — a 31-fold spread under one
+number nothing could justify. Worse, the width is part of the cache key (D-20),
+so a run naming categories cached at different widths re-queried the mismatched
+ones live; that cost one abandoned run.
+
+304 is the largest request measured answering: `water` over 152 vertices at two
+filters, in 99 s. The figure is calibrated, not derived — per-statement cost
+rises with the radius, so `attraction` took 68 s for 54 statements where `water`
+took 41 s for 50. Statement count is still the best single predictor available
+from the measurements, and it is the only one the server documents a cap on.
+
+Chunks are filled in order rather than equalised in size. Both take
+`ceil((n - 1) / (max_vertices - 1))` requests, so equalising saves nothing and
+would change every query's text — and with it every cache key.
+
+A budget too small to hold two vertices of a category's filters is refused
+rather than quietly sending a single circle, which is not a corridor.
+
+### D-23 — Terrain, candidate density and accrued stop time share one table
+
+`find-places-along-route` writes `places/route-bins-<track>.json`: one row per
+kilometre of route carrying the bin's terrain, a candidate count per category,
+and the stop time the rest rule accrues over it. `--route-bin-km` sets the
+width, `--ascent-threshold-m` the terrain threshold. The response keeps the
+coarse per-bin summary at `PROFILE_PLACES_BIN_KM`; only the artifact is at one
+kilometre, which is the `inspect-route` precedent (D-02d).
+
+One table rather than a density file beside the profile, because the reading a
+day is made from is terrain and density together — flat and dense is a stop,
+steep and empty is not, and a climb whose top has a shelter is a different day
+from one whose top has nothing. Two files would leave that join to whoever read
+them.
+
+The terrain is **recomputed** from the track by the same `elevation_profile`
+call the route step uses, not read from `route/profile-*.json` and not written
+into it. Reading it would make discovery depend on an earlier step's artifact
+existing; writing into it would be one step overwriting evidence it did not
+produce, which is L-09 one step out. The threshold is recorded in the table so
+a reader can tell whether it matches the profile's.
+
+Four rules the rows hold to:
+
+- **The dimensions stay separate.** No combined score: collapsing them decides
+  in advance which question is being asked.
+- **A zero is a negative search result and a missing key is unknown.** A
+  category whose query failed is absent from every bin's `counts` and carries
+  `status: "failed"` with `found: null` in the header (D-04).
+- **The final bin takes everything from its start onwards**, as the response's
+  bins do, so a cluster projecting past the last track point is not dropped and
+  the per-bin counts sum to the number found. On the example track 178 of 406
+  attraction candidates are in that bin.
+- **An unmeasured bin stops the running total.** A bin with no elevation
+  reports `riding_min`, `rest_min_accrued` and every later
+  `rest_min_cumulative` as null rather than continuing a figure it would
+  understate.
+
+The accrual carries no day boundary and no final-hour exclusion (A-12), because
+neither exists at this step: it is the rule's output per kilometre of route, and
+a schedule applies the exclusion and the per-break resets once the day is known.
+The speed model and rest rule arrive in `places.route_bins` as callables rather
+than as models, so `places` keeps its single dependency on `geo` instead of
+reaching down into `schedule`.
+
+Beyond the categories searched, `rest_sheltered` counts the rest places
+*established* to be under a roof: `amenity=shelter`, `shelter=yes` or
+`covered=yes`. A picnic site is frequently roofed and nothing in its tags says
+so, and a bus stop silent about a shelter is unknown rather than open to the
+sky, so neither is counted. It is derived from places already found and costs no
+query. The example track shows why the split is needed: 498 rest places hold 76
+roofed ones, and the bin at km 63–64 has 161 rest places of which 5 are
+sheltered.
+
+Reason: *Systematic candidate selection* in PLAN.md measured the need. At the
+15 km response width the example route reports "km 60–75: 200" and hides that
+178 are inside one kilometre; at 1 km the same data names four clusters
+outright — km 0–1 (75, Bardo), km 19–20 (15, the fortress), km 56–57 (14,
+Krzyżowa) and km 63–65 (193, Świdnica). Procedure §6 needs that concentration
+measured in order to allow time against an area rather than commit a day to one
+place inside it.
+
+### D-22 — A run that has been searched once refuses a second search
+
+`find-places-along-route` refuses to run against a run that already holds
+`places/` artifacts, naming what is there, unless `--replace-places` says to
+overwrite them. The check runs before the first query, not before the first
+write, so a refusal does not first spend the corridor queries it is declining
+to finish.
+
+Reason: L-09. The command writes `places/raw-<category>-<chunk>.json`,
+`places/query-<category>-<chunk>.overpassql`, `places/places.json` and
+`places/sources.json` at fixed paths, and a second call replaced all four in
+place with nothing to show an earlier set had existed. That abandoned
+`runs/20261102T170721Z-single-day`. The risk used to be bounded by how
+expensive a re-query was; D-20 removed that bound, making the destructive call
+the cheapest thing in the run.
+
+Re-querying is legitimate and overwriting is not, which is why the flag exists
+rather than the call being forbidden: a rider's day can turn on something that
+may have changed since an entry was cached, which is what `--refresh` is for.
+What is stopped is the re-query silently taking the place of the record of the
+first one.
+
+It is a check in the tool rather than a step in the procedure because the
+failure is that nobody thought about it, so an instruction to think about it is
+the one remedy that cannot work. Versioning the artifacts instead — the shape
+`save-plan` uses for plans (R-06) — was rejected: it would make every reader of
+a run, and the static viewer, decide which set is current.
 
 ### D-17 — A worker's output enters a run only through `save-worker-result`
 

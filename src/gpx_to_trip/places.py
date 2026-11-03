@@ -18,12 +18,12 @@ empty stretch of road.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import ceil
 from typing import Any
 
-from .geo import Point, project_onto_track
+from .geo import Point, ProfileBin, project_onto_track
 
 # Tag filters per category. The value is the list of accepted values for that
 # key, or None to accept any value the key carries.
@@ -94,7 +94,14 @@ CATEGORIES: dict[str, Category] = {
         tags=[
             ("amenity", ["shelter", "bench"]),
             ("tourism", ["picnic_site"]),
-            ("leisure", ["park"]),
+            ("leisure", ["park", "picnic_table"]),
+            # A roofed bench by the road is the best rest spot on a back road in
+            # rain, and it is mapped as a bus stop rather than as a shelter. The
+            # pole with no roof matches too, which is why KEPT_TAGS carries
+            # shelter, covered and bench: the answer says which one it is rather
+            # than the category pretending every match is somewhere to sit.
+            ("highway", ["bus_stop"]),
+            ("public_transport", ["platform"]),
         ],
         description="Somewhere to stop without a service.",
     ),
@@ -117,6 +124,45 @@ DEFAULT_GAP_WARNING_KM = 30.0
 # search pay for vertices it does not need -- and a query carrying hundreds of
 # them is the one the server is most likely to answer with nothing at all.
 VERTEX_SPACING_FRACTION = 0.75
+
+# How far along the route a rule-placed stop may reach for a discovered place.
+# Symmetric, and one figure for every category: it is not the category's offset
+# radius, which measures the distance from the track rather than along it. A
+# kilometre is about four minutes of riding against a fifteen-to-twenty-five
+# minute break, so a match cannot distort a schedule the riding time decided,
+# and it is measurable from the places alone, so a match is reproducible before
+# a schedule exists. A tolerance in riding *minutes* would be more correct and
+# was rejected: it couples matching to the speed model, so re-running the model
+# would change which places matched.
+DEFAULT_MATCH_TOLERANCE_KM = 1.0
+
+# How far off the track a place may be and still answer a stop. The same
+# argument as the tolerance, in the other direction: a detour is not costed
+# anywhere in this project, so a match may only be as far off the route as
+# leaves the uncosted riding below the few minutes that cannot distort a
+# schedule. Five hundred metres is a kilometre out and back, which is what the
+# along-track tolerance already allows. Without it the bound is the category's
+# own radius, and a 2.5 km attraction corridor would send a rider two and a
+# half kilometres off the route for a fifteen-minute break.
+DEFAULT_MAX_MATCH_OFFSET_M = 500.0
+
+# What makes a stretch dense enough to spend an allowance in, rather than to
+# visit one place in. Both figures are relative to something that means
+# something, because an absolute count per kilometre is a number nothing can
+# justify: a route's own candidates are the only scale it has.
+#
+# The core factor is against the route's mean count per kilometre that holds
+# any candidate at all. Measured over one 65 km route, 2, 3 and 4 all select
+# exactly the two town centres a rider would name, so the factor is not
+# load-bearing over that range -- which is the property an absolute threshold
+# cannot have.
+DEFAULT_DENSITY_CORE_FACTOR = 2.0
+
+# The occupancy an allowance needs, stated in the unit the decision is in: an
+# hour's wandering at roughly ten minutes a look. This is what keeps a route
+# with no cluster from promoting its own noise -- where the mean is 1.5, a
+# kilometre holding 3 clears twice the mean and fails this.
+DEFAULT_DENSITY_MIN_CANDIDATES = 6
 
 
 def vertex_spacing_for(radius_m: float) -> float:
@@ -264,6 +310,12 @@ KEPT_TAGS: tuple[str, ...] = (
     "wikipedia",
     "website",
     "opening_hours",
+    # What separates a rest place from a roadside object of the same kind: a
+    # roofed bus stop with a bench is a place to wait out a shower, a bare pole
+    # is not, and only the tags tell them apart.
+    "shelter",
+    "covered",
+    "bench",
 )
 
 
@@ -328,6 +380,286 @@ def dedupe(places: Iterable[Place]) -> list[Place]:
     return sorted(best.values(), key=lambda p: (p.at_km, p.osm_id))
 
 
+@dataclass(frozen=True)
+class DensityBin:
+    """One stretch of route and what was counted in it, for density alone.
+
+    Deliberately not a ``RouteBin``: density asks nothing of the terrain or the
+    accrued stop time, and taking the whole row would make every caller rebuild
+    a profile it does not read. ``counts`` omits a category whose query failed,
+    so a missing key is unknown and a zero is a negative result.
+    """
+
+    from_km: float
+    to_km: float
+    counts: Mapping[str, int]
+
+
+def density_bins_from_rows(rows: Iterable[Mapping[str, Any]]) -> list[DensityBin]:
+    """The density bins of a ``route-bins-<track>.json`` artifact, as written."""
+    return [
+        DensityBin(
+            from_km=row["from_km"],
+            to_km=row["to_km"],
+            counts=dict(row.get("counts") or {}),
+        )
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
+class DensityWindow:
+    """A stretch of route dense enough in one category to be spent time in.
+
+    A window rather than a bin: a cluster is a run of route, not a row in a
+    table, and a count over a stated span is the only form in which the density
+    can be read back. ``weight`` is the sum of the candidates' weights and
+    equals ``count`` while every weight is one; it is carried separately so
+    that ranking candidates later changes what the score says without changing
+    its shape -- a single museum and sixty wayside crosses are not the same
+    hour, and nothing here can tell them apart yet.
+    """
+
+    category: str
+    from_km: float
+    to_km: float
+    count: int
+    weight: float
+    background_per_km: float
+
+    @property
+    def span_km(self) -> float:
+        return self.to_km - self.from_km
+
+    @property
+    def per_km(self) -> float | None:
+        """Weight per kilometre of route, or None for a span of zero length."""
+        return None if self.span_km <= 0 else self.weight / self.span_km
+
+    def per_km2(self, radius_m: float) -> float | None:
+        """Weight per square kilometre of the corridor that was searched.
+
+        The corridor is the span by twice the radius, which is what makes two
+        categories comparable: a 400 m water search and a 2.5 km attraction
+        search cover areas six times apart over the same kilometre.
+        """
+        if self.span_km <= 0 or radius_m <= 0:
+            return None
+        return self.weight / (self.span_km * 2.0 * radius_m / 1000.0)
+
+
+def density_windows(
+    bins: Sequence[DensityBin],
+    category: str,
+    core_factor: float = DEFAULT_DENSITY_CORE_FACTOR,
+    min_candidates: int = DEFAULT_DENSITY_MIN_CANDIDATES,
+    weights: Mapping[int, float] | None = None,
+) -> list[DensityWindow]:
+    """The stretches of ``bins`` dense enough in ``category`` to be an allowance.
+
+    A core of kilometres at or above ``core_factor`` times the route's own mean
+    count per occupied kilometre, extended outward while kilometres stay at or
+    above that mean. Two levels of one background figure rather than two
+    constants: the core is where a rider would say the town is, and the shoulder
+    is the approach to it, which a bin threshold alone clips off.
+
+    Accepted only when the window holds at least ``min_candidates``. That bound
+    is the one stated in the unit of the decision -- enough to occupy an hour at
+    roughly ten minutes a look -- and it is what stops a route with no cluster
+    from promoting its own noise.
+
+    ``weights`` maps a bin's index to the weight of its candidates, for when
+    ranking can say that one place is worth more than sixty. Absent, every
+    candidate weighs one and the score is the count.
+
+    Returns an empty list where the category was never searched, which is not
+    the same as a route with no dense stretch: a bin omits a category whose
+    query failed, so a count that is nowhere is unknown rather than zero.
+    """
+    if core_factor <= 0:
+        raise ValueError("core_factor must be positive")
+    counts = [bin_.counts.get(category) for bin_ in bins]
+    occupied = [count for count in counts if count]
+    if not occupied:
+        return []
+
+    background = sum(occupied) / len(occupied)
+    core = background * core_factor
+
+    windows: list[DensityWindow] = []
+    index = 0
+    while index < len(bins):
+        if (counts[index] or 0) < core:
+            index += 1
+            continue
+        start = end = index
+        while start > 0 and (counts[start - 1] or 0) >= background:
+            start -= 1
+        while end + 1 < len(bins) and (counts[end + 1] or 0) >= background:
+            end += 1
+
+        total = sum(counts[position] or 0 for position in range(start, end + 1))
+        if total >= min_candidates:
+            weighted = (
+                total
+                if weights is None
+                else sum(
+                    (counts[position] or 0) * weights.get(position, 1.0)
+                    for position in range(start, end + 1)
+                )
+            )
+            windows.append(
+                DensityWindow(
+                    category=category,
+                    from_km=bins[start].from_km,
+                    to_km=bins[end].to_km,
+                    count=total,
+                    weight=float(weighted),
+                    background_per_km=background,
+                )
+            )
+        index = end + 1
+    return windows
+
+
+@dataclass(frozen=True)
+class StopPosition:
+    """Where a rule placed a stop, and what kind of stop it is.
+
+    The input to matching, kept to the three fields the arithmetic needs, so
+    this module stays independent of how a day is scheduled.
+    """
+
+    index: int
+    kind: str
+    at_km: float
+
+
+@dataclass(frozen=True)
+class StopMatch:
+    """What a discovered place did or did not establish at one stop's position.
+
+    ``place`` is the match, None when nothing of a target category was in
+    reach. ``nearest`` carries the closest candidate of every category
+    searched, in reach or not, because a rider can act on "the nearest water is
+    3.2 km further on" and cannot act on silence.
+    """
+
+    stop: StopPosition
+    categories: tuple[str, ...]
+    place: Place | None
+    nearest: tuple[Place, ...]
+    taken_elsewhere: Place | None = None
+
+    @property
+    def delta_km(self) -> float | None:
+        """Signed distance along the route from the stop's position to the match."""
+        return None if self.place is None else self.place.at_km - self.stop.at_km
+
+
+def match_stops(
+    stops: Sequence[StopPosition],
+    places: Sequence[Place],
+    targets: Mapping[str, Sequence[str]],
+    tolerance_km: float = DEFAULT_MATCH_TOLERANCE_KM,
+    max_offset_m: float = DEFAULT_MAX_MATCH_OFFSET_M,
+) -> list[StopMatch]:
+    """Resolve each rule-placed stop against the places discovered near it.
+
+    A stop keeps the position the rule gave it and takes a place only if one is
+    within ``tolerance_km`` along the route of that position. It does not hunt:
+    moving a stop until it reaches a place would distort a schedule the riding
+    time determined, and naming a place nothing established would be worse. So
+    the outcome is an attempt, and a stop that stays a position is a correct
+    answer rather than a failure.
+
+    ``targets`` maps a stop kind to the categories admissible for it. It is a
+    parameter rather than a table in this module because which category may
+    answer which kind is planning guidance, not arithmetic -- the same boundary
+    candidate ranking draws.
+
+    A place further than ``max_offset_m`` from the track cannot answer a stop
+    whatever its category's radius was: the corridor is how widely the route
+    was searched, not how far a rider will ride for a break.
+
+    One place matches one stop. Where two stops reach the same place the first
+    in ``stops`` takes it and the second records that the nearest candidate was
+    taken, rather than both claiming it.
+
+    Within reach the tie-break is a named place first -- an unnamed bench is
+    not somewhere a rider can be told to meet -- and then the smallest reach
+    cost, ``2 * offset_m + abs(delta_m)``. One figure in one unit rather than
+    an order between two: the detour is doubled because it is ridden out and
+    back, while the distance along the route was being ridden anyway. It stays
+    in metres rather than minutes so that re-running the speed model cannot
+    change which places matched, which is the same reason the tolerance is a
+    distance. Neither term is a detour cost in the reported sense:
+    ``offset_m`` is a straight line, and nothing here claims a road exists
+    along it.
+    """
+    if tolerance_km < 0:
+        raise ValueError("tolerance_km must not be negative")
+    if max_offset_m < 0:
+        raise ValueError("max_offset_m must not be negative")
+
+    by_category: dict[str, list[Place]] = {}
+    for place in places:
+        by_category.setdefault(place.category, []).append(place)
+
+    claimed: set[tuple[str, int, str]] = set()
+    matches: list[StopMatch] = []
+    for stop in stops:
+        categories = tuple(targets.get(stop.kind, ()))
+        pool = [place for name in categories for place in by_category.get(name, [])]
+
+        nearest: list[Place] = []
+        for name in categories:
+            candidates = by_category.get(name)
+            if candidates:
+                nearest.append(min(candidates, key=lambda p: (abs(p.at_km - stop.at_km), p.key)))
+
+        in_reach = [
+            p
+            for p in pool
+            if abs(p.at_km - stop.at_km) <= tolerance_km and p.offset_m <= max_offset_m
+        ]
+        free = [p for p in in_reach if p.key not in claimed]
+        chosen = min(free, key=lambda p: _match_rank(p, stop.at_km)) if free else None
+        if chosen is not None:
+            claimed.add(chosen.key)
+
+        taken = None
+        if chosen is None and in_reach:
+            taken = min(in_reach, key=lambda p: _match_rank(p, stop.at_km))
+
+        matches.append(
+            StopMatch(
+                stop=stop,
+                categories=categories,
+                place=chosen,
+                nearest=tuple(nearest),
+                taken_elsewhere=taken,
+            )
+        )
+    return matches
+
+
+def _match_rank(place: Place, at_km: float) -> tuple[int, float, tuple[str, int, str]]:
+    """The tie-break within reach. ``key`` last, so the order is total."""
+    return (0 if place.name else 1, reach_cost_m(place, at_km), place.key)
+
+
+def reach_cost_m(place: Place, at_km: float) -> float:
+    """What reaching ``place`` from a stop at ``at_km`` adds, in metres ridden.
+
+    The detour counts twice because it is ridden out and back; the distance
+    along the route counts once because it was being ridden anyway. Not a
+    detour cost in the reported sense -- ``offset_m`` is a straight line, and
+    whether a road follows it is unknown.
+    """
+    return 2.0 * place.offset_m + abs(place.at_km - at_km) * 1000.0
+
+
 def gaps(places: Sequence[Place], length_km: float) -> list[Gap]:
     """Stretches of the route with no place among ``places``.
 
@@ -357,6 +689,193 @@ def gaps(places: Sequence[Place], length_km: float) -> list[Gap]:
 def longest_gap(found: Sequence[Gap]) -> Gap | None:
     """The gap that most constrains where a day can end."""
     return max(found, key=lambda gap: gap.length_km) if found else None
+
+
+# Tags that establish a rest place is under a roof. Nothing else is read as
+# evidence of one: a picnic site is frequently roofed and nothing in its tags
+# says so, and a bus stop silent about a shelter is unknown rather than open to
+# the sky -- forty-five of the ninety-five on the example track say nothing
+# either way (D-04).
+SHELTER_TAGS: tuple[tuple[str, str], ...] = (("shelter", "yes"), ("covered", "yes"))
+
+
+def is_sheltered(place: Place) -> bool:
+    """Whether this place is established to be under a roof.
+
+    ``amenity=shelter`` is one by definition; anything else needs a tag that
+    says so. A bench, a park or a picnic site is somewhere to stop and not
+    somewhere to wait out a shower, which is the distinction a rider in rain
+    needs and the flat ``rest`` count cannot make.
+    """
+    if place.tags.get("amenity") == "shelter":
+        return True
+    return any(place.tags.get(key) == value for key, value in SHELTER_TAGS)
+
+
+@dataclass(frozen=True)
+class RouteBin:
+    """Terrain, candidate density, and accrued stop time over one stretch.
+
+    The three readings are kept side by side and never combined. Flat and dense
+    is a stop, steep and empty is not, and a climb whose top has a shelter is a
+    different day from one whose top has nothing; a single score would decide in
+    advance which of those questions is being asked.
+
+    ``counts`` omits a category whose query failed, which is why
+    ``RouteBinTable.categories`` carries each category's status: a missing key is
+    unknown and a zero is a negative search result.
+    """
+
+    profile: ProfileBin
+    counts: dict[str, int]
+    riding_min: float | None
+    rest_min_accrued: float | None
+    rest_min_cumulative: float | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            **self.profile.to_dict(),
+            "counts": dict(self.counts),
+            "riding_min": _round_or_none(self.riding_min, 1),
+            "rest_min_accrued": _round_or_none(self.rest_min_accrued, 1),
+            "rest_min_cumulative": _round_or_none(self.rest_min_cumulative, 1),
+        }
+
+
+def _round_or_none(value: float | None, places: int) -> float | None:
+    return None if value is None else round(value, places)
+
+
+@dataclass(frozen=True)
+class RouteBinTable:
+    """Every bin of a route, with what the discovery pass found in each.
+
+    One table rather than a density file beside the profile: the reading a day
+    is made from is terrain and density together, and two files would have to be
+    joined by whoever read them. ``route/profile-*.json`` is left exactly as the
+    route step wrote it -- this table recomputes the terrain from the same track
+    with the same function instead of editing another step's artifact (L-09),
+    so the two cannot drift apart while both remain regenerable.
+    """
+
+    bin_km: float
+    length_km: float
+    ascent_threshold_m: float
+    categories: dict[str, dict[str, Any]]
+    bins: list[RouteBin]
+    assumptions: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "bin_km": self.bin_km,
+            "bin_count": len(self.bins),
+            "length_km": round(self.length_km, 3),
+            "ascent_threshold_m": self.ascent_threshold_m,
+            "categories": self.categories,
+            "assumptions": self.assumptions,
+            "note": (
+                "counts are candidates found with the bin, per category: a zero is a "
+                "negative search result within that category's radius and a category "
+                "absent from counts had no answer at all. rest_min_accrued is the stop "
+                "time the rest rule accrues over this bin, measured from the route "
+                "start with no day boundary and no final-hour exclusion applied: a "
+                "schedule applies those when the day is known."
+            ),
+            "bins": [bin_.to_dict() for bin_ in self.bins],
+        }
+
+
+# Counts reported per bin beyond the categories searched, each derived from
+# places already found rather than from a query of its own.
+DERIVED_COUNTS: dict[str, tuple[str, Callable[[Place], bool]]] = {
+    "rest_sheltered": ("rest", is_sheltered),
+}
+
+
+def route_bins(
+    profile_bins: Sequence[ProfileBin],
+    results: Sequence[CategoryResult],
+    *,
+    bin_km: float,
+    length_km: float,
+    ascent_threshold_m: float,
+    riding_minutes: Callable[[float, float | None], float | None],
+    rest_minutes: Callable[[float | None, float | None], float | None],
+    assumptions: dict[str, Any] | None = None,
+) -> RouteBinTable:
+    """Join the terrain, the candidate counts, and the accrued stop time.
+
+    The two rules arrive as callables rather than as models so that this module
+    keeps its single dependency on ``geo``: the speed model and the rest rule
+    live in ``schedule``, which sits below it, and importing them here would
+    reverse the dependency for two pieces of arithmetic.
+    """
+    rows: list[RouteBin] = []
+    cumulative = 0.0
+    cumulative_known = True
+    last = len(profile_bins) - 1
+
+    for index, profile in enumerate(profile_bins):
+        counts: dict[str, int] = {}
+        for result in results:
+            if result.places is None:
+                continue
+            inside = _places_in_bin(result.places, profile, final=index == last)
+            counts[result.name] = len(inside)
+            for label, (category, predicate) in DERIVED_COUNTS.items():
+                if category == result.name:
+                    counts[label] = sum(1 for place in inside if predicate(place))
+
+        riding = riding_minutes(profile.to_km - profile.from_km, profile.ascent_m)
+        accrued = rest_minutes(riding, profile.ascent_m)
+        if accrued is None:
+            # One unmeasured bin makes every later cumulative figure a
+            # understatement, so the running total stops being reported rather
+            # than silently continuing without it (D-04).
+            cumulative_known = False
+        else:
+            cumulative += accrued
+        rows.append(
+            RouteBin(
+                profile=profile,
+                counts=counts,
+                riding_min=riding,
+                rest_min_accrued=accrued,
+                rest_min_cumulative=cumulative if cumulative_known else None,
+            )
+        )
+
+    return RouteBinTable(
+        bin_km=bin_km,
+        length_km=length_km,
+        ascent_threshold_m=ascent_threshold_m,
+        categories={
+            result.name: {
+                "radius_m": result.radius_m,
+                "status": result.status,
+                "found": result.found,
+            }
+            for result in results
+        },
+        bins=rows,
+        assumptions=assumptions or {},
+    )
+
+
+def _places_in_bin(places: Sequence[Place], profile: ProfileBin, *, final: bool) -> list[Place]:
+    """The places of one category inside one bin.
+
+    The final bin takes everything from its start onwards, as
+    :meth:`PlaceSurvey.bins` does and for the same reason: a place beyond the
+    last track point projects onto the end of the route, so a bounded final bin
+    would drop the busiest stretch and the per-bin counts would stop summing to
+    the number found.
+    """
+    return [
+        place
+        for place in places
+        if profile.from_km <= place.at_km and (final or place.at_km < profile.to_km)
+    ]
 
 
 @dataclass(frozen=True)

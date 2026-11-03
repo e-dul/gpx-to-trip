@@ -287,7 +287,8 @@ def derive_stop_plan(
             duration_min=per_rest,
             note=(
                 "Derived from the stop rule, not from a place. Nothing has been looked up "
-                "here; find somewhere to stop before relying on it."
+                "here yet; resolve it against discovered places, or find somewhere to "
+                "stop before relying on it."
             ),
         )
         for mark in rest_marks
@@ -406,6 +407,32 @@ def _stop_at(
         "derived": True,
         "notes": note,
     }
+
+
+def riding_h_at_km(at_km: float, legs: Sequence[Leg], leg_times: Sequence[float]) -> float | None:
+    """How much riding time reaches ``at_km``: the inverse of the stop placement.
+
+    A stop that takes a discovered place takes the place's position, so the
+    riding time it falls after is no longer the hour mark the rule used. Within
+    the match tolerance the two differ by a few minutes, which is small enough
+    not to move the stop and too large to leave a day's narrative stating the
+    wrong one.
+
+    Interpolated within the leg the position falls in, so the resolution of the
+    answer is the resolution of the legs supplied -- the same limit
+    ``_km_at_time`` has, which is what makes the two consistent.
+    """
+    if not legs:
+        return None
+    elapsed = 0.0
+    for leg, leg_time in zip(legs, leg_times, strict=True):
+        if at_km <= leg.to_km:
+            if leg.distance_km <= 0:
+                return elapsed
+            share = (at_km - leg.from_km) / leg.distance_km
+            return elapsed + leg_time * max(0.0, min(1.0, share))
+        elapsed += leg_time
+    return elapsed
 
 
 def _km_at_time(mark_h: float, legs: Sequence[Leg], leg_times: Sequence[float]) -> float | None:

@@ -83,7 +83,7 @@ between stated constraints and measured data. Report it; do not plan around it
 
 ```bash
 uv run gpx-to-trip find-places-along-route <track.gpx> --run <run> \
-  --categories attraction
+  --categories food,water,supplies,rest,attraction
 ```
 
 **This is the only call in the run that leaves the machine.** It sends the
@@ -98,10 +98,21 @@ that age. Read it before treating the answer as current — and use `--refresh`
 when the day turns on something that may have changed, which is a deliberate
 request to the public server rather than the default.
 
-- Search only the categories the request's interests imply. For an interest in
-  sights, that is `attraction`. The categories a stage boundary needs —
-  `overnight`, `water`, `food`, `supplies` — belong to §4, which does not run
-  here, so do not query them for completeness' sake.
+- Search what **the day** turns on, not what a later step would need.
+  `food`, `water`, `supplies` and `rest` for any day being scheduled: a day's
+  breaks and its meal rest on them, and §6 cannot resolve a break against a
+  category nobody asked for. `attraction` where the request shows an interest
+  in sights. `overnight` only when a stage boundary is actually being chosen,
+  which does not happen in this slice.
+- A category left unsearched is **unknown, not empty**, and it stays visible:
+  a break that could have been answered by it says so by name (D-25). That is
+  why the list above is keyed to the day rather than to completeness — adding a
+  category nobody needs costs a request to a free public service, and omitting
+  one the day rests on produces a stop that claims nothing is known where
+  something is.
+- How much route a request covers is derived, not chosen: a chunk holds at most
+  `--query-budget` Overpass statements, one per tag filter per vertex, and the
+  default is proven. There is no chunk width to name (D-24). Pass nothing.
 - Keep the three distinctions the response makes. `found: 0` is a negative
   result inside the radius searched, not evidence that nothing is there.
   `found: null` is a failed query: unknown, not absent. `offset_m` is a
@@ -112,17 +123,27 @@ request to the public server rather than the default.
   worth the detour. Establishing that is §5's job.
 - Presence in OpenStreetMap is not verification (D-11). A candidate from this
   pass is a lead, and stays one until research says otherwise.
-- **Call this once per run.** The artifacts are named by chunk and category,
-  not by call, so a second call overwrites the first call's query, raw
-  response, and positioned candidates while the event log still shows both.
-  If a call has to be repeated, copy `places/` aside first and say in a note
-  which retrieval the plan was built from.
+- **One search per run, and the run enforces it.** A second call is refused by
+  name (D-22, L-09): the artifacts are named by chunk and category rather than
+  by call, so it would overwrite the first call's query, raw response and
+  positioned candidates while the event log still showed both. The refusal
+  names what is already there and runs before the first query, so it costs
+  nothing. `--replace-places` is the deliberate override — pass it only when
+  the earlier answer is meant to go, and say in a note which retrieval the plan
+  was built from.
 - An empty answer deserves one check before it is believed. The public
   endpoint, when it is at capacity, returns HTTP 200 with no elements and no
   remark, which arrives as `found: 0` — a negative result — rather than as a
   failure. If a category comes back empty, read
   `https://overpass-api.de/api/status`; a server reporting itself busy means
   the count is unknown, not zero, and the run has to say so.
+- A category given up on after HTTP 502, 503 or 504 is a **loaded server, not a
+  bad query**. The status page says so in those words when it happens, and the
+  only remedy is to wait and ask again — the single retry is five seconds,
+  which is far too soon for a queue that is full. Do not narrow the category,
+  lower the budget, or drop it from the plan on one fault. A category that
+  still will not answer is `found: null`, which is unknown, and the day says
+  which categories it could not see.
 
 Note what was looked for, at what radius, and what came back:
 
@@ -135,8 +156,23 @@ uv run gpx-to-trip append-note --run <run> --phase discovery --text "..."
 Delegate one brief to the `research-places` agent. One brief, one delegation.
 
 Give it: the rider's interests, the candidate places to research with their
-positions, the route span, a stated research budget in both time and searches,
-and the path to write its result to.
+positions, the route span, **a depth and a bound per purpose**, and the path to
+write its result to.
+
+One brief, two bounds — not one pot. Procedure §5 is explicit that the purposes
+do not share a budget, because the cheap question eats the dear one: an hour
+confirming café hours is an hour not spent establishing whether the fortress is
+worth the detour. So the brief carries a **deep** bound for the sights, where
+presence establishes nothing, and a **shallow** one for the services, where
+presence usually is the answer and §3 has already given it. Shallow here
+usually means none at all. Research a service only where the day actually turns
+on it — one shop across a long gap, a stretch whose only water is a single tap
+— and then only far enough to settle that dependency. A worker that exhausts
+one bound does not borrow from the other, and the brief says so.
+
+Splitting the purposes across separate workers is the better shape and is not
+this slice. One brief with two bounds is what keeps the slice thin without
+letting the purposes compromise each other.
 
 Take the candidates from `<run>/places/places.json` — the names and the `at_km`
 as that file records them. Do not retype a name or a position, and do not add a
@@ -206,14 +242,92 @@ uv run gpx-to-trip evaluate-day --run <run> --day 1 --start-time 09:00 \
   Omitted, one stop budget is derived from the day's riding and climbing and
   placed along the track, the meal taking its share of it rather than adding to
   it (A-12, D-14); passing a figure suppresses the derivation. A derived break
-  is a position, not a place — nothing has been looked up there. Carry
+  is a position, not a place — nothing has been looked up there *yet*. Carry
   `derived: true` on each stop into the plan, which is what tells
-  `claims_have_sources` a calculation apart from a researched claim.
+  `claims_have_sources` a calculation apart from a researched claim. Step 6
+  then resolves these positions; do not edit them by hand here.
 - Keep the whole response: it carries the speed model's and the rest rule's
   parameters, and an estimate travels with the assumptions that produced it
   (D-05).
 
-### 6. Save the plan
+### 6. Resolve the breaks against what was found — §6
+
+A rule-placed break is a position. This is where it becomes a place, or says
+what was searched for and not found there. It runs **after** the day is
+evaluated, because it needs that day's stops, and **before** the plan is
+drafted, because the plan carries the resolved stops rather than the raw ones.
+
+```bash
+uv run gpx-to-trip evaluate-day ... > <run>/day-1.json
+uv run gpx-to-trip match-stops <run>/day-1.json --run <run>
+```
+
+One call resolves the whole day. Do not do this a stop at a time and do not do
+it by hand: nothing downstream checks it. `validate-plan` sums stop durations
+and never reads a stop's `at_km`, so a stop naming a place eight kilometres
+away passes every check there is. This is the one place that arithmetic
+happens.
+
+- A stop takes a place only if one is within 1 km along the route of the
+  position the rule gave it and within 500 m of the track. It is **never moved
+  further** to find one: moving a stop until it reaches a place distorts a
+  schedule the riding time decided, and naming a place nothing established is
+  worse. A break that stays a position is a correct outcome (D-25).
+- A match rewrites the stop whole, and the tool does all of it: `derived`
+  becomes `false`, `source_ids` gain the category's discovery sources, `at_km`
+  becomes the place's, `after_h` is recomputed from it, and `duration_min` is
+  **unchanged**. Matching establishes what a stop is, never how long it lasts —
+  a match that lengthened the stop would inflate the day every time it
+  succeeded. Do not read "research matched it" as licence to extend the break.
+- An unmatched stop keeps `derived: true` and gains a `search` block naming the
+  categories searched and at what radius, the categories this run never
+  searched, and the nearest candidate of each with its distance along the
+  route. **Do not replace that with prose, and do not leave the old sentence
+  standing.** "Nothing has been looked up here" stops being true the moment §3
+  runs, and a stop still saying it warns a rider off a café four hundred metres
+  along the road. `derived_stops_report_their_search` warns about exactly this.
+- **Research outranks the tool here.** `match-stops` reads the discovery pass,
+  not the worker's result, so where §5 established a place at a break's
+  position, that stop is a researched stop with the worker's sources and is not
+  matched again. Apply that yourself and say so in the note.
+- Take the resolved stops from `plans/day-<n>-stops.json`, which is what the
+  call writes. Copy them into the plan; do not retype them.
+
+Then the dense stretches, which are the other §6 rule:
+
+```bash
+uv run gpx-to-trip propose-areas --run <run> --allowance-min 60
+```
+
+- An area is a stretch to spend time **in**, not a place to visit. It is
+  measured against the route's own density — a run of kilometres at twice the
+  route's mean count per occupied kilometre, extended while kilometres stay
+  above that mean — and accepted only when it holds enough candidates to fill
+  the allowance (D-27, A-16).
+- Carry the `span` it returns onto the stop as given: the count, the span,
+  `per_km`, `per_km2` and the source ids. `area_stops_name_their_density`
+  **fails** a plan whose area states no measured count with its provenance,
+  and prose in `notes` does not satisfy it. `at_km` stays a point inside the
+  span.
+- The duration is an **allowance**, labelled an estimate, and nothing in the
+  area has been established to be open or worth the stop. Say that in the
+  plan, not only in the report.
+- Where a researched place sits inside the area, offer **both** and let the
+  rider choose: the named visit as the stop, the area as an entry in that
+  stop's `alternatives`. An alternative's time is deliberately not in the day's
+  stop budget (D-26), which is what keeps offering the choice from breaking a
+  limit the day otherwise passes. Never add both to `stops`.
+- Finding no area is an answer, not a gap. A route through open country has no
+  centre to wander, and the plan says so rather than inventing one.
+
+```bash
+uv run gpx-to-trip append-note --run <run> --phase schedule --text "..."
+```
+
+The note says which breaks became places, which stayed positions and what was
+searched for there, and whether an area was offered against a named visit.
+
+### 7. Save the plan
 
 Draft the plan as JSON, then save it through the tool:
 
@@ -224,8 +338,11 @@ uv run gpx-to-trip save-plan <draft.json> --run <run>
 It validates against the `Plan` model and writes `plans/plan-v<N>.json` in the
 run, assigning the version. Required: `title` and `request`. Each day in `days`
 needs `day`, `start_km`, `end_km`, `distance_km`, and a `start_time` to be
-valid. Put each `evaluate-day` response in that day's `schedule`, and its
-derived stops in that day's `stops`.
+valid. Put each `evaluate-day` response in that day's `schedule`, and the
+stops **as step 6 resolved them** in that day's `stops` — the ones from
+`plans/day-<n>-stops.json`, carrying their matches, their `search` blocks and
+their `span`s. Not the raw stops from `evaluate-day`: those are positions that
+step 6 has already answered.
 
 Assemble the draft from the saved tool responses — read their JSON and copy the
 values across. Do not retype a figure. A number you typed from memory is a
@@ -233,7 +350,7 @@ fabrication whatever its source felt like, and neither `save-plan` nor
 `validate-plan` can catch it: one checks the structure, the other checks the
 plan against itself, so a consistently wrong figure passes both.
 
-### 7. Validate — §8
+### 8. Validate — §8
 
 ```bash
 uv run gpx-to-trip validate-plan <run>/plans/plan-v<N>.json --run <run>
@@ -249,7 +366,7 @@ Record the outcome:
 uv run gpx-to-trip append-note --run <run> --phase validation --text "..."
 ```
 
-### 8. Export and report — §9
+### 9. Export and report — §9
 
 ```bash
 uv run gpx-to-trip export-days <track.gpx> --boundaries-km "<interior cuts>" \
@@ -282,7 +399,7 @@ calculated, estimated, model recommendation, unverified, or user-supplied
 (§9). An estimate presented as a measurement is the failure this whole project
 exists to avoid.
 
-### 9. Close the run
+### 10. Close the run
 
 ```bash
 uv run gpx-to-trip close-run --run <run> --status complete
@@ -296,10 +413,22 @@ both leave artifacts; only you know which happened.
 
 - `<run>/manifest.json` has `status: "complete"`.
 - `<run>/events.jsonl` holds the `inspect-route`, `find-places-along-route`,
-  `evaluate-day`, `save-worker-result`, `save-plan`, `validate-plan`, and
-  `export-days` calls, each with its `duration_ms`.
+  `evaluate-day`, `match-stops`, `propose-areas`, `save-worker-result`,
+  `save-plan`, `validate-plan`, and `export-days` calls, each with its
+  `duration_ms` — plus one `overpass_query` event per category per chunk,
+  carrying its statement count, its duration, and whether it was served from
+  cache and at what age.
 - `<run>/places/` holds the query sent, the raw response, the positioned
-  candidates, and one source record per query.
+  candidates, the per-kilometre route-bins table, and one source record per
+  query.
+- `<run>/plans/day-<n>-stops.json` holds the resolved stops for each day, and
+  `plans/areas-<category>.json` the dense stretches, whether or not any was
+  taken.
+- **No stop claims nothing is known where something is.** Every break either
+  became a discovered place in reach of its position, or carries the search
+  that found nothing. A break that stayed a position is a correct outcome; one
+  reading "nothing has been looked up here" after §3 ran is the failure this
+  step exists to remove.
 - `<run>/notes.md` says why the plan looks the way it does, and what is
   unresolved.
 - `<run>/plans/plan-v<N>.json` validates at exit `0`.

@@ -185,12 +185,31 @@ record the plan needs, and the run is where evidence is kept. The run gains
 places/query-water-1.overpassql   the exact query sent
 places/raw-water-1.json           what came back, unmodified
 places/places.json                every place, with name, coordinates, at_km, and tags
+places/route-bins-water.json      one row per km: terrain, counts per category, accrued stop time
 places/sources.json               one source record per query
 ```
 
+`route-bins-<track>.json` is the table a day is read from, at one kilometre per
+row (`--route-bin-km`). Each row carries the bin's ascent and descent, a count
+per category — plus `rest_sheltered`, the rest places a tag establishes to be
+under a roof — and `riding_min`, `rest_min_accrued` and `rest_min_cumulative`,
+the stop time the rest rule accrues over that kilometre. The three readings stay
+separate: flat and dense is a stop, steep and empty is not. A zero count is a
+negative search result and a category missing from a row's `counts` had no
+answer at all. The accrual carries no day boundary and no final-hour exclusion —
+a schedule applies those once the day is known. `route/profile-*.json` is left
+exactly as `inspect-route` wrote it; the terrain here is recomputed from the
+same track, so pass the same `--ascent-threshold-m` if you changed it.
+
+A run that already holds `places/` artifacts refuses a second search, naming
+what is there, unless `--replace-places` says to overwrite them: the second
+answer would otherwise take the place of the record of the first with nothing to
+show it had existed.
+
 Each place carries the tags its category matched on, plus `heritage`,
 `ref:nid`, `wikidata`, `wikipedia`, `website` and `opening_hours` where the
-object has them. The first four are what let a candidate be ranked by
+object has them, and `shelter`, `covered` and `bench` — what separates a roofed
+bus stop from a bare pole. The first four are what let a candidate be ranked by
 significance rather than chosen by eye; the last two are what a research brief
 would otherwise pay a search each to rediscover. Nothing else is kept — an OSM
 object's remaining tags are not a plan's business.
@@ -225,13 +244,16 @@ Three distinctions the response keeps, and you should not collapse:
 - `offset_m` is a straight line to the nearest recorded track point, not a
   detour distance. Nothing yet costs detours.
 
-Long routes are split into chunks of `--chunk-km` (default 50) and queried once
-per category per chunk, so one timeout costs one stretch rather than the route.
-A rate-limited or unavailable request is retried once and then given up on. The
-limit measures the thinned geometry, which is what the server's work scales
-with, so a chunk covers more route than 50 km wherever the thinning cut
-corners — while the span it reports is route kilometres, the same measure as a
-place's `at_km`.
+Long routes are split into chunks of at most `--query-budget` Overpass
+statements (default 304) and queried once per category per chunk, so one
+timeout costs one stretch rather than the route. A rate-limited or unavailable
+request is retried once and then given up on. The budget counts what the
+server's run time is bound by — one `around` per tag filter per vertex — so how
+much route a request covers is derived rather than configured: `food` at one
+filter and 900 m spacing takes 273 km of thinned line, `rest` at five filters
+and 450 m takes 27 km. The span a chunk reports is route kilometres, the same
+measure as a place's `at_km`, and is longer than the thinned geometry it sent
+wherever the thinning cut corners.
 Each query names one circle per track vertex rather than one corridor around
 the whole line: the linestring form of Overpass's `around` is valid and matched
 nothing against the public endpoint, while a union of circles answers.
@@ -315,7 +337,8 @@ split sits in `data.assumptions.stop_budget`, and the parameters in
 `data.assumptions.stops` (A-12, D-14).
 
 A derived stop is a *position*, not a place. Nothing has been looked up there
-and nothing is known to exist; `find-places-along-route` is what finds places.
+and nothing is known to exist; `find-places-along-route` is what finds places,
+and `match-stops` is what resolves these positions against what it found.
 
 Pass `--stop-minutes` to state the budget yourself, which suppresses the
 derivation rather than adding to it. `--stop-minutes 0` plans a day with no
@@ -332,6 +355,101 @@ Preferences and hard limits are reported differently. Exceeding
 Omitting `--ascent-m`, or giving a track whose points carry no elevation, means
 the ascent is unknown. It is not treated as zero, and the output says the
 estimate is optimistic as a result.
+
+### match-stops
+
+Resolve one day's rule-placed stops against the places the run discovered.
+
+```bash
+uv run gpx-to-trip evaluate-day --start-time 08:00 --gpx example/single-day.gpx \
+  --run runs/20261103T120000Z-single-day > day1.json
+uv run gpx-to-trip match-stops day1.json --run runs/20261103T120000Z-single-day
+```
+
+Every stop in the response is resolved in one call. Per-position calls would be
+one set of arithmetic per stop and one chance each to mistranscribe it, and the
+rules that say one place answers one stop cannot be applied a stop at a time.
+
+A stop keeps the position the rule gave it and takes a place only if one is
+within `--tolerance-km` (default 1.0) along the route of that position and
+within `--max-offset-m` (default 500) of the track. It is never moved further
+to find one: moving a stop until it reaches a place would distort a schedule
+the riding time decided, and naming a place nothing established would be worse.
+So the outcome is an *attempt*, and a stop that stays a position is a correct
+answer rather than a failure.
+
+Which categories may answer which kind of stop is planning guidance, not
+arithmetic, so it is a parameter: `--target rest=rest,food,supplies,attraction`
+and `--target meal=food,supplies` are the defaults. Water is deliberately not a
+target — a tap found within 400 m and presented as a break is worse than the
+day-level service gap `find-places-along-route` already measures.
+
+Within reach, a named place wins over an unnamed one, and then the smallest
+reach cost: `2 × offset_m + |delta_m|`. The detour counts twice because it is
+ridden out and back, while the distance along the route was being ridden
+anyway. It stays in metres rather than minutes so that re-running the speed
+model cannot change which places matched.
+
+A match rewrites the stop whole: `derived` becomes false, `source_ids` gain the
+category's discovery sources, `at_km` becomes the place's, `after_h` is
+recomputed from it, and `duration_min` is **unchanged** — matching establishes
+what a stop is, never how long it lasts.
+
+A stop with nothing in reach keeps `derived: true` and gains a `search` block
+instead, naming the categories that were searched and at what radius, the ones
+the run never searched, and the nearest candidate of each with its distance
+along the route. That is what a rider can act on; "nothing has been looked up
+here" only warns them off.
+
+The rewritten day is written to `plans/day-<n>-stops.json` in the run, and
+`data.matching` records the tolerance, the offset bound, the targets and the
+counts.
+
+### propose-areas
+
+Find the stretches of a route dense enough to spend an allowance *in*, rather
+than to visit one place in.
+
+```bash
+uv run gpx-to-trip propose-areas --run runs/20261103T120000Z-single-day
+```
+
+Reads the `route-bins-<track>.json` the discovery pass wrote; nothing is
+queried. A candidate stretch is a run of kilometres at or above
+`--core-factor` (default 2.0) times **the route's own mean count per occupied
+kilometre**, extended outward while kilometres stay at or above that mean. Two
+levels of one figure rather than two constants: the core is where a rider would
+say the town is, and the shoulder is the approach to it, which a threshold on
+single bins clips off.
+
+Relative to the route rather than an absolute count because a count per
+kilometre is a number nothing can justify — a route's own candidates are the
+only scale it has. Measured over one 65 km route, factors of 2, 3 and 4 select
+exactly the same two town centres, so the factor is not load-bearing over that
+range.
+
+A stretch is accepted only when it holds enough candidates to fill
+`--allowance-min` (default 60) at `--look-min` (default 10) each — six for an
+hour. That bound is what stops a route with no cluster from promoting its own
+noise: where the mean occupied kilometre holds 1.5, a kilometre holding 3
+clears twice the mean and fails the occupancy. **The allowance is an input, not
+a derivation**: how long a rider wants to wander is theirs to say, and the
+density answers only whether the stretch can absorb it.
+
+Each area comes back as a `StopSpan` — the span, the count, `per_km`, and
+`per_km2` over the corridor that was searched, which is the span by twice the
+category's radius and is what makes two categories comparable — with the
+discovery sources that produced the count. `--category` defaults to
+`attraction`, because this is the overnight rule applied to sightseeing: sixty
+shops in a kilometre is not a reason to spend an hour.
+
+An area is attached to a day as a stop, or as an `alternatives` entry beside a
+named visit inside it. An alternative's time is **not** in the day's stop
+budget, which is what keeps offering the choice from inflating a day already
+near its limit.
+
+Finding nothing is an answer, not a gap: a route through open country has no
+centre to wander. The areas are written to `plans/areas-<category>.json`.
 
 ### export-days
 

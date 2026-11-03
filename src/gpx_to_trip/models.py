@@ -191,6 +191,122 @@ class Source(StrictModel):
     limitations: str | None = None
 
 
+class NearestCandidate(StrictModel):
+    """The closest discovered place of one category to a stop that stayed a position.
+
+    Reported whether or not it was within reach, because a rider can act on
+    "the nearest water is 3.2 km further on" and cannot act on silence.
+    """
+
+    category: str
+    name: str | None = Field(
+        default=None,
+        description="None for a place mapped without a name. Not a reason to omit it.",
+    )
+    at_km: NonNegativeFloat
+    delta_km: float = Field(
+        description="Signed distance along the route from the stop to the place."
+    )
+    offset_m: NonNegativeFloat = Field(
+        description=(
+            "Straight line from the place to the nearest recorded track point. Never a "
+            "detour cost: nothing in this project yet costs detours."
+        )
+    )
+    source_id: str
+
+
+class StopSearch(StrictModel):
+    """What was looked for at a stop that is still a position, and not found.
+
+    A derived stop in a run that has searched for places is no longer a stop
+    with nothing known about it: something was looked for and the answer was
+    negative. This records the negative result in fields rather than in prose,
+    so a check can see it and a reader does not have to parse a sentence for
+    the figures.
+    """
+
+    categories: list[str] = Field(
+        description=(
+            "The categories admissible for this stop's kind that this run actually "
+            "searched. A category the run never queried belongs in not_searched instead: "
+            "claiming it was looked for is the failure this whole record exists to remove."
+        )
+    )
+    not_searched: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Categories admissible for this kind that the run never searched, so the "
+            "negative result does not cover them. Searching one may still find a place."
+        ),
+    )
+    tolerance_km: float = Field(
+        description="The along-track reach allowed either side of the stop's position."
+    )
+    max_offset_m: float | None = Field(
+        default=None,
+        description="How far off the track a place could be and still answer this stop.",
+    )
+    radius_m: dict[str, float] = Field(
+        default_factory=dict,
+        description="The corridor radius each category was discovered within.",
+    )
+    nearest: list[NearestCandidate] = Field(
+        default_factory=list,
+        description="The closest candidate of each category searched, in or out of reach.",
+    )
+
+
+class StopSpan(StrictModel):
+    """The area a stop covers when it is a stretch of route rather than a point.
+
+    An area allowance for a dense centre, where the stop is time spent among
+    many candidates rather than at one of them. The density is carried as
+    figures with their provenance because the rule requires it measured and
+    reported; prose would put it past every check.
+    """
+
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    category: str = Field(description="The category whose density defines the area.")
+    count: int = Field(ge=0, description="Candidates of that category inside the span.")
+    per_km: float = Field(ge=0.0, description="count divided by the span, as reported.")
+    per_km2: float | None = Field(
+        default=None,
+        description=(
+            "Candidates per square kilometre of searched corridor, which is the span "
+            "times twice the category's radius. None where the radius is unknown."
+        ),
+    )
+    source_ids: list[str] = Field(
+        default_factory=list,
+        description="Where the count came from. An area with no provenance fails validation.",
+    )
+
+
+class StopAlternative(StrictModel):
+    """A stop that could replace another, never one taken as well as it.
+
+    Deliberately not a ``PlannedStop``. A self-referencing model would serve a
+    schema whose root is a bare reference, and the restrictions are real rather
+    than incidental: an alternative is already established, so it carries no
+    ``derived`` flag and no search, and it carries no alternatives of its own,
+    which a shared model would have to forbid by a check instead of by shape.
+
+    Its time is not in the day's stop budget. That is what keeps offering a
+    choice from inflating a day already against its limit, and it is why the
+    cost has to be stated here for a reader to weigh.
+    """
+
+    name: str
+    kind: StopKind = "other"
+    duration_min: NonNegativeFloat = 0.0
+    at_km: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    span: StopSpan | None = None
+    notes: str | None = None
+
+
 class PlannedStop(StrictModel):
     """A stop placed in the schedule, with the time it is expected to consume."""
 
@@ -202,11 +318,35 @@ class PlannedStop(StrictModel):
     derived: bool = Field(
         default=False,
         description=(
-            "True when a rule placed this stop rather than research finding it: a position "
-            "along the track, with nothing looked up there and nothing known to exist. A "
-            "derived stop has no source because none exists, and demanding one would invite "
-            "an invented record. Once research matches it to a real place it carries source "
-            "ids like any other stop."
+            "True when a rule placed this stop rather than a place being found for it: a "
+            "position along the track, with nothing established to exist there. A derived "
+            "stop has no source because none exists, and demanding one would invite an "
+            "invented record. When a discovered place within reach is taken for it, the "
+            "whole transition happens at once: this becomes false, source_ids gain the "
+            "place's id, at_km becomes the place's, duration_min is unchanged -- matching "
+            "changes what a stop is, never how long it lasts -- and the reason is recorded. "
+            "A derived stop that stayed a position in a run that searched for places "
+            "carries a search instead, which says what was looked for and not found."
+        ),
+    )
+    search: StopSearch | None = Field(
+        default=None,
+        description="Set on a derived stop once a search for a place there has come back empty.",
+    )
+    span: StopSpan | None = Field(
+        default=None,
+        description=(
+            "Set when the stop is an area rather than a point. at_km stays a point inside "
+            "it, so every existing arithmetic path is unaffected."
+        ),
+    )
+    alternatives: list[StopAlternative] = Field(
+        default_factory=list,
+        description=(
+            "Stops this one could be replaced by, not stops taken as well as it. Their "
+            "time is deliberately not in the day's stop budget: nesting them is what keeps "
+            "a choice from inflating a day that is already against its limit, and it is why "
+            "no check has to remember to exclude them."
         ),
     )
     notes: str | None = None
@@ -321,6 +461,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "overnight-area": OvernightArea,
     "plan": Plan,
     "planned-stop": PlannedStop,
+    "stop-alternative": StopAlternative,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,

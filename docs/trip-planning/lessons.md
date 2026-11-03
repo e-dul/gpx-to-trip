@@ -213,5 +213,7 @@ the shape `save-plan` uses for plans (R-06) — was considered and is worse here
 it would make every reader of a run, and the static viewer, decide which set is
 current.
 
-Not built. Until it is, nothing prevents the fault that abandoned a run, and
-the cache has made triggering it cheaper.
+Built, as D-22: `find-places-along-route` refuses a run that already holds
+`places/` artifacts and names them, and `--replace-places` is how a deliberate
+re-query says so. The check runs before the first query, so a refusal costs
+nothing.

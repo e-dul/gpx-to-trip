@@ -11,16 +11,21 @@ from pathlib import Path
 
 import pytest
 
-from gpx_to_trip.geo import Point
+from gpx_to_trip.geo import Point, ProfileBin
 from gpx_to_trip.places import (
     CATEGORIES,
     CategoryResult,
+    DensityBin,
     Place,
     PlaceSurvey,
+    StopPosition,
     dedupe,
+    density_windows,
     gaps,
     longest_gap,
+    match_stops,
     place_from_element,
+    route_bins,
     vertex_spacing_for,
     within_radius,
 )
@@ -352,3 +357,433 @@ def test_the_tolerance_allows_for_measuring_to_a_vertex():
 
     assert inside == [marginal]
     assert outside == []
+
+
+# --- the joined per-bin table ------------------------------------------------
+
+
+def _profile_bin(from_km: float, to_km: float, ascent_m: float | None, cumulative=None):
+    return ProfileBin(
+        from_km=from_km,
+        to_km=to_km,
+        point_count=10,
+        points_with_elevation=10 if ascent_m is not None else 0,
+        ascent_m=ascent_m,
+        descent_m=0.0 if ascent_m is not None else None,
+        min_elevation_m=None,
+        max_elevation_m=None,
+        cumulative_ascent_m=cumulative,
+    )
+
+
+def _flat_rules():
+    """Ten minutes a kilometre ridden, one minute of rest per ten ridden."""
+    return (
+        lambda distance_km, ascent_m: None if ascent_m is None else distance_km * 10.0,
+        lambda riding_min, ascent_m: None if riding_min is None else riding_min / 10.0,
+    )
+
+
+def _table(profile_bins, results, **overrides):
+    riding, rest = _flat_rules()
+    kwargs = {
+        "bin_km": 1.0,
+        "length_km": profile_bins[-1].to_km,
+        "ascent_threshold_m": 3.0,
+        "riding_minutes": riding,
+        "rest_minutes": rest,
+    }
+    return route_bins(profile_bins, results, **{**kwargs, **overrides})
+
+
+def test_the_table_carries_terrain_density_and_accrual_side_by_side():
+    """The reading a day is made from is all three at once, never one score."""
+    bins = [_profile_bin(0.0, 1.0, 10.0), _profile_bin(1.0, 2.0, 50.0)]
+    results = [
+        CategoryResult(
+            name="food", radius_m=1200.0, places=[_place(0.5, "food"), _place(1.5, "food", 2)]
+        )
+    ]
+
+    table = _table(bins, results)
+
+    first, second = table.bins
+    assert first.counts == {"food": 1}
+    assert first.profile.ascent_m == 10.0
+    assert first.riding_min == pytest.approx(10.0)
+    assert first.rest_min_accrued == pytest.approx(1.0)
+    assert second.rest_min_cumulative == pytest.approx(2.0)
+
+
+def test_per_bin_counts_sum_to_what_the_category_found():
+    """A cluster past the last track point must not fall out of the final bin."""
+    bins = [_profile_bin(0.0, 1.0, 5.0), _profile_bin(1.0, 2.0, 5.0)]
+    places = [_place(0.5, "water", 1), _place(1.5, "water", 2), _place(2.4, "water", 3)]
+    results = [CategoryResult(name="water", radius_m=400.0, places=places)]
+
+    table = _table(bins, results)
+
+    assert [bin_.counts["water"] for bin_ in table.bins] == [1, 2]
+    assert sum(bin_.counts["water"] for bin_ in table.bins) == table.categories["water"]["found"]
+
+
+def test_a_failed_category_is_absent_from_the_counts_rather_than_zero():
+    """A zero is a negative search result; a lost query is not one (D-04)."""
+    bins = [_profile_bin(0.0, 1.0, 5.0)]
+    results = [
+        CategoryResult(name="water", radius_m=400.0, places=[]),
+        CategoryResult(name="food", radius_m=1200.0, places=None, error="rate_limited"),
+    ]
+
+    table = _table(bins, results)
+
+    assert table.bins[0].counts == {"water": 0}
+    assert table.categories["food"]["status"] == "failed"
+    assert table.categories["food"]["found"] is None
+
+
+def test_an_unmeasured_bin_stops_the_running_total_instead_of_guessing_it():
+    bins = [
+        _profile_bin(0.0, 1.0, 10.0),
+        _profile_bin(1.0, 2.0, None),
+        _profile_bin(2.0, 3.0, 10.0),
+    ]
+
+    table = _table(bins, [])
+
+    accrued = [bin_.rest_min_accrued for bin_ in table.bins]
+    cumulative = [bin_.rest_min_cumulative for bin_ in table.bins]
+    assert accrued == [pytest.approx(1.0), None, pytest.approx(1.0)]
+    assert cumulative[0] == pytest.approx(1.0)
+    assert cumulative[1] is None and cumulative[2] is None, "an understated total is not reported"
+
+
+def test_a_sheltered_rest_place_is_counted_separately_from_a_bench():
+    """498 rest places on the example route hold 76 roofed ones; the flat count hides it."""
+    bins = [_profile_bin(0.0, 1.0, 5.0)]
+    places = [
+        _place(0.1, "rest", 1, tags={"amenity": "bench"}),
+        _place(0.2, "rest", 2, tags={"amenity": "shelter"}),
+        _place(0.3, "rest", 3, tags={"highway": "bus_stop", "shelter": "yes"}),
+        _place(0.4, "rest", 4, tags={"highway": "bus_stop", "shelter": "no"}),
+        _place(0.5, "rest", 5, tags={"highway": "bus_stop"}),
+        _place(0.6, "rest", 6, tags={"tourism": "picnic_site"}),
+    ]
+
+    table = _table(bins, [CategoryResult(name="rest", radius_m=600.0, places=places)])
+
+    counts = table.bins[0].counts
+    assert counts["rest"] == 6
+    # A bus stop silent about a roof is unknown, and a picnic site's tags do not
+    # establish one either: only shelter=yes, covered=yes and amenity=shelter do.
+    assert counts["rest_sheltered"] == 2
+
+
+def test_the_table_records_the_threshold_its_terrain_was_measured_with():
+    """Without it a reader cannot tell whether it matches the route step's profile."""
+    table = _table([_profile_bin(0.0, 1.0, 5.0)], [], ascent_threshold_m=8.0)
+
+    assert table.to_dict()["ascent_threshold_m"] == 8.0
+    assert "no day boundary" in table.to_dict()["note"]
+
+
+# --- matching a stop to a place ---------------------------------------------
+
+
+def _candidate(
+    name: str | None, at_km: float, offset_m: float = 50.0, category: str = "food"
+) -> Place:
+    """A place at a position, identified by that position so keys stay distinct."""
+    return Place(
+        osm_type="node",
+        osm_id=int(at_km * 1000) + int(offset_m),
+        category=category,
+        name=name,
+        lat=0.0,
+        lon=0.0,
+        at_km=at_km,
+        offset_m=offset_m,
+        tags={},
+    )
+
+
+def test_a_stop_takes_a_place_within_the_tolerance():
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=21.867)],
+        [_candidate("Dom pod twierdza", 21.887, offset_m=170.0)],
+        {"meal": ["food"]},
+    )
+
+    assert matches[0].place is not None
+    assert matches[0].place.name == "Dom pod twierdza"
+    assert matches[0].delta_km == pytest.approx(0.02)
+
+
+def test_a_stop_beyond_the_tolerance_stays_a_position():
+    """The stop is never moved further to reach a place: that is the point."""
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=21.867)],
+        [_candidate("Cafe", 30.0)],
+        {"meal": ["food"]},
+    )
+
+    assert matches[0].place is None
+    assert matches[0].delta_km is None
+    # Still reported, because "the nearest is 8 km on" is actionable.
+    assert [place.name for place in matches[0].nearest] == ["Cafe"]
+
+
+def test_a_place_too_far_off_the_track_cannot_answer_a_stop():
+    """A 2.5 km attraction corridor must not send a rider 2.5 km off the route.
+
+    The corridor is how widely the route was searched. It is not how far a
+    rider will ride for a fifteen-minute break, and no detour is costed
+    anywhere in this project.
+    """
+    matches = match_stops(
+        [StopPosition(index=0, kind="rest", at_km=36.32)],
+        [_candidate("Platforma widokowa", 36.45, offset_m=915.0, category="attraction")],
+        {"rest": ["attraction"]},
+    )
+
+    assert matches[0].place is None
+    assert matches[0].nearest[0].name == "Platforma widokowa"
+
+
+def test_the_tie_break_weighs_a_detour_against_riding_on():
+    """Two named candidates in reach: the one that adds least riding wins.
+
+    The detour counts twice, being ridden out and back, and the distance along
+    the route counts once. A hundred metres closer to the track does not buy
+    most of a kilometre of extra route.
+    """
+    near_track_far_on = _candidate("Pub Wacus", 22.817, offset_m=69.0)
+    off_track_right_here = _candidate("Dom pod twierdza", 21.887, offset_m=170.0)
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=21.867)],
+        [near_track_far_on, off_track_right_here],
+        {"meal": ["food"]},
+    )
+
+    assert matches[0].place is off_track_right_here
+
+
+def test_a_named_place_wins_over_a_nearer_unnamed_one():
+    """An unnamed bench is not somewhere a rider can be told to meet."""
+    matches = match_stops(
+        [StopPosition(index=0, kind="rest", at_km=10.0)],
+        [_candidate(None, 10.0, offset_m=10.0), _candidate("Cafe Przelecz", 10.3, offset_m=60.0)],
+        {"rest": ["food"]},
+    )
+
+    assert matches[0].place is not None
+    assert matches[0].place.name == "Cafe Przelecz"
+
+
+def test_one_place_answers_one_stop():
+    """Two breaks near one cafe do not both become it."""
+    cafe = _candidate("Cafe", 21.9)
+    matches = match_stops(
+        [
+            StopPosition(index=0, kind="meal", at_km=21.8),
+            StopPosition(index=1, kind="meal", at_km=22.0),
+        ],
+        [cafe],
+        {"meal": ["food"]},
+    )
+
+    assert matches[0].place is cafe
+    assert matches[1].place is None
+    assert matches[1].taken_elsewhere is cafe
+
+
+def test_a_stop_kind_with_no_target_categories_matches_nothing():
+    """Water is not a match target, so a kind mapped to nothing stays a position."""
+    matches = match_stops(
+        [StopPosition(index=0, kind="other", at_km=21.9)],
+        [_candidate("Tap", 21.9, category="water")],
+        {"meal": ["food"]},
+    )
+
+    assert matches[0].place is None
+    assert matches[0].categories == ()
+
+
+def test_matching_is_deterministic_for_identical_candidates():
+    """Two places alike in every ranked term still order the same way each run."""
+    pool = [_candidate("Cafe", 21.9, offset_m=50.0), _candidate("Cafe", 21.9, offset_m=50.0)]
+    stop = [StopPosition(index=0, kind="meal", at_km=21.9)]
+
+    first = match_stops(stop, pool, {"meal": ["food"]})[0].place
+    second = match_stops(stop, list(reversed(pool)), {"meal": ["food"]})[0].place
+
+    assert first is not None and second is not None
+    assert first.key == second.key
+
+
+def test_a_negative_tolerance_is_refused():
+    with pytest.raises(ValueError, match="tolerance_km"):
+        match_stops([], [], {}, tolerance_km=-1.0)
+
+
+# --- density windows ---------------------------------------------------------
+
+
+def _bins(counts: list[int], category: str = "attraction") -> list[DensityBin]:
+    """One bin per kilometre, carrying only the count the rule reads."""
+    return [
+        DensityBin(from_km=float(index), to_km=float(index + 1), counts={category: count})
+        for index, count in enumerate(counts)
+    ]
+
+
+def test_a_window_is_a_run_of_route_not_a_single_bin():
+    """A cluster is a stretch a rider rides into, so the shoulder belongs to it.
+
+    The measured case: the route's last two kilometres hold 15 and 178. A bin
+    threshold keeps only the second; the window keeps both, which is the
+    stretch someone would say the town is.
+    """
+    counts = [1] * 60 + [15, 178]
+    windows = density_windows(_bins(counts), "attraction")
+
+    assert len(windows) == 1
+    assert (windows[0].from_km, windows[0].to_km) == (60.0, 62.0)
+    assert windows[0].count == 193
+
+
+# The attraction count per kilometre of ``example/single-day.gpx``, as the
+# route-bins artifact of runs/20261103T092105Z-bins-offline holds it. The empty
+# kilometres are load-bearing: they are two thirds of the route and they are
+# what puts the mean occupied kilometre at 9.7, which is what lets the 15 at
+# km 63 join the 178 at km 64 into one stretch.
+MEASURED_ATTRACTION_COUNTS = [
+    75,
+    4,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    2,
+    0,
+    1,
+    1,
+    2,
+    0,
+    5,
+    6,
+    0,
+    15,
+    7,
+    0,
+    7,
+    5,
+    3,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    2,
+    1,
+    1,
+    4,
+    3,
+    3,
+    2,
+    5,
+    0,
+    1,
+    11,
+    0,
+    1,
+    4,
+    2,
+    0,
+    1,
+    0,
+    0,
+    6,
+    1,
+    0,
+    0,
+    1,
+    0,
+    14,
+    0,
+    3,
+    1,
+    0,
+    0,
+    7,
+    15,
+    178,
+]
+
+
+def test_the_core_factor_is_not_load_bearing_over_the_measured_range():
+    """Two, three and four all select the same stretches on the measured route.
+
+    That indifference is the property an absolute count per kilometre cannot
+    have, and the reason the rule is relative to the route's own scale. The
+    two stretches are the two town centres a rider would name.
+    """
+    bins = _bins(MEASURED_ATTRACTION_COUNTS)
+    selected = {
+        factor: [
+            (window.from_km, window.to_km, window.count)
+            for window in density_windows(bins, "attraction", core_factor=factor)
+        ]
+        for factor in (2.0, 3.0, 4.0)
+    }
+
+    assert selected[2.0] == selected[3.0] == selected[4.0]
+    assert selected[2.0] == [(0.0, 1.0, 75), (63.0, 65.0, 193)]
+
+
+def test_a_route_with_no_cluster_promotes_nothing():
+    """The failure a purely relative rule would have: noise above a low mean.
+
+    Where the mean occupied kilometre holds 1.5, a kilometre of three clears
+    twice the mean. The occupancy bound is what rejects it, and it is stated in
+    the unit of the decision rather than picked.
+    """
+    counts = [1, 2, 1, 3, 1, 2, 1, 1, 2, 1]
+    assert density_windows(_bins(counts), "attraction") == []
+
+
+def test_a_category_never_searched_has_no_density_rather_than_zero():
+    """A bin omits a category whose query failed, so absent is unknown."""
+    assert density_windows(_bins([75, 1, 178]), "rest") == []
+
+
+def test_the_score_is_a_weight_per_kilometre_and_per_square_kilometre():
+    """Per km2 is what makes two categories comparable: the corridor is 2r wide."""
+    window = density_windows(_bins([1] * 10 + [60]), "attraction")[0]
+
+    assert window.span_km == pytest.approx(1.0)
+    assert window.per_km == pytest.approx(60.0)
+    assert window.per_km2(2500.0) == pytest.approx(12.0)
+    assert window.per_km2(0.0) is None
+
+
+def test_a_weight_changes_the_score_without_changing_its_shape():
+    """One museum against sixty wayside crosses, once ranking can tell them apart."""
+    bins = _bins([1] * 10 + [60])
+    plain = density_windows(bins, "attraction")[0]
+    weighted = density_windows(bins, "attraction", weights={10: 0.5})[0]
+
+    assert weighted.count == plain.count == 60
+    assert weighted.weight == pytest.approx(30.0)
+    assert weighted.per_km == pytest.approx(30.0)
+
+
+def test_a_non_positive_core_factor_is_refused():
+    with pytest.raises(ValueError, match="core_factor"):
+        density_windows(_bins([1, 2]), "attraction", core_factor=0.0)
