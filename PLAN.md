@@ -84,7 +84,8 @@ work reaches it.
 
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
-  handed the next slice. The slice's tracked record.
+  handed the next slice. The slice's tracked record. Slice 4 is closed; 5, 6
+  and 7 are designed and not started; 8 is named but not designed.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -302,10 +303,10 @@ Reference:
 ### 3.4. Establish the multi-agent skeleton
 
 - [ ] Add the second research worker. `.claude/agents/` holds
-      `research-places.md` alone. Slice 4 defers it and slice 5 is the
-      benchmark, so it currently has no slice — while V1 acceptance requires
-      two. The natural seam is the sights-versus-services split stated under
-      *Research stays one brief*.
+      `research-places.md` alone, while V1 acceptance requires two. Owned by
+      slice 6 (docs/plan/slice-6.md); the seam is the sights-versus-services
+      split, and slice 4's run showed the two bounds spent in full without
+      borrowing.
 - [ ] Run both workers from the coordinator. Blocked on the above.
 - [ ] Combine their results into a minimal saved proposal and report. Done for
       *one* worker in slice 3 — a plan and report citing five of eleven source
@@ -331,6 +332,15 @@ Reference:
 Sequential execution is acceptable.
 Do not add parallelism, automatic retries, or another runtime merely
 to complete this experiment.
+
+The constraint is against building machinery, not against the harness's own
+default. Delegating twice in one step already runs both workers at once, so
+serialising them is what would have to be built — and nothing needs it: the
+two briefs share no input, neither reads the other's output, and no worker
+writes to the run, because `research-places.md` refuses an output path inside
+a run directory and the coordinator alone calls `save-worker-result`. What the
+line forbids is scheduling, a fan-out abstraction or a dependency graph, which
+slice 6 does not add (docs/plan/slice-6.md).
 
 Reference:
 
@@ -384,7 +394,7 @@ Status: every clause holds except *two* subagents. One worker does real
 research with real tools, and its result reaches a plan through
 `save-worker-result` with sources and uncertainties intact. The second worker
 is the whole of what stands between here and this milestone being done, and
-no slice currently owns it.
+slice 6 owns it (docs/plan/slice-6.md).
 
 ### Deferred reading
 
@@ -538,6 +548,12 @@ report section in that path runs through a tested tool, not model prose.
 Use one manageable example trip. Avoid designing a large evaluation suite
 before the basic workflow works.
 
+"One trip" bounds the suite, not the evidence. A second single-day route is
+slice 7's work (docs/plan/slice-7.md), because every constant in the project
+was fitted to one track and nothing yet distinguishes a rule from a property
+of that track. The correction clause below is exercised there, on a route the
+figures were not tuned for.
+
 - [ ] Run a complete planning scenario using live research.
 - [ ] Inspect worker outputs and source references.
 - [ ] Check that every riding day has an explicit start time.
@@ -662,20 +678,40 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 5 — a benchmark, so plan quality stops being one person's opinion.**
-Not designed yet. Every check the project has asks whether a plan agrees with
-itself, never whether it agrees with the world; slice 3's three query faults
-passed all of them and were caught by a rider who knew the area. After slice 4
-the plan has more in it to be wrong about, not less.
+**Slice 5 — the plan says why, and nothing in it was hand-copied.** Two fault
+classes slice 4's run measured, in one thin path over the same single day:
+a plan cannot say why a stop is where it is, and the last step from an
+`evaluate-day` response to a valid `DayPlan` is still a person with a ~150-line
+script — the one place where a consistently wrong figure passes every check.
+Its first task documents the run layout, which no file states: a closed run
+holds 32 artifacts and docs/development.md § runs describes only the four
+paths `create_run` makes. The assembly tool is built against that table.
 
-Detail, constraints and what slice 4 handed it: **docs/plan/slice-5.md**.
+Tasks, done-conditions and what it leaves out: **docs/plan/slice-5.md**.
 
-Before designing it, read docs/plan/slice-4.md § What slice 4's run exposed —
-four measured defects and one rule that supersedes A-14 and A-15 together. They
-are candidates for this slice or the one after, and none is implemented.
+Queued behind it:
 
-Still one day, still `example/request.single-day.json`. Splitting a track into
-days stays blocked on detour costing (docs/specification.md §6).
+- **docs/plan/slice-6.md** — the second research worker, delegated alongside
+  the first. The only slice that closes a milestone: milestone 3 requires two
+  focused subagents and one exists. Slice 4 spent two bounds in one brief
+  without borrowing, which is the evidence the purposes separate.
+- **docs/plan/slice-7.md** — a second route, and the rider driving. Every
+  figure in the project was fitted to one 64.7 km track, and no run has
+  exercised the middle of procedure § *Reading user input*: words arriving
+  while planning rather than in the request file. It names the seven constants
+  whose evidence is one route and gives each a verdict. Needs a second
+  public-safe track in an area the rider knows, which nobody else can pick.
+- **docs/plan/slice-8.md** — the benchmark, so plan quality stops being one
+  person's opinion. It was slice 5 until three objections landed: it would
+  formalise one person's expectations in its first iteration, it would encode
+  A-14 and A-15 as expected while slice 4 proved them wrong, and built on the
+  one route the figures were fitted to it would encode that fit as the
+  standard. Slices 5 to 7 are what give it something stable to measure.
+
+Slices 5 and 6 stay on one day and on `example/request.single-day.json`; slice
+7 is where a second route arrives. Splitting a track into days stays blocked on
+detour costing (docs/specification.md §6), and choosing a routing method is a
+scope and cost decision, not a slice.
 
 ## Where the slices got to
 

@@ -1,48 +1,150 @@
-# Slice 5 — a benchmark, so plan quality stops being one person's opinion
+# Slice 5 — the plan says why, and nothing in it was hand-copied
 
-**Status: the active slice. Not designed yet.** Named here so the commitment
-survives the session that made it. PLAN.md § Planning the next slice names the
-registers to read and the shape this file takes once the design is made.
+**Status: the active slice. Designed, not started.**
 
-Its core is establishing a benchmark: a way to say whether a plan is good that
-does not depend on the reader happening to know the route.
+Two fault classes, one thin path over the same single day. Neither is
+anticipated: both were measured by slice 4's own run, and the figures are in
+docs/plan/slice-4.md § *What slice 4's run exposed*, which this file does not
+restate.
 
-## Why it comes next rather than as a later refinement
+## What the slice is for
 
-Every check the project has asks whether a plan agrees with itself —
-procedure §8 is explicit that the checks "do not confirm that it agrees with
-the world". Three query faults in slice 3 passed every one of them and were
-caught by a rider who knew the area; the 54.6 km "gap" that was really a
-broken query was measured, binned, warned about and reported, all consistently
-and all wrong. That is docs/vision.md § The riskiest unknown in practice:
-whether the reasoning holds up is still unmeasured, and after slice 4 the plan
-has more in it to be wrong about, not less.
+**A plan today cannot say why it is what it is, and the last figure in it is
+typed by a person.**
 
-## What it has to produce, at minimum
+Every derived break's criterion is a riding-time mark and nothing else, so a
+stop lands where the budget put it and the plan cannot say so. Slice 4's rider
+read the km 10.88 break as a response to the climb at km 8–11 — the reading
+the rule invites and does not support. And the step from an `evaluate-day`
+response to a valid `DayPlan` is still a ~150-line script run by hand, which
+is the one place in the whole workflow where a consistently wrong figure passes
+every check: `save-plan` checks the structure and `validate-plan` checks the
+plan against itself.
 
-A route whose answers are known independently of the tools, a statement of
-what a good plan for it contains, and a way to run the workflow against it and
-see the difference.
+The two belong in one slice because the second is how the first is trusted. A
+stop that explains itself is worth little if the explanation was transcribed.
 
-Whether that is one reference route with a hand-written expected plan, several
-routes scored on specific properties, or a set of regression fixtures over
-recorded retrievals is exactly the design question the slice opens.
+## The eight tasks
 
-## Two constraints it inherits
+In this order, because each makes the next one safe or possible.
 
-It cannot be a test over live retrievals, because the answers change and the
-service is free and shared. Recorded responses are the only honest fixture,
-which is the safe half of the caching question under *Does the cache extend to
-research?* in docs/plan/engineering.md.
+**1. Document the run layout, which no file states.** A closed run holds 32
+artifacts across four directories and nothing says which holds what.
+docs/development.md § runs describes only what `create_run` makes — `input/`,
+`exports/`, `workers/`, `manifest.json` — and so omits `route/`, `places/` and
+`plans/`, which is 25 of the 32. The skill's exit checklist is the best
+inventory there is, but it is a list of what must be *shown*, not a reference,
+and one of its entries is a behavioural assertion sitting inside a list of file
+locations. `manifest.json` lists all 32 as bare filenames with no writer and no
+description.
 
-And a benchmark that only checks figures would miss everything slice 3's
-faults were about. What went wrong there was a retrieval returning a plausible
-answer, so the benchmark has to be able to say "this plan is coherent and
-wrong".
+So: a layout table in docs/development.md § runs, one row per path with its
+writer and what it holds, derived from a real closed run rather than from the
+existing prose. It belongs there because that is where someone already looks
+for `runs.py` behaviour, and because it is tracked — a run directory is not.
+The skill's checklist stays a checklist, points at the table instead of
+doubling as it, and its misplaced behavioural entry moves out of the file list.
 
-## What slice 4 handed it
+**It comes first because task 2 is built against it.** A tool that emits a
+day's artifacts needs the inventory stated before it decides what to write,
+not after. The table therefore records the layout as it stands, including the
+part task 2 then changes: `day-1.json` and `day-1-with-visit.json` sit loose at
+the run root, outside `plans/`, undocumented everywhere, and carried in the
+manifest with the same standing as `plan-v1.json`. They are intermediate
+`evaluate-day` payloads from walking the day by hand, and the table says so
+rather than legitimising them. Task 2 either gives them a conventional home or
+removes them, and updates the two rows. `route/profile-<track>.json` is
+undocumented in all three places and needs no decision, only a row.
 
-Four defects and one superseding rule, all measured, under § *What slice 4's
-run exposed* in docs/plan/slice-4.md. The sharpest is that the along-track
-tolerance is a gate where it should be a cost, which supersedes A-14 and A-15
-together.
+Deliberately not: per-artifact descriptions in `manifest.json`. That puts prose
+in a machine record, written by whichever subcommand happened to create the
+file, and the deferred `runs ls` would read the layout from the tracked
+document anyway.
+
+**2. Assemble a day, rather than hand-copying one.** The tool takes the day's
+schedule response, its stops and its uncertainties, and emits the `DayPlan`.
+It comes before the fixes below so each is exercised through it rather than
+through a script, and it settles where a day's intermediate artifacts live.
+The note is docs/plan/engineering.md § *Tooling gaps the slice-3 runs
+exposed*; it is
+deterministic code under the usual boundary — one JSON envelope, `--run`
+required, no figure the inputs did not carry. `save-plan` validates a draft;
+this is what builds one.
+
+**3. One reach budget replaces A-14 and A-15.** The rule, its three worked
+costs and the town it recovers are in slice 4's write-up. The change is that
+along-track distance becomes a term in the cost rather than a gate that runs
+before it, so the candidate set is no longer narrowed by the measure the cost
+exists to weigh. This supersedes both accepted assumptions rather than
+amending either, so it needs its own entry in docs/specification.md and
+A-14/A-15 marked spent.
+
+**4. A candidate weight from the kept tags, used twice.** At km 10.54 a picnic
+site and a shelter sat at the same kilometre and **7.6 metres of reach cost**
+chose between them; in rain the shelter is far the better stop. `KEPT_TAGS`
+already retains `shelter`, `covered` and `bench` so the discrimination can
+happen at match time, and match time is exactly where it does not happen. One
+weight per place, derived from its tags, feeding both the match tie-break and
+the window score `density_scan` already carries at 1.0. It comes after task 2
+because it is a term in the cost that task 3 defines.
+
+**5. A stop states its criterion.** What placed it — the riding-time mark —
+and the terrain it follows, so the rider can tell a decision from a
+coincidence. Only the note: whether placement should consider terrain at all
+is a change to the rest rule and so to A-12, and it is **not** in this slice.
+
+**6. No figure reads as a recommendation it is not.** `duration_min:
+13.785585942258145` is a remainder, `27.571 / 2`, and it reads as advice.
+Round it, and have the stop say what it is.
+
+**7. Two reports that describe what the run did, not what the code does.** A
+service gap names which other categories cover it — slice 4 warned about
+43.7 km of dry route while the rider passed 26 shops 43 m off the track at
+km 38.2, because the gap finding never cross-references the other categories.
+And the source register's OpenStreetMap rows come from a format string while
+`CATEGORIES` carries human descriptions nothing uses. Lands in the gap report
+in `places` and in `_overpass_source`.
+
+**8. Run the slice.** Same track, same `example/request.single-day.json`,
+closing one run directory someone can open.
+
+## Done when, all observable in the closed run
+
+- **No figure in the plan was typed by hand.** The day came from the assembly
+  tool and the call is in `events.jsonl`. No helper script appears in the run.
+- **A rejected candidate is rejected on cost, not on raw Δkm.** The stop that
+  stayed a bare position at km 36.32 either takes a candidate under the reach
+  budget or says, in cost terms, why none qualified.
+- **At equal reach cost the roofed place wins, visibly**, with the weight that
+  decided it recorded rather than inferred.
+- **Every stop says what placed it**, and no duration carries false precision.
+- **A reported service gap names which other categories cover it**, or states
+  that none do.
+- **The source register reads as prose a rider can act on**, not as a format
+  string.
+- **Every path in the closed run has a row in the layout table**, and no row
+  describes a path the run does not produce — the table written in task 1 and
+  corrected by task 2 wherever task 2 moved something. The loose `day-1*.json`
+  files are either in `plans/` with a stated purpose or gone.
+- `validate-plan` exits `0` and the run closes `complete`.
+
+## Deliberately not in this slice
+
+- **Whether stop placement should consider terrain** rather than only the
+  riding-time budget. It changes the rest rule and A-12, it is the largest
+  question slice 4 raised, and it deserves its own slice.
+- **The density rule's background**, which is a mean of raw counts while every
+  figure it reports is per kilometre. Recorded in slice 4; it changes no
+  answer on this route.
+- `rank-candidates` as a full ranking pass — task 3 takes the one weight the
+  match needs and nothing more.
+- Multi-day and `propose-stages`, still blocked on detour costing
+  (docs/specification.md §6).
+- The second worker (slice 6), a second route (slice 7), the benchmark
+  (slice 8), daylight, `render-report`, and the audit pass.
+
+## Before it runs
+
+Four of five categories and the whole of `rest` are cached under D-24, so the
+slice needs no live retrieval for discovery. What it does need live is the §5
+research for the sights, bounded as slice 4 bounded it.

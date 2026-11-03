@@ -388,9 +388,10 @@ carries a deep bound for the sights and a shallow one for services — and
 "shallow" here usually means none at all, because for food, water and resupply
 the discovery pass has already answered the question the day asks. A service is
 researched only where the day turns on it: one shop across a long gap, a stretch
-whose only water is a single tap. Splitting the purposes across separate workers
-is the better shape and is the slice after this one; one brief with two bounds is
-what keeps this slice thin without letting the purposes compromise each other.
+whose only water is a single tap. Splitting the purposes across separate
+workers is the better shape and is now slice 6 (docs/plan/slice-6.md); one
+brief with two bounds is what keeps this slice thin without letting the
+purposes compromise each other.
 
 **6. Run the slice. Done** — `runs/20261103T173718Z-single-day`, closed
 `complete`, 32 artifacts, `validate-plan` exit 0 with 12 of 13 checks passing
@@ -478,8 +479,8 @@ observable in the run, and they say nothing about whether the plan is any
 *good*. For this slice that judgement is the rider's, against their own
 knowledge of this route — which is how the three query faults in slice 3 were
 caught, and the reason that worked is that someone knew the area. It is not a
-method, it does not scale past one route, and it is the thing slice 5 exists to
-replace. Record what that judgement found in the run as `lesson` notes, because
+method, it does not scale past one route — which is slice 7's question — and
+being one person's opinion is what slice 8 exists to replace. Record what that judgement found in the run as `lesson` notes, because
 until a benchmark exists they are the only measure of plan quality the project
 has.
 
