@@ -1,0 +1,117 @@
+"""Helpers shared by the command line interface tests.
+
+Every subcommand is exercised through ``main`` and asserted on the response
+envelope, so the call, the issue codes and a run to record into are needed by
+each of the test modules rather than by one.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import time
+from pathlib import Path
+
+import pytest
+
+from gpx_to_trip.cli import main
+from gpx_to_trip.models import (
+    DailyLimits,
+    DayPlan,
+    OvernightArea,
+    Plan,
+    Source,
+    TripRequest,
+)
+
+MINIMAL_GPX = (
+    '<?xml version="1.0"?>'
+    '<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">'
+    "<trk><name>Stub</name><trkseg>"
+    '<trkpt lat="50.0" lon="16.0"><ele>100</ele></trkpt>'
+    '<trkpt lat="50.1" lon="16.0"><ele>110</ele></trkpt>'
+    "</trkseg></trk></gpx>"
+)
+
+
+def _run(capsys, *argv: str) -> tuple[int, dict]:
+    """Call the CLI and return its exit code and the parsed envelope."""
+    code = main(list(argv))
+    return code, json.loads(capsys.readouterr().out)
+
+
+def _run_exiting(capsys, *argv: str) -> tuple[int, dict]:
+    """Call the CLI for a path that raises SystemExit, such as an argparse error."""
+    with pytest.raises(SystemExit) as excinfo:
+        main(list(argv))
+    return excinfo.value.code, json.loads(capsys.readouterr().out)
+
+
+def _issue_codes(envelope: dict) -> set[str]:
+    return {issue["code"] for issue in envelope["issues"]}
+
+
+def _issue(envelope: dict, code: str) -> dict:
+    return next(issue for issue in envelope["issues"] if issue["code"] == code)
+
+
+def _sound_plan() -> Plan:
+    return Plan(
+        title="Test",
+        request=TripRequest(
+            title="Test",
+            track="example/multi-day.gpx",
+            default_start_time=time(9, 0),
+            limits=DailyLimits(max_distance_km=90.0),
+        ),
+        days=[
+            DayPlan(
+                day=1,
+                start_time=time(9, 0),
+                start_km=0,
+                end_km=60,
+                distance_km=60,
+                ascent_m=300,
+                overnight=OvernightArea(area="Nowy Sacz area", source_ids=["s1"]),
+            )
+        ],
+        sources=[Source(id="s1", title="Regional tourism board")],
+        assumptions=["Riding times are estimates."],
+    )
+
+
+def _new_run(capsys, tmp_path, *extra: str) -> str:
+    """Create a run and return its path."""
+    _, envelope = _run(capsys, "new-run", "--slug", "test", "--runs-dir", str(tmp_path), *extra)
+    return envelope["data"]["path"]
+
+
+def _events(run_path: str) -> list[dict]:
+    lines = (Path(run_path) / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def _day_schedule(**overrides) -> dict:
+    """An evaluate-day response whose stop time covers its two stops."""
+    data = {
+        "day": 1,
+        "start_time": "09:00",
+        "distance_km": 60.0,
+        "ascent_m": 300.0,
+        "riding_time_h": 4.0,
+        "stop_time_h": 0.5,
+        "buffer_h": 0.5,
+        "total_time_h": 5.0,
+        "finish_time": "14:00",
+        "span": {"requested_from_km": 0.0, "requested_to_km": 60.0},
+        "stops": [
+            {"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "at_km": 20.0},
+            {"kind": "rest", "name": "Second rest", "duration_min": 10.0, "at_km": 40.0},
+        ],
+    }
+    data.update(overrides)
+    return {"status": "ok", "command": "evaluate-day", "data": data, "issues": []}
+
+
+def _write(path: Path, document: dict) -> str:
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return str(path)

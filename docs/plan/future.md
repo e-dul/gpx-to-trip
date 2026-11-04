@@ -35,6 +35,62 @@ what would replace that with something automatic.
       preferences.
 - [ ] Use feedback to improve time and effort estimates where appropriate.
 
+### Planner parameters are configured, not hardcoded
+
+Today every planning figure is a module-level default in the package —
+`DEFAULT_FLAT_SPEED_KMH`, `DEFAULT_ASCENT_PENALTY_H_PER_1000M`,
+`DEFAULT_BUFFER_H` and the A-12 rest and meal parameters in
+`src/gpx_to_trip/schedule.py`, the reach budget, cost weights, density
+factors and `CANDIDATE_WEIGHTS` in `src/gpx_to_trip/places.py`,
+`DEFAULT_STOP_TARGETS` in `src/gpx_to_trip/cli_places.py`, and
+`DEFAULT_LOOK_MINUTES` and `DEFAULT_AREA_ALLOWANCE_MIN` in
+`src/gpx_to_trip/cli_day.py`. A few are exposed
+as flags; most are reachable only by editing the source. One rider's touring
+pace, another's audax pace, and a loaded-bikepacking pace are the same code
+with different numbers, and there is nowhere to say which.
+
+The work is one uniform mechanism, built once and then migrated into. Not a
+loader per module and not a flag per figure: one way a value is declared with
+its default and its unit, one precedence order from code default to profile
+to request, one record of what a run resolved, and one way a tool reads it.
+Each group of constants then moves behind it as the group becomes worth
+configuring, and nothing has to be redesigned when the next group follows.
+
+- [ ] Build the mechanism: a declared parameter with a default, a unit, and a
+      name stable enough to appear in a record. One precedence order, applied
+      in one place, with an explicit request constraint always above a
+      profile — a profile states a preference, the request states a
+      requirement.
+- [ ] Record what a run resolved, and from where, not only a profile's name.
+      D-05 requires an estimate to carry its parameters, so a day planned
+      under a profile has to show the figures it used, and two runs over the
+      same track must be distinguishable by what they assumed.
+- [ ] Reach the request record, so the deterministic checks validate against
+      the parameters the plan was actually built from. This is the same
+      problem docs/specification.md §6 states for input arriving after the
+      request, and the answer there decides the shape here.
+- [ ] Migrate the rider and activity style first, as a named profile: pace,
+      ascent penalty, buffer, the rest and meal pattern, stop targets, what
+      the rider wants a day to contain. These belong to the person and vary
+      per trip, and A-12's pattern is the first thing a profile is for —
+      § *Better scheduling and fallback options* below holds the measurement
+      it waits on. Ship two or three profiles as examples, not a taxonomy,
+      and let them be wrong.
+- [ ] Migrate the route-fitted figures next, once something has tuned them:
+      the reach budget, the along-route and offset cost weights, the density
+      factors, the candidate weights (D-31, D-32). Moving them before
+      docs/plan/slice-8.md has measured them only relocates an unjustified
+      number, so the mechanism is built to take them and they follow.
+- [ ] Separate the operator settings from the rider's while migrating: the
+      Overpass endpoint, timeouts and query budget are configuration too, but
+      not a profile and not the rider's to state.
+
+Physical and protocol facts stay constants: the earth radius, the cache TTLs,
+the exit codes. The real limit is not which figures become configurable —
+most eventually should — but what configuration may do. It sets what a rider
+prefers and what an operator runs against. It cannot turn a violation into a
+pass, suppress a check, or raise the retrieval cap (A-17).
+
 ### Information refresh
 
 - [ ] Recheck selected facts for an existing plan as a separate operation.
@@ -64,8 +120,10 @@ what would replace that with something automatic.
       a starting figure settled without any ride data behind it. What it needs:
       real ride times to calibrate against, a way for a rider to state their
       own pattern rather than one `--stop-minutes` scalar that cannot say
-      "longer lunch, fewer breaks", and a decision on whether a long climb
-      should move a break rather than only lengthen it.
+      "longer lunch, fewer breaks" — the form that takes is § *Planner
+      parameters are configured, not hardcoded* above — and a
+      decision on whether a long climb should move a break rather than only
+      lengthen it.
 - [ ] Match a derived break to a real place once discovery has run, so a stop
       at a kilometre becomes a stop somewhere that exists (A-13).
 - [ ] Add opening-hour and arrival-window checks.

@@ -58,17 +58,26 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result` |
+| `day` | One day's span and legs; its stops resolved against discovered places | `geo`, `gpx_io`, `models`, `places`, `result`, `schedule` |
 | `validate` | Plan consistency and constraint checks | `models`, `schedule`, `result` |
 | `runs` | Run directories and manifests | nothing |
-| `cli` | Subcommand interface, JSON output, exit codes | all of the above |
+| `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `result` |
+| `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose | `cli_support`, and the modules its commands call |
+| `cli` | `main`, the exception mapping, the event log, parser assembly | the `cli_<group>` modules |
 
 `geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
 that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
-`overpass` is the only module that uses the network, and only `cli` imports it.
-That is what keeps the rest of the package runnable, and the test suite
-runnable, without a connection.
+`overpass` is the only module that uses the network, and only `cli_places`
+imports it. That is what keeps the rest of the package runnable, and the test
+suite runnable, without a connection.
+
+The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_day`, `cli_plan`
+and `cli_run`. They are a layer, not a level: none imports another, each
+imports `cli_support`, and `cli` imports all five. A handler belongs to the
+group its command is in, and a command moves between groups when what it is
+about changes -- which is a rename, not a redesign.
 
 ### result
 
@@ -248,8 +257,8 @@ reads only tags that establish a roof.
 ### overpass
 
 Query building and HTTP, and the only module in the package that uses the
-network. Imported by `cli` alone, so nothing else can acquire a dependency on a
-remote service.
+network. Imported by `cli_places` alone, so nothing else can acquire a
+dependency on a remote service.
 
 One request covers a corridor as a union of one `around` per thinned vertex.
 The linestring form of `around` is valid Overpass and matches nothing against
@@ -488,7 +497,7 @@ description.
 | Path | Writer | Holds |
 |---|---|---|
 | `manifest.json` | `new-run`, refreshed by every tool that writes | Run id, times, `tool_version`, source commit and dirty flag, status, the two inputs, and the artifact listing |
-| `events.jsonl` | `cli`, automatically | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk |
+| `events.jsonl` | `cli`, automatically for every call | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk |
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
 | `report.md` | the agent | The §9 report: the experimental-use notice, the source register, and the preparation and verification checklist |
 | `input/<request>.json` | `new-run`, copied | The request the run was opened with |
@@ -529,8 +538,22 @@ cannot see.
 ### cli
 
 Argparse subcommands, one handler each. A handler returns a `Result`; `main`
-serialises it with `_emit` and returns its `exit_code`. Handlers never choose
-an exit code themselves.
+serialises it with `cli_support.emit` and returns its `exit_code`. Handlers
+never choose an exit code themselves.
+
+`cli` itself holds only what belongs to no one command: `main`, the exception
+mapping below, the event-log record every call goes through, and a
+`_build_parser` that asks each `cli_<group>` module to register its own
+subcommands. A group module owns its parsers, its handlers, and the prose of
+its responses; `cli_support` holds the three things every group needs -- `emit`,
+`JsonArgumentParser`, and `add_command`/`add_run_option` -- and is separate so a
+group can use them without importing the module that imports it.
+
+What is *not* in a group module is the arithmetic. A handler reads arguments,
+reads and writes files, and calls the module that owns the concern: `day` for a
+span, its legs and a stop matched to a place, `places` for what is along the
+route, `schedule` for a budget. A figure derived at the command line is a figure
+no test can reach except through argparse.
 
 `schema` is the one subcommand that answers a question about the interface
 rather than about a trip. It takes no `--run`, for the same reason `--help` and
@@ -617,9 +640,11 @@ separate config file.
    dependency direction above intact.
 2. Return a dataclass with a `to_dict`, or a pydantic model. Report anything
    the caller may need to act on as `Issue`s, not as prose in a message.
-3. Add a `_add_*` parser and a `_handle_*` function in `cli`. The handler
-   returns `Result.ok` or `Result.from_issues`; the status and exit code follow
-   from the issues, so there is no exit code to choose.
+3. Add a `_add_*` parser and a `_handle_*` function in the `cli_<group>`
+   module the command belongs to, and name the parser in that module's
+   `add_subcommands`. The handler returns `Result.ok` or `Result.from_issues`;
+   the status and exit code follow from the issues, so there is no exit code to
+   choose. Nothing is added to `cli` itself.
 4. Expose parameters that change results as flags, and echo them in the
    output.
 5. If the natural output is long, write the full data as a run artifact and
@@ -638,6 +663,13 @@ separate config file.
 The suite is offline and runs against the committed tracks in `example/`.
 Fixtures are in `tests/conftest.py`, and recorded Overpass responses are in
 `tests/fixtures/overpass/`.
+
+One test module per package module, and one `test_cli_<group>.py` per
+`cli_<group>.py`. `tests/cli_helpers.py` holds what every one of those needs:
+the call through `main`, the issue codes off the envelope, and a run to record
+into. A subcommand is tested through `main` against the envelope, and the logic
+it calls is tested directly in that module's own test file — asserting a figure
+only through argparse is how a tested figure stays untested.
 
 `addopts = "-m 'not network'"` in `pyproject.toml` deselects the one test that
 reaches a real endpoint, so a routine run sends nothing. Run it deliberately

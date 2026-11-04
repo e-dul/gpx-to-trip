@@ -67,6 +67,16 @@ person. Slice 8 runs a second route and hands this slice the list of which
 constants turned out to be route-specific — without which a benchmark cannot
 tell a rule from a coincidence.
 
+One thing it rests on that is not a slice. A benchmark is the first thing in
+the project that depends on the code's shape not moving, and slice 8 is the
+last slice that changes what the constants mean — so the module boundaries
+should be settled in between, not after. docs/plan/engineering.md § *Code
+structure* holds the open question (is `places` one module or three, and where
+does a stop live) with the measurement behind it. This is a precondition on
+timing, not a task for this slice: if the window between 8 and 9 passes and
+nothing has gone wrong, that is evidence the restructuring was not needed, and
+this slice proceeds either way.
+
 Three items in docs/plan/engineering.md are this slice's own groundwork rather
 than slice 5's: *Re-derive `places.json` from a run's recorded raw responses,
 offline* — the honest half of the caching question, and the mechanism a fixture

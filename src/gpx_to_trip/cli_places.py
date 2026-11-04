@@ -1,0 +1,883 @@
+"""The subcommands that discover places along a route and match stops to them."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time as time_module
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from . import places
+from .cli_support import add_command, add_run_option, progress
+from .day import apply_match, day_legs, discovered_places, match_issues
+from .geo import (
+    DEFAULT_ASCENT_THRESHOLD_M,
+    DEFAULT_PROFILE_BIN_KM,
+    Point,
+    cumulative_distances_m,
+    decimate_indices,
+    elevation_profile,
+    path_length_m,
+)
+from .gpx_io import load_track
+from .models import Source
+from .overpass import (
+    DEFAULT_ENDPOINT,
+    DEFAULT_QUERY_BUDGET,
+    Chunk,
+    FetchResult,
+    OverpassError,
+    build_query,
+    chunk_track,
+    fetch_cached,
+    max_vertices_for,
+)
+from .overpass_cache import FileCache, cache_key
+from .places import (
+    ALONG_ROUTE_COST_WEIGHT,
+    CANDIDATE_WEIGHTS,
+    CATEGORIES,
+    DEFAULT_GAP_WARNING_KM,
+    DEFAULT_REACH_BUDGET_M,
+    OFFSET_COST_WEIGHT,
+    VERTEX_SPACING_FRACTION,
+    CategoryResult,
+    PlaceSurvey,
+    dedupe,
+    place_from_element,
+    route_bins,
+    vertex_spacing_for,
+    within_radius,
+)
+from .result import Issue, Result
+from .runs import Run, open_run, slug_for_track
+from .schedule import (
+    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+    DEFAULT_FLAT_SPEED_KMH,
+    RestModel,
+    SpeedModel,
+)
+
+__all__ = ["add_subcommands"]
+
+
+# The discovery pass runs before stage boundaries are chosen, so a boundary can
+# be placed where there is somewhere to stay (D-10). It is deliberately cheap:
+# positions and names, not opening hours or judgement.
+PROFILE_PLACES_BIN_KM = 15.0
+
+
+def _add_find_places(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "find-places-along-route",
+        "Find overnight, resupply, and sightseeing candidates near the track (OpenStreetMap).",
+    )
+    parser.add_argument("gpx", help="Path to the GPX file.")
+    parser.add_argument(
+        "--categories",
+        default=",".join(CATEGORIES),
+        help=f"Comma-separated categories to search (default: all of {', '.join(CATEGORIES)}).",
+    )
+    parser.add_argument(
+        "--radius",
+        action="append",
+        default=[],
+        metavar="CATEGORY=METRES",
+        help="Override one category's search radius. Repeatable.",
+    )
+    parser.add_argument(
+        "--bin-km",
+        type=float,
+        default=PROFILE_PLACES_BIN_KM,
+        help=f"Width of one bin in the per-bin counts (default: {PROFILE_PLACES_BIN_KM}).",
+    )
+    parser.add_argument(
+        "--ascent-threshold-m",
+        type=float,
+        default=DEFAULT_ASCENT_THRESHOLD_M,
+        help=(
+            "Elevation change below this is treated as noise in the saved route table "
+            f"(default: {DEFAULT_ASCENT_THRESHOLD_M}). Pass the figure the route step "
+            "used, or the table's terrain will not match the profile."
+        ),
+    )
+    parser.add_argument(
+        "--route-bin-km",
+        type=float,
+        default=DEFAULT_PROFILE_BIN_KM,
+        help=(
+            "Width of one bin in the saved route table, which joins the terrain, the "
+            f"candidate counts and the accrued stop time (default: {DEFAULT_PROFILE_BIN_KM}). "
+            "The response keeps the coarser summary; a cluster is only visible at this "
+            "width."
+        ),
+    )
+    parser.add_argument(
+        "--gap-warning-km",
+        type=float,
+        default=DEFAULT_GAP_WARNING_KM,
+        help=(
+            "A stretch longer than this with nothing found is reported as a warning "
+            f"(default: {DEFAULT_GAP_WARNING_KM})."
+        ),
+    )
+    parser.add_argument(
+        "--vertex-spacing-m",
+        type=float,
+        default=None,
+        help=(
+            "Track points closer together than this are dropped from the query geometry. "
+            f"Derived per category as {VERTEX_SPACING_FRACTION} of its search radius when "
+            "not given, so a wide search sends fewer vertices than a narrow one. One value "
+            "here applies to every category searched."
+        ),
+    )
+    parser.add_argument(
+        "--query-budget",
+        type=int,
+        default=DEFAULT_QUERY_BUDGET,
+        help=(
+            "Overpass statements per request, one per tag filter per vertex "
+            f"(default: {DEFAULT_QUERY_BUDGET}). How much route a request covers is "
+            "derived from this and the category's own spacing, so a category with "
+            "more filters is split into more chunks over the same track."
+        ),
+    )
+    parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="Overpass API endpoint.")
+    parser.add_argument(
+        "--cache-dir",
+        default=None,
+        help=(
+            "Where Overpass responses are cached. Defaults to .cache/overpass beside the "
+            "run directories, so repeated and replanned queries are served locally "
+            "instead of from a free public service."
+        ),
+    )
+    parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Query the endpoint for every chunk, and write nothing to the cache.",
+    )
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Ignore any cached answer and replace it with a fresh one.",
+    )
+    parser.add_argument(
+        "--replace-places",
+        action="store_true",
+        help=(
+            "Overwrite the places/ artifacts this run already holds. Without it a run "
+            "that has been searched once is refused, because the second answer would "
+            "take the place of the record of the first with nothing to show it had "
+            "existed (L-09)."
+        ),
+    )
+    # Required here, unlike the calculation tools: every query is a source
+    # record the plan needs (R-05), and the run is where evidence is kept.
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_find_places)
+
+
+def _existing_place_artifacts(run: Run) -> list[str]:
+    """The places/ files this run already holds, relative to the run directory.
+
+    Checked before the first query rather than before the first write: a refusal
+    that still spent four corridor queries would have cost the caller the
+    expensive part of the call to tell them it would not finish it.
+    """
+    places_dir = run.path / "places"
+    if not places_dir.is_dir():
+        return []
+    return sorted(
+        str(path.relative_to(run.path)) for path in places_dir.rglob("*") if path.is_file()
+    )
+
+
+def _handle_find_places(args: argparse.Namespace) -> Result:
+    categories = _selected_categories(args)
+    track = load_track(args.gpx)
+    run = open_run(args.run)
+
+    existing = _existing_place_artifacts(run)
+    if existing and not args.replace_places:
+        return Result.input_error(
+            "find-places-along-route",
+            "places_artifacts_exist",
+            f"This run already holds {len(existing)} places/ artifact(s) from an earlier "
+            "search, which this call would replace in place. Pass --replace-places to "
+            "overwrite them deliberately, or search in a new run to keep both answers.",
+            detail={"run": str(run.path), "artifacts": existing},
+        )
+
+    cache = _places_cache(args, run)
+    route_distances_m = cumulative_distances_m(track.points)
+
+    results: list[CategoryResult] = []
+    sources: list[Source] = []
+    discarded: dict[str, int] = {}
+    for name, category in categories.items():
+        # Each category is thinned and chunked for its own radius: a four-
+        # hundred-metre water search needs the track followed closely, while a
+        # four-kilometre overnight search does not, and sending it the close
+        # geometry anyway buys nothing and costs the server a great deal.
+        spacing_m = args.vertex_spacing_m or vertex_spacing_for(category.radius_m)
+        kept = decimate_indices(track.points, min_spacing_m=spacing_m)
+        # Each chunk reports where it is on the route, not how long the thinned
+        # geometry it sent was: those differ by several kilometres, and by a
+        # different amount per category, so the span is read from the original
+        # track's distances.
+        chunks = chunk_track(
+            [track.points[index] for index in kept],
+            max_vertices=max_vertices_for(category, args.query_budget),
+            positions_m=[route_distances_m[index] for index in kept],
+        )
+        places = []
+        failure: str | None = None
+        for chunk in chunks:
+            query = build_query(category, chunk.line)
+            run.write_text(f"places/query-{name}-{chunk.index}.overpassql", query)
+            progress(
+                f"{name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
+                f"({chunk.index}/{len(chunks)}), {len(chunk.line)} points "
+                f"within {category.radius_m:.0f} m"
+            )
+            started = time_module.perf_counter()
+            try:
+                answer = fetch_cached(
+                    args.endpoint,
+                    query,
+                    cache=cache,
+                    refresh=args.refresh,
+                    meta={
+                        "category": name,
+                        "chunk": chunk.index,
+                        "from_km": round(chunk.from_km, 3),
+                        "to_km": round(chunk.to_km, 3),
+                        "gpx": args.gpx,
+                    },
+                )
+            except OverpassError as exc:
+                # The whole category is given up on: a category answered for
+                # part of the route would report gaps that are artefacts of the
+                # missing chunk rather than of the route.
+                elapsed = time_module.perf_counter() - started
+                progress(f"{name}: failed after {elapsed:.0f}s: {exc}")
+                _log_query(run, args, name, category, chunk, query, elapsed, error=str(exc))
+                failure = str(exc)
+                break
+            elapsed = time_module.perf_counter() - started
+            progress(
+                f"{name}: {answer.elements} elements in {elapsed:.0f}s"
+                + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
+            )
+            _log_query(run, args, name, category, chunk, query, elapsed, answer=answer)
+            run.write_text(f"places/raw-{name}-{chunk.index}.json", answer.body)
+            sources.append(_overpass_source(args, name, chunk.index, answer))
+            places.extend(
+                place
+                for element in answer.parsed["elements"]
+                if (place := place_from_element(element, name, category.tags, track.points))
+                is not None
+            )
+
+        inside, outside = within_radius(places, category.radius_m, spacing_m)
+        if outside:
+            discarded[name] = len(outside)
+
+        results.append(
+            CategoryResult(
+                name=name,
+                radius_m=category.radius_m,
+                places=None if failure else dedupe(inside),
+                error=failure,
+                vertex_spacing_m=spacing_m,
+            )
+        )
+
+    if all(result.places is None for result in results):
+        return Result.input_error(
+            "find-places-along-route",
+            "overpass_unreachable",
+            "No category could be retrieved, so nothing is known about places along this "
+            f"route: {results[0].error}",
+            detail={"endpoint": args.endpoint},
+        )
+
+    survey = PlaceSurvey(
+        length_km=path_length_m(track.points) / 1000.0,
+        bin_km=args.bin_km,
+        endpoint=args.endpoint,
+        results=results,
+        gap_warning_km=args.gap_warning_km,
+    )
+
+    detail_path = run.write_json("places/places.json", survey.detail_dict())
+    run.write_json(
+        "places/sources.json",
+        [source.model_dump(mode="json") for source in sources],
+    )
+    data = survey.to_dict()
+    data["detail"] = {
+        "path": str(detail_path),
+        "count": len(survey.places),
+        "sources": str(run.path / "places/sources.json"),
+    }
+    table, table_issue = _write_route_bins(args, run, track.points, results)
+    data["route_bins"] = table
+
+    return Result.from_issues(
+        "find-places-along-route",
+        _places_message(survey),
+        data,
+        [
+            *_place_issues(survey),
+            *_discarded_issues(discarded, categories),
+            *([table_issue] if table_issue is not None else []),
+        ],
+    )
+
+
+def _write_route_bins(
+    args: argparse.Namespace,
+    run: Run,
+    points: Sequence[Point],
+    results: Sequence[CategoryResult],
+) -> tuple[dict[str, Any] | None, Issue | None]:
+    """Write the joined per-bin table, and say where it went.
+
+    The terrain is recomputed here from the same track with the same function
+    the route step uses, rather than read out of ``route/profile-*.json`` or
+    joined into it. Reading it would make this step depend on an earlier one
+    having run; writing into it would be one step overwriting evidence it did
+    not produce, which is L-09 one step out. Recomputing costs a pass over the
+    points and cannot drift from the profile as long as the threshold matches,
+    which is why the threshold is recorded in the table.
+    """
+    profile = elevation_profile(
+        points, bin_km=args.route_bin_km, threshold_m=args.ascent_threshold_m
+    )
+    if profile is None:
+        return None, Issue(
+            code="route_bins_without_elevation",
+            severity="info",
+            message=(
+                "No point on this track carries an elevation, so the per-bin table would "
+                "hold candidate counts and no terrain or stop-time accrual. It was not "
+                "written; places/places.json has every candidate with its position."
+            ),
+            detail={"bin_km": args.route_bin_km},
+        )
+
+    speed = SpeedModel(
+        flat_speed_kmh=DEFAULT_FLAT_SPEED_KMH,
+        ascent_penalty_h_per_1000m=DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+    )
+    rest = RestModel()
+
+    def riding_minutes(distance_km: float, ascent_m: float | None) -> float | None:
+        if ascent_m is None:
+            # The bin's climbing is unmeasured, so its riding time is unknown
+            # rather than its flat-ground time (D-04).
+            return None
+        return speed.riding_time_h(distance_km, ascent_m) * 60.0
+
+    def rest_minutes(riding_min: float | None, ascent_m: float | None) -> float | None:
+        if riding_min is None or ascent_m is None:
+            return None
+        return (riding_min / 60.0) * rest.rest_minutes_per_hour + (
+            ascent_m / rest.ascent_step_m
+        ) * rest.rest_minutes_per_ascent_step
+
+    table = route_bins(
+        profile.bins,
+        results,
+        bin_km=profile.bin_km,
+        length_km=profile.length_km,
+        ascent_threshold_m=profile.threshold_m,
+        riding_minutes=riding_minutes,
+        rest_minutes=rest_minutes,
+        assumptions={**speed.assumptions(), **rest.assumptions()},
+    )
+    relative = f"places/route-bins-{slug_for_track(args.gpx)}.json"
+    path = run.write_json(relative, table.to_dict())
+    return {
+        "path": str(path),
+        "bin_km": table.bin_km,
+        "bin_count": len(table.bins),
+        "counts": sorted({name for bin_ in table.bins for name in bin_.counts}),
+    }, None
+
+
+def _discarded_issues(discarded: dict[str, int], categories: dict[str, Any]) -> list[Issue]:
+    """Report places the server returned from outside the radius it was asked for.
+
+    Worth saying out loud rather than dropping quietly, though it is not on its
+    own evidence of a misbehaving endpoint: a way or relation reported by its
+    centre can have entered the corridor while its centre stayed outside. Many
+    of them, or any at all for a category of nodes, is the signal that the
+    answer does not match the query.
+    """
+    return [
+        Issue(
+            code="places_outside_radius",
+            severity="warning",
+            message=(
+                f"{count} {name} places were further from the track than the "
+                f"{categories[name].radius_m:.0f} m searched and were discarded. A way or "
+                "relation reported by its centre can account for a few; more than that means "
+                "the endpoint is not answering the query as sent."
+            ),
+            detail={"category": name, "discarded": count},
+        )
+        for name, count in sorted(discarded.items())
+    ]
+
+
+def _selected_categories(args: argparse.Namespace) -> dict[str, Any]:
+    """The categories to search, with any radius overrides applied."""
+    names = [name.strip() for name in args.categories.split(",") if name.strip()]
+    unknown = [name for name in names if name not in CATEGORIES]
+    if unknown:
+        raise ValueError(
+            f"Unknown categories {', '.join(unknown)}. Available: {', '.join(CATEGORIES)}."
+        )
+    if not names:
+        raise ValueError("Pass at least one category.")
+
+    selected = {name: CATEGORIES[name] for name in names}
+    for override in args.radius:
+        name, _, value = override.partition("=")
+        if name not in selected:
+            raise ValueError(f"--radius {override} names a category that is not being searched.")
+        try:
+            radius_m = float(value)
+        except ValueError:
+            raise ValueError(f"--radius {override} is not a number of metres.") from None
+        if radius_m <= 0:
+            raise ValueError(f"--radius {override} must be positive.")
+        selected[name] = replace(selected[name], radius_m=radius_m)
+
+    return selected
+
+
+def _places_cache(args: argparse.Namespace, run: Run) -> FileCache | None:
+    """The response cache for this call, or ``None`` when it is switched off.
+
+    Default location: ``.cache/overpass`` *beside* the run directories, not
+    inside one. Inside a run it would be listed among that run's artifacts and,
+    worse, would be inert -- the only query a single run repeats is the
+    confirmation of an empty answer, which is deliberately not cached. Beside
+    them it is shared by every run over the same track, which is the replanning
+    case the cache exists for, and it is covered by the same git-ignore rule.
+    """
+    if args.no_cache:
+        return None
+    root = Path(args.cache_dir) if args.cache_dir else run.path.parent / ".cache" / "overpass"
+    return FileCache(root)
+
+
+def _log_query(
+    run: Run,
+    args: argparse.Namespace,
+    name: str,
+    category: Any,
+    chunk: Chunk,
+    query: str,
+    elapsed_s: float,
+    answer: FetchResult | None = None,
+    error: str | None = None,
+) -> None:
+    """Record one Overpass query in the run's event log.
+
+    Its own event kind rather than a ``tool_call`` field: one call to this
+    subcommand sends a query per category per chunk, and the retrieval history
+    is what the per-category timings and the cache's behaviour are read from
+    afterwards. Without it a hit appears as a two-millisecond Overpass query
+    that never happened, and the measured cost of a category exists only in a
+    terminal someone had open.
+
+    ``age_s`` is the entry's age on a hit and zero on a miss, so the log
+    distinguishes a cached answer from a fresh one and says how old it was.
+    """
+    fields: dict[str, Any] = {
+        "category": name,
+        "chunk": chunk.index,
+        "from_km": round(chunk.from_km, 3),
+        "to_km": round(chunk.to_km, 3),
+        "vertices": len(chunk.line),
+        # What the server's run time is actually bound by, and what the chunk
+        # count was chosen against: one ``around`` per tag filter per vertex.
+        "statements": len(chunk.line) * len(category.tags),
+        "radius_m": category.radius_m,
+        "digest": cache_key(args.endpoint, query)[:12],
+        "duration_ms": round(elapsed_s * 1000.0, 1),
+    }
+    if answer is None:
+        fields.update(status="failed", error=error, cached=False, age_s=0.0)
+    else:
+        fields.update(
+            status="empty" if answer.elements == 0 else "ok",
+            cached=answer.cached,
+            age_s=round(_age_s(answer), 1),
+            elements=answer.elements,
+            response_bytes=len(answer.body),
+        )
+    try:
+        run.append_event("overpass_query", **fields)
+    except OSError:
+        # The response is already in hand; losing the log line is reported by
+        # the tool_call record that follows, and must not fail the query.
+        pass
+
+
+def _age_s(answer: FetchResult) -> float:
+    """How old the answer was when it was used. Zero for a fresh retrieval."""
+    if not answer.cached:
+        return 0.0
+    return max((datetime.now(UTC) - answer.retrieved_at).total_seconds(), 0.0)
+
+
+def _age_phrase(answer: FetchResult) -> str:
+    """The age of a cache hit, for the progress line a person is watching."""
+    hours = _age_s(answer) / 3600.0
+    if hours < 1.0:
+        return "minutes ago"
+    if hours < 48.0:
+        return f"{hours:.0f} h ago"
+    return f"{hours / 24.0:.0f} days ago"
+
+
+def _overpass_source(
+    args: argparse.Namespace,
+    category: str,
+    chunk_index: int,
+    answer: FetchResult,
+) -> Source:
+    """A source record for one query, for the plan's source register (R-05).
+
+    ``retrieved_at`` comes from the answer, never from the clock. On a cache
+    hit it is the time the entry was fetched, which may be weeks ago, and a
+    report that showed it as the moment of the hit would claim a verification
+    that did not happen (R-05, D-12).
+    """
+    # The row reads as what was searched for, not as the shape of a format
+    # string: ``CATEGORIES`` already carries a description of each category and
+    # nothing used it, so a register listed "OpenStreetMap rest data near the
+    # route" where the research rows beside it read like sentences (D-35).
+    described = CATEGORIES[category].description
+    radius_m = CATEGORIES[category].radius_m
+    within = f"{radius_m / 1000.0:.1f} km" if radius_m >= 1000.0 else f"{radius_m:.0f} m"
+    return Source(
+        id=f"osm-{category}-{chunk_index}",
+        title=f"{described}, within {within} of the route (OpenStreetMap)",
+        publisher="OpenStreetMap contributors, via the Overpass API",
+        url=args.endpoint,
+        retrieved_at=answer.retrieved_at,
+        claim=f"{described}, as mapped within {within} of the track.",
+        status="used",
+        # Every record from this pass is crowd-sourced by construction, so the
+        # tier is set here rather than left for a worker to assert.
+        tier="crowd_sourced",
+        limitations=(
+            "Open Database License; attribution required in any report using it. Presence in "
+            "OpenStreetMap is not verification that a place exists, is open, or is reachable, "
+            "and absence is not evidence that nothing is there. "
+            f"Returned {answer.elements} elements."
+        ),
+    )
+
+
+def _places_message(survey: PlaceSurvey) -> str:
+    """The outcome in figures, including what was not retrieved."""
+    summary = survey.category_summary()
+    found = [f"{entry['found']} {name}" for name, entry in summary.items() if entry["found"]]
+    failed = [name for name, entry in summary.items() if entry["status"] == "failed"]
+
+    worst_name, worst = max(
+        (
+            (name, entry.get("longest_gap"))
+            for name, entry in summary.items()
+            if entry.get("longest_gap")
+        ),
+        key=lambda item: item[1]["length_km"],
+        default=(None, None),
+    )
+    gap = (
+        f" Longest {worst_name} gap {worst['length_km']:.1f} km "
+        f"(km {worst['from_km']:.0f}-{worst['to_km']:.0f})."
+        if worst is not None
+        else ""
+    )
+    missing = f" Not retrieved: {', '.join(failed)}." if failed else ""
+
+    total = len(survey.places)
+    return (
+        f"{total} place{'' if total == 1 else 's'} along {survey.length_km:.1f} km"
+        f"{': ' + ', '.join(found) if found else ''}.{gap}{missing}"
+    )
+
+
+def _place_issues(survey: PlaceSurvey) -> list[Issue]:
+    """What the caller has to act on or must not mistake for a fact."""
+    issues: list[Issue] = []
+    for name, entry in survey.category_summary().items():
+        if entry["status"] == "failed":
+            issues.append(
+                Issue(
+                    code="places_query_failed",
+                    severity="warning",
+                    message=(
+                        f"{name} could not be retrieved, so this route's {name} is unknown "
+                        f"rather than absent: {entry['error']}"
+                    ),
+                    detail={"category": name},
+                )
+            )
+            continue
+
+        if entry["found"] == 0:
+            issues.append(
+                Issue(
+                    code="places_not_found",
+                    severity="info",
+                    message=(
+                        f"Nothing tagged as {name} is in OpenStreetMap within "
+                        f"{entry['radius_m']:.0f} m of this track. That is a negative search "
+                        "result, not evidence that nothing is there."
+                    ),
+                    detail={"category": name, "radius_m": entry["radius_m"]},
+                )
+            )
+            continue
+
+        worst = entry.get("longest_gap")
+        if worst is not None and worst["length_km"] >= survey.gap_warning_km:
+            covering = entry.get("longest_gap_covered_by") or []
+            unknown = entry.get("longest_gap_unknown_categories") or []
+            issues.append(
+                Issue(
+                    code="long_service_gap",
+                    severity="warning",
+                    message=(
+                        f"{worst['length_km']:.1f} km with no {name} found, from km "
+                        f"{worst['from_km']:.1f} to {worst['to_km']:.1f}. "
+                        + _gap_coverage_sentence(covering, unknown)
+                        + " A stage boundary in this stretch has to account for it."
+                    ),
+                    detail={
+                        "category": name,
+                        **worst,
+                        "covered_by": covering,
+                        "unknown_categories": unknown,
+                    },
+                )
+            )
+    return issues
+
+
+def _gap_coverage_sentence(covering: Sequence[Mapping[str, Any]], unknown: Sequence[str]) -> str:
+    """What else the stretch holds, so a gap in one category reads as one.
+
+    The slice-4 run warned about 43.7 km of dry route as the rider passed a
+    supermarket 43 m off the track, because the finding never said which other
+    categories cover the stretch it was reporting.
+    """
+    parts = []
+    if covering:
+        # Every covering category, not the largest few: the counts order them
+        # and the most useful one for a gap in water is food or supplies, which
+        # a cap by count is exactly what would drop.
+        listed = ", ".join(
+            f"{entry['category']} ({entry['count']}, nearest km {entry['nearest_km']:.1f} at "
+            f"{entry['nearest_offset_m']:.0f} m off the track)"
+            for entry in covering
+        )
+        parts.append(f"The stretch does hold {listed}.")
+    else:
+        parts.append("No other category searched holds anything in it either.")
+    if unknown:
+        parts.append(
+            f"Unknown for {', '.join(unknown)}, whose query failed in this run — not empty."
+        )
+    return " ".join(parts)
+
+
+# Which categories may answer which kind of stop. Planning guidance rather than
+# arithmetic, which is why it lives here at the command line and is overridable
+# per call rather than being a table inside ``places``. Water is deliberately
+# absent: a four-hundred-metre tap presented as a break is worse than the
+# day-level service gap the discovery pass already measures.
+DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
+    "rest": ("rest", "food", "supplies", "attraction"),
+    "meal": ("food", "supplies"),
+}
+
+
+def _add_match_stops(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "match-stops",
+        "Resolve a day's rule-placed stops against the places discovered in the run.",
+    )
+    parser.add_argument(
+        "day",
+        help=(
+            "An evaluate-day response, as written to a file. Its stops are rewritten in "
+            "place: one call, one set of arithmetic, rather than a position at a time."
+        ),
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help=(
+            "A places.json from find-places-along-route (default: the run's own). A run "
+            "that has not searched cannot match, and the refusal says so."
+        ),
+    )
+    parser.add_argument(
+        "--reach-budget-m",
+        type=float,
+        default=DEFAULT_REACH_BUDGET_M,
+        help=(
+            "What reaching a place may cost a stop, in metres of equivalent riding "
+            f"(default: {DEFAULT_REACH_BUDGET_M:.0f}). The cost is "
+            f"{OFFSET_COST_WEIGHT:g} x offset_m + {ALONG_ROUTE_COST_WEIGHT:g} x metres "
+            "along the route: one budget against one cost, so a candidate is admissible on "
+            "the same figure that ranks it. A stop is never moved to find one."
+        ),
+    )
+    parser.add_argument(
+        "--target",
+        action="append",
+        default=None,
+        metavar="KIND=CATEGORY[,CATEGORY]",
+        help=(
+            "Which categories may answer a kind of stop; repeatable. Default: "
+            + "; ".join(f"{kind}={','.join(names)}" for kind, names in DEFAULT_STOP_TARGETS.items())
+            + ". Water is not a target by default."
+        ),
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_match_stops)
+
+
+def _handle_match_stops(args: argparse.Namespace) -> Result:
+    run = open_run(args.run)
+    try:
+        targets = _stop_targets(args.target)
+    except ValueError as exc:
+        return Result.input_error("match-stops", "stop_target_invalid", str(exc))
+
+    try:
+        day = json.loads(Path(args.day).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "match-stops", "day_unreadable", f"Could not read the day response: {exc}"
+        )
+    # Either the whole envelope or the data it carries, because both are things
+    # a caller has in hand and neither is wrong to pass.
+    data = day.get("data", day)
+    stops = data.get("stops")
+    if not isinstance(stops, list) or not stops:
+        return Result.input_error(
+            "match-stops",
+            "day_has_no_stops",
+            "That response carries no stops to match. Only a day whose stop time was "
+            "derived places stops along the track; one given --stop-minutes has none.",
+        )
+
+    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    try:
+        discovered = discovered_places(places_path)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "match-stops",
+            "places_unreadable",
+            f"Could not read discovered places from {places_path}: {exc}. Run "
+            "find-places-along-route first; matching cannot invent what was never searched.",
+        )
+
+    positions = [
+        places.StopPosition(index=index, kind=str(stop.get("kind", "other")), at_km=at_km)
+        for index, stop in enumerate(stops)
+        if (at_km := stop.get("at_km")) is not None
+    ]
+    matches = places.match_stops(
+        positions,
+        discovered.places,
+        targets,
+        reach_budget_m=args.reach_budget_m,
+    )
+
+    legs, leg_times = day_legs(data)
+    rewritten = [dict(stop) for stop in stops]
+    for match in matches:
+        apply_match(
+            rewritten[match.stop.index],
+            match,
+            discovered,
+            args.reach_budget_m,
+            legs,
+            leg_times,
+        )
+
+    matched = [m for m in matches if m.place is not None]
+    out = dict(data)
+    out["stops"] = rewritten
+    out["matching"] = {
+        "reach_budget_m": args.reach_budget_m,
+        "along_route_cost_weight": ALONG_ROUTE_COST_WEIGHT,
+        "offset_cost_weight": OFFSET_COST_WEIGHT,
+        "candidate_weights": dict(CANDIDATE_WEIGHTS),
+        "targets": {kind: list(names) for kind, names in targets.items()},
+        "places": str(places_path),
+        "matched": len(matched),
+        "unmatched": len(matches) - len(matched),
+    }
+    relative = f"plans/day-{data.get('day', 1)}-stops.json"
+    path = run.write_json(relative, out)
+    run.update_manifest()
+
+    message = (
+        f"{len(matched)} of {len(matches)} stops took a discovered place within a reach "
+        f"budget of {args.reach_budget_m:.0f} m; {len(matches) - len(matched)} stayed a "
+        f"position and say, in cost terms, what was searched for. Written to {relative}."
+    )
+    return Result.from_issues(
+        "match-stops",
+        message,
+        {**out, "artifact": str(path)},
+        match_issues(matches, args.reach_budget_m),
+    )
+
+
+def _stop_targets(given: list[str] | None) -> dict[str, tuple[str, ...]]:
+    """Parse ``--target KIND=CATEGORY[,CATEGORY]``, or return the documented default."""
+    if not given:
+        return dict(DEFAULT_STOP_TARGETS)
+    targets: dict[str, tuple[str, ...]] = {}
+    for entry in given:
+        kind, _, names = entry.partition("=")
+        wanted = tuple(name.strip() for name in names.split(",") if name.strip())
+        if not kind.strip() or not wanted:
+            raise ValueError(f"Expected KIND=CATEGORY[,CATEGORY], got {entry!r}.")
+        unknown = [name for name in wanted if name not in CATEGORIES]
+        if unknown:
+            raise ValueError(
+                f"Unknown categor{'y' if len(unknown) == 1 else 'ies'} {', '.join(unknown)} "
+                f"in {entry!r}. Known: {', '.join(sorted(CATEGORIES))}."
+            )
+        targets[kind.strip()] = wanted
+    return targets
+
+
+def add_subcommands(subparsers: Any) -> None:
+    """Register this module's subcommands on the top-level parser."""
+    _add_find_places(subparsers)
+    _add_match_stops(subparsers)

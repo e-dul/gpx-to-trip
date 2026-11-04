@@ -1,0 +1,204 @@
+"""Tests for the schema and inspect-route subcommands."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from cli_helpers import MINIMAL_GPX, _issue, _issue_codes, _new_run, _run, _run_exiting
+
+from gpx_to_trip.models import (
+    MODELS,
+)
+from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.route import SUMMARY_PROFILE_BINS
+
+# --- schema ------------------------------------------------------------------
+
+
+def test_schema_describes_the_request_model(capsys):
+    code, envelope = _run(capsys, "schema", "--model", "trip-request")
+    assert code == EXIT_OK
+    assert envelope["status"] == "ok"
+    assert envelope["data"]["class"] == "TripRequest"
+    assert envelope["data"]["model"] == "trip-request"
+    schema = envelope["data"]["schema"]
+    assert set(schema["required"]) == {"title", "track", "default_start_time"}
+    assert schema["additionalProperties"] is False
+    assert "title" in envelope["message"]
+
+
+def test_schema_covers_models_beyond_the_request(capsys):
+    code, envelope = _run(capsys, "schema", "--model", "worker-result")
+    assert code == EXIT_OK
+    assert envelope["data"]["class"] == "WorkerResult"
+
+
+def test_schema_serves_every_registered_model(capsys):
+    for name in MODELS:
+        code, envelope = _run(capsys, "schema", "--model", name)
+        assert code == EXIT_OK, name
+        assert envelope["data"]["schema"]["properties"], name
+
+
+def test_schema_rejects_an_unknown_model(capsys):
+    code, envelope = _run_exiting(capsys, "schema", "--model", "nonsense")
+    assert code == EXIT_INPUT_ERROR
+    assert envelope["status"] == "error"
+    assert _issue_codes(envelope) == {"invalid_arguments"}
+    assert "trip-request" in envelope["message"]
+
+
+# --- inspect-route -----------------------------------------------------------
+
+
+def test_inspect_route_emits_a_summary(capsys, single_day_gpx):
+    code, envelope = _run(capsys, "inspect-route", str(single_day_gpx))
+    assert code == EXIT_OK
+    assert envelope["data"]["name"] == "Bardo-Swidnica"
+    assert envelope["data"]["point_count"] == 2189
+    assert envelope["data"]["distance_km"] > 0
+    assert "Bardo-Swidnica" in envelope["message"]
+
+
+def test_inspect_route_does_not_duplicate_findings_in_data(capsys, multi_day_gpx):
+    _, envelope = _run(capsys, "inspect-route", str(multi_day_gpx))
+    assert "findings" not in envelope["data"]
+    assert envelope["issues"]
+
+
+def test_inspect_route_honours_the_ascent_threshold_flag(capsys, single_day_gpx):
+    _, noisy = _run(capsys, "inspect-route", str(single_day_gpx), "--ascent-threshold-m", "0")
+    _, filtered = _run(capsys, "inspect-route", str(single_day_gpx), "--ascent-threshold-m", "10")
+    assert filtered["data"]["ascent_m"] < noisy["data"]["ascent_m"]
+    assert filtered["data"]["ascent_threshold_m"] == 10.0
+
+
+def test_inspect_route_exits_nonzero_on_an_error_finding(capsys, tmp_path):
+    """An unusable summary must fail, not be returned as though it were fine."""
+    gpx = tmp_path / "stub.gpx"
+    gpx.write_text(MINIMAL_GPX, encoding="utf-8")
+
+    code, envelope = _run(capsys, "inspect-route", str(gpx))
+    assert code == EXIT_CHECKS_FAILED
+    assert envelope["status"] == "error"
+    assert _issue(envelope, "too_few_points")["severity"] == "error"
+
+
+def test_inspect_route_missing_file_is_an_input_error(capsys, tmp_path):
+    code, envelope = _run(capsys, "inspect-route", str(tmp_path / "absent.gpx"))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_gpx"}
+
+
+def test_inspect_route_unparseable_file_is_an_input_error(capsys, tmp_path):
+    bad = tmp_path / "bad.gpx"
+    bad.write_text("not xml at all", encoding="utf-8")
+    code, envelope = _run(capsys, "inspect-route", str(bad))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_gpx"}
+
+
+def test_missing_elevation_is_reported_without_claiming_zero_ascent(capsys, tmp_path):
+    gpx = tmp_path / "flat.gpx"
+    points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(20))
+    gpx.write_text(
+        '<?xml version="1.0"?>'
+        '<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">'
+        f"<trk><name>No elevation</name><trkseg>{points}</trkseg></trk></gpx>",
+        encoding="utf-8",
+    )
+    _, envelope = _run(capsys, "inspect-route", str(gpx))
+    assert "no_elevation" in _issue_codes(envelope)
+    assert "ascent unknown" in envelope["message"]
+
+
+# --- inspect-route elevation profile -----------------------------------------
+
+
+def test_profile_summary_is_in_the_response(capsys, multi_day_gpx):
+    _, envelope = _run(capsys, "inspect-route", str(multi_day_gpx))
+    profile = envelope["data"]["profile"]
+
+    assert profile["bin_count"] == SUMMARY_PROFILE_BINS
+    assert profile["ascent_per_km"] > 0
+    assert profile["steepest_bin"]["from_km"] >= 0
+    assert "m/km" in envelope["message"]
+
+
+def test_response_stays_small_with_the_profile(capsys, multi_day_gpx):
+    """The response is sized for a model's context; the file holds the detail."""
+    _, envelope = _run(capsys, "inspect-route", str(multi_day_gpx))
+    assert len(json.dumps(envelope)) < 8000
+
+
+def test_profile_detail_is_written_into_the_run(capsys, tmp_path, multi_day_gpx):
+    run = _new_run(capsys, tmp_path)
+    _, envelope = _run(capsys, "inspect-route", str(multi_day_gpx), "--run", run)
+
+    detail = envelope["data"]["profile"]["detail"]
+    assert detail["bin_km"] == 1.0
+    assert detail["bin_count"] > SUMMARY_PROFILE_BINS
+    written = json.loads(Path(detail["path"]).read_text(encoding="utf-8"))
+    assert len(written["bins"]) == detail["bin_count"]
+    assert written["source_path"].endswith("multi-day.gpx")
+
+    # The full profile sums to the ascent the response reports.
+    assert sum(b["ascent_m"] for b in written["bins"]) == pytest.approx(
+        envelope["data"]["ascent_m"], abs=0.5
+    )
+
+    # The manifest lists artifacts as of the last time it was rewritten, which
+    # is when the run closes.
+    _, closed = _run(capsys, "close-run", "--run", run, "--status", "complete")
+    assert any(a.startswith("route/profile-") for a in closed["data"]["artifacts"])
+
+
+def test_profile_out_wins_over_the_run_default(capsys, tmp_path, multi_day_gpx):
+    run = _new_run(capsys, tmp_path)
+    target = tmp_path / "elsewhere" / "profile.json"
+    _, envelope = _run(
+        capsys, "inspect-route", str(multi_day_gpx), "--run", run, "--profile-out", str(target)
+    )
+
+    assert envelope["data"]["profile"]["detail"]["path"] == str(target)
+    assert target.is_file()
+    assert not (Path(run) / "route").exists()
+
+
+def test_profile_detail_without_a_destination_is_reported_not_silent(capsys, multi_day_gpx):
+    code, envelope = _run(capsys, "inspect-route", str(multi_day_gpx), "--bin-km", "2")
+
+    assert code == EXIT_OK
+    issue = _issue(envelope, "profile_detail_not_persisted")
+    assert issue["severity"] == "info"
+    assert issue["detail"]["bin_km"] == 2.0
+    assert envelope["data"]["profile"]["detail"] is None
+
+
+def test_bin_km_changes_the_saved_resolution(capsys, tmp_path, multi_day_gpx):
+    fine = tmp_path / "fine.json"
+    coarse = tmp_path / "coarse.json"
+    _run(capsys, "inspect-route", str(multi_day_gpx), "--profile-out", str(fine), "--bin-km", "1")
+    _run(
+        capsys, "inspect-route", str(multi_day_gpx), "--profile-out", str(coarse), "--bin-km", "10"
+    )
+
+    assert len(json.loads(fine.read_text())["bins"]) > len(json.loads(coarse.read_text())["bins"])
+
+
+def test_no_profile_without_elevation(capsys, tmp_path):
+    gpx = tmp_path / "flat.gpx"
+    points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(20))
+    gpx.write_text(
+        '<?xml version="1.0"?>'
+        '<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">'
+        f"<trk><name>No elevation</name><trkseg>{points}</trkseg></trk></gpx>",
+        encoding="utf-8",
+    )
+    _, envelope = _run(capsys, "inspect-route", str(gpx))
+
+    assert envelope["data"]["profile"] is None
+    assert envelope["data"]["ascent_m"] is None
+    assert "profile_detail_not_persisted" not in _issue_codes(envelope)

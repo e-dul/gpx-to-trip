@@ -1,0 +1,479 @@
+"""Tests for save-worker-result, save-plan, validate-plan and export-days."""
+
+from __future__ import annotations
+
+import json
+from datetime import time
+from pathlib import Path
+
+import pytest
+from cli_helpers import (
+    _day_schedule,
+    _issue,
+    _issue_codes,
+    _new_run,
+    _run,
+    _run_exiting,
+    _sound_plan,
+    _write,
+)
+
+from gpx_to_trip.models import (
+    Candidate,
+    DayPlan,
+    Plan,
+    Source,
+    TripRequest,
+    WorkerResult,
+)
+from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+
+# --- export-days -------------------------------------------------------------
+
+
+def test_export_days_writes_one_file_per_day(capsys, tmp_path, multi_day_gpx):
+    out_dir = tmp_path / "exports"
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "60,120",
+        "--out-dir",
+        str(out_dir),
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "ok"
+    assert len(envelope["data"]["days"]) == 3
+    assert sorted(p.name for p in out_dir.glob("*.gpx")) == [
+        "day-1.gpx",
+        "day-2.gpx",
+        "day-3.gpx",
+    ]
+    assert "3 day files" in envelope["message"]
+
+
+def test_exported_days_sum_to_the_track_length(capsys, tmp_path, multi_day_gpx):
+    _, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "60,120",
+        "--out-dir",
+        str(tmp_path / "exports"),
+    )
+    data = envelope["data"]
+    total = sum(day["exported_distance_km"] for day in data["days"])
+    assert total == pytest.approx(data["track_length_km"], rel=0.001)
+
+
+def test_export_days_rejects_a_boundary_past_the_track(capsys, tmp_path, single_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(single_day_gpx),
+        "--boundaries-km",
+        "5000",
+        "--out-dir",
+        str(tmp_path / "exports"),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "past the track length" in envelope["message"]
+
+
+def test_export_days_rejects_unsorted_boundaries(capsys, tmp_path, multi_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "120,60",
+        "--out-dir",
+        str(tmp_path / "exports"),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "strictly increasing" in envelope["message"]
+
+
+def test_export_days_rejects_nonnumeric_boundaries(capsys, tmp_path, multi_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "sixty",
+        "--out-dir",
+        str(tmp_path / "exports"),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_input"}
+
+
+def test_export_days_reports_an_unwritable_target_as_json(capsys, tmp_path, single_day_gpx):
+    """An I/O failure must not escape as a traceback and print no JSON."""
+    read_only = tmp_path / "ro"
+    read_only.mkdir()
+    read_only.chmod(0o500)
+    try:
+        code, envelope = _run(
+            capsys,
+            "export-days",
+            str(single_day_gpx),
+            "--boundaries-km",
+            "10",
+            "--out-dir",
+            str(read_only / "sub"),
+        )
+        assert code == EXIT_INPUT_ERROR
+        assert _issue_codes(envelope) == {"io_error"}
+    finally:
+        read_only.chmod(0o700)
+
+
+# --- validate-plan -----------------------------------------------------------
+
+
+def test_validate_plan_passes_a_sound_plan(capsys, tmp_path):
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "validate-plan", str(path))
+    assert code == EXIT_OK
+    assert envelope["status"] in ("ok", "warning")
+    assert "checks passed" in envelope["message"]
+
+
+def test_validate_plan_reports_every_check_in_data(capsys, tmp_path):
+    """The full report stays available; only what needs attention is an issue."""
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "validate-plan", str(path))
+    codes = {check["code"] for check in envelope["data"]["checks"]}
+    assert "explicit_start_times" in codes
+    assert len(envelope["data"]["checks"]) > len(envelope["issues"])
+
+
+def test_validate_plan_data_does_not_carry_a_second_status(capsys, tmp_path):
+    """Two status fields in two vocabularies would be free to disagree."""
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "validate-plan", str(path))
+    assert "status" not in envelope["data"]
+
+
+def test_validate_plan_exits_nonzero_when_checks_fail(capsys, tmp_path):
+    plan = Plan(
+        title="Test",
+        request=TripRequest(title="Test", track="t.gpx", default_start_time=time(9, 0)),
+        days=[DayPlan(day=1, start_km=0, end_km=60, distance_km=60)],
+    )
+    path = tmp_path / "plan.json"
+    path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "validate-plan", str(path))
+    assert code == EXIT_CHECKS_FAILED
+    assert envelope["status"] == "error"
+    assert _issue(envelope, "explicit_start_times")["severity"] == "error"
+
+
+def test_validate_plan_reports_a_malformed_plan_as_an_input_error(capsys, tmp_path):
+    """A plan that will not parse is a bad call, not a failed check."""
+    path = tmp_path / "plan.json"
+    path.write_text('{"title": "incomplete"}', encoding="utf-8")
+
+    code, envelope = _run(capsys, "validate-plan", str(path))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_plan"}
+    assert "request" in envelope["message"]
+
+
+def test_validate_plan_missing_file_is_an_input_error(capsys, tmp_path):
+    code, envelope = _run(capsys, "validate-plan", str(tmp_path / "absent.json"))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"not_found"}
+
+
+# --- save-plan ---------------------------------------------------------------
+
+
+def test_save_plan_takes_its_days_from_assemble_day(capsys, tmp_path):
+    """The day reaches the plan without passing through anyone's hands."""
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
+
+    plan = json.loads(_sound_plan().model_dump_json())
+    plan["days"] = []
+    plan_path = _write(tmp_path / "plan.json", plan)
+
+    code, envelope = _run(
+        capsys, "save-plan", plan_path, "--day", assembled["data"]["path"], "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert envelope["data"]["days"] == 1
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["days"][0]["distance_km"] == 60.0
+
+
+def test_save_plan_refuses_days_from_two_sources(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(
+        capsys, "save-plan", str(plan_path), "--day", assembled["data"]["path"], "--run", run
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"plan_days_given_twice"}
+
+
+def test_save_plan_writes_the_first_version(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert code == EXIT_OK
+    assert envelope["data"]["version"] == 1
+    assert envelope["data"]["previous_versions"] == []
+    assert Path(envelope["data"]["path"]).is_file()
+    assert Path(envelope["data"]["path"]).name == "plan-v1.json"
+
+
+def test_save_plan_assigns_the_next_version_rather_than_overwriting(capsys, tmp_path):
+    """A revision never replaces the plan it revises (R-06)."""
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _run(capsys, "save-plan", str(plan_path), "--run", run)
+    _, second = _run(capsys, "save-plan", str(plan_path), "--run", run)
+
+    assert second["data"]["version"] == 2
+    assert second["data"]["previous_versions"] == [1]
+    assert (Path(run) / "plans" / "plan-v1.json").is_file()
+    assert (Path(run) / "plans" / "plan-v2.json").is_file()
+
+
+def test_save_plan_says_when_it_assigned_a_different_version(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan = _sound_plan().model_copy(update={"version": 7})
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert envelope["status"] == "ok"
+    issue = _issue(envelope, "plan_version_assigned")
+    assert issue["detail"] == {"submitted": 7, "assigned": 1}
+    assert envelope["data"]["version"] == 1
+
+
+def test_save_plan_rejects_an_unknown_field(capsys, tmp_path):
+    """The template is enforced where the plan is written, not only when checked."""
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    plan["max_distance_km"] = 90.0
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_plan"}
+    assert not (Path(run) / "plans").exists()
+
+
+def test_save_plan_warns_about_a_plan_with_no_days(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan = _sound_plan().model_copy(update={"days": []})
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert "plan_has_no_days" in _issue_codes(envelope)
+
+
+def test_save_plan_stamps_the_time_it_was_saved(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["created_at"] is not None
+    assert saved["version"] == 1
+
+
+def test_save_plan_records_the_call_in_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _run(capsys, "save-plan", str(plan_path), "--run", run)
+    events = (Path(run) / "events.jsonl").read_text(encoding="utf-8")
+    assert "save-plan" in events
+
+
+def test_save_plan_requires_a_run(capsys, tmp_path):
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run_exiting(capsys, "save-plan", str(plan_path))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_arguments"}
+    assert "--run" in envelope["message"]
+
+
+def test_save_plan_rejects_a_directory_that_is_not_a_run(capsys, tmp_path):
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", str(tmp_path))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"not_found"}
+
+
+# --- save-worker-result ------------------------------------------------------
+
+
+def _worker_result(**overrides) -> WorkerResult:
+    defaults = {
+        "worker": "research-places",
+        "task": "Historic sites near the route",
+        "candidates": [],
+        "sources": [],
+        "uncertainties": [],
+        "failed_research": [],
+        "budget_note": None,
+    }
+    return WorkerResult(**{**defaults, **overrides})
+
+
+def _write_result(tmp_path, result: WorkerResult):
+    path = tmp_path / "worker.json"
+    path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    return path
+
+
+def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[Candidate(name="Castle", kind="attraction", at_km=20.0, source_ids=["s1"])],
+        sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
+    )
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_OK
+    assert envelope["data"]["candidates"] == 1
+    assert envelope["data"]["sources"] == 1
+    assert Path(envelope["data"]["path"]).is_file()
+    assert Path(envelope["data"]["path"]).name == "research-places-1.json"
+
+
+def test_save_worker_result_refuses_a_dangling_citation(capsys, tmp_path):
+    """A citation pointing at nothing must not reach the run as evidence."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[Candidate(name="Castle", kind="attraction", source_ids=["missing"])],
+        sources=[Source(id="s1", title="x")],
+    )
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_CHECKS_FAILED
+    assert envelope["data"] is None
+    assert _issue(envelope, "worker_source_ids_resolve")["severity"] == "error"
+    assert not list((Path(run) / "workers").glob("*.json"))
+
+
+def test_save_worker_result_warns_about_an_unsupported_candidate(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(candidates=[Candidate(name="Castle", kind="attraction")])
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert "worker_candidate_without_source" in _issue_codes(envelope)
+    # Stored anyway: it is a record of what the worker said.
+    assert Path(envelope["data"]["path"]).is_file()
+
+
+def test_an_empty_result_is_saved_and_says_so(capsys, tmp_path):
+    """Finding nothing is a legitimate outcome, and the run must record it."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        failed_research=["No candidate list was supplied, so nothing could be researched."],
+        uncertainties=["Whether any historic site is near the route is unknown."],
+        budget_note="None of the budget was spent.",
+    )
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "ok"
+    found_nothing = _issue(envelope, "worker_found_nothing")
+    assert found_nothing["severity"] == "info"
+    assert "not evidence that nothing is there" in found_nothing["message"]
+    assert envelope["data"]["failed_research"] == 1
+
+
+def test_an_empty_result_that_explains_nothing_is_a_warning(capsys, tmp_path):
+    """A silent empty result cannot be told from research that never ran."""
+    run = _new_run(capsys, tmp_path)
+    code, envelope = _run(
+        capsys,
+        "save-worker-result",
+        str(_write_result(tmp_path, _worker_result())),
+        "--run",
+        run,
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert "worker_silent_about_finding_nothing" in _issue_codes(envelope)
+
+
+def test_save_worker_result_numbers_repeated_results(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write_result(tmp_path, _worker_result(failed_research=["nothing found"]))
+
+    _run(capsys, "save-worker-result", str(path), "--run", run)
+    _, second = _run(capsys, "save-worker-result", str(path), "--run", run)
+
+    assert Path(second["data"]["path"]).name == "research-places-2.json"
+    assert (Path(run) / "workers" / "research-places-1.json").is_file()
+
+
+def test_save_worker_result_rejects_an_unknown_field(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload["confidence"] = 0.9
+    path = tmp_path / "worker.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-worker-result", str(path), "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_plan"}
+
+
+def test_save_worker_result_records_the_call_in_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write_result(tmp_path, _worker_result(failed_research=["nothing found"]))
+    _run(capsys, "save-worker-result", str(path), "--run", run)
+    assert "save-worker-result" in (Path(run) / "events.jsonl").read_text(encoding="utf-8")
+
+
+def test_save_worker_result_requires_a_run(capsys, tmp_path):
+    path = _write_result(tmp_path, _worker_result(failed_research=["x"]))
+    code, envelope = _run_exiting(capsys, "save-worker-result", str(path))
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_arguments"}

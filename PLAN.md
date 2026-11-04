@@ -124,6 +124,13 @@ from the record.
 What a session reading older notes will get wrong. The evidence for each is in
 the slice file that measured it.
 
+- **`cli.py` is no longer one module.** `main`, the exception mapping and the
+  event log are in `cli`; the subcommands are in `cli_route`, `cli_places`,
+  `cli_day`, `cli_plan` and `cli_run`, each registering its own parsers through
+  `add_subcommands`; the envelope and `--run` are in `cli_support`. A day's
+  span, its legs and its stop matching are in the new `day` module, not at the
+  command line. A note that names a function in `cli.py` means whichever of
+  these now holds it; docs/development.md § The package has the table.
 - A corridor query is a **union of one circle per vertex**, not one `around`
   over a linestring. The linestring form is valid Overpass, is accepted by
   `overpass-api.de`, and matches nothing (L-05). Do not "simplify" it back.
@@ -136,7 +143,7 @@ the slice file that measured it.
 - **An empty answer is re-queried once** before it is believed (L-04). A
   confirmed empty answer still reports as a zero. A category that will not
   answer at all is `found: null`, not `0`.
-- **`cli` calls `fetch_cached`, not `fetch`** (D-20), and `retrieved_at` comes
+- **`cli_places` calls `fetch_cached`, not `fetch`** (D-20), and `retrieved_at` comes
   off the returned `FetchResult` — a caller that reads a clock instead would
   date a month-old cached answer as newly retrieved.
 - **The cache is deliberately outside `fetch`**, not at its transport seam, or
@@ -703,6 +710,22 @@ a stop at the very start or end of a route is a before- or after-ride activity
 rather than a break in the day, and nothing in the project can offer a
 two-minute stop at a viewpoint on the way past. Both came from the rider
 reading that run's report. Whichever slice takes one should read all three.
+
+The two-minute stop pairs with one more thing, and the pairing decides when it
+is worth doing: the staged research under § *Research is staged* in
+docs/plan/engineering.md. Its shallow bulk pass is the only evidence a cheap
+stop can afford, and a handful of cheap stops is the only thing its narrowing
+stage has to be about. The deterministic half — a cost threshold over what
+discovery already found — needs neither and could ship alone.
+
+That slice also carries a structural decision, because it rewrites the code the
+decision is about: stop matching is split across `places` and `day` on a line
+the dependency order drew rather than the concern, and candidate weighting is a
+concept neither density nor matching owns. docs/plan/engineering.md § *Code
+structure* has the measurement and says what to do with it — the stop half
+belongs to whichever slice takes §6; the larger question of whether `places` is
+one module or three is not slice work and waits for the window between slices 8
+and 9.
 
 Designed and waiting:
 

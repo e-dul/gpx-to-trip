@@ -200,7 +200,7 @@ once per track.
 
 Where this lands: the interleaving is a step-ordering change in
 docs/trip-planning/procedure.md §3 and in the skill, not a code change. The
-cache-age line is `cli`. If cold-start latency ever genuinely matters beyond
+cache-age line is `cli_places`. If cold-start latency ever genuinely matters beyond
 this, the answer is a local Overpass instance or a regional extract, not
 concurrency — milliseconds per query, no policy question, no staleness. That is
 a real option for a project that only ever asks about one region.
@@ -283,6 +283,31 @@ an error to be designed out.
 
 Not a prerequisite for anything: a hand-built brief works, it is just not
 reproducible. This matters when a run has to be defended or repeated.
+
+### A petrol station is a supplies place
+
+`supplies` matches `shop=supermarket|convenience|bakery|greengrocer` and
+`amenity=marketplace` (src/gpx_to_trip/places.py:85). A petrol station is none
+of those: it is `amenity=fuel`, and on a back road it is often the only thing
+open on a Sunday, late in the evening, or in a village with no shop at all.
+Its forecourt shop carries water, food and basic supplies, which is exactly
+what the category is asked for.
+
+- [ ] Add `amenity=fuel` to the `supplies` tags, and say so in the category
+      description — the description is what a source register row reads as
+      (D-35), so a station found under "supermarkets, convenience shops,
+      bakeries, greengrocers and markets" would be unexplained.
+- [ ] Decide whether a station is a `supplies` match or its own category.
+      Against its own: a rider asking "where can I restock" does not care
+      which it is, and a category costs a live Overpass query per run. For
+      the distinction: not every station has a shop, and `shop=convenience`
+      on the fuel node is the tag that says it does, so the kept tags have to
+      carry it or the answer overstates what is there. Same shape as `rest`
+      and the roofed bus stop — the category admits the match and the answer
+      says which kind it is.
+
+Where this lands: the tags in `CATEGORIES`, plus `KEPT_TAGS` if the shop
+distinction is kept. Not a procedure change.
 
 ### Daylight
 
@@ -408,6 +433,13 @@ Two consequences for the models, neither built:
   it**, or the whole funnel is driven by something only the agent knows. This
   is the same gap D-28 names from the other end.
 
+**What stage 3 is for.** The shallow confirm looks like the least useful stage
+until something wants a cheap claim in bulk, and § *A two-minute stop is a
+different kind of offer* below is that something: a viewpoint worth two minutes
+needs "still there" and nothing else. Worth designing the two together — the
+cheap stop is what makes stage 3 pay, and stage 3 is the only evidence a cheap
+stop can afford.
+
 What is testable offline is the **accounting**: given a recorded shallow pass,
 the continuation requests exactly the claims still unresolved and nothing
 already settled, and the cap of A-17 counts every stage's retrievals and not
@@ -500,6 +532,112 @@ Why it is not just a shorter stop:
 The open question is what it costs the rider to be *told* rather than what it
 costs to stop: a suggestion the rider has to evaluate while riding has a cost
 too, and this project has no way to measure that yet.
+
+**When it becomes affordable, and why it should be taken with the staged
+research.** The rider's observation, and it decides the ordering. Today the
+only evidence a cheap stop could rest on is the discovery pass — a tag and a
+position — because researching a hundred candidates individually is beyond any
+budget the project has (A-17, and L-08's measurement of what a retrieval
+buys). § *Research is staged* above is what changes that: its **stage 3**, a
+shallow confirm in bulk whose whole claim is "still operating", is exactly the
+depth a two-minute stop needs. Nobody needs opening hours for a viewpoint;
+they need to know it is still there. So the cheap stop is the first thing
+stage 3's output is actually *for*.
+
+It runs the other way too, which is the better argument for pairing them. The
+funnel's stage 4 is the rider reacting to a narrowed set, and a list of 406
+candidates is not something a person can react to. A handful of cheap stops,
+each with its cost and what its tags say, is — so B gives stage 4 something to
+be about, and stage 3 gives B evidence it cannot otherwise afford.
+
+The tuning the rider names lives in stages 2 and 3: the cost threshold under
+D-31 and the weight under D-32 decide which candidates reach the shallow pass
+at all, and how many survive it decides whether the output is a handful or the
+list this note refuses to become. Both are figures fitted to one route, so
+docs/plan/slice-8.md has to run before either is worth tuning.
+
+**The dependency this inherits:** stage 4 waits on slice 7, so a cheap-stop
+pass that rests on the rider narrowing anything waits with it. What does not
+wait is the deterministic half — a cost threshold and a weight over what
+discovery already found, offered with no research behind it and labelled as
+such. That half could ship alone, and would be worth having.
+
+## Code structure
+
+### `places` is a bag, and a stop lives in two modules
+
+Measured 2026-11-04, after `cli.py` was split into `cli_support` plus five
+`cli_<group>` modules and the span and stop-matching logic moved out to `day`.
+That split fixed the file that was 9.6x the median; it did not answer where the
+concerns belong, and two of its seams are visible in the result.
+
+**Stop matching is in two modules with no principled line between them.** 206
+lines of it are in `places` -- `StopPosition`, `StopMatch`, `match_stops`,
+`identifying_tags`, `place_label`, `_match_rank`, `reach_cost_m`,
+`match_cost_m`, and the reach-budget and cost-weight constants -- and 294 in
+`day`: `Discovered`, `discovered_places`, `day_legs`, `apply_match`,
+`unmatched_note`, `stop_search`, `match_issues`. The line between them is where
+the dependency order allowed one, not where the concern divides: the prose and
+issue builders need `models` and `schedule`, and `places` sits above both, so
+they could not stay with the primitives they belong to.
+
+**Candidate weighting has no owner.** `bin_candidate_weights` is a density
+helper -- only `propose-areas` calls it -- and it calls `candidate_weight`,
+which stop matching also needs through `StopMatch.weight` and `match_cost_m`.
+Move weighting to a `stops` module and `places` imports from it while it
+imports `Place` and `Category` back, which is a cycle. So weighting stays and
+`stops` imports it, or `bin_candidate_weights` moves to a module that is not
+about density. Neither is right; a concept two consumers need and neither owns
+is a missing module.
+
+**`places` holds eight groups, and three of them are about the route rather
+than about places.** Of its 1344 lines:
+
+| lines | group |
+|---|---|
+| 245 | density: `DensityWindow`, `DensityScan`, `density_scan` (95), `density_windows` |
+| 206 | stops, as above |
+| 171 | route bins: `RouteBin`, `RouteBinTable`, `route_bins`, `is_sheltered` |
+| 135 | `PlaceSurvey` -- a response payload, below the CLI layer |
+| 129 | categories and tag filters: `CATEGORIES`, `KEPT_TAGS`, `vertex_spacing_for` |
+| 124 | place and extraction: `Place`, `place_from_element`, `within_radius`, `dedupe` |
+| 103 | service gaps: `Gap`, `GapCoverage`, `gap_coverage`, `gaps` |
+| 86 | candidate weighting, as above |
+| 145 | header, imports, separators |
+
+What a split would and would not buy. Moving the stop seam alone takes `places`
+to 1138 and turns `day` into a pure span module of about 154 lines, with a
+`stops` module of about 545 holding both halves of the matching -- total lines
+unchanged, since nothing is deleted. `places` would still be the largest file
+in the package at 3.6x the median. Density is the larger single seam at 245;
+stops, weighting and density together take it to 807, which is
+`schedule`-sized. The arithmetic is here so it does not have to be redone.
+
+**The two questions, which are what this note is for:** is `places` one module
+or three, and where does a stop live.
+
+**When.** The second question has a measured defect behind it and the first
+does not. Slice 5's run exposed that a derived stop budget cannot take an
+addition without restating itself as stated, which with
+docs/specification.md §6 *What may a day's stop time contain?* and the two
+notes above under § *What a day's stop time may contain* is one question --
+what a stop is -- and answering it rewrites `match_stops`, the criterion prose
+and the stop composition. Settling where a stop lives while rewriting it is
+nearly free; doing it separately means touching the same 500 lines twice. So
+the stop question goes to whichever slice takes §6, and is not work of its own.
+
+The `places` question has no run behind it, only a reading of the file, which
+by PLAN.md § Planning the next slice makes it the weaker candidate. It is also
+not slice work -- it ends in no run -- and not milestone work, since every
+milestone is an outcome and § Explicitly deferred rules out formal
+architecture documentation. It belongs where the `cli.py` split went: between
+slices, recorded in PLAN.md § *The state of the code a session will not guess*
+and in docs/development.md § The package. The one window where it is worth
+doing deliberately is after docs/plan/slice-8.md, which gives every constant
+fitted to one track a verdict and so is the last slice that changes what they
+mean, and before docs/plan/slice-9.md, the benchmark, which is the first thing
+that depends on the shape not moving. If that window closes and nothing has
+gone wrong, that is evidence it was not needed.
 
 ## Evaluation and agent design
 
