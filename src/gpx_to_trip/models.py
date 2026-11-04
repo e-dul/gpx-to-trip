@@ -221,6 +221,14 @@ class NearestCandidate(StrictModel):
             "detour cost: nothing in this project yet costs detours."
         )
     )
+    reach_cost_m: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "What reaching this place would have cost the stop, in metres of equivalent "
+            "riding, against the budget the search records. This is why it was not taken, "
+            "in the terms the rule actually decides on."
+        ),
+    )
     source_id: str
 
 
@@ -248,12 +256,22 @@ class StopSearch(StrictModel):
             "negative result does not cover them. Searching one may still find a place."
         ),
     )
-    tolerance_km: float = Field(
-        description="The along-track reach allowed either side of the stop's position."
+    reach_budget_m: float = Field(
+        description=(
+            "What reaching a place was allowed to cost this stop, in metres of equivalent "
+            "riding. One budget against one cost, rather than a bound along the route and "
+            "another off it: a candidate is admissible on the same figure that ranks it "
+            "(D-31)."
+        )
     )
-    max_offset_m: float | None = Field(
-        default=None,
-        description="How far off the track a place could be and still answer this stop.",
+    along_route_cost_weight: float = Field(
+        description="What a metre along the route counted for in that cost."
+    )
+    offset_cost_weight: float = Field(
+        description=(
+            "What a metre off the track counted for. Higher than the along-route weight "
+            "because a detour is ridden out and back, while the route is ridden either way."
+        )
     )
     radius_m: dict[str, float] = Field(
         default_factory=dict,

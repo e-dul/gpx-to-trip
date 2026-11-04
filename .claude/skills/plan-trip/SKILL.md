@@ -287,11 +287,16 @@ and never reads a stop's `at_km`, so a stop naming a place eight kilometres
 away passes every check there is. This is the one place that arithmetic
 happens.
 
-- A stop takes a place only if one is within 1 km along the route of the
-  position the rule gave it and within 500 m of the track. It is **never moved
+- A stop takes a place only if reaching it costs no more than the stop's reach
+  budget: `2 x offset_m + 0.2 x metres along the route`, against 1000 m of
+  equivalent riding (D-31). One budget and one cost, so a candidate is
+  admissible on the same figure that ranks it — a place further along the route
+  is cheap, because the rider covers that distance either way, and a detour
+  counts double because it is ridden out and back. It is **never moved
   further** to find one: moving a stop until it reaches a place distorts a
   schedule the riding time decided, and naming a place nothing established is
-  worse. A break that stays a position is a correct outcome (D-25).
+  worse. A break that stays a position is a correct outcome (D-25), and its
+  `search` block says what the cheapest candidate would have cost.
 - A match rewrites the stop whole, and the tool does all of it: `derived`
   becomes `false`, `source_ids` gain the category's discovery sources, `at_km`
   becomes the place's, `after_h` is recomputed from it, and `duration_min` is

@@ -491,8 +491,9 @@ def test_a_rule_placed_stop_that_records_its_search_passes():
                             search=StopSearch(
                                 categories=["food", "supplies"],
                                 not_searched=["rest"],
-                                tolerance_km=1.0,
-                                max_offset_m=500.0,
+                                reach_budget_m=1000.0,
+                                along_route_cost_weight=0.2,
+                                offset_cost_weight=2.0,
                                 radius_m={"food": 1200.0, "supplies": 1500.0},
                                 nearest=[
                                     NearestCandidate(

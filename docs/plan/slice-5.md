@@ -150,6 +150,50 @@ Built, not yet exercised in a run: the run of task 8 is what tests them.
   tool can calculate — and rejects an unknown field rather than dropping it,
   so a misspelling cannot lose an uncertainty.
 
+## What task 3 settled, and what it changed
+
+**D-31: one reach budget, `0.2 x metres along + 2 x offset_m <= 1000`.** A-14
+and A-15 are both spent. The budget of 1000 m is where the bounds it replaces
+already stood — 500 m off the track, ridden out and back, was the most
+expensive single thing they admitted — and it fixes the along-route reach at
+five kilometres with no detour.
+
+Re-running slice 4's own day against its own `places.json`, which needed no
+live query, **three of three stops took a place where two did before**:
+
+| Stop | Took | Offset | Along | Cost |
+|---|---|---|---|---|
+| rest, km 10.88 | picnic site (unnamed) | 43 m | −0.34 km | 155 |
+| meal, km 21.87 | Restauracja "Koniuszy" | 18 m | +1.39 km | 314 |
+| rest, km 36.32 | Bielawa Frankowskiego | 14 m | +2.07 km | 441 |
+
+The third is the done-condition: the stop that stayed a bare position takes the
+town the gate threw away, and it is the sheltered bus stop 14 m off the track
+that slice 4 named. The viewpoint at 1470 m off still costs 2966 and is still
+refused.
+
+**Two changes nobody asked for, and the rider has to judge them in the run:**
+
+- **The meal stop moved.** It was Dom pod twierdzą, 170 m off the track and
+  20 m from the stop's position; it is now Restauracja "Koniuszy", 18 m off and
+  1.4 km further on, which is 314 against 344. This is the rule working as
+  written — a detour counts double, the route is ridden anyway — and it is the
+  first case where the new weights change a match that the old rule got *a*
+  answer for rather than no answer.
+- **The named-place precedence is gone, and nothing has replaced it yet.** A-15
+  ranked any named place ahead of any unnamed one and only then compared costs.
+  Bounded by a 1 km gate that was a reasonable tie-break; unbounded it
+  preferred a named village 2.1 km *back* along the route to an unnamed picnic
+  site 340 m away, so it went with the gate. Until task 4's weight exists, an
+  unnamed bench 10 m away beats a named café 300 m on. That is asserted in the
+  suite rather than left implicit, so the gap is visible —
+  `test_the_order_is_cost_alone_and_a_name_does_not_outrank_it`.
+
+**What a refusal now records.** `StopSearch` carries the budget and both
+weights, and every nearest candidate carries its own `reach_cost_m`, so a stop
+that stayed a position says in cost terms why none qualified rather than
+leaving a reader to re-weigh a distance.
+
 ## Done when, all observable in the closed run
 
 - **No figure in the plan was typed by hand.** The day came from the assembly

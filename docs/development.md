@@ -196,9 +196,12 @@ counts only those past the warning threshold and reports the longest exactly.
 takes the kind-to-category mapping as a parameter rather than holding a table:
 which category may answer which kind of stop is planning guidance, the same
 boundary candidate ranking draws, and a table here would put it past every
-caller. The tie-break is a named place first and then `reach_cost_m`, which is
-`2 * offset_m + |delta_m|` -- one figure in one unit, in metres rather than
-minutes so that re-running the speed model cannot change which places matched.
+caller. Admissibility and the order are the same figure: `reach_cost_m`,
+`2 * offset_m + 0.2 * metres along the route`, against `reach_budget_m`
+(D-31). One gate, weighed, rather than a bound along the route and another off
+it running before any cost was computed -- which discarded exactly what the
+cost exists to weigh. In metres rather than minutes, so that re-running the
+speed model cannot change which places matched.
 
 `density_scan` is the density rule, and it returns everything it computed: the
 background, the core threshold, the accepted windows, the ones the occupancy

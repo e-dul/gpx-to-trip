@@ -372,9 +372,9 @@ one set of arithmetic per stop and one chance each to mistranscribe it, and the
 rules that say one place answers one stop cannot be applied a stop at a time.
 
 A stop keeps the position the rule gave it and takes a place only if one is
-within `--tolerance-km` (default 1.0) along the route of that position and
-within `--max-offset-m` (default 500) of the track. It is never moved further
-to find one: moving a stop until it reaches a place would distort a schedule
+within its reach budget — `--reach-budget-m` (default 1000), against a cost of
+`2 x offset_m + 0.2 x metres along the route`, so admissibility and the
+ranking are one figure (D-31). It is never moved further to find one: moving a stop until it reaches a place would distort a schedule
 the riding time decided, and naming a place nothing established would be worse.
 So the outcome is an *attempt*, and a stop that stays a position is a correct
 answer rather than a failure.

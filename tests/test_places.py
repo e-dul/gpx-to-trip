@@ -26,6 +26,7 @@ from gpx_to_trip.places import (
     longest_gap,
     match_stops,
     place_from_element,
+    reach_cost_m,
     route_bins,
     vertex_spacing_for,
     within_radius,
@@ -508,7 +509,7 @@ def _candidate(
     )
 
 
-def test_a_stop_takes_a_place_within_the_tolerance():
+def test_a_stop_takes_a_place_inside_its_reach_budget():
     matches = match_stops(
         [StopPosition(index=0, kind="meal", at_km=21.867)],
         [_candidate("Dom pod twierdza", 21.887, offset_m=170.0)],
@@ -520,7 +521,7 @@ def test_a_stop_takes_a_place_within_the_tolerance():
     assert matches[0].delta_km == pytest.approx(0.02)
 
 
-def test_a_stop_beyond_the_tolerance_stays_a_position():
+def test_a_stop_beyond_its_reach_budget_stays_a_position():
     """The stop is never moved further to reach a place: that is the point."""
     matches = match_stops(
         [StopPosition(index=0, kind="meal", at_km=21.867)],
@@ -552,11 +553,12 @@ def test_a_place_too_far_off_the_track_cannot_answer_a_stop():
 
 
 def test_the_tie_break_weighs_a_detour_against_riding_on():
-    """Two named candidates in reach: the one that adds least riding wins.
+    """Two named candidates in the budget: the cheaper one wins.
 
-    The detour counts twice, being ridden out and back, and the distance along
-    the route counts once. A hundred metres closer to the track does not buy
-    most of a kilometre of extra route.
+    The detour counts double, being ridden out and back, while the route is
+    ridden either way and so counts a fifth. A hundred metres nearer the track
+    therefore does buy most of a kilometre of extra route -- which is the
+    change D-31 made, and the reverse of what the gate it replaced decided.
     """
     near_track_far_on = _candidate("Pub Wacus", 22.817, offset_m=69.0)
     off_track_right_here = _candidate("Dom pod twierdza", 21.887, offset_m=170.0)
@@ -567,19 +569,79 @@ def test_the_tie_break_weighs_a_detour_against_riding_on():
         {"meal": ["food"]},
     )
 
-    assert matches[0].place is off_track_right_here
+    assert matches[0].place is near_track_far_on
+    assert matches[0].cost_m == pytest.approx(328.0)
 
 
-def test_a_named_place_wins_over_a_nearer_unnamed_one():
-    """An unnamed bench is not somewhere a rider can be told to meet."""
+def test_a_detour_still_outweighs_riding_further_along():
+    """The weights are not equal: the point is which way they are unequal."""
+    right_here_off_track = _candidate("Bar", 20.0, offset_m=300.0)
+    further_on_the_route = _candidate("Cafe", 21.0, offset_m=0.0)
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=20.0)],
+        [right_here_off_track, further_on_the_route],
+        {"meal": ["food"]},
+    )
+
+    assert matches[0].place is further_on_the_route
+    assert matches[0].cost_m == pytest.approx(200.0)
+
+
+def test_the_budget_is_what_admits_a_candidate_not_its_distance_along_the_route():
+    """The town slice 4's run threw away: 2 km on, and nearer the track.
+
+    The bound it replaced ran before the cost and discarded exactly what the
+    cost exists to weigh: this candidate was rejected on 1.0 km of along-track
+    tolerance while sitting 14 m from the track.
+    """
+    bielawa = _candidate("Bielawa Frankowskiego", 38.38, offset_m=14.0, category="rest")
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="rest", at_km=36.32)],
+        [bielawa],
+        {"rest": ["rest"]},
+    )
+
+    assert matches[0].place is bielawa
+    assert matches[0].cost_m == pytest.approx(440.0, abs=0.5)
+
+
+def test_a_candidate_outside_the_budget_is_rejected_on_cost():
+    """And the cost is reported, so the refusal is in the rule's own terms."""
+    viewpoint = _candidate("Platforma widokowa", 36.45, offset_m=1470.0, category="attraction")
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="rest", at_km=36.32)],
+        [viewpoint],
+        {"rest": ["attraction"]},
+    )
+
+    assert matches[0].place is None
+    assert reach_cost_m(viewpoint, 36.32) == pytest.approx(2966.0)
+
+
+def test_the_order_is_cost_alone_and_a_name_does_not_outrank_it():
+    """A-15's precedence is gone with the gate that bounded it (D-31).
+
+    Deliberate, and incomplete: "an unnamed bench is not somewhere a rider can
+    be told to meet" was a real point, and this is the behaviour until what a
+    name is worth is a weight on the candidate that a cost can be traded
+    against. Asserted rather than left implicit so that the gap is visible in
+    the suite, not only in the decision.
+    """
+    unnamed_right_here = _candidate(None, 10.0, offset_m=10.0)
+    named_further_on = _candidate("Cafe Przelecz", 10.3, offset_m=60.0)
+
     matches = match_stops(
         [StopPosition(index=0, kind="rest", at_km=10.0)],
-        [_candidate(None, 10.0, offset_m=10.0), _candidate("Cafe Przelecz", 10.3, offset_m=60.0)],
+        [unnamed_right_here, named_further_on],
         {"rest": ["food"]},
     )
 
-    assert matches[0].place is not None
-    assert matches[0].place.name == "Cafe Przelecz"
+    assert matches[0].place is unnamed_right_here
+    assert reach_cost_m(unnamed_right_here, 10.0) == pytest.approx(20.0)
+    assert reach_cost_m(named_further_on, 10.0) == pytest.approx(180.0)
 
 
 def test_one_place_answers_one_stop():
@@ -623,9 +685,30 @@ def test_matching_is_deterministic_for_identical_candidates():
     assert first.key == second.key
 
 
-def test_a_negative_tolerance_is_refused():
-    with pytest.raises(ValueError, match="tolerance_km"):
-        match_stops([], [], {}, tolerance_km=-1.0)
+def test_the_budget_fixes_the_along_route_reach_at_five_kilometres():
+    """One number bounds both directions, which is the point of one number."""
+    just_inside = _candidate("Bar", 24.9, offset_m=0.0)
+    just_outside = _candidate("Cafe", 25.1, offset_m=0.0)
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=20.0)],
+        [just_outside],
+        {"meal": ["food"]},
+    )
+    assert matches[0].place is None
+
+    inside = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=20.0)],
+        [just_inside],
+        {"meal": ["food"]},
+    )
+    assert inside[0].place is just_inside
+    assert inside[0].cost_m == pytest.approx(980.0)
+
+
+def test_a_negative_reach_budget_is_refused():
+    with pytest.raises(ValueError, match="reach_budget_m"):
+        match_stops([], [], {}, reach_budget_m=-1.0)
 
 
 # --- density windows ---------------------------------------------------------

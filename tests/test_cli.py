@@ -2284,6 +2284,28 @@ def test_an_unmatched_stop_says_what_was_searched_for(capsys, tmp_path, single_d
     assert "stop_has_no_place_in_reach" in _issue_codes(envelope)
 
 
+def test_an_unmatched_stop_says_why_in_cost_terms(capsys, tmp_path, single_day_gpx):
+    """A refusal is readable in the terms the rule decides on (D-31)."""
+    run = _searched_run(capsys, tmp_path, single_day_gpx, [_found("Cafe", 50.0)], {"food": 1200.0})
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    rest = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "rest")
+    search = rest["search"]
+    assert search["reach_budget_m"] == pytest.approx(1000.0)
+    assert search["along_route_cost_weight"] == pytest.approx(0.2)
+    assert search["offset_cost_weight"] == pytest.approx(2.0)
+    nearest = search["nearest"][0]
+    # 50 km away with no offset: the cost says so, and it is what the budget
+    # was weighed against rather than a distance a reader has to re-weigh.
+    assert nearest["reach_cost_m"] > search["reach_budget_m"]
+    issue = _issue(envelope, "stop_has_no_place_in_reach")
+    assert issue["detail"]["reach_budget_m"] == pytest.approx(1000.0)
+    assert issue["detail"]["cheapest_cost_m"] == pytest.approx(nearest["reach_cost_m"], rel=1e-3)
+    assert "may spend" in issue["message"]
+
+
 def test_a_matched_stop_is_repositioned_in_the_day(capsys, tmp_path, single_day_gpx):
     """A stop at a place is at the place, so the riding time it follows moves too."""
     run = _searched_run(
@@ -2318,7 +2340,7 @@ def test_the_matched_day_is_written_beside_the_plan(capsys, tmp_path, single_day
     assert artifact.exists()
     written = json.loads(artifact.read_text(encoding="utf-8"))
     assert written["stops"] == envelope["data"]["stops"]
-    assert written["matching"]["tolerance_km"] == pytest.approx(1.0)
+    assert written["matching"]["reach_budget_m"] == pytest.approx(1000.0)
 
 
 def test_matching_a_run_that_never_searched_is_refused(capsys, tmp_path, single_day_gpx):

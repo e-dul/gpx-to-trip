@@ -74,11 +74,12 @@ from .overpass import (
 )
 from .overpass_cache import FileCache, cache_key
 from .places import (
+    ALONG_ROUTE_COST_WEIGHT,
     CATEGORIES,
     DEFAULT_DENSITY_CORE_FACTOR,
     DEFAULT_GAP_WARNING_KM,
-    DEFAULT_MATCH_TOLERANCE_KM,
-    DEFAULT_MAX_MATCH_OFFSET_M,
+    DEFAULT_REACH_BUDGET_M,
+    OFFSET_COST_WEIGHT,
     VERTEX_SPACING_FRACTION,
     CategoryResult,
     PlaceSurvey,
@@ -1118,24 +1119,15 @@ def _add_match_stops(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
-        "--tolerance-km",
+        "--reach-budget-m",
         type=float,
-        default=DEFAULT_MATCH_TOLERANCE_KM,
+        default=DEFAULT_REACH_BUDGET_M,
         help=(
-            "How far along the route a stop may reach for a place, either side of the "
-            f"position the rule gave it (default: {DEFAULT_MATCH_TOLERANCE_KM}). A stop is "
-            "never moved further to find one."
-        ),
-    )
-    parser.add_argument(
-        "--max-offset-m",
-        type=float,
-        default=DEFAULT_MAX_MATCH_OFFSET_M,
-        help=(
-            "How far off the track a place may be and still answer a stop "
-            f"(default: {DEFAULT_MAX_MATCH_OFFSET_M:.0f}). A detour is not costed anywhere, "
-            "so this keeps the uncosted riding within the same few minutes the along-track "
-            "tolerance allows, whatever radius the category was searched at."
+            "What reaching a place may cost a stop, in metres of equivalent riding "
+            f"(default: {DEFAULT_REACH_BUDGET_M:.0f}). The cost is "
+            f"{OFFSET_COST_WEIGHT:g} x offset_m + {ALONG_ROUTE_COST_WEIGHT:g} x metres "
+            "along the route: one budget against one cost, so a candidate is admissible on "
+            "the same figure that ranks it. A stop is never moved to find one."
         ),
     )
     parser.add_argument(
@@ -1198,8 +1190,7 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         positions,
         discovered.places,
         targets,
-        tolerance_km=args.tolerance_km,
-        max_offset_m=args.max_offset_m,
+        reach_budget_m=args.reach_budget_m,
     )
 
     legs, leg_times = _day_legs(data)
@@ -1209,8 +1200,7 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
             rewritten[match.stop.index],
             match,
             discovered,
-            args.tolerance_km,
-            args.max_offset_m,
+            args.reach_budget_m,
             legs,
             leg_times,
         )
@@ -1219,8 +1209,9 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
     out = dict(data)
     out["stops"] = rewritten
     out["matching"] = {
-        "tolerance_km": args.tolerance_km,
-        "max_offset_m": args.max_offset_m,
+        "reach_budget_m": args.reach_budget_m,
+        "along_route_cost_weight": ALONG_ROUTE_COST_WEIGHT,
+        "offset_cost_weight": OFFSET_COST_WEIGHT,
         "targets": {kind: list(names) for kind, names in targets.items()},
         "places": str(places_path),
         "matched": len(matched),
@@ -1231,15 +1222,15 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
     run.update_manifest()
 
     message = (
-        f"{len(matched)} of {len(matches)} stops took a discovered place within "
-        f"{args.tolerance_km:.1f} km; {len(matches) - len(matched)} stayed a position and "
-        f"say what was searched for. Written to {relative}."
+        f"{len(matched)} of {len(matches)} stops took a discovered place within a reach "
+        f"budget of {args.reach_budget_m:.0f} m; {len(matches) - len(matched)} stayed a "
+        f"position and say, in cost terms, what was searched for. Written to {relative}."
     )
     return Result.from_issues(
         "match-stops",
         message,
         {**out, "artifact": str(path)},
-        _match_issues(matches, args.tolerance_km),
+        _match_issues(matches, args.reach_budget_m),
     )
 
 
@@ -1357,8 +1348,7 @@ def _apply_match(
     stop: dict[str, Any],
     match: places.StopMatch,
     discovered: _Discovered,
-    tolerance_km: float,
-    max_offset_m: float,
+    reach_budget_m: float,
     legs: Sequence[Leg],
     leg_times: Sequence[float],
 ) -> None:
@@ -1371,14 +1361,14 @@ def _apply_match(
     """
     place = match.place
     if place is None:
-        search = _stop_search(match, discovered, tolerance_km, max_offset_m)
+        search = _stop_search(match, discovered, reach_budget_m)
         stop["search"] = search.model_dump(mode="json")
         # The note is rewritten, not left alone. The stop rule wrote "nothing
         # has been looked up here", which was true when it was placed and is
         # false now: something was looked for and the answer was negative. A
         # stop carrying both would contradict its own search block, in the one
         # field a reader sees first.
-        stop["notes"] = _unmatched_note(match, search, tolerance_km, max_offset_m)
+        stop["notes"] = _unmatched_note(match, search, reach_budget_m)
         return
 
     moved_from = match.stop.at_km
@@ -1416,8 +1406,7 @@ def _apply_match(
 def _unmatched_note(
     match: places.StopMatch,
     search: StopSearch,
-    tolerance_km: float,
-    max_offset_m: float,
+    reach_budget_m: float,
 ) -> str:
     """Prose for a stop that stayed a position, consistent with its search block.
 
@@ -1432,9 +1421,13 @@ def _unmatched_note(
             + " Nothing here has been established either way."
         )
 
+    cheapest = min(
+        (e.reach_cost_m for e in search.nearest if e.reach_cost_m is not None), default=None
+    )
     opening = (
-        f"Still a position: {', '.join(search.categories)} searched, nothing within "
-        f"{tolerance_km:.1f} km along the route and {max_offset_m:.0f} m of the track."
+        f"Still a position: {', '.join(search.categories)} searched, nothing reachable for "
+        f"the {reach_budget_m:.0f} m this stop may spend"
+        + (f"; the cheapest candidate costs {cheapest:.0f} m." if cheapest is not None else ".")
     )
     parts = [opening]
     if match.taken_elsewhere is not None:
@@ -1462,8 +1455,7 @@ def _unmatched_note(
 def _stop_search(
     match: places.StopMatch,
     discovered: _Discovered,
-    tolerance_km: float,
-    max_offset_m: float,
+    reach_budget_m: float,
 ) -> StopSearch:
     """The negative result for a stop that stayed a position.
 
@@ -1475,8 +1467,9 @@ def _stop_search(
     return StopSearch(
         categories=searched,
         not_searched=[name for name in match.categories if name not in discovered.radius_m],
-        tolerance_km=tolerance_km,
-        max_offset_m=max_offset_m,
+        reach_budget_m=reach_budget_m,
+        along_route_cost_weight=ALONG_ROUTE_COST_WEIGHT,
+        offset_cost_weight=OFFSET_COST_WEIGHT,
         radius_m={name: discovered.radius_m[name] for name in searched},
         nearest=[
             NearestCandidate(
@@ -1492,6 +1485,7 @@ def _stop_search(
                 at_km=place.at_km,
                 delta_km=round(place.at_km - match.stop.at_km, 3),
                 offset_m=place.offset_m,
+                reach_cost_m=round(places.reach_cost_m(place, match.stop.at_km), 1),
                 source_id=f"osm-{place.osm_type}-{place.osm_id}",
             )
             for place in match.nearest
@@ -1499,7 +1493,7 @@ def _stop_search(
     )
 
 
-def _match_issues(matches: Sequence[places.StopMatch], tolerance_km: float) -> list[Issue]:
+def _match_issues(matches: Sequence[places.StopMatch], reach_budget_m: float) -> list[Issue]:
     """One finding per stop that stayed a position, so the gap is on the wire.
 
     Informational, not a warning: a stretch can genuinely have nothing within
@@ -1512,7 +1506,7 @@ def _match_issues(matches: Sequence[places.StopMatch], tolerance_km: float) -> l
             continue
         nearest = min(
             match.nearest,
-            key=lambda place: abs(place.at_km - match.stop.at_km),
+            key=lambda place: places.reach_cost_m(place, match.stop.at_km),
             default=None,
         )
         issues.append(
@@ -1522,11 +1516,12 @@ def _match_issues(matches: Sequence[places.StopMatch], tolerance_km: float) -> l
                 message=(
                     f"The {match.stop.kind} stop at km {match.stop.at_km:.2f} stays a "
                     f"position: nothing in "
-                    f"{', '.join(match.categories) or 'any target category'} was found "
-                    f"within {tolerance_km:.1f} km along the route."
+                    f"{', '.join(match.categories) or 'any target category'} was reachable "
+                    f"for the {reach_budget_m:.0f} m this stop may spend."
                     + (
-                        f" The nearest is {nearest.name or 'an unnamed candidate'} at km "
-                        f"{nearest.at_km:.2f}."
+                        f" The cheapest is {nearest.name or 'an unnamed candidate'} at km "
+                        f"{nearest.at_km:.2f}, costing "
+                        f"{places.reach_cost_m(nearest, match.stop.at_km):.0f} m."
                         if nearest is not None
                         else ""
                     )
@@ -1536,6 +1531,12 @@ def _match_issues(matches: Sequence[places.StopMatch], tolerance_km: float) -> l
                     "kind": match.stop.kind,
                     "at_km": round(match.stop.at_km, 3),
                     "categories": list(match.categories),
+                    "reach_budget_m": reach_budget_m,
+                    "cheapest_cost_m": (
+                        round(places.reach_cost_m(nearest, match.stop.at_km), 1)
+                        if nearest is not None
+                        else None
+                    ),
                 },
             )
         )

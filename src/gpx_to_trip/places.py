@@ -125,26 +125,36 @@ DEFAULT_GAP_WARNING_KM = 30.0
 # them is the one the server is most likely to answer with nothing at all.
 VERTEX_SPACING_FRACTION = 0.75
 
-# How far along the route a rule-placed stop may reach for a discovered place.
-# Symmetric, and one figure for every category: it is not the category's offset
-# radius, which measures the distance from the track rather than along it. A
-# kilometre is about four minutes of riding against a fifteen-to-twenty-five
-# minute break, so a match cannot distort a schedule the riding time decided,
-# and it is measurable from the places alone, so a match is reproducible before
-# a schedule exists. A tolerance in riding *minutes* would be more correct and
-# was rejected: it couples matching to the speed model, so re-running the model
-# would change which places matched.
-DEFAULT_MATCH_TOLERANCE_KM = 1.0
+# What reaching a place may cost a stop, in metres of equivalent riding. One
+# budget, weighed against one cost, replacing the two gates that ran before any
+# cost was computed (D-31). A candidate is admissible when
+#
+#     0.2 * |metres along the route| + 2 * offset_m  <=  budget
+#
+# A thousand metres is where the bounds it replaces already stood: 500 m off
+# the track, ridden out and back, was the most expensive thing they admitted on
+# its own. It also fixes how far along the route a match may reach -- five
+# kilometres with no detour -- which is what still keeps a match from moving a
+# break relative to the fatigue that placed it.
+DEFAULT_REACH_BUDGET_M = 1000.0
 
-# How far off the track a place may be and still answer a stop. The same
-# argument as the tolerance, in the other direction: a detour is not costed
-# anywhere in this project, so a match may only be as far off the route as
-# leaves the uncosted riding below the few minutes that cannot distort a
-# schedule. Five hundred metres is a kilometre out and back, which is what the
-# along-track tolerance already allows. Without it the bound is the category's
-# own radius, and a 2.5 km attraction corridor would send a rider two and a
-# half kilometres off the route for a fifteen-minute break.
-DEFAULT_MAX_MATCH_OFFSET_M = 500.0
+# The two weights the cost is made of. They are the rule rather than the
+# decision, which is why the budget is a flag and these are not: changing them
+# changes what the cost *means*, and a figure in one unit is only comparable
+# against a budget in the same one.
+#
+# The detour counts double because it is ridden out and back. The distance
+# along the route counts a fifth, not in full: the rider rides it either way,
+# and a candidate further along distorts nothing but the break's position
+# within the day. Weighing it in full was the error the earlier rule made in
+# the form of a gate -- it discarded exactly what the cost exists to weigh, and
+# on the slice-4 route it threw away a town 1.8 km ahead whose places were
+# nearer the track than anything the stop rejected for being off it.
+#
+# Both weights are fitted to three cases on one route and are the first thing a
+# second route has to test (docs/plan/slice-8.md).
+ALONG_ROUTE_COST_WEIGHT = 0.2
+OFFSET_COST_WEIGHT = 2.0
 
 # What makes a stretch dense enough to spend an allowance in, rather than to
 # visit one place in. Both figures are relative to something that means
@@ -657,51 +667,50 @@ class StopMatch:
         """Signed distance along the route from the stop's position to the match."""
         return None if self.place is None else self.place.at_km - self.stop.at_km
 
+    @property
+    def cost_m(self) -> float | None:
+        """What the match cost against the budget, so a reader never recomputes it."""
+        return None if self.place is None else reach_cost_m(self.place, self.stop.at_km)
+
 
 def match_stops(
     stops: Sequence[StopPosition],
     places: Sequence[Place],
     targets: Mapping[str, Sequence[str]],
-    tolerance_km: float = DEFAULT_MATCH_TOLERANCE_KM,
-    max_offset_m: float = DEFAULT_MAX_MATCH_OFFSET_M,
+    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
 ) -> list[StopMatch]:
     """Resolve each rule-placed stop against the places discovered near it.
 
-    A stop keeps the position the rule gave it and takes a place only if one is
-    within ``tolerance_km`` along the route of that position. It does not hunt:
-    moving a stop until it reaches a place would distort a schedule the riding
-    time determined, and naming a place nothing established would be worse. So
-    the outcome is an attempt, and a stop that stays a position is a correct
-    answer rather than a failure.
+    A stop keeps the position the rule gave it and takes a place only if one
+    is in reach, which is one question and not two: whether ``reach_cost_m``
+    against that position is within ``reach_budget_m`` (D-31). Admissibility
+    and the tie-break are therefore the same figure, which is the point --
+    narrowing the candidates by raw distance along the route first would
+    discard exactly what the cost exists to weigh.
+
+    It does not hunt: moving a stop until it reaches a place would distort a
+    schedule the riding time determined, and naming a place nothing
+    established would be worse. So the outcome is an attempt, and a stop that
+    stays a position is a correct answer rather than a failure.
 
     ``targets`` maps a stop kind to the categories admissible for it. It is a
     parameter rather than a table in this module because which category may
     answer which kind is planning guidance, not arithmetic -- the same boundary
     candidate ranking draws.
 
-    A place further than ``max_offset_m`` from the track cannot answer a stop
-    whatever its category's radius was: the corridor is how widely the route
-    was searched, not how far a rider will ride for a break.
-
     One place matches one stop. Where two stops reach the same place the first
     in ``stops`` takes it and the second records that the nearest candidate was
     taken, rather than both claiming it.
 
-    Within reach the tie-break is a named place first -- an unnamed bench is
-    not somewhere a rider can be told to meet -- and then the smallest reach
-    cost, ``2 * offset_m + abs(delta_m)``. One figure in one unit rather than
-    an order between two: the detour is doubled because it is ridden out and
-    back, while the distance along the route was being ridden anyway. It stays
-    in metres rather than minutes so that re-running the speed model cannot
-    change which places matched, which is the same reason the tolerance is a
-    distance. Neither term is a detour cost in the reported sense:
-    ``offset_m`` is a straight line, and nothing here claims a road exists
-    along it.
+    Within the budget the tie-break is a named place first -- an unnamed bench
+    is not somewhere a rider can be told to meet -- and then the smallest cost.
+    The cost stays in metres rather than minutes so that re-running the speed
+    model cannot change which places matched. Neither term is a detour cost in
+    the reported sense: ``offset_m`` is a straight line, and nothing here
+    claims a road exists along it.
     """
-    if tolerance_km < 0:
-        raise ValueError("tolerance_km must not be negative")
-    if max_offset_m < 0:
-        raise ValueError("max_offset_m must not be negative")
+    if reach_budget_m < 0:
+        raise ValueError("reach_budget_m must not be negative")
 
     by_category: dict[str, list[Place]] = {}
     for place in places:
@@ -719,11 +728,7 @@ def match_stops(
             if candidates:
                 nearest.append(min(candidates, key=lambda p: (abs(p.at_km - stop.at_km), p.key)))
 
-        in_reach = [
-            p
-            for p in pool
-            if abs(p.at_km - stop.at_km) <= tolerance_km and p.offset_m <= max_offset_m
-        ]
+        in_reach = [p for p in pool if reach_cost_m(p, stop.at_km) <= reach_budget_m]
         free = [p for p in in_reach if p.key not in claimed]
         chosen = min(free, key=lambda p: _match_rank(p, stop.at_km)) if free else None
         if chosen is not None:
@@ -777,20 +782,32 @@ def place_label(place: Place, category: Category) -> str:
     return f"Unnamed {place.category} (OSM {place.osm_type}/{place.osm_id})"
 
 
-def _match_rank(place: Place, at_km: float) -> tuple[int, float, tuple[str, int, str]]:
-    """The tie-break within reach. ``key`` last, so the order is total."""
-    return (0 if place.name else 1, reach_cost_m(place, at_km), place.key)
+def _match_rank(place: Place, at_km: float) -> tuple[float, tuple[str, int, str]]:
+    """The order within the budget: cost alone, with ``key`` to make it total.
+
+    A named place no longer wins ahead of the cost. That precedence was the
+    other half of A-15, and with the gate gone it decided more than it was
+    written to: on the slice-4 route it preferred a named village 2.1 km back
+    along the route to an unnamed picnic site 340 m away, because the gate used
+    to keep the village out of the comparison entirely. What a name is worth
+    belongs in a weight on the candidate, beside what its tags say it is, not
+    in a precedence that outranks every cost (D-31).
+    """
+    return (reach_cost_m(place, at_km), place.key)
 
 
 def reach_cost_m(place: Place, at_km: float) -> float:
-    """What reaching ``place`` from a stop at ``at_km`` adds, in metres ridden.
+    """What reaching ``place`` from a stop at ``at_km`` costs, in metres ridden.
 
-    The detour counts twice because it is ridden out and back; the distance
-    along the route counts once because it was being ridden anyway. Not a
-    detour cost in the reported sense -- ``offset_m`` is a straight line, and
-    whether a road follows it is unknown.
+    ``OFFSET_COST_WEIGHT * offset_m + ALONG_ROUTE_COST_WEIGHT * metres along``.
+    The detour counts double because it is ridden out and back; the distance
+    along the route counts a fifth because the rider covers it either way and
+    only the break's position within the day moves. Not a detour cost in the
+    reported sense -- ``offset_m`` is a straight line, and whether a road
+    follows it is unknown.
     """
-    return 2.0 * place.offset_m + abs(place.at_km - at_km) * 1000.0
+    along_m = abs(place.at_km - at_km) * 1000.0
+    return OFFSET_COST_WEIGHT * place.offset_m + ALONG_ROUTE_COST_WEIGHT * along_m
 
 
 def gaps(places: Sequence[Place], length_km: float) -> list[Gap]:

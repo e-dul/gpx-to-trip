@@ -204,8 +204,8 @@ facts. Revisit them when evidence changes.
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 | A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it. A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
 | A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Spent | Discovery can now place a break at somewhere that exists: D-25. A stop that stays a position records what was searched for there instead of claiming nothing is known. |
-| A-14 | A stop may take a discovered place within 1.0 km along the route of the position the rule gave it, and within 500 m of the track. | Provisional | A real ride shows either bound wrong -- a match that distorted the day, or a place passed over that should have been taken. |
-| A-15 | Within reach, the place that answers a stop is a named one before an unnamed one, and then the one with the smallest `2 x offset_m + abs(delta_m)`. | Provisional | A real ride shows the weighting wrong, most likely by sending a rider off the route where riding on was better. |
+| A-14 | A stop may take a discovered place within 1.0 km along the route of the position the rule gave it, and within 500 m of the track. | Spent | Replaced by one reach budget weighed against one cost (D-31). The run of slice 4 is the ride that showed the bound wrong in the second way: a place passed over that should have been taken. |
+| A-15 | Within reach, the place that answers a stop is a named one before an unnamed one, and then the one with the smallest `2 x offset_m + abs(delta_m)`. | Spent | Replaced by D-31. Both halves went: the weights changed, and the precedence for a named place turned out to decide more than it was written to once the gate that bounded it was gone. What a name is worth belongs in a weight beside what a candidate's tags say it is. |
 | A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
@@ -692,6 +692,72 @@ stretch — is not a density finding and no density rule will surface it, its
 density being near zero. That is the service-gap machinery, and it belongs in a
 day's uncertainties.
 
+### D-31 — A stop reaches a place on one budget, not through two gates
+
+A candidate is admissible for a stop when
+
+```
+0.2 * |metres along the route| + 2 * offset_m  <=  1000
+```
+
+metres of equivalent riding, and within that budget the order is the same cost
+and nothing else. This replaces A-14's two bounds and A-15's ranking together.
+
+**The fault it fixes is the shape, not the figures.** A-14's 1.0 km along-track
+tolerance was justified as a bound on *moving a stop* — "a kilometre is about
+four minutes of riding against a fifteen-to-twenty-five minute break, so the
+match cannot distort a schedule the riding time determined" — and was built as
+a **gate on which candidates may be considered**. Those are not the same thing.
+A candidate 2 km further along distorts nothing: the rider covers those 2 km
+either way, and only the break's position within the day moves. So the gate ran
+before the cost and discarded exactly what the cost exists to weigh.
+
+Measured, on the slice-4 run: stop 3 stayed a bare position at km 36.32 while
+Bielawa sat 1.8 km further on, the km 38–39 bin holding 26 supplies and 15 rest
+places of which 7 are sheltered. Several were *nearer the track* than anything
+the stop rejected — a sheltered bus stop 14 m off, a shop 37 m, a pizzeria with
+a website 86 m — and all of it was rejected on the along-track tolerance rather
+than on the 500 m offset bound.
+
+**The weights say what the two distances are worth, and they are not equal.**
+A detour counts double because it is ridden out and back. The route counts a
+fifth because it is ridden anyway; the weight is small but deliberately not
+zero, because that is what still keeps a match ten kilometres away from moving
+a break relative to the fatigue that placed it. The budget of 1000 m is where
+the bounds it replaces already stood: 500 m off the track, out and back, was
+the most expensive single thing they admitted. It fixes the along-route reach at
+five kilometres with no detour.
+
+Re-running the slice-4 day against its own `places.json` with this rule, which
+needed no live query:
+
+| Stop | Took | Offset | Along | Cost |
+|---|---|---|---|---|
+| rest, km 10.88 | picnic site (unnamed) | 43 m | −0.34 km | 155 |
+| meal, km 21.87 | Restauracja "Koniuszy" | 18 m | +1.39 km | 314 |
+| rest, km 36.32 | Bielawa Frankowskiego | 14 m | +2.07 km | 441 |
+
+Three of three stops took a place where two did before. The rest stop takes the
+town the gate threw away; the meal stop moves from a restaurant 170 m off the
+track to one 18 m off and 1.4 km further on, which is the rule doing what it
+says. The viewpoint 1470 m off at +0.13 km still costs 2966 and is still
+correctly refused.
+
+**The named-place precedence went with it.** A-15 put any named place ahead of
+any unnamed one and only then compared costs. Bounded by a 1 km gate that was a
+reasonable tie-break; unbounded, it preferred a named village 2.1 km back along
+the route to an unnamed picnic site 340 m away. Cost is now the whole order,
+and what a name is worth belongs in a weight on the candidate beside what its
+tags say it is, where it can be traded against a cost instead of outranking
+every cost.
+
+**What the stop records when nothing qualifies.** `StopSearch` carries the
+budget and both weights, and each nearest candidate carries its own
+`reach_cost_m`. A refusal is then readable in the terms the rule decides on,
+rather than as a distance a reader has to re-weigh. Both weights are fitted to
+three cases on one route and are the first thing a second route has to test
+(docs/plan/slice-8.md).
+
 ### D-30 — A day is built by a tool from the run's own documents, and versioned
 
 `assemble-day` reads the day's schedule response and the documents carrying
@@ -829,8 +895,8 @@ did not reach, which is D-04's rule applied to effort instead of to figures.
 
 `match-stops` resolves a day's rule-placed stops against the places the run
 discovered, every stop in one call. A stop keeps the position the rule gave it
-and takes a place only if one is within 1.0 km along the route of that position
-and within 500 m of the track (A-14). It is never moved further to find one.
+and takes a place only if reaching it is within the stop's reach budget
+(D-31). It is never moved further to find one.
 
 A match rewrites the stop whole: `derived` becomes false, `source_ids` gain the
 category's discovery sources, `at_km` becomes the place's, the riding time it
@@ -840,7 +906,8 @@ success would inflate the day (A-12).
 
 A stop with nothing in reach keeps `derived: true` and carries a `StopSearch`:
 the categories searched and at what radius, the categories the run never
-searched, and the nearest candidate of each with its distance along the route.
+searched, and the nearest candidate of each with its distance along the route
+and what reaching it would have cost.
 That is the point of the whole decision. A stretch can genuinely have nothing
 within reach, so a rule demanding every break be a real place would be
 satisfied two bad ways -- by moving the stop until it reached one, which
@@ -857,14 +924,15 @@ Four things it settles:
   table in `places`: that is planning guidance, the same boundary candidate
   ranking draws. Water is not a target by default -- a tap found within 400 m
   and presented as a break is worse than the service gap already measured.
-- **The reach cost is in metres, not minutes.** `2 x offset_m + abs(delta_m)`,
-  the detour doubled because it is ridden out and back. A cost in riding
-  minutes would be more correct and couples matching to the speed model, so
-  re-running the model would change which places matched (A-15).
-- **The offset bound exists separately from the category radius.** The corridor
-  is how widely the route was searched; it is not how far a rider will ride for
-  a fifteen-minute break, and no detour is costed anywhere in this project. A
-  2.5 km attraction corridor would otherwise send a rider 2.5 km off the route.
+- **The reach cost is in metres, not minutes.** A cost in riding minutes would
+  be more correct and couples matching to the speed model, so re-running the
+  model would change which places matched. The cost itself, and the budget it
+  is weighed against, are D-31.
+- **The budget is not the category radius.** The corridor is how widely the
+  route was searched; it is not how far a rider will ride for a fifteen-minute
+  break, and no detour is costed anywhere in this project. A 2.5 km attraction
+  corridor would otherwise send a rider 2.5 km off the route — which the budget
+  refuses on cost, 2.5 km of detour costing five times the whole of it.
 
 Two checks hold the result to its claims: `derived_stops_report_their_search`
 warns when a rule-placed stop records no search, and
