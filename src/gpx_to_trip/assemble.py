@@ -23,10 +23,12 @@ from .models import DayJudgement, DayPlan, PlannedStop
 from .result import Issue
 
 # Fields the schedule carries on a stop that a ``PlannedStop`` does not define.
-# They are the rule's own working — where the stop fell in riding time — and
-# dropping them is listed in the response rather than done quietly, because a
-# dropped field is the one thing an assembly tool must not do silently.
-SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset({"after_h"})
+# They are the rule's own working -- where the stop fell in riding time, and
+# what the criterion that placed it was -- and dropping them is listed in the
+# response rather than done quietly, because a dropped field is the one thing
+# an assembly tool must not do silently. The criterion reaches the plan as the
+# opening of the stop's note, which is where a reader meets it.
+SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset({"after_h", "criterion"})
 
 # How far the stops' own durations may sit from the schedule's stop time before
 # the day is refused. Half a minute is rounding between a figure in hours and

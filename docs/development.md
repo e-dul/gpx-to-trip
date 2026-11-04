@@ -308,6 +308,19 @@ number. See assumption A-05 in the specification.
 returns `finish_time` with a `finish_date_offset_days` for past-midnight
 finishes.
 
+`derive_stop_plan` places the rest and meal stops and budgets their time, and
+each stop it returns carries a `criterion`: the riding-time mark that placed
+it, the stretch since the previous stop, and the climbing over that stretch
+with its steepest leg (D-33). `criterion_sentence` is that criterion as prose,
+used both here and by `match-stops`, so a stop that took a place still says
+what placed it.
+
+The terrain is stated and never used. `_ascent_between` counts only legs
+wholly inside the stretch -- a leg straddling the stop carries climbing from
+past it, and prorating one would assume its climbing is spread evenly -- so a
+day supplied as bare figures reports its terrain as unresolved rather than
+reporting the whole day's climbing as what the first stop follows.
+
 `check_limits` returns `Issue`s. Severity is the whole point: `warning` for a
 preference, `error` for a hard limit. The limit and the actual value go in
 `detail`, so a caller can act on them without parsing the message.

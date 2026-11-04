@@ -235,6 +235,42 @@ cost against the budget and a window is still accepted on its raw count.
 than writing them into the shared bins table (D-23), and a bin with no
 candidate has no weight rather than 1.0.
 
+## What task 5 settled
+
+**D-33: every derived stop states its criterion.** The riding-time mark that
+placed it, the stretch since the previous stop, the climbing over that stretch
+and its steepest leg, and `placement_reads_terrain: false`. The note opens
+with the same thing in prose, because the note is what reaches the plan.
+
+On the single-day route:
+
+| Stop | Mark | Stretch | Climb | Steepest |
+|---|---|---|---|---|
+| rest | 1.0 h, km 10.88 | km 0–10 | 253 m | km 9–10, 76 m |
+| meal | 2.0 h, km 21.87 | km 11–21 | 304 m | km 17–18, 71 m |
+| rest | 3.0 h, km 36.32 | km 22–36 | 97 m | km 33–34, 23 m |
+
+Both halves of slice 4's finding are now visible in the plan itself: the first
+stop does follow the route's steepest kilometres and says the rule did not
+read them, and the third says it follows 97 m over 14 km — the stop that
+"looks forced to a distance, because it is".
+
+**Terrain is stated, never used.** The rest rule still reads riding time
+alone; whether placement should consider terrain is a change to A-12 and stays
+out of this slice.
+
+**Only whole legs inside the stretch count.** A leg straddling the stop
+carries climbing from past it, and prorating it would assume the climbing
+inside it is spread evenly. A day supplied as bare figures therefore reports
+its terrain as unresolved rather than attributing the whole day's climbing to
+its first stop, and an unmeasured leg makes the total unknown rather than
+smaller.
+
+**A matched stop keeps the criterion.** `match-stops` rewrites a stop whole,
+and the note now opens with what placed it before saying what was found there.
+`criterion` is dropped at assembly like `after_h`, so the plan carries it as
+prose and the figures stay in the document they came from.
+
 ## Done when, all observable in the closed run
 
 - **No figure in the plan was typed by hand.** The day came from the assembly

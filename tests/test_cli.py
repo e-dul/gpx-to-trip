@@ -2254,6 +2254,26 @@ def _write_bins(path: Path) -> None:
     )
 
 
+def test_a_matched_stop_still_says_what_placed_it(capsys, tmp_path, single_day_gpx):
+    """Found at a cafe does not say why the break is here at all."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Dom pod twierdza", 22.0, offset_m=100.0)],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    meal = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "meal")
+    assert meal["derived"] is False
+    assert meal["notes"].startswith("Placed at the 2.0 h riding mark")
+    assert "the rule did not read" in meal["notes"]
+    assert "Found in the food search" in meal["notes"]
+
+
 def test_a_matched_stop_records_the_weight_that_chose_it(capsys, tmp_path, single_day_gpx):
     """At equal cost the roofed place wins, and says what made it win (D-32)."""
     run = _searched_run(

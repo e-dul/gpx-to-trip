@@ -101,6 +101,7 @@ from .schedule import (
     RestModel,
     SpeedModel,
     StopPlan,
+    criterion_sentence,
     derive_stop_plan,
     evaluate_day,
     riding_h_at_km,
@@ -1361,6 +1362,16 @@ def _apply_match(
     looked up, and one that drops it without a source would assert a place with
     no evidence.
     """
+    # What placed the stop, before the match rewrites where it is. A stop that
+    # took a place still has a criterion, and the note is where a reader meets
+    # it: "found at a cafe" does not say why the break is here at all.
+    criterion = stop.get("criterion")
+    placed = (
+        f"{criterion_sentence(criterion, stop.get('at_km'))} "
+        if isinstance(criterion, dict)
+        else ""
+    )
+
     place = match.place
     if place is None:
         search = _stop_search(match, discovered, reach_budget_m)
@@ -1370,7 +1381,7 @@ def _apply_match(
         # false now: something was looked for and the answer was negative. A
         # stop carrying both would contradict its own search block, in the one
         # field a reader sees first.
-        stop["notes"] = _unmatched_note(match, search, reach_budget_m)
+        stop["notes"] = placed + _unmatched_note(match, search, reach_budget_m)
         return
 
     moved_from = match.stop.at_km
@@ -1397,7 +1408,7 @@ def _apply_match(
     weight = match.weight
     cost = places.reach_cost_m(place, moved_from)
     stop["notes"] = (
-        f"Found in the {place.category} search as {described or 'an untagged match'}, "
+        placed + f"Found in the {place.category} search as {described or 'an untagged match'}, "
         f"{place.offset_m:.0f} m from the track, and taken for the break the stop rule "
         f"placed at km {moved_from:.2f} ({match.delta_km:+.2f} km along the route)."
         + (f" Tagged {qualities}." if qualities else "")

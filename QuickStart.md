@@ -341,6 +341,14 @@ A derived stop is a *position*, not a place. Nothing has been looked up there
 and nothing is known to exist; `find-places-along-route` is what finds places,
 and `match-stops` is what resolves these positions against what it found.
 
+Each stop also carries a `criterion` — the riding-time mark that placed it,
+the stretch since the previous stop, and the climbing over that stretch with
+its steepest kilometre (D-33) — and its note opens with the same thing in
+prose. The terrain is stated and never used: the rule reads riding time alone,
+and the figure is there so a reader can tell a decision from a coincidence. A
+day given as bare figures has one leg, so it reports its terrain as unresolved
+rather than attributing the whole day's climbing to the first stop.
+
 Pass `--stop-minutes` to state the budget yourself, which suppresses the
 derivation rather than adding to it. `--stop-minutes 0` plans a day with no
 stops at all.

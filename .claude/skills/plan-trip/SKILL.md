@@ -260,6 +260,12 @@ uv run gpx-to-trip evaluate-day --run <run> --day 1 --start-time 09:00 \
   `derived: true` on each stop into the plan, which is what tells
   `claims_have_sources` a calculation apart from a researched claim. Step 6
   then resolves these positions; do not edit them by hand here.
+- **Each stop says what placed it** — the riding-time mark, and the climbing
+  over the stretch it follows with that stretch's steepest kilometre (D-33).
+  The terrain is stated, not used: the rule reads riding time alone, and the
+  figure is there so a rider can tell a decision from a coincidence. Do not
+  rewrite that opening sentence into a reason the rule did not give, and do
+  not drop it when a stop takes a place.
 - Keep the whole response: it carries the speed model's and the rest rule's
   parameters, and an estimate travels with the assumptions that produced it
   (D-05).

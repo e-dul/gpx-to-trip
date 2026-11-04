@@ -692,6 +692,52 @@ stretch — is not a density finding and no density rule will surface it, its
 density being near zero. That is the service-gap machinery, and it belongs in a
 day's uncertainties.
 
+### D-33 — A derived stop states the criterion that placed it, and the terrain it only happens to follow
+
+Every stop the rest rule places carries a `criterion`: the riding-time mark
+that placed it, the meal interval, the stretch since the previous stop, the
+climbing over that stretch with its steepest leg, and
+`placement_reads_terrain: false`. The stop's note opens with the same thing in
+prose, because the note is what reaches a plan and a reader meets it there.
+
+**The fault is a reading the rule invites and does not support.** On slice 4's
+run the km 10.88 break landed immediately after the route's steepest
+kilometres, and the rider read it as a response to the climb. It was the 1.0 h
+mark. Elevation enters the stop *budget* — 18.79 of that day's 57.57
+stop-minutes came from 751.5 m of counted ascent — but never the *placement*,
+and nothing in the plan said so. The same run's third stop is the other half
+of it: the 3.0 h mark fell at km 36.32 where the terrain is mild, so the stop
+looked forced to a distance, because it was.
+
+So a stop now says, on the single-day route:
+
+| Stop | Mark | Stretch | Climb | Steepest |
+|---|---|---|---|---|
+| rest | 1.0 h, km 10.88 | km 0–10 | 253 m | km 9–10, 76 m |
+| meal | 2.0 h, km 21.87 | km 11–21 | 304 m | km 17–18, 71 m |
+| rest | 3.0 h, km 36.32 | km 22–36 | 97 m | km 33–34, 23 m |
+
+**The terrain is stated, never used.** Whether placement should consider
+terrain at all is a change to the rest rule and so to A-12, and this is not
+it. The figure exists so a rider can tell a decision from a coincidence, which
+is what neither the plan nor the report could do before.
+
+**Only whole legs inside the stretch are counted.** A leg that straddles the
+stop carries climbing from past it, so counting it would describe route the
+rider has not reached, and prorating it would assume the climbing inside it is
+spread evenly, which the leg does not say. A day supplied as bare figures has
+one leg, no leg fits inside any stretch, and the stop says its terrain is
+unresolved rather than reporting the whole day's climbing as what it follows.
+Where a leg inside the stretch has unmeasured climbing the total is unknown
+rather than smaller (D-04), and the note says "unknown rather than no".
+
+**A matched stop keeps its criterion.** `match-stops` rewrites a stop whole
+(D-25), and the note it writes now opens with what placed the stop before
+saying what was found there: "found at a café" does not say why the break is
+there at all. The `criterion` field stays on the schedule's own stop and is
+dropped at assembly like `after_h`, the plan carrying it as the opening of the
+note.
+
 ### D-32 — A candidate carries one weight from its own tags, used at both places a candidate is weighed
 
 `candidate_weight` turns a discovered place's tags into one figure on a base of

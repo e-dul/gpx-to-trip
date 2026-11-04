@@ -290,6 +290,7 @@ def derive_stop_plan(
                 "here yet; resolve it against discovered places, or find somewhere to "
                 "stop before relying on it."
             ),
+            interval_h=rest.meal_interval_h,
         )
         for mark in rest_marks
         # A mark the budget cannot pay for is not a stop. It would read as a
@@ -308,11 +309,13 @@ def derive_stop_plan(
                 "as the others. Derived from the meal interval, not from a place: no food "
                 "source was looked up here, and none is known to exist."
             ),
+            interval_h=rest.meal_interval_h,
         )
         for mark in meal_marks
         if per_meal > 0
     ]
     stops.sort(key=lambda stop: stop["after_h"])
+    _state_criteria(stops, legs)
 
     return StopPlan(
         rest_minutes=rest_total,
@@ -396,6 +399,7 @@ def _stop_at(
     name: str,
     duration_min: float,
     note: str,
+    interval_h: float,
 ) -> dict[str, Any]:
     """One derived stop, positioned along the track by riding time."""
     return {
@@ -406,6 +410,112 @@ def _stop_at(
         "after_h": mark_h,
         "derived": True,
         "notes": note,
+        "criterion": {
+            "rule": "riding-time mark",
+            "mark_h": mark_h,
+            "meal_interval_h": interval_h,
+        },
+    }
+
+
+def _state_criteria(stops: list[dict[str, Any]], legs: Sequence[Leg]) -> None:
+    """Say what placed each stop, and what terrain it happens to follow.
+
+    A derived stop's criterion is a riding-time mark and nothing else, and a
+    reader cannot tell that from the stop. On the slice-4 route a break landed
+    immediately after the route's steepest kilometres, and the rider read it as
+    a response to the climb -- the reading the rule invites and does not
+    support. So each stop states the mark that placed it and, separately, the
+    terrain over the stretch it follows, with the stretch running from the
+    previous stop rather than over a window nothing justifies.
+
+    The terrain is stated, not used. Whether placement should consider terrain
+    at all is a change to the rest rule and so to A-12, and this is not it.
+    """
+    previous_km = legs[0].from_km if legs else 0.0
+    for stop in stops:
+        at_km = stop["at_km"]
+        criterion = stop["criterion"]
+        criterion["since_km"] = previous_km
+        terrain = _ascent_between(previous_km, at_km, legs)
+        criterion["terrain"] = terrain
+        criterion["placement_reads_terrain"] = False
+        stop["notes"] = f"{criterion_sentence(criterion, at_km)} {stop['notes']}"
+        if at_km is not None:
+            previous_km = at_km
+
+
+def criterion_sentence(criterion: dict[str, Any], at_km: float | None) -> str:
+    """The criterion as prose, because the note is what reaches a plan."""
+    where = "" if at_km is None else f", which falls at km {at_km:.2f}"
+    opening = f"Placed at the {criterion['mark_h']:.1f} h riding mark{where}."
+    terrain = criterion["terrain"]
+    if terrain is None:
+        return (
+            f"{opening} The terrain it follows is not resolved at this day's resolution, so "
+            "nothing here says whether it comes after a climb."
+        )
+    if terrain["ascent_m"] is None:
+        return (
+            f"{opening} The climbing over the km {terrain['from_km']:.1f}-"
+            f"{terrain['to_km']:.1f} before it is unmeasured, so whether it follows a climb "
+            "is unknown rather than no."
+        )
+    steepest = terrain["steepest_leg"]
+    detail = (
+        f" steepest kilometre km {steepest['from_km']:.0f}-{steepest['to_km']:.0f} at "
+        f"{steepest['ascent_m']:.0f} m,"
+        if steepest is not None
+        else ""
+    )
+    return (
+        f"{opening} The km {terrain['from_km']:.1f}-{terrain['to_km']:.1f} before it climb "
+        f"{terrain['ascent_m']:.0f} m,{detail} which the rule did not read: a riding-time "
+        "mark is the whole of what placed this stop, so the terrain is context for it and "
+        "never a reason for it."
+    )
+
+
+def _ascent_between(
+    from_km: float, to_km: float | None, legs: Sequence[Leg]
+) -> dict[str, Any] | None:
+    """The climbing over a stretch, and the steepest leg inside it.
+
+    None where the legs cannot describe the stretch at all. A leg with
+    unmeasured climbing makes the total unknown rather than smaller (D-04),
+    because a stretch summed over the measured legs alone would understate it
+    and read as flatter ground.
+    """
+    if to_km is None or not legs or to_km <= from_km:
+        return None
+    # Only legs wholly inside the stretch. A leg that straddles the stop
+    # carries climbing from past it, and counting it would describe route the
+    # rider has not reached; prorating it would assume the climbing inside it
+    # is spread evenly, which the leg does not say. So a day supplied as one
+    # leg has no terrain to state rather than the whole day's climbing.
+    inside = [leg for leg in legs if leg.from_km >= from_km and leg.to_km <= to_km]
+    if not inside:
+        return None
+    measured = [leg for leg in inside if leg.ascent_m is not None]
+    if len(measured) != len(inside):
+        return {
+            "from_km": inside[0].from_km,
+            "to_km": inside[-1].to_km,
+            "ascent_m": None,
+            "steepest_leg": None,
+            "legs": len(inside),
+        }
+    steepest = max(measured, key=lambda leg: leg.ascent_m or 0.0)
+    return {
+        "from_km": inside[0].from_km,
+        "to_km": inside[-1].to_km,
+        "ascent_m": sum(leg.ascent_m or 0.0 for leg in inside),
+        "steepest_leg": {
+            "from_km": steepest.from_km,
+            "to_km": steepest.to_km,
+            "ascent_m": steepest.ascent_m,
+        },
+        "legs": len(inside),
     }
 
 

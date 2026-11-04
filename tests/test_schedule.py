@@ -331,6 +331,60 @@ def test_legs_keep_their_absolute_positions():
     assert plan.stops[0]["at_km"] == pytest.approx(120.0)
 
 
+def test_every_derived_stop_says_what_placed_it():
+    """A riding-time mark is the whole criterion, and the stop has to say so."""
+    legs = _flat_legs(80, ascent_m=20.0)
+    plan = derive_stop_plan(legs, speed_model=_flat_model())
+
+    first = plan.stops[0]
+    criterion = first["criterion"]
+    assert criterion["rule"] == "riding-time mark"
+    assert criterion["mark_h"] == pytest.approx(1.0)
+    assert criterion["placement_reads_terrain"] is False
+    assert first["notes"].startswith("Placed at the 1.0 h riding mark, which falls at km 20.00.")
+    assert "the rule did not read" in first["notes"]
+
+
+def test_the_terrain_a_stop_follows_is_stated_at_leg_resolution():
+    """The stretch runs from the previous stop, over whole legs.
+
+    Whole legs because prorating one would assume its climbing is spread
+    evenly, which the leg does not say -- so the bounds reported are the legs'
+    own and the figure matches them exactly.
+    """
+    legs = [Leg(from_km=float(i), to_km=float(i + 1), ascent_m=10.0 * (i + 1)) for i in range(40)]
+    plan = derive_stop_plan(legs, speed_model=_flat_model())
+
+    terrain = plan.stops[0]["criterion"]["terrain"]
+    assert (terrain["from_km"], terrain["to_km"]) == (0.0, terrain["to_km"])
+    assert terrain["ascent_m"] == pytest.approx(
+        sum(10.0 * (i + 1) for i in range(int(terrain["to_km"])))
+    )
+    assert terrain["steepest_leg"]["ascent_m"] == pytest.approx(10.0 * terrain["to_km"])
+    assert f"steepest kilometre km {terrain['to_km'] - 1:.0f}" in plan.stops[0]["notes"]
+
+
+def test_unmeasured_terrain_before_a_stop_is_unknown_and_not_flat():
+    legs = _flat_legs(80, ascent_m=None)
+    plan = derive_stop_plan(legs, speed_model=_flat_model())
+
+    terrain = plan.stops[0]["criterion"]["terrain"]
+    assert terrain["ascent_m"] is None
+    assert terrain["steepest_leg"] is None
+    assert "unknown rather than no" in plan.stops[0]["notes"]
+
+
+def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
+    """One leg and no distribution: the stop cannot say what it follows."""
+    plan = derive_stop_plan(
+        [Leg(from_km=0.0, to_km=80.0, ascent_m=800.0)], speed_model=_flat_model()
+    )
+
+    first = plan.stops[0]
+    assert first["criterion"]["terrain"] is None
+    assert "not resolved at this day's resolution" in first["notes"]
+
+
 def test_unknown_climbing_is_reported_not_treated_as_flat():
     legs = _flat_legs(80, ascent_m=None)
     plan = derive_stop_plan(legs, speed_model=_flat_model())

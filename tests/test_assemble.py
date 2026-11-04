@@ -127,6 +127,19 @@ def test_a_dropped_schedule_field_is_reported_rather_than_dropped_quietly():
     }
 
 
+def test_the_criterion_is_dropped_as_a_field_and_kept_in_the_note():
+    """A plan's stop carries why it is there as prose; the figures stay put."""
+    schedule = _schedule()
+    schedule["stops"][0]["criterion"] = {"rule": "riding-time mark", "mark_h": 1.0}
+    schedule["stops"][0]["notes"] = "Placed at the 1.0 h riding mark. Derived from the rule."
+
+    built = assemble_day(schedule)
+
+    assert built.dropped_fields["Rest stop"] == ["after_h", "criterion"]
+    assert built.day.stops[0].notes is not None
+    assert built.day.stops[0].notes.startswith("Placed at the 1.0 h riding mark")
+
+
 def test_the_judgement_is_carried_and_nothing_else_is_invented():
     judgement = DayJudgement(
         date=dt.date(2026, 5, 1),
