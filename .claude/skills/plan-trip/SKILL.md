@@ -398,6 +398,18 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
   repeats, and the stops are ordered along the route. Do not edit
   `plans/day-<n>-stops.json`: a step that rewrites another step's artifact
   destroys the evidence of the first.
+- **Write the judgement and the visit file inside the run**, as
+  `plans/day-<n>-judgement.json` and `plans/day-<n>-visit.json`. Unlike a
+  worker result, these are yours and need no boundary to check them — and
+  `assemble-day` records the path it was given, so one in a scratch directory
+  leaves the run pointing at a file that will not exist tomorrow.
+- **Adding a researched visit means restating the whole stop budget.**
+  `evaluate-day` takes a derived budget or `--stop-minutes`, not a derived
+  budget plus an addition, so re-run it with the derived total plus the visit
+  and keep both responses: the first is where A-12's derivation is, and the
+  second is the one the day is assembled from. Say in a note that the day's
+  own schedule block will read "stated by the caller" for a figure that was
+  largely derived.
 - **Each call writes the next version**, `plans/day-<n>-v<N>.json`, and never
   over an earlier one. Adjusting a day and the day it replaced are both part of
   what this run did.

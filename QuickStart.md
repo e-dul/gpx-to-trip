@@ -238,6 +238,9 @@ Where nothing covers it the finding says that instead, and a category whose own
 query failed is listed as unknown inside the stretch rather than counted as
 empty.
 
+The same per-category summary is written into `places/places.json`, gaps and
+their cover included, so a closed run can be read without recomputing it.
+
 Three distinctions the response keeps, and you should not collapse:
 
 - `found: 0` means nothing with the matched tags is in OpenStreetMap within the
@@ -555,6 +558,10 @@ being edited into the artifact `match-stops` wrote.
 the uncertainties, the overnight area, whether the day is provisional. See
 `schema --model day-judgement`; an unknown field is rejected rather than
 dropped.
+
+It warns when an input's path is not inside the run — the day is still built,
+and the run would otherwise record a location a later reader cannot open. A
+day's own documents belong in `plans/`.
 
 It fails, exit `3`, when the stops do not add up to the schedule's own stop
 time: that is two evaluations stitched together, and it is the one fault that

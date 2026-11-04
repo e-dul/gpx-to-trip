@@ -219,6 +219,20 @@ estimate therefore reports the parameters that produced it, and R-03's
 - Which routing method will calculate detour costs? This is now the only
   remaining blocker on `propose-stages`. `find-places-along-route` reports a
   straight-line `offset_m`, which is not a detour.
+- What may a day's stop time contain? The budget A-12 derives covers rest and
+  meals, and `evaluate-day` takes a derived budget or a stated one and not a
+  derived budget plus an addition — so adding a researched visit means
+  restating the whole figure as stated, and the saved day loses the derivation
+  that produced most of it (measured in the slice-5 run; D-05 requires an
+  estimate to carry its parameters). Two further cases arrive from the same
+  direction: a stop beyond the last metre of riding is a before- or after-ride
+  activity rather than a break in the day, and it still costs the rider time
+  that `max_day_duration_h` was not written to bound; and nothing can offer a
+  two-minute stop at something on the way past, which is neither a rest nor a
+  visit. The shape of the answer — a named addition beside the derived budget,
+  a figure of its own outside the riding day, or both — is not settled. The
+  notes are under *What a day's stop time may contain* in
+  docs/plan/engineering.md.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A single scalar `--stop-minutes` is the only override today,
   which cannot say "longer lunch, fewer breaks". No ride data supports or
@@ -718,6 +732,16 @@ The nearest candidate is the one nearest the track, not the one nearest a
 point inside the gap: a gap has no reference position, and what a rider can
 act on is how far off the route the closest of them is.
 
+**And the summary reaches the artifact, not only the response.** The slice-5
+run exposed this: `places/places.json` carried radius, status and found per
+category and no gap at all, while `events.jsonl` records an issue's code
+without its detail — so a reader opening a closed run could see that
+`long_service_gap` had fired and not what covered the stretch. The artifact now
+carries the same per-category summary the response does, gaps included.
+Recomputing it from the places is doing the work again rather than reading what
+the run established, which is the argument that already keeps an unmatched
+stop's whole search (D-25) and the density rule's rejected windows (D-27).
+
 **A source register row is prose a rider can act on.** "OpenStreetMap food
 data near the route" came from a format string while `CATEGORIES` already
 carried a description of every category that nothing read. The row is now
@@ -976,6 +1000,21 @@ document carries the date, the assumptions, the uncertainties, the overnight
 area and whether the day is provisional — what no tool can calculate and
 someone has to be accountable for. Its unknown fields are rejected rather than
 dropped, so a misspelling cannot silently lose an uncertainty.
+
+**A day's own documents belong in the run, and the tool says when they are
+not.** `day_input_outside_the_run` names every input — schedule, stops,
+judgement — whose path is not inside the run being written. The slice-5 run
+assembled a day from a judgement in a scratch directory, so the run recorded a
+path that would not exist the next day: the figures were all from tools and
+what the day's prose rested on was somewhere else, which is D-06d's rule about
+evidence one step in.
+
+A **warning and not a refusal**, deliberately. Whether a path outside the run
+is durable is not something the tool can tell — a judgement kept beside the
+code is fine and the same file in a temporary directory is not — and a rule
+that had to tell them apart would need a list of exceptions, which is the test
+D-28 sets for a check. So the fact is recorded at one fixed severity and the
+choice stays the caller's.
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 

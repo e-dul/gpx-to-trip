@@ -1721,6 +1721,7 @@ def _handle_assemble_day(args: argparse.Namespace) -> Result:
         start_km=args.start_km,
         end_km=args.end_km,
     )
+    issues = [*built.issues, *_outside_the_run_issues(run, args)]
 
     version = _next_day_version(run.path, built.day.day)
     relative = f"plans/day-{built.day.day}-v{version}.json"
@@ -1743,7 +1744,54 @@ def _handle_assemble_day(args: argparse.Namespace) -> Result:
         f"Assembled day {built.day.day} as version {version}: {built.day.distance_km:.1f} km, "
         f"{len(built.day.stops)} stops, {data['stop_minutes']:.0f} stop minutes, to {path}."
     )
-    return Result.from_issues("assemble-day", message, data, built.issues)
+    return Result.from_issues("assemble-day", message, data, issues)
+
+
+def _outside_the_run_issues(run: Run, args: argparse.Namespace) -> list[Issue]:
+    """Say when a day was built from a document the run does not hold.
+
+    The run directory is the deliverable, and a day assembled from a path
+    outside it leaves the run recording a location that may not exist tomorrow
+    -- which is D-06d's rule about evidence, one step in: the figures are all
+    from tools, but what the day's prose rested on is somewhere else.
+
+    A warning and not a refusal. Whether a path outside the run is durable is
+    not something this tool can tell: a judgement kept beside the code is
+    fine, the same file in a temporary directory is not, and a rule that had
+    to tell them apart would need a list of exceptions (D-28). So the fact is
+    recorded, with one fixed severity, and the choice stays the caller's.
+    """
+    inputs = [("schedule", args.schedule), ("judgement", args.judgement)]
+    inputs += [("stops", name) for name in args.stops or []]
+    try:
+        root = run.path.resolve()
+    except OSError:  # pragma: no cover - a run that cannot be resolved cannot be written
+        return []
+
+    outside = []
+    for role, name in inputs:
+        if name is None:
+            continue
+        if not Path(name).resolve().is_relative_to(root):
+            outside.append({"role": role, "path": str(name)})
+    if not outside:
+        return []
+    return [
+        Issue(
+            code="day_input_outside_the_run",
+            severity="warning",
+            message=(
+                f"{len(outside)} of this day's inputs are not in the run: "
+                + ", ".join(f"{entry['role']} ({entry['path']})" for entry in outside)
+                + ". The day was built and saved, and the run now records a path a later "
+                "reader may not be able to open. Put a day's own documents in the run — "
+                "plans/day-<n>-schedule.json, plans/day-<n>-stops.json, "
+                "plans/day-<n>-judgement.json, plans/day-<n>-visit.json — and assemble "
+                "from there."
+            ),
+            detail={"inputs": outside, "run": str(run.path)},
+        )
+    ]
 
 
 def _next_day_version(run_path: Path, day: int) -> int:

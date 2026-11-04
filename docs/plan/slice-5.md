@@ -1,6 +1,6 @@
 # Slice 5 — the plan says why, and nothing in it was hand-copied
 
-**Status: the active slice. Designed, not started.**
+**Status: run and closed.** `runs/20261104T165920Z-single-day`, 36 artifacts, `validate-plan` exit 0. What the run established and what it exposed is at the end of this file.
 
 Two fault classes, one thin path over the same single day. Neither is
 anticipated: both were measured by slice 4's own run, and the figures are in
@@ -348,6 +348,92 @@ sit.
   corrected by task 2 wherever task 2 moved something. The loose `day-1*.json`
   files are either in `plans/` with a stated purpose or gone.
 - `validate-plan` exits `0` and the run closes `complete`.
+
+## What the run established
+
+`runs/20261104T165920Z-single-day`, closed `complete` with 36 artifacts,
+`validate-plan` exit 0 with one warning — 64.7 km against a 60 km preference,
+which is a preference with an explanation. Every done-condition above holds,
+and three of them only because of this slice:
+
+- **No figure in the plan was typed by hand.** Two `assemble-day` calls and one
+  `save-plan --day` are in `events.jsonl`; no helper script appears in the run,
+  against the ~150-line script both earlier runs needed.
+- **All three derived breaks took a place**, where slice 4 left one as a bare
+  position: an unnamed shelter at km 10.54, Stodoła at km 23.36, and Bielawa
+  Plac Kościelny — a sheltered bus stop with a bench — at km 38.28, the stop
+  that stayed a position before. No stop carries a search, so the check that
+  warns about silence had nothing to warn about.
+- **The roofed place won visibly.** The km 10.88 break reads *"weighted by 1.50
+  for being roofed"*: the shelter costs 163 m to reach against the picnic
+  site's 155 and is still the better stop. That is the 7.8 m of noise slice 4
+  objected to, settled in the run.
+- **Every stop says what placed it**, and the third break says it follows 97 m
+  over km 22–36 — the stop that looks forced to a distance, because it is.
+  Durations are 14, 30, 14 and 40 minutes; nothing reads as a recommendation.
+- **The gap warning named its cover**, which is what decided that no service
+  was researched at all: the 43.7 km with no water holds 66 shops and 30 food
+  places, the nearest 10 m off the track, so the day turns on no single
+  service. The whole research budget went to sights, and the register rows read
+  as prose — *"Drinking water: public taps, fountains and water points, within
+  400 m of the route (OpenStreetMap)"*.
+- **Nothing left the machine.** All seven discovery chunks were cache hits, 24
+  and 44 hours old, and the plan's source rows carry those retrieval dates
+  rather than today's.
+
+The research worker spent 18 of 18 retrievals on six of 406 attraction
+candidates and settled the one the day needed: the Church of Peace publishes
+hours for every month and states about 40 minutes, so it is the only candidate
+on the route whose duration a source gives. Twierdza Srebrna Góra and an hour
+in the Świdnica centre are nested as alternatives on that stop, not added
+beside it — the three together would be 8.4 h against an 8 h hard limit.
+
+## What the run exposed, for whichever slice takes it
+
+Three defects, all found by the run and none by a test.
+
+- **A researched visit forces the derived stop budget to be restated as
+  stated.** `evaluate-day` takes a derived budget or `--stop-minutes`, not a
+  derived budget plus an addition, so adding the 40-minute visit meant passing
+  98 minutes and the day's own schedule block now reads "Stop time was stated
+  by the caller, not derived" for a figure 58 minutes of which the rule
+  derived. Nothing is wrong in the arithmetic and nothing was retyped, but a
+  reader of the plan cannot see A-12's derivation without opening the first
+  schedule response. Lands in `evaluate-day`: a derived budget needs to be able
+  to carry an addition and say which part came from where. **Still open**, and
+  filed in three places so a later session meets it whichever way it comes: the
+  question is docs/specification.md §6, *What may a day's stop time contain?*;
+  the two notes it belongs with are docs/plan/engineering.md § *What a day's
+  stop time may contain*; and `evaluate_day`'s own docstring records it for
+  whoever edits that function.
+- **A gap's cross-reference reaches no artifact.** D-35's `covered_by` figures
+  are in the response and in the report, and `places/places.json` carries
+  radius, status and found per category with no gap at all, while
+  `events.jsonl` records the issue code without its detail. A reader of the
+  closed run can see that `long_service_gap` fired and cannot see what covered
+  the stretch. True of the `longest_gap` figures before this slice too, so the
+  cross-reference did not break it — it made it worth fixing. **Fixed:** the
+  artifact now carries the whole per-category summary the response does, gaps
+  and their cover included, beside the counts it is derived from.
+- **Two of the day's own inputs were nearly lost.** The day judgement — the
+  date, the assumptions, the uncertainties, everything no tool can calculate —
+  was passed from a scratch path outside the run, so `assemble-day` recorded a
+  path that would not exist the next day. Caught by checking the closed run
+  against task 1's layout table, not by eye, which is the first thing that
+  table has been good for. The judgement and the visit file are now in
+  `plans/`, the day was reassembled from them as `day-1-v2.json` — identical
+  field for field to v1, which is why the versioning mattered — and the table
+  and the skill both gained the three rows they were missing. **Fixed in the
+  code as well as in the instructions:** `assemble-day` now warns
+  `day_input_outside_the_run`, naming every input the run does not hold. A
+  warning and not a refusal, because the tool cannot tell a durable path
+  outside the run from a temporary one, and a rule that had to would need a
+  list of exceptions (D-28, D-30).
+
+A fourth, smaller: the worker returned the cathedral's name ASCII-folded
+(`Katedra sw.` for `Katedra św.`) although the brief said not to retype a name.
+It reached no stop, so it cost nothing here; a name that had reached one would
+have cited a place the discovery pass did not position under that spelling.
 
 ## Deliberately not in this slice
 

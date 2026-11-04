@@ -678,6 +678,16 @@ def evaluate_day(
     replaces ``stop_minutes`` rather than adding to it: a caller who states a
     stop budget has decided, and a derived figure must not be added on top of a
     stated one.
+
+    **Known limitation, measured rather than supposed.** There is no third
+    mode, so a day that gains a researched visit has to restate its whole stop
+    budget as stated -- and the day then reports "stated by the caller" for a
+    figure the rule derived most of, dropping ``stop_budget`` and with it
+    A-12's counted hours and ascent. No check sees it, because every check
+    recomputes the budget from the plan's own stops. What it costs is the
+    provenance D-05 requires an estimate to carry. The slice-5 run hit it;
+    the open question is docs/specification.md §6, *What may a day's stop time
+    contain?*
     """
     if distance_km < 0:
         raise ValueError("distance_km must not be negative")

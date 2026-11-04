@@ -84,8 +84,8 @@ work reaches it.
 
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
-  handed the next slice. The slice's tracked record. Slice 4 is closed; 5, 6,
-  7 and 8 are designed and not started; 9 is named but not designed.
+  handed the next slice. The slice's tracked record. Slices 4 and 5 are closed;
+  6, 7 and 8 are designed and not started; 9 is named but not designed.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -679,18 +679,32 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 5 — the plan says why, and nothing in it was hand-copied.** Two fault
-classes slice 4's run measured, in one thin path over the same single day:
-a plan cannot say why a stop is where it is, and the last step from an
-`evaluate-day` response to a valid `DayPlan` is still a person with a ~150-line
-script — the one place where a consistently wrong figure passes every check.
-Its first task documents the run layout, which no file states: a closed run
-holds 32 artifacts and docs/development.md § runs describes only the four
-paths `create_run` makes. The assembly tool is built against that table.
+**Slice 5 is closed.** `runs/20261104T165920Z-single-day`, 36 artifacts,
+`validate-plan` exit 0. No figure in the plan was typed by hand, all three
+derived breaks took a place where slice 4 left one a bare position, every stop
+says what placed it, and the gap warning named what covers the stretch it
+reports — which is what decided that no service needed researching. What the
+run established and the three defects it exposed are in
+**docs/plan/slice-5.md** § *What the run established* and § *What the run
+exposed*.
 
-Tasks, done-conditions and what it leaves out: **docs/plan/slice-5.md**.
+**The next slice is not designed yet.** § Planning the next slice above names
+the five registers to read. Two of slice 5's three exposed defects are already
+fixed — the gap summary now reaches the places artifact, and `assemble-day`
+warns when a day's inputs are not in the run. **The one left is the
+load-bearing one:** a derived stop budget cannot take an addition without
+restating itself as stated, so any day with a researched visit loses A-12's
+derivation from the plan it carries.
 
-Queued behind it:
+It has company, and the three are filed together on purpose. The question is
+docs/specification.md §6, *What may a day's stop time contain?*; the two notes
+beside it are docs/plan/engineering.md § *What a day's stop time may contain* —
+a stop at the very start or end of a route is a before- or after-ride activity
+rather than a break in the day, and nothing in the project can offer a
+two-minute stop at a viewpoint on the way past. Both came from the rider
+reading that run's report. Whichever slice takes one should read all three.
+
+Designed and waiting:
 
 - **docs/plan/slice-6.md** — the second research worker, delegated alongside
   the first. The only slice that closes a milestone: milestone 3 requires two

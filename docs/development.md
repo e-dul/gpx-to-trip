@@ -373,6 +373,11 @@ A missing span raises rather than defaulting: a day whose start and end are
 unknown has no position on the route, and zero is not a position the input
 supplied (D-04).
 
+The subcommand adds one issue of its own: `day_input_outside_the_run`, a
+warning naming every input whose path is not inside the run being written. A
+warning rather than a refusal, because whether a path outside the run is
+durable is not something the tool can tell (D-30).
+
 `SCHEDULE_ONLY_STOP_FIELDS` names the fields the schedule carries on a stop
 that a `PlannedStop` does not define -- `after_h`, the rule's own working.
 They are left out, and the response lists what was left out of which stop: a
@@ -491,13 +496,15 @@ description.
 | `route/profile-<track>.json` | `inspect-route --run` | The per-kilometre elevation profile: ascent and descent per bin, coverage, and the unmeasured bins reported as unknown |
 | `places/query-<category>-<chunk>.overpassql` | `find-places-along-route` | The query as sent, so what was asked can be read without re-asking |
 | `places/raw-<category>-<chunk>.json` | `find-places-along-route` | The Overpass response body, unaltered |
-| `places/places.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` |
+| `places/places.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
 | `places/route-bins-<track>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
 | `plans/day-<n>-stops.json` | `match-stops` | The day's rule-placed stops resolved against the discovered places, each either taking a place or carrying the search that found none (D-25) |
 | `plans/areas-<category>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27) |
 | `plans/day-<n>-schedule.json` | the agent, redirecting `evaluate-day` | The day's schedule response as the tool returned it, including the speed model's and the rest rule's parameters. `evaluate-day` writes nothing itself, so the path is a convention of the skill |
-| `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`) |
+| `plans/day-<n>-schedule-with-visit.json` | the agent, redirecting `evaluate-day` | A second schedule response for the same day, re-evaluated with a researched stop's time included. `evaluate-day` takes a derived budget or a stated one and not a derived budget plus an addition, so adding a visit means restating the whole stop budget — and both responses stay, because the first is where the derivation is |
+| `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `assemble-day` records the path it was given |
+| `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to `day-<n>-stops.json`, which would overwrite a step's evidence (L-09) |
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13) |
 | `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates, sources, uncertainties, and unsuccessful searches |

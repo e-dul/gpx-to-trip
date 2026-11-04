@@ -1897,6 +1897,34 @@ def test_assemble_day_writes_the_day_into_the_run(capsys, tmp_path):
     assert day["schedule"]["finish_time"] == "14:00"
 
 
+def test_assemble_day_warns_when_an_input_is_not_in_the_run(capsys, tmp_path):
+    """A day built from a path the run does not hold records a dead pointer."""
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    judgement = _write(tmp_path / "judgement.json", {"provisional": False})
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--judgement", judgement, "--run", run)
+
+    # The day is still built and saved: this is a warning, not a refusal.
+    assert code == EXIT_OK
+    assert Path(envelope["data"]["path"]).is_file()
+    issue = _issue(envelope, "day_input_outside_the_run")
+    assert issue["severity"] == "warning"
+    assert {entry["role"] for entry in issue["detail"]["inputs"]} == {"schedule", "judgement"}
+
+
+def test_assemble_day_is_quiet_when_its_inputs_are_in_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plans = Path(run) / "plans"
+    plans.mkdir(parents=True, exist_ok=True)
+    schedule = _write(plans / "day-1-schedule.json", _day_schedule())
+    judgement = _write(plans / "day-1-judgement.json", {"provisional": False})
+
+    _, envelope = _run(capsys, "assemble-day", schedule, "--judgement", judgement, "--run", run)
+
+    assert "day_input_outside_the_run" not in _issue_codes(envelope)
+
+
 def test_assemble_day_versions_rather_than_overwriting(capsys, tmp_path):
     """A day that was adjusted and the day it replaced are both what happened."""
     run = _new_run(capsys, tmp_path)

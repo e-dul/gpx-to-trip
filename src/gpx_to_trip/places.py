@@ -1319,20 +1319,22 @@ class PlaceSurvey:
         }
 
     def detail_dict(self) -> dict[str, Any]:
-        """The artifact payload: every place found, with names and coordinates."""
+        """The artifact payload: every place found, with names and coordinates.
+
+        It carries the same per-category summary the response does, gaps
+        included. The summary used to exist only in the response, so a reader
+        opening a closed run could see that ``long_service_gap`` had fired and
+        not what the gap was or which categories covered it -- the event log
+        records an issue's code and not its detail. Recomputing it from
+        ``places`` is doing the work again rather than reading what the run
+        established, which is the same argument that keeps an unmatched stop's
+        whole search (D-25) and the density rule's rejected windows (D-27).
+        """
         return {
             "length_km": round(self.length_km, 3),
             "endpoint": self.endpoint,
-            "categories": {
-                result.name: {
-                    "radius_m": result.radius_m,
-                    "vertex_spacing_m": result.vertex_spacing_m,
-                    "status": result.status,
-                    "error": result.error,
-                    "found": result.found,
-                }
-                for result in self.results
-            },
+            "gap_warning_km": self.gap_warning_km,
+            "categories": self.category_summary(),
             "note": (
                 "offset_m is the straight-line distance to the nearest recorded track point, "
                 "not a detour distance. A count of zero means nothing with the matched tags "

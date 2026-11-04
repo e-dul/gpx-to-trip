@@ -417,6 +417,90 @@ seconds per chunk with three gateway failures on 2026-11-03
 load as a requirement. The honest form is accounting tests plus a cost figure
 measured per run and copied into the slice file.
 
+## What a day's stop time may contain
+
+Three things belong together here, and the third is not in this file: a
+derived stop budget cannot take an addition without restating itself as
+stated, which is recorded under § *What the run exposed* in
+docs/plan/slice-5.md and is the one defect of that run still open. The two
+notes below came from the rider reading the same run's report. All three are
+the same question asked from different sides — what a day's stop time is for,
+and what may be counted inside it — so whichever slice takes one should read
+the other two before deciding.
+
+### A stop at the very start or end of a route is not a break in the day
+
+From the rider reading the slice-5 report. The planned visit sat at km 64.651,
+which **is** the end of the track, and the run treated it as a stop inside the
+riding day: its 40 minutes went into the day's stop budget, so it competed for
+the 8 h limit against the fortress at km 19.6 and against an hour's wandering.
+
+The observation is that it should not have to. A stop at km 0.x or at the final
+kilometre is a before- or after-ride activity. It is done off the bike, with
+the bike parked, at either end of the day rather than during it — and spending
+the *rest* budget on it is the wrong trade, because the rest budget exists to
+break up riding and there is no riding on either side of it to break up.
+
+What this would change, and why none of it is obvious yet:
+
+- **Where the time goes.** An activity outside the ride is still time the
+  rider spends, so it cannot simply vanish from the day. The candidate shape
+  is a figure of its own beside riding, stops and buffer — not a fourth
+  element of the same budget, because `max_day_duration_h` is a limit on the
+  day the rider rides.
+- **What counts as "at the end".** The honest boundary is not a distance but
+  whether any riding follows: a stop with no riding after it is at the end,
+  whatever its kilometre. That makes it checkable from the plan's own figures.
+- **What it does to A-12.** The rest rule already excludes the final hour of
+  riding from the budget it derives, for a related reason. A stop beyond the
+  last metre of riding is the same thought carried to the edge, so the two
+  should be decided together rather than one being bolted on.
+- **What it does not change.** The visit still has to be possible: the church
+  closing at 16:30 bounds it whether its time is inside the ride or after it,
+  and moving the figure out of the budget must not quietly remove the arrival
+  time the opening hours are checked against.
+
+Blocked on nothing. It wants the same slice as the stop-budget addition under
+§ *What the run exposed* in docs/plan/slice-5.md, because both are about what
+a day's stop time is allowed to contain.
+
+### A two-minute stop is a different kind of offer, and nothing can make one
+
+Also from the rider reading the slice-5 report. Every stop this project can
+place is a break of ten minutes or more, or a researched visit of forty. What
+is missing is the cheap one: a viewpoint, a bridge, a marker — something a few
+metres off the route that costs two to five minutes and is worth stopping for
+anyway. On a 64.7 km day with 406 attraction candidates, the plan offered one
+visit and an area, and said nothing about the hundred small things in between.
+
+Why it is not just a shorter stop:
+
+- **The cost model already exists and is the right one.** `reach_cost_m` says
+  what a candidate costs in metres of equivalent riding (D-31), and a
+  two-minute stop is exactly a candidate whose cost is near zero: on the route,
+  no detour, nothing to lock in. The selection is a cost threshold, not a new
+  rule.
+- **The weight already exists too.** `candidate_weight` (D-32) says what a
+  candidate's tags are worth, and a `tourism=viewpoint` or a `historic=*` with
+  a wikipedia article is the shape of thing that pays for two minutes. What is
+  missing is any use of that weight outside the match tie-break and the density
+  score.
+- **It reuses research rather than spending more.** This is the rider's own
+  point and the strongest argument: the slice-5 worker spent 18 retrievals on
+  six candidates and what it learned about a route — that a palace is a 1945
+  ruin, that three forts are undocumented — bears on candidates nobody asked
+  about. A cheap-stop list is where discovery's breadth and research's depth
+  meet without a third budget.
+- **It must not become a list.** Scores of two-minute suggestions is a list of
+  places, which is what the density rule exists to avoid reporting (D-27). The
+  honest output is a handful per day, spread along it, each with its cost and
+  what its tags say it is — and explicitly not established to be worth the
+  stop, since nothing researched them.
+
+The open question is what it costs the rider to be *told* rather than what it
+costs to stop: a suggestion the rider has to evaluate while riding has a cost
+too, and this project has no way to measure that yet.
+
 ## Evaluation and agent design
 
 - [ ] Grow a small regression set from actual failures.
