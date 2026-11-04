@@ -342,6 +342,28 @@ A check should `fail` only when the plan contradicts its own recorded data or
 constraints. Missing information is `warn`: it needs to be visible, not
 treated as an error.
 
+**What may become a check at all.** docs/vision.md separates validity, which
+is deterministic and never negotiable, from quality, which is judgement
+performed and recorded. A check lives on the validity side, and the test for
+whether a candidate check belongs here is that all three hold:
+
+- **Both sides are recorded.** It compares fields to fields, or fields to a
+  named run artifact. Never to intent, to effort, or to what a rider would
+  have preferred.
+- **Decidable offline without a model**, reproducibly, with one correct answer.
+- **One fixed severity.** Exceeding it is never acceptable (`fail`) or always
+  worth saying (`warn`) — not "depends on the trip".
+
+The diagnostic that catches the mistake: **a check that needs a list of
+exceptions to stay correct is a quality judgement, not a check** (D-28). A
+rule that fired is checkable; a rule that should have fired is not.
+
+So `validate` does not adjudicate what a plan omitted. The tools make the
+omission legible in fields and the model reasons over it and is accountable
+for the reasoning. `StopSearch` is the pattern: categories searched,
+categories `not_searched`, the radius each was discovered within, the nearest
+candidate in or out of reach — rich context, no verdict.
+
 These checks confirm internal consistency. Nothing here establishes that a
 route is rideable or that accommodation exists.
 
@@ -353,19 +375,53 @@ reproducible after the originals change. It refuses to overwrite an existing
 directory.
 
 `Run.write_json`, `write_text`, and `update_manifest` write inside the run.
-`update_manifest` refreshes the artifact listing.
+`update_manifest` refreshes the artifact listing. Both write methods create
+the parent directory, which is why `route/`, `places/` and `plans/` exist in a
+run that reached those steps although `create_run` does not make them: a run's
+directories say which steps ran.
 
 `open_run` loads an existing run and refuses a directory without a manifest, so
 a mistyped path fails instead of scattering logs across the filesystem.
 `close_run` sets the manifest `status` to `complete` or `abandoned`; a run is
 `in_progress` until then.
 
-Two chronological records sit beside the artifacts:
+#### The layout of a closed run
 
-| File | Writer | Holds |
+Every path a run holds, with what writes it. Derived from a closed single-day
+run of 32 artifacts (`20261103T173718Z-single-day`), which is where the
+counts in the per-category rows come from: five categories over that track
+needed seven query chunks. `<track>` is the track filename slugified,
+`<category>` one of `CATEGORIES`, `<chunk>` the chunk index within a category.
+
+A run directory is not tracked and may be deleted at any time, so this table
+is the durable statement of the layout and `manifest.json` is not: the
+manifest lists the same paths as bare filenames with no writer and no
+description.
+
+| Path | Writer | Holds |
 |---|---|---|
-| `events.jsonl` | `cli`, automatically | One event per tool call: arguments, duration, response size, status, issue codes |
+| `manifest.json` | `new-run`, refreshed by every tool that writes | Run id, times, `tool_version`, source commit and dirty flag, status, the two inputs, and the artifact listing |
+| `events.jsonl` | `cli`, automatically | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk |
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
+| `report.md` | the agent | The §9 report: the experimental-use notice, the source register, and the preparation and verification checklist |
+| `input/<request>.json` | `new-run`, copied | The request the run was opened with |
+| `input/<track>.gpx` | `new-run`, copied | The track, copied so the run survives an edit to the original |
+| `route/profile-<track>.json` | `inspect-route --run` | The per-kilometre elevation profile: ascent and descent per bin, coverage, and the unmeasured bins reported as unknown |
+| `places/query-<category>-<chunk>.overpassql` | `find-places-along-route` | The query as sent, so what was asked can be read without re-asking |
+| `places/raw-<category>-<chunk>.json` | `find-places-along-route` | The Overpass response body, unaltered |
+| `places/places.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` |
+| `places/sources.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
+| `places/route-bins-<track>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
+| `plans/day-<n>-stops.json` | `match-stops` | The day's rule-placed stops resolved against the discovered places, each either taking a place or carrying the search that found none (D-25) |
+| `plans/areas-<category>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27) |
+| `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13) |
+| `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates, sources, uncertainties, and unsuccessful searches |
+| `exports/day-<n>.gpx` | `export-days --out-dir <run>/exports` | One GPX per riding day, cut at recorded track points (D-07) |
+| `day-<n>.json`, `day-<n>-with-visit.json` | the agent, by hand | **Not a convention.** Intermediate `evaluate-day` payloads from walking a day by hand, left at the run root and carried in the manifest with the same standing as a saved plan. `evaluate-day` writes nothing itself. Slice 5 gives a day's assembly a tool and these files a home or an end |
+
+The table describes the layout as the tools write it today. One path predates
+it and appears only in the first run of all: a root-level `plan.json`, written
+by hand before `save-plan` and its versioning existed (D-13).
 
 `append_event` gives every event the same outer shape — `seq`, `ts`, `kind` —
 with the kind's own fields alongside, so one parse handles all of them. The

@@ -479,8 +479,8 @@ observable in the run, and they say nothing about whether the plan is any
 *good*. For this slice that judgement is the rider's, against their own
 knowledge of this route — which is how the three query faults in slice 3 were
 caught, and the reason that worked is that someone knew the area. It is not a
-method, it does not scale past one route — which is slice 7's question — and
-being one person's opinion is what slice 8 exists to replace. Record what that judgement found in the run as `lesson` notes, because
+method, it does not scale past one route — which is slice 8's question — and
+being one person's opinion is what slice 9 exists to replace. Record what that judgement found in the run as `lesson` notes, because
 until a benchmark exists they are the only measure of plan quality the project
 has.
 

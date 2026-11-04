@@ -84,8 +84,8 @@ work reaches it.
 
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
-  handed the next slice. The slice's tracked record. Slice 4 is closed; 5, 6
-  and 7 are designed and not started; 8 is named but not designed.
+  handed the next slice. The slice's tracked record. Slice 4 is closed; 5, 6,
+  7 and 8 are designed and not started; 9 is named but not designed.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -549,10 +549,11 @@ Use one manageable example trip. Avoid designing a large evaluation suite
 before the basic workflow works.
 
 "One trip" bounds the suite, not the evidence. A second single-day route is
-slice 7's work (docs/plan/slice-7.md), because every constant in the project
+slice 8's work (docs/plan/slice-8.md), because every constant in the project
 was fitted to one track and nothing yet distinguishes a rule from a property
-of that track. The correction clause below is exercised there, on a route the
-figures were not tuned for.
+of that track. The correction clause below is exercised in slice 7
+(docs/plan/slice-7.md), the first run a rider drives rather than reviews, and
+again in slice 8 on a route the figures were not tuned for.
 
 - [ ] Run a complete planning scenario using live research.
 - [ ] Inspect worker outputs and source references.
@@ -695,23 +696,34 @@ Queued behind it:
   the first. The only slice that closes a milestone: milestone 3 requires two
   focused subagents and one exists. Slice 4 spent two bounds in one brief
   without borrowing, which is the evidence the purposes separate.
-- **docs/plan/slice-7.md** — a second route, and the rider driving. Every
-  figure in the project was fitted to one 64.7 km track, and no run has
-  exercised the middle of procedure § *Reading user input*: words arriving
-  while planning rather than in the request file. It names the seven constants
-  whose evidence is one route and gives each a verdict. Needs a second
-  public-safe track in an area the rider knows, which nobody else can pick.
-- **docs/plan/slice-8.md** — the benchmark, so plan quality stops being one
+- **docs/plan/slice-7.md** — the rider drives the run. No run has exercised
+  the middle of procedure § *Reading user input*: words arriving while
+  planning rather than in the request file, which `TripRequest` has nowhere to
+  record, so a mid-run constraint is honoured by the agent and verified by
+  nobody (docs/specification.md §6). It needs no input nobody has, and both
+  the staged research design and the typed request scope D-28 names are
+  blocked on its answer.
+- **docs/plan/slice-8.md** — a second route, and every constant fitted to one
+  track given a verdict. It names the eight whose evidence is one route. Needs
+  a second public-safe track in an area the rider knows, which nobody else can
+  pick — which is why it no longer holds slice 7 behind it.
+- **docs/plan/slice-9.md** — the benchmark, so plan quality stops being one
   person's opinion. It was slice 5 until three objections landed: it would
   formalise one person's expectations in its first iteration, it would encode
   A-14 and A-15 as expected while slice 4 proved them wrong, and built on the
   one route the figures were fitted to it would encode that fit as the
-  standard. Slices 5 to 7 are what give it something stable to measure.
+  standard. Slices 5 to 8 are what give it something stable to measure.
 
-Slices 5 and 6 stay on one day and on `example/request.single-day.json`; slice
-7 is where a second route arrives. Splitting a track into days stays blocked on
-detour costing (docs/specification.md §6), and choosing a routing method is a
-scope and cost decision, not a slice.
+Slices 5, 6 and 7 stay on one day and on the single-day track — 5 and 6 on
+`example/request.single-day.json`, 7 on a deliberately incomplete request over
+the same track; slice 8 is where a second route arrives. Splitting a track into
+days stays blocked on detour costing (docs/specification.md §6), and choosing a
+routing method is a scope and cost decision, not a slice.
+
+**Slices 7 and 8 were one slice.** They were split because the route half is
+blocked on an input only the project's owner can supply and the input half is
+not, so pairing them held a runnable slice behind a dependency; and because a
+failure in either would have been explained by the other.
 
 ## Where the slices got to
 

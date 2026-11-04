@@ -205,6 +205,7 @@ facts. Revisit them when evidence changes.
 | A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Spent | Discovery can now place a break at somewhere that exists: D-25. A stop that stays a position records what was searched for there instead of claiming nothing is known. |
 | A-14 | A stop may take a discovered place within 1.0 km along the route of the position the rule gave it, and within 500 m of the track. | Provisional | A real ride shows either bound wrong -- a match that distorted the day, or a place passed over that should have been taken. |
 | A-15 | Within reach, the place that answers a stop is a named one before an unnamed one, and then the one with the smallest `2 x offset_m + abs(delta_m)`. | Provisional | A real ride shows the weighting wrong, most likely by sending a rider off the route where riding on was better. |
+| A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
@@ -217,14 +218,6 @@ estimate therefore reports the parameters that produced it, and R-03's
 - Which routing method will calculate detour costs? This is now the only
   remaining blocker on `propose-stages`. `find-places-along-route` reports a
   straight-line `offset_m`, which is not a detour.
-- What research budget is appropriate for one run?
-- What should a check be able to say about what a plan *left out*? Every check
-  today reads what the plan records, so an absence passes: a plan that
-  researched nothing passes the four source checks because nothing could fail,
-  and `save-plan` confirms a structure without confirming a figure. The first
-  spine run recorded this; the shape of the answer — a check that counts
-  researched claims, a required declaration of what was skipped, or both — is
-  not settled.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A single scalar `--stop-minutes` is the only override today,
   which cannot say "longer lunch, fewer breaks". No ride data supports or
@@ -238,10 +231,17 @@ estimate therefore reports the parameters that produced it, and R-03's
   nowhere to put a constraint's position, and no history. Either constraints
   gain structure of their own, or the request is rebuilt from a separate record
   of clarifications. Procedure, *Reading user input*, states what the behaviour
-  must be; this is how it would be represented.
+  must be; this is how it would be represented. A second thing waits on the
+  same answer: a rider who wants only one category researched has nowhere to
+  say so in a form a check can read, `interests` being free text with no
+  relation to the category names, so a deliberately narrow run and a run that
+  skipped the work are the same record (D-28).
 
 Settled since this list was written: which place data source backs the
-discovery pass (D-11).
+discovery pass (D-11); what a check may say about what a plan left out, which
+is almost nothing, the omission being made legible in fields and judged above
+the code (D-28); and what research is required, which is a bar per claim type
+and a cap on cost rather than a quota (D-29).
 
 Partly settled, recorded here because the remainder is still open:
 
@@ -690,6 +690,98 @@ what it measures. And an isolated essential — one shop in a thirty-kilometre
 stretch — is not a density finding and no density rule will surface it, its
 density being near zero. That is the service-gap machinery, and it belongs in a
 day's uncertainties.
+
+### D-28 — A check reads recorded data; whether a plan covered enough is judgement
+
+A check in `validate` compares recorded fields against each other or against a
+named run artifact. It never asks whether the work behind them was adequate.
+Three conditions, all required: both sides recorded, decidable offline without
+a model, and one fixed severity. The diagnostic is that **a check needing a
+list of exceptions to stay correct is a quality judgement wearing a check's
+clothes**.
+
+This settles §6's question about what a check can say about what a plan left
+out. The answer is almost nothing, and the reason is docs/vision.md's own
+division: validity is deterministic and never negotiable, quality is judgement
+carried out as a step someone performs and records. A plan omitting a category
+is legitimate on a short day where no rest stop was placed at all, legitimate
+where the rider wanted only resupply, and a defect where neither is true — and
+no deterministic check can tell the three apart from the plan's own figures.
+
+**So the obligation moves to the tools, not away from the problem.** A tool
+makes the omission legible in fields, and the model reasons over it and is
+accountable for the reasoning (R-05, and procedure §8's statement that the
+checks do not confirm a plan agrees with the world). `StopSearch` is the
+pattern already built: the categories a stop's kind admits and this run
+searched, the ones it did not, the radius each was discovered within, and the
+nearest candidate of each in or out of reach. A reader — human or model — can
+see what was not looked for. Nothing in the record claims that silence is
+acceptable.
+
+One check class does generalise, because both its sides are data and it needs
+no exceptions: **nothing recorded in a run artifact is silently absent from
+the plan.** A worker result carrying unsuccessful searches against a plan
+carrying none is a dropped fact, and dropping it is how R-05's "research that
+failed or conflicted stays visible" fails in practice. Severity `warn`, since
+a plan may legitimately carry fewer claims than were researched; what it may
+not do is carry fewer *failures*.
+
+Rejected with it, and recorded so they are not re-proposed: a check that the
+plan states which categories were discovered, a check that a researched
+candidate declares its misses, a check that a requested constraint was
+addressed, and a check that an uncertainty names what would resolve it. Each
+reads intent, and each needed exceptions for a short day, a narrowed request,
+or research deliberately switched off.
+
+And no waiver flag on the plan. A plan that marks its own omission as
+mitigated is a self-report no check can contradict. Scope belongs on the
+request, where the rider put it — which is what §6's post-request input
+question now also blocks.
+
+### D-29 — A claim is verified by a source that covers the ride date; research is bounded by a cap, not a quota
+
+What makes a lead verified is answerable from fields that already exist on
+`Source`: **a claim is verified when a source of tier `official` carries it,
+with `retrieved_at` set and `applies_to` covering the date it is planned for.
+Everything else is a lead, and a lead reaches a plan marked as one or not at
+all.** This settles §6's research-budget question in the only terms the
+project can check.
+
+**The bar is per claim type, not per place.** "This exists" and "this opens at
+09:00" are different claims with different volatility, and a single verified
+flag per place cannot carry "exists: confirmed, hours: unknown" — which is the
+normal state of nearly every candidate. The granularity is therefore the
+claim, the same conclusion *Does the cache extend to research?* in
+docs/plan/engineering.md reached from the other direction.
+
+Each of L-08's measurements falls out of it: OpenStreetMap `opening_hours` is
+`crowd_sourced` and so a lead, which is what both misleading values were; a
+`website` tag leading to the operator's own page produces verification, which
+is why that tag paid; a blog restating the operator is `derived` and
+`original_id` already stops three restatements reading as three sources
+(D-12). The `applies_to` clause is the load-bearing part and the one a run can
+skip today: an official page retrieved in March stating summer hours is not
+verification for a November ride, which is exactly the Kościół Pokoju case.
+
+**A retrieval count is not the standard.** L-08 measured one run settling more
+than another while finishing with two of its twelve retrievals unspent, so a
+quota measures spending and not adequacy. Depth is spent where a lead has to
+become a claim, which is a shortlist, and the rest of the plan carries leads
+with the operator's contact as a verification task for the rider — procedure
+§5's existing requirement, and the anti-goal that this project is no
+replacement for the rider's own verification.
+
+**But adequacy per claim gives no stop condition, so cost is capped
+separately.** A rule stating only "every claim is verified or marked" can
+spend without bound: each answer raises a question, and a run deepening one
+more place is always locally justified. So a run carries a hard cap on
+retrievals (A-17), and **reaching it ends research rather than extending it.**
+The cap is not a target and says nothing about quality: a run may finish far
+under it, as slice 4's did. What matters is that hitting it is recorded as a
+declared limit on the plan, in the same form as any other unknown — the
+remaining leads stay leads, named, and the plan says research stopped because
+the cap was reached. A silent stop at a cap would assert completeness the run
+did not reach, which is D-04's rule applied to effort instead of to figures.
 
 ### D-25 — A stop takes a place in reach of its position, or records the search
 

@@ -54,7 +54,16 @@ attributable with both in flight, and has to report a worker that fails or
 returns nothing without that silence being mistaken for the other's answer.
 That is the part worth watching in the run.
 
-**4. Run the slice**, same day, same request.
+**4. Nothing a worker recorded goes missing on the way to the plan.** The
+check D-28 names: a worker result carrying unsuccessful searches or a
+conflicting source against a plan carrying none is a dropped fact. It lands
+here rather than in slice 5 because this is the slice where two results have
+to be merged into one plan, which is where a fact is actually at risk of being
+lost — with one worker there was nothing to drop it against. Severity `warn`:
+a plan may legitimately carry fewer claims than were researched, but not fewer
+failures.
+
+**5. Run the slice**, same day, same request.
 
 ## Done when, all observable in the closed run
 
@@ -65,6 +74,9 @@ That is the part worth watching in the run.
   the two results rather than asserted.
 - **Milestone 3's done-condition holds in full** — this is the clause that has
   been outstanding since the milestone was written.
+- **Every unsuccessful search and conflicting source in either worker result
+  reaches the plan**, and the new check says so rather than a reader checking
+  by hand.
 - A plan still cites its sources, `validate-plan` exits `0`, and the run closes
   `complete`.
 

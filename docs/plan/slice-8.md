@@ -1,71 +1,108 @@
-# Slice 8 — a benchmark, so plan quality stops being one person's opinion
+# Slice 8 — a second route, and the constants fitted to one
 
-**Status: not started, and not designed yet.** Named here so the commitment
-survives the session that made it. PLAN.md § Planning the next slice names the
-registers to read and the shape this file takes once the design is made.
+**Status: designed, not started. Needs one input only this project's owner can
+supply.** Split out of the former slice 7, whose other half — the rider
+driving a run — is now docs/plan/slice-7.md and comes first.
 
-**Why it keeps moving back.** It was slice 5 until three objections landed.
-A benchmark written now would formalise one person's expectations in its first
-iteration, before there is evidence of what a good plan contains — and worse,
-it would encode **A-14 and A-15 as expected behaviour** while slice 4's own
-run proved them wrong. Nor can it honestly measure a workflow whose
-final step is a person copying figures into a `DayPlan` by hand: that measures
-the person. And a benchmark built on the one route every figure in this
-project was fitted to would encode that fit as the standard — which is slice
-7's question, and the reason this one comes after it.
+Every figure in this project was fitted to one 64.7 km track.
 
-Slice 5 replaces the matching rule and removes the hand-assembly; slice 6
-closes 3.4; slice 7 finds out which rules are route-specific. Then there is
-something stable to encode.
+## What the slice is for
 
-Its core is establishing a benchmark: a way to say whether a plan is good that
-does not depend on the reader happening to know the route.
+**Nothing yet distinguishes a rule from a property of Bardo–Świdnica.**
 
-## Why it has to happen at all
+Slice 4 said it plainly about its own acceptance: the judgement was the
+rider's, against their own knowledge of this route, and "it is not a method,
+it does not scale past one route". The same is true of the constants. They
+were each measured, honestly, on one route — which is exactly the condition
+under which a measurement and a coincidence look identical.
 
-Every check the project has asks whether a plan agrees with itself —
-procedure §8 is explicit that the checks "do not confirm that it agrees with
-the world". Three query faults in slice 3 passed every one of them and were
-caught by a rider who knew the area; the 54.6 km "gap" that was really a
-broken query was measured, binned, warned about and reported, all consistently
-and all wrong. That is docs/vision.md § The riskiest unknown in practice:
-whether the reasoning holds up is still unmeasured, and every slice that adds
-to a plan adds to what can be wrong in it.
+## What it tests, named so the slice cannot quietly pass
 
-## What it has to produce, at minimum
+Each of these is a figure or rule whose evidence is one route. The slice's
+value is the list shrinking, whichever way each entry goes.
 
-A route whose answers are known independently of the tools, a statement of
-what a good plan for it contains, and a way to run the workflow against it and
-see the difference.
+- **`DEFAULT_QUERY_BUDGET = 304`** — set from water's proven chunk on this
+  route, as [overpass.py:60](../../src/gpx_to_trip/overpass.py#L60) records.
+  A route of a different shape bounds a request differently.
+- **The reach budget's weights** — `0.2` on along-route distance and `2 ×`
+  on offset, fitted in slice 5 to three cases on this route.
+- **A-16's factor of 2 and the background it is measured against.** Slice 4
+  found factors of 2, 3 and 4 return the identical pair of windows, and
+  recorded the honest caveat: "this route does not discriminate between that
+  rule and the absolute `≥ 40`. Both pick the same two centres." A second
+  route is the cheapest thing that can.
+- **The `rest` extent, and "do not narrow".** Justified by 315 benches of 498
+  and a longest gap of 8.6 km, both this route's numbers.
+- **`DEFAULT_GAP_WARNING_KM = 30.0`** against a route whose dry stretch
+  happened to be 43.7 km.
+- **A-12's stop budget** — ten minutes per hour ridden plus five per 200 m
+  climbed. No ride data supports or contradicts it (docs/specification.md §6),
+  and one route's terrain cannot.
+- **`PROFILE_PLACES_BIN_KM = 15.0`** and the 1 km row width, chosen because
+  this route's clusters are visible at 1 km and hidden at 15.
+- **A-17's research cap of 40 retrievals.** A guard set against one route's
+  one run, which spent 21. A denser route with more candidates worth
+  shortlisting is the first thing that can say whether the figure bounds
+  anything real.
 
-Whether that is one reference route with a hand-written expected plan, several
-routes scored on specific properties, or a set of regression fixtures over
-recorded retrievals is exactly the design question the slice opens.
+## The tasks
 
-## Two constraints on its design
+**1. A second single-day track, public-safe, in an area the rider knows.** The
+knowing is not optional: it is what caught slice 3's three query faults when
+no check could, and it is the only acceptance this project has until slice 9.
+It goes in `example/` beside `single-day.gpx`, with its own request file.
+Choose a route that differs in a way the list above would feel — flatter or
+steeper, sparser or denser, a different country if the tagging culture
+differs.
 
-It cannot be a test over live retrievals, because the answers change and the
-service is free and shared. Recorded responses are the only honest fixture,
-which is the safe half of the caching question under *Does the cache extend to
-research?* in docs/plan/engineering.md.
+**2. Plan it, without reading the first route's figures across.** Same
+commands, same procedure, nothing new built. The discovery pass runs live,
+because the cache holds only the first track.
 
-And a benchmark that only checks figures would miss everything slice 3's
-faults were about. What went wrong there was a retrieval returning a plausible
-answer, so the benchmark has to be able to say "this plan is coherent and
-wrong".
+**3. The rider drives it**, using what slice 7 built: an incomplete request,
+a constraint supplied mid-run, a scope the rider narrows. On an unfamiliar
+route this is no longer only an exercise of the input path — it is how the
+rider's knowledge of the area reaches a run whose figures nothing else
+validates.
 
-## What it rests on
+**4. Record, per entry in the list above, whether the figure held.** In the
+run's notes as `lesson` notes, then promoted into this slice's own § *What the
+second route taught* — because the run directory is not tracked and this is
+the slice's entire output.
 
-Slices 5 to 7 are what it rests on. Slice 5 takes the measured defects out of
-docs/plan/slice-4.md § *What slice 4's run exposed* and replaces A-14 and A-15
-with one reach budget; it also makes a day machine-assembled, so a run's
-figures come from a tool rather than from whoever walked it. Slice 6 closes
-3.4's second worker. Slice 7 runs a second route and a real conversation, and
-hands this slice the list of which constants turned out to be route-specific —
-without which a benchmark cannot tell a rule from a coincidence.
+## Done when, all observable in the closed run
 
-Three items in docs/plan/engineering.md are this slice's own groundwork rather
-than slice 5's: *Re-derive `places.json` from a run's recorded raw responses,
-offline* — the honest half of the caching question, and the mechanism a fixture
-needs — plus the regression-set and single-agent-baseline items under
-§ Evaluation and agent design.
+- **A second track and request are in `example/`**, and a run over them closed
+  `complete` with `validate-plan` at exit 0.
+- **Every entry in the list above has a verdict** — held, or did not hold with
+  the figure the second route gives instead, or not exercised because this
+  route could not discriminate either. The third is a real answer and has to
+  be said rather than omitted.
+- **Where the two routes disagree, the plan says which figure it used and
+  why** — a constant that changed between routes without anything recording it
+  is the fault this slice exists to find.
+- **The rider's own knowledge of the area is in the run as findings**, not
+  only in their reading of the report afterwards.
+
+## Deliberately not in this slice
+
+- **Fixing what the list exposes.** The slice measures; a figure that turns
+  out to be route-specific becomes a lesson and a `D-` entry, and whoever
+  changes it owns the next slice. Fixing on discovery would mean tuning two
+  routes' worth of constants in a run whose job is to find them.
+- **A third route, or any suite.** Milestone 5's instruction against designing
+  a large evaluation suite before the workflow works still stands; the suite
+  is slice 9's question.
+- Multi-day, still blocked on detour costing.
+- A formal statement of what a good plan contains — that is slice 9.
+
+## What it hands slice 9
+
+The list above, with a verdict each. A benchmark cannot tell a rule from a
+coincidence without it, which is why it comes after this slice and not before.
+
+## The dependency this slice cannot resolve by itself
+
+The second track. It has to be public-safe, since the repository is
+future-public and AGENTS.md § Repository hygiene forbids private GPX, and it
+has to be somewhere the rider can judge the answers. Nobody else can pick it.

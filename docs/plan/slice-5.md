@@ -71,6 +71,18 @@ deterministic code under the usual boundary — one JSON envelope, `--run`
 required, no figure the inputs did not carry. `save-plan` validates a draft;
 this is what builds one.
 
+A second call for the same day writes the next version rather than replacing
+the first: `plan-v1.json` is versioned because D-13 decided a plan's history
+is part of the run, and a day is the same kind of artifact one step earlier.
+Three things follow from it, and the first is why it is not optional — a tool
+that overwrites its own output leaves the run unable to say which figures the
+saved plan was built from. The other two are what the versions are *for*: a
+day can be moved back to an earlier version when an adjustment turns out
+worse, and two versions side by side are what a rider is actually looking at
+when they ask why a day changed. That also settles the loose `day-1.json` and
+`day-1-with-visit.json` pair task 1 records: they are two versions of one day
+that happened to be named by hand.
+
 **3. One reach budget replaces A-14 and A-15.** The rule, its three worked
 costs and the town it recovers are in slice 4's write-up. The change is that
 along-track distance becomes a term in the cost rather than a gate that runs
@@ -136,12 +148,17 @@ closing one run directory someone can open.
 - **The density rule's background**, which is a mean of raw counts while every
   figure it reports is per kilometre. Recorded in slice 4; it changes no
   answer on this route.
+- **Comparing or merging two versions of a day.** Task 2 keeps the versions so
+  the question can be asked later; answering it is a tool that reads two of
+  them and says what differs, and merging is a further step again. Recorded
+  under § Observability and reuse in docs/plan/engineering.md.
 - `rank-candidates` as a full ranking pass — task 3 takes the one weight the
   match needs and nothing more.
 - Multi-day and `propose-stages`, still blocked on detour costing
   (docs/specification.md §6).
-- The second worker (slice 6), a second route (slice 7), the benchmark
-  (slice 8), daylight, `render-report`, and the audit pass.
+- The second worker (slice 6), the rider driving a run (slice 7), a second
+  route (slice 8), the benchmark (slice 9), daylight, `render-report`, and the
+  audit pass.
 
 ## Before it runs
 

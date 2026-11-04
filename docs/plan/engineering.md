@@ -40,6 +40,16 @@ them when the figures in it, or a real replanning session, show the need.
       the slice-3 runs show the freshness policy has to be per claim rather than
       per retrieval, because one page carries both a description that never
       changes and an opening time that changes without notice.
+- [ ] **Compare two versions of a day or a plan, and say what differs.** Slice
+      5 makes a day versioned rather than overwritten (D-13's rule one step
+      earlier), which is what makes the question askable; nothing answers it.
+      The reader today is a person diffing two JSON files, which shows every
+      changed figure and none of the reasons. What a comparison has to say is
+      which stop moved, which place a stop took instead, and which figure
+      changed as a consequence — the last being derived, so a comparison that
+      lists it beside the others invites reading an effect as a decision.
+      Merging two versions is a further step and waits on this one: nothing
+      can merge what it cannot describe.
 - [ ] Group runs above the run directory when more than one trip is planned at
       a time. A-08 assumes one; until that breaks, the timestamped run id and
       the manifest status are enough.
@@ -368,6 +378,44 @@ answer with no live query, by replaying the run's stored body through the
 parser. Re-testing our own parsing against kept evidence is not replaying that
 evidence as current fact; only the second is unsafe. See the tooling-gaps item
 for re-deriving `places.json` offline.
+
+### Research is staged, and each stage has its own claim and its own bar
+
+Waiting on slice 7, and not before: stage 4 below is a rider answering
+mid-run, which `TripRequest` cannot record (docs/specification.md §6). The
+rest of the staging has no value without it — the narrowing is what makes the
+deep pass affordable.
+
+D-10 already separates cheap discovery from deep research, and D-29 sets what
+verification means per claim. What neither says is that the path between them
+has more than two steps. Five, and the claim being made changes at each:
+
+| Stage | Produces | The claim | What satisfies it |
+|---|---|---|---|
+| 1. Discovery | candidates | exists, position, category | nothing — `crowd_sourced`, presentable as an initial result and never as an answer |
+| 2. Weighting | ranked candidates | none; a derived figure | deterministic code, reproducible |
+| 3. Shallow confirm | a live set | still operating | any current independent mention; cheap, in bulk |
+| 4. The rider reacts | a narrowed set | — | the rider's own input is the filter |
+| 5. Deep research | the shortlist | hours, access, operator, closure | `official`, with `applies_to` covering the ride date |
+
+Two consequences for the models, neither built:
+
+- **A candidate needs a stage marker and a status per claim, not a verified
+  flag.** One boolean cannot say "exists: confirmed, hours: unknown", which is
+  the state nearly everything is in after stage 3 and the state most of a plan
+  will ship in.
+- **A rider's narrowing at stage 4 has to be recorded where a check can read
+  it**, or the whole funnel is driven by something only the agent knows. This
+  is the same gap D-28 names from the other end.
+
+What is testable offline is the **accounting**: given a recorded shallow pass,
+the continuation requests exactly the claims still unresolved and nothing
+already settled, and the cap of A-17 counts every stage's retrievals and not
+only the deep one. What is not testable is wall-clock. Live Overpass ran 54-88
+seconds per chunk with three gateway failures on 2026-11-03
+(docs/plan/slice-4.md), so a latency assertion would encode one afternoon's
+load as a requirement. The honest form is accounting tests plus a cost figure
+measured per run and copied into the slice file.
 
 ## Evaluation and agent design
 

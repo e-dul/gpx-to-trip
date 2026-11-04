@@ -425,6 +425,10 @@ both leave artifacts; only you know which happened.
 
 ## Done when
 
+What each path in a run holds and which tool writes it is the layout table in
+docs/development.md § runs. This list is what a closed run has to *show*, not
+an inventory of it.
+
 - `<run>/manifest.json` has `status: "complete"`.
 - `<run>/events.jsonl` holds the `inspect-route`, `find-places-along-route`,
   `evaluate-day`, `match-stops`, `propose-areas`, `save-worker-result`,
@@ -432,17 +436,11 @@ both leave artifacts; only you know which happened.
   `duration_ms` — plus one `overpass_query` event per category per chunk,
   carrying its statement count, its duration, and whether it was served from
   cache and at what age.
-- `<run>/places/` holds the query sent, the raw response, the positioned
-  candidates, the per-kilometre route-bins table, and one source record per
-  query.
-- `<run>/plans/day-<n>-stops.json` holds the resolved stops for each day, and
-  `plans/areas-<category>.json` the dense stretches, whether or not any was
-  taken.
-- **No stop claims nothing is known where something is.** Every break either
-  became a discovered place in reach of its position, or carries the search
-  that found nothing. A break that stayed a position is a correct outcome; one
-  reading "nothing has been looked up here" after §3 ran is the failure this
-  step exists to remove.
+- `<run>/places/` holds a query, a raw response and a source record for every
+  category chunk this run queried — nothing missing, and nothing from a
+  category it did not query.
+- `<run>/plans/` holds the resolved stops for every riding day, and the dense
+  stretches whether or not any was taken.
 - `<run>/notes.md` says why the plan looks the way it does, and what is
   unresolved.
 - `<run>/plans/plan-v<N>.json` validates at exit `0`.
@@ -451,6 +449,14 @@ both leave artifacts; only you know which happened.
 - `<run>/report.md` carries the notice, the register, and the checklist.
 - Anything a run taught about plan quality is a `lesson` note. It stays in the
   run until a person promotes it into docs/trip-planning/lessons.md.
+
+And one thing to check in the plan rather than in the directory:
+
+- **No stop claims nothing is known where something is.** Every break either
+  became a discovered place in reach of its position, or carries the search
+  that found nothing. A break that stayed a position is a correct outcome; one
+  reading "nothing has been looked up here" after §3 ran is the failure this
+  step exists to remove.
 
 ## Report to the user
 
