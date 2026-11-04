@@ -292,7 +292,10 @@ happens.
   equivalent riding (D-31). One budget and one cost, so a candidate is
   admissible on the same figure that ranks it — a place further along the route
   is cheap, because the rider covers that distance either way, and a detour
-  counts double because it is ridden out and back. It is **never moved
+  counts double because it is ridden out and back. Inside the budget the order
+  is that cost divided by what the candidate's tags are worth, so a roofed,
+  named place wins over one a little cheaper to reach, and the stop's note
+  names the tags that decided it (D-32). It is **never moved
   further** to find one: moving a stop until it reaches a place distorts a
   schedule the riding time decided, and naming a place nothing established is
   worse. A break that stays a position is a correct outcome (D-25), and its
@@ -315,7 +318,8 @@ happens.
   position, that stop is a researched stop with the worker's sources and is not
   matched again. Apply that yourself and say so in the note.
 - Take the resolved stops from `plans/day-<n>-stops.json`, which is what the
-  call writes. Copy them into the plan; do not retype them.
+  call writes. Pass that file to `assemble-day` in step 7; do not retype or
+  copy them.
 
 Then the dense stretches, which are the other §6 rule:
 
@@ -328,6 +332,12 @@ uv run gpx-to-trip propose-areas --run <run> --allowance-min 60
   route's mean count per occupied kilometre, extended while kilometres stay
   above that mean — and accepted only when it holds enough candidates to fill
   the allowance (D-27, A-16).
+- Each window also carries a `weight`, the sum of its candidates' own tag
+  weights (D-32), so two equally busy stretches are not the same offer. It
+  scores a window and never admits one: acceptance stays on the count. If the
+  response says `window_score_is_unweighted`, the run's `places.json` was not
+  read and the score is a bare count — say so rather than reporting it as a
+  weighted one.
 - Carry the `span` it returns onto the stop as given: the count, the span,
   `per_km`, `per_km2` and the source ids. `area_stops_name_their_density`
   **fails** a plan whose area states no measured count with its provenance,

@@ -374,7 +374,10 @@ rules that say one place answers one stop cannot be applied a stop at a time.
 A stop keeps the position the rule gave it and takes a place only if one is
 within its reach budget — `--reach-budget-m` (default 1000), against a cost of
 `2 x offset_m + 0.2 x metres along the route`, so admissibility and the
-ranking are one figure (D-31). It is never moved further to find one: moving a stop until it reaches a place would distort a schedule
+ranking are one figure (D-31). Inside the budget the order is that cost
+divided by what the candidate's own tags are worth, so a roofed place wins
+over one a little cheaper to reach and the stop's note says which tags decided
+it (D-32). It is never moved further to find one: moving a stop until it reaches a place would distort a schedule
 the riding time decided, and naming a place nothing established would be worse.
 So the outcome is an *attempt*, and a stop that stays a position is a correct
 answer rather than a failure.
@@ -440,7 +443,12 @@ density answers only whether the stretch can absorb it.
 Each area comes back as a `StopSpan` — the span, the count, `per_km`, and
 `per_km2` over the corridor that was searched, which is the span by twice the
 category's radius and is what makes two categories comparable — with the
-discovery sources that produced the count. `--category` defaults to
+discovery sources that produced the count. Beside the count is a `weight`: the
+sum of the candidates' own tag weights, read from `--places` (default the
+run's own), so a busy stretch and a good one are not the same figure (D-32).
+Acceptance is still on the raw count; the weight scores a window and never
+admits one. Without a places file the score stays the count and the response
+says so. `--category` defaults to
 `attraction`, because this is the overnight rule applied to sightseeing: sixty
 shops in a kilometre is not a reason to spend an hour.
 

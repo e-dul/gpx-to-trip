@@ -75,6 +75,7 @@ from .overpass import (
 from .overpass_cache import FileCache, cache_key
 from .places import (
     ALONG_ROUTE_COST_WEIGHT,
+    CANDIDATE_WEIGHTS,
     CATEGORIES,
     DEFAULT_DENSITY_CORE_FACTOR,
     DEFAULT_GAP_WARNING_KM,
@@ -1212,6 +1213,7 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         "reach_budget_m": args.reach_budget_m,
         "along_route_cost_weight": ALONG_ROUTE_COST_WEIGHT,
         "offset_cost_weight": OFFSET_COST_WEIGHT,
+        "candidate_weights": dict(CANDIDATE_WEIGHTS),
         "targets": {kind: list(names) for kind, names in targets.items()},
         "places": str(places_path),
         "matched": len(matched),
@@ -1392,12 +1394,21 @@ def _apply_match(
     qualities = ", ".join(
         f"{key}={place.tags[key]}" for key in ("shelter", "covered", "bench") if key in place.tags
     )
+    weight = match.weight
+    cost = places.reach_cost_m(place, moved_from)
     stop["notes"] = (
         f"Found in the {place.category} search as {described or 'an untagged match'}, "
         f"{place.offset_m:.0f} m from the track, and taken for the break the stop rule "
         f"placed at km {moved_from:.2f} ({match.delta_km:+.2f} km along the route)."
         + (f" Tagged {qualities}." if qualities else "")
-        + " Its duration is unchanged: matching establishes what the stop is, not how long "
+        + f" Reaching it costs {cost:.0f} m of equivalent riding against the "
+        f"{reach_budget_m:.0f} m this stop may spend"
+        + (
+            f", weighted by {weight.value:.2f} for being {', '.join(weight.components)}"
+            if weight is not None and weight.components
+            else ", with no weight from its tags"
+        )
+        + ". Its duration is unchanged: matching establishes what the stop is, not how long "
         "it lasts. Mapped in OpenStreetMap, which is not verification that it exists, is "
         "open, or is reachable."
     )
@@ -1746,6 +1757,16 @@ def _add_propose_areas(subparsers: Any) -> None:
             "extends outward while kilometres stay above that mean."
         ),
     )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help=(
+            "A places.json from find-places-along-route (default: the run's own), read for "
+            "the candidates' tags so a window's score is the weight of what is in it and "
+            "not only how many. Without it the score is the count, and the response says "
+            "so rather than presenting an unweighted figure as a weighted one."
+        ),
+    )
     _add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_propose_areas)
 
@@ -1790,11 +1811,40 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
     # allowance at the assumed rate, which is why it is derived here and not a
     # constant someone has to defend.
     min_candidates = max(1, ceil(args.allowance_min / args.look_min))
+
+    # The weights are derived here rather than read from the bins table: that
+    # table is per track and shared by every run over it (D-23, D-27), so a
+    # weight written into it would hand the next run this one's reading of the
+    # candidates.
+    weights: dict[int, float] | None = None
+    weights_from: str | None = None
+    weight_issues: list[Issue] = []
+    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    try:
+        discovered = _discovered_places(places_path)
+    except (OSError, ValueError):
+        weight_issues.append(
+            Issue(
+                code="window_score_is_unweighted",
+                severity="info",
+                message=(
+                    f"No candidate tags were read from {places_path}, so each window's "
+                    "score is its count. A weighted score says which of two equally busy "
+                    "stretches holds the better candidates; this one cannot."
+                ),
+                detail={"places": str(places_path)},
+            )
+        )
+    else:
+        weights = places.bin_candidate_weights(discovered.places, args.category, bins)
+        weights_from = str(places_path)
+
     scan = places.density_scan(
         bins,
         args.category,
         core_factor=args.core_factor,
         min_candidates=min_candidates,
+        weights=weights,
     )
     if scan is None:
         return Result.input_error(
@@ -1823,6 +1873,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             "allowance_min": args.allowance_min,
             "at_km": round((window.from_km + window.to_km) / 2.0, 3),
             "background_per_km": round(window.background_per_km, 2),
+            "weight": round(window.weight, 2),
             "notes": (
                 f"An estimate, not a measured visit: {window.count} {window.category} "
                 f"candidates over km {window.from_km:.1f}-{window.to_km:.1f}, against this "
@@ -1841,6 +1892,8 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
         "allowance_min": args.allowance_min,
         "rule": {
             "core_factor": args.core_factor,
+            "candidate_weights": dict(CANDIDATE_WEIGHTS) if weights is not None else None,
+            "weights_from": weights_from,
             # Recorded rather than left to be recomputed from the factor and
             # the background, so a reader can check the selection directly.
             "core_per_km": round(scan.core_per_km, 2),
@@ -1922,7 +1975,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             for area in areas
         )
         message = f"{len(areas)} area(s) for a {args.allowance_min:.0f} min allowance: {message}."
-    return Result.ok("propose-areas", message, data)
+    return Result.from_issues("propose-areas", message, data, weight_issues)
 
 
 def _density_per_km2(window: places.DensityWindow, radius_m: float | None) -> float | None:

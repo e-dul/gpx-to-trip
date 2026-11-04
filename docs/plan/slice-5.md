@@ -194,6 +194,47 @@ weights, and every nearest candidate carries its own `reach_cost_m`, so a stop
 that stayed a position says in cost terms why none qualified rather than
 leaving a reader to re-weigh a distance.
 
+## What task 4 settled
+
+**D-32: one weight per candidate, from its own tags, used at both places a
+candidate is weighed.** Base 1.0, plus `roofed` 0.5, `named` 0.5, `seating`
+0.25, `documented` 0.25, `contactable` 0.25. The match orders by
+`reach_cost_m / weight`; the density rule's window score becomes the sum of
+its candidates' weights. `opening_hours` is worth nothing, because L-08
+measured it as misleading twice over; `website` is the tag that paid.
+
+**The case the slice named is answered.** At km 10.54 the shelter costs 163 to
+reach and the picnic site 155 — 7.8 m apart, which is the noise slice 4
+objected to. Weighted 1.50 for being roofed, the shelter ranks at 109 and
+wins, and the stop's note says *"weighted by 1.50 for being roofed"* rather
+than leaving a reader to infer it.
+
+Re-matching slice 4's day offline, every stop moved to a candidate its tags
+say more about:
+
+| Stop | Took | Cost | Weight | Ordered by |
+|---|---|---|---|---|
+| rest, km 10.88 | shelter (unnamed) | 163 | 1.50 roofed | 109 |
+| meal, km 21.87 | Stodoła | 337 | 1.75 named, contactable | 193 |
+| rest, km 36.32 | Bielawa Plac Kościelny | 481 | 2.50 roofed, seating, named, contactable | 192 |
+
+The meal stop is now a restaurant with a website rather than one without; the
+km 36.32 rest is a named sheltered bus stop with a bench rather than the
+unnamed platform 40 m cheaper to reach that task 3 had selected.
+
+**On the window score this route does not discriminate, and that is the
+finding.** Weighting raises km 63–65 from 193 to 248 and km 0–1 from 75 to 98
+— mean weights 1.287 and 1.307 — so both windows keep their order and the
+rule's output is unchanged. Same shape as A-16's core factor: only a second
+route can tell the weight from a property of this one, which is why slice 8
+carries it.
+
+**A weight orders, it never admits.** Admissibility stays on the unweighted
+cost against the budget and a window is still accepted on its raw count.
+`bin_candidate_weights` derives the per-bin means where an area is read rather
+than writing them into the shared bins table (D-23), and a bin with no
+candidate has no weight rather than 1.0.
+
 ## Done when, all observable in the closed run
 
 - **No figure in the plan was typed by hand.** The day came from the assembly

@@ -692,6 +692,66 @@ stretch — is not a density finding and no density rule will surface it, its
 density being near zero. That is the service-gap machinery, and it belongs in a
 day's uncertainties.
 
+### D-32 — A candidate carries one weight from its own tags, used at both places a candidate is weighed
+
+`candidate_weight` turns a discovered place's tags into one figure on a base of
+1.0: `roofed` +0.5, `named` +0.5, `seating` +0.25, `documented` +0.25,
+`contactable` +0.25. It is used twice — the match tie-break orders candidates
+by `reach_cost_m / weight` (D-31), and the density rule's window score becomes
+the sum of its candidates' weights instead of their count (D-27).
+
+**The case that asked for it.** At km 10.54 of the slice-4 route a shelter and
+a picnic site sat at the same kilometre, and **7.8 metres of reach cost** chose
+between them. In rain the shelter is far the better stop, `KEPT_TAGS` already
+retained `shelter`, `covered` and `bench` so the discrimination was available,
+and match time was exactly where it did not happen.
+
+**It is not a score of how good a place is.** Each component names a tag that
+was retained at discovery and says what its presence is worth, and the weight
+travels with those component names, so it reads back as a statement about the
+place's own tags rather than as a confidence the project cannot justify. That
+is the same distinction the source tiers draw (D-12).
+
+**`opening_hours` is worth nothing, deliberately.** L-08 measured it across two
+runs of one route: both values had to be verified anyway and both were
+misleading. A crowd-sourced statement of what a place *is* ages well; one of
+when it is *open* does not. `website` is the tag that paid, so it is the one
+that carries weight.
+
+**A weight orders; it never admits.** Admissibility stays on the unweighted
+cost against the budget, and a window is still accepted on its raw count
+against the occupancy bound. Letting a weight buy reach would make the budget
+mean something different for a place carrying more tags, and letting it buy
+admission would promote a stretch that cannot fill an allowance.
+
+Measured on slice 4's day, re-matched offline against its own `places.json`:
+
+| Stop | Took | Cost | Weight | Ordered by |
+|---|---|---|---|---|
+| rest, km 10.88 | shelter (unnamed) | 163 | 1.50 roofed | 109 |
+| meal, km 21.87 | Stodoła | 337 | 1.75 named, contactable | 193 |
+| rest, km 36.32 | Bielawa Plac Kościelny | 481 | 2.50 roofed, seating, named, contactable | 192 |
+
+All three stops changed, and each moved to a candidate the tags say more
+about: the shelter instead of the picnic site 8 m cheaper to reach, a
+restaurant with a website instead of one without, and a named sheltered bus
+stop with a bench instead of an unnamed platform 40 m cheaper.
+
+**On the window score, this route does not discriminate.** Weighting raises km
+63–65 from 193 to 248 and km 0–1 from 75 to 98, mean weights of 1.287 and
+1.307 — so the two windows keep their order and the rule's output is unchanged
+on this route. That is a real answer rather than a null one, and it is the same
+shape as A-16's core factor: a second route is the cheapest thing that can
+tell the weight from a property of Bardo–Świdnica (docs/plan/slice-8.md).
+
+**Where the weights are derived matters.** `bin_candidate_weights` computes
+them where an area is *read*, never into the route-bins table, because that
+table is per track and shared by every run over it (D-23, D-27). A bin holding
+no candidate of the category has no weight rather than 1.0, so a missing
+weight cannot be read as an average one. Where no `places.json` is available
+the window score stays the count and the response says so, rather than
+presenting an unweighted figure as a weighted one.
+
 ### D-31 — A stop reaches a place on one budget, not through two gates
 
 A candidate is admissible for a stop when

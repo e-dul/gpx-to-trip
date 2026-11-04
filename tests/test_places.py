@@ -19,6 +19,8 @@ from gpx_to_trip.places import (
     Place,
     PlaceSurvey,
     StopPosition,
+    bin_candidate_weights,
+    candidate_weight,
     dedupe,
     density_scan,
     density_windows,
@@ -704,6 +706,84 @@ def test_the_budget_fixes_the_along_route_reach_at_five_kilometres():
     )
     assert inside[0].place is just_inside
     assert inside[0].cost_m == pytest.approx(980.0)
+
+
+def test_a_candidate_weight_names_the_tags_that_produced_it():
+    """A bare multiplier would be a score; the components make it checkable."""
+    sheltered_stop = Place(
+        osm_type="node",
+        osm_id=1,
+        category="rest",
+        name="Bielawa Plac Koscielny",
+        lat=0.0,
+        lon=0.0,
+        at_km=38.3,
+        offset_m=20.0,
+        tags={"highway": "bus_stop", "shelter": "yes", "bench": "yes", "website": "http://x"},
+    )
+
+    weight = candidate_weight(sheltered_stop)
+
+    assert weight.components == ("roofed", "seating", "named", "contactable")
+    assert weight.value == pytest.approx(2.5)
+
+
+def test_an_opening_hours_tag_is_worth_nothing():
+    """L-08 measured it: both values had to be verified and both misled."""
+    with_hours = _candidate("Cafe", 10.0, offset_m=10.0)
+    with_hours.tags["opening_hours"] = "Mo-Su 09:00-17:00"
+
+    assert candidate_weight(with_hours).components == ("named",)
+
+
+def test_at_equal_cost_the_roofed_place_wins():
+    """The slice-4 case: 7.8 m of reach cost chose between these two."""
+    shelter = _candidate(None, 10.536, offset_m=47.1, category="rest")
+    shelter.tags["amenity"] = "shelter"
+    picnic = _candidate(None, 10.536, offset_m=43.2, category="rest")
+    picnic.tags["tourism"] = "picnic_site"
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="rest", at_km=10.88)],
+        [shelter, picnic],
+        {"rest": ["rest"]},
+    )
+
+    # The shelter is the dearer of the two to reach, and still the better stop.
+    assert reach_cost_m(shelter, 10.88) > reach_cost_m(picnic, 10.88)
+    assert matches[0].place is shelter
+    assert matches[0].weight is not None
+    assert matches[0].weight.components == ("roofed",)
+
+
+def test_a_weight_orders_candidates_and_does_not_buy_reach():
+    """Admissibility stays on the unweighted cost, or the budget would drift."""
+    far_but_sheltered = _candidate("Shelter", 26.0, offset_m=0.0, category="rest")
+    far_but_sheltered.tags["shelter"] = "yes"
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="rest", at_km=20.0)],
+        [far_but_sheltered],
+        {"rest": ["rest"]},
+    )
+
+    assert reach_cost_m(far_but_sheltered, 20.0) == pytest.approx(1200.0)
+    assert matches[0].place is None
+
+
+def test_bin_weights_are_a_mean_and_an_empty_bin_has_none():
+    """A bin with no candidate is absent, not 1.0: unknown is not average."""
+    bins = [
+        DensityBin(from_km=0.0, to_km=1.0, counts={"rest": 2}),
+        DensityBin(from_km=1.0, to_km=2.0, counts={"rest": 0}),
+    ]
+    plain = _candidate(None, 0.2, offset_m=10.0, category="rest")
+    named_and_roofed = _candidate("Shelter", 0.8, offset_m=10.0, category="rest")
+    named_and_roofed.tags["shelter"] = "yes"
+
+    weights = bin_candidate_weights([plain, named_and_roofed], "rest", bins)
+
+    assert weights == {0: pytest.approx((1.0 + 2.0) / 2)}
 
 
 def test_a_negative_reach_budget_is_refused():

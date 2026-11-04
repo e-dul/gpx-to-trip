@@ -203,6 +203,15 @@ it running before any cost was computed -- which discarded exactly what the
 cost exists to weigh. In metres rather than minutes, so that re-running the
 speed model cannot change which places matched.
 
+`candidate_weight` turns a place's retained tags into one figure with the
+component names that produced it, and `match_cost_m` is the cost divided by it
+(D-32). The components travel with the value because a bare multiplier would
+be a score the project cannot justify. It is used at the two places a
+candidate is weighed: here, and in the density rule's window score through
+`bin_candidate_weights`, which derives a mean weight per bin where an area is
+read rather than writing one into the shared bins table (D-23). A weight
+orders candidates; admissibility stays on the unweighted cost.
+
 `density_scan` is the density rule, and it returns everything it computed: the
 background, the core threshold, the accepted windows, the ones the occupancy
 bound rejected, and a `DensityBinScore` for **every** bin with its role and the

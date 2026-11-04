@@ -175,6 +175,84 @@ DEFAULT_DENSITY_CORE_FACTOR = 2.0
 DEFAULT_DENSITY_MIN_CANDIDATES = 6
 
 
+# What a candidate's own tags are worth, as increments on a base of 1.0. Not a
+# score of how good a place is, which nothing here could justify: each entry
+# names a tag that was *retained* at discovery and says what its presence is
+# worth, so a weight is always readable back as the tags that produced it.
+#
+# The case that asked for them: at km 10.54 of the slice-4 route a shelter and
+# a picnic site sat at the same kilometre, and 7.8 metres of reach cost chose
+# between them. In rain the shelter is far the better stop, the discrimination
+# was available in the tags KEPT_TAGS already retains, and match time was
+# exactly where it did not happen.
+#
+# ``opening_hours`` is deliberately absent rather than overlooked. L-08
+# measured it across two runs: both values had to be verified anyway and both
+# were misleading, so a place carrying one is not a better stop for carrying
+# it. A crowd-sourced statement of what a place *is* ages well; one of when it
+# is *open* does not.
+CANDIDATE_WEIGHTS: dict[str, float] = {
+    # A roof is the one quality that changes what a stop is for in bad
+    # weather. ``amenity=shelter`` is the place itself; ``shelter`` and
+    # ``covered`` are what separate a roofed bus stop from a bare pole.
+    "roofed": 0.5,
+    # Somewhere to sit, where the tags say so rather than the category
+    # implying it.
+    "seating": 0.25,
+    # Restores what A-15's named-first precedence was written to protect, as a
+    # weight a cost can outweigh rather than an order no cost can (D-31): an
+    # unnamed bench is not somewhere a rider can be told to meet.
+    "named": 0.5,
+    # A candidate with a record of its own, from tags D-27 already names as
+    # needing no research to use.
+    "documented": 0.25,
+    # The tag that paid, measured: a website let a worker fetch the operator
+    # directly instead of searching for them (L-08).
+    "contactable": 0.25,
+}
+
+
+def candidate_weight(place: Place) -> CandidateWeight:
+    """What ``place``'s tags are worth, and which of them said so."""
+    components: list[str] = []
+    tags = place.tags
+    if tags.get("amenity") == "shelter" or "yes" in (tags.get("shelter"), tags.get("covered")):
+        components.append("roofed")
+    if tags.get("bench") == "yes":
+        components.append("seating")
+    if place.name:
+        components.append("named")
+    if any(key in tags for key in ("heritage", "wikidata", "wikipedia")):
+        components.append("documented")
+    if "website" in tags:
+        components.append("contactable")
+    return CandidateWeight(
+        value=1.0 + sum(CANDIDATE_WEIGHTS[name] for name in components),
+        components=tuple(components),
+    )
+
+
+def bin_candidate_weights(
+    places: Sequence[Place], category: str, bins: Sequence[DensityBin]
+) -> dict[int, float]:
+    """The mean candidate weight per bin, for the density rule's window score.
+
+    Derived where an area is read rather than written into the bins table: that
+    table is per track and shared by every run over it (D-23, D-27). A bin with
+    no candidate of the category is absent rather than 1.0, so a caller cannot
+    read a missing weight as an average one.
+    """
+    totals: dict[int, list[float]] = {}
+    for place in places:
+        if place.category != category:
+            continue
+        for index, bin_ in enumerate(bins):
+            if bin_.from_km <= place.at_km < bin_.to_km:
+                totals.setdefault(index, []).append(candidate_weight(place).value)
+                break
+    return {index: sum(values) / len(values) for index, values in totals.items()}
+
+
 def vertex_spacing_for(radius_m: float) -> float:
     """How far apart query vertices may be when searching within ``radius_m``."""
     if radius_m <= 0:
@@ -634,6 +712,22 @@ def density_windows(
 
 
 @dataclass(frozen=True)
+class CandidateWeight:
+    """One candidate's weight, with the tags that produced it.
+
+    The components travel with the figure because a bare multiplier is a score
+    the project cannot justify, while "roofed, named" is a statement a reader
+    can check against the place's own tags.
+    """
+
+    value: float
+    components: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"value": round(self.value, 3), "components": list(self.components)}
+
+
+@dataclass(frozen=True)
 class StopPosition:
     """Where a rule placed a stop, and what kind of stop it is.
 
@@ -661,6 +755,11 @@ class StopMatch:
     place: Place | None
     nearest: tuple[Place, ...]
     taken_elsewhere: Place | None = None
+
+    @property
+    def weight(self) -> CandidateWeight | None:
+        """What the match's own tags were worth, and which of them said so."""
+        return None if self.place is None else candidate_weight(self.place)
 
     @property
     def delta_km(self) -> float | None:
@@ -783,17 +882,17 @@ def place_label(place: Place, category: Category) -> str:
 
 
 def _match_rank(place: Place, at_km: float) -> tuple[float, tuple[str, int, str]]:
-    """The order within the budget: cost alone, with ``key`` to make it total.
+    """The order within the budget: weighted cost, with ``key`` to make it total.
 
     A named place no longer wins ahead of the cost. That precedence was the
     other half of A-15, and with the gate gone it decided more than it was
     written to: on the slice-4 route it preferred a named village 2.1 km back
     along the route to an unnamed picnic site 340 m away, because the gate used
-    to keep the village out of the comparison entirely. What a name is worth
-    belongs in a weight on the candidate, beside what its tags say it is, not
-    in a precedence that outranks every cost (D-31).
+    to keep the village out of the comparison entirely. What a name is worth is
+    now one component of a weight, beside what the place's other tags say it
+    is, where a cost can outweigh it (D-31, D-32).
     """
-    return (reach_cost_m(place, at_km), place.key)
+    return (match_cost_m(place, at_km), place.key)
 
 
 def reach_cost_m(place: Place, at_km: float) -> float:
@@ -808,6 +907,17 @@ def reach_cost_m(place: Place, at_km: float) -> float:
     """
     along_m = abs(place.at_km - at_km) * 1000.0
     return OFFSET_COST_WEIGHT * place.offset_m + ALONG_ROUTE_COST_WEIGHT * along_m
+
+
+def match_cost_m(place: Place, at_km: float) -> float:
+    """The reach cost divided by what the candidate's tags are worth (D-32).
+
+    What orders the candidates inside the budget. Admissibility stays on the
+    unweighted cost: a weight says which of two reachable places answers the
+    stop better, and letting it buy reach would make the budget mean something
+    different for a place carrying more tags.
+    """
+    return reach_cost_m(place, at_km) / candidate_weight(place).value
 
 
 def gaps(places: Sequence[Place], length_km: float) -> list[Gap]:

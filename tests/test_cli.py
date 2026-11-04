@@ -2212,7 +2212,7 @@ def _searched_run(capsys, tmp_path, gpx, places: list[dict], radius: dict[str, f
     return run
 
 
-def _found(name, at_km, offset_m=100.0, category="food", osm_id=1) -> dict:
+def _found(name, at_km, offset_m=100.0, category="food", osm_id=1, tags=None) -> dict:
     return {
         "osm_type": "node",
         "osm_id": osm_id,
@@ -2222,7 +2222,7 @@ def _found(name, at_km, offset_m=100.0, category="food", osm_id=1) -> dict:
         "lon": 0.0,
         "at_km": at_km,
         "offset_m": offset_m,
-        "tags": {},
+        "tags": tags or {},
     }
 
 
@@ -2233,6 +2233,100 @@ def _day_response(capsys, gpx, run: str, tmp_path) -> Path:
     path = tmp_path / "day.json"
     path.write_text(json.dumps(envelope), encoding="utf-8")
     return path
+
+
+def _write_bins(path: Path) -> None:
+    """A table with one dense kilometre, so the rule has a window to find."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "categories": {"attraction": {"radius_m": 2500.0}},
+                "bins": [
+                    {"from_km": 0.0, "to_km": 1.0, "counts": {"attraction": 8}},
+                    {"from_km": 1.0, "to_km": 2.0, "counts": {"attraction": 1}},
+                    {"from_km": 2.0, "to_km": 3.0, "counts": {"attraction": 1}},
+                    {"from_km": 3.0, "to_km": 4.0, "counts": {"attraction": 1}},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_a_matched_stop_records_the_weight_that_chose_it(capsys, tmp_path, single_day_gpx):
+    """At equal cost the roofed place wins, and says what made it win (D-32)."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(
+                None, 10.536, offset_m=47.1, category="rest", osm_id=1, tags={"amenity": "shelter"}
+            ),
+            _found(
+                None,
+                10.536,
+                offset_m=43.2,
+                category="rest",
+                osm_id=2,
+                tags={"tourism": "picnic_site"},
+            ),
+        ],
+        {"rest": 600.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    rest = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "rest")
+    assert "Shelter" in rest["name"]
+    assert "weighted by 1.50 for being roofed" in rest["notes"]
+    # The rule itself is in the artifact, so the weight is recorded and not
+    # left to be inferred from the choice.
+    assert envelope["data"]["matching"]["candidate_weights"]["roofed"] == pytest.approx(0.5)
+
+
+def test_an_area_window_is_scored_by_what_is_in_it(capsys, tmp_path, single_day_gpx):
+    """The second use of the same weight: a busy stretch is not a good one."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(
+                f"Monument {index}",
+                0.1 + index * 0.01,
+                offset_m=20.0,
+                category="attraction",
+                osm_id=index,
+                tags={"wikidata": f"Q{index}"},
+            )
+            for index in range(8)
+        ],
+        {"attraction": 2500.0},
+    )
+    _write_bins(Path(run) / "places" / "route-bins-single-day.json")
+
+    _, envelope = _run(capsys, "propose-areas", "--category", "attraction", "--run", run)
+
+    area = envelope["data"]["areas"][0]
+    # Named and documented: 1 + 0.5 + 0.25 each, so eight of them score 14.
+    assert area["span"]["count"] == 8
+    assert area["weight"] == pytest.approx(14.0)
+    assert envelope["data"]["rule"]["candidate_weights"]["documented"] == pytest.approx(0.25)
+
+
+def test_an_area_window_says_when_its_score_is_only_a_count(capsys, tmp_path, single_day_gpx):
+    """An unweighted score is not presented as a weighted one."""
+    run = _new_run(capsys, tmp_path)
+    _write_bins(Path(run) / "places" / "route-bins-single-day.json")
+
+    _, envelope = _run(capsys, "propose-areas", "--category", "attraction", "--run", run)
+
+    assert "window_score_is_unweighted" in _issue_codes(envelope)
+    assert envelope["data"]["rule"]["candidate_weights"] is None
+    assert envelope["data"]["areas"][0]["weight"] == pytest.approx(8.0)
 
 
 def test_a_matched_stop_becomes_the_place_and_keeps_its_duration(capsys, tmp_path, single_day_gpx):
