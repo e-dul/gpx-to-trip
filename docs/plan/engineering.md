@@ -284,6 +284,14 @@ an error to be designed out.
 Not a prerequisite for anything: a hand-built brief works, it is just not
 reproducible. This matters when a run has to be defended or repeated.
 
+**Half of that argument is answered, so a later session does not re-derive
+it.** docs/plan/slice-6.md makes the research plan a run artifact — the topics,
+their quotas and the candidate list each one was given, by OSM id — so *which
+candidates were selected* is recorded and auditable without a ranking. What
+stays unanswered here is the *rule*: a selection nobody can reproduce from the
+data is still one person's reading of 406 candidates, and that is what
+`rank-candidates` would fix.
+
 ### A petrol station is a supplies place
 
 `supplies` matches `shop=supermarket|convenience|bakery|greengrocer` and
@@ -409,7 +417,9 @@ for re-deriving `places.json` offline.
 Waiting on slice 7, and not before: stage 4 below is a rider answering
 mid-run, which `TripRequest` cannot record (docs/specification.md §6). The
 rest of the staging has no value without it — the narrowing is what makes the
-deep pass affordable.
+deep pass affordable. Owned by **docs/plan/slice-8a.md**, which runs after
+slice 8 rather than straight after 7, because both of its thresholds are
+figures fitted to one route.
 
 D-10 already separates cheap discovery from deep research, and D-29 sets what
 verification means per claim. What neither says is that the path between them
@@ -494,7 +504,9 @@ What this would change, and why none of it is obvious yet:
 
 Blocked on nothing. It wants the same slice as the stop-budget addition under
 § *What the run exposed* in docs/plan/slice-5.md, because both are about what
-a day's stop time is allowed to contain.
+a day's stop time is allowed to contain. **That slice is
+docs/plan/slice-6a.md**, which carries this note, the stop-budget addition and
+the single matching step together.
 
 ### A two-minute stop is a different kind of offer, and nothing can make one
 
@@ -516,7 +528,9 @@ Why it is not just a shorter stop:
   candidate's tags are worth, and a `tourism=viewpoint` or a `historic=*` with
   a wikipedia article is the shape of thing that pays for two minutes. What is
   missing is any use of that weight outside the match tie-break and the density
-  score.
+  score. docs/plan/slice-6a.md adds a research component to it and brings the
+  three criteria into one step, so this note inherits a weight that already
+  knows what research established.
 - **It reuses research rather than spending more.** This is the rider's own
   point and the strongest argument: the slice-5 worker spent 18 retrievals on
   six candidates and what it learned about a route — that a palace is a 1945
@@ -557,8 +571,8 @@ list this note refuses to become. Both are figures fitted to one route, so
 docs/plan/slice-8.md has to run before either is worth tuning.
 
 **The dependency this inherits:** stage 4 waits on slice 7, so a cheap-stop
-pass that rests on the rider narrowing anything waits with it. What does not
-wait is the deterministic half — a cost threshold and a weight over what
+pass that rests on the rider narrowing anything waits with it. Both halves are
+now docs/plan/slice-8a.md. What does not wait is the deterministic half — a cost threshold and a weight over what
 discovery already found, offered with no research behind it and labelled as
 such. That half could ship alone, and would be worth having.
 
@@ -624,7 +638,8 @@ notes above under § *What a day's stop time may contain* is one question --
 what a stop is -- and answering it rewrites `match_stops`, the criterion prose
 and the stop composition. Settling where a stop lives while rewriting it is
 nearly free; doing it separately means touching the same 500 lines twice. So
-the stop question goes to whichever slice takes §6, and is not work of its own.
+the stop question goes to whichever slice takes §6, and is not work of its own:
+that slice is docs/plan/slice-6a.md, and this is task 5 in it.
 
 The `places` question has no run behind it, only a reading of the file, which
 by PLAN.md § Planning the next slice makes it the weaker candidate. It is also

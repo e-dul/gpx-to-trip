@@ -59,6 +59,12 @@ procedure that ends in a closed run directory. Prefer the one that removes a
 *fault class* over the one that removes an inconvenience, and the one whose
 premise some run has already demonstrated over the one that sounds necessary.
 
+A slice that has to run between two that already have files takes a letter
+rather than a number — `6a` runs after 6 and before 7. The numbers are cited
+from docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and
+the slice files themselves, so renumbering to keep the digits in order would
+rewrite twenty references and buy nothing. § Next action carries the order.
+
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
 done-conditions as things observable in the closed run. It is a brief written
@@ -85,7 +91,9 @@ work reaches it.
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
   handed the next slice. The slice's tracked record. Slices 4 and 5 are closed;
-  6, 7 and 8 are designed and not started; 9 is named but not designed.
+  6 is active; 6a, 7 and 8 are designed and not started; 8a and 9 are named and
+  not designed. A letter means a slice that runs after that number and before
+  the next one — the numbers are identity, not sequence.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -313,7 +321,9 @@ Reference:
       `research-places.md` alone, while V1 acceptance requires two. Owned by
       slice 6 (docs/plan/slice-6.md); the seam is the sights-versus-services
       split, and slice 4's run showed the two bounds spent in full without
-      borrowing.
+      borrowing. The resupply half only: docs/specification.md §4.4's second
+      worker also covers overnight areas, which a single-day run has no
+      boundary to research.
 - [ ] Run both workers from the coordinator. Blocked on the above.
 - [ ] Combine their results into a minimal saved proposal and report. Done for
       *one* worker in slice 3 — a plan and report citing five of eleven source
@@ -524,8 +534,11 @@ takes a list of coordinates in one call rather than one call per candidate.
       whether the budget is per worker or per run, and what a worker returns
       when it runs out. `WorkerResult.budget_note` and `failed_research` are
       the fields an exhausted worker reports through, so the budget must be a
-      stated number rather than the worker's discretion. Open in
-      docs/specification.md §6.
+      stated number rather than the worker's discretion. **Settled on paper
+      and not yet enforced:** D-29 makes the standard a bar per claim with a
+      cap on cost, A-17 sets the cap at 40 retrievals across all workers, and
+      docs/plan/slice-6.md is where the cap is pre-allocated between topics and
+      a run first checks that it was respected.
 
 Depends on an open question:
 Stage boundary proposals need a way to cost detours. `evaluate-day` scores
@@ -686,6 +699,17 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
+**Slice 6 is the active slice: the second research worker, and milestone 3
+closed.** Its brief is docs/plan/slice-6.md. The core is unchanged from when it
+was first designed — two worker definitions, two results through
+`save-worker-result`, both briefs issued in one step — and what the design
+review added is how the brief is expressed and how the results come back: the
+research plan becomes an artifact carrying each topic's quota and candidate
+list, a candidate carries its OSM identity so results merge on it rather than
+on a name, and A-17's cap is pre-allocated between the topics, which is the
+only form it can take with two workers in flight. Quotas 12 and 5, against a
+cap of 40 that therefore binds nothing in this run.
+
 **Slice 5 is closed.** `runs/20261104T165920Z-single-day`, 36 artifacts,
 `validate-plan` exit 0. No figure in the plan was typed by hand, all three
 derived breaks took a place where slice 4 left one a bare position, every stop
@@ -693,65 +717,54 @@ says what placed it, and the gap warning named what covers the stretch it
 reports — which is what decided that no service needed researching. What the
 run established and the three defects it exposed are in
 **docs/plan/slice-5.md** § *What the run established* and § *What the run
-exposed*.
+exposed*. Two of the three are fixed; the one left is the load-bearing one,
+and docs/plan/slice-6a.md now owns it.
 
-**The next slice is not designed yet.** § Planning the next slice above names
-the five registers to read. Two of slice 5's three exposed defects are already
-fixed — the gap summary now reaches the places artifact, and `assemble-day`
-warns when a day's inputs are not in the run. **The one left is the
-load-bearing one:** a derived stop budget cannot take an addition without
-restating itself as stated, so any day with a researched visit loses A-12's
-derivation from the plan it carries.
+### The order the slices run in
 
-It has company, and the three are filed together on purpose. The question is
-docs/specification.md §6, *What may a day's stop time contain?*; the two notes
-beside it are docs/plan/engineering.md § *What a day's stop time may contain* —
-a stop at the very start or end of a route is a before- or after-ride activity
-rather than a break in the day, and nothing in the project can offer a
-two-minute stop at a viewpoint on the way past. Both came from the rider
-reading that run's report. Whichever slice takes one should read all three.
+**6 → 6a → 7 → 8 → 8a → the module window → 9.**
 
-The two-minute stop pairs with one more thing, and the pairing decides when it
-is worth doing: the staged research under § *Research is staged* in
-docs/plan/engineering.md. Its shallow bulk pass is the only evidence a cheap
-stop can afford, and a handful of cheap stops is the only thing its narrowing
-stage has to be about. The deterministic half — a cost threshold over what
-discovery already found — needs neither and could ship alone.
+A slice number is identity, not sequence. The numbers are cited from
+docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and four
+slice files, so a slice that has to run between two existing ones takes a
+letter — `6a` runs after 6 and before 7 — rather than renumbering twenty
+references to buy tidiness.
 
-That slice also carries a structural decision, because it rewrites the code the
-decision is about: stop matching is split across `places` and `day` on a line
-the dependency order drew rather than the concern, and candidate weighting is a
-concept neither density nor matching owns. docs/plan/engineering.md § *Code
-structure* has the measurement and says what to do with it — the stop half
-belongs to whichever slice takes §6; the larger question of whether `places` is
-one module or three is not slice work and waits for the window between slices 8
-and 9.
-
-Designed and waiting:
-
-- **docs/plan/slice-6.md** — the second research worker, delegated alongside
-  the first. The only slice that closes a milestone: milestone 3 requires two
-  focused subagents and one exists. Slice 4 spent two bounds in one brief
-  without borrowing, which is the evidence the purposes separate.
+- **docs/plan/slice-6a.md** — what a day's stop time may contain. The one
+  defect of slice 5 still open: a derived stop budget cannot take an addition
+  without restating itself as stated, so any day with a researched visit loses
+  A-12's derivation from the plan it carries. It comes before slice 7 because
+  slice 6 exists to produce more researched visits and slice 7 puts a rider in
+  the run who can ask for one, so the frequency rises rather than falls; and
+  because it needs slice 6's OSM-keyed merge in order to weigh what research
+  established. It carries two notes filed with it — a stop at the route's start
+  or end is a before- or after-ride activity, and where a stop lives in the
+  code, which is nearly free while rewriting the same five hundred lines.
 - **docs/plan/slice-7.md** — the rider drives the run. No run has exercised
   the middle of procedure § *Reading user input*: words arriving while
   planning rather than in the request file, which `TripRequest` has nowhere to
   record, so a mid-run constraint is honoured by the agent and verified by
-  nobody (docs/specification.md §6). It needs no input nobody has, and both
-  the staged research design and the typed request scope D-28 names are
-  blocked on its answer.
+  nobody (docs/specification.md §6). It needs no input nobody has. Slice 6
+  hands it the artifact a rider's narrowing of *research scope* lands in; what
+  stays its own work is a limit, a position, or a confirmed assumption.
 - **docs/plan/slice-8.md** — a second route, and every constant fitted to one
   track given a verdict. It names the eight whose evidence is one route. Needs
   a second public-safe track in an area the rider knows, which nobody else can
   pick — which is why it no longer holds slice 7 behind it.
+- **docs/plan/slice-8a.md** — the two-minute cheap stop and
+  the staged research funnel, which docs/plan/engineering.md argues should be
+  taken together: stage 3's shallow confirm in bulk is the only evidence a
+  cheap stop can afford, and a handful of cheap stops is the only thing stage
+  4's narrowing has to be about. After slice 8, because both of its thresholds
+  are figures fitted to one route.
 - **docs/plan/slice-9.md** — the benchmark, so plan quality stops being one
   person's opinion. It was slice 5 until three objections landed: it would
   formalise one person's expectations in its first iteration, it would encode
   A-14 and A-15 as expected while slice 4 proved them wrong, and built on the
   one route the figures were fitted to it would encode that fit as the
-  standard. Slices 5 to 8 are what give it something stable to measure.
+  standard.
 
-Slices 5, 6 and 7 stay on one day and on the single-day track — 5 and 6 on
+Slices 6, 6a and 7 stay on one day and on the single-day track — 6 and 6a on
 `example/request.single-day.json`, 7 on a deliberately incomplete request over
 the same track; slice 8 is where a second route arrives. Splitting a track into
 days stays blocked on detour costing (docs/specification.md §6), and choosing a

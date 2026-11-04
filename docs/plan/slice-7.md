@@ -60,6 +60,12 @@ clarifications. The measurement in task 2 decides which; both are named in
 §6 and neither is chosen in advance here, because choosing before the run
 would be designing against a supposition.
 
+One half of this no longer has to be invented. A rider's narrowing of *what
+gets researched* lands in the research plan docs/plan/slice-6.md writes — a
+topic dropped, a quota lowered, a candidate list cut — which is already an
+artifact a check reads. What stays open here is the rest: a limit, a position,
+a confirmed assumption, none of which the research plan is about.
+
 What the choice may not do: silently rewrite the request file the run was
 opened with. §1 requires the user's constraints recorded as given, and a
 record that is edited in place loses the distinction between what was asked
@@ -76,9 +82,12 @@ which constraint depends on what the run in task 1 produced.
 clause, exercised against a request that has two kinds of constraint in it.
 
 **6. Scope the run, as a rider would.** The narrowing D-28 names — research
-only what the rider asked for — stated in conversation and carried into the
-record by task 3's mechanism. This is what turns the typed-scope question from
-a deferred `D-` candidate into something a check can read.
+only what the rider asked for — stated in conversation and written into the
+run's research plan (docs/plan/slice-6.md) as the topics, quotas and candidate
+lists that run reflects. This is what turns the typed-scope question from a
+deferred `D-` candidate into something a check can read: a deliberately narrow
+run and a run that skipped the work stop being the same record, because the
+plan says which topics were asked for and the results say what they spent.
 
 ## Done when, all observable in the closed run
 
@@ -97,6 +106,9 @@ a deferred `D-` candidate into something a check can read.
 
 ## Deliberately not in this slice
 
+- **What a day's stop time may contain.** docs/plan/slice-6a.md runs before
+  this slice, so a day here keeps its derivation when the rider asks for a
+  visit. This slice neither fixes nor revisits it.
 - **A second route.** docs/plan/slice-8.md, which is where every constant
   fitted to one track gets a verdict. This slice deliberately stays on the
   track whose figures are known, so that anything odd in the run is the
