@@ -692,6 +692,78 @@ stretch — is not a density finding and no density rule will surface it, its
 density being near zero. That is the service-gap machinery, and it belongs in a
 day's uncertainties.
 
+### D-35 — A report says what the run did, not what the code does
+
+Two reports were written by the code's own shape rather than by what the run
+found, and both misled a reader of slice 4's closed run.
+
+**A gap in one category is not a gap in everything.** The day warned about
+43.7 km with no water from km 19.7 to 63.4 while the rider passed 26 shops
+within 300 m of the track at km 38.2, several with recorded opening hours,
+because the finding never cross-referenced the other categories. So a reported
+gap now carries `longest_gap_covered_by` — every other searched category with
+candidates inside the stretch, its count, and the one of them nearest the
+*track* — and `longest_gap_unknown_categories`, the categories whose own query
+failed and are therefore unknown inside it rather than empty (D-04). The
+warning says it in prose too, and where nothing covers the stretch it says
+that instead of leaving the silence to be read as emptiness.
+
+On the slice-4 route the water gap now reads: rest 235 (nearest km 32.6, on
+the track), attraction 115, supplies 66 (nearest km 58.9 at 10 m off), food 30.
+Every covering category is listed rather than the largest few, because a cap
+by count is exactly what would drop the one that matters — food or supplies
+for a gap in water.
+
+The nearest candidate is the one nearest the track, not the one nearest a
+point inside the gap: a gap has no reference position, and what a rider can
+act on is how far off the route the closest of them is.
+
+**A source register row is prose a rider can act on.** "OpenStreetMap food
+data near the route" came from a format string while `CATEGORIES` already
+carried a description of every category that nothing read. The row is now
+built from it: *"Restaurants, cafes, bars, pubs and takeaways, within 1.2 km of
+the route (OpenStreetMap)"*, and the `claim` from the same description, so the
+OpenStreetMap rows read like the research rows beside them.
+
+A description stays an **enumeration** of what the tags select. A caveat
+inside it would read as part of what was searched for, and the caveats belong
+to the source's `limitations`, where a reader looks for them and where the
+Open Database License attribution and "presence is not verification" already
+sit.
+
+### D-34 — A derived figure is rounded to the precision the rule has, and says what it is
+
+A derived stop's `duration_min` is rounded to the minute and its position to
+the metre, and its note states what the duration is: a share of a budget
+divided between the breaks that share it, or the meal ceiling.
+
+**Why it is not cosmetic.** `duration_min: 13.785585942258145` was `27.571 /
+2` — what the budget had left after the meal took its 30, split between two
+rest stops. Fourteen digits assert a care about the length that nothing in the
+rule has, and a rider reads it as a recommendation for this break at this
+place. The figure is a remainder, and the plan has to say so.
+
+**The day's stop time is what its stops take.** Rounding each stop and leaving
+the day's budget at the unrounded figure would put a day at odds with the
+breaks inside it, and every check recomputes the budget from the stops
+(`hard_limits_respected`). So `total_minutes` is the sum of the rounded stops
+— 58 on the single-day route — while `derived_total_minutes` (57.571) and
+`rounding_min` (+0.429) keep the rule's own derivation checkable against the
+parameters that produced it.
+
+**A break that rounds to nothing is reported, not dropped.** A budget too
+small to divide that many ways is a finding — `rest_stops_rounded_away`,
+`meal_stops_rounded_away`, severity `warning` — because a break the budget did
+owe disappearing without a word is the shape of fault this project exists to
+avoid. A meal cannot be rounded below its floor: the floor is applied before
+rounding, so rounding can only move it up.
+
+**Only derived figures.** A measurement is not rounded for presentation: a
+distance, an ascent and a riding time carry the precision of the arithmetic
+that produced them, and `evaluate-day` still reports them in full. The
+rounding here is of figures the rule *chose*, where the digits claim a
+decision that was never made.
+
 ### D-33 — A derived stop states the criterion that placed it, and the terrain it only happens to follow
 
 Every stop the rest rule places carries a `criterion`: the riding-time mark

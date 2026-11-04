@@ -41,6 +41,12 @@ class Category:
 
     radius_m: float
     tags: list[TagFilter]
+    # What the category matches, as prose a rider can act on rather than a
+    # label. It is what a source register's row reads as (D-35), so it names
+    # the kinds of place the tags above actually select instead of restating
+    # the category's own name -- and it stays an enumeration, because a caveat
+    # inside it would read as part of what was searched for. The caveats belong
+    # to the source's ``limitations``, where a reader looks for them.
     description: str
 
 
@@ -64,17 +70,17 @@ CATEGORIES: dict[str, Category] = {
                 ],
             )
         ],
-        description="Places to stay, as evidence that an area is worth considering overnight.",
+        description="Hotels, guest houses, hostels, campsites and huts",
     ),
     "water": Category(
         radius_m=400.0,
         tags=[("amenity", ["drinking_water", "water_point"]), ("man_made", ["water_tap"])],
-        description="Drinking water.",
+        description="Drinking water: public taps, fountains and water points",
     ),
     "food": Category(
         radius_m=1200.0,
         tags=[("amenity", ["restaurant", "cafe", "fast_food", "bar", "pub"])],
-        description="Places to eat.",
+        description="Restaurants, cafes, bars, pubs and takeaways",
     ),
     "supplies": Category(
         radius_m=1500.0,
@@ -82,12 +88,12 @@ CATEGORIES: dict[str, Category] = {
             ("shop", ["supermarket", "convenience", "bakery", "greengrocer"]),
             ("amenity", ["marketplace"]),
         ],
-        description="Shops for resupply.",
+        description="Supermarkets, convenience shops, bakeries, greengrocers and markets",
     ),
     "attraction": Category(
         radius_m=2500.0,
         tags=[("tourism", ["attraction", "viewpoint", "museum", "artwork"]), ("historic", None)],
-        description="Candidate sights, as a starting point for attraction research.",
+        description="Attractions, viewpoints, museums, artworks and anything tagged historic",
     ),
     "rest": Category(
         radius_m=600.0,
@@ -103,12 +109,15 @@ CATEGORIES: dict[str, Category] = {
             ("highway", ["bus_stop"]),
             ("public_transport", ["platform"]),
         ],
-        description="Somewhere to stop without a service.",
+        description=(
+            "Somewhere to stop without a service: shelters, benches, picnic sites, parks "
+            "and bus stops, roofed or not"
+        ),
     ),
     "toilets": Category(
         radius_m=600.0,
         tags=[("amenity", ["toilets"])],
-        description="Public toilets.",
+        description="Public toilets",
     ),
 }
 
@@ -314,6 +323,66 @@ class Gap:
             "to_km": round(self.to_km, 1),
             "length_km": round(self.length_km, 1),
         }
+
+
+@dataclass(frozen=True)
+class GapCoverage:
+    """What another category found inside a gap this one reports.
+
+    A gap is a gap in *one* category, and reporting it alone invites the
+    reading that the stretch has nothing. On the slice-4 route the day warned
+    about 43.7 km with no water while the rider passed 26 shops within 300 m of
+    the track, several with recorded opening hours.
+    """
+
+    category: str
+    count: int
+    # The candidate nearest the track rather than nearest a point inside the
+    # gap: a gap has no reference position, and what a rider can act on is how
+    # far off the route the closest of them is.
+    nearest_km: float
+    nearest_offset_m: float
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "category": self.category,
+            "count": self.count,
+            "nearest_km": round(self.nearest_km, 2),
+            "nearest_offset_m": round(self.nearest_offset_m, 1),
+        }
+
+
+def gap_coverage(
+    results: Sequence[CategoryResult], gap: Gap, exclude: str
+) -> tuple[list[GapCoverage], list[str]]:
+    """Which other categories hold candidates inside ``gap``, and which cannot say.
+
+    The second return is the categories whose own query failed: inside this
+    stretch they are unknown rather than empty, and a reader told only about
+    the covering categories would take their silence for absence (D-04).
+    """
+    covering: list[GapCoverage] = []
+    unknown: list[str] = []
+    for result in results:
+        if result.name == exclude:
+            continue
+        if result.places is None:
+            unknown.append(result.name)
+            continue
+        inside = [p for p in result.places if gap.from_km <= p.at_km <= gap.to_km]
+        if not inside:
+            continue
+        nearest = min(inside, key=lambda p: (p.offset_m, p.at_km))
+        covering.append(
+            GapCoverage(
+                category=result.name,
+                count=len(inside),
+                nearest_km=nearest.at_km,
+                nearest_offset_m=nearest.offset_m,
+            )
+        )
+    covering.sort(key=lambda entry: (-entry.count, entry.category))
+    return covering, sorted(unknown)
 
 
 @dataclass(frozen=True)
@@ -1182,6 +1251,14 @@ class PlaceSurvey:
                     1 for gap in found if gap.length_km >= self.gap_warning_km
                 )
                 entry["gap_warning_km"] = self.gap_warning_km
+                if worst is not None:
+                    # What else is in the stretch this category has nothing in.
+                    # A gap in one category is not a gap in everything, and a
+                    # report that does not say so warns a rider off a stretch
+                    # holding a supermarket 43 m from the track.
+                    covering, unknown = gap_coverage(self.results, worst, result.name)
+                    entry["longest_gap_covered_by"] = [c.to_dict() for c in covering]
+                    entry["longest_gap_unknown_categories"] = unknown
             summary[result.name] = entry
         return summary
 

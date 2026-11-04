@@ -196,6 +196,12 @@ class StopPlan:
     activity_h: float
     counted_h: float
     counted_ascent_m: float | None
+    # What the rule produced before the stops were rounded to the minute, and
+    # the difference. The day's budget is the rounded figure, because that is
+    # what the stops tell the rider to take; this is kept so the derivation can
+    # still be checked against the parameters that produced it.
+    derived_total_minutes: float
+    rounding_min: float
     assumptions: dict[str, Any]
     findings: list[Issue] = field(default_factory=list)
 
@@ -277,6 +283,40 @@ def derive_stop_plan(
     rest_total = budget_minutes - meal_total
     per_rest = rest_total / len(rest_marks) if rest_marks else 0.0
 
+    # Rounded to the minute, because the unrounded figure reads as advice. A
+    # break of 13.785585942258145 minutes is a remainder -- a budget divided
+    # between the breaks that share it -- and the precision asserts a care
+    # about the length that nothing in the rule has.
+    unrounded_rest, unrounded_meal = per_rest, per_meal
+    per_rest = round(per_rest)
+    per_meal = round(per_meal)
+    if per_rest <= 0 < unrounded_rest and rest_marks:
+        findings.append(
+            Issue(
+                code="rest_stops_rounded_away",
+                severity="warning",
+                message=(
+                    f"Each of this day's {len(rest_marks)} break(s) came to "
+                    f"{unrounded_rest:.2f} minutes, which rounds to none at all, so the day "
+                    "carries no rest stop. The budget is too small to divide this many ways, "
+                    "not zero."
+                ),
+                detail={"marks": len(rest_marks), "minutes_each": unrounded_rest},
+            )
+        )
+    if per_meal <= 0 < unrounded_meal and meal_marks:
+        findings.append(
+            Issue(
+                code="meal_stops_rounded_away",
+                severity="warning",
+                message=(
+                    f"Each of this day's {len(meal_marks)} meal(s) came to "
+                    f"{unrounded_meal:.2f} minutes, which rounds to none at all."
+                ),
+                detail={"marks": len(meal_marks), "minutes_each": unrounded_meal},
+            )
+        )
+
     stops = [
         _stop_at(
             mark,
@@ -286,6 +326,10 @@ def derive_stop_plan(
             name="Rest stop",
             duration_min=per_rest,
             note=(
+                f"Its {per_rest:.0f} minutes is this day's "
+                f"{per_rest * len(rest_marks):.0f}-minute rest budget divided between "
+                f"{len(rest_marks)} break(s) and rounded to the minute: a share of a "
+                "budget, not a recommended length for a break here. "
                 "Derived from the stop rule, not from a place. Nothing has been looked up "
                 "here yet; resolve it against discovered places, or find somewhere to "
                 "stop before relying on it."
@@ -305,8 +349,15 @@ def derive_stop_plan(
             name="Meal stop",
             duration_min=per_meal,
             note=(
-                "The meal is this day's longest break, taken out of the same stop budget "
-                "as the others. Derived from the meal interval, not from a place: no food "
+                f"Its {per_meal:.0f} minutes is "
+                + (
+                    f"the meal ceiling of {rest.meal_minutes:.0f}"
+                    if per_meal >= rest.meal_minutes
+                    else f"this day's budget divided between {len(meal_marks)} meal(s), "
+                    "rounded to the minute"
+                )
+                + ", taken out of the same stop budget as the other breaks rather than "
+                "added to it. Derived from the meal interval, not from a place: no food "
                 "source was looked up here, and none is known to exist."
             ),
             interval_h=rest.meal_interval_h,
@@ -317,10 +368,19 @@ def derive_stop_plan(
     stops.sort(key=lambda stop: stop["after_h"])
     _state_criteria(stops, legs)
 
+    # The day's figures are what the stops add up to, not what the rule
+    # produced before rounding. Two figures that differ by seconds would put a
+    # day's own stop time at odds with the breaks inside it, and every check
+    # recomputes the budget from the stops (hard_limits_respected).
+    rest_total = sum(stop["duration_min"] for stop in stops if stop["kind"] == "rest")
+    meal_total = sum(stop["duration_min"] for stop in stops if stop["kind"] == "meal")
+
     return StopPlan(
         rest_minutes=rest_total,
         meal_minutes=meal_total,
-        total_minutes=budget_minutes,
+        total_minutes=rest_total + meal_total,
+        derived_total_minutes=budget_minutes,
+        rounding_min=(rest_total + meal_total) - budget_minutes,
         stops=stops,
         activity_h=activity_h,
         counted_h=counted_h,
@@ -402,11 +462,15 @@ def _stop_at(
     interval_h: float,
 ) -> dict[str, Any]:
     """One derived stop, positioned along the track by riding time."""
+    at_km = _km_at_time(mark_h, legs, leg_times)
     return {
         "kind": kind,
         "name": name,
         "duration_min": duration_min,
-        "at_km": _km_at_time(mark_h, legs, leg_times),
+        # To the metre. The interpolation returns a float of the arithmetic's
+        # own precision, and a stop at km 10.880017326017903 asserts a position
+        # to the micrometre on a track recorded by GPS.
+        "at_km": at_km if at_km is None else round(at_km, 3),
         "after_h": mark_h,
         "derived": True,
         "notes": note,
@@ -639,6 +703,11 @@ def evaluate_day(
             "total_minutes": stop_plan.total_minutes,
             "rest_minutes": stop_plan.rest_minutes,
             "meal_minutes": stop_plan.meal_minutes,
+            # What the rule produced before the stops were rounded to the
+            # minute, so the derivation stays checkable against the parameters
+            # above while the day's own figure is what its stops take.
+            "derived_total_minutes": stop_plan.derived_total_minutes,
+            "rounding_min": stop_plan.rounding_min,
             "counted_time_h": stop_plan.counted_h,
             "counted_ascent_m": stop_plan.counted_ascent_m,
             "excluded_tail_h": stop_plan.activity_h - stop_plan.counted_h,

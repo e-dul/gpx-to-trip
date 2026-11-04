@@ -181,7 +181,9 @@ presence establishes nothing, and a **shallow** one for the services, where
 presence usually is the answer and §3 has already given it. Shallow here
 usually means none at all. Research a service only where the day actually turns
 on it — one shop across a long gap, a stretch whose only water is a single tap
-— and then only far enough to settle that dependency. A worker that exhausts
+— and then only far enough to settle that dependency. Read the gap finding's
+`covered_by` before deciding a stretch turns on anything: a water gap holding
+66 shops within 300 m of the track is not a dependency (D-35). A worker that exhausts
 one bound does not borrow from the other, and the brief says so.
 
 Splitting the purposes across separate workers is the better shape and is not
@@ -266,6 +268,11 @@ uv run gpx-to-trip evaluate-day --run <run> --day 1 --start-time 09:00 \
   figure is there so a rider can tell a decision from a coincidence. Do not
   rewrite that opening sentence into a reason the rule did not give, and do
   not drop it when a stop takes a place.
+- **A stop's length is a share of a budget, rounded to the minute** (D-34),
+  and its note says so. Do not present it as a recommended length for that
+  break, and do not restore the unrounded figure from
+  `stop_budget.derived_total_minutes`: the day's stop time is what its stops
+  take, and the two are kept apart deliberately.
 - Keep the whole response: it carries the speed model's and the rest rule's
   parameters, and an estimate travels with the assumptions that produced it
   (D-05).

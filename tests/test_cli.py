@@ -601,6 +601,66 @@ def test_a_long_stretch_without_a_service_is_a_warning(
     assert gap["severity"] == "warning"
     assert gap["detail"]["length_km"] > 20
     assert "km with no water found" in gap["message"]
+    # Only water was searched, so nothing can be said to cover the stretch —
+    # and that is stated rather than left as a gap that reads as emptiness.
+    assert gap["detail"]["covered_by"] == []
+    assert "No other category searched holds anything in it either." in gap["message"]
+
+
+def test_a_gap_warning_names_the_categories_that_cover_the_stretch(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """Warning about a dry stretch past a supermarket is the fault (D-35)."""
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+
+    _, envelope = _run(
+        capsys,
+        "find-places-along-route",
+        str(multi_day_gpx),
+        "--run",
+        run,
+        "--categories",
+        "water,overnight",
+        "--gap-warning-km",
+        "20",
+    )
+
+    gap = next(
+        issue
+        for issue in envelope["issues"]
+        if issue["code"] == "long_service_gap" and issue["detail"]["category"] == "water"
+    )
+    covering = {entry["category"] for entry in gap["detail"]["covered_by"]}
+    assert "overnight" in covering
+    assert "The stretch does hold overnight" in gap["message"]
+    assert "off the track" in gap["message"]
+
+
+def test_a_source_row_reads_as_prose_rather_than_a_format_string(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """CATEGORIES already described each category and nothing used it."""
+    _fake_overpass(monkeypatch)
+    run = _new_run(capsys, tmp_path)
+
+    _run(
+        capsys,
+        "find-places-along-route",
+        str(multi_day_gpx),
+        "--run",
+        run,
+        "--categories",
+        "food",
+    )
+
+    sources = json.loads((Path(run) / "places" / "sources.json").read_text(encoding="utf-8"))
+    titles = [source["title"] for source in sources]
+    assert titles == [
+        "Restaurants, cafes, bars, pubs and takeaways, within 1.2 km of the route (OpenStreetMap)"
+    ]
+    assert "OpenStreetMap food data" not in " ".join(titles)
+    assert sources[0]["claim"].startswith("Restaurants, cafes, bars, pubs and takeaways")
 
 
 def test_radius_can_be_overridden_per_category(capsys, tmp_path, multi_day_gpx, monkeypatch):

@@ -222,12 +222,21 @@ metres is the limit for a water tap. Override one with
 `--radius overnight=6000`.
 
 The response carries the gaps first, then per-bin counts and the nearest named
-place in each. The gap is the figure that moves a stage boundary:
+place in each. The gap is the figure that moves a stage boundary, and it names
+which other categories cover the stretch it reports (D-35) — a gap in water is
+not a gap in everything, and a warning that does not say so sends a rider past
+a supermarket 43 m off the track:
 
 ```text
-42.1 km with no water found, from km 88.0 to km 130.1. A stage boundary in this
-stretch has to account for it.
+42.1 km with no water found, from km 88.0 to km 130.1. The stretch does hold
+supplies (26, nearest km 118.2 at 43 m off the track), food (3, nearest km
+118.4 at 61 m off the track). A stage boundary in this stretch has to account
+for it.
 ```
+
+Where nothing covers it the finding says that instead, and a category whose own
+query failed is listed as unknown inside the stretch rather than counted as
+empty.
 
 Three distinctions the response keeps, and you should not collapse:
 
@@ -336,6 +345,13 @@ stop.
 Each stop comes back under `data.stops` with the kilometre it falls at, the
 split sits in `data.assumptions.stop_budget`, and the parameters in
 `data.assumptions.stops` (A-12, D-14).
+
+A stop's duration is rounded to the minute and its position to the metre, and
+its note says what the duration is — a share of the budget divided between the
+breaks, or the meal ceiling (D-34). The day's `stop_time_h` is then what its
+stops take; `stop_budget.derived_total_minutes` and `rounding_min` carry the
+rule's own figure and the difference. Distances, ascents and riding times are
+measurements and are not rounded.
 
 A derived stop is a *position*, not a place. Nothing has been looked up there
 and nothing is known to exist; `find-places-along-route` is what finds places,

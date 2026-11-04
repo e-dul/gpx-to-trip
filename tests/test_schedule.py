@@ -331,6 +331,59 @@ def test_legs_keep_their_absolute_positions():
     assert plan.stops[0]["at_km"] == pytest.approx(120.0)
 
 
+def test_a_stop_duration_is_rounded_and_says_what_it_is():
+    """13.785585942258145 minutes is a remainder, and it read as advice."""
+    legs = _flat_legs(120, ascent_m=20.0)
+    plan = derive_stop_plan(legs, speed_model=_flat_model())
+
+    rests = [stop for stop in plan.stops if stop["kind"] == "rest"]
+    assert all(stop["duration_min"] == round(stop["duration_min"]) for stop in plan.stops)
+    assert "a share of a budget, not a recommended length" in rests[0]["notes"]
+    assert f"{rests[0]['duration_min']:.0f} minutes" in rests[0]["notes"]
+
+
+def test_the_days_stop_time_is_what_its_stops_take():
+    """Two figures differing by seconds would put a day at odds with itself."""
+    legs = _flat_legs(120, ascent_m=20.0)
+    plan = derive_stop_plan(legs, speed_model=_flat_model())
+
+    assert plan.total_minutes == pytest.approx(sum(s["duration_min"] for s in plan.stops))
+    assert plan.rest_minutes == pytest.approx(
+        sum(s["duration_min"] for s in plan.stops if s["kind"] == "rest")
+    )
+    # And the rule's own figure is kept, so the derivation stays checkable.
+    assert plan.derived_total_minutes == pytest.approx(100.0)
+    assert plan.rounding_min == pytest.approx(plan.total_minutes - 100.0)
+
+
+def test_a_meal_at_the_ceiling_says_so_rather_than_claiming_a_share():
+    plan = derive_stop_plan(_flat_legs(120, ascent_m=20.0), speed_model=_flat_model())
+
+    meal = next(stop for stop in plan.stops if stop["kind"] == "meal")
+    assert meal["duration_min"] == pytest.approx(30.0)
+    assert "the meal ceiling of 30" in meal["notes"]
+
+
+def test_a_break_that_rounds_away_is_reported_rather_than_vanishing():
+    """Dropping it silently would lose a break the budget did owe."""
+    thin = RestModel(rest_minutes_per_hour=6.1, meal_minutes=30.0, min_meal_minutes=30.0)
+    plan = derive_stop_plan(_flat_legs(120), speed_model=_flat_model(), rest_model=thin)
+
+    assert [stop["kind"] for stop in plan.stops] == ["meal"]
+    assert "rest_stops_rounded_away" in _codes(plan.findings)
+    finding = next(f for f in plan.findings if f.code == "rest_stops_rounded_away")
+    assert finding.severity == "warning"
+    assert 0 < finding.detail["minutes_each"] < 0.5
+
+
+def test_a_derived_position_is_stated_to_the_metre():
+    """A kilometre to the micrometre asserts a precision GPS does not have."""
+    plan = derive_stop_plan(_flat_legs(80, ascent_m=20.0), speed_model=_flat_model())
+
+    for stop in plan.stops:
+        assert stop["at_km"] == round(stop["at_km"], 3)
+
+
 def test_every_derived_stop_says_what_placed_it():
     """A riding-time mark is the whole criterion, and the stop has to say so."""
     legs = _flat_legs(80, ascent_m=20.0)
@@ -495,7 +548,11 @@ def test_meals_are_given_up_rather_than_cut_below_the_floor():
     plan = derive_stop_plan(_flat_legs(120), speed_model=_flat_model(), rest_model=tight)
 
     assert plan.counted_h == pytest.approx(5.0)
-    assert plan.total_minutes == pytest.approx(35.0)
+    # The rule derives 35 minutes; the four breaks that share the 5 left after
+    # the meal take 1 each once rounded, so the day's own figure is 34 (D-34).
+    assert plan.derived_total_minutes == pytest.approx(35.0)
+    assert plan.total_minutes == pytest.approx(34.0)
+    assert plan.rounding_min == pytest.approx(-1.0)
     meals = [stop for stop in plan.stops if stop["kind"] == "meal"]
     assert [stop["after_h"] for stop in meals] == [2.0]
     assert meals[0]["duration_min"] == pytest.approx(30.0)

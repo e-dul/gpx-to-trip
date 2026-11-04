@@ -988,13 +988,20 @@ def _overpass_source(
     report that showed it as the moment of the hit would claim a verification
     that did not happen (R-05, D-12).
     """
+    # The row reads as what was searched for, not as the shape of a format
+    # string: ``CATEGORIES`` already carries a description of each category and
+    # nothing used it, so a register listed "OpenStreetMap rest data near the
+    # route" where the research rows beside it read like sentences (D-35).
+    described = CATEGORIES[category].description
+    radius_m = CATEGORIES[category].radius_m
+    within = f"{radius_m / 1000.0:.1f} km" if radius_m >= 1000.0 else f"{radius_m:.0f} m"
     return Source(
         id=f"osm-{category}-{chunk_index}",
-        title=f"OpenStreetMap {category} data near the route",
+        title=f"{described}, within {within} of the route (OpenStreetMap)",
         publisher="OpenStreetMap contributors, via the Overpass API",
         url=args.endpoint,
         retrieved_at=answer.retrieved_at,
-        claim=f"Which {category} places are mapped within the searched radius of the track.",
+        claim=f"{described}, as mapped within {within} of the track.",
         status="used",
         # Every record from this pass is crowd-sourced by construction, so the
         # tier is set here rather than left for a worker to assert.
@@ -1073,19 +1080,54 @@ def _place_issues(survey: PlaceSurvey) -> list[Issue]:
 
         worst = entry.get("longest_gap")
         if worst is not None and worst["length_km"] >= survey.gap_warning_km:
+            covering = entry.get("longest_gap_covered_by") or []
+            unknown = entry.get("longest_gap_unknown_categories") or []
             issues.append(
                 Issue(
                     code="long_service_gap",
                     severity="warning",
                     message=(
                         f"{worst['length_km']:.1f} km with no {name} found, from km "
-                        f"{worst['from_km']:.1f} to {worst['to_km']:.1f}. A stage boundary "
-                        "in this stretch has to account for it."
+                        f"{worst['from_km']:.1f} to {worst['to_km']:.1f}. "
+                        + _gap_coverage_sentence(covering, unknown)
+                        + " A stage boundary in this stretch has to account for it."
                     ),
-                    detail={"category": name, **worst},
+                    detail={
+                        "category": name,
+                        **worst,
+                        "covered_by": covering,
+                        "unknown_categories": unknown,
+                    },
                 )
             )
     return issues
+
+
+def _gap_coverage_sentence(covering: Sequence[Mapping[str, Any]], unknown: Sequence[str]) -> str:
+    """What else the stretch holds, so a gap in one category reads as one.
+
+    The slice-4 run warned about 43.7 km of dry route as the rider passed a
+    supermarket 43 m off the track, because the finding never said which other
+    categories cover the stretch it was reporting.
+    """
+    parts = []
+    if covering:
+        # Every covering category, not the largest few: the counts order them
+        # and the most useful one for a gap in water is food or supplies, which
+        # a cap by count is exactly what would drop.
+        listed = ", ".join(
+            f"{entry['category']} ({entry['count']}, nearest km {entry['nearest_km']:.1f} at "
+            f"{entry['nearest_offset_m']:.0f} m off the track)"
+            for entry in covering
+        )
+        parts.append(f"The stretch does hold {listed}.")
+    else:
+        parts.append("No other category searched holds anything in it either.")
+    if unknown:
+        parts.append(
+            f"Unknown for {', '.join(unknown)}, whose query failed in this run — not empty."
+        )
+    return " ".join(parts)
 
 
 # Which categories may answer which kind of stop. Planning guidance rather than

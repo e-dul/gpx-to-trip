@@ -271,6 +271,64 @@ and the note now opens with what placed it before saying what was found there.
 `criterion` is dropped at assembly like `after_h`, so the plan carries it as
 prose and the figures stay in the document they came from.
 
+## What task 6 settled
+
+**D-34: a derived figure is rounded to the precision the rule has.**
+`duration_min: 13.785585942258145` is now **14**, and the stop's note says what
+it is: *"Its 14 minutes is this day's 28-minute rest budget divided between 2
+break(s) and rounded to the minute: a share of a budget, not a recommended
+length for a break here."* A meal at the ceiling says that instead. A derived
+position is rounded to the metre, since km 10.880017326017903 asserts a
+precision GPS does not have.
+
+**The day's stop time is now what its stops take** — 58 minutes on the
+single-day route — while `derived_total_minutes` 57.571 and `rounding_min`
++0.429 keep the rule's derivation checkable. Leaving the two apart would put a
+day at odds with the breaks inside it, and `hard_limits_respected` recomputes
+the budget from the stops.
+
+**A break that rounds to nothing is a finding**, `rest_stops_rounded_away`,
+rather than a stop that quietly disappears. The meal floor is applied before
+rounding, so rounding can only move a meal up.
+
+**Measurements are not rounded.** Distance, ascent and riding time keep the
+precision of the arithmetic that produced them; only figures the rule *chose*
+are rounded, where the digits claimed a decision nobody made.
+
+## What task 7 settled
+
+**D-35: a report says what the run did, not what the code does.** Both halves
+were written by the code's shape rather than by the run's findings.
+
+**A gap in one category is not a gap in everything.** The water gap on slice
+4's route now reads, from that run's own `places.json`:
+
+| Covering category | In the stretch | Nearest the track |
+|---|---|---|
+| rest | 235 | km 32.6, on the track |
+| attraction | 115 | km 19.9, 4 m off |
+| supplies | 66 | km 58.9, 10 m off |
+| food | 30 | km 39.9, 10 m off |
+
+So the 43.7 km "dry route" warning can no longer be read as a stretch with
+nothing in it, which is what it was while the rider passed 26 shops at km
+38.2. A category whose query failed is reported as unknown inside the stretch
+rather than counted as empty, and where nothing covers it the finding says so.
+
+Every covering category is listed, not the largest few: a cap by count would
+have dropped food and supplies, which are the two that matter for a gap in
+water. The nearest candidate is the one nearest the **track**, since a gap has
+no reference position inside it.
+
+**The source register reads as prose.** `CATEGORIES` carried a description of
+every category that nothing read, which is why a register row came out of a
+format string. Rows now read *"Restaurants, cafes, bars, pubs and takeaways,
+within 1.2 km of the route (OpenStreetMap)"*, and the `claim` from the same
+description, so the OpenStreetMap rows read like the research rows beside them.
+A description stays an enumeration; the caveats belong to the source's
+`limitations`, where the licence and "presence is not verification" already
+sit.
+
 ## Done when, all observable in the closed run
 
 - **No figure in the plan was typed by hand.** The day came from the assembly

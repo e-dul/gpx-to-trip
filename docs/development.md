@@ -192,6 +192,18 @@ open, so nothing may present it as a riding cost.
 first and after the last. Counting them is not useful on its own, so the summary
 counts only those past the warning threshold and reports the longest exactly.
 
+`gap_coverage` says which *other* categories hold candidates inside a gap, and
+which cannot say because their own query failed (D-35). A gap is a gap in one
+category, and a finding that does not cross-reference the others warns a rider
+off a stretch holding a supermarket 43 m from the track. The nearest covering
+candidate is the one nearest the track: a gap has no reference position inside
+it.
+
+`Category.description` is what a source register's row reads as, so it names
+the kinds of place the category's tags select and stays an enumeration -- a
+caveat inside it would read as part of what was searched for, and the caveats
+belong to a `Source`'s `limitations`.
+
 `match_stops` resolves rule-placed stop positions against discovered places. It
 takes the kind-to-category mapping as a parameter rather than holding a table:
 which category may answer which kind of stop is planning guidance, the same
@@ -320,6 +332,14 @@ wholly inside the stretch -- a leg straddling the stop carries climbing from
 past it, and prorating one would assume its climbing is spread evenly -- so a
 day supplied as bare figures reports its terrain as unresolved rather than
 reporting the whole day's climbing as what the first stop follows.
+
+Each stop's `duration_min` is rounded to the minute and its `at_km` to the
+metre (D-34), and `total_minutes` is then recomputed from the rounded stops so
+a day's stop time is what its stops take. `derived_total_minutes` and
+`rounding_min` keep the rule's own figure. A break that rounds to nothing
+raises `rest_stops_rounded_away` rather than disappearing. Only figures the
+rule *chose* are rounded; distances, ascents and riding times keep the
+precision of the arithmetic that produced them.
 
 `check_limits` returns `Issue`s. Severity is the whole point: `warning` for a
 preference, `error` for a hard limit. The limit and the actual value go in

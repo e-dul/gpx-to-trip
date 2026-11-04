@@ -791,6 +791,72 @@ def test_a_negative_reach_budget_is_refused():
         match_stops([], [], {}, reach_budget_m=-1.0)
 
 
+# --- a gap in one category is not a gap in everything -----------------------
+
+
+def test_a_reported_gap_says_which_categories_cover_it():
+    """The slice-4 run warned about 43.7 km of dry route past a supermarket."""
+    water = CategoryResult(
+        name="water", radius_m=400.0, places=[_candidate(None, 5.0, category="water")]
+    )
+    supplies = CategoryResult(
+        name="supplies",
+        radius_m=1500.0,
+        places=[
+            _candidate("Market", 38.2, offset_m=43.0, category="supplies"),
+            _candidate("Shop", 40.0, offset_m=120.0, category="supplies"),
+        ],
+    )
+    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[water, supplies])
+
+    entry = survey.category_summary()["water"]
+
+    assert entry["longest_gap"]["length_km"] == pytest.approx(59.7)
+    assert entry["longest_gap_covered_by"] == [
+        {"category": "supplies", "count": 2, "nearest_km": 38.2, "nearest_offset_m": 43.0}
+    ]
+    assert entry["longest_gap_unknown_categories"] == []
+
+
+def test_a_category_whose_query_failed_is_unknown_inside_a_gap():
+    """Silence from a failed query is not absence (D-04)."""
+    water = CategoryResult(name="water", radius_m=400.0, places=[])
+    food = CategoryResult(name="food", radius_m=1200.0, places=None, error="gateway timeout")
+    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[water, food])
+
+    entry = survey.category_summary()["water"]
+
+    assert entry["longest_gap_covered_by"] == []
+    assert entry["longest_gap_unknown_categories"] == ["food"]
+
+
+def test_the_nearest_covering_candidate_is_the_one_nearest_the_track():
+    """A gap has no reference position; what a rider acts on is the offset."""
+    water = CategoryResult(name="water", radius_m=400.0, places=[])
+    rest = CategoryResult(
+        name="rest",
+        radius_m=600.0,
+        places=[
+            _candidate("Far bench", 10.0, offset_m=500.0, category="rest"),
+            _candidate("Close bench", 50.0, offset_m=12.0, category="rest"),
+        ],
+    )
+    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[water, rest])
+
+    covering = survey.category_summary()["water"]["longest_gap_covered_by"]
+
+    assert covering[0]["nearest_km"] == pytest.approx(50.0)
+    assert covering[0]["nearest_offset_m"] == pytest.approx(12.0)
+
+
+def test_a_category_row_reads_as_what_was_searched_for():
+    """CATEGORIES carried descriptions nothing used, so rows were generated."""
+    assert CATEGORIES["food"].description == "Restaurants, cafes, bars, pubs and takeaways"
+    # An enumeration, not a caveat: the caveats belong to a source's
+    # limitations, where a reader looks for them (D-35).
+    assert "verification" not in CATEGORIES["attraction"].description
+
+
 # --- density windows ---------------------------------------------------------
 
 
