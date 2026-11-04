@@ -272,9 +272,14 @@ evaluated, because it needs that day's stops, and **before** the plan is
 drafted, because the plan carries the resolved stops rather than the raw ones.
 
 ```bash
-uv run gpx-to-trip evaluate-day ... > <run>/day-1.json
-uv run gpx-to-trip match-stops <run>/day-1.json --run <run>
+uv run gpx-to-trip evaluate-day ... > <run>/plans/day-1-schedule.json
+uv run gpx-to-trip match-stops <run>/plans/day-1-schedule.json --run <run>
 ```
+
+`evaluate-day` writes nothing itself, so the response goes where you redirect
+it. Put it in `plans/` beside what the tools write there, named for the day it
+belongs to. A day's documents at the run root belong to no step and read as
+plans.
 
 One call resolves the whole day. Do not do this a stop at a time and do not do
 it by hand: nothing downstream checks it. `validate-plan` sums stop durations
@@ -341,28 +346,45 @@ uv run gpx-to-trip append-note --run <run> --phase schedule --text "..."
 The note says which breaks became places, which stayed positions and what was
 searched for there, and whether an area was offered against a named visit.
 
-### 7. Save the plan
+### 7. Build each day, then save the plan
 
-Draft the plan as JSON, then save it through the tool:
+A day is assembled by a tool, not by you. You write the part no tool can
+calculate — the date, the assumptions, the uncertainties, the overnight area,
+whether the day is provisional — as a day-judgement document, and the tool
+reads every figure out of the responses the run already holds.
 
 ```bash
-uv run gpx-to-trip save-plan <draft.json> --run <run>
+uv run gpx-to-trip assemble-day <run>/plans/day-1-schedule.json \
+  --stops <run>/plans/day-1-stops.json \
+  --judgement <run>/plans/day-1-judgement.json \
+  --run <run>
+uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run <run>
 ```
 
-It validates against the `Plan` model and writes `plans/plan-v<N>.json` in the
-run, assigning the version. Required: `title` and `request`. Each day in `days`
-needs `day`, `start_km`, `end_km`, `distance_km`, and a `start_time` to be
-valid. Put each `evaluate-day` response in that day's `schedule`, and the
-stops **as step 6 resolved them** in that day's `stops` — the ones from
-`plans/day-<n>-stops.json`, carrying their matches, their `search` blocks and
-their `span`s. Not the raw stops from `evaluate-day`: those are positions that
-step 6 has already answered.
+- **Pass the schedule the day actually holds.** `assemble-day` fails when the
+  stops total something the schedule's own stop time does not cover, because
+  that is two evaluations stitched together. If you added a visit after
+  evaluating, re-run `evaluate-day` with its time and assemble from that
+  response.
+- **A stop decided on after matching gets its own `--stops` file.** The flag
+  repeats, and the stops are ordered along the route. Do not edit
+  `plans/day-<n>-stops.json`: a step that rewrites another step's artifact
+  destroys the evidence of the first.
+- **Each call writes the next version**, `plans/day-<n>-v<N>.json`, and never
+  over an earlier one. Adjusting a day and the day it replaced are both part of
+  what this run did.
+- **`--judgement` takes `schema --model day-judgement`.** An unknown field is
+  rejected rather than dropped, so a misspelling cannot silently lose an
+  uncertainty.
+- **The plan draft carries no `days`.** `save-plan` takes them from `--day`,
+  one flag per day in riding order, and refuses a draft that lists days as
+  well. `title` and `request` are still yours to write.
 
-Assemble the draft from the saved tool responses — read their JSON and copy the
-values across. Do not retype a figure. A number you typed from memory is a
+Do not retype a figure anywhere in this step. A number typed from memory is a
 fabrication whatever its source felt like, and neither `save-plan` nor
 `validate-plan` can catch it: one checks the structure, the other checks the
-plan against itself, so a consistently wrong figure passes both.
+plan against itself, so a consistently wrong figure passes both. That is the
+reason assembly is a tool at all.
 
 ### 8. Validate — §8
 
@@ -432,7 +454,8 @@ an inventory of it.
 - `<run>/manifest.json` has `status: "complete"`.
 - `<run>/events.jsonl` holds the `inspect-route`, `find-places-along-route`,
   `evaluate-day`, `match-stops`, `propose-areas`, `save-worker-result`,
-  `save-plan`, `validate-plan`, and `export-days` calls, each with its
+  `assemble-day`, `save-plan`, `validate-plan`, and `export-days` calls, each
+  with its
   `duration_ms` — plus one `overpass_query` event per category per chunk,
   carrying its statement count, its duration, and whether it was served from
   cache and at what age.
@@ -443,6 +466,9 @@ an inventory of it.
   stretches whether or not any was taken.
 - `<run>/notes.md` says why the plan looks the way it does, and what is
   unresolved.
+- **No figure in the plan was typed by hand.** Every day came from
+  `assemble-day` and the call is in `events.jsonl`. No helper script appears in
+  the run.
 - `<run>/plans/plan-v<N>.json` validates at exit `0`.
 - `<run>/workers/` holds one validated worker result.
 - `<run>/exports/` holds one GPX per riding day.

@@ -57,6 +57,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
+| `assemble` | Building one day of a plan from a run's own documents | `models`, `result` |
 | `validate` | Plan consistency and constraint checks | `models`, `schedule`, `result` |
 | `runs` | Run directories and manifests | nothing |
 | `cli` | Subcommand interface, JSON output, exit codes | all of the above |
@@ -301,6 +302,42 @@ preference, `error` for a hard limit. The limit and the actual value go in
 `ascent_m=None` against a hard ascent limit produces
 `max_ascent_unverifiable` rather than passing silently.
 
+### assemble
+
+`assemble_day` builds a `DayPlan` from the day's schedule response and the
+documents carrying its stops. It calculates nothing: every figure is read from
+those documents as they were written, which is the whole point of the module.
+Hand-assembly was the one step where a consistently wrong figure passed every
+later check, `save-plan` validating a structure and `validate-plan` checking a
+plan against itself.
+
+Three things it refuses or reports, each comparing two recorded figures rather
+than judging the day (D-28):
+
+- `stop_time_disagrees_with_schedule` (error) when the stops' own durations do
+  not add up to the schedule's `stop_time_h`. That is two evaluations stitched
+  together — the fault hand-assembly had no equivalent of, because the day
+  agrees with itself once it is written.
+- `distance_disagrees_with_span` (warning) when the span and the distance
+  describe different stretches. Boundaries snap to recorded track points
+  (D-07), so metres are expected and a kilometre is not.
+- `stop_outside_the_day` (error) when a stop sits outside the stretch this day
+  rides.
+
+A missing span raises rather than defaulting: a day whose start and end are
+unknown has no position on the route, and zero is not a position the input
+supplied (D-04).
+
+`SCHEDULE_ONLY_STOP_FIELDS` names the fields the schedule carries on a stop
+that a `PlannedStop` does not define -- `after_h`, the rule's own working.
+They are left out, and the response lists what was left out of which stop: a
+dropped field is the one thing an assembly tool must not do quietly.
+
+Stops arrive as several documents rather than one edited file, and are ordered
+along the route. Editing another step's artifact destroys the evidence of the
+first call (L-09), so an area or a visit decided on after matching is its own
+file.
+
 ### validate
 
 `validate_plan` runs every check and combines them into a `ValidationReport`
@@ -414,10 +451,13 @@ description.
 | `places/route-bins-<track>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
 | `plans/day-<n>-stops.json` | `match-stops` | The day's rule-placed stops resolved against the discovered places, each either taking a place or carrying the search that found none (D-25) |
 | `plans/areas-<category>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27) |
+| `plans/day-<n>-schedule.json` | the agent, redirecting `evaluate-day` | The day's schedule response as the tool returned it, including the speed model's and the rest rule's parameters. `evaluate-day` writes nothing itself, so the path is a convention of the skill |
+| `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`) |
+| `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13) |
 | `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates, sources, uncertainties, and unsuccessful searches |
 | `exports/day-<n>.gpx` | `export-days --out-dir <run>/exports` | One GPX per riding day, cut at recorded track points (D-07) |
-| `day-<n>.json`, `day-<n>-with-visit.json` | the agent, by hand | **Not a convention.** Intermediate `evaluate-day` payloads from walking a day by hand, left at the run root and carried in the manifest with the same standing as a saved plan. `evaluate-day` writes nothing itself. Slice 5 gives a day's assembly a tool and these files a home or an end |
+| `day-<n>.json`, `day-<n>-with-visit.json` | nothing, any more | **Superseded.** Intermediate `evaluate-day` payloads from walking a day by hand, left at the run root in runs up to slice 4 and carried in the manifest with the same standing as a saved plan. A day's schedule response now goes to `plans/day-<n>-schedule.json` and the day itself is built by `assemble-day` |
 
 The table describes the layout as the tools write it today. One path predates
 it and appears only in the first run of all: a root-level `plan.json`, written

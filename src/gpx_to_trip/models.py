@@ -460,11 +460,54 @@ class WorkerResult(StrictModel):
     budget_note: str | None = None
 
 
+class DayJudgement(StrictModel):
+    """What a day carries that no tool can calculate: the reading of it.
+
+    Assembly separates the figures from the judgement. Every number in a day
+    comes from the documents the run already holds, and everything in this
+    model is something a person or an agent decided and has to be accountable
+    for -- which is why it arrives as its own structured input rather than as
+    prose typed beside the figures. A misspelled field is rejected here for
+    the same reason it is in ``TripRequest``: this text reaches the plan, the
+    report and the checks.
+    """
+
+    date: dt.date | None = None
+    assumptions: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+    overnight: OvernightArea | None = None
+    provisional: bool = Field(
+        default=False,
+        description=(
+            "True when the day rests on something unresolved. The unresolved item has to "
+            "be named in uncertainties; validate-plan reports a provisional day that names "
+            "no blocker."
+        ),
+    )
+
+    @field_validator("assumptions", "uncertainties")
+    @classmethod
+    def _check_entries(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        """Bounded in count and in length, but not to one line each.
+
+        Unlike a request's fields, these are the agent's own explanation and
+        they reach a reader through the report, where an uncertainty that has
+        to say what was searched, over what stretch, and what that does not
+        establish does not fit in a line. So ``_bounded_text`` per entry: the
+        structural bound stays, the editorial one would truncate a reason.
+        """
+        field = str(info.field_name)
+        if len(value) > MAX_LIST_ITEMS:
+            raise ValueError(f"{field} holds more than {MAX_LIST_ITEMS} entries")
+        return [_bounded_text(entry, f"{field}[{index}]") for index, entry in enumerate(value)]
+
+
 # The models a caller actually produces or consumes, under the names the
 # ``schema`` subcommand accepts. Kebab-case to match the subcommand names.
 MODELS: dict[str, type[StrictModel]] = {
     "candidate": Candidate,
     "daily-limits": DailyLimits,
+    "day-judgement": DayJudgement,
     "day-plan": DayPlan,
     "overnight-area": OvernightArea,
     "plan": Plan,

@@ -115,8 +115,9 @@ Print the JSON Schema of one of the models you write or read.
 uv run gpx-to-trip schema --model trip-request
 ```
 
-`--model` is one of `candidate`, `daily-limits`, `day-plan`, `overnight-area`,
-`plan`, `planned-stop`, `source`, `trip-request`, or `worker-result`. The
+`--model` is one of `candidate`, `daily-limits`, `day-judgement`, `day-plan`,
+`overnight-area`, `plan`, `planned-stop`, `source`, `stop-alternative`,
+`trip-request`, or `worker-result`. The
 response carries the schema under `data.schema`, with the class name and the
 model name it was asked for.
 
@@ -501,16 +502,48 @@ outcome, and `places_not_found` makes the same distinction. The warning is
 reserved for an empty result that records no `failed_research` and no
 `uncertainties` — one a reader cannot tell from research that never ran.
 
+### assemble-day
+
+Build one day of a plan from the documents the run already holds.
+
+```bash
+uv run gpx-to-trip assemble-day runs/.../plans/day-1-schedule.json \
+  --stops runs/.../plans/day-1-stops.json \
+  --judgement day-1-judgement.json \
+  --run runs/20261103T120000Z-single-day
+```
+
+Writes `plans/day-<n>-v<N>.json` inside the run and never over an earlier
+version. Nothing is calculated: every figure is read from the schedule
+response and the stop documents as they were written. `--stops` repeats, so an
+area or a visit decided on after matching arrives as its own file rather than
+being edited into the artifact `match-stops` wrote.
+
+`--judgement` carries what no tool can calculate — the date, the assumptions,
+the uncertainties, the overnight area, whether the day is provisional. See
+`schema --model day-judgement`; an unknown field is rejected rather than
+dropped.
+
+It fails, exit `3`, when the stops do not add up to the schedule's own stop
+time: that is two evaluations stitched together, and it is the one fault that
+used to pass every later check, since a hand-assembled day agrees with itself
+once it is written. Re-run `evaluate-day` for the stops the day actually holds
+and assemble from that response.
+
 ### save-plan
 
 Check a plan against the `Plan` model and save it as the next version in a run.
 
 ```bash
-uv run gpx-to-trip save-plan draft.json --run runs/20261031T192249Z-multi-day
+uv run gpx-to-trip save-plan draft.json --day runs/.../plans/day-1-v1.json \
+  --run runs/20261031T192249Z-multi-day
 ```
 
 Writes `plans/plan-v<N>.json` inside the run, where `N` is the next version
-there. A submitted `version` is reported as reassigned rather than honoured, so
+there. `--day` repeats, in riding order, and takes the days from what
+`assemble-day` wrote so a figure reaches the plan without passing through
+anyone's hands; a draft that lists `days` of its own as well is refused, two
+sources for one field being how they come to disagree. A submitted `version` is reported as reassigned rather than honoured, so
 a revision cannot overwrite the plan it revises (R-06). A misspelled field is
 rejected here — `invalid_plan`, exit `1` — instead of becoming a plan carrying
 a limit nobody applied.

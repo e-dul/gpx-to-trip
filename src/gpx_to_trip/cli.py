@@ -38,6 +38,7 @@ from typing import Any, NoReturn
 from pydantic import ValidationError
 
 from . import __version__, places
+from .assemble import assemble_day, schedule_payload
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
@@ -52,6 +53,7 @@ from .gpx_io import GpxError, load_track, slice_points, write_gpx
 from .models import (
     MODELS,
     DailyLimits,
+    DayJudgement,
     NearestCandidate,
     Plan,
     Source,
@@ -290,6 +292,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_find_places(subparsers)
     _add_evaluate_day(subparsers)
     _add_match_stops(subparsers)
+    _add_assemble_day(subparsers)
     _add_propose_areas(subparsers)
     _add_save_worker_result(subparsers)
     _add_save_plan(subparsers)
@@ -1551,6 +1554,145 @@ DEFAULT_LOOK_MINUTES = 10.0
 DEFAULT_AREA_ALLOWANCE_MIN = 60.0
 
 
+def _add_assemble_day(subparsers: Any) -> None:
+    parser = _add_command(
+        subparsers,
+        "assemble-day",
+        "Build one day of a plan from the run's own schedule response and stops.",
+    )
+    parser.add_argument(
+        "schedule",
+        help=(
+            "The evaluate-day response for this day, as the envelope or the data it "
+            "carries. Every figure in the day is read from it; none is recalculated."
+        ),
+    )
+    parser.add_argument(
+        "--stops",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A document carrying a 'stops' list, repeatable: the match-stops artifact, "
+            "plus one file per stop decided on afterwards such as an area from "
+            "propose-areas. They are concatenated and ordered along the route rather "
+            "than edited into one file, which would overwrite a step's own evidence. "
+            "Without any, the schedule's own stops are the day's."
+        ),
+    )
+    parser.add_argument(
+        "--judgement",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A day-judgement document: the date, assumptions, uncertainties, overnight "
+            "area, and whether the day is provisional. This is the part no tool can "
+            "calculate, which is why it arrives separately from the figures. "
+            "See `schema --model day-judgement`."
+        ),
+    )
+    parser.add_argument(
+        "--start-km",
+        type=float,
+        default=None,
+        help="Where the day starts along the route, when the schedule carries no span.",
+    )
+    parser.add_argument(
+        "--end-km",
+        type=float,
+        default=None,
+        help="Where the day ends along the route, when the schedule carries no span.",
+    )
+    _add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_assemble_day)
+
+
+def _handle_assemble_day(args: argparse.Namespace) -> Result:
+    """Build a day and save it, rather than a person copying figures across.
+
+    This is the one step that used to happen by hand, and the only place where
+    a consistently wrong figure passed every check: save-plan validates a
+    structure and validate-plan checks a plan against itself. The day is
+    written as its own version and never over an earlier one, for the reason
+    D-13 versions a plan -- a day that was adjusted and the day it replaced
+    are both part of what the run did, and a comparison needs them both.
+    """
+    run = open_run(args.run)
+
+    try:
+        document = json.loads(Path(args.schedule).read_text(encoding="utf-8"))
+        schedule = schedule_payload(document)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "assemble-day", "schedule_unreadable", f"Could not read the schedule: {exc}"
+        )
+
+    stop_documents: list[dict[str, Any]] = []
+    for name in args.stops or []:
+        try:
+            stop_documents.append(json.loads(Path(name).read_text(encoding="utf-8")))
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                "assemble-day", "stops_unreadable", f"Could not read stops from {name}: {exc}"
+            )
+
+    judgement = DayJudgement()
+    if args.judgement is not None:
+        try:
+            judgement = DayJudgement.model_validate_json(
+                Path(args.judgement).read_text(encoding="utf-8")
+            )
+        except OSError as exc:
+            return Result.input_error(
+                "assemble-day",
+                "judgement_unreadable",
+                f"Could not read the day judgement: {exc}",
+            )
+
+    built = assemble_day(
+        schedule,
+        stop_documents,
+        judgement=judgement,
+        start_km=args.start_km,
+        end_km=args.end_km,
+    )
+
+    version = _next_day_version(run.path, built.day.day)
+    relative = f"plans/day-{built.day.day}-v{version}.json"
+    path = run.write_json(relative, built.day.model_dump(mode="json"))
+    run.update_manifest()
+
+    data = built.to_dict()
+    data["path"] = str(path)
+    data["version"] = version
+    data["sources"] = {
+        "schedule": args.schedule,
+        "stops": list(args.stops or []),
+        "judgement": args.judgement,
+    }
+    data["note"] = (
+        "Every figure here was read from the documents above. Pass this file to "
+        "save-plan with --day to put it in a plan."
+    )
+    message = (
+        f"Assembled day {built.day.day} as version {version}: {built.day.distance_km:.1f} km, "
+        f"{len(built.day.stops)} stops, {data['stop_minutes']:.0f} stop minutes, to {path}."
+    )
+    return Result.from_issues("assemble-day", message, data, built.issues)
+
+
+def _next_day_version(run_path: Path, day: int) -> int:
+    """The next version for this day, so a rebuild never overwrites one."""
+    versions = []
+    for path in (run_path / "plans").glob(f"day-{day}-v*.json"):
+        try:
+            versions.append(int(path.stem.split("-v")[-1]))
+        except ValueError:
+            # A file someone else dropped in the directory is not a version.
+            continue
+    return (max(versions) if versions else 0) + 1
+
+
 def _add_propose_areas(subparsers: Any) -> None:
     parser = _add_command(
         subparsers,
@@ -2268,6 +2410,18 @@ def _add_save_plan(subparsers: Any) -> None:
     )
     parser.add_argument("plan", help="Path to the plan JSON to save.")
     parser.add_argument(
+        "--day",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A day built by assemble-day, repeatable, in riding order. The days are read "
+            "from these files rather than from the plan, so a day's figures reach the plan "
+            "without passing through anyone's hands. A plan that also lists days of its own "
+            "is refused: two sources for one field is how they come to disagree."
+        ),
+    )
+    parser.add_argument(
         "--run",
         required=True,
         help=(
@@ -2287,7 +2441,34 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     nobody applied, and a version is assigned rather than taken on trust (R-06).
     """
     run = open_run(args.run)
-    submitted = Plan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
+    try:
+        document = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+    except ValueError as exc:
+        # The code stays ``invalid_plan``: a file that is not JSON is a plan
+        # that cannot be read, which is what the caller was told before the
+        # plan was parsed in two steps rather than one.
+        return Result.input_error("save-plan", "invalid_plan", f"Could not read the plan: {exc}")
+
+    if args.day:
+        if document.get("days"):
+            return Result.input_error(
+                "save-plan",
+                "plan_days_given_twice",
+                "The plan file already lists days and --day was given as well. Remove the "
+                "days from the plan: a day belongs to the file assemble-day wrote, and two "
+                "sources for one field is how they come to disagree.",
+            )
+        days = []
+        for name in args.day:
+            try:
+                days.append(json.loads(Path(name).read_text(encoding="utf-8")))
+            except (OSError, ValueError) as exc:
+                return Result.input_error(
+                    "save-plan", "day_unreadable", f"Could not read the day from {name}: {exc}"
+                )
+        document["days"] = days
+
+    submitted = Plan.model_validate(document)
 
     previous = _plan_versions(run.path)
     version = (previous[-1] if previous else 0) + 1
@@ -2333,6 +2514,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "title": plan.title,
         "days": len(plan.days),
         "created_at": plan.created_at.isoformat() if plan.created_at else None,
+        "day_files": list(args.day or []),
         "note": (
             "Saving checks the plan's structure, not its truth. Run validate-plan for the "
             "constraint and consistency checks."

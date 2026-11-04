@@ -1791,6 +1791,158 @@ def test_derived_stops_report_unknown_climbing(capsys, tmp_path):
 # --- save-plan ---------------------------------------------------------------
 
 
+# --- assemble-day ------------------------------------------------------------
+
+
+def _day_schedule(**overrides) -> dict:
+    """An evaluate-day response whose stop time covers its two stops."""
+    data = {
+        "day": 1,
+        "start_time": "09:00",
+        "distance_km": 60.0,
+        "ascent_m": 300.0,
+        "riding_time_h": 4.0,
+        "stop_time_h": 0.5,
+        "buffer_h": 0.5,
+        "total_time_h": 5.0,
+        "finish_time": "14:00",
+        "span": {"requested_from_km": 0.0, "requested_to_km": 60.0},
+        "stops": [
+            {"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "at_km": 20.0},
+            {"kind": "rest", "name": "Second rest", "duration_min": 10.0, "at_km": 40.0},
+        ],
+    }
+    data.update(overrides)
+    return {"status": "ok", "command": "evaluate-day", "data": data, "issues": []}
+
+
+def _write(path: Path, document: dict) -> str:
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return str(path)
+
+
+def test_assemble_day_writes_the_day_into_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--run", run)
+
+    assert code == EXIT_OK
+    written = Path(envelope["data"]["path"])
+    assert written.name == "day-1-v1.json"
+    assert written.parent.name == "plans"
+    day = json.loads(written.read_text(encoding="utf-8"))
+    assert day["distance_km"] == 60.0
+    assert [stop["name"] for stop in day["stops"]] == ["Rest stop", "Second rest"]
+    assert day["schedule"]["finish_time"] == "14:00"
+
+
+def test_assemble_day_versions_rather_than_overwriting(capsys, tmp_path):
+    """A day that was adjusted and the day it replaced are both what happened."""
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+
+    _run(capsys, "assemble-day", schedule, "--run", run)
+    _, second = _run(capsys, "assemble-day", schedule, "--run", run)
+
+    assert second["data"]["version"] == 2
+    assert (Path(run) / "plans" / "day-1-v1.json").is_file()
+    assert (Path(run) / "plans" / "day-1-v2.json").is_file()
+
+
+def test_assemble_day_fails_when_the_stops_and_the_schedule_disagree(capsys, tmp_path):
+    """The one fault hand-assembly let through every later check."""
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    stops = _write(
+        tmp_path / "stops.json",
+        {"stops": [{"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "at_km": 20.0}]},
+    )
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--stops", stops, "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "stop_time_disagrees_with_schedule" in _issue_codes(envelope)
+
+
+def test_assemble_day_carries_the_judgement_from_its_own_file(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    judgement = _write(
+        tmp_path / "judgement.json",
+        {
+            "date": "2026-05-01",
+            "uncertainties": ["No water was established after km 20."],
+            "provisional": True,
+        },
+    )
+
+    _, envelope = _run(capsys, "assemble-day", schedule, "--judgement", judgement, "--run", run)
+
+    day = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert day["date"] == "2026-05-01"
+    assert day["provisional"] is True
+    assert day["uncertainties"] == ["No water was established after km 20."]
+
+
+def test_assemble_day_rejects_an_unknown_judgement_field(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    judgement = _write(tmp_path / "judgement.json", {"provisonal": True})
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--judgement", judgement, "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_plan"}
+
+
+def test_assemble_day_refuses_a_day_with_no_span(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    payload = _day_schedule()
+    del payload["data"]["span"]
+    schedule = _write(tmp_path / "schedule.json", payload)
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_input"}
+
+
+def test_save_plan_takes_its_days_from_assemble_day(capsys, tmp_path):
+    """The day reaches the plan without passing through anyone's hands."""
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
+
+    plan = json.loads(_sound_plan().model_dump_json())
+    plan["days"] = []
+    plan_path = _write(tmp_path / "plan.json", plan)
+
+    code, envelope = _run(
+        capsys, "save-plan", plan_path, "--day", assembled["data"]["path"], "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert envelope["data"]["days"] == 1
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["days"][0]["distance_km"] == 60.0
+
+
+def test_save_plan_refuses_days_from_two_sources(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(
+        capsys, "save-plan", str(plan_path), "--day", assembled["data"]["path"], "--run", run
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"plan_days_given_twice"}
+
+
 def test_save_plan_writes_the_first_version(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
     plan_path = tmp_path / "plan.json"

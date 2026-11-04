@@ -97,6 +97,7 @@ keeps the constraints above enforceable.
 | `overpass` | Querying OpenStreetMap; the only module that uses the network |
 | `models` | Request, plan, source, and worker-result contracts |
 | `schedule` | Speed model, day time budgets, limit checks |
+| `assemble` | Building one day of a plan from a run's own documents |
 | `validate` | Plan consistency and constraint checks |
 | `runs` | Run directories and manifests |
 | `cli` | The subcommand interface agents call |
@@ -690,6 +691,47 @@ what it measures. And an isolated essential — one shop in a thirty-kilometre
 stretch — is not a density finding and no density rule will surface it, its
 density being near zero. That is the service-gap machinery, and it belongs in a
 day's uncertainties.
+
+### D-30 — A day is built by a tool from the run's own documents, and versioned
+
+`assemble-day` reads the day's schedule response and the documents carrying
+its stops, and writes a `DayPlan` to `plans/day-<n>-v<N>.json`. It calculates
+nothing. `save-plan` takes a plan's days from those files through `--day`
+rather than from the draft, and refuses a draft that lists days as well.
+
+Reason: hand-assembly was the single place in the workflow where a
+consistently wrong figure passed every check, because `save-plan` validates a
+structure and `validate-plan` checks a plan against itself — so a day whose
+figures were retyped agrees with itself and is still wrong. Both runs of slice
+3 and the run of slice 4 used a script of about 150 lines to copy values
+across, which mitigated the fault without removing it.
+
+What the tool can check, and nothing else could: **the stops a day holds have
+to add up to the stop time its schedule budgets.** A day built from one
+evaluation's figures and another's stops is consistent by the time any later
+check reads it. Slice 4's run is the case — its stops came from `match-stops`
+and its figures from a second evaluation that included a 40-minute visit, and
+reassembling it from those same two documents without the visit is an error
+here and passed everything before.
+
+Two smaller ones, both comparing recorded figures rather than judging the day
+(D-28): a span and a distance describing different stretches, and a stop
+outside the stretch the day rides. A missing span is a refusal, not a zero
+(D-04): a day whose start and end are unknown has no position on the route.
+
+**Versioned for the reason a plan is (D-13).** A second call writes the next
+version rather than replacing the first, so a day that was adjusted and the
+day it replaced are both part of what the run did, a day can be moved back to
+an earlier version, and two versions side by side are what a reader actually
+needs when they ask why a day changed. It also settles where a day's
+intermediate documents live: `plans/`, named for the day, rather than loose at
+the run root as they were up to slice 4.
+
+**The judgement arrives separately from the figures.** A `DayJudgement`
+document carries the date, the assumptions, the uncertainties, the overnight
+area and whether the day is provisional — what no tool can calculate and
+someone has to be accountable for. Its unknown fields are rejected rather than
+dropped, so a misspelling cannot silently lose an uncertainty.
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 

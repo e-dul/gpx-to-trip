@@ -1,0 +1,312 @@
+"""Build one day of a plan from the documents a run already holds.
+
+Hand-assembly was the one place in the whole workflow where a consistently
+wrong figure passed every check: `save-plan` validates a structure and
+`validate-plan` checks a plan against itself, so a day whose figures were
+retyped agrees with itself and is still wrong. Both runs of slice 3 and the
+run of slice 4 used a script of about 150 lines to copy values across, which
+mitigated the risk without removing it.
+
+Nothing here calculates. Every figure is read from the day's schedule response
+and its resolved stops exactly as those documents carry them, and where the
+two disagree the day is refused rather than reconciled: a stop list the
+schedule's own stop time does not cover is two documents stitched together,
+which is the fault this module exists to remove.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from .models import DayJudgement, DayPlan, PlannedStop
+from .result import Issue
+
+# Fields the schedule carries on a stop that a ``PlannedStop`` does not define.
+# They are the rule's own working — where the stop fell in riding time — and
+# dropping them is listed in the response rather than done quietly, because a
+# dropped field is the one thing an assembly tool must not do silently.
+SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset({"after_h"})
+
+# How far the stops' own durations may sit from the schedule's stop time before
+# the day is refused. Half a minute is rounding between a figure in hours and
+# durations in minutes, not a difference of substance.
+STOP_TIME_TOLERANCE_MIN = 0.5
+
+# How far the day's distance may sit from its span before it is reported. Day
+# boundaries snap to recorded track points (D-07), so a small difference is
+# expected and a large one means the span and the distance came from different
+# days.
+SPAN_TOLERANCE_KM = 0.1
+
+
+@dataclass(frozen=True)
+class AssembledDay:
+    """One built day, with what assembling it found."""
+
+    day: DayPlan
+    issues: list[Issue] = field(default_factory=list)
+    dropped_fields: dict[str, list[str]] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """A bounded summary; the day itself goes to a run artifact (D-02d)."""
+        stops = self.day.stops
+        return {
+            "day": self.day.day,
+            "date": self.day.date.isoformat() if self.day.date else None,
+            "start_time": self.day.start_time.isoformat(timespec="minutes")
+            if self.day.start_time
+            else None,
+            "start_km": self.day.start_km,
+            "end_km": self.day.end_km,
+            "distance_km": self.day.distance_km,
+            "ascent_m": self.day.ascent_m,
+            "stops": len(stops),
+            "stop_minutes": round(sum(stop.duration_min for stop in stops), 1),
+            "derived_stops": sum(1 for stop in stops if stop.derived),
+            "stops_with_a_search": sum(1 for stop in stops if stop.search is not None),
+            "overnight": self.day.overnight.area if self.day.overnight else None,
+            "assumptions": len(self.day.assumptions),
+            "uncertainties": len(self.day.uncertainties),
+            "provisional": self.day.provisional,
+            "dropped_fields": self.dropped_fields,
+        }
+
+
+def schedule_payload(document: dict[str, Any]) -> dict[str, Any]:
+    """The schedule figures, whether the caller passed the envelope or its data.
+
+    Both are things a caller has in hand -- a saved response and the artifact
+    `match-stops` writes -- and neither is wrong to pass.
+    """
+    data = document.get("data", document)
+    if isinstance(data, dict):
+        return data
+    raise ValueError("The schedule document's 'data' is not an object.")
+
+
+def assemble_day(
+    schedule: dict[str, Any],
+    stop_documents: list[dict[str, Any]] | None = None,
+    judgement: DayJudgement | None = None,
+    start_km: float | None = None,
+    end_km: float | None = None,
+) -> AssembledDay:
+    """Build a ``DayPlan`` from a schedule response and the day's stops.
+
+    ``stop_documents`` are documents carrying a ``stops`` list -- typically the
+    `match-stops` artifact, plus one file per stop decided on afterwards, such
+    as an area taken from `propose-areas`. They are concatenated and ordered
+    along the route, rather than edited into one file, because a step that
+    rewrites another step's artifact destroys the evidence of the first (L-09).
+
+    Raises ``ValueError`` where the inputs cannot produce a day at all. A
+    missing span is such a case: a day whose start and end are unknown has no
+    position on the route, and a zero would be a figure the input did not
+    carry (D-04).
+    """
+    judgement = judgement or DayJudgement()
+    issues: list[Issue] = []
+
+    day_number = schedule.get("day")
+    if not isinstance(day_number, int) or day_number < 1:
+        raise ValueError("The schedule document carries no day number.")
+
+    distance_km = _first_number(schedule.get("distance_km"))
+    if distance_km is None:
+        raise ValueError("The schedule document carries no distance.")
+
+    span = schedule.get("span") if isinstance(schedule.get("span"), dict) else {}
+    resolved_start = _first_number(start_km, span.get("requested_from_km"))
+    resolved_end = _first_number(end_km, span.get("requested_to_km"))
+    if resolved_start is None or resolved_end is None:
+        raise ValueError(
+            "The day's start and end along the route are unknown: the schedule carries no "
+            "span, and --start-km/--end-km were not given. A day cannot be placed on the "
+            "route without them, and zero is not a position the input supplied."
+        )
+
+    stops, dropped = _collect_stops(stop_documents, schedule)
+    issues.extend(_stop_time_issues(stops, schedule))
+    issues.extend(_span_issues(resolved_start, resolved_end, distance_km))
+    issues.extend(_position_issues(stops, resolved_start, resolved_end))
+    if dropped:
+        issues.append(
+            Issue(
+                code="stop_fields_dropped",
+                severity="info",
+                message=(
+                    "Fields the schedule carries on a stop are not part of a planned stop "
+                    "and were left out of the day: "
+                    + ", ".join(f"{name} ({', '.join(fields)})" for name, fields in dropped.items())
+                    + ". They stay readable in the document they came from."
+                ),
+                detail={"dropped": {name: sorted(fields) for name, fields in dropped.items()}},
+            )
+        )
+
+    day = DayPlan(
+        day=day_number,
+        date=judgement.date,
+        start_time=_start_time(schedule.get("start_time")),
+        start_km=resolved_start,
+        end_km=resolved_end,
+        distance_km=distance_km,
+        ascent_m=schedule.get("ascent_m"),
+        stops=stops,
+        overnight=judgement.overnight,
+        schedule=schedule,
+        assumptions=list(judgement.assumptions),
+        uncertainties=list(judgement.uncertainties),
+        provisional=judgement.provisional,
+    )
+    return AssembledDay(day=day, issues=issues, dropped_fields=dropped)
+
+
+def _collect_stops(
+    stop_documents: list[dict[str, Any]] | None,
+    schedule: dict[str, Any],
+) -> tuple[list[PlannedStop], dict[str, list[str]]]:
+    """Every stop from every document, ordered along the route.
+
+    With no document given, the schedule's own stops are the day's stops: a
+    day whose stop time was derived and never matched still has the positions
+    the rule placed.
+    """
+    documents = stop_documents if stop_documents else [schedule]
+    dropped: dict[str, list[str]] = {}
+    stops: list[PlannedStop] = []
+    for document in documents:
+        entries = document.get("stops")
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            # A non-dict is left to pydantic, which names the field and the
+            # type rather than reporting that something somewhere is wrong.
+            fields = set(entry) if isinstance(entry, dict) else set()
+            kept = (
+                {
+                    key: value
+                    for key, value in entry.items()
+                    if key in fields - SCHEDULE_ONLY_STOP_FIELDS
+                }
+                if fields
+                else entry
+            )
+            stop = PlannedStop.model_validate(kept)
+            left_out = sorted(fields & SCHEDULE_ONLY_STOP_FIELDS)
+            if left_out:
+                dropped.setdefault(stop.name, []).extend(left_out)
+            stops.append(stop)
+
+    # Unplaced stops keep the order they were given in: sorting None against a
+    # kilometre would invent a position for them.
+    placed = sorted((s for s in stops if s.at_km is not None), key=lambda s: s.at_km or 0.0)
+    unplaced = [s for s in stops if s.at_km is None]
+    return [*placed, *unplaced], dropped
+
+
+def _stop_time_issues(stops: list[PlannedStop], schedule: dict[str, Any]) -> list[Issue]:
+    """Refuse a stop list the schedule's own stop time does not cover.
+
+    This is the check hand-assembly had no equivalent of. A day built from one
+    document's figures and another's stops agrees with itself afterwards --
+    `validate-plan` recomputes the budget from the plan's own stops, so it sees
+    a day that is consistent and wrong by the time it reads it.
+    """
+    stop_time_h = schedule.get("stop_time_h")
+    if not isinstance(stop_time_h, int | float):
+        return []
+    expected_min = float(stop_time_h) * 60.0
+    actual_min = sum(stop.duration_min for stop in stops)
+    difference = actual_min - expected_min
+    if abs(difference) <= STOP_TIME_TOLERANCE_MIN:
+        return []
+    return [
+        Issue(
+            code="stop_time_disagrees_with_schedule",
+            severity="error",
+            message=(
+                f"The day's stops total {actual_min:.1f} minutes while its schedule budgets "
+                f"{expected_min:.1f}. The two came from different evaluations: re-run "
+                "evaluate-day for the stops this day actually holds, and assemble from that "
+                "response."
+            ),
+            detail={
+                "stop_minutes": round(actual_min, 3),
+                "schedule_stop_minutes": round(expected_min, 3),
+                "difference_min": round(difference, 3),
+                "tolerance_min": STOP_TIME_TOLERANCE_MIN,
+            },
+        )
+    ]
+
+
+def _span_issues(start_km: float, end_km: float, distance_km: float) -> list[Issue]:
+    """Report a span and a distance that describe different stretches."""
+    issues: list[Issue] = []
+    if end_km < start_km:
+        issues.append(
+            Issue(
+                code="day_ends_before_it_starts",
+                severity="error",
+                message=f"The day runs from km {start_km:.3f} to km {end_km:.3f}.",
+                detail={"start_km": start_km, "end_km": end_km},
+            )
+        )
+        return issues
+    span_km = end_km - start_km
+    if abs(span_km - distance_km) > SPAN_TOLERANCE_KM:
+        issues.append(
+            Issue(
+                code="distance_disagrees_with_span",
+                severity="warning",
+                message=(
+                    f"The day's span covers {span_km:.3f} km while its distance reads "
+                    f"{distance_km:.3f} km. Boundaries snap to recorded track points, which "
+                    "accounts for metres and not for this."
+                ),
+                detail={
+                    "span_km": round(span_km, 3),
+                    "distance_km": round(distance_km, 3),
+                    "tolerance_km": SPAN_TOLERANCE_KM,
+                },
+            )
+        )
+    return issues
+
+
+def _position_issues(stops: list[PlannedStop], start_km: float, end_km: float) -> list[Issue]:
+    """Report a stop the day does not ride past."""
+    outside = [
+        {"stop": stop.name, "at_km": stop.at_km}
+        for stop in stops
+        if stop.at_km is not None
+        and not (start_km - SPAN_TOLERANCE_KM <= stop.at_km <= end_km + SPAN_TOLERANCE_KM)
+    ]
+    if not outside:
+        return []
+    return [
+        Issue(
+            code="stop_outside_the_day",
+            severity="error",
+            message=(
+                f"{len(outside)} stop(s) sit outside the day's own stretch of "
+                f"km {start_km:.1f}-{end_km:.1f}, so this day's rider never reaches them."
+            ),
+            detail={"stops": outside, "start_km": start_km, "end_km": end_km},
+        )
+    ]
+
+
+def _first_number(*values: Any) -> float | None:
+    """The first value that is a number, or None when none is."""
+    for value in values:
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            return float(value)
+    return None
+
+
+def _start_time(value: Any) -> str | None:
+    """The schedule's start time as written, for pydantic to parse or reject."""
+    return value if isinstance(value, str) else None

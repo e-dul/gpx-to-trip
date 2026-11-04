@@ -120,6 +120,36 @@ in `places` and in `_overpass_source`.
 **8. Run the slice.** Same track, same `example/request.single-day.json`,
 closing one run directory someone can open.
 
+## What tasks 1 and 2 settled
+
+Built, not yet exercised in a run: the run of task 8 is what tests them.
+
+- **The layout table is in docs/development.md § runs**, one row per path with
+  its writer. Checked mechanically against all 16 run directories rather than
+  by eye: every file in every run has a row, and against the slice-4 run no row
+  matches nothing. It surfaced one path the table deliberately does not carry —
+  a root-level `plan.json` in the very first run, written before `save-plan`
+  and D-13 existed.
+- **`assemble-day` builds the day** (D-30), reading every figure from the
+  schedule response and the stop documents. `save-plan --day` takes a plan's
+  days from what it wrote, so no figure is copied anywhere.
+- **The check nothing could do before: the stops have to add up to the
+  schedule's own stop time.** Slice 4's day is the case. Its three stops came
+  from `match-stops` and its figures from a second evaluation that included a
+  40-minute visit; assembling from those two documents alone is now an error,
+  and adding the visit's own file reproduces the hand-built day **field for
+  field**. That is both the fault and the proof the tool replaces the script
+  rather than approximating it.
+- **A day's documents live in `plans/`, named for the day**, and a rebuild
+  writes `plans/day-<n>-v<N>.json` rather than replacing one. The loose
+  `day-1.json` and `day-1-with-visit.json` are superseded: the table records
+  them as from runs up to slice 4, and the skill now redirects `evaluate-day`
+  to `plans/day-<n>-schedule.json`.
+- **The judgement is a separate input.** `DayJudgement` carries the date,
+  assumptions, uncertainties, overnight area and provisional state — what no
+  tool can calculate — and rejects an unknown field rather than dropping it,
+  so a misspelling cannot lose an uncertainty.
+
 ## Done when, all observable in the closed run
 
 - **No figure in the plan was typed by hand.** The day came from the assembly
