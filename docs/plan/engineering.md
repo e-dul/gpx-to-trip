@@ -34,6 +34,8 @@ them when the figures in it, or a real replanning session, show the need.
 - [ ] Reuse a previous run's worker results when replanning the same track,
       rather than researching again. Needs `derived_from` in the manifest and a
       freshness policy, so a reused finding is not presented as newly verified.
+      Until both exist, D-06d forbids the interim version: a run does not read
+      another run's output at all, because nothing could record that it had.
       Harder than it reads: see *Does the cache extend to research?* below, where
       the slice-3 runs show the freshness policy has to be per claim rather than
       per retrieval, because one page carries both a description that never

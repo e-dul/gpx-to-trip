@@ -44,6 +44,13 @@ uv run gpx-to-trip new-run --request <request.json> --track <track.gpx>
 Take the run directory from `data.path` and use it for every later call. Do
 this first: a call made before the run exists cannot be recorded into it.
 
+Everything the plan rests on goes into that directory, and comes from it.
+Another run's `plans/`, `report.md`, `notes.md` or `workers/` is not an input
+here, however close its track: no field in the manifest could record the
+borrowing, so a plan built on it would misstate its own evidence (D-06d). What
+carries over between runs is docs/trip-planning/lessons.md, because a person
+put it there.
+
 ### 1. Establish the request — §1
 
 No tool loads a request. Read the file yourself and check it against

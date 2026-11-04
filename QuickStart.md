@@ -550,7 +550,10 @@ uv run gpx-to-trip new-run \
 ```
 
 Produces `runs/<timestamp>-<slug>/` containing `input/`, `exports/`,
-`workers/`, and a `manifest.json`. The slug is the track filename unless
+`workers/`, and a `manifest.json`. The manifest records which code planned the
+run — `tool_version` always, plus `source_commit` and `source_dirty` when it
+was run from a git checkout, and `null` for both when it was not, since a
+deployed package has no commit to name. The slug is the track filename unless
 `--slug` overrides it. Inputs are copied rather than referenced so a run stays
 reproducible after the originals change. `runs/` is git-ignored.
 

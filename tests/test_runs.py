@@ -57,6 +57,22 @@ def test_manifest_records_inputs_and_version(tmp_path, example_request_path):
     assert "created_at" in manifest
 
 
+def test_manifest_records_the_code_that_produced_the_run(tmp_path):
+    run = create_run("test", runs_dir=tmp_path, source_commit="3db6a38", source_dirty=True)
+    manifest = json.loads(run.manifest_path.read_text(encoding="utf-8"))
+    assert manifest["source_commit"] == "3db6a38"
+    assert manifest["source_dirty"] is True
+
+
+def test_an_unknown_source_commit_is_null_not_absent(tmp_path):
+    """A run from a deployed package has no commit, and says so (D-04)."""
+    run = create_run("test", runs_dir=tmp_path)
+    manifest = json.loads(run.manifest_path.read_text(encoding="utf-8"))
+    assert manifest["source_commit"] is None
+    assert manifest["source_dirty"] is None
+    assert manifest["tool_version"]
+
+
 def test_missing_input_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         create_run("test", runs_dir=tmp_path, track_path=tmp_path / "absent.gpx")

@@ -158,11 +158,19 @@ def create_run(
     request_path: str | Path | None = None,
     track_path: str | Path | None = None,
     now: datetime | None = None,
+    source_commit: str | None = None,
+    source_dirty: bool | None = None,
 ) -> Run:
     """Create a timestamped run directory and copy the inputs into it.
 
     Inputs are copied rather than referenced so that a run stays reproducible
     even if the original files are later edited or moved.
+
+    ``source_commit`` and ``source_dirty`` say which code produced the run.
+    They are passed in rather than looked up here: resolving them means asking
+    git, and this module stays filesystem-only. Unset means unknown, and the
+    manifest records them as ``null`` -- a run from a deployed package has no
+    commit to name, and ``tool_version`` is what identifies the code there.
     """
     timestamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"{timestamp}-{_slugify(slug)}"
@@ -202,6 +210,8 @@ def create_run(
             "run_id": run_id,
             "created_at": (now or datetime.now(UTC)).isoformat(),
             "tool_version": __version__,
+            "source_commit": source_commit,
+            "source_dirty": source_dirty,
             "status": "in_progress",
             "inputs": inputs,
             "artifacts": [],

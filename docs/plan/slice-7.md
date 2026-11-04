@@ -105,6 +105,13 @@ clause exercised on a route the plan was not tuned for.
   slice 8's question.
 - Multi-day, still blocked on detour costing.
 - A formal statement of what a good plan contains — that is slice 8.
+- **Isolating a run from the ones before it.** D-06d forbids reading another
+  run's output, and nothing enforces it. Building that habit is not this
+  slice's work: every run until the rider drives one was an agent walking one
+  procedure over one track, where the earlier answer and the current one are
+  the same answer and there is no judgement to protect. It starts to matter
+  where this slice ends — a rider's answers mid-run are the first input a
+  previous run could not have supplied.
 
 ## What it hands slice 8
 

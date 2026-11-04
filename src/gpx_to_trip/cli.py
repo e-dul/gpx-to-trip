@@ -25,6 +25,7 @@ import argparse
 import itertools
 import json
 import re
+import subprocess
 import sys
 import time as time_module
 from collections.abc import Mapping, Sequence
@@ -2478,6 +2479,45 @@ def _add_new_run(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_new_run)
 
 
+def _git_output(package_dir: Path, *arguments: str) -> str | None:
+    """One git command's stdout, or ``None`` if it could not be run."""
+    try:
+        finished = subprocess.run(
+            ["git", *arguments],
+            cwd=package_dir,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return finished.stdout if finished.returncode == 0 else None
+
+
+def _source_provenance() -> tuple[str | None, bool | None]:
+    """The commit this code was run from, and whether its tree was modified.
+
+    Both are unknown outside a checkout: a deployed package has no repository
+    to ask, and `tool_version` identifies the code in that case. Unknown is
+    reported as unknown (D-04); nothing here guesses a commit.
+
+    The lookup is anchored to this package's own directory, not the process
+    working directory. A call made from inside an unrelated repository would
+    otherwise record that repository's commit, and a provenance that is wrong
+    is worse than one that is absent, because nothing later can tell.
+    """
+    package_dir = Path(__file__).resolve().parent
+    toplevel = _git_output(package_dir, "rev-parse", "--show-toplevel")
+    if toplevel is None or not package_dir.is_relative_to(Path(toplevel.strip())):
+        return None, None
+    commit = _git_output(package_dir, "rev-parse", "HEAD")
+    status = _git_output(package_dir, "status", "--porcelain")
+    if commit is None or status is None:
+        return None, None
+    return commit.strip(), bool(status.strip())
+
+
 def _handle_new_run(args: argparse.Namespace) -> Result:
     slug = args.slug
     if slug is None:
@@ -2485,11 +2525,14 @@ def _handle_new_run(args: argparse.Namespace) -> Result:
             raise ValueError("Pass --slug, or --track to name the run after the track.")
         slug = slug_for_track(args.track)
 
+    source_commit, source_dirty = _source_provenance()
     run = create_run(
         slug=slug,
         runs_dir=args.runs_dir,
         request_path=args.request,
         track_path=args.track,
+        source_commit=source_commit,
+        source_dirty=source_dirty,
     )
     data = {
         "run_id": run.run_id,

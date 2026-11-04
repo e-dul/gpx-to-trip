@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from gpx_to_trip.cli import main
+from gpx_to_trip.cli import _source_provenance, main
 from gpx_to_trip.models import (
     MODELS,
     Candidate,
@@ -2299,3 +2299,30 @@ def test_the_areas_are_written_into_the_run(capsys, tmp_path):
     written = json.loads(artifact.read_text(encoding="utf-8"))
     assert written["areas"] == envelope["data"]["areas"]
     assert written["rule"]["core_factor"] == pytest.approx(2.0)
+
+
+def test_a_run_records_the_commit_it_was_planned_from(capsys, tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "gpx_to_trip.cli._source_provenance",
+        lambda: ("3db6a38f0000000000000000000000000000000f", False),
+    )
+    _, envelope = _run(capsys, "new-run", "--slug", "test", "--runs-dir", str(tmp_path))
+    manifest = json.loads(Path(envelope["data"]["manifest"]).read_text(encoding="utf-8"))
+    assert manifest["source_commit"] == "3db6a38f0000000000000000000000000000000f"
+    assert manifest["source_dirty"] is False
+
+
+def test_provenance_is_unknown_when_git_cannot_be_asked(monkeypatch):
+    """No git, no repository, no provenance -- and no failed call either."""
+
+    def no_git(*args, **kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr("gpx_to_trip.cli.subprocess.run", no_git)
+    assert _source_provenance() == (None, None)
+
+
+def test_provenance_is_unknown_outside_this_packages_repository(monkeypatch):
+    """A caller standing in an unrelated repository must not lend it its commit."""
+    monkeypatch.setattr("gpx_to_trip.cli._git_output", lambda package_dir, *a: "/elsewhere\n")
+    assert _source_provenance() == (None, None)

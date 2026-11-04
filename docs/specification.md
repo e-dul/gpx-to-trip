@@ -973,7 +973,9 @@ track is edited. `runs/` is excluded from version control.
 
 Each run keeps two chronological records beside its artifacts.
 `events.jsonl` is machine-written: the CLI appends one event per call, with the
-arguments, duration, response size, status, and issue codes. `notes.md` is
+arguments, duration, response size, status, and issue codes. The manifest names
+the code that produced the run: `tool_version`, and `source_commit` with
+`source_dirty` when the run came from a checkout, both `null` when it did not. `notes.md` is
 agent-written through `append-note`: why a candidate was rejected, what is
 still unresolved. Every subcommand takes an optional `--run` saying where to
 record; `new-run` records its own creation. A log that cannot be written is a
@@ -995,6 +997,38 @@ supplies the chronology. `new-run` names the run after the track by default.
 Reason: a run that stopped halfway and one that finished both leave artifacts
 behind, and only the caller knows which happened. A plan *version* is a
 revision inside one run (R-06); a *run* is a separate planning attempt.
+
+### D-06d — A run says where its evidence came from, or it came from here
+
+Everything a plan rests on is in the run that produced it. Evidence from an
+earlier run enters a plan only when `manifest.json` names that run in
+`derived_from` and every reused claim keeps the retrieval time it originally
+had (R-05, D-12). There is no `derived_from` field yet, so today no run
+derives: the planning agent works from the run it opened, and does not read
+another run's `plans/`, `report.md`, `notes.md` or `workers/`.
+
+What crosses between runs is promoted by a person — a lesson in
+docs/trip-planning/lessons.md, which procedure §7 reads by design, or a
+decision here. Both are reviewed; a run directory is not.
+
+Reason: D-20's first rule, one level up. A cache hit was never the problem,
+because it carries the age of the answer it held; the problem is reuse that
+cannot be told apart from fresh work. A run directory is the deliverable, for
+a reader who was not in the session, so a plan resting on another run's
+researched hours with nothing in the manifest saying so does not merely risk
+bias — it misstates its own evidence.
+
+Reuse when replanning the same track is wanted, and is deferred rather than
+refused. It needs `derived_from` and a freshness policy that is per claim
+rather than per retrieval, because one page carries a description that never
+changes beside an opening time that changes without notice
+(docs/plan/engineering.md § Observability and reuse). A real replanning
+session should set that policy; inventing one before then would be
+speculative.
+
+Unlike D-22, nothing enforces this: no tool can see a file being read. It is
+narrow for that reason, and it binds the run whose output is read as a plan. A
+probe that reads one tool's response has nothing to reuse.
 
 ### D-06c — Notes are never the source of truth
 
