@@ -153,6 +153,10 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
         stop_minutes=0.0 if args.stop_minutes is None else args.stop_minutes,
         stop_plan=stop_plan,
         stop_additions=additions,
+        # The ride's own ends, so a stop with no riding on one side of it is an
+        # activity at one end of the day rather than a break in it (D-39).
+        ride_from_km=span.legs[0].from_km if span.legs else None,
+        ride_to_km=span.legs[-1].to_km if span.legs else None,
         buffer_h=args.buffer_hours,
         speed_model=speed_model,
         limits=DailyLimits(
@@ -179,10 +183,19 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
         if additions
         else ""
     )
+    if schedule.off_ride_time_h:
+        added += (
+            f" {schedule.off_ride_time_h * 60:.0f} min of that is off the bike before or "
+            f"after the ride, outside the riding day above; the rider is done about "
+            f"{schedule.day_end_time}."
+        )
+    # The budget in the first sentence is the one the finish time belongs to:
+    # the day the rider rides. They are the same figure unless something is
+    # done off the bike at one end of it (D-39), and the sentence after says so.
     message = (
         f"Day {schedule.day}: {schedule.distance_km:.1f} km starting "
         f"{schedule.start_time}, finishing about {finish} on a "
-        f"{schedule.total_time_h:.1f} h budget.{added}"
+        f"{schedule.riding_day_h:.1f} h budget.{added}"
     )
     return Result.from_issues("evaluate-day", message, data, [*span.findings, *schedule.violations])
 

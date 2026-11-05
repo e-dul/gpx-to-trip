@@ -331,9 +331,10 @@ uv run gpx-to-trip evaluate-day --start-time 11:00 --distance-km 60 --ascent-m 3
 The two forms cannot be combined, since that would give the same number two
 sources of truth.
 
-The day budget is riding time plus stops plus buffer. Riding time is estimated,
-never measured: the example tracks carry no point timestamps, so every result
-includes the speed model's parameters.
+The day budget is riding time plus stops plus buffer; that is `riding_day_h`,
+the day the rider rides, and the finish time belongs to it. Riding time is
+estimated, never measured: the example tracks carry no point timestamps, so
+every result includes the speed model's parameters.
 
 Omit `--stop-minutes` and the stops are derived instead of left at zero. The
 day's whole stop budget is ten minutes per hour ridden plus five per 200 m
@@ -368,6 +369,20 @@ to, with the additions under `data.stop_additions` and
 `data.assumptions.stop_additions`, while `assumptions.stop_budget` keeps the
 rule's own derivation. `--stop-minutes` still overrides the derivation;
 additions add to whichever budget applies, and the response says which.
+
+A stop with no riding on one side of it is not a break in the day (D-39). It
+is done off the bike at one end of the day rather than during it, so its
+minutes leave the stop budget for `off_ride_time_h`: outside `riding_day_h`,
+which is what `--max-duration-h` bounds, and inside `total_time_h`, because the
+rider still spends the time. Where it is checked is never silent — the response
+carries `day_limit_excludes_off_ride_time`, or
+`off_ride_time_passes_the_day_limit` where the riding day fits the limit and
+the whole day does not. Three clock times come back with it: `riding_start_time`
+(a before-ride activity pushes the ride and every arrival after it back),
+`finish_time` for the end of the riding day, and `day_end_time` for when the
+rider is done. The boundary is whether any riding follows, read from the day's
+own span with 100 m of tolerance for D-07's snapping — not a distance — and a
+stop that cannot be placed stays in the stop budget and says so.
 
 A derived stop is a *position*, not a place. Nothing has been looked up there
 and nothing is known to exist; `find-places-along-route` is what finds places,

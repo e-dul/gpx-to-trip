@@ -368,13 +368,18 @@ Hand-assembly was the one step where a consistently wrong figure passed every
 later check, `save-plan` validating a structure and `validate-plan` checking a
 plan against itself.
 
-Three things it refuses or reports, each comparing two recorded figures rather
+Four things it refuses or reports, each comparing two recorded figures rather
 than judging the day (D-28):
 
-- `stop_time_disagrees_with_schedule` (error) when the stops' own durations do
-  not add up to the schedule's `stop_time_h`. That is two evaluations stitched
-  together — the fault hand-assembly had no equivalent of, because the day
-  agrees with itself once it is written.
+- `stop_time_disagrees_with_schedule` (error) when the durations of the stops
+  *inside* the ride do not add up to the schedule's `stop_time_h`. That is two
+  evaluations stitched together — the fault hand-assembly had no equivalent of,
+  because the day agrees with itself once it is written.
+- `off_ride_time_disagrees_with_schedule` (error) when the stops with no riding
+  on one side of them do not add up to the schedule's `off_ride_time_h`. The
+  split is recomputed from the day's own span with `schedule.ride_position`, so
+  the same rule classifies a stop here, in `evaluate-day` and in `validate-plan`
+  (D-39).
 - `distance_disagrees_with_span` (warning) when the span and the distance
   describe different stretches. Boundaries snap to recorded track points
   (D-07), so metres are expected and a kilometre is not.

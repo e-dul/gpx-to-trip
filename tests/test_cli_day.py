@@ -481,6 +481,109 @@ def test_a_day_missing_an_addition_s_stop_names_it(capsys, tmp_path):
     assert issue["detail"]["schedule_stop_additions"] == ["Fort Ostrog"]
 
 
+# --- a stop with no riding after it (D-39) -----------------------------------
+
+
+# The end of example/single-day.gpx, which is where the slice-5 run's visit sat.
+_TRACK_END_KM = 64.65071032188085
+
+
+def test_an_after_ride_visit_is_outside_the_riding_day(capsys, single_day_gpx, tmp_path):
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-addition",
+        _visit_document(tmp_path, at_km=_TRACK_END_KM),
+    )
+    data = envelope["data"]
+    breaks = sum(stop["duration_min"] for stop in data["stops"])
+
+    assert data["stop_time_h"] == pytest.approx(breaks / 60.0)
+    assert data["off_ride_time_h"] == pytest.approx(40.0 / 60.0)
+    assert data["total_time_h"] == pytest.approx(data["riding_day_h"] + 40.0 / 60.0)
+    assert data["day_end_time"] != data["finish_time"]
+    assert data["stop_additions"][0]["position"] == "after_ride"
+    assert data["assumptions"]["off_ride"]["after_ride_minutes"] == pytest.approx(40.0)
+
+
+def test_an_after_ride_visit_does_not_spend_the_day_limit(capsys, single_day_gpx, tmp_path):
+    """It competed for the 8 h limit against the stops inside the ride before."""
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--max-duration-h",
+        "7",
+        "--stop-addition",
+        _visit_document(tmp_path, at_km=_TRACK_END_KM, duration_min=120.0),
+    )
+    assert code == EXIT_OK
+    assert "max_duration_exceeded" not in _issue_codes(envelope)
+    assert "off_ride_time_passes_the_day_limit" in _issue_codes(envelope)
+
+
+def test_an_assembled_day_keeps_the_after_ride_activity_out_of_its_breaks(
+    capsys, single_day_gpx, tmp_path
+):
+    run = _new_run(capsys, tmp_path)
+    visit = _visit_document(tmp_path, at_km=_TRACK_END_KM)
+    _, schedule = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-addition",
+        visit,
+    )
+    code, envelope = _run(
+        capsys,
+        "assemble-day",
+        _write(tmp_path / "schedule.json", schedule),
+        "--stops",
+        _write(tmp_path / "stops.json", {"stops": schedule["data"]["stops"]}),
+        "--stops",
+        visit,
+        "--run",
+        run,
+    )
+    assert code == EXIT_OK
+    assert "stop_time_disagrees_with_schedule" not in _issue_codes(envelope)
+    assert "off_ride_time_disagrees_with_schedule" not in _issue_codes(envelope)
+    assert envelope["data"]["off_ride_minutes"] == pytest.approx(40.0)
+
+
+def test_an_after_ride_stop_the_schedule_budgeted_as_a_break_is_refused(capsys, tmp_path):
+    """The state D-39 ends: the visit's minutes inside the day's stop budget."""
+    run = _new_run(capsys, tmp_path)
+    schedule = _day_schedule(
+        stop_time_h=1.0,
+        stops=[
+            {"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "at_km": 20.0},
+            {"kind": "other", "name": "Fort", "duration_min": 40.0, "at_km": 60.0},
+        ],
+    )
+    code, envelope = _run(
+        capsys,
+        "assemble-day",
+        _write(tmp_path / "schedule.json", schedule),
+        "--run",
+        run,
+    )
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "off_ride_time_disagrees_with_schedule")
+    assert issue["detail"]["stops"] == ["Fort"]
+    assert "--stop-addition" in issue["message"]
+
+
 # --- assemble-day ------------------------------------------------------------
 
 

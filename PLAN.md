@@ -710,13 +710,23 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-6a.md is active: task 1 is built and tasks 2-8 are not
+**docs/plan/slice-6a.md is active: tasks 1 and 2 are built, tasks 3-8 are not
 started.** A day's stop time is now one budget plus the additions named beside
 it (D-38), so a researched visit no longer restates the derivation as stated —
-the defect slice 5's run measured and slice 6's run met again. The rest of the
-slice is untouched: the stop outside the riding day, research as a weight, the
-single placement step, where a stop lives, the hours check and the citation
-rule.
+the defect slice 5's run measured and slice 6's run met again. And a stop with
+no riding on one side of it is time off the bike at one end of the day rather
+than a break in it (D-39): `off_ride_time_h` sits outside the riding day
+`max_day_duration_h` bounds and inside the time the rider spends, one rule
+classifies it in `evaluate-day`, `assemble-day` and `validate-plan`, and A-12's
+excluded final hour was decided with it. The rest of the slice is untouched:
+research as a weight, the single placement step, where a stop lives, the hours
+check and the citation rule.
+
+**One behaviour change a reader of an older run should know about:** a plan
+whose end-of-route visit sat in the day's stop budget — the slice-5 and slice-6
+runs — now fails `assemble-day` with `off_ride_time_disagrees_with_schedule`
+until the visit is passed as a `--stop-addition`. That is the fix working, not
+a regression.
 
 **Slice 6 is closed, and milestone 3's runtime skeleton
 is complete: entry point, two real workers, a combined saved result.** What is

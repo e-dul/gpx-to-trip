@@ -403,9 +403,9 @@ Three defects, all found by the run and none by a test.
   to carry an addition and say which part came from where. **Fixed**, as task 1
   of docs/plan/slice-6a.md and D-38: `--stop-addition` takes the stop document
   the visit is stated in, the budget keeps its own assumptions, and the day
-  reports the budget, the additions and the total separately. The other half of
-  docs/specification.md §6's question — a stop with no riding after it — is
-  still open.
+  reports the budget, the additions and the total separately. The visit at
+  km 64.651 that prompted it is now an after-ride activity rather than a break
+  (D-39), so it no longer competes for the day limit either.
 - **A gap's cross-reference reaches no artifact.** D-35's `covered_by` figures
   are in the response and in the report, and `places/places.json` carries
   radius, status and found per category with no gap at all, while

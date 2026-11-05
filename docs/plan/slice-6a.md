@@ -1,6 +1,7 @@
 # Slice 6a — what a day's stop time may contain
 
-**Status: in progress — task 1 is built (D-38); tasks 2-8 are not started.
+**Status: in progress — tasks 1 and 2 are built (D-38, D-39); tasks 3-8 are
+not started.
 Runs after docs/plan/slice-6.md and before docs/plan/slice-7.md.** A letter rather than a number because the numbers are
 identity and are cited from docs/specification.md, docs/plan/engineering.md and
 four other slice files; PLAN.md § Next action carries the order.
@@ -73,7 +74,19 @@ replacing them. A caller who states a whole budget still overrides, because a
 caller who states one has decided; what stops being the only way to add
 anything is that override.
 
-**2. A stop with no riding after it is not a break in the day.** The honest
+**2. A stop with no riding after it is not a break in the day.** *Built, as
+D-39.* `schedule.ride_position` is the one rule — the day's own span, 100 m of
+tolerance for D-07 — and `evaluate-day`, `assemble-day` and `validate-plan` all
+call it, so no two of them can classify a stop differently. The time goes to
+`off_ride_time_h`, a figure of its own: outside `riding_day_h`, which is what
+`max_day_duration_h` now bounds, and inside `total_time_h`. The narrowing is
+stated rather than silent (`day_limit_excludes_off_ride_time`, and
+`off_ride_time_passes_the_day_limit` where the riding day fits and the whole
+day does not). Arrival times survive: `riding_start_time` moves back by a
+before-ride activity, `finish_time` is the end of the riding day, and
+`day_end_time` is when the rider is free. A-12 went in with it — the rest rule
+can never place a break outside the ride, and `derived_stop_outside_the_ride`
+says so out loud if it ever does. The honest
 boundary is not a distance but whether any riding follows, which makes it
 checkable from the plan's own figures. Where the time goes is the decision: the
 candidate shape is a figure of its own beside riding, stops and buffer, because

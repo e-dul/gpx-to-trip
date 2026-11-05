@@ -412,7 +412,11 @@ evidence is the user's decision, taken as a correction (§10).
   the assumptions each estimate rests on. Also the baseline rest and meal
   budget where the user stated none, derived from the day's riding and climbing
   and placed along the track (A-12, D-14), so a day never carries an unstated
-  zero for the time a rider spends off the bike.
+  zero for the time a rider spends off the bike. A stop the budget does not
+  derive is named beside it rather than folded into it (D-38), and one with no
+  riding on one side of it is counted as time off the bike at one end of the
+  day, outside the limit on the day the rider rides and inside the time the
+  rider spends (D-39).
 - **Agent owns:** which *researched* stops belong to which day and how long to
   allow for each; whether a derived break should move, lengthen, or go,
   with the reason recorded; what buffer this trip warrants; how to word an

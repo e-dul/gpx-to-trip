@@ -572,6 +572,9 @@ the other two before deciding.
 
 ### A stop at the very start or end of a route is not a break in the day
 
+**Built, as D-39 — task 2 of docs/plan/slice-6a.md. The note stays for the
+measurement it rests on; the four questions below were answered as it says.**
+
 From the rider reading the slice-5 report. The planned visit sat at km 64.651,
 which **is** the end of the track, and the run treated it as a stop inside the
 riding day: its 40 minutes went into the day's stop budget, so it competed for
@@ -602,11 +605,11 @@ What this would change, and why none of it is obvious yet:
   and moving the figure out of the budget must not quietly remove the arrival
   time the opening hours are checked against.
 
-Blocked on nothing. It wants the same slice as the stop-budget addition under
-§ *What the run exposed* in docs/plan/slice-5.md, because both are about what
-a day's stop time is allowed to contain. **That slice is
-docs/plan/slice-6a.md**, which carries this note, the stop-budget addition and
-the single matching step together.
+Both went into docs/plan/slice-6a.md together, as D-38 and D-39: the time is a
+figure of its own (`off_ride_time_h`) outside the riding day the limit bounds,
+the boundary is whether any riding follows, A-12 was decided with it rather
+than bolted onto it, and the three clock times are reported so the arrival an
+opening hour is checked against survives.
 
 ### A two-minute stop is a different kind of offer, and nothing can make one
 

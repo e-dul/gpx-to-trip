@@ -15,6 +15,7 @@ from gpx_to_trip.schedule import (
     check_limits,
     derive_stop_plan,
     evaluate_day,
+    ride_position,
 )
 
 
@@ -704,3 +705,156 @@ def test_an_addition_must_be_named_and_say_what_placed_it():
         _visit(placed_by="")
     with pytest.raises(ValueError, match="minutes"):
         _visit(minutes=-1.0)
+
+
+# --- a stop with no riding after it (D-39) -----------------------------------
+
+
+def test_the_boundary_is_whether_riding_follows_not_a_distance():
+    assert ride_position(32.0, 0.0, 64.7) == "in_ride"
+    assert ride_position(64.651, 0.0, 64.7) == "after_ride"
+    assert ride_position(0.05, 0.0, 64.7) == "before_ride"
+    # A position nothing can place is unplaced, never assumed to be a break.
+    assert ride_position(None, 0.0, 64.7) == "unknown"
+    assert ride_position(32.0, None, None) == "unknown"
+
+
+def test_an_after_ride_activity_leaves_the_riding_day_without_vanishing():
+    """The slice-5 case: a 40-minute visit at the end of the track."""
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+        buffer_h=0.0,
+        stop_additions=[_visit(at_km=80.0)],
+        ride_from_km=0.0,
+        ride_to_km=80.0,
+    )
+    # Out of the breaks, into a figure of its own, and still in the day.
+    assert schedule.stop_time_h == pytest.approx(plan.total_minutes / 60.0)
+    assert schedule.off_ride_time_h == pytest.approx(40.0 / 60.0)
+    assert schedule.riding_day_h == pytest.approx(4.0 + plan.total_minutes / 60.0)
+    assert schedule.total_time_h == pytest.approx(schedule.riding_day_h + 40.0 / 60.0)
+    # The riding day ends when the riding does; the rider is free later.
+    assert schedule.riding_start_time == "09:00"
+    assert schedule.finish_time == "13:30"
+    assert schedule.day_end_time == "14:10"
+    assert schedule.stop_additions[0]["position"] == "after_ride"
+    assert schedule.assumptions["off_ride"]["after_ride_minutes"] == pytest.approx(40.0)
+
+
+def test_a_before_ride_activity_pushes_the_whole_ride_back():
+    """The arrival time an opening hour is checked against must not be lost."""
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+        buffer_h=0.0,
+        stop_additions=[_visit(at_km=0.0, minutes=30.0)],
+        ride_from_km=0.0,
+        ride_to_km=80.0,
+    )
+    assert schedule.riding_start_time == "09:30"
+    assert schedule.finish_time == "14:00"
+    assert schedule.day_end_time == "14:00"
+    assert schedule.assumptions["off_ride"]["before_ride_minutes"] == pytest.approx(30.0)
+
+
+def test_an_off_ride_activity_is_outside_the_day_limit():
+    """max_day_duration_h bounds the day the rider rides, and says so."""
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_minutes=0.0,
+        buffer_h=0.0,
+        speed_model=_flat_model(),
+        stop_additions=[_visit(at_km=80.0, minutes=90.0)],
+        ride_from_km=0.0,
+        ride_to_km=80.0,
+        limits=DailyLimits(max_day_duration_h=4.5),
+    )
+    assert "max_duration_exceeded" not in _codes(schedule.violations)
+    assert "off_ride_time_passes_the_day_limit" in _codes(schedule.violations)
+    assert schedule.riding_day_h == pytest.approx(4.0)
+    assert schedule.total_time_h == pytest.approx(5.5)
+
+
+def test_an_off_ride_activity_inside_the_limit_still_names_the_scope():
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_minutes=0.0,
+        buffer_h=0.0,
+        speed_model=_flat_model(),
+        stop_additions=[_visit(at_km=80.0, minutes=20.0)],
+        ride_from_km=0.0,
+        ride_to_km=80.0,
+        limits=DailyLimits(max_day_duration_h=8.0),
+    )
+    assert "day_limit_excludes_off_ride_time" in _codes(schedule.violations)
+
+
+def test_an_unplaceable_addition_stays_in_the_stop_budget_and_says_so():
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+        stop_additions=[_visit(at_km=None)],
+    )
+    assert "stop_addition_position_unknown" in _codes(schedule.violations)
+    assert schedule.off_ride_time_h == 0.0
+    assert schedule.stop_time_h == pytest.approx((plan.total_minutes + 40.0) / 60.0)
+    assert schedule.stop_additions[0]["position"] == "unknown"
+
+
+def test_the_rest_rule_never_places_a_break_outside_the_ride():
+    """A-12's excluded final hour and D-39 are one rule read at two scales."""
+    for count in (30, 60, 80, 140, 200):
+        plan = derive_stop_plan(_flat_legs(count), speed_model=_flat_model())
+        schedule = evaluate_day(
+            day=1,
+            start_time=time(9, 0),
+            distance_km=float(count),
+            ascent_m=0,
+            stop_plan=plan,
+            speed_model=_flat_model(),
+            ride_from_km=0.0,
+            ride_to_km=float(count),
+        )
+        assert "derived_stop_outside_the_ride" not in _codes(schedule.violations)
+        assert schedule.off_ride_time_h == 0.0
+
+
+def test_a_day_with_no_off_ride_time_reads_exactly_as_before():
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+        ride_from_km=0.0,
+        ride_to_km=80.0,
+    )
+    assert schedule.off_ride_time_h == 0.0
+    assert schedule.riding_day_h == pytest.approx(schedule.total_time_h)
+    assert schedule.day_end_time == schedule.finish_time
+    assert schedule.riding_start_time == schedule.start_time
+    assert "off_ride" not in schedule.assumptions

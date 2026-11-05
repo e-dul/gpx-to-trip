@@ -204,6 +204,70 @@ def test_duration_limit_is_rechecked_from_the_plans_own_numbers():
     assert _checks(report)["hard_limits_respected"] == "fail"
 
 
+def test_an_after_ride_activity_is_outside_the_rechecked_day_limit():
+    """D-39: the limit bounds the day the rider rides, recomputed from positions."""
+    plan = _plan(
+        [
+            _day(
+                start_km=0,
+                end_km=85,
+                distance_km=85,
+                ascent_m=1200,
+                stops=[PlannedStop(name="Fortress tour", duration_min=120, at_km=85.0)],
+                schedule={"buffer_h": 1.0},
+            )
+        ],
+        request=_request(max_day_duration_h=10.0),
+        sources=[Source(id="s1", title="Regional tourism board")],
+    )
+    report = validate_plan(plan)
+    check = _check(report, "hard_limits_respected")
+    assert check.status in ("pass", "warn")
+    assert check.detail["off_ride_activities"][0]["stop"] == "Fortress tour"
+    assert check.detail["off_ride_activities"][0]["position"] == "after_ride"
+
+
+def test_an_after_ride_activity_past_the_day_limit_is_reported_not_hidden():
+    plan = _plan(
+        [
+            _day(
+                start_km=0,
+                end_km=85,
+                distance_km=85,
+                ascent_m=1200,
+                stops=[PlannedStop(name="Fortress tour", duration_min=120, at_km=85.0)],
+                schedule={"buffer_h": 1.0},
+            )
+        ],
+        request=_request(max_day_duration_h=8.0),
+        sources=[Source(id="s1", title="Regional tourism board")],
+    )
+    report = validate_plan(plan)
+    check = _check(report, "hard_limits_respected")
+    assert check.status == "warn"
+    codes = {entry["code"] for entry in check.detail["preference_violations"]}
+    assert "off_ride_time_passes_the_day_limit" in codes
+
+
+def test_a_break_inside_the_ride_still_spends_the_day_limit():
+    """The same 120 minutes and the same 8 h limit, placed where riding follows."""
+    plan = _plan(
+        [
+            _day(
+                start_km=0,
+                end_km=85,
+                distance_km=85,
+                ascent_m=1200,
+                stops=[PlannedStop(name="Long lunch", duration_min=120, at_km=40.0)],
+                schedule={"buffer_h": 1.0},
+            )
+        ],
+        request=_request(max_day_duration_h=8.0),
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["hard_limits_respected"] == "fail"
+
+
 def test_accommodation_offer_in_overnight_area_fails():
     """Overnight suggestions must stay area-based."""
     plan = _plan(

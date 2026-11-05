@@ -39,6 +39,12 @@ DEFAULT_REST_ASCENT_STEP_M = 200.0
 # is why this is applied along the track rather than to the day's totals.
 DEFAULT_UNBROKEN_TAIL_H = 1.0
 
+# How close to the ride's own end a stop may sit and still break up riding.
+# The boundary is whether any riding follows, not a distance; this is the
+# metre-level slack that makes the question answerable from a plan's own
+# figures, since day boundaries snap to recorded track points (D-07).
+OFF_RIDE_TOLERANCE_KM = 0.1
+
 # A meal stop at every second hour of riding. Eating is resting, so a meal is
 # not extra time: it is the share of the rest budget reserved for the stop where
 # the rider eats, and the rest of the budget spreads over the other breaks.
@@ -628,6 +634,42 @@ def _km_at_time(mark_h: float, legs: Sequence[Leg], leg_times: Sequence[float]) 
     return legs[-1].to_km
 
 
+def ride_position(
+    at_km: float | None,
+    ride_from_km: float | None,
+    ride_to_km: float | None,
+    tolerance_km: float = OFF_RIDE_TOLERANCE_KM,
+) -> str:
+    """Where a stop sits relative to the riding it would break up (D-39).
+
+    ``"in_ride"``, ``"before_ride"``, ``"after_ride"``, or ``"unknown"``.
+
+    The boundary is whether any riding follows the stop rather than how far
+    along the route it is: a stop beyond the last metre of riding is an
+    after-ride activity whatever its kilometre, and one before the first metre
+    is a before-ride activity. Both are done off the bike with the bike parked,
+    at one end of the day rather than during it, so neither is a break in the
+    day -- the rest budget exists to break up riding and there is no riding on
+    one side of them to break up.
+
+    It is the same thought A-12 already applies at the other scale, where the
+    rest rule excludes the final hour of riding from the budget it derives. One
+    rule read twice, which is why the two are stated together rather than one
+    being bolted onto the other.
+
+    ``"unknown"`` where the stop carries no position or the ride's own bounds
+    were not given. A stop that cannot be placed is reported as unplaced, never
+    assumed to be inside the riding day (D-04).
+    """
+    if at_km is None or ride_from_km is None or ride_to_km is None:
+        return "unknown"
+    if at_km >= ride_to_km - tolerance_km:
+        return "after_ride"
+    if at_km <= ride_from_km + tolerance_km:
+        return "before_ride"
+    return "in_ride"
+
+
 @dataclass(frozen=True)
 class StopAddition:
     """Stop time added to a day beside its budget, and what placed it.
@@ -667,9 +709,15 @@ class DaySchedule:
 
     day: int
     start_time: str
+    # When the riding begins. The same as ``start_time`` unless something is
+    # done off the bike first: a before-ride activity pushes the whole ride
+    # back, and with it every arrival time an opening hour is checked against.
+    riding_start_time: str
     distance_km: float
     ascent_m: float | None
     riding_time_h: float
+    # Time off the bike *during* the ride: the breaks the budget pays for. A
+    # before- or after-ride activity is not one of them (D-39).
     stop_time_h: float
     # The two parts of ``stop_time_h``: the day's budget, derived or stated,
     # and the named additions beside it. Kept apart because a reader of the
@@ -677,9 +725,18 @@ class DaySchedule:
     stop_budget_minutes: float
     stop_addition_minutes: float
     buffer_h: float
+    # The day the rider rides -- riding, its breaks and the buffer -- which is
+    # what ``max_day_duration_h`` bounds, and the time off the bike at either
+    # end of it, which is time the rider spends and no limit was written for.
+    riding_day_h: float
+    off_ride_time_h: float
     total_time_h: float
+    # The end of the riding day. Where there is an after-ride activity the
+    # rider is not done yet, which is what ``day_end_time`` says.
     finish_time: str
     finish_date_offset_days: int
+    day_end_time: str
+    day_end_date_offset_days: int
     ascent_known: bool
     assumptions: dict[str, Any]
     stops: list[dict[str, Any]] = field(default_factory=list)
@@ -708,6 +765,8 @@ def evaluate_day(
     limits: DailyLimits | None = None,
     stop_plan: StopPlan | None = None,
     stop_additions: Sequence[StopAddition] = (),
+    ride_from_km: float | None = None,
+    ride_to_km: float | None = None,
 ) -> DaySchedule:
     """Build the time budget for one riding day and check it against ``limits``.
 
@@ -722,6 +781,15 @@ def evaluate_day(
     asked for -- and each one adds to whichever budget applies while the budget
     keeps its own assumptions. The three figures are reported separately, so a
     day that gained a visit still shows which of its minutes A-12 produced.
+
+    ``ride_from_km`` and ``ride_to_km`` are the ride's own bounds, and with
+    them an addition with no riding on one side of it is a before- or
+    after-ride activity rather than a break in the day (D-39). Its minutes
+    leave the stop budget for ``off_ride_time_h`` -- time the rider still
+    spends, outside the riding day ``max_day_duration_h`` bounds -- and the
+    ride is pushed back by whatever is done before it, so no arrival time is
+    quietly lost. Without the bounds an addition cannot be placed and stays in
+    the stop budget, reported as unplaced rather than assumed to be a break.
     """
     if distance_km < 0:
         raise ValueError("distance_km must not be negative")
@@ -736,11 +804,33 @@ def evaluate_day(
     riding_h = model.riding_time_h(distance_km, ascent_m)
     budget_minutes = stop_plan.total_minutes if stop_plan else stop_minutes
     additions = list(stop_additions)
+    placed = [
+        (addition, ride_position(addition.at_km, ride_from_km, ride_to_km))
+        for addition in additions
+    ]
     addition_minutes = sum(addition.minutes for addition in additions)
-    stop_h = (budget_minutes + addition_minutes) / 60.0
-    total_h = riding_h + stop_h + buffer_h
 
-    finish, offset_days = _add_hours(start_time, total_h)
+    def _minutes(*positions: str) -> float:
+        return sum(a.minutes for a, position in placed if position in positions)
+
+    before_minutes = _minutes("before_ride")
+    after_minutes = _minutes("after_ride")
+    off_ride_minutes = before_minutes + after_minutes
+
+    # A break is time off the bike during the ride, so the off-ride activities
+    # leave it. What stays is the budget plus the additions that do break up
+    # riding, and the unplaced ones, which are not moved out on a guess.
+    stop_h = (budget_minutes + addition_minutes - off_ride_minutes) / 60.0
+    off_ride_h = off_ride_minutes / 60.0
+    riding_day_h = riding_h + stop_h + buffer_h
+    total_h = riding_day_h + off_ride_h
+
+    # Three clock times from one start: what is done first pushes the ride
+    # back, the riding day ends when the riding and its breaks are done, and
+    # the rider is free when the after-ride activities are.
+    riding_start, _ = _add_hours(start_time, before_minutes / 60.0)
+    finish, offset_days = _add_hours(start_time, before_minutes / 60.0 + riding_day_h)
+    day_end, day_end_offset = _add_hours(start_time, total_h)
 
     assumptions = model.assumptions()
     assumptions["buffer_h"] = buffer_h
@@ -769,11 +859,31 @@ def evaluate_day(
             "budget_from": "derived" if stop_plan is not None else "stated",
             "added_minutes": addition_minutes,
             "total_minutes": budget_minutes + addition_minutes,
-            "additions": [addition.to_dict() for addition in additions],
+            "additions": [
+                {**addition.to_dict(), "position": position} for addition, position in placed
+            ],
             "basis": (
                 "The day's stop time is the budget above plus the additions listed here, "
                 "each named and each saying what placed it. An addition sits beside the "
                 "budget rather than replacing it, so the budget keeps its own derivation."
+            ),
+        }
+    if off_ride_minutes:
+        assumptions["off_ride"] = {
+            "before_ride_minutes": before_minutes,
+            "after_ride_minutes": after_minutes,
+            "total_minutes": off_ride_minutes,
+            "riding_day_h": riding_day_h,
+            "ride_from_km": ride_from_km,
+            "ride_to_km": ride_to_km,
+            "tolerance_km": OFF_RIDE_TOLERANCE_KM,
+            "basis": (
+                "A stop with no riding on one side of it is done off the bike at one end of "
+                "the day rather than during it, so its time is not a break the rest budget "
+                "pays for (D-39). It is still time the rider spends: it is outside "
+                "riding_day_h, which is what a day limit bounds, and inside total_time_h. "
+                "An activity before the ride pushes riding_start_time and every arrival "
+                "after it back by its own length."
             ),
         }
     if ascent_m is None:
@@ -785,6 +895,7 @@ def evaluate_day(
     return DaySchedule(
         day=day,
         start_time=start_time.isoformat(timespec="minutes"),
+        riding_start_time=riding_start.isoformat(timespec="minutes"),
         distance_km=distance_km,
         ascent_m=ascent_m,
         riding_time_h=riding_h,
@@ -792,18 +903,89 @@ def evaluate_day(
         stop_budget_minutes=budget_minutes,
         stop_addition_minutes=addition_minutes,
         buffer_h=buffer_h,
+        riding_day_h=riding_day_h,
+        off_ride_time_h=off_ride_h,
         total_time_h=total_h,
         finish_time=finish.isoformat(timespec="minutes"),
         finish_date_offset_days=offset_days,
+        day_end_time=day_end.isoformat(timespec="minutes"),
+        day_end_date_offset_days=day_end_offset,
         ascent_known=ascent_m is not None,
         assumptions=assumptions,
         stops=list(stop_plan.stops) if stop_plan else [],
-        stop_additions=[addition.to_dict() for addition in additions],
+        stop_additions=[
+            {**addition.to_dict(), "position": position} for addition, position in placed
+        ],
         violations=[
             *(stop_plan.findings if stop_plan else []),
-            *check_limits(distance_km, ascent_m, total_h, limits),
+            *_unplaced_addition_findings(placed),
+            *_derived_stop_findings(stop_plan, ride_from_km, ride_to_km),
+            *check_limits(distance_km, ascent_m, riding_day_h, limits, off_ride_h=off_ride_h),
         ],
     )
+
+
+def _unplaced_addition_findings(placed: Sequence[tuple[StopAddition, str]]) -> list[Issue]:
+    """Say which additions could not be tested against the ride's own ends.
+
+    They stay in the stop budget, which is where an untested addition does
+    least harm: a day that counts a break twice reads as a long day, while one
+    that moved a visit out of its budget on a guess reads as a short one.
+    """
+    unplaced = [addition.name for addition, position in placed if position == "unknown"]
+    if not unplaced:
+        return []
+    return [
+        Issue(
+            code="stop_addition_position_unknown",
+            severity="warning",
+            message=(
+                f"{len(unplaced)} stop addition(s) carry no position, or the ride's own "
+                "bounds were not given, so whether any riding follows them is unknown: "
+                + ", ".join(unplaced)
+                + ". Their time stays in the day's stop budget, as a break would. Give the "
+                "stop an at_km, and the day a span, to have it placed."
+            ),
+            detail={"additions": unplaced},
+        )
+    ]
+
+
+def _derived_stop_findings(
+    stop_plan: StopPlan | None,
+    ride_from_km: float | None,
+    ride_to_km: float | None,
+) -> list[Issue]:
+    """Report a derived break that the off-ride rule would put outside the ride.
+
+    It should be impossible: A-12 excludes the final hour of riding from the
+    budget it derives, so the rule never places a mark with no riding after it.
+    This is the two rules being made to agree out loud rather than by argument
+    (D-39) -- if it ever fires, one of them has moved.
+    """
+    if stop_plan is None:
+        return []
+    outside = [
+        {"stop": stop.get("name"), "at_km": stop.get("at_km")}
+        for stop in stop_plan.stops
+        if ride_position(stop.get("at_km"), ride_from_km, ride_to_km)
+        in ("before_ride", "after_ride")
+    ]
+    if not outside:
+        return []
+    return [
+        Issue(
+            code="derived_stop_outside_the_ride",
+            severity="warning",
+            message=(
+                f"{len(outside)} derived break(s) fall where no riding follows or precedes "
+                "them, which A-12's exclusion of the final riding hour should have "
+                "prevented. The rest rule and the off-ride rule disagree about the same "
+                "edge; the break was left in the day's stop budget."
+            ),
+            detail={"stops": outside},
+        )
+    ]
 
 
 def check_limits(
@@ -811,12 +993,19 @@ def check_limits(
     ascent_m: float | None,
     total_time_h: float,
     limits: DailyLimits,
+    off_ride_h: float = 0.0,
 ) -> list[Issue]:
     """Compare a day against its preferences and hard limits.
 
     A breached preference is a warning; a breached hard limit is an error. The
     limit and the actual value travel in the issue's detail so a caller can act
     on them without parsing the message.
+
+    ``total_time_h`` is the day the rider rides, which is what
+    ``max_day_duration_h`` bounds (D-39). ``off_ride_h`` is the time spent off
+    the bike at either end of it: outside that limit, and never dropped from
+    the answer, because a limit whose scope narrowed silently is a limit the
+    reader thinks still holds.
     """
     violations: list[Issue] = []
 
@@ -882,9 +1071,55 @@ def check_limits(
                     f"Day budget {total_time_h:.1f} h exceeds the hard limit of "
                     f"{limits.max_day_duration_h:.1f} h."
                 ),
-                detail={"limit": limits.max_day_duration_h, "actual": total_time_h},
+                detail={
+                    "limit": limits.max_day_duration_h,
+                    "actual": total_time_h,
+                    "off_ride_h": off_ride_h,
+                },
             )
         )
+
+    if off_ride_h > 0 and limits.max_day_duration_h is not None:
+        whole_day_h = total_time_h + off_ride_h
+        if whole_day_h > limits.max_day_duration_h >= total_time_h:
+            violations.append(
+                Issue(
+                    code="off_ride_time_passes_the_day_limit",
+                    severity="warning",
+                    message=(
+                        f"The riding day is {total_time_h:.1f} h, inside the "
+                        f"{limits.max_day_duration_h:.1f} h limit, but {off_ride_h * 60:.0f} "
+                        "minutes off the bike before or after it put the rider's whole day "
+                        f"at {whole_day_h:.1f} h. The limit bounds the day the rider rides "
+                        "(D-39), so this is not a breach -- and it is not what the rider "
+                        "asked for either, which is why it is said rather than left out."
+                    ),
+                    detail={
+                        "limit": limits.max_day_duration_h,
+                        "riding_day_h": total_time_h,
+                        "off_ride_h": off_ride_h,
+                        "whole_day_h": whole_day_h,
+                    },
+                )
+            )
+        else:
+            violations.append(
+                Issue(
+                    code="day_limit_excludes_off_ride_time",
+                    severity="info",
+                    message=(
+                        f"{off_ride_h * 60:.0f} minutes off the bike before or after the ride "
+                        f"are outside the {limits.max_day_duration_h:.1f} h day limit, which "
+                        f"was checked against the riding day of {total_time_h:.1f} h (D-39)."
+                    ),
+                    detail={
+                        "limit": limits.max_day_duration_h,
+                        "riding_day_h": total_time_h,
+                        "off_ride_h": off_ride_h,
+                        "whole_day_h": whole_day_h,
+                    },
+                )
+            )
 
     return violations
 

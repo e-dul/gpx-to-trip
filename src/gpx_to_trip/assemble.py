@@ -21,6 +21,7 @@ from typing import Any
 
 from .models import DayJudgement, DayPlan, PlannedStop
 from .result import Issue
+from .schedule import ride_position
 
 # Fields the schedule carries on a stop that a ``PlannedStop`` does not define.
 # They are the rule's own working -- where the stop fell in riding time, and
@@ -65,6 +66,15 @@ class AssembledDay:
             "ascent_m": self.day.ascent_m,
             "stops": len(stops),
             "stop_minutes": round(sum(stop.duration_min for stop in stops), 1),
+            "off_ride_minutes": round(
+                sum(
+                    stop.duration_min
+                    for stop in stops
+                    if ride_position(stop.at_km, self.day.start_km, self.day.end_km)
+                    in ("before_ride", "after_ride")
+                ),
+                1,
+            ),
             "derived_stops": sum(1 for stop in stops if stop.derived),
             "stops_with_a_search": sum(1 for stop in stops if stop.search is not None),
             "overnight": self.day.overnight.area if self.day.overnight else None,
@@ -129,7 +139,7 @@ def assemble_day(
         )
 
     stops, dropped = _collect_stops(stop_documents, schedule)
-    issues.extend(_stop_time_issues(stops, schedule))
+    issues.extend(_stop_time_issues(stops, schedule, resolved_start, resolved_end))
     issues.extend(_span_issues(resolved_start, resolved_end, distance_km))
     issues.extend(_position_issues(stops, resolved_start, resolved_end))
     if dropped:
@@ -208,22 +218,50 @@ def _collect_stops(
     return [*placed, *unplaced], dropped
 
 
-def _stop_time_issues(stops: list[PlannedStop], schedule: dict[str, Any]) -> list[Issue]:
-    """Refuse a stop list the schedule's own stop time does not cover.
+def _stop_time_issues(
+    stops: list[PlannedStop],
+    schedule: dict[str, Any],
+    start_km: float,
+    end_km: float,
+) -> list[Issue]:
+    """Refuse a stop list the schedule's own figures do not cover.
 
     This is the check hand-assembly had no equivalent of. A day built from one
     document's figures and another's stops agrees with itself afterwards --
     `validate-plan` recomputes the budget from the plan's own stops, so it sees
     a day that is consistent and wrong by the time it reads it.
+
+    A stop with no riding on one side of it is matched against the schedule's
+    ``off_ride_time_h`` rather than its stop time (D-39), by the same rule the
+    schedule classified it with -- so the day's own figures are what decides,
+    and the two documents still have to agree about every minute.
     """
     stop_time_h = schedule.get("stop_time_h")
     if not isinstance(stop_time_h, int | float):
         return []
+
+    off_ride: list[PlannedStop] = []
+    in_ride: list[PlannedStop] = []
+    for stop in stops:
+        position = ride_position(stop.at_km, start_km, end_km)
+        (off_ride if position in ("before_ride", "after_ride") else in_ride).append(stop)
+
+    issues = _budget_issues(in_ride, schedule, stop_time_h)
+    return issues + _off_ride_issues(off_ride, schedule)
+
+
+def _budget_issues(
+    in_ride: list[PlannedStop],
+    schedule: dict[str, Any],
+    stop_time_h: float,
+) -> list[Issue]:
+    """Report the day's breaks totalling something its stop time does not."""
     expected_min = float(stop_time_h) * 60.0
-    actual_min = sum(stop.duration_min for stop in stops)
+    actual_min = sum(stop.duration_min for stop in in_ride)
     difference = actual_min - expected_min
     if abs(difference) <= STOP_TIME_TOLERANCE_MIN:
         return []
+
     # The schedule's own additions, named in the remedy: a day short of them is
     # a day assembled without the stop documents its stop time was built from,
     # which is a different fix from re-evaluating the day.
@@ -243,9 +281,7 @@ def _stop_time_issues(stops: list[PlannedStop], schedule: dict[str, Any]) -> lis
     )
     if named and difference < 0:
         remedy = (
-            "That schedule's stop time includes "
-            + str(len(named))
-            + " addition(s) — "
+            f"That schedule's stop time includes {len(named)} addition(s) — "
             + ", ".join(str(name) for name in named)
             + " — whose stops are not in the documents this day was assembled from. Pass "
             "each addition's own file to --stops as well, or re-run evaluate-day without it."
@@ -255,7 +291,7 @@ def _stop_time_issues(stops: list[PlannedStop], schedule: dict[str, Any]) -> lis
             code="stop_time_disagrees_with_schedule",
             severity="error",
             message=(
-                f"The day's stops total {actual_min:.1f} minutes while its schedule budgets "
+                f"The day's breaks total {actual_min:.1f} minutes while its schedule budgets "
                 f"{expected_min:.1f}. {remedy}"
             ),
             detail={
@@ -264,6 +300,43 @@ def _stop_time_issues(stops: list[PlannedStop], schedule: dict[str, Any]) -> lis
                 "difference_min": round(difference, 3),
                 "tolerance_min": STOP_TIME_TOLERANCE_MIN,
                 "schedule_stop_additions": named,
+            },
+        )
+    ]
+
+
+def _off_ride_issues(off_ride: list[PlannedStop], schedule: dict[str, Any]) -> list[Issue]:
+    """Report a before- or after-ride activity the schedule did not budget for.
+
+    A schedule that put those minutes in its stop budget instead is the state
+    D-39 ends: the time competes for a day limit written for the day the rider
+    rides. Re-evaluating with the stop as a ``--stop-addition`` is what moves
+    it, and the remedy says so rather than leaving the figure to be reconciled.
+    """
+    off_ride_h = schedule.get("off_ride_time_h")
+    expected_min = float(off_ride_h) * 60.0 if isinstance(off_ride_h, int | float) else 0.0
+    actual_min = sum(stop.duration_min for stop in off_ride)
+    difference = actual_min - expected_min
+    if abs(difference) <= STOP_TIME_TOLERANCE_MIN:
+        return []
+    return [
+        Issue(
+            code="off_ride_time_disagrees_with_schedule",
+            severity="error",
+            message=(
+                f"The day's before- and after-ride activities total {actual_min:.1f} minutes "
+                f"while its schedule budgets {expected_min:.1f}. A stop with no riding on "
+                "one side of it is time off the bike at one end of the day rather than a "
+                "break in it (D-39), so it has to reach the schedule as a stop addition: "
+                "re-run evaluate-day with its file as --stop-addition and assemble from "
+                "that response."
+            ),
+            detail={
+                "off_ride_minutes": round(actual_min, 3),
+                "schedule_off_ride_minutes": round(expected_min, 3),
+                "difference_min": round(difference, 3),
+                "tolerance_min": STOP_TIME_TOLERANCE_MIN,
+                "stops": [stop.name for stop in off_ride],
             },
         )
     ]

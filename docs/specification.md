@@ -202,7 +202,7 @@ facts. Revisit them when evidence changes.
 | A-09 | One-kilometre profile bins in the artifact, and twelve coarse bins in the response, are enough to choose stage boundaries. | Provisional | A real route's boundary falls where the response's resolution cannot see the climb. |
 | A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies, 2.5 km attractions, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
-| A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it. A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
+| A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
 | A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Spent | Discovery can now place a break at somewhere that exists: D-25. A stop that stays a position records what was searched for there instead of claiming nothing is known. |
 | A-14 | A stop may take a discovered place within 1.0 km along the route of the position the rule gave it, and within 500 m of the track. | Spent | Replaced by one reach budget weighed against one cost (D-31). The run of slice 4 is the ride that showed the bound wrong in the second way: a place passed over that should have been taken. |
 | A-15 | Within reach, the place that answers a stop is a named one before an unnamed one, and then the one with the smallest `2 x offset_m + abs(delta_m)`. | Spent | Replaced by D-31. Both halves went: the weights changed, and the precedence for a named place turned out to decide more than it was written to once the gate that bounded it was gone. What a name is worth belongs in a weight beside what a candidate's tags say it is. |
@@ -219,22 +219,20 @@ estimate therefore reports the parameters that produced it, and R-03's
 - Which routing method will calculate detour costs? This is now the only
   remaining blocker on `propose-stages`. `find-places-along-route` reports a
   straight-line `offset_m`, which is not a detour.
-- What may a day's stop time contain? Part of it is settled: a derived budget
-  now takes a named addition beside it rather than being restated as stated
-  (D-38), which was the defect the slice-5 run measured. Two cases from the
-  same direction are still open. A stop beyond the last metre of riding is a
-  before- or after-ride activity rather than a break in the day, and it still
-  costs the rider time that `max_day_duration_h` was not written to bound —
-  whether that time is a figure of its own beside riding, stops and buffer is
-  not settled, and A-12's exclusion of the final riding hour has to be decided
-  with it rather than after it. And nothing can offer a two-minute stop at
-  something on the way past, which is neither a rest nor a visit. The notes are
-  under *What a day's stop time may contain* in docs/plan/engineering.md, and
-  docs/plan/slice-6a.md is the slice that answers the rest: task 1 produced
-  D-38, task 2 is the stop outside the riding day, and the two-minute stop is
-  deliberately left to docs/plan/slice-8a.md. Two faults slice 6's run measured
-  are tasks in that slice for want of a better home: a matched stop that names
-  a place the run's own `opening_hours` say is shut when the rider arrives, and
+- What may a day's stop time contain? Two thirds of it is settled. A derived
+  budget takes a named addition beside it rather than being restated as stated
+  (D-38), which was the defect the slice-5 run measured; and a stop with no
+  riding on one side of it is time off the bike at one end of the day rather
+  than a break in it, outside the limit on the day the rider rides and inside
+  the time the rider spends (D-39), decided together with A-12's exclusion of
+  the final riding hour. What is left open is the cheap stop: nothing can offer
+  a two-minute stop at something on the way past, which is neither a rest nor a
+  visit. Its note is under *A two-minute stop is a different kind of offer* in
+  docs/plan/engineering.md, and it is deliberately deferred to
+  docs/plan/slice-8a.md, which needs a rider and a staged research funnel to
+  react to one. Two faults slice 6's run measured are tasks in
+  docs/plan/slice-6a.md for want of a better home: a matched stop that names a
+  place the run's own `opening_hours` say is shut when the rider arrives, and
   the citation rule procedure §5 and D-17 disagree about.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
@@ -544,6 +542,51 @@ has been looked up there and the stop says so. Once a run has searched, it
 either takes a place in reach of that position or records what was searched for
 and not found; the sentence about nothing being known stops being available
 either way (D-25).
+
+### D-39 — A stop with no riding on one side of it is not a break in the day
+
+The boundary is whether any riding follows the stop, not how far along the
+route it is. A stop beyond the last metre of riding is an after-ride activity
+and one before the first metre is a before-ride activity; both are done off the
+bike with the bike parked, at one end of the day rather than during it.
+`schedule.ride_position` is the one rule, read from the day's own span with a
+100 m tolerance for D-07's snapping, and it is called in `evaluate-day`,
+`assemble-day` and `validate-plan` so that no two of them can classify a stop
+differently.
+
+Where the time goes: `off_ride_time_h`, a figure of its own beside riding,
+stops and buffer. It does not vanish — an activity outside the ride is still
+time the rider spends, and it is inside `total_time_h` — but it is outside
+`riding_day_h`, which is what `max_day_duration_h` bounds, because that limit
+is a limit on the day the rider rides. The narrowing of that scope is never
+silent: `day_limit_excludes_off_ride_time` (info) states it, and
+`off_ride_time_passes_the_day_limit` (warning) fires where the riding day is
+inside the limit and the rider's whole day is not.
+
+No arrival time is lost with it. A before-ride activity pushes
+`riding_start_time` and every arrival after it back by its own length, the
+riding day ends at `finish_time`, and the rider is free at `day_end_time`. A
+church closing at 16:30 bounds a visit whether its minutes sit inside the ride
+or after it, and all three clock times are reported so that check has figures
+to read.
+
+Reason: the rest budget exists to break up riding, and there is no riding on
+one side of these stops to break up. In the slice-5 run a 40-minute visit at
+km 64.651 — the end of the track — spent the day's rest budget and competed
+against a fortress at km 19.6 and an hour's wandering for the same 8 h limit.
+
+A-12 is decided with this rather than after it. The rest rule already excludes
+the final hour of riding from the budget it derives, for the same reason; this
+is that thought carried to the edge, so the two are one rule read at two
+scales. A derived break can therefore never be an off-ride activity, and
+`derived_stop_outside_the_ride` (warning) says so out loud if one ever is —
+if it fires, one of the two rules has moved.
+
+Unknown stays unknown. A stop with no position, or a day whose own bounds are
+not given, is `"unknown"` and its time stays in the stop budget, with
+`stop_addition_position_unknown` naming it. A day that counts a break twice
+reads as a long day; one that moved a visit out of its budget on a guess reads
+as a short one, which is the worse failure (D-04).
 
 ### D-38 — A day's stop time is one budget plus named additions beside it
 

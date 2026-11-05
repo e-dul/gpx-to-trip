@@ -483,6 +483,15 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
   the day's schedule block then reads "stated by the caller" for figures the
   rule produced. The visit's stop needs a `notes` saying what placed it, or the
   addition is refused.
+- **A visit with no riding after it is not a break in the day** (D-39). Give
+  the stop its real `at_km`: a stop at the end of the day's stretch — or before
+  its start — is an activity done off the bike at one end of the day, and
+  `evaluate-day` moves its minutes out of the stop budget into
+  `off_ride_time_h`. The day limit is checked against the riding day, which the
+  response states, and the rider's own day ends at `day_end_time`. Say in the
+  day's note which of the two a visit was, since a reader plans an evening
+  around `day_end_time` and an opening hour around the arrival. Do not adjust
+  any figure by hand to account for it.
 - **Each call writes the next version**, `plans/day-<n>-v<N>.json`, and never
   over an earlier one. Adjusting a day and the day it replaced are both part of
   what this run did.

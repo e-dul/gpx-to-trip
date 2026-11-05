@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 from .models import Plan, WorkerResult
 from .result import Issue, Severity
-from .schedule import SpeedModel, check_limits
+from .schedule import SpeedModel, check_limits, ride_position
 
 CheckStatus = Literal["pass", "warn", "fail"]
 
@@ -350,21 +350,54 @@ def _check_trip_is_continuous(plan: Plan) -> CheckResult:
 
 
 def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
-    """Re-check every day against the request's limits, independent of stored output."""
+    """Re-check every day against the request's limits, independent of stored output.
+
+    The day a limit bounds is the day the rider rides, so a stop with no riding
+    on one side of it is counted as time off the bike at one end of the day
+    rather than as a break inside it (D-39). The split is recomputed from the
+    plan's own positions here, as every other figure in this check is: a
+    schedule that said otherwise would be the stored output this check exists
+    not to trust.
+    """
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
+    off_ride: list[dict[str, Any]] = []
 
     for day in plan.days:
-        stop_h = sum(stop.duration_min for stop in day.stops) / 60.0
+        breaks = 0.0
+        off_ride_min = 0.0
+        for stop in day.stops:
+            position = ride_position(stop.at_km, day.start_km, day.end_km)
+            if position in ("before_ride", "after_ride"):
+                off_ride_min += stop.duration_min
+                off_ride.append(
+                    {
+                        "day": day.day,
+                        "stop": stop.name,
+                        "at_km": stop.at_km,
+                        "position": position,
+                        "duration_min": stop.duration_min,
+                    }
+                )
+            else:
+                breaks += stop.duration_min
+        stop_h = breaks / 60.0
+        off_ride_h = off_ride_min / 60.0
         buffer_h = _stored_float(day.schedule, "buffer_h", default=0.0)
         riding_h = speed_model.riding_time_h(day.distance_km, day.ascent_m)
         total_h = riding_h + stop_h + buffer_h
 
-        for violation in check_limits(day.distance_km, day.ascent_m, total_h, plan.request.limits):
+        for violation in check_limits(
+            day.distance_km,
+            day.ascent_m,
+            total_h,
+            plan.request.limits,
+            off_ride_h=off_ride_h,
+        ):
             entry = {"day": day.day, **asdict(violation)}
             if violation.severity == "error":
                 errors.append(entry)
-            else:
+            elif violation.severity == "warning":
                 warnings.append(entry)
 
     if errors:
@@ -372,7 +405,11 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
             "hard_limits_respected",
             "fail",
             f"{len(errors)} hard limit violations remain in the plan.",
-            {"violations": errors, "preference_violations": warnings},
+            {
+                "violations": errors,
+                "preference_violations": warnings,
+                "off_ride_activities": off_ride,
+            },
         )
     if warnings:
         return CheckResult(
@@ -382,10 +419,19 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
                 f"Hard limits are respected, but {len(warnings)} preferences are exceeded "
                 "and need an explanation."
             ),
-            {"preference_violations": warnings},
+            {"preference_violations": warnings, "off_ride_activities": off_ride},
         )
     return CheckResult(
-        "hard_limits_respected", "pass", "All recorded limits and preferences are respected."
+        "hard_limits_respected",
+        "pass",
+        "All recorded limits and preferences are respected."
+        + (
+            f" {len(off_ride)} stop(s) with no riding on one side of them were counted as "
+            "time off the bike at one end of the day, outside the day limit (D-39)."
+            if off_ride
+            else ""
+        ),
+        {"off_ride_activities": off_ride} if off_ride else {},
     )
 
 
