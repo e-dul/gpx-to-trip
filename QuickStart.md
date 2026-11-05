@@ -558,6 +558,12 @@ Writes `workers/<worker>-<n>.json` inside the run. This is the only way a
 worker's output enters a run: a worker writing raw JSON into the run directory
 would bypass the model boundary.
 
+A result reports `retrievals_spent`, and the response checks it against the
+quota the run's research plan gave that worker's topic. An overrun is a
+**warning** and the result is still saved: the retrievals are already spent,
+and refusing would lose the record of them. A spend left unreported is a
+warning too — it is unknown, not zero.
+
 A candidate joins back to discovery on its OSM reference, not on its name.
 `osm_type` and `osm_id` are given together or left null, and null is how a
 worker says the discovery pass did not have this place — that candidate comes
@@ -631,6 +637,12 @@ warning: it is a finding, not a stop a day can be built on.
 
 Two workers researching one place for different claims is the normal case, and
 it merges into one candidate citing both.
+
+The response also carries `data.spend`: one row per worker with its topic, its
+quota and what it spent, so "neither worker borrowed from the other" is two
+figures rather than a sentence. Where the reported spends reach the run's cap,
+`research_cap_reached` says so — reaching it ends research rather than
+extending it (D-29), and every lead left unsettled stays a lead.
 
 ### save-plan
 

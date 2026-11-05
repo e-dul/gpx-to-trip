@@ -716,6 +716,17 @@ class WorkerResult(StrictModel):
         default_factory=list,
         description="Searches that failed or returned nothing usable.",
     )
+    retrievals_spent: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Retrievals this result cost, against the quota its topic stated (D-36). Not "
+            "derived from the sources: a retrieval that produced nothing usable lands in "
+            "failed_research as a sentence and not as a Source, so counting the records "
+            "would undercount the spend. Null means the worker did not report it, which is "
+            "unknown and not zero."
+        ),
+    )
     budget_note: str | None = None
 
 

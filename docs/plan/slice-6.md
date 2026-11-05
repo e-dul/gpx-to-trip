@@ -1,6 +1,6 @@
 # Slice 6 — the second research worker, and milestone 3 closed
 
-**Status: in progress. Tasks 1 and 2 are built; tasks 3-7 are not started.**
+**Status: in progress. Tasks 1-3 are built; tasks 4-7 are not started.**
 The only slice that closes a milestone.
 
 What task 1 shipped, and the two decisions it settled beyond the brief:
@@ -24,6 +24,18 @@ attributed to its topic's claims through the research plan. The claims come
 from the plan rather than the result, so task 1's artifact is what makes a
 finding say what it answers; merging without one is a warning, not an
 invention.
+
+What task 3 shipped: `retrievals_spent` on `WorkerResult`, reported against the
+quota its topic stated in `save-worker-result` and summed against the cap in
+`merge-research` — all three warnings, since the retrievals are spent by the
+time a result exists and A-17 is enforced on the distribution instead. The
+worker definitions are `research-sights` (deep) and `research-services`
+(shallow, triggered by `longest_gap_covered_by` rather than by judgement), each
+holding only its own topic; the contract they share moved to
+docs/trip-planning/research-worker.md, which is also what keeps two definitions
+from being two copies. `research-places` is trimmed to that pointer and marked
+superseded — it stays only until task 4 makes the skill issue both briefs, and
+task 4 deletes it.
 
 ## What the slice is for
 

@@ -20,6 +20,8 @@ from .research import (
     merge_worker_results,
     place_reference,
     review_research_plan,
+    spend_issues,
+    spend_report,
     unknown_references,
 )
 from .result import Issue, Result
@@ -206,7 +208,16 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     else:
         places_read = True
 
-    issues = _worker_result_issues(result, references, places_read, places_path)
+    plan = _read_research_plan(run.path)
+    topic = next(
+        (topic for topic in (plan.topics if plan else []) if topic.worker == result.worker),
+        None,
+    )
+
+    issues = [
+        *_worker_result_issues(result, references, places_read, places_path),
+        *spend_issues(result, topic),
+    ]
     if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
             "save-worker-result",
@@ -236,6 +247,9 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         "sources": len(result.sources),
         "uncertainties": len(result.uncertainties),
         "failed_research": len(result.failed_research),
+        "retrievals_spent": result.retrievals_spent,
+        "topic": topic.name if topic else None,
+        "retrieval_quota": topic.retrieval_quota if topic else None,
         "budget_note": result.budget_note,
         "note": (
             "Saving checks the result's structure and that its citations resolve. It "
@@ -525,6 +539,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
                 f"Could not read the research plan from {plan_path}: {exc}",
             )
 
+    spend, spend_findings = spend_report(results, plan)
     merge = merge_worker_results(results, plan, discovered)
     if merge.refused:
         return Result.from_issues(
@@ -565,13 +580,14 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             1 for candidate in merge.candidates if len(candidate.findings) > 1
         ),
         "unpositioned": sum(1 for candidate in merge.candidates if candidate.osm_type is None),
+        "spend": spend,
         "note": (
             "Every merged candidate's name, categories and position were read from the "
             "places artifact above. A stop takes its name from here; a worker's spelling "
             "stays on the finding that returned it."
         ),
     }
-    return Result.from_issues("merge-research", message, data, merge.issues)
+    return Result.from_issues("merge-research", message, data, [*merge.issues, *spend_findings])
 
 
 def _worker_result_paths(run_path: Path) -> list[Path]:
@@ -586,6 +602,22 @@ def _worker_result_paths(run_path: Path) -> list[Path]:
         for path in (run_path / "workers").glob("*.json")
         if not path.name.startswith(("research-plan-", "merged-candidates-"))
     )
+
+
+def _read_research_plan(run_path: Path) -> ResearchPlan | None:
+    """The run's latest research plan, or None when it holds none or it is unreadable.
+
+    Unreadable is treated as absent on purpose: the quota check is one more
+    thing a result's response says, and a plan nobody can parse must not stop
+    a worker's output entering the run.
+    """
+    path = _latest_research_plan(run_path)
+    if path is None:
+        return None
+    try:
+        return ResearchPlan.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def _latest_research_plan(run_path: Path) -> Path | None:

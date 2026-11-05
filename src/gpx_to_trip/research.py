@@ -29,6 +29,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 from . import places
 from .models import (
@@ -48,6 +49,8 @@ __all__ = [
     "merge_worker_results",
     "place_reference",
     "review_research_plan",
+    "spend_issues",
+    "spend_report",
     "unknown_references",
 ]
 
@@ -585,3 +588,104 @@ def _merge_issues(
             )
         )
     return issues
+
+
+def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issue]:
+    """What a result's reported spend says against the quota its topic stated.
+
+    Reported rather than refused. The retrievals are already spent by the time
+    a result exists, so a quota overrun is a fact about the run and refusing to
+    save it would lose the only record of what it cost. A-17 is enforced where
+    it can be -- on the distribution, before anything is spent (D-36).
+    """
+    if result.retrievals_spent is None:
+        return [
+            Issue(
+                code="worker_spend_unreported",
+                severity="warning",
+                message=(
+                    f"{result.worker!r} did not report what it spent. Its quota is therefore "
+                    "unaccounted for: an unreported spend is unknown, not zero, and "
+                    "'neither worker borrowed from the other' cannot be a figure without it."
+                ),
+                detail={"worker": result.worker},
+            )
+        ]
+    if topic is None:
+        return []
+    if result.retrievals_spent > topic.retrieval_quota:
+        return [
+            Issue(
+                code="worker_over_its_quota",
+                severity="warning",
+                message=(
+                    f"{result.worker!r} spent {result.retrievals_spent} retrievals against "
+                    f"the {topic.retrieval_quota} its topic {topic.name!r} was allocated. The "
+                    "result is saved -- the spend already happened -- and the overrun is part "
+                    "of what the run cost."
+                ),
+                detail={
+                    "worker": result.worker,
+                    "topic": topic.name,
+                    "spent": result.retrievals_spent,
+                    "quota": topic.retrieval_quota,
+                },
+            )
+        ]
+    return []
+
+
+def spend_report(
+    results: Sequence[WorkerResult], plan: ResearchPlan | None
+) -> tuple[list[dict[str, Any]], list[Issue]]:
+    """What each topic spent against its quota, and what that leaves of the cap.
+
+    Two numbers rather than a sentence: "neither worker borrowed from the
+    other" was prose while the spend lived in ``budget_note``, and it is a
+    figure once each result reports its own.
+    """
+    topics = {topic.worker: topic for topic in (plan.topics if plan else [])}
+    rows: list[dict[str, Any]] = []
+    for result in results:
+        topic = topics.get(result.worker)
+        rows.append(
+            {
+                "worker": result.worker,
+                "topic": topic.name if topic else None,
+                "quota": topic.retrieval_quota if topic else None,
+                "spent": result.retrievals_spent,
+            }
+        )
+
+    issues: list[Issue] = []
+    reported = [row["spent"] for row in rows if row["spent"] is not None]
+    unreported = [row["worker"] for row in rows if row["spent"] is None]
+    total = sum(reported) if reported else None
+
+    if unreported:
+        issues.append(
+            Issue(
+                code="research_spend_partly_unreported",
+                severity="warning",
+                message=(
+                    f"{', '.join(sorted(unreported))} reported no spend, so what this run's "
+                    "research cost is unknown rather than the sum of the rest."
+                ),
+                detail={"workers": sorted(unreported), "reported": reported},
+            )
+        )
+    elif plan is not None and total is not None and total >= plan.retrieval_cap:
+        issues.append(
+            Issue(
+                code="research_cap_reached",
+                severity="warning",
+                message=(
+                    f"The run spent {total} of its {plan.retrieval_cap} retrievals. Reaching "
+                    "the cap ends research rather than extending it (D-29), so every lead "
+                    "left unsettled stays a lead and the plan has to say research stopped "
+                    "because the cap was reached."
+                ),
+                detail={"spent": total, "cap": plan.retrieval_cap, "topics": rows},
+            )
+        )
+    return rows, issues

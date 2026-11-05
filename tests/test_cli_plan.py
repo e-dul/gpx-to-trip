@@ -394,6 +394,83 @@ def test_a_worker_owning_no_topic_is_reported(capsys, tmp_path):
     assert issue["detail"]["workers"] == ["research-elsewhere"]
 
 
+def test_the_merge_reports_what_each_topic_spent_against_its_quota(capsys, tmp_path):
+    """Neither worker borrowing from the other is two figures, not a sentence."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="Sights worth the detour",
+            candidates=[_researched()],
+            sources=[Source(id="s1", title="Operator's own site", tier="official")],
+            retrievals_spent=10,
+        ),
+        name="sights.json",
+    )
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-services",
+            task="The one shop the gap turns on",
+            failed_research=["The shop has no page of its own."],
+            retrievals_spent=3,
+        ),
+        name="services.json",
+    )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    spend = {row["worker"]: row for row in envelope["data"]["spend"]}
+    assert spend["research-sights"]["spent"] == 10
+    assert spend["research-sights"]["quota"] == 12
+    assert spend["research-services"]["spent"] == 3
+    assert spend["research-services"]["quota"] == 5
+    assert "research_cap_reached" not in _issue_codes(envelope)
+
+
+def test_reaching_the_cap_is_reported_as_a_declared_limit(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan(retrieval_cap=12)
+    document["topics"][0]["retrieval_quota"] = 7
+    _save_research_plan(capsys, tmp_path, run, document)
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="Sights worth the detour",
+            candidates=[_researched()],
+            sources=[Source(id="s1", title="Operator's own site", tier="official")],
+            retrievals_spent=12,
+        ),
+    )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    issue = _issue(envelope, "research_cap_reached")
+    assert issue["severity"] == "warning"
+    assert issue["detail"]["spent"] == 12
+    assert issue["detail"]["cap"] == 12
+    assert "stays a lead" in issue["message"]
+
+
+def test_an_unreported_spend_leaves_the_runs_cost_unknown(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    issue = _issue(envelope, "research_spend_partly_unreported")
+    assert issue["detail"]["workers"] == ["research-services", "research-sights"]
+    assert "research_cap_reached" not in _issue_codes(envelope)
+
+
 def test_merge_research_with_no_results_is_an_input_error(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
 
@@ -994,6 +1071,7 @@ def test_an_empty_result_is_saved_and_says_so(capsys, tmp_path):
     result = _worker_result(
         failed_research=["No candidate list was supplied, so nothing could be researched."],
         uncertainties=["Whether any historic site is near the route is unknown."],
+        retrievals_spent=0,
         budget_note="None of the budget was spent.",
     )
     code, envelope = _run(
@@ -1020,6 +1098,74 @@ def test_an_empty_result_that_explains_nothing_is_a_warning(capsys, tmp_path):
     assert code == EXIT_OK
     assert envelope["status"] == "warning"
     assert "worker_silent_about_finding_nothing" in _issue_codes(envelope)
+
+
+def test_a_result_is_checked_against_its_topics_quota(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    result = _worker_result(
+        worker="research-sights",
+        task="Sights worth the detour",
+        candidates=[_researched()],
+        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        retrievals_spent=9,
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert envelope["status"] == "ok"
+    assert envelope["data"]["retrievals_spent"] == 9
+    assert envelope["data"]["topic"] == "sights"
+    assert envelope["data"]["retrieval_quota"] == 12
+
+
+def test_a_worker_over_its_quota_is_saved_and_reported(capsys, tmp_path):
+    """The retrievals are already spent; refusing would lose the record of them."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    result = _worker_result(
+        worker="research-sights",
+        task="Sights worth the detour",
+        candidates=[_researched()],
+        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        retrievals_spent=14,
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    issue = _issue(envelope, "worker_over_its_quota")
+    assert issue["severity"] == "warning"
+    assert issue["detail"] == {
+        "worker": "research-sights",
+        "topic": "sights",
+        "spent": 14,
+        "quota": 12,
+    }
+    assert Path(envelope["data"]["path"]).is_file()
+
+
+def test_an_unreported_spend_is_unknown_not_zero(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    result = _worker_result(
+        worker="research-sights",
+        task="Sights worth the detour",
+        candidates=[_researched()],
+        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+    )
+
+    _, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert "worker_spend_unreported" in _issue_codes(envelope)
+    assert envelope["data"]["retrievals_spent"] is None
 
 
 def test_save_worker_result_numbers_repeated_results(capsys, tmp_path):

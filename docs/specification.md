@@ -1184,6 +1184,19 @@ adjudicates. Both sides are recorded data — the ids and the claim lists are in
 the artifact — so the check needs no list of exceptions, which is the test D-28
 sets.
 
+**And what it makes checkable afterwards.** A result reports
+`retrievals_spent`, counted as the retrievals happen rather than derived from
+`len(sources)`: a retrieval that produced nothing usable lands in
+`failed_research` as a sentence and not as a `Source`, so the subtraction would
+undercount the spend. `save-worker-result` reports that figure against the
+quota its topic stated, and `merge-research` reports the run's total against the
+cap. All three are warnings rather than refusals, deliberately: the retrievals
+are already spent by the time a result exists, so refusing to save it would
+lose the only record of what it cost, and A-17 is enforced where it can be — on
+the distribution, before anything is spent. A spend not reported is unknown and
+not zero, and it leaves the run's own cost unknown with it. Reaching the cap is
+reported as the declared limit D-29 requires it to be.
+
 Two topics must also be distinguishable in the run: distinct names, and
 distinct workers, since `save-worker-result` derives a result's path from the
 worker's own name. A candidate whose position falls outside the span the plan

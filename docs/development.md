@@ -36,9 +36,11 @@ docs/trip-planning/  Read by the agent executing trip planning, not by this one
 runs/                Generated run artifacts (git-ignored)
 ```
 
-`docs/trip-planning/` is split out by reader rather than by topic: those two
-files are what the planning workflow loads at runtime, and the rest of `docs/`
-is for developing the repository. `specification.md` stays outside it because
+`docs/trip-planning/` is split out by reader rather than by topic: those files
+are what the planning workflow loads at runtime, and the rest of `docs/` is for
+developing the repository. `research-worker.md` there is the contract every
+research worker reads; a worker definition in `.claude/agents/` holds only its
+own topic, its depth and what triggers research at all. `specification.md` stays outside it because
 both read it — the behavioral requirements bind the planning agent, the key
 decisions bind this one.
 
