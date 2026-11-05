@@ -1,4 +1,4 @@
-"""Tests for save-worker-result, save-plan, validate-plan and export-days."""
+"""Tests for save-research-plan, save-worker-result, save-plan, validate-plan, export-days."""
 
 from __future__ import annotations
 
@@ -9,11 +9,14 @@ from pathlib import Path
 import pytest
 from cli_helpers import (
     _day_schedule,
+    _events,
+    _found,
     _issue,
     _issue_codes,
     _new_run,
     _run,
     _run_exiting,
+    _searched_run,
     _sound_plan,
     _write,
 )
@@ -339,6 +342,264 @@ def test_save_plan_rejects_a_directory_that_is_not_a_run(capsys, tmp_path):
     code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", str(tmp_path))
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"not_found"}
+
+
+# --- save-research-plan ------------------------------------------------------
+
+
+def _discovery_run(capsys, tmp_path) -> str:
+    """A run whose discovery pass found one attraction and one shop."""
+    return _searched_run(
+        capsys,
+        tmp_path,
+        None,
+        [
+            _found("Zamek", 12.0, category="attraction", osm_id=11),
+            _found("Sklep", 30.0, category="food", osm_id=22),
+            _found(None, 31.0, category="water", osm_id=33, tags={"amenity": "drinking_water"}),
+        ],
+        {"attraction": 2500.0, "food": 300.0, "water": 300.0},
+    )
+
+
+def _research_plan(**overrides) -> dict:
+    document = {
+        "day": 1,
+        "from_km": 0.0,
+        "to_km": 64.7,
+        "topics": [
+            {
+                "name": "sights",
+                "worker": "research-sights",
+                "depth": "deep",
+                "retrieval_quota": 12,
+                "claims": ["exists and is visitable", "opening hours on the ride date"],
+                "candidates": [{"osm_type": "node", "osm_id": 11, "note": "the one detour"}],
+            },
+            {
+                "name": "services",
+                "worker": "research-services",
+                "depth": "shallow",
+                "retrieval_quota": 5,
+                "claims": ["open on the ride date"],
+                "candidates": [{"osm_type": "node", "osm_id": 22}],
+            },
+        ],
+    }
+    document.update(overrides)
+    return document
+
+
+def _save_research_plan(capsys, tmp_path, run: str, document: dict):
+    path = _write(tmp_path / "research-plan.json", document)
+    return _run(capsys, "save-research-plan", path, "--run", run)
+
+
+def test_a_research_plan_is_saved_with_its_quotas_and_its_cap(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    assert data["allocated"] == 17
+    assert data["cap"] == 40
+    assert "A-17" in data["cap_reason"]
+    saved = json.loads(Path(data["path"]).read_text(encoding="utf-8"))
+    assert Path(data["path"]).name == "research-plan-1.json"
+    assert [topic["retrieval_quota"] for topic in saved["topics"]] == [12, 5]
+    assert saved["version"] == 1
+    assert saved["run_id"] == Path(run).name
+    assert saved["created_at"]
+
+
+def test_the_cap_reports_what_it_leaves_unallocated(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    issue = _issue(envelope, "research_cap_headroom")
+    assert issue["severity"] == "info"
+    assert issue["detail"]["unallocated"] == 23
+    assert issue["detail"]["quotas"] == {"sights": 12, "services": 5}
+
+
+def test_quotas_over_the_cap_are_refused(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][0]["retrieval_quota"] = 36
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "research_quota_over_cap" in _issue_codes(envelope)
+    assert "Nothing was written" in envelope["message"]
+    assert not list((Path(run) / "workers").glob("research-plan-*.json"))
+
+
+def test_a_candidate_is_named_and_positioned_from_discovery(capsys, tmp_path):
+    """The planner gives an OSM reference; the name comes off the places artifact."""
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][1]["candidates"] = [{"osm_type": "node", "osm_id": 33}]
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    sight = saved["topics"][0]["candidates"][0]
+    assert sight["name"] == "Zamek"
+    assert sight["at_km"] == 12.0
+    assert sight["categories"] == ["attraction"]
+    assert sight["note"] == "the one detour"
+    unnamed = saved["topics"][1]["candidates"][0]
+    assert unnamed["name"] == "Drinking water (unnamed, OSM node/33)"
+
+
+def test_a_caller_supplied_name_is_replaced_by_the_discovered_one(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][0]["candidates"] = [
+        {"osm_type": "node", "osm_id": 11, "name": "Zamek Ksiaz", "at_km": 9.0}
+    ]
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    candidate = saved["topics"][0]["candidates"][0]
+    assert candidate["name"] == "Zamek"
+    assert candidate["at_km"] == 12.0
+
+
+def test_a_candidate_the_run_never_discovered_is_refused(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][0]["candidates"] = [{"osm_type": "node", "osm_id": 999}]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "research_candidate_not_discovered")
+    assert issue["detail"]["candidates"] == ["sights: node/999"]
+    assert not list((Path(run) / "workers").glob("research-plan-*.json"))
+
+
+def test_two_topics_buying_one_claim_about_one_place_are_refused(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][1]["candidates"] = [{"osm_type": "node", "osm_id": 11}]
+    document["topics"][1]["claims"] = ["Opening   hours on the ride date"]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "research_claim_in_two_topics")
+    assert issue["detail"]["pairs"][0]["topics"] == ["services", "sights"]
+    assert issue["detail"]["pairs"][0]["osm_id"] == 11
+
+
+def test_two_topics_may_research_one_place_for_different_claims(capsys, tmp_path):
+    """A node that is both food and attraction raises two different questions."""
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][1]["candidates"] = [{"osm_type": "node", "osm_id": 11}]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_OK
+    assert "research_claim_in_two_topics" not in _issue_codes(envelope)
+
+
+def test_one_candidate_listed_twice_in_a_topic_is_refused(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][0]["candidates"] = [
+        {"osm_type": "node", "osm_id": 11},
+        {"osm_type": "node", "osm_id": 11},
+    ]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "research_candidate_listed_twice" in _issue_codes(envelope)
+
+
+def test_one_worker_owning_two_topics_is_refused(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][1]["worker"] = "research-sights"
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "research_topic_workers_not_distinct")
+    assert issue["detail"]["workers"] == ["research-sights"]
+
+
+def test_two_topics_of_one_name_are_refused(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][1]["name"] = "sights"
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "research_topic_names_not_distinct" in _issue_codes(envelope)
+
+
+def test_a_candidate_outside_the_stated_span_is_a_warning(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan(to_km=20.0)
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    issue = _issue(envelope, "research_candidate_outside_span")
+    assert issue["severity"] == "warning"
+    assert issue["detail"]["candidates"][0]["osm_id"] == 22
+    # A warning does not stop the plan being saved.
+    assert Path(envelope["data"]["path"]).exists()
+
+
+def test_a_second_research_plan_does_not_overwrite_the_first(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    assert Path(envelope["data"]["path"]).name == "research-plan-2.json"
+    assert envelope["data"]["version"] == 2
+    assert len(list((Path(run) / "workers").glob("research-plan-*.json"))) == 2
+
+
+def test_a_research_plan_without_a_places_artifact_is_an_input_error(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    assert code == EXIT_INPUT_ERROR
+    assert envelope["issues"][0]["code"] == "places_unreadable"
+
+
+def test_a_topic_must_name_a_claim(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][0]["claims"] = []
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_INPUT_ERROR
+    assert envelope["issues"][0]["code"] == "invalid_plan"
+    assert "claims" in envelope["issues"][0]["message"]
+
+
+def test_the_research_plan_call_is_recorded_in_the_event_log(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    commands = [event.get("command") for event in _events(run)]
+    assert "save-research-plan" in commands
 
 
 # --- save-worker-result ------------------------------------------------------

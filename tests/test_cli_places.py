@@ -11,7 +11,16 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from cli_helpers import _events, _issue, _issue_codes, _new_run, _run, _run_exiting
+from cli_helpers import (
+    _events,
+    _found,
+    _issue,
+    _issue_codes,
+    _new_run,
+    _run,
+    _run_exiting,
+    _searched_run,
+)
 
 from gpx_to_trip.models import (
     Source,
@@ -769,41 +778,6 @@ def test_a_cache_dir_can_be_given(capsys, tmp_path, multi_day_gpx, monkeypatch):
 
 
 # --- match-stops -------------------------------------------------------------
-
-
-def _searched_run(capsys, tmp_path, gpx, places: list[dict], radius: dict[str, float]) -> str:
-    """A run holding a places artifact, without going near the network."""
-    run = _new_run(capsys, tmp_path)
-    directory = Path(run) / "places"
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "places.json").write_text(
-        json.dumps(
-            {
-                "length_km": 64.65,
-                "categories": {name: {"radius_m": value} for name, value in radius.items()},
-                "places": places,
-            }
-        ),
-        encoding="utf-8",
-    )
-    (directory / "sources.json").write_text(
-        json.dumps([{"id": f"osm-{name}-1"} for name in radius]), encoding="utf-8"
-    )
-    return run
-
-
-def _found(name, at_km, offset_m=100.0, category="food", osm_id=1, tags=None) -> dict:
-    return {
-        "osm_type": "node",
-        "osm_id": osm_id,
-        "category": category,
-        "name": name,
-        "lat": 0.0,
-        "lon": 0.0,
-        "at_km": at_km,
-        "offset_m": offset_m,
-        "tags": tags or {},
-    }
 
 
 def _day_response(capsys, gpx, run: str, tmp_path) -> Path:

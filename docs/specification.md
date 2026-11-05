@@ -1108,6 +1108,48 @@ remaining leads stay leads, named, and the plan says research stopped because
 the cap was reached. A silent stop at a cap would assert completeness the run
 did not reach, which is D-04's rule applied to effort instead of to figures.
 
+### D-36 — A research plan is an artifact, and the cap is pre-allocated across topics
+
+The brief used to exist only in the transcript, so nothing in a run recorded
+what a worker was asked, what it was allowed to spend, or what was left out.
+`save-research-plan` writes `workers/research-plan-<n>.json`: the run, the day,
+the span, the cap with its reason, and one topic per purpose carrying the
+worker that owns it, its depth, its retrieval quota, the claims it is to
+settle, and its candidate list. The planner distributes and the worker
+researches — the boundary `rank-candidates` draws between ranking and
+selecting — and the call retrieves nothing.
+
+**A candidate is given as an OSM reference and named from discovery.** Its
+name, categories and position are read from the run's `places/places.json`,
+and a value the caller states in those fields is replaced. A reference the run
+never discovered is refused rather than stored: nothing in the run holds it, so
+it is a fabrication or a transcription fault, and both are worse in a plan than
+in a refusal.
+
+**This is what makes A-17 enforceable.** The cap is a figure across all
+workers, and two workers in flight cannot read a shared counter, so
+pre-allocation is the only form it can take: the quotas are checked to sum
+within the cap, and a distribution over it is refused. The sum against the cap
+is reported either way, because a cap that binds nothing in a run has to say so
+rather than be read as a limit that held.
+
+**The second check's key is `(osm_type, osm_id, claim)`, not the place.** One
+object can legitimately match two categories, and a node that is both `food`
+and `attraction` raises two different questions — is it worth the detour, and
+is it still open for resupply. Two topics settling *different* claims about one
+place is the normal case, and the merge in the plan is what joins them. What is
+refused is two topics buying the *same* claim about the same place, the one
+form that wastes a quota and the one form that can produce two answers nothing
+adjudicates. Both sides are recorded data — the ids and the claim lists are in
+the artifact — so the check needs no list of exceptions, which is the test D-28
+sets.
+
+Two topics must also be distinguishable in the run: distinct names, and
+distinct workers, since `save-worker-result` derives a result's path from the
+worker's own name. A candidate whose position falls outside the span the plan
+states is a warning rather than a refusal — the position came from discovery
+and the span is the figure a planner typed, so the span is the one in doubt.
+
 ### D-25 — A stop takes a place in reach of its position, or records the search
 
 `match-stops` resolves a day's rule-placed stops against the places the run

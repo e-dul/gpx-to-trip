@@ -116,8 +116,8 @@ uv run gpx-to-trip schema --model trip-request
 ```
 
 `--model` is one of `candidate`, `daily-limits`, `day-judgement`, `day-plan`,
-`overnight-area`, `plan`, `planned-stop`, `source`, `stop-alternative`,
-`trip-request`, or `worker-result`. The
+`overnight-area`, `plan`, `planned-stop`, `research-plan`, `source`,
+`stop-alternative`, `trip-request`, or `worker-result`. The
 response carries the schema under `data.schema`, with the class name and the
 model name it was asked for.
 
@@ -513,6 +513,36 @@ uv run gpx-to-trip export-days example/multi-day.gpx \
 Boundaries are cumulative distances where days end, excluding the start and the
 end of the track. They snap to the nearest recorded track point, so exported
 distances differ slightly from the requested figures; the output reports both.
+
+### save-research-plan
+
+Distribute the run's retrieval cap across research topics and save the
+distribution, before any research is done.
+
+```bash
+uv run gpx-to-trip save-research-plan research-plan.json \
+  --run runs/20261031T192249Z-multi-day
+```
+
+Writes `workers/research-plan-<n>.json` inside the run: the day, the span, the
+cap with its reason, and one topic per purpose carrying the worker that owns
+it, its depth, its retrieval quota, the claims it is to settle and its
+candidate list. The planner distributes, the worker researches; this call
+retrieves nothing.
+
+Each candidate is given as an OSM reference — `{"osm_type": "node", "osm_id":
+11}` — and its name, categories and position are read from the run's
+`places/places.json`. A name or position the caller states is replaced by the
+discovered one, so a candidate list is never retyped beside discovery. A
+reference the run never discovered is **refused**.
+
+Two further refusals: quotas summing past the cap (A-17 only holds if it is
+pre-allocated — two workers in flight cannot read a shared counter), and the
+same `(osm_type, osm_id, claim)` in two topics. Two topics may research one
+place for *different* claims, which is the normal case for a node that is both
+`food` and `attraction`; both buying the same claim spends two quotas on one
+answer. A candidate outside the stated span is a warning: the position came
+from discovery, so the span is the figure in doubt.
 
 ### save-worker-result
 

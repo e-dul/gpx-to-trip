@@ -25,6 +25,8 @@ from pydantic import (
 )
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
+OsmType = Literal["node", "way", "relation"]
+ResearchDepth = Literal["deep", "shallow"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
 SourceTier = Literal["official", "crowd_sourced", "editorial", "derived", "unknown"]
 
@@ -46,6 +48,15 @@ class StrictModel(BaseModel):
 MAX_LINE_CHARS = 300
 MAX_TEXT_CHARS = 4000
 MAX_LIST_ITEMS = 50
+
+# A-17: a development-stage guard rather than a measured figure. It is the
+# default here and not a constant the planner has to restate, so a run that
+# raises it does so visibly in the artifact.
+DEFAULT_RETRIEVAL_CAP = 40
+RETRIEVAL_CAP_REASON = (
+    "A-17: one run's research is capped at 40 retrievals across all workers, a "
+    "development-stage guard rather than a measured figure."
+)
 
 
 def _one_line(value: str, field: str) -> str:
@@ -459,6 +470,136 @@ class Candidate(StrictModel):
     uncertainty: str | None = None
 
 
+class ResearchCandidate(StrictModel):
+    """One place a topic is to research, identified as discovery identified it.
+
+    The caller gives the OSM reference and its own note. ``name``,
+    ``categories``, ``at_km`` and ``offset_m`` are filled in by
+    ``save-research-plan`` from the run's own ``places/places.json``, so a
+    candidate list is *read* from discovery rather than retyped beside it --
+    which is how an ASCII-folded name became a fault in the slice-5 run. A
+    value a caller supplies in one of those fields is replaced.
+    """
+
+    osm_type: OsmType
+    osm_id: int
+    name: str | None = Field(
+        default=None, description="Assigned from places.json; not for the caller to state."
+    )
+    categories: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Every category discovery matched this object in, assigned from places.json. "
+            "One object can legitimately match two, which is why this is a list."
+        ),
+    )
+    at_km: NonNegativeFloat | None = Field(
+        default=None, description="Assigned from places.json; not for the caller to state."
+    )
+    offset_m: NonNegativeFloat | None = Field(
+        default=None, description="Assigned from places.json; not for the caller to state."
+    )
+    note: str | None = Field(
+        default=None, description="Why the planner put this candidate in this topic."
+    )
+
+    @field_validator("note")
+    @classmethod
+    def _check_note(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else _one_line(value, str(info.field_name))
+
+
+class ResearchTopic(StrictModel):
+    """One purpose, owned by one worker, with its own depth and its own quota.
+
+    The purposes do not share a pot: a cheap question eats a dear one, which is
+    why a topic states the retrievals it may spend rather than drawing on the
+    run's cap directly. A topic settles at least one claim -- a quota buying
+    nothing is a topic with no purpose.
+    """
+
+    name: str
+    worker: str = Field(
+        description=(
+            "The worker definition that owns this topic. Distinct across topics: "
+            "save-worker-result derives a result's path from the worker's own name, so two "
+            "topics sharing one would make the two results unattributable."
+        )
+    )
+    depth: ResearchDepth
+    retrieval_quota: int = Field(
+        ge=0, description="Retrievals this topic may spend, counted against the run's cap."
+    )
+    claims: list[str] = Field(
+        min_length=1,
+        description=(
+            "The claims this topic is to settle, one per entry. The claim is part of what "
+            "makes two topics disjoint: two topics may research one place for different "
+            "claims, and may not both buy the same claim about it."
+        ),
+    )
+    candidates: list[ResearchCandidate] = Field(default_factory=list)
+
+    @field_validator("name", "worker")
+    @classmethod
+    def _check_line(cls, value: str, info: ValidationInfo) -> str:
+        return _one_line(value, str(info.field_name))
+
+    @field_validator("claims")
+    @classmethod
+    def _check_claims(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        return _bounded_lines(value, str(info.field_name))
+
+
+class ResearchPlan(StrictModel):
+    """How one run's research is distributed before any of it is spent.
+
+    The planner distributes and the worker researches -- the boundary
+    ``rank-candidates`` draws between ranking and selecting. It exists as an
+    artifact rather than as prose in a brief so that what a worker was asked,
+    what it was allowed to spend, and what was left out are in the run, and so
+    that the cap of A-17 is enforceable at all: two workers in flight cannot
+    read a shared counter, so the cap is pre-allocated between the topics here.
+
+    ``run_id``, ``version`` and ``created_at`` are assigned by
+    ``save-research-plan``, for the reason a plan's version is (D-13).
+    """
+
+    version: PositiveInt = 1
+    run_id: str | None = None
+    created_at: dt.datetime | None = None
+    day: PositiveInt
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    retrieval_cap: int = Field(
+        default=DEFAULT_RETRIEVAL_CAP,
+        ge=0,
+        description="Retrievals this run's research may spend across all workers.",
+    )
+    cap_reason: str = Field(
+        default=RETRIEVAL_CAP_REASON,
+        description="Why the cap is this figure, so a reader need not go looking for A-17.",
+    )
+    topics: list[ResearchTopic] = Field(min_length=1)
+    notes: str | None = Field(
+        default=None, description="What this distribution deliberately leaves out."
+    )
+
+    @field_validator("cap_reason")
+    @classmethod
+    def _check_reason(cls, value: str, info: ValidationInfo) -> str:
+        return _one_line(value, str(info.field_name))
+
+    @field_validator("notes")
+    @classmethod
+    def _check_notes(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else _bounded_text(value, str(info.field_name))
+
+    def allocated(self) -> int:
+        """Retrievals the topics have between them."""
+        return sum(topic.retrieval_quota for topic in self.topics)
+
+
 class WorkerResult(StrictModel):
     """The structured result of one bounded research task.
 
@@ -530,6 +671,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "overnight-area": OvernightArea,
     "plan": Plan,
     "planned-stop": PlannedStop,
+    "research-plan": ResearchPlan,
     "stop-alternative": StopAlternative,
     "source": Source,
     "trip-request": TripRequest,

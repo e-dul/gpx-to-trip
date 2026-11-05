@@ -1,6 +1,18 @@
 # Slice 6 — the second research worker, and milestone 3 closed
 
-**Status: not started. Designed.** The only slice that closes a milestone.
+**Status: in progress. Task 1 is built; tasks 2-7 are not started.** The only
+slice that closes a milestone.
+
+What task 1 shipped, and the two decisions it settled beyond the brief:
+`save-research-plan` and the `research` module, recorded as D-36 in
+docs/specification.md. Beyond the two checks the brief named, the artifact also
+refuses two topics that share a name or a worker — `save-worker-result` derives
+a result's path from the worker's own name, so one worker owning two topics
+would make task 4's attribution impossible — and warns on a candidate whose
+discovered position falls outside the span the plan states, since the span is
+the one figure in it a planner types. A candidate carries its OSM reference
+alone and is named, categorised and positioned from `places/places.json`, which
+is the `Candidate` half of task 2 reached from the planning side.
 
 ## What the slice is for
 

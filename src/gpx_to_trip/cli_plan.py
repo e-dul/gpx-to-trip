@@ -1,4 +1,4 @@
-"""The subcommands that save research, save and check a plan, and export days."""
+"""The subcommands that plan and save research, save and check a plan, and export days."""
 
 from __future__ import annotations
 
@@ -11,15 +11,136 @@ from pathlib import Path
 from typing import Any
 
 from .cli_support import add_command, add_run_option
+from .day import discovered_places
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
-from .models import Plan, WorkerResult
+from .models import Plan, ResearchPlan, WorkerResult
+from .research import assign, review_research_plan
 from .result import Issue, Result
 from .runs import open_run
 from .schedule import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, SpeedModel
 from .validate import validate_plan
 
 __all__ = ["add_subcommands"]
+
+
+def _add_save_research_plan(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "save-research-plan",
+        "Distribute a run's retrieval cap across research topics and save the plan in a run.",
+    )
+    parser.add_argument(
+        "plan", help="Path to the research plan JSON. See `schema --model research-plan`."
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help=(
+            "A places.json from find-places-along-route (default: the run's own), read for "
+            "each candidate's name, categories and position. The candidate list is read "
+            "from discovery rather than retyped beside it."
+        ),
+    )
+    parser.add_argument(
+        "--run",
+        required=True,
+        help=(
+            "Path to a run directory created by new-run. The research plan is saved inside "
+            "it and the call is recorded in its event log."
+        ),
+    )
+    parser.set_defaults(handler=_handle_save_research_plan)
+
+
+def _handle_save_research_plan(args: argparse.Namespace) -> Result:
+    """Record what each worker was asked, and what it may spend, before it spends it.
+
+    The brief used to exist only in the transcript, so nothing in a run
+    recorded what a worker was asked, what it was allowed to spend, or what was
+    deliberately left out. With two workers it is also the only place a shared
+    cap can be enforced: neither can read a counter the other is writing, so
+    the cap of A-17 is pre-allocated here and the sum is checked against it.
+
+    The planner distributes and the worker researches. Nothing here retrieves
+    anything.
+    """
+    run = open_run(args.run)
+    submitted = ResearchPlan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
+
+    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    try:
+        discovered = discovered_places(places_path).places
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "save-research-plan",
+            "places_unreadable",
+            f"Could not read the discovered places from {places_path}: {exc}. A candidate "
+            "list is resolved against what the run discovered, so there is nothing to "
+            "resolve it against.",
+        )
+
+    review = review_research_plan(submitted, discovered)
+    if review.refused:
+        return Result.from_issues(
+            "save-research-plan",
+            f"Refused to save the research plan for day {submitted.day}. Nothing was written.",
+            {
+                "day": submitted.day,
+                "allocated": submitted.allocated(),
+                "cap": submitted.retrieval_cap,
+                "places": str(places_path),
+            },
+            review.issues,
+        )
+
+    version = _research_plan_count(run.path) + 1
+    plan = assign(review.plan, run.run_id, version)
+    relative = f"workers/research-plan-{version}.json"
+    path = run.write_json(relative, plan.model_dump(mode="json"))
+    run.update_manifest()
+
+    topics = [
+        {
+            "name": topic.name,
+            "worker": topic.worker,
+            "depth": topic.depth,
+            "retrieval_quota": topic.retrieval_quota,
+            "claims": topic.claims,
+            "candidates": len(topic.candidates),
+        }
+        for topic in plan.topics
+    ]
+    message = (
+        f"Saved research plan {version} for day {plan.day}: {len(plan.topics)} topics, "
+        f"{plan.allocated()} of {plan.retrieval_cap} retrievals allocated, "
+        f"{sum(len(topic.candidates) for topic in plan.topics)} candidates."
+    )
+    data = {
+        "path": str(path),
+        "version": version,
+        "run_id": plan.run_id,
+        "day": plan.day,
+        "from_km": plan.from_km,
+        "to_km": plan.to_km,
+        "cap": plan.retrieval_cap,
+        "cap_reason": plan.cap_reason,
+        "allocated": plan.allocated(),
+        "unallocated": plan.retrieval_cap - plan.allocated(),
+        "places": str(places_path),
+        "topics": topics,
+        "note": (
+            "Every candidate's name, categories and position were read from the places "
+            "artifact above. Saving records the distribution; it retrieves nothing and "
+            "establishes nothing about whether the quotas are enough."
+        ),
+    }
+    return Result.from_issues("save-research-plan", message, data, review.issues)
+
+
+def _research_plan_count(run_path: Path) -> int:
+    """How many research plans this run already holds."""
+    return len(list((run_path / "workers").glob("research-plan-*.json")))
 
 
 def _add_save_worker_result(subparsers: Any) -> None:
@@ -434,6 +555,7 @@ def _parse_boundaries(value: str) -> list[float]:
 
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
+    _add_save_research_plan(subparsers)
     _add_save_worker_result(subparsers)
     _add_save_plan(subparsers)
     _add_validate_plan(subparsers)
