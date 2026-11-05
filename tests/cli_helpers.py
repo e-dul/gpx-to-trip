@@ -127,8 +127,23 @@ def _searched_run(capsys, tmp_path, gpx, places: list[dict], radius: dict[str, f
         ),
         encoding="utf-8",
     )
+    # Full records, as find-places-along-route writes them: a citation handed
+    # over by a brief resolves against this register (D-41), which an id on its
+    # own could not support.
     (directory / "sources.json").write_text(
-        json.dumps([{"id": f"osm-{name}-1"} for name in radius]), encoding="utf-8"
+        json.dumps(
+            [
+                {
+                    "id": f"osm-{name}-1",
+                    "title": f"OpenStreetMap {name} data near the route",
+                    "publisher": "OpenStreetMap contributors, via the Overpass API",
+                    "claim": f"{name} places, as mapped within {value:.0f} m of the track.",
+                    "tier": "crowd_sourced",
+                }
+                for name, value in radius.items()
+            ]
+        ),
+        encoding="utf-8",
     )
     return run
 

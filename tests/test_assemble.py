@@ -252,3 +252,15 @@ def test_a_stop_s_placement_reaches_the_plan():
     assert placement.weight is not None
     assert placement.weight.components == ["named", "researched"]
     assert "placement" not in built.dropped_fields.get("Rest stop", [])
+
+
+def test_a_decided_stop_s_osm_reference_does_not_reach_the_plan():
+    """It is the join a placement was made on, not a source the plan cites."""
+    schedule = _schedule()
+    schedule["stops"][0]["osm_type"] = "way"
+    schedule["stops"][0]["osm_id"] = 257204676
+
+    built = assemble_day(schedule)
+
+    assert {"osm_id", "osm_type"} <= set(built.dropped_fields["Rest stop"])
+    assert "osm-way-257204676" not in built.day.stops[0].source_ids

@@ -6,6 +6,7 @@ import argparse
 import itertools
 import json
 import re
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from typing import Any
 from .cli_support import add_command, add_run_option
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
-from .models import MergedCandidates, Plan, ResearchPlan, WorkerResult
+from .models import MergedCandidates, Plan, ResearchPlan, Source, WorkerResult
 from .research import (
     assign,
     merge_worker_results,
@@ -214,8 +215,10 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         None,
     )
 
+    recorded = _recorded_sources(places_path.parent / "sources.json")
+    carried = _carried_sources(result, recorded)
     issues = [
-        *_worker_result_issues(result, references, places_read, places_path),
+        *_worker_result_issues(result, references, places_read, places_path, recorded),
         *spend_issues(result, topic),
     ]
     if any(issue.severity == "error" for issue in issues):
@@ -229,22 +232,37 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
             issues,
         )
 
+    # The record the run already holds is copied into what is saved, verbatim
+    # and without being rewritten, so the stored result is self-contained the
+    # way D-17 requires while the worker is not asked to retype a register it
+    # was handed a pointer to.
+    saved = (
+        result.model_copy(update={"sources": [*result.sources, *carried]}) if carried else result
+    )
     previous = _worker_result_count(run.path, result.worker)
     relative = f"workers/{_slug(result.worker)}-{previous + 1}.json"
-    path = run.write_json(relative, result.model_dump(mode="json"))
+    path = run.write_json(relative, saved.model_dump(mode="json"))
     run.update_manifest()
 
     message = (
         f"Saved {result.worker!r}'s result for {result.task!r}: "
-        f"{len(result.candidates)} candidates, {len(result.sources)} sources, "
-        f"{len(result.failed_research)} unsuccessful searches."
+        f"{len(result.candidates)} candidates, {len(saved.sources)} sources"
+        + (
+            f" ({len(carried)} carried over from the run's own discovery register)"
+            if carried
+            else ""
+        )
+        + f", {len(result.failed_research)} unsuccessful searches."
     )
     data = {
         "path": str(path),
         "worker": result.worker,
         "task": result.task,
         "candidates": len(result.candidates),
-        "sources": len(result.sources),
+        "sources": len(saved.sources),
+        # Named rather than only counted: a reader has to be able to tell a
+        # worker's own record from one the run already held.
+        "carried_sources": [source.id for source in carried],
         "uncertainties": len(result.uncertainties),
         "failed_research": len(result.failed_research),
         "retrievals_spent": result.retrievals_spent,
@@ -252,15 +270,18 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         "retrieval_quota": topic.retrieval_quota if topic else None,
         "budget_note": result.budget_note,
         "note": (
-            "Saving checks the result's structure and that its citations resolve. It "
-            "establishes nothing about whether the research was any good."
+            "Saving checks the result's structure and that its citations resolve, in the "
+            "result or in the run's own discovery register (D-41). It establishes nothing "
+            "about whether the research was any good."
         ),
     }
     return Result.from_issues("save-worker-result", message, data, issues)
 
 
 REFUSAL_REASONS = {
-    "worker_source_ids_resolve": "its citations do not resolve within it",
+    "worker_source_ids_resolve": (
+        "its citations resolve neither within it nor in the run's own discovery register"
+    ),
     "worker_candidate_not_discovered": "a candidate names a place this run never discovered",
     "worker_candidate_positioned_without_identity": (
         "a candidate carries a position without the reference it would have come from"
@@ -279,23 +300,94 @@ def _refusal_reason(issues: list[Issue]) -> str:
     return "; ".join(dict.fromkeys(reasons))
 
 
+def _recorded_sources(path: Path) -> dict[str, Source]:
+    """The sources this run's own discovery pass recorded, by id.
+
+    Read rather than required of the worker, which is what settles the
+    disagreement between procedure §5 and D-17 (D-41). A row this cannot
+    validate is skipped: an unreadable register resolves nothing, which leaves
+    the citation dangling and the result refused, rather than resolving it
+    against something no model recognises.
+    """
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    recorded: dict[str, Source] = {}
+    for row in rows if isinstance(rows, list) else []:
+        try:
+            source = Source.model_validate(row)
+        except ValueError:
+            continue
+        recorded[source.id] = source
+    return recorded
+
+
+def _carried_sources(result: WorkerResult, recorded: Mapping[str, Source]) -> list[Source]:
+    """The run's own records a citation in ``result`` resolves against.
+
+    Only ids the result does not carry itself: a worker that recorded the
+    query on its own terms keeps its own record, because its status is a
+    statement about its own research -- ``conflicting`` where the mapped value
+    lost to the operator -- and overwriting it with the register's would
+    destroy exactly that.
+    """
+    known = {source.id for source in result.sources}
+    cited = {
+        source_id
+        for candidate in result.candidates
+        for source_id in candidate.source_ids
+        if source_id not in known
+    }
+    return [recorded[source_id] for source_id in sorted(cited) if source_id in recorded]
+
+
 def _worker_result_issues(
     result: WorkerResult,
     references: dict[tuple[str, int], list[Any]],
     places_read: bool,
     places_path: Path,
+    recorded: Mapping[str, Source] | None = None,
 ) -> list[Issue]:
     """What the saved result says about itself that a reader has to know."""
     issues: list[Issue] = []
+    register = recorded or {}
     known = {source.id for source in result.sources}
     issues.extend(_candidate_reference_issues(result, references, places_read, places_path))
+
+    carried = sorted(
+        {
+            source_id
+            for candidate in result.candidates
+            for source_id in candidate.source_ids
+            if source_id not in known and source_id in register
+        }
+    )
+    if carried:
+        issues.append(
+            Issue(
+                code="worker_citation_resolved_from_the_run",
+                severity="info",
+                message=(
+                    f"{len(carried)} cited source ids resolve against this run's own "
+                    f"discovery register rather than the result itself: {', '.join(carried)}. "
+                    "Each record is copied into the saved result verbatim, so the result "
+                    "stays self-contained and the worker did not retype a register it was "
+                    "handed a pointer to (D-41). A lead handed over is still a lead."
+                ),
+                detail={
+                    "source_ids": carried,
+                    "register": str(places_path.parent / "sources.json"),
+                },
+            )
+        )
 
     dangling = sorted(
         {
             source_id
             for candidate in result.candidates
             for source_id in candidate.source_ids
-            if source_id not in known
+            if source_id not in known and source_id not in register
         }
     )
     if dangling:
@@ -304,9 +396,9 @@ def _worker_result_issues(
                 code="worker_source_ids_resolve",
                 severity="error",
                 message=(
-                    f"{len(dangling)} cited source ids are not carried in this result: "
-                    f"{', '.join(dangling)}. A citation pointing at nothing is worse than "
-                    "no citation."
+                    f"{len(dangling)} cited source ids resolve neither in this result nor "
+                    f"in this run's own discovery register: {', '.join(dangling)}. A "
+                    "citation pointing at nothing is worse than no citation."
                 ),
                 detail={"source_ids": dangling},
             )

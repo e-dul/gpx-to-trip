@@ -383,13 +383,21 @@ bound has not finished.
    a candidate. It is also what a shallow pass over hundreds of cheap
    candidates needs (§ *Research is staged*).
 
-Where it lands: docs/plan/slice-6b.md, after docs/plan/slice-6a.md and before
-docs/plan/slice-7.md. After 6a because the placement step and the hours weight
-would otherwise be written twice; before 7 because a rider driving a run wants
-to say *stop in Bielawa*, and slice 7 deliberately keeps its route and its
-figures fixed so that anything odd in that run is the conversation; before 8
-because the rank radius is a constant fitted to one track, and slice 8 is where
-such constants meet a second one.
+Where it lands: docs/plan/slice-8b.md, after docs/plan/slice-8.md and
+docs/plan/slice-8a.md. It was 6b, between 6a and 7, and was moved on the
+project owner's decision because nothing makes it critical: the one dependency
+— the placement step and the hours weight being written twice — went when both
+were built as D-40, and the premise rests on a reading of the code rather than
+on a run's measurement.
+
+The argument that pulled it earlier, that a rider driving a run wants to say
+*stop in Bielawa*, is real and is not a dependency: slice 7 keeps its route and
+its figures fixed, so a rider naming a settlement is a thing that slice can
+leave undone. The argument that pushed it later is stronger than it looked.
+The settlement work introduces a membership radius, and slice 8 is where a
+constant fitted to one track meets a second one — so arriving after 8 means
+choosing that radius with a second route in hand rather than fitting it to the
+first and re-examining it immediately.
 
 ### A petrol station is a supplies place
 
@@ -723,7 +731,22 @@ evidence it was not needed.
 
 ## Evaluation and agent design
 
-- [ ] Grow a small regression set from actual failures.
+**Where the scenarios come from: a human-driven pass.** The project owner
+planning a trip by hand against docs/trip-planning/procedure.md is now the
+first source of test scenarios, ahead of another agent run. The reason is
+measured: six slices have each closed a run over the same track, and the sixth
+produced a plan of much the same quality as the fifth, so an agent run is
+telling us about the machinery and not about the plan. A person doing it finds
+what a check cannot — which figure they did not believe, which sentence they
+had to re-read, what they would have asked for and could not.
+
+What that pass produces is a scenario, and a scenario belongs in the suite as
+an offline fixture rather than in prose: the inputs, the call, and the
+assertion that states what was wrong. That is the regression set below, and it
+is the one register PLAN.md § Planning the next slice gained after 6a.
+
+- [ ] Grow a small regression set from actual failures, the human-driven pass
+      above included.
 - [ ] Compare planning on fixed evidence with end-to-end live research.
 - [ ] Measure constraint violations, source traceability, correction stability,
       latency, and cost.

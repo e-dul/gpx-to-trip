@@ -1,7 +1,8 @@
 # Slice 6a — what a day's stop time may contain
 
-**Status: in progress — tasks 1 to 6 are built (D-38, D-39, D-32 extended, and
-D-40, which the hours check extended); tasks 7 and 8 are not started.
+**Status: closed. All eight tasks are done (D-38, D-39, D-32 extended, D-40,
+D-41), and the run is `runs/20261105T150133Z-single-day`, closed `complete`
+with 37 artifacts and `validate-plan` at exit 0.
 Runs after docs/plan/slice-6.md and before docs/plan/slice-7.md.** A letter rather than a number because the numbers are
 identity and are cited from docs/specification.md, docs/plan/engineering.md and
 four other slice files; PLAN.md § Next action carries the order.
@@ -212,7 +213,15 @@ place is open by its mapped hours is still unverified, and
 `claims_verified_or_leads` still says so.
 
 **7. The citation rule a brief and the boundary disagree about, settled.**
-Slice 6's sights result was refused on its first submission:
+*Built, as D-41: the second option.* `save-worker-result` resolves a cited id
+against the run's own `places/sources.json` as well as the result's sources,
+copies what it finds into the saved result verbatim, and names the ids with
+`worker_citation_resolved_from_the_run`. So the result stays self-contained —
+which is the one real argument for the first option — without a worker
+retyping a register the brief just handed it, and a worker's own record of the
+same id still wins, which is how it says the mapped value lost to the operator.
+The deciding argument and the rejected option are in docs/specification.md
+beside D-17. Slice 6's sights result was refused on its first submission:
 `worker_source_ids_resolve`, because two candidates cited the discovery query
 whose mapped `opening_hours` the brief had handed over as a lead, and the
 result carried no `Source` with that id. Procedure §5 requires the brief to
@@ -236,7 +245,9 @@ the first keeps `WorkerResult` self-contained, which is what D-17 was written
 for. Whichever is chosen, the deciding argument goes in the specification
 beside D-17, and the loser is recorded as rejected so it is not re-proposed.
 
-**8. Run the slice**, same day, same request, same track.
+**8. Run the slice**, same day, same request, same track. *Done:
+`runs/20261105T150133Z-single-day`, `example/request.single-day.json`,
+`example/single-day.gpx`, ride date Friday 2026-11-06.*
 
 ## Done when, all observable in the closed run
 
@@ -289,3 +300,111 @@ stops with, as one step rather than three — and, from task 6, a weight that
 already knows the difference between a place with no mapped hours and one
 mapped as shut, which is the distinction a shallow pass over hundreds of cheap
 candidates has to make without spending a retrieval on any of them.
+
+## What the run established
+
+`runs/20261105T150133Z-single-day`, closed `complete`, 37 artifacts,
+`validate-plan` exit 0 with 13 of 16 checks passed and three warnings, all
+three carried in the plan. Same request, same track and the same discovery
+counts as the slice-6 run (113 food, 5 water, 141 supplies, 498 rest, 406
+attraction over 7 Overpass queries, none cached). The run directory is not
+tracked, so what the slice rests on is copied here.
+
+**A day's stop time carries both halves, and the visit sits outside the riding
+day.** 58 minutes derived by the rest rule from this day's own 3.88 counted
+hours and 751 m of counted ascent, plus one named 40-minute addition for the
+cathedral visit — `stop_budget_minutes: 58`, `stop_addition_minutes: 40`, and
+`assumptions.stop_budget` still carrying the derivation (D-38). The visit is at
+km 64.651, the end of the ride, so its minutes went to `off_ride_time_h: 0.667`
+outside the 6.60 h riding day the 8 h limit was checked against, with
+`day_limit_excludes_off_ride_time` stating the narrowing and `day_end_time`
+16:15 against a `finish_time` of 15:35 (D-39). No figure had to be restated as
+stated by the caller, which is the defect slices 5 and 6 both met.
+
+**One call placed every stop, and the plan holds the figures.** Three
+rule-placed breaks all took a discovered place — a roofed shelter at km 10.54
+(cost 163 m, weight 1.5, 5 candidates in reach), Restauracja "Koniuszy" at km
+23.26 (315 m, 2.0 named+researched, 12 in reach) and Bielawa Plac Kościelny at
+km 38.28 (481 m, 2.5, 38 in reach) — and the researched visit went through the
+same call as a decided stop (921 m of the same 1000 m budget, reported rather
+than ranked, 40 minutes untouched). None stayed a position, so no search block
+arose on this route. Every one carries its `placement`, so the plan and the
+report state the cost, the budget, the weighted cost, the weight's components
+and the candidates in reach without recomputing anything (D-40).
+
+**A researched place bought no reach.** The `researched` component appears on
+two of the four stops and in both cases on a candidate already inside the
+budget. Not exercised the other way: no case arose on this route where
+research would have had to reach further, which is a real answer rather than a
+demonstration.
+
+**The hours rule was exercised and did not decide.** Of the twelve food and
+supplies candidates in reach of the 11:14 meal break, two carry mapped hours
+the reader finds shut at that hour (`Mo off; Tu-Th 14:00-20:00; Fr-Sa
+13:00-22:00` and `Mo-Th off; Fr-Sa 16:00-24:00; Su 16:00-22:00` — the second is
+the value slice 6's run gave the day's meal to), two it finds open and eight
+are unknown. The cheapest candidate carries no hours at all, so it won on cost
+either way: the component ordered the shut ones behind without changing the
+choice. Where the rule did bite is the cathedral the plan takes: its mapped
+`10:00-12:00,15:30-17:45` reads shut at the 14:50 arrival while the parish's
+own page says 10:00–17:45 continuous, so `stop_place_mapped_shut_on_arrival`
+and `stop_hours_allow_the_arrival` both fired, the operator won, and the
+disagreement is in the day's uncertainties and the report's checklist rather
+than dropped. Unknown behaved as unknown throughout: three of the four stops
+report `unknown` and none of them was read as either open or shut.
+
+**A brief handed over a discovery source id and nothing was refused.** Both
+worker results cited the discovery query ids their briefs handed them — the
+services result `osm-food-1` and `osm-supplies-1`, the sights result
+`osm-attraction-1` — carried no `Source` of their own for them, and saved on
+first submission with `worker_citation_resolved_from_the_run`, each record
+copied into the saved result (D-41). Slice 6's run refused the equivalent
+submission and the worker amended its own result to get past it. Nothing was
+amended here.
+
+**What research was worth, measured again.** Sights spent 12 of 12 retrievals
+and settled four things that changed the plan: Twierdza Srebrna Góra is open on
+the ride date but guided-only at fixed times and costs about 2 h 15 min, so it
+is named as out of the day rather than scheduled; Fort Ostróg runs April to
+June only and is not scheduled at all; Kościół Pokoju is open in November and
+its own mapped `Apr-Oct` hours were wrong, the same tag being wrong about the
+same month as in slice 6; and the cathedral's Mass times for the ride date
+itself are published and clear of the arrival. Services spent 4 of 5 and
+settled nothing: no operator publication exists for the day's only meal
+candidate, so day 1 is `provisional` with that in its `uncertainties` (D-15).
+Neither topic borrowed from the other.
+
+## What the run exposed
+
+Four things, two of them defects in code this slice wrote, both fixed inside
+the run with a regression test each. Both are the kind only a run finds: the
+whole suite passed before and after, because a test written from the same
+assumption as the code shares its error.
+
+- **A decided stop's join does not belong in `source_ids`.** Joining on an OSM
+  reference there put `osm-way-257204676` among the stop's citations and
+  `validate-plan` failed `source_ids_resolve` — correctly, because a place
+  reference is not a source record. The join now reads `osm_type` and `osm_id`
+  on the stop document, the pair a `Candidate` already carries, and
+  `assemble-day` and `evaluate-day --stop-addition` drop them as schedule-only
+  fields. **Landed:** D-40, `stops._decided_place`, `assemble`, and the skill
+  and QuickStart lines that told a planner to use `source_ids`.
+- **An arrival that ignores the day's earlier breaks is the wrong hour.** The
+  decided stop's hours were read at 13:52, the riding time alone, rather than
+  at the 14:50 the rider reaches the end of a day holding 58 minutes of breaks.
+  On another value that is a different verdict. **Landed:** D-40 and
+  `stops._decided_arrival`, which now counts every stop earlier in the day.
+- **A draft left in `workers/` is counted as a research plan.** The version
+  counter globs `research-plan-*.json`, so a draft document sitting there made
+  the first saved plan come out as version 2 with no version 1 behind it. The
+  run holds `research-plan-1.json` only because the draft and that artifact
+  were deleted and the plan re-saved from outside the run. **Open:** either the
+  counter matches the names the tool itself writes, or `save-research-plan`
+  refuses a run whose `workers/` holds a document it did not write. Nothing
+  about it is enforced today.
+- **A brief asked both workers to run a command neither can run.** Both briefs
+  said to check the result against `uv run gpx-to-trip schema --model
+  worker-result`; `research-sights` and `research-services` have no shell tool,
+  so both read the models in `src/` instead and said so. **Open:** either the
+  worker definitions get the schema in their own context, or the skill stops
+  telling a brief to ask for it.

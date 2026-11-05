@@ -266,9 +266,16 @@ uv run gpx-to-trip merge-research --run <run>
   which is why the two definitions have distinct names: that is the whole of
   what keeps two results attributable with both in flight. `<run>/workers/`
   ends up with one file per worker.
-- It refuses a result whose citations do not resolve, one carrying an OSM
+- It refuses a result whose citations resolve nowhere, one carrying an OSM
   reference this run never discovered, and one carrying a position without a
   reference it could have come from. Nothing is written when it refuses.
+- **A cited id may resolve in the run's own discovery register** rather than in
+  the result (D-41), which is what lets a brief hand over a discovered opening
+  time carrying the discovery query's source id. The record is copied into the
+  saved result and `worker_citation_resolved_from_the_run` names the ids. So do
+  not ask a worker to restate that record, and if a result is refused for a
+  citation, fix the id or the brief — a worker writing a source it did not
+  consult to get past the check is the fault the boundary exists to catch.
 - It reports what the worker spent against its topic's quota. An unreported
   spend is unknown, not zero, and "neither worker borrowed from the other" is
   only a figure once both reported.
@@ -444,11 +451,16 @@ happens.
   reported in the stop's own `placement`. Do not hand-write that comparison,
   and do not pass the visit document to `assemble-day` as well: this call's
   artifact already carries it.
-  - Give the document the candidate's OSM source id (`osm-node-<id>`, as
-    `places.json` and the merged candidates carry it) in `source_ids`. That is
-    the join (D-37). Without it the cost and the weight are **unknown** —
-    `decided_stop_place_not_discovered` — which is the honest answer for a
-    place discovery never matched, not a figure to work around.
+  - Give the document the candidate's `osm_type` and `osm_id`, the pair the
+    merged candidates carry. That is the join (D-37), and those two fields are
+    where it belongs: they are dropped on the way into the plan, while a place
+    reference among a stop's `source_ids` would fail `source_ids_resolve` —
+    a place is not a source record. Without the pair the cost and the weight
+    are **unknown** — `decided_stop_place_not_discovered` — which is the honest
+    answer for a place discovery never matched, not a figure to work around.
+  - The hours are read at the hour the rider *reaches* the stop, which counts
+    the breaks taken before it, not the riding time alone. The figure is in the
+    placement as `checked_at`; read it rather than recomputing it.
   - `decided_stop_beyond_reach_budget` is a warning, not a refusal. It says
     the day carries a detour no rule would have chosen; keep it if the rider
     wants the place, and let the plan say what it cost.

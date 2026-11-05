@@ -100,6 +100,18 @@ to rediscover what the run already holds.
   description of what a place *is* ages well; a crowd-sourced statement of when
   it is *open* does not.
 
+**Cite that id as it was given to you.** You do not have to carry the discovery
+query as a `Source` of your own: `save-worker-result` resolves the id against
+the run's own discovery register and copies the record into your saved result
+(D-41). Do not invent a record to satisfy the citation check, and do not amend
+a result that was refused for one by writing a source you did not consult —
+if an id you were handed does not resolve, say so in `uncertainties` and let
+the coordinator fix the brief.
+
+You *may* carry your own record of it, and it then wins over the register's:
+that is the way to say the mapped value lost to the operator, with
+`status: "conflicting"` and the disagreement in the record.
+
 A claim is verified when a source of tier `official` carries it, with
 `retrieved_at` set and `applies_to` covering the ride date (D-29). An official
 page retrieved in March stating summer hours is not verification for a November

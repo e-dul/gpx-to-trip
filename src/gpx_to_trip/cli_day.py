@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import places, research
-from .assemble import assemble_day, schedule_payload
+from .assemble import SCHEDULE_ONLY_STOP_FIELDS, assemble_day, schedule_payload
 from .cli_support import add_command, add_run_option
 from .day import DaySpan, track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
@@ -223,7 +223,16 @@ def _stop_additions(paths: list[str] | None) -> list[StopAddition]:
                 f"{name} carries no 'stops' list, so there is nothing to add to the day."
             )
         for entry in entries:
-            stop = PlannedStop.model_validate(entry)
+            # The same document is read by match-stops, where a decided stop
+            # names the place it was placed against (D-40). Those fields are
+            # the join and not part of a planned stop, so they are dropped
+            # here exactly as assemble-day drops them.
+            kept = (
+                {key: value for key, value in entry.items() if key not in SCHEDULE_ONLY_STOP_FIELDS}
+                if isinstance(entry, dict)
+                else entry
+            )
+            stop = PlannedStop.model_validate(kept)
             if stop.notes is None or not stop.notes.strip():
                 raise ValueError(
                     f"the stop {stop.name!r} in {name} has no notes, so nothing says what "

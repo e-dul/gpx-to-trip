@@ -391,6 +391,14 @@ rider at a closed door while citing a source. Where a discovered opening time
 and the operator's own differ, the operator's wins and the disagreement is
 recorded rather than dropped (L-08).
 
+Handing over the discovery query's source id is enough, and the worker does not
+have to restate the record behind it: `save-worker-result` resolves a cited id
+against the run's own discovery register as well as the result's own sources,
+and copies what it finds into the saved result (D-41). A worker that carries
+its own record of the query keeps it, which is how it says the mapped value
+lost to the operator. What no worker may do is write a source it did not
+consult to get a refused result past the check.
+
 Research that undermines a chosen stage boundary does not send planning back
 to §4. Keep the boundary, record what research found as an uncertainty on that
 day and in the overnight suggestion, and say plainly what it means for the day

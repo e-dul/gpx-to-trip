@@ -495,10 +495,13 @@ repeatable, takes a document carrying a `stops` list — the shape `assemble-day
 keeps the place the decision named and nothing is ranked against it: the cost
 and the weight are *reported*, because a worker can establish what no tag says.
 A cost over the budget is `decided_stop_beyond_reach_budget`, a warning, and
-the stop stands. The place is joined on an OSM reference in the stop's
-`source_ids` (`osm-node-<id>`); without one the cost and the weight are
-**unknown** rather than zero, which `decided_stop_place_not_discovered` says
-and the placement's `unknown` explains.
+the stop stands. The place is joined on the stop document's own `osm_type` and `osm_id`, the
+pair a candidate carries (D-37); an OSM reference in `source_ids` is still
+read behind them, but it is not where a decision should state one — a place
+reference is not a source record, and a plan citing one fails
+`source_ids_resolve`. Without the pair the cost and the weight are **unknown**
+rather than zero, which `decided_stop_place_not_discovered` says and the
+placement's `unknown` explains.
 
 A stop with nothing in reach keeps `derived: true` and gains a `search` block
 instead, naming the categories that were searched and at what radius, the ones
@@ -643,9 +646,16 @@ A candidate joins back to discovery on its OSM reference, not on its name.
 worker says the discovery pass did not have this place — that candidate comes
 back with `at_km` null too.
 
-A result citing a source id it does not carry is **refused** and nothing is
-written — a dangling citation would reach the plan as evidence resolving to
-nothing. So is a candidate whose OSM reference this run never discovered, a
+A cited source id resolves in the result's own sources **or** in the run's own
+`places/sources.json`, and a record found there is copied into the saved result
+verbatim, with `worker_citation_resolved_from_the_run` naming the ids. A brief
+hands a candidate's discovered opening time over carrying the discovery query's
+id, so the worker does not have to retype a register the run already holds
+(D-41); a worker's own record of the same id wins and is left as it is, which
+is how it says the mapped value lost to the operator.
+
+A citation that resolves in **neither** is refused and nothing is written — a
+dangling citation would reach the plan as evidence resolving to nothing. So is a candidate whose OSM reference this run never discovered, a
 candidate carrying a position without a reference it could have come from, and
 a result naming discovered places when the places artifact cannot be read. A candidate with no source at all is stored with a warning, since the
 result is still a record of what the worker said.

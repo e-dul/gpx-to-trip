@@ -957,13 +957,25 @@ def place_decided(
 
 
 def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | None:
-    """The discovered place a decided stop's ``source_ids`` name, if the run has it.
+    """The discovered place a decided stop names, if the run holds it.
 
     The join is the OSM reference and nothing else, for the reason the research
     merge joins on it (D-37): a name is the one field a decision can carry
     folded or retyped, and matching on one would report another place's cost.
+
+    ``osm_type`` and ``osm_id`` on the stop document are where it belongs --
+    the same pair a ``Candidate`` carries. They are read first, and a
+    reference in ``source_ids`` is still accepted behind them: it was the
+    original join and it costs nothing to keep reading. It is not where a
+    decision should state one, though. A place reference is not a source
+    record, so a plan carrying one among a stop's citations fails
+    ``source_ids_resolve`` -- which the slice-6a run met on the first real
+    decided stop, in a plan whose figures were otherwise sound.
     """
     references: set[tuple[str, int]] = set()
+    osm_type, osm_id = stop.get("osm_type"), stop.get("osm_id")
+    if isinstance(osm_type, str) and isinstance(osm_id, int):
+        references.add((osm_type, osm_id))
     for identifier in stop.get("source_ids") or []:
         for prefix in _OSM_SOURCE_PREFIXES:
             if isinstance(identifier, str) and identifier.startswith(prefix):
@@ -1049,8 +1061,17 @@ def _decided_arrival(
         )
     if not isinstance(after_h, int | float):
         return None
-    probe = {**day, "stops": [{"after_h": float(after_h), "duration_min": 0.0}]}
-    return arrival_times(probe, date).get(0)
+    # Every stop earlier in the day counts, because the rider has already spent
+    # those minutes by the time they get here. A probe holding this stop alone
+    # reads the riding time as the arrival and so reports an hour the rider
+    # passes well before: on the slice-6a run it put a stop at the end of a
+    # 64 km day at 13:52 rather than 14:51, which is a different answer from
+    # the same mapped opening hours.
+    probe_stops = [
+        *(entry for entry in (day.get("stops") or []) if isinstance(entry, dict)),
+        {"after_h": float(after_h), "duration_min": 0.0},
+    ]
+    return arrival_times({**day, "stops": probe_stops}, date).get(len(probe_stops) - 1)
 
 
 def _stop_hours(place: Place, reading: hours_reader.Verdict | None) -> StopHours | None:

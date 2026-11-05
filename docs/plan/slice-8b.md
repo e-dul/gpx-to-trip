@@ -1,10 +1,25 @@
-# Slice 6b — a settlement as a discovered category, and as a decision's unit
+# Slice 8b — a settlement as a discovered category, and as a decision's unit
 
-**Status: proposed, not designed.** Runs after docs/plan/slice-6a.md and before
-docs/plan/slice-7.md. A letter rather than a number for the reason the other
+**Status: proposed, not designed.** Runs after docs/plan/slice-8.md and
+docs/plan/slice-8a.md. A letter rather than a number for the reason the other
 letters carry: the numbers are identity and are cited across the specification,
 docs/plan/engineering.md and the other slice files; PLAN.md § Next action
 carries the order.
+
+**This was slice 6b and was moved, on the project owner's decision, because it
+is not critical.** The one thing that made it run before docs/plan/slice-7.md
+was that the single placement step and the hours weight would otherwise be
+written twice — and both are now built, in D-40, so that reason is spent.
+Nothing else depended on it: slice 7 puts a rider in a run and needs no
+settlement to do it, and this slice's premise rests on the project owner's
+reading rather than on anything a run measured, which PLAN.md § Planning the
+next slice makes the weaker kind of candidate.
+
+Moving it past docs/plan/slice-8.md also answers the one objection its own
+design note raised. The settlement work introduces a membership radius, and a
+constant fitted to one track is exactly what slice 8 exists to test; arriving
+after it means the radius is chosen with a second route in hand instead of
+being fitted to the first and then re-examined.
 
 This file is a placeholder with a premise, not a brief. A slice's file is
 written as the work starts and records what the slice turned out to be; what is

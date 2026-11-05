@@ -1313,3 +1313,86 @@ def test_save_worker_result_requires_a_run(capsys, tmp_path):
     code, envelope = _run_exiting(capsys, "save-worker-result", str(path))
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_arguments"}
+
+
+# --- a brief may hand over a discovery source id (D-41) ----------------------
+
+
+def test_a_citation_resolves_against_the_run_s_own_discovery_register(capsys, tmp_path):
+    """The slice-6 refusal: a brief handed over the discovery query's source id."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[_researched(source_ids=["osm-attraction-1", "s1"])],
+        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert "worker_citation_resolved_from_the_run" in _issue_codes(envelope)
+    assert envelope["data"]["carried_sources"] == ["osm-attraction-1"]
+
+
+def test_the_carried_record_is_copied_into_the_saved_result(capsys, tmp_path):
+    """Self-contained is what D-17 was written for, and the worker did not retype it."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[_researched(source_ids=["osm-attraction-1"])],
+        failed_research=["Nothing found for the fort"],
+    )
+
+    _, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    carried = next(source for source in saved["sources"] if source["id"] == "osm-attraction-1")
+    # Verbatim from the register: this step does not rewrite another's record.
+    assert carried["tier"] == "crowd_sourced"
+    assert carried["title"] == "OpenStreetMap attraction data near the route"
+    assert envelope["data"]["sources"] == 1
+
+
+def test_a_worker_s_own_record_of_the_query_is_not_overwritten(capsys, tmp_path):
+    """Its status is a statement about its own research, and it keeps it."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[_researched(source_ids=["osm-attraction-1"])],
+        sources=[
+            Source(
+                id="osm-attraction-1",
+                title="OpenStreetMap, handed over by the brief",
+                tier="crowd_sourced",
+                status="conflicting",
+            )
+        ],
+    )
+
+    _, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert [source["status"] for source in saved["sources"]] == ["conflicting"]
+    assert envelope["data"]["carried_sources"] == []
+    assert "worker_citation_resolved_from_the_run" not in _issue_codes(envelope)
+
+
+def test_an_id_in_neither_the_result_nor_the_register_is_still_refused(capsys, tmp_path):
+    """Resolving against the run widens where a citation may resolve, not whether."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(candidates=[_researched(source_ids=["osm-attraction-9"])])
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_CHECKS_FAILED
+    assert envelope["data"] is None
+    assert _issue(envelope, "worker_source_ids_resolve")["severity"] == "error"
+    assert (
+        "nor in this run's own discovery register"
+        in _issue(envelope, "worker_source_ids_resolve")["message"]
+    )

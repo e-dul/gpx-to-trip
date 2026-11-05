@@ -40,7 +40,7 @@ docs/trip-planning/lessons.md only when a person promotes it.
 
 ### Planning the next slice
 
-Five registers hold the candidates, and they are the whole of what designing a
+Six registers hold the candidates, and they are the whole of what designing a
 slice needs to read:
 
 - **the previous slice's file, § What the run exposed** — defects the last run
@@ -53,6 +53,15 @@ slice needs to read:
 - **docs/specification.md §6 Open questions** — what is unsettled, and §5 for
   which assumptions a slice would be resting on.
 - **Milestones 1–7 below** — what the checklists still have unticked.
+- **What a human-driven pass found** — the project owner planning a trip by
+  hand against this procedure, and the scenarios that pass suggests. It
+  outranks every register above it for the same reason the previous slice's run
+  does: it is observed rather than anticipated, and it is the only register
+  that can tell a plan that passes every check from a plan a rider would use.
+  Six agent-run slices over one track have stopped telling us much — the sixth
+  produced a plan of much the same quality as the fifth — so this is where the
+  next evidence comes from. A scenario it yields belongs in the regression set
+  (docs/plan/engineering.md § Evaluation and agent design), not only in prose.
 
 A candidate becomes the next slice by being one thin path through the whole
 procedure that ends in a closed run directory. Prefer the one that removes a
@@ -92,11 +101,12 @@ work reaches it.
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
   handed the next slice. The slice's tracked record. Slices 4, 5 and 6 are
-  closed; 6a is in progress; 7 and 8 are designed and not started; 8a and 9
-  are named and not designed; 6b is a premise and a set of questions, not yet
-  designed. A letter
+  closed, and so is 6a; 7 and 8 are designed and not started; 8a and 9 are
+  named and not designed; 8b — the settlement slice, which was 6b until it was
+  deferred — is a premise and a set of questions. A letter
   means a slice that runs after that number and before the next one — the
-  numbers are identity, not sequence.
+  numbers are identity, not sequence, which is why deferring a slice renames
+  its letter and nothing else.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -713,8 +723,29 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-6a.md is active: tasks 1 to 6 are built, tasks 7 and 8 are
-not started.** A day's stop time is now one budget plus the additions named beside
+**docs/plan/slice-6a.md is closed, and the next action is not a slice: it is a
+human-driven test pass by the project owner.** Six agent-run slices have each
+ended in a closed run over the same track, and the last one produced a plan
+whose quality is much like the one before it — the machinery around it got
+better and what a rider would actually do with the output did not. What a
+seventh agent run would measure is not clear; what a person riding the
+procedure by hand would find is. So the next planning input is that pass, and
+the scenarios it suggests become the regression set under § Planning the next
+slice's sixth register.
+
+**Nothing is queued behind it.** docs/plan/slice-7.md is the designed candidate
+and stays designed until there is a reason from the pass to start it;
+docs/plan/slice-6b.md became docs/plan/slice-8b.md on the owner's decision,
+because nothing makes it critical.
+
+**What 6a left behind, in one paragraph.** Its run is
+`runs/20261105T150133Z-single-day`, closed `complete`, 37 artifacts,
+`validate-plan` exit 0, three warnings all carried in the plan, day 1
+`provisional` because the day's only meal candidate publishes nothing. What it
+established and the four things it exposed are in **docs/plan/slice-6a.md**
+§ *What the run established* and § *What the run exposed* — including two
+defects in this slice's own code that the run found and the whole test suite
+did not. A day's stop time is now one budget plus the additions named beside
 it (D-38), so a researched visit no longer restates the derivation as stated —
 the defect slice 5's run measured and slice 6's run met again. And a stop with
 no riding on one side of it is time off the bike at one end of the day rather
@@ -742,8 +773,13 @@ does not implement, a missing `--date` and a stop with no derived arrival are
 all reported rather than read as either open or shut. A mapped closure is a
 lead — `stop_place_mapped_shut_on_arrival`, and
 `stop_hours_allow_the_arrival` on the finished plan — because this run's own
-`Apr-Oct` was wrong about November. What is left of the slice is the citation
-rule (task 7) and the run.
+`Apr-Oct` was wrong about November. And the citation rule a §5 brief and the
+save boundary disagreed about is settled as D-41: a cited source id resolves in
+the result **or** in the run's own discovery register, and the record is copied
+into the saved result, so a brief can hand over the discovery query's id
+without the worker retyping it or amending its own result to get past the
+check. The rejected option — requiring the worker to carry that record — is
+recorded beside D-17 so it is not re-proposed.
 
 **One behaviour change a reader of an older run should know about:** a plan
 whose end-of-route visit sat in the day's stop budget — the slice-5 and slice-6
@@ -776,20 +812,23 @@ that a §5 brief and `save-worker-result` disagree about. Both live in the five
 hundred lines that slice rewrites anyway, which is why they are there rather
 than in a slice of their own. Its premise is now measured over three runs.
 
-**docs/plan/slice-6b.md is proposed and sits between 6a and 7**, on the
-project owner's proposal rather than on a run: OpenStreetMap maps
+**docs/plan/slice-8b.md — the settlement slice, which was 6b — is proposed and
+now sits after slice 8 and slice 8a.** It was moved on the project owner's
+decision because nothing makes it critical: the one thing that put it before
+slice 7 was that the placement step and the hours weight would otherwise be
+written twice, and both are built as D-40. Its membership radius is also better
+chosen after docs/plan/slice-8.md, which is where a constant fitted to one
+track meets a second one. The premise is the project owner's reading rather
+than a run's measurement: OpenStreetMap maps
 `place=city|town|village|hamlet`, nothing here queries it, and two documents
 already say the discovery pass locates settlements. With it a stop could be
 stated over a settlement and its places offered as D-26 alternatives — *three
 mapped food options in Srebrna Góra* — rather than committed to one place
 inside it, and a research topic could be scoped to a settlement rather than to
 eight separate cafés. It is a premise and a list of questions, not a design:
-the questions are in docs/plan/slice-6b.md and the detail under *A settlement
+the questions are in docs/plan/slice-8b.md and the detail under *A settlement
 is a category, and may be the unit a decision is stated in* in
-docs/plan/engineering.md, and docs/specification.md §6 carries it as open. It
-runs after 6a because the placement step and the hours weight would otherwise
-be written twice, and before 7 because slice 7 keeps its route and figures
-fixed so that anything odd in that run is the conversation.
+docs/plan/engineering.md, and docs/specification.md §6 carries it as open.
 
 ## Where the slices got to
 
@@ -871,3 +910,29 @@ stop naming a restaurant the run's own tags say opens four hours after the
 rider passes. Both are in docs/plan/slice-6.md § *What the run exposed* with
 where they have to land. A-02 held; A-04 was overtaken by concurrent execution
 nobody had to build.
+
+**Slice 6a** (what a day's stop time may contain) is closed in
+`runs/20261105T150133Z-single-day`: 37 artifacts, `validate-plan` exit 0, run
+`complete`, day 1 `provisional`. It answered docs/specification.md §6's *What
+may a day's stop time contain?* with four decisions — one budget plus named
+additions (D-38), a stop with no riding on one side of it as time off the bike
+at one end of the day (D-39), one step placing every stop against the position,
+the reach cost and the candidate weight (D-40), and a citation resolving in the
+result or in the run's own discovery register (D-41) — and settled where a stop
+lives with them: placement is the `stops` module and `day` is the span module.
+
+What the run bought: **the two faults slice 6 measured are both gone, and the
+run found two more in this slice's own code.** A brief handed over the
+discovery query's source id and all three citations saved on first submission;
+the hours the run already holds are read at the hour the rider arrives, and the
+cathedral the plan takes carries the disagreement between its mapped midday
+closure and the parish's own page rather than hiding it. The new two are a
+decided stop's join sitting in `source_ids`, which failed
+`source_ids_resolve` on a place reference that is not a source record, and an
+arrival computed from the riding time alone, which read a stop at the end of a
+64 km day at 13:52 instead of 14:50. Both were fixed in the run with a
+regression test each, and both passed the whole suite before and after — which
+is the argument for slices ending in a run. Two smaller things are open in
+docs/plan/slice-6a.md § *What the run exposed*: a draft left in `workers/` is
+counted as a research plan, and a brief asked both workers to run a command
+neither has a tool for.

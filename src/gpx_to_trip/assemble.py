@@ -29,7 +29,13 @@ from .schedule import ride_position
 # response rather than done quietly, because a dropped field is the one thing
 # an assembly tool must not do silently. The criterion reaches the plan as the
 # opening of the stop's note, which is where a reader meets it.
-SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset({"after_h", "criterion"})
+# Fields a schedule or a stop document carries on a stop that are not part of
+# a planned stop. ``osm_type``/``osm_id`` are how a decided stop names the
+# place it was placed against (D-40, D-37); they are the join, not a citation,
+# and a plan carrying them would be asserting a reference no check reads.
+SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset(
+    {"after_h", "criterion", "osm_type", "osm_id"}
+)
 
 # How far the stops' own durations may sit from the schedule's stop time before
 # the day is refused. Half a minute is rounding between a figure in hours and

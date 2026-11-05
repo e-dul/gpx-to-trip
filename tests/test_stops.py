@@ -674,3 +674,61 @@ def test_a_decided_stop_is_read_against_its_own_arrival_and_still_stands():
     assert "shut_on_arrival" in visit["placement"]["weight"]["components"]
     assert "stop_place_mapped_shut_on_arrival" in [issue.code for issue in placed.issues]
     assert "may be wrong" in visit["notes"]
+
+
+def test_a_decided_stop_names_its_place_with_an_osm_reference():
+    """Where a decision states the join: the pair a Candidate carries (D-37).
+
+    Not in source_ids. A place reference is not a source record, and a plan
+    citing one fails source_ids_resolve -- which the slice-6a run met on the
+    first real decided stop.
+    """
+    fort = _candidate("Fort Ostrog", 30.2, offset_m=180.0, category="attraction")
+    stop = {
+        "kind": "attraction",
+        "name": "Fort Ostrog",
+        "duration_min": 40,
+        "at_km": 30.2,
+        "osm_type": fort.osm_type,
+        "osm_id": fort.osm_id,
+        "source_ids": ["w-sights-1"],
+        "notes": "Taken on the sights worker's finding.",
+    }
+
+    place, issues = place_decided(stop, _discovered(fort), reach_budget_m=DEFAULT_REACH_BUDGET_M)
+
+    assert place is fort
+    assert stop["placement"]["reach_cost_m"] == pytest.approx(360.0)
+    assert issues == []
+
+
+def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():
+    """The slice-6a run measured this: 13:52 for a stop the rider reaches at 14:50."""
+    fort = _with_hours(
+        _candidate("Katedra", 64.651, offset_m=460.0, category="attraction"),
+        "10:00-12:00,15:30-17:45",
+    )
+    day = {
+        "day": 1,
+        "riding_start_time": "09:00",
+        "stops": [
+            {"kind": "rest", "name": "Rest stop", "duration_min": 14.0, "after_h": 1.0},
+            {"kind": "meal", "name": "Meal stop", "duration_min": 30.0, "after_h": 2.0},
+            {"kind": "rest", "name": "Second rest", "duration_min": 14.0, "after_h": 3.0},
+        ],
+    }
+    stop = _decided(64.651, fort.osm_id, after_h=4.878)
+
+    placed = place_stops(
+        day,
+        _discovered(fort),
+        {},
+        decided=[("plans/visit.json", {"stops": [stop]})],
+        date=dt.date(2026, 11, 6),
+    )
+
+    visit = placed.decided[0].stop
+    assert visit["placement"]["hours"]["checked_at"] == "Fri 2026-11-06 14:50"
+    # The riding time alone would have read 13:52 -- the same midday gap, but
+    # not the hour the rider is there, and on another value a different answer.
+    assert visit["placement"]["hours"]["reading"] == "shut"

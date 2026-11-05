@@ -219,21 +219,27 @@ estimate therefore reports the parameters that produced it, and R-03's
 - Which routing method will calculate detour costs? This is now the only
   remaining blocker on `propose-stages`. `find-places-along-route` reports a
   straight-line `offset_m`, which is not a detour.
-- What may a day's stop time contain? Two thirds of it is settled. A derived
-  budget takes a named addition beside it rather than being restated as stated
-  (D-38), which was the defect the slice-5 run measured; and a stop with no
-  riding on one side of it is time off the bike at one end of the day rather
-  than a break in it, outside the limit on the day the rider rides and inside
-  the time the rider spends (D-39), decided together with A-12's exclusion of
-  the final riding hour. What is left open is the cheap stop: nothing can offer
-  a two-minute stop at something on the way past, which is neither a rest nor a
-  visit. Its note is under *A two-minute stop is a different kind of offer* in
-  docs/plan/engineering.md, and it is deliberately deferred to
+- What may a day's stop time contain? **Answered, in D-38, D-39, D-40 and
+  D-41, and closed with docs/plan/slice-6a.md's run.** A derived budget takes a
+  named addition beside it rather than being restated as stated (D-38); a stop
+  with no riding on one side of it is time off the bike at one end of the day,
+  outside the limit on the day the rider rides and inside the time the rider
+  spends (D-39), decided together with A-12's exclusion of the final riding
+  hour; every stop of a day is placed in one step against the position, the
+  reach cost and the candidate weight, the weight reading the hours the run
+  already holds at the hour the rider arrives (D-40); and a citation resolves
+  in the result or in the run's own discovery register (D-41).
+
+  **One part of it is deliberately still open:** the cheap stop. Nothing can
+  offer a two-minute stop at something on the way past, which is neither a rest
+  nor a visit. Its note is under *A two-minute stop is a different kind of
+  offer* in docs/plan/engineering.md, and it is deferred to
   docs/plan/slice-8a.md, which needs a rider and a staged research funnel to
-  react to one. Two faults slice 6's run measured are tasks in
-  docs/plan/slice-6a.md for want of a better home: a matched stop that names a
-  place the run's own `opening_hours` say is shut when the rider arrives, and
-  the citation rule procedure §5 and D-17 disagree about.
+  react to one. Two smaller things that run exposed are open with no slice yet:
+  a draft document left in a run's `workers/` is counted as a research plan by
+  the version glob, and a §5 brief asks a worker to check its output with a
+  command no worker has a tool for. Both are in docs/plan/slice-6a.md § *What
+  the run exposed*.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
   `places.CATEGORIES` does not query it, while §3 above and `places`'s own
@@ -248,8 +254,10 @@ estimate therefore reports the parameters that produced it, and R-03's
   and why the duration must not grow with the town. The bound on all of it:
   mapped presence is not availability (D-11, D-29, L-08). The notes are under
   *A settlement is a category, and may be the unit a decision is stated in* in
-  docs/plan/engineering.md and docs/plan/slice-6b.md is the slice that would
-  answer it.
+  docs/plan/engineering.md and docs/plan/slice-8b.md is the slice that would
+  answer it — moved there from 6b because nothing makes it critical and
+  because its membership radius is better chosen after slice 8 has a second
+  route to test a constant against.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A single scalar `--stop-minutes` is the only override today,
   which cannot say "longer lunch, fewer breaks". No ride data supports or
@@ -579,7 +587,10 @@ that subtracts (D-32). A mapped closure at that hour orders the candidate
 behind an open one inside the same budget and buys or loses no reach, like
 every other weight. The arrival is derived from the day's own figures: the
 riding start, the riding hours the stop falls after, and the stops before it
-whose minutes the rider has already spent. `--date` gives the step the ride
+whose minutes the rider has already spent. Those earlier breaks are not
+optional: reading the riding time alone put a stop at the end of the slice-6a
+run's 64 km day at 13:52 rather than the 14:50 the rider gets there, which is a
+different answer from the same mapped value. `--date` gives the step the ride
 date, without which a value selecting by weekday or month cannot be read.
 
 Three readings, and the asymmetry between them is the decision. **Unknown is
@@ -610,8 +621,14 @@ sunrise, week numbers, comments, fallback rules — makes the whole value
 unreadable rather than partly believed, because a value half understood can
 assert a closure it does not state.
 
-**The join is the OSM reference**, read from the stop's `source_ids`, for the
-reason the research merge joins on it (D-37). A decided stop naming no
+**The join is the OSM reference**, read from the stop document's own
+`osm_type` and `osm_id`, for the reason the research merge joins on it (D-37).
+Those two fields are dropped on the way into the plan, like `after_h` and
+`criterion`: they are the join, not a citation. A reference in `source_ids` is
+still accepted behind them and is not where a decision should state one — the
+slice-6a run put `osm-way-257204676` among a stop's citations and
+`source_ids_resolve` failed the plan, correctly, because a place is not a
+source record. A decided stop naming no
 reference the run discovered has an unknown cost and an unknown weight —
 `decided_stop_place_not_discovered` (info), with `unknown` saying why — never
 zero and never "inside the budget". A place research established and discovery
@@ -1626,11 +1643,47 @@ the one remedy that cannot work. Versioning the artifacts instead — the shape
 `save-plan` uses for plans (R-06) — was rejected: it would make every reader of
 a run, and the static viewer, decide which set is current.
 
+### D-41 — A citation resolves in the result or in the run's own discovery register
+
+`save-worker-result` resolves a cited source id against the result's own
+sources **and** against the run's `places/sources.json`. A record it finds
+there is copied into the saved result verbatim, with
+`worker_citation_resolved_from_the_run` (info) naming the ids, so the stored
+artifact is self-contained while the worker was not asked to retype a register
+it was handed a pointer to. An id that resolves in neither is refused exactly
+as before: the rule widens where a citation may resolve, never whether it has
+to (D-17).
+
+A worker's own record of the same id wins and is never overwritten. Its
+`status` is a statement about its own research — `conflicting` where the mapped
+value lost to the operator — and replacing it with the register's `used` would
+destroy the one thing the worker established about it. Nothing is rewritten in
+`places/sources.json` either; this step reads it (L-09).
+
+Reason: procedure §5 requires a brief to hand a discovered opening time over
+*carrying the discovery query's source id*, so the worker does not spend a
+retrieval rediscovering it, and D-17 requires a result's citations to resolve.
+Nothing said which the worker satisfies. In slice 6's run the sights result was
+refused on its first submission — `worker_source_ids_resolve` — and the worker
+amended its own result to get past it, which is a worker editing provenance to
+satisfy a tool: the fault class this decision removes.
+
+**Rejected, and recorded so it is not re-proposed:** requiring the worker to
+carry the discovery query as a `Source` of its own. It keeps `WorkerResult`
+self-contained by construction, which is the one real argument for it, but it
+asks a worker to restate a record the run already holds and the brief just
+handed it — provenance retyped is provenance that can diverge, and a worker
+transcribing a title, a tier and a licence note is doing the work this project
+spent a tag budget on not repeating (L-08). Copying the record at the boundary
+gets the self-containment without the retyping. A worker that *chooses* to
+carry it is still right to, which is why its own record wins.
+
 ### D-17 — A worker's output enters a run only through `save-worker-result`
 
 It validates against the `WorkerResult` model and writes
-`workers/<worker>-<n>.json`. A result citing a source id it does not carry is
-refused and nothing is written. A candidate with no source is stored with a
+`workers/<worker>-<n>.json`. A result citing a source id that resolves neither
+in the result nor in the run's own discovery register is refused and nothing is
+written (D-41). A candidate with no source is stored with a
 warning. An empty result is `info`; the warning is reserved for an empty result
 recording neither `failed_research` nor `uncertainties`.
 
