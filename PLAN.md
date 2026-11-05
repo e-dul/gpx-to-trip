@@ -92,8 +92,9 @@ work reaches it.
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
   handed the next slice. The slice's tracked record. Slices 4, 5 and 6 are
-  closed; 6a, 7 and 8 are designed and not started; 8a and 9 are named and not
-  designed; 6b is a premise and a set of questions, not yet designed. A letter
+  closed; 6a is in progress; 7 and 8 are designed and not started; 8a and 9
+  are named and not designed; 6b is a premise and a set of questions, not yet
+  designed. A letter
   means a slice that runs after that number and before the next one — the
   numbers are identity, not sequence.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
@@ -709,7 +710,15 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**No slice is active. Slice 6 is closed, and milestone 3's runtime skeleton
+**docs/plan/slice-6a.md is active: task 1 is built and tasks 2-8 are not
+started.** A day's stop time is now one budget plus the additions named beside
+it (D-38), so a researched visit no longer restates the derivation as stated —
+the defect slice 5's run measured and slice 6's run met again. The rest of the
+slice is untouched: the stop outside the riding day, research as a weight, the
+single placement step, where a stop lives, the hours check and the citation
+rule.
+
+**Slice 6 is closed, and milestone 3's runtime skeleton
 is complete: entry point, two real workers, a combined saved result.** What is
 left of milestone 3 is §3.5, the tool-interface pass, which is a sweep rather
 than a slice — the named items are in its own checklist.
@@ -725,10 +734,10 @@ What the run established, the verdicts on A-02 and A-04, and the five things it
 exposed are in **docs/plan/slice-6.md** § *What the run established* and
 § *What the run exposed*.
 
-**docs/plan/slice-6a.md runs next**, and it now owns all five things slice 6's
-run exposed. Three were already its subject — the restated stop budget, the
-before- and after-ride activity, and research as a weight rather than reach —
-and the two new fault classes were added to it as tasks 6 and 7: a matched stop
+**docs/plan/slice-6a.md is where all five things slice 6's run exposed
+landed.** Three were already its subject — the restated stop budget, now built
+as D-38, the before- and after-ride activity, and research as a weight rather
+than reach — and the two new fault classes were added as tasks 6 and 7: a stop
 checked against the opening hours the run already holds, and the citation rule
 that a §5 brief and `save-worker-result` disagree about. Both live in the five
 hundred lines that slice rewrites anyway, which is why they are there rather

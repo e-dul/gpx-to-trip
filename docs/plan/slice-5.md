@@ -400,12 +400,12 @@ Three defects, all found by the run and none by a test.
   derived. Nothing is wrong in the arithmetic and nothing was retyped, but a
   reader of the plan cannot see A-12's derivation without opening the first
   schedule response. Lands in `evaluate-day`: a derived budget needs to be able
-  to carry an addition and say which part came from where. **Still open**, and
-  filed in three places so a later session meets it whichever way it comes: the
-  question is docs/specification.md §6, *What may a day's stop time contain?*;
-  the two notes it belongs with are docs/plan/engineering.md § *What a day's
-  stop time may contain*; and `evaluate_day`'s own docstring records it for
-  whoever edits that function.
+  to carry an addition and say which part came from where. **Fixed**, as task 1
+  of docs/plan/slice-6a.md and D-38: `--stop-addition` takes the stop document
+  the visit is stated in, the budget keeps its own assumptions, and the day
+  reports the budget, the additions and the total separately. The other half of
+  docs/specification.md §6's question — a stop with no riding after it — is
+  still open.
 - **A gap's cross-reference reaches no artifact.** D-35's `covered_by` figures
   are in the response and in the report, and `places/places.json` carries
   radius, status and found per category with no gap at all, while

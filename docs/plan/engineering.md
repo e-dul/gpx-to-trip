@@ -561,9 +561,10 @@ measured per run and copied into the slice file.
 ## What a day's stop time may contain
 
 Three things belong together here, and the third is not in this file: a
-derived stop budget cannot take an addition without restating itself as
+derived stop budget could not take an addition without restating itself as
 stated, which is recorded under § *What the run exposed* in
-docs/plan/slice-5.md and is the one defect of that run still open. The two
+docs/plan/slice-5.md. That one is **built** — task 1 of docs/plan/slice-6a.md,
+now D-38 — and the two notes below are what is left. The two
 notes below came from the rider reading the same run's report. All three are
 the same question asked from different sides — what a day's stop time is for,
 and what may be counted inside it — so whichever slice takes one should read

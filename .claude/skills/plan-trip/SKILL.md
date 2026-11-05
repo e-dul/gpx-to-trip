@@ -327,7 +327,9 @@ uv run gpx-to-trip evaluate-day --run <run> --day 1 --start-time 09:00 \
 - Do not pass `--stop-minutes` unless the request states a stop budget.
   Omitted, one stop budget is derived from the day's riding and climbing and
   placed along the track, the meal taking its share of it rather than adding to
-  it (A-12, D-14); passing a figure suppresses the derivation. A derived break
+  it (A-12, D-14); passing a figure suppresses the derivation. Time the rule
+  does not derive goes in with `--stop-addition`, which leaves the derivation
+  standing (D-38) — in step 7, once there is a visit to add. A derived break
   is a position, not a place — nothing has been looked up there *yet*. Carry
   `derived: true` on each stop into the plan, which is what tells
   `claims_have_sources` a calculation apart from a researched claim. Step 6
@@ -473,13 +475,14 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
   worker result, these are yours and need no boundary to check them — and
   `assemble-day` records the path it was given, so one in a scratch directory
   leaves the run pointing at a file that will not exist tomorrow.
-- **Adding a researched visit means restating the whole stop budget.**
-  `evaluate-day` takes a derived budget or `--stop-minutes`, not a derived
-  budget plus an addition, so re-run it with the derived total plus the visit
-  and keep both responses: the first is where A-12's derivation is, and the
-  second is the one the day is assembled from. Say in a note that the day's
-  own schedule block will read "stated by the caller" for a figure that was
-  largely derived.
+- **A researched visit is an addition beside the budget, not a restatement of
+  it** (D-38). Re-run `evaluate-day` with `--stop-addition
+  <run>/plans/day-<n>-visit.json` — the same file you then pass to
+  `--stops` — and assemble from that response. Do not pass `--stop-minutes`
+  with the derived total plus the visit: that suppresses A-12's derivation and
+  the day's schedule block then reads "stated by the caller" for figures the
+  rule produced. The visit's stop needs a `notes` saying what placed it, or the
+  addition is refused.
 - **Each call writes the next version**, `plans/day-<n>-v<N>.json`, and never
   over an earlier one. Adjusting a day and the day it replaced are both part of
   what this run did.

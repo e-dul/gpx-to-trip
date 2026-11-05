@@ -629,6 +629,39 @@ def _km_at_time(mark_h: float, legs: Sequence[Leg], leg_times: Sequence[float]) 
 
 
 @dataclass(frozen=True)
+class StopAddition:
+    """Stop time added to a day beside its budget, and what placed it.
+
+    An addition is a decision rather than a rule's output -- a researched
+    visit, a stop the rider asked for -- so it carries ``placed_by``: the
+    account of what put it in the day. The budget it sits beside keeps its own
+    assumptions, which is the whole point. Before this there was no third mode,
+    so a day that gained a visit had to restate its whole stop time as stated
+    and lost A-12's derivation of the minutes the rule produced.
+    """
+
+    name: str
+    minutes: float
+    placed_by: str
+    at_km: float | None = None
+    source_ids: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not self.name.strip():
+            raise ValueError("a stop addition must be named")
+        if self.minutes < 0:
+            raise ValueError("minutes must not be negative")
+        if not self.placed_by.strip():
+            raise ValueError(
+                "a stop addition must say what placed it: minutes added to a day with no "
+                "account of their own are the provenance D-05 requires an estimate to carry"
+            )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
 class DaySchedule:
     """The computed time budget for one riding day."""
 
@@ -638,6 +671,11 @@ class DaySchedule:
     ascent_m: float | None
     riding_time_h: float
     stop_time_h: float
+    # The two parts of ``stop_time_h``: the day's budget, derived or stated,
+    # and the named additions beside it. Kept apart because a reader of the
+    # saved day has to be able to tell which minutes a rule produced.
+    stop_budget_minutes: float
+    stop_addition_minutes: float
     buffer_h: float
     total_time_h: float
     finish_time: str
@@ -645,6 +683,7 @@ class DaySchedule:
     ascent_known: bool
     assumptions: dict[str, Any]
     stops: list[dict[str, Any]] = field(default_factory=list)
+    stop_additions: list[dict[str, Any]] = field(default_factory=list)
     violations: list[Issue] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -668,26 +707,21 @@ def evaluate_day(
     speed_model: SpeedModel | None = None,
     limits: DailyLimits | None = None,
     stop_plan: StopPlan | None = None,
+    stop_additions: Sequence[StopAddition] = (),
 ) -> DaySchedule:
     """Build the time budget for one riding day and check it against ``limits``.
 
     The day budget covers riding time, stops, and buffer. ``ascent_m`` of None
     means the ascent is unknown, which is recorded rather than treated as zero.
 
-    ``stop_plan`` supplies derived rest and meal stops and their time. It
-    replaces ``stop_minutes`` rather than adding to it: a caller who states a
-    stop budget has decided, and a derived figure must not be added on top of a
-    stated one.
-
-    **Known limitation, measured rather than supposed.** There is no third
-    mode, so a day that gains a researched visit has to restate its whole stop
-    budget as stated -- and the day then reports "stated by the caller" for a
-    figure the rule derived most of, dropping ``stop_budget`` and with it
-    A-12's counted hours and ascent. No check sees it, because every check
-    recomputes the budget from the plan's own stops. What it costs is the
-    provenance D-05 requires an estimate to carry. The slice-5 run hit it;
-    the open question is docs/specification.md §6, *What may a day's stop time
-    contain?*
+    The day's stop time is one budget plus the additions named beside it
+    (D-38). The budget is ``stop_plan.total_minutes`` where a plan is given and
+    ``stop_minutes`` otherwise: a caller who states a budget has decided, so a
+    derived figure is never added on top of a stated one. ``stop_additions``
+    are what the budget does not derive -- a researched visit, a stop the rider
+    asked for -- and each one adds to whichever budget applies while the budget
+    keeps its own assumptions. The three figures are reported separately, so a
+    day that gained a visit still shows which of its minutes A-12 produced.
     """
     if distance_km < 0:
         raise ValueError("distance_km must not be negative")
@@ -700,7 +734,10 @@ def evaluate_day(
     limits = limits or DailyLimits()
 
     riding_h = model.riding_time_h(distance_km, ascent_m)
-    stop_h = (stop_plan.total_minutes if stop_plan else stop_minutes) / 60.0
+    budget_minutes = stop_plan.total_minutes if stop_plan else stop_minutes
+    additions = list(stop_additions)
+    addition_minutes = sum(addition.minutes for addition in additions)
+    stop_h = (budget_minutes + addition_minutes) / 60.0
     total_h = riding_h + stop_h + buffer_h
 
     finish, offset_days = _add_hours(start_time, total_h)
@@ -726,6 +763,19 @@ def evaluate_day(
         assumptions["stops"] = (
             "Stop time was stated by the caller, not derived. No rest or meal stop is placed."
         )
+    if additions:
+        assumptions["stop_additions"] = {
+            "budget_minutes": budget_minutes,
+            "budget_from": "derived" if stop_plan is not None else "stated",
+            "added_minutes": addition_minutes,
+            "total_minutes": budget_minutes + addition_minutes,
+            "additions": [addition.to_dict() for addition in additions],
+            "basis": (
+                "The day's stop time is the budget above plus the additions listed here, "
+                "each named and each saying what placed it. An addition sits beside the "
+                "budget rather than replacing it, so the budget keeps its own derivation."
+            ),
+        }
     if ascent_m is None:
         assumptions["ascent"] = (
             "Unknown for this day. Riding time excludes any climbing penalty and is "
@@ -739,6 +789,8 @@ def evaluate_day(
         ascent_m=ascent_m,
         riding_time_h=riding_h,
         stop_time_h=stop_h,
+        stop_budget_minutes=budget_minutes,
+        stop_addition_minutes=addition_minutes,
         buffer_h=buffer_h,
         total_time_h=total_h,
         finish_time=finish.isoformat(timespec="minutes"),
@@ -746,6 +798,7 @@ def evaluate_day(
         ascent_known=ascent_m is not None,
         assumptions=assumptions,
         stops=list(stop_plan.stops) if stop_plan else [],
+        stop_additions=[addition.to_dict() for addition in additions],
         violations=[
             *(stop_plan.findings if stop_plan else []),
             *check_limits(distance_km, ascent_m, total_h, limits),

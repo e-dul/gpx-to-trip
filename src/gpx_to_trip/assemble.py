@@ -224,21 +224,46 @@ def _stop_time_issues(stops: list[PlannedStop], schedule: dict[str, Any]) -> lis
     difference = actual_min - expected_min
     if abs(difference) <= STOP_TIME_TOLERANCE_MIN:
         return []
+    # The schedule's own additions, named in the remedy: a day short of them is
+    # a day assembled without the stop documents its stop time was built from,
+    # which is a different fix from re-evaluating the day.
+    additions = schedule.get("stop_additions")
+    named = (
+        [
+            entry.get("name")
+            for entry in additions
+            if isinstance(entry, dict) and entry.get("name") is not None
+        ]
+        if isinstance(additions, list)
+        else []
+    )
+    remedy = (
+        "The two came from different evaluations: re-run evaluate-day for the stops this "
+        "day actually holds, and assemble from that response."
+    )
+    if named and difference < 0:
+        remedy = (
+            "That schedule's stop time includes "
+            + str(len(named))
+            + " addition(s) — "
+            + ", ".join(str(name) for name in named)
+            + " — whose stops are not in the documents this day was assembled from. Pass "
+            "each addition's own file to --stops as well, or re-run evaluate-day without it."
+        )
     return [
         Issue(
             code="stop_time_disagrees_with_schedule",
             severity="error",
             message=(
                 f"The day's stops total {actual_min:.1f} minutes while its schedule budgets "
-                f"{expected_min:.1f}. The two came from different evaluations: re-run "
-                "evaluate-day for the stops this day actually holds, and assemble from that "
-                "response."
+                f"{expected_min:.1f}. {remedy}"
             ),
             detail={
                 "stop_minutes": round(actual_min, 3),
                 "schedule_stop_minutes": round(expected_min, 3),
                 "difference_min": round(difference, 3),
                 "tolerance_min": STOP_TIME_TOLERANCE_MIN,
+                "schedule_stop_additions": named,
             },
         )
     ]

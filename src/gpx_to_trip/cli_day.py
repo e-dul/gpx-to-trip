@@ -14,7 +14,7 @@ from .assemble import assemble_day, schedule_payload
 from .cli_support import add_command, add_run_option
 from .day import DaySpan, discovered_places, track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
-from .models import DailyLimits, DayJudgement, StopSpan
+from .models import DailyLimits, DayJudgement, PlannedStop, StopSpan
 from .places import CANDIDATE_WEIGHTS, DEFAULT_DENSITY_CORE_FACTOR
 from .result import Issue, Result
 from .runs import Run, open_run
@@ -25,6 +25,7 @@ from .schedule import (
     Leg,
     RestModel,
     SpeedModel,
+    StopAddition,
     StopPlan,
     derive_stop_plan,
     evaluate_day,
@@ -97,6 +98,19 @@ def _add_evaluate_day(subparsers: Any) -> None:
             "for a day planned with no stops at all."
         ),
     )
+    parser.add_argument(
+        "--stop-addition",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A stop document whose stops are added to the day's stop time beside its "
+            "budget, repeatable: one file per stop the rule does not derive, such as a "
+            "researched visit. The budget keeps its own derivation. Each stop's notes are "
+            "read as what placed it, and the same file goes to assemble-day --stops, so "
+            "its minutes are stated once rather than retyped into a total."
+        ),
+    )
     parser.add_argument("--buffer-hours", type=float, default=DEFAULT_BUFFER_H)
     parser.add_argument("--flat-speed-kmh", type=float, default=DEFAULT_FLAT_SPEED_KMH)
     parser.add_argument(
@@ -124,6 +138,13 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
     if args.stop_minutes is None:
         stop_plan = derive_stop_plan(span.legs, speed_model=speed_model, rest_model=RestModel())
 
+    try:
+        additions = _stop_additions(args.stop_addition)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "evaluate-day", "stop_addition_unreadable", f"Could not read a stop addition: {exc}"
+        )
+
     schedule = evaluate_day(
         day=args.day,
         start_time=_parse_time(args.start_time),
@@ -131,6 +152,7 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
         ascent_m=span.ascent_m,
         stop_minutes=0.0 if args.stop_minutes is None else args.stop_minutes,
         stop_plan=stop_plan,
+        stop_additions=additions,
         buffer_h=args.buffer_hours,
         speed_model=speed_model,
         limits=DailyLimits(
@@ -145,15 +167,65 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
     if span.source is not None:
         data["span"] = span.source
 
+    if additions:
+        data["stop_additions_from"] = list(args.stop_addition)
+
     finish = schedule.finish_time
     if schedule.finish_date_offset_days:
         finish += f" (+{schedule.finish_date_offset_days} day)"
+    added = (
+        f" Stop time is {schedule.stop_budget_minutes:.0f} min of budget plus "
+        f"{len(additions)} addition(s) of {schedule.stop_addition_minutes:.0f} min."
+        if additions
+        else ""
+    )
     message = (
         f"Day {schedule.day}: {schedule.distance_km:.1f} km starting "
         f"{schedule.start_time}, finishing about {finish} on a "
-        f"{schedule.total_time_h:.1f} h budget."
+        f"{schedule.total_time_h:.1f} h budget.{added}"
     )
     return Result.from_issues("evaluate-day", message, data, [*span.findings, *schedule.violations])
+
+
+def _stop_additions(paths: list[str] | None) -> list[StopAddition]:
+    """Read the day's stop additions from the stop documents they are stated in.
+
+    A document here is the same thing `assemble-day --stops` takes, so a
+    visit's minutes are stated once and read twice rather than retyped into a
+    total (D-02c): the day's stop time then covers the stops it holds by
+    construction, which is what assemble-day refuses a day for missing.
+
+    A stop with no note is refused rather than added. The point of an addition
+    is that the day can say where its minutes came from, and minutes with
+    nothing behind them are the provenance this mode exists to keep.
+    """
+    additions: list[StopAddition] = []
+    for name in paths or []:
+        document = json.loads(Path(name).read_text(encoding="utf-8"))
+        payload = document.get("data", document) if isinstance(document, dict) else document
+        entries = payload.get("stops") if isinstance(payload, dict) else None
+        if not isinstance(entries, list) or not entries:
+            raise ValueError(
+                f"{name} carries no 'stops' list, so there is nothing to add to the day."
+            )
+        for entry in entries:
+            stop = PlannedStop.model_validate(entry)
+            if stop.notes is None or not stop.notes.strip():
+                raise ValueError(
+                    f"the stop {stop.name!r} in {name} has no notes, so nothing says what "
+                    "put it in the day. Add a note saying what placed it; a day's stop "
+                    "time carries where each of its minutes came from."
+                )
+            additions.append(
+                StopAddition(
+                    name=stop.name,
+                    minutes=stop.duration_min,
+                    placed_by=stop.notes,
+                    at_km=stop.at_km,
+                    source_ids=list(stop.source_ids),
+                )
+            )
+    return additions
 
 
 def _day_span(args: argparse.Namespace) -> DaySpan:

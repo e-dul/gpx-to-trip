@@ -354,6 +354,133 @@ def test_derived_stops_report_unknown_climbing(capsys, tmp_path):
     assert envelope["data"]["assumptions"]["stop_budget"]["counted_ascent_m"] is None
 
 
+# --- evaluate-day stop additions (D-38) --------------------------------------
+
+
+def _visit_document(tmp_path: Path, **overrides) -> str:
+    stop = {
+        "name": "Fort Ostrog",
+        "kind": "other",
+        "duration_min": 40.0,
+        "at_km": 19.6,
+        "notes": "A researched visit; 40 min established by the sights worker.",
+        "source_ids": ["web-1"],
+    }
+    stop.update(overrides)
+    return _write(tmp_path / "day-1-visit.json", {"stops": [stop]})
+
+
+def test_a_stop_addition_sits_beside_the_derived_budget(capsys, single_day_gpx, tmp_path):
+    """The defect the slice-5 run measured: the derivation survives the visit."""
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-addition",
+        _visit_document(tmp_path),
+    )
+    data = envelope["data"]
+    derived = sum(stop["duration_min"] for stop in data["stops"])
+
+    assert data["stop_budget_minutes"] == pytest.approx(derived)
+    assert data["stop_addition_minutes"] == pytest.approx(40.0)
+    assert data["stop_time_h"] == pytest.approx((derived + 40.0) / 60.0)
+    assert data["assumptions"]["stop_budget"]["counted_time_h"] > 0
+    assert data["assumptions"]["stop_additions"]["budget_from"] == "derived"
+    assert data["stop_additions"][0]["name"] == "Fort Ostrog"
+    assert data["stop_additions_from"] == [str(tmp_path / "day-1-visit.json")]
+
+
+def test_a_stop_addition_without_a_note_is_refused(capsys, single_day_gpx, tmp_path):
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-addition",
+        _visit_document(tmp_path, notes=None),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "stop_addition_unreadable" in _issue_codes(envelope)
+    assert "what placed it" in _issue(envelope, "stop_addition_unreadable")["message"]
+
+
+def test_a_stop_addition_file_without_stops_is_refused(capsys, single_day_gpx, tmp_path):
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-addition",
+        _write(tmp_path / "empty.json", {"stops": []}),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "stop_addition_unreadable" in _issue_codes(envelope)
+
+
+def test_an_assembled_day_covers_the_schedule_that_carries_an_addition(
+    capsys, single_day_gpx, tmp_path
+):
+    """The addition file feeds both steps, so no figure is retyped (D-02c)."""
+    run = _new_run(capsys, tmp_path)
+    visit = _visit_document(tmp_path)
+    _, schedule = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-addition",
+        visit,
+    )
+    code, envelope = _run(
+        capsys,
+        "assemble-day",
+        _write(tmp_path / "schedule.json", schedule),
+        "--stops",
+        _write(tmp_path / "stops.json", {"stops": schedule["data"]["stops"]}),
+        "--stops",
+        visit,
+        "--run",
+        run,
+    )
+    assert code == EXIT_OK
+    assert "stop_time_disagrees_with_schedule" not in _issue_codes(envelope)
+    assert envelope["data"]["stop_minutes"] == pytest.approx(
+        schedule["data"]["stop_time_h"] * 60.0, abs=0.5
+    )
+
+
+def test_a_day_missing_an_addition_s_stop_names_it(capsys, tmp_path):
+    """The remedy names the addition, which is a different fix from re-evaluating."""
+    run = _new_run(capsys, tmp_path)
+    schedule = _day_schedule(
+        stop_time_h=1.0,
+        stop_budget_minutes=30.0,
+        stop_addition_minutes=30.0,
+        stop_additions=[{"name": "Fort Ostrog", "minutes": 30.0, "placed_by": "Researched."}],
+    )
+    code, envelope = _run(
+        capsys,
+        "assemble-day",
+        _write(tmp_path / "schedule.json", schedule),
+        "--run",
+        run,
+    )
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "stop_time_disagrees_with_schedule")
+    assert "Fort Ostrog" in issue["message"]
+    assert issue["detail"]["schedule_stop_additions"] == ["Fort Ostrog"]
+
+
 # --- assemble-day ------------------------------------------------------------
 
 

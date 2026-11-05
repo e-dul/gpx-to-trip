@@ -357,6 +357,18 @@ stops take; `stop_budget.derived_total_minutes` and `rounding_min` carry the
 rule's own figure and the difference. Distances, ascents and riding times are
 measurements and are not rounded.
 
+A stop the rule does not derive — a researched visit, a stop the rider asked
+for — is added beside that budget rather than replacing it (D-38). Pass
+`--stop-addition <file>`, repeatable, where the file is a stop document: the
+same one `assemble-day --stops` takes, so the minutes are stated once instead
+of being retyped into a total. Each stop's `notes` is read as what placed it,
+and a stop without one is refused. The response then carries
+`stop_budget_minutes`, `stop_addition_minutes` and the `stop_time_h` they sum
+to, with the additions under `data.stop_additions` and
+`data.assumptions.stop_additions`, while `assumptions.stop_budget` keeps the
+rule's own derivation. `--stop-minutes` still overrides the derivation;
+additions add to whichever budget applies, and the response says which.
+
 A derived stop is a *position*, not a place. Nothing has been looked up there
 and nothing is known to exist; `find-places-along-route` is what finds places,
 and `match-stops` is what resolves these positions against what it found.

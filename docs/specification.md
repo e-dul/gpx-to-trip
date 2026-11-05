@@ -219,24 +219,23 @@ estimate therefore reports the parameters that produced it, and R-03's
 - Which routing method will calculate detour costs? This is now the only
   remaining blocker on `propose-stages`. `find-places-along-route` reports a
   straight-line `offset_m`, which is not a detour.
-- What may a day's stop time contain? The budget A-12 derives covers rest and
-  meals, and `evaluate-day` takes a derived budget or a stated one and not a
-  derived budget plus an addition — so adding a researched visit means
-  restating the whole figure as stated, and the saved day loses the derivation
-  that produced most of it (measured in the slice-5 run; D-05 requires an
-  estimate to carry its parameters). Two further cases arrive from the same
-  direction: a stop beyond the last metre of riding is a before- or after-ride
-  activity rather than a break in the day, and it still costs the rider time
-  that `max_day_duration_h` was not written to bound; and nothing can offer a
-  two-minute stop at something on the way past, which is neither a rest nor a
-  visit. The shape of the answer — a named addition beside the derived budget,
-  a figure of its own outside the riding day, or both — is not settled. The
-  notes are under *What a day's stop time may contain* in
-  docs/plan/engineering.md, and docs/plan/slice-6a.md is the slice that
-  answers it. Two faults slice 6's run measured are tasks in that slice for
-  want of a better home: a matched stop that names a place the run's own
-  `opening_hours` say is shut when the rider arrives, and the citation rule
-  procedure §5 and D-17 disagree about.
+- What may a day's stop time contain? Part of it is settled: a derived budget
+  now takes a named addition beside it rather than being restated as stated
+  (D-38), which was the defect the slice-5 run measured. Two cases from the
+  same direction are still open. A stop beyond the last metre of riding is a
+  before- or after-ride activity rather than a break in the day, and it still
+  costs the rider time that `max_day_duration_h` was not written to bound —
+  whether that time is a figure of its own beside riding, stops and buffer is
+  not settled, and A-12's exclusion of the final riding hour has to be decided
+  with it rather than after it. And nothing can offer a two-minute stop at
+  something on the way past, which is neither a rest nor a visit. The notes are
+  under *What a day's stop time may contain* in docs/plan/engineering.md, and
+  docs/plan/slice-6a.md is the slice that answers the rest: task 1 produced
+  D-38, task 2 is the stop outside the riding day, and the two-minute stop is
+  deliberately left to docs/plan/slice-8a.md. Two faults slice 6's run measured
+  are tasks in that slice for want of a better home: a matched stop that names
+  a place the run's own `opening_hours` say is shut when the rider arrives, and
+  the citation rule procedure §5 and D-17 disagree about.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
   `places.CATEGORIES` does not query it, while §3 above and `places`'s own
@@ -537,13 +536,44 @@ One budget covers every stop. A meal is not extra time: eating is resting, so
 the meal stop takes its share of the same budget and the breaks around it take
 what is left. A day whose budget is smaller than a meal becomes one short meal
 and no other stop, and a mark the budget cannot pay for is not a stop at all —
-a break of no length would read as a break.
+a break of no length would read as a break. Time the rule does not derive is
+not folded into that budget either: it is named beside it (D-38).
 
 A derived stop is a position, not a place. Before anything is searched, nothing
 has been looked up there and the stop says so. Once a run has searched, it
 either takes a place in reach of that position or records what was searched for
 and not found; the sentence about nothing being known stops being available
 either way (D-25).
+
+### D-38 — A day's stop time is one budget plus named additions beside it
+
+`evaluate-day` takes a third mode: a derived budget (D-14) and
+`--stop-addition`, one stop document per stop the rule does not derive. The
+budget's own assumptions are untouched — counted hours, counted ascent, the
+excluded tail, the rounding — and each addition sits beside them carrying its
+name, its minutes and what placed it. The response reports the three figures
+separately: `stop_budget_minutes`, `stop_addition_minutes`, and the
+`stop_time_h` they sum to. `--stop-minutes` still overrides the derivation,
+because a caller who states a budget has decided; additions add to whichever
+budget applies, and the response says which of the two it was.
+
+Reason: D-05. Before this there were two modes and not three, so a day that
+gained a researched visit had to restate its whole stop time as stated — the
+slice-5 run passed 98 minutes for a figure 58 minutes of which A-12 derived,
+and the saved day then read "stated by the caller" for all of it. Nothing was
+retyped and no arithmetic was wrong; what was lost was the derivation, and no
+check saw it because every check recomputes the budget from the plan's own
+stops.
+
+An addition is read from a stop document rather than stated as a number, and
+that is the same document `assemble-day --stops` takes. So the minutes are
+stated once and read twice (D-02c), and the day's stop time covers the stops it
+holds by construction — which is what `assemble-day` refuses a day for missing.
+A stop with no note is refused rather than added: minutes in a day with nothing
+behind them are the provenance this mode exists to keep.
+
+What it does not decide: whether a stop with no riding after it belongs in the
+riding day's budget at all. That is the other half of §6's question and is open.
 
 ### D-18 — Everything from outside is data, and bounded where it arrives
 

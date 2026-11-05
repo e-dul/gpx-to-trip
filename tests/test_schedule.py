@@ -11,6 +11,7 @@ from gpx_to_trip.schedule import (
     Leg,
     RestModel,
     SpeedModel,
+    StopAddition,
     check_limits,
     derive_stop_plan,
     evaluate_day,
@@ -589,3 +590,117 @@ def test_the_meal_floor_is_reported_with_the_parameters():
     plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
     assert plan.assumptions["min_meal_minutes"] == 20.0
     assert plan.assumptions["meal_minutes"] == 30.0
+
+
+# --- a named addition beside the derived budget (D-38) -----------------------
+
+
+def _visit(minutes: float = 40.0, **overrides) -> StopAddition:
+    fields = {
+        "name": "Fortress",
+        "minutes": minutes,
+        "placed_by": "A researched visit the rider asked for; 40 min from the worker's result.",
+        "at_km": 19.6,
+        "source_ids": ["web-1"],
+    }
+    fields.update(overrides)
+    return StopAddition(**fields)
+
+
+def test_an_addition_adds_to_the_derived_budget_without_restating_it():
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+        stop_additions=[_visit()],
+    )
+    assert schedule.stop_budget_minutes == pytest.approx(plan.total_minutes)
+    assert schedule.stop_addition_minutes == pytest.approx(40.0)
+    assert schedule.stop_time_h == pytest.approx((plan.total_minutes + 40.0) / 60.0)
+    # The derivation A-12 produced survives the addition: this is the whole
+    # point of the mode, and the figure the slice-5 run lost.
+    budget = schedule.assumptions["stop_budget"]
+    assert budget["total_minutes"] == pytest.approx(plan.total_minutes)
+    assert budget["counted_time_h"] == pytest.approx(3.0)
+    assert "stated by the caller" not in str(schedule.assumptions["stops"])
+
+
+def test_an_addition_says_what_placed_it_in_the_day():
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+        stop_additions=[_visit()],
+    )
+    reported = schedule.assumptions["stop_additions"]
+    assert reported["budget_from"] == "derived"
+    assert reported["budget_minutes"] == pytest.approx(plan.total_minutes)
+    assert reported["added_minutes"] == pytest.approx(40.0)
+    assert reported["total_minutes"] == pytest.approx(plan.total_minutes + 40.0)
+    assert reported["additions"][0]["name"] == "Fortress"
+    assert "researched visit" in reported["additions"][0]["placed_by"]
+    assert schedule.to_dict()["stop_additions"][0]["source_ids"] == ["web-1"]
+
+
+def test_additions_also_add_to_a_stated_budget():
+    """A stated budget overrides the derivation, not the additions beside it."""
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_minutes=30.0,
+        buffer_h=0.0,
+        speed_model=_flat_model(),
+        stop_additions=[_visit()],
+    )
+    assert schedule.stop_time_h == pytest.approx(70.0 / 60.0)
+    assert schedule.assumptions["stop_additions"]["budget_from"] == "stated"
+
+
+def test_a_day_without_additions_reports_none():
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+    )
+    assert schedule.stop_additions == []
+    assert schedule.stop_addition_minutes == 0.0
+    assert schedule.stop_budget_minutes == pytest.approx(plan.total_minutes)
+    assert "stop_additions" not in schedule.assumptions
+
+
+def test_an_addition_counts_against_the_day_limit():
+    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        speed_model=_flat_model(),
+        stop_additions=[_visit(minutes=90.0)],
+        limits=DailyLimits(max_day_duration_h=6.0),
+    )
+    assert "max_duration_exceeded" in _codes(schedule.violations)
+
+
+def test_an_addition_must_be_named_and_say_what_placed_it():
+    with pytest.raises(ValueError, match="must be named"):
+        _visit(name="  ")
+    with pytest.raises(ValueError, match="what placed it"):
+        _visit(placed_by="")
+    with pytest.raises(ValueError, match="minutes"):
+        _visit(minutes=-1.0)

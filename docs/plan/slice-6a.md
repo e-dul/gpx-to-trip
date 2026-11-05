@@ -1,7 +1,7 @@
 # Slice 6a — what a day's stop time may contain
 
-**Status: designed, not started. Runs after docs/plan/slice-6.md and before
-docs/plan/slice-7.md.** A letter rather than a number because the numbers are
+**Status: in progress — task 1 is built (D-38); tasks 2-8 are not started.
+Runs after docs/plan/slice-6.md and before docs/plan/slice-7.md.** A letter rather than a number because the numbers are
 identity and are cited from docs/specification.md, docs/plan/engineering.md and
 four other slice files; PLAN.md § Next action carries the order.
 
@@ -56,7 +56,16 @@ could ship alone, which docs/plan/engineering.md says in those words.
 ## The tasks
 
 **1. A derived budget takes a named addition and says which part came from
-where.** `evaluate_day` gains the third mode it does not have: a `StopPlan`
+where.** *Built, as D-38.* `evaluate-day --stop-addition <file>`, repeatable,
+reads the day's additions from the stop documents they are stated in — the same
+documents `assemble-day --stops` takes, so the minutes are stated once rather
+than retyped into a total, and the day's stop time covers the stops it holds by
+construction. The response carries `stop_budget_minutes`,
+`stop_addition_minutes` and the `stop_time_h` they sum to, and
+`assumptions.stop_budget` is untouched. A stop with no note is refused: minutes
+with nothing behind them are what the mode exists to prevent. `assemble-day`'s
+`stop_time_disagrees_with_schedule` now names the additions whose stops are
+missing, because that is a different fix from re-evaluating the day. `evaluate_day` gains the third mode it does not have: a `StopPlan`
 plus additions, each named, each carrying what placed it. The day's
 `stop_budget` assumptions survive — counted hours, counted ascent, the
 excluded tail, the rounding — and the addition sits beside them rather than

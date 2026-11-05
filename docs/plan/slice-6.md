@@ -272,6 +272,11 @@ accepted for one more run rather than fixed here: fixing it rewrites
 docs/plan/slice-6a.md. Every plan this slice produces says in the run which of
 its stop time was derived and which restated.
 
+**Since closed:** slice 6a's task 1 built the third mode as D-38, so a day
+after this one adds a visit with `--stop-addition` and keeps the derivation.
+This slice's own run still carries the restated budget, which is what it
+shipped with.
+
 ## Done when, all observable in the closed run
 
 - **A research plan is in the run** carrying both topics, their quotas, their
