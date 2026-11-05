@@ -12,7 +12,7 @@ from typing import Any
 from . import places, research
 from .assemble import assemble_day, schedule_payload
 from .cli_support import add_command, add_run_option
-from .day import DaySpan, discovered_places, track_span
+from .day import DaySpan, track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
 from .models import DailyLimits, DayJudgement, PlannedStop, StopSpan
 from .places import CANDIDATE_WEIGHTS, DEFAULT_DENSITY_CORE_FACTOR
@@ -30,6 +30,7 @@ from .schedule import (
     derive_stop_plan,
     evaluate_day,
 )
+from .stops import discovered_places
 
 __all__ = ["add_subcommands"]
 

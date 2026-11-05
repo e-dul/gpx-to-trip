@@ -227,3 +227,28 @@ def test_either_the_envelope_or_its_data_is_accepted():
 
     assert schedule_payload({"command": "evaluate-day", "data": payload}) == payload
     assert schedule_payload(payload) == payload
+
+
+def test_a_stop_s_placement_reaches_the_plan():
+    """The figures the choice was made on are what a reader of the plan gets (D-40)."""
+    schedule = _schedule()
+    schedule["stops"][0]["placement"] = {
+        "placed_by": "rule",
+        "position_at_km": 16.0,
+        "reach_budget_m": 1000.0,
+        "reach_cost_m": 240.0,
+        "within_budget": True,
+        "weighted_cost_m": 160.0,
+        "weight": {"value": 1.5, "components": ["named", "researched"]},
+        "researched": True,
+        "candidates_in_reach": 3,
+    }
+
+    built = assemble_day(schedule)
+
+    placement = built.day.stops[0].placement
+    assert placement is not None
+    assert placement.weighted_cost_m == pytest.approx(160.0)
+    assert placement.weight is not None
+    assert placement.weight.components == ["named", "researched"]
+    assert "placement" not in built.dropped_fields.get("Rest stop", [])

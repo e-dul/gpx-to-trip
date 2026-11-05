@@ -20,6 +20,7 @@ from cli_helpers import (
     _run,
     _run_exiting,
     _searched_run,
+    _write,
 )
 
 from gpx_to_trip.models import (
@@ -1184,3 +1185,78 @@ def test_an_unknown_target_category_is_refused(capsys, tmp_path, single_day_gpx)
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"stop_target_invalid"}
+
+
+# --- one call places every stop (D-40) ---------------------------------------
+
+
+def test_a_decided_stop_is_placed_in_the_same_call_as_the_derived_ones(
+    capsys, tmp_path, single_day_gpx
+):
+    """The visit a decision placed carries the figures the breaks around it do."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found("Dom pod twierdza", 22.0, offset_m=100.0),
+            _found(
+                "Fort Ostrog",
+                30.0,
+                offset_m=180.0,
+                category="attraction",
+                osm_id=77,
+                tags={"tourism": "attraction", "name": "Fort Ostrog"},
+            ),
+        ],
+        {"food": 1200.0, "attraction": 2500.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+    visit = _write(
+        tmp_path / "visit.json",
+        {
+            "stops": [
+                {
+                    "kind": "attraction",
+                    "name": "Fort Ostrog",
+                    "duration_min": 40,
+                    "at_km": 30.0,
+                    "derived": False,
+                    "source_ids": ["osm-node-77", "w-sights-1"],
+                    "notes": "Taken on the sights worker's finding.",
+                }
+            ]
+        },
+    )
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run, "--stop", visit)
+
+    stops = envelope["data"]["stops"]
+    fort = next(stop for stop in stops if stop["name"] == "Fort Ostrog")
+    assert fort["placement"]["placed_by"] == "decision"
+    assert fort["placement"]["reach_cost_m"] == pytest.approx(360.0)
+    assert fort["placement"]["within_budget"] is True
+    assert fort["duration_min"] == 40
+    assert "reported here, not applied" in fort["notes"]
+    # And the derived breaks still carry theirs, from the same call.
+    meal = next(stop for stop in stops if stop["kind"] == "meal")
+    assert meal["placement"]["placed_by"] == "rule"
+    assert envelope["data"]["matching"]["decided"][0]["document"] == visit
+
+
+def test_a_stop_document_with_no_stops_is_refused(capsys, tmp_path, single_day_gpx):
+    """A document carrying nothing to place is an input error, not an empty pass."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Dom pod twierdza", 22.0, offset_m=100.0)],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+    empty = _write(tmp_path / "empty.json", {"note": "nothing here"})
+
+    code, envelope = _run(capsys, "match-stops", str(day), "--run", run, "--stop", empty)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"stop_document_has_no_stops"}

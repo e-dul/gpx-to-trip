@@ -14,12 +14,10 @@ import pytest
 from gpx_to_trip.geo import Point, ProfileBin
 from gpx_to_trip.places import (
     CATEGORIES,
-    DEFAULT_REACH_BUDGET_M,
     CategoryResult,
     DensityBin,
     Place,
     PlaceSurvey,
-    StopPosition,
     bin_candidate_weights,
     candidate_weight,
     dedupe,
@@ -28,9 +26,7 @@ from gpx_to_trip.places import (
     gaps,
     is_researched,
     longest_gap,
-    match_stops,
     place_from_element,
-    reach_cost_m,
     route_bins,
     vertex_spacing_for,
     within_radius,
@@ -55,6 +51,27 @@ def _place(at_km: float, category: str = "water", osm_id: int = 1, **overrides) 
         "tags": {},
     }
     return Place(**{**defaults, **overrides})
+
+
+def _candidate(
+    name: str | None, at_km: float, offset_m: float = 50.0, category: str = "food"
+) -> Place:
+    """A place at a position, identified by that position so keys stay distinct."""
+    return Place(
+        osm_type="node",
+        osm_id=int(at_km * 1000) + int(offset_m),
+        category=category,
+        name=name,
+        lat=0.0,
+        lon=0.0,
+        at_km=at_km,
+        offset_m=offset_m,
+        tags={},
+    )
+
+
+def _reference(place: Place) -> tuple[str, int]:
+    return (place.osm_type, place.osm_id)
 
 
 def _fixture(name: str) -> dict:
@@ -493,223 +510,6 @@ def test_the_table_records_the_threshold_its_terrain_was_measured_with():
     assert "no day boundary" in table.to_dict()["note"]
 
 
-# --- matching a stop to a place ---------------------------------------------
-
-
-def _candidate(
-    name: str | None, at_km: float, offset_m: float = 50.0, category: str = "food"
-) -> Place:
-    """A place at a position, identified by that position so keys stay distinct."""
-    return Place(
-        osm_type="node",
-        osm_id=int(at_km * 1000) + int(offset_m),
-        category=category,
-        name=name,
-        lat=0.0,
-        lon=0.0,
-        at_km=at_km,
-        offset_m=offset_m,
-        tags={},
-    )
-
-
-def test_a_stop_takes_a_place_inside_its_reach_budget():
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=21.867)],
-        [_candidate("Dom pod twierdza", 21.887, offset_m=170.0)],
-        {"meal": ["food"]},
-    )
-
-    assert matches[0].place is not None
-    assert matches[0].place.name == "Dom pod twierdza"
-    assert matches[0].delta_km == pytest.approx(0.02)
-
-
-def test_a_stop_beyond_its_reach_budget_stays_a_position():
-    """The stop is never moved further to reach a place: that is the point."""
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=21.867)],
-        [_candidate("Cafe", 30.0)],
-        {"meal": ["food"]},
-    )
-
-    assert matches[0].place is None
-    assert matches[0].delta_km is None
-    # Still reported, because "the nearest is 8 km on" is actionable.
-    assert [place.name for place in matches[0].nearest] == ["Cafe"]
-
-
-def test_a_place_too_far_off_the_track_cannot_answer_a_stop():
-    """A 2.5 km attraction corridor must not send a rider 2.5 km off the route.
-
-    The corridor is how widely the route was searched. It is not how far a
-    rider will ride for a fifteen-minute break, and no detour is costed
-    anywhere in this project.
-    """
-    matches = match_stops(
-        [StopPosition(index=0, kind="rest", at_km=36.32)],
-        [_candidate("Platforma widokowa", 36.45, offset_m=915.0, category="attraction")],
-        {"rest": ["attraction"]},
-    )
-
-    assert matches[0].place is None
-    assert matches[0].nearest[0].name == "Platforma widokowa"
-
-
-def test_the_tie_break_weighs_a_detour_against_riding_on():
-    """Two named candidates in the budget: the cheaper one wins.
-
-    The detour counts double, being ridden out and back, while the route is
-    ridden either way and so counts a fifth. A hundred metres nearer the track
-    therefore does buy most of a kilometre of extra route -- which is the
-    change D-31 made, and the reverse of what the gate it replaced decided.
-    """
-    near_track_far_on = _candidate("Pub Wacus", 22.817, offset_m=69.0)
-    off_track_right_here = _candidate("Dom pod twierdza", 21.887, offset_m=170.0)
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=21.867)],
-        [near_track_far_on, off_track_right_here],
-        {"meal": ["food"]},
-    )
-
-    assert matches[0].place is near_track_far_on
-    assert matches[0].cost_m == pytest.approx(328.0)
-
-
-def test_a_detour_still_outweighs_riding_further_along():
-    """The weights are not equal: the point is which way they are unequal."""
-    right_here_off_track = _candidate("Bar", 20.0, offset_m=300.0)
-    further_on_the_route = _candidate("Cafe", 21.0, offset_m=0.0)
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=20.0)],
-        [right_here_off_track, further_on_the_route],
-        {"meal": ["food"]},
-    )
-
-    assert matches[0].place is further_on_the_route
-    assert matches[0].cost_m == pytest.approx(200.0)
-
-
-def test_the_budget_is_what_admits_a_candidate_not_its_distance_along_the_route():
-    """The town slice 4's run threw away: 2 km on, and nearer the track.
-
-    The bound it replaced ran before the cost and discarded exactly what the
-    cost exists to weigh: this candidate was rejected on 1.0 km of along-track
-    tolerance while sitting 14 m from the track.
-    """
-    bielawa = _candidate("Bielawa Frankowskiego", 38.38, offset_m=14.0, category="rest")
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="rest", at_km=36.32)],
-        [bielawa],
-        {"rest": ["rest"]},
-    )
-
-    assert matches[0].place is bielawa
-    assert matches[0].cost_m == pytest.approx(440.0, abs=0.5)
-
-
-def test_a_candidate_outside_the_budget_is_rejected_on_cost():
-    """And the cost is reported, so the refusal is in the rule's own terms."""
-    viewpoint = _candidate("Platforma widokowa", 36.45, offset_m=1470.0, category="attraction")
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="rest", at_km=36.32)],
-        [viewpoint],
-        {"rest": ["attraction"]},
-    )
-
-    assert matches[0].place is None
-    assert reach_cost_m(viewpoint, 36.32) == pytest.approx(2966.0)
-
-
-def test_the_order_is_cost_alone_and_a_name_does_not_outrank_it():
-    """A-15's precedence is gone with the gate that bounded it (D-31).
-
-    Deliberate, and incomplete: "an unnamed bench is not somewhere a rider can
-    be told to meet" was a real point, and this is the behaviour until what a
-    name is worth is a weight on the candidate that a cost can be traded
-    against. Asserted rather than left implicit so that the gap is visible in
-    the suite, not only in the decision.
-    """
-    unnamed_right_here = _candidate(None, 10.0, offset_m=10.0)
-    named_further_on = _candidate("Cafe Przelecz", 10.3, offset_m=60.0)
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="rest", at_km=10.0)],
-        [unnamed_right_here, named_further_on],
-        {"rest": ["food"]},
-    )
-
-    assert matches[0].place is unnamed_right_here
-    assert reach_cost_m(unnamed_right_here, 10.0) == pytest.approx(20.0)
-    assert reach_cost_m(named_further_on, 10.0) == pytest.approx(180.0)
-
-
-def test_one_place_answers_one_stop():
-    """Two breaks near one cafe do not both become it."""
-    cafe = _candidate("Cafe", 21.9)
-    matches = match_stops(
-        [
-            StopPosition(index=0, kind="meal", at_km=21.8),
-            StopPosition(index=1, kind="meal", at_km=22.0),
-        ],
-        [cafe],
-        {"meal": ["food"]},
-    )
-
-    assert matches[0].place is cafe
-    assert matches[1].place is None
-    assert matches[1].taken_elsewhere is cafe
-
-
-def test_a_stop_kind_with_no_target_categories_matches_nothing():
-    """Water is not a match target, so a kind mapped to nothing stays a position."""
-    matches = match_stops(
-        [StopPosition(index=0, kind="other", at_km=21.9)],
-        [_candidate("Tap", 21.9, category="water")],
-        {"meal": ["food"]},
-    )
-
-    assert matches[0].place is None
-    assert matches[0].categories == ()
-
-
-def test_matching_is_deterministic_for_identical_candidates():
-    """Two places alike in every ranked term still order the same way each run."""
-    pool = [_candidate("Cafe", 21.9, offset_m=50.0), _candidate("Cafe", 21.9, offset_m=50.0)]
-    stop = [StopPosition(index=0, kind="meal", at_km=21.9)]
-
-    first = match_stops(stop, pool, {"meal": ["food"]})[0].place
-    second = match_stops(stop, list(reversed(pool)), {"meal": ["food"]})[0].place
-
-    assert first is not None and second is not None
-    assert first.key == second.key
-
-
-def test_the_budget_fixes_the_along_route_reach_at_five_kilometres():
-    """One number bounds both directions, which is the point of one number."""
-    just_inside = _candidate("Bar", 24.9, offset_m=0.0)
-    just_outside = _candidate("Cafe", 25.1, offset_m=0.0)
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=20.0)],
-        [just_outside],
-        {"meal": ["food"]},
-    )
-    assert matches[0].place is None
-
-    inside = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=20.0)],
-        [just_inside],
-        {"meal": ["food"]},
-    )
-    assert inside[0].place is just_inside
-    assert inside[0].cost_m == pytest.approx(980.0)
-
-
 def test_a_candidate_weight_names_the_tags_that_produced_it():
     """A bare multiplier would be a score; the components make it checkable."""
     sheltered_stop = Place(
@@ -738,41 +538,6 @@ def test_an_opening_hours_tag_is_worth_nothing():
     assert candidate_weight(with_hours).components == ("named",)
 
 
-def test_at_equal_cost_the_roofed_place_wins():
-    """The slice-4 case: 7.8 m of reach cost chose between these two."""
-    shelter = _candidate(None, 10.536, offset_m=47.1, category="rest")
-    shelter.tags["amenity"] = "shelter"
-    picnic = _candidate(None, 10.536, offset_m=43.2, category="rest")
-    picnic.tags["tourism"] = "picnic_site"
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="rest", at_km=10.88)],
-        [shelter, picnic],
-        {"rest": ["rest"]},
-    )
-
-    # The shelter is the dearer of the two to reach, and still the better stop.
-    assert reach_cost_m(shelter, 10.88) > reach_cost_m(picnic, 10.88)
-    assert matches[0].place is shelter
-    assert matches[0].weight is not None
-    assert matches[0].weight.components == ("roofed",)
-
-
-def test_a_weight_orders_candidates_and_does_not_buy_reach():
-    """Admissibility stays on the unweighted cost, or the budget would drift."""
-    far_but_sheltered = _candidate("Shelter", 26.0, offset_m=0.0, category="rest")
-    far_but_sheltered.tags["shelter"] = "yes"
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="rest", at_km=20.0)],
-        [far_but_sheltered],
-        {"rest": ["rest"]},
-    )
-
-    assert reach_cost_m(far_but_sheltered, 20.0) == pytest.approx(1200.0)
-    assert matches[0].place is None
-
-
 def test_bin_weights_are_a_mean_and_an_empty_bin_has_none():
     """A bin with no candidate is absent, not 1.0: unknown is not average."""
     bins = [
@@ -786,64 +551,6 @@ def test_bin_weights_are_a_mean_and_an_empty_bin_has_none():
     weights = bin_candidate_weights([plain, named_and_roofed], "rest", bins)
 
     assert weights == {0: pytest.approx((1.0 + 2.0) / 2)}
-
-
-# --- research as a weight component, not reach (D-32) ------------------------
-
-
-def _reference(place: Place) -> tuple[str, int]:
-    return (place.osm_type, place.osm_id)
-
-
-def test_research_orders_two_candidates_already_in_reach():
-    """Both reachable; the one the run researched answers the stop."""
-    researched = _candidate("Cafe Ratusz", 20.3, offset_m=200.0)
-    plain = _candidate("Bar Mleczny", 20.2, offset_m=190.0)
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=20.0)],
-        [researched, plain],
-        {"meal": ["food"]},
-        researched={_reference(researched)},
-    )
-
-    # The researched place is the dearer of the two to reach, and still chosen.
-    assert reach_cost_m(researched, 20.0) > reach_cost_m(plain, 20.0)
-    assert matches[0].place is researched
-    assert matches[0].researched is True
-    assert matches[0].weight is not None
-    assert "researched" in matches[0].weight.components
-
-
-def test_research_does_not_make_a_candidate_reachable():
-    """A researched cafe three kilometres off-route is still three kilometres off."""
-    far = _candidate("Cafe Ratusz", 23.0, offset_m=1500.0)
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=20.0)],
-        [far],
-        {"meal": ["food"]},
-        researched={_reference(far)},
-    )
-
-    assert reach_cost_m(far, 20.0) > DEFAULT_REACH_BUDGET_M
-    assert matches[0].place is None
-
-
-def test_an_unresearched_match_carries_no_research_component():
-    plain = _candidate("Bar Mleczny", 20.1, offset_m=100.0)
-
-    matches = match_stops(
-        [StopPosition(index=0, kind="meal", at_km=20.0)],
-        [plain],
-        {"meal": ["food"]},
-        researched={("node", 999999)},
-    )
-
-    assert matches[0].place is plain
-    assert matches[0].researched is False
-    assert matches[0].weight is not None
-    assert matches[0].weight.components == ("named",)
 
 
 def test_the_research_join_is_the_osm_reference_and_not_the_name():
@@ -863,11 +570,6 @@ def test_research_reaches_a_window_score_as_well_as_a_match():
     assert bin_candidate_weights([place], "rest", bins) == {0: pytest.approx(1.0)}
     weighted = bin_candidate_weights([place], "rest", bins, researched={_reference(place)})
     assert weighted == {0: pytest.approx(1.5)}
-
-
-def test_a_negative_reach_budget_is_refused():
-    with pytest.raises(ValueError, match="reach_budget_m"):
-        match_stops([], [], {}, reach_budget_m=-1.0)
 
 
 # --- a gap in one category is not a gap in everything -----------------------

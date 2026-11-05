@@ -1,7 +1,7 @@
 # Slice 6a — what a day's stop time may contain
 
-**Status: in progress — tasks 1, 2 and 3 are built (D-38, D-39, and D-32
-extended); tasks 4-8 are not started.
+**Status: in progress — tasks 1, 2, 3, 4 and 5 are built (D-38, D-39, D-32
+extended, and D-40); tasks 6, 7 and 8 are not started.
 Runs after docs/plan/slice-6.md and before docs/plan/slice-7.md.** A letter rather than a number because the numbers are
 identity and are cited from docs/specification.md, docs/plan/engineering.md and
 four other slice files; PLAN.md § Next action carries the order.
@@ -123,7 +123,19 @@ them. So it is one more component beside `named`, `documented` and
 `contactable`, and a researched café three kilometres off-route is still three
 kilometres off-route.
 
-**4. One step places a stop against all three criteria.** Position from the
+**4. One step places a stop against all three criteria.** *Built, as D-40.*
+`match-stops` places every stop of the day in one call and each one carries a
+`StopPlacement`: the position it was placed from, the reach cost, the budget,
+whether the cost is inside it, the weighted cost the choice was made on, the
+weight with its components, and how many candidates were in reach. A stop a
+decision placed — a researched visit, something the rider asked for — goes in
+through `--stop <file>`, the same document `assemble-day --stops` takes, and
+keeps the place the decision named: its cost and weight are *reported*, not
+re-ranked, because a worker can establish what no tag says. A cost over the
+budget is a warning and the stop stands; a stop naming no OSM reference the run
+discovered has an unknown cost and weight rather than a zero one. The skill no
+longer tells the coordinator to apply the comparison by hand, which is what
+task 4 was for. Position from the
 riding time, reach cost in metres, and the weight that now knows what research
 established — `min(reach_cost_m / weight)` inside the budget, with the research
 component inside the weight. Today the three are in three places: the rule
@@ -138,7 +150,15 @@ once the stages are chosen. So a topic can carry the breaks its candidates are
 in reach of, and procedure §5's "research a service only where the day turns on
 it" becomes a reach test over a measured gap rather than the agent's eye.
 
-**5. Settle where a stop lives, while rewriting it.** Stop matching is 206
+**5. Settle where a stop lives, while rewriting it.** *Built, with task 4, and
+recorded in D-40 and docs/development.md § The package.* Placement is `stops`:
+the primitives that were in `places` and the prose and issue builders that were
+in `day`, which `day` is now free of — it is the span module. Candidate
+weighting stays in `places`, which the density rule reads as well and which
+would otherwise import `stops` back; so does what a place is called, which
+`research` reads. The larger question, whether `places` is one module or three,
+is unchanged and still waits for the window between slices 8 and 9. Stop
+matching was 206
 lines in `places` and 294 in `day`, on a line the dependency order drew rather
 than the concern, and candidate weighting is a concept two consumers need and
 neither owns. docs/plan/engineering.md § *Code structure* has the measurement

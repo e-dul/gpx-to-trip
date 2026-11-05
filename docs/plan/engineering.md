@@ -682,81 +682,44 @@ such. That half could ship alone, and would be worth having.
 
 ## Code structure
 
-### `places` is a bag, and a stop lives in two modules
+### Is `places` one module or three
 
 Measured 2026-11-04, after `cli.py` was split into `cli_support` plus five
-`cli_<group>` modules and the span and stop-matching logic moved out to `day`.
-That split fixed the file that was 9.6x the median; it did not answer where the
-concerns belong, and two of its seams are visible in the result.
+`cli_<group>` modules. **The other half of this note is built and gone:** where
+a stop lives was settled with docs/plan/slice-6a.md task 5 and is D-40 --
+placement is `stops`, `day` is the span module, candidate weighting and what a
+place is called stay in `places`. What is left is the question that had no
+measured defect behind it.
 
-**Stop matching is in two modules with no principled line between them.** 206
-lines of it are in `places` -- `StopPosition`, `StopMatch`, `match_stops`,
-`identifying_tags`, `place_label`, `_match_rank`, `reach_cost_m`,
-`match_cost_m`, and the reach-budget and cost-weight constants -- and 294 in
-`day`: `Discovered`, `discovered_places`, `day_legs`, `apply_match`,
-`unmatched_note`, `stop_search`, `match_issues`. The line between them is where
-the dependency order allowed one, not where the concern divides: the prose and
-issue builders need `models` and `schedule`, and `places` sits above both, so
-they could not stay with the primitives they belong to.
-
-**Candidate weighting has no owner.** `bin_candidate_weights` is a density
-helper -- only `propose-areas` calls it -- and it calls `candidate_weight`,
-which stop matching also needs through `StopMatch.weight` and `match_cost_m`.
-Move weighting to a `stops` module and `places` imports from it while it
-imports `Place` and `Category` back, which is a cycle. So weighting stays and
-`stops` imports it, or `bin_candidate_weights` moves to a module that is not
-about density. Neither is right; a concept two consumers need and neither owns
-is a missing module.
-
-**`places` holds eight groups, and three of them are about the route rather
-than about places.** Of its 1344 lines:
+Of `places`' lines before the stop seam moved out, eight groups, three of them
+about the route rather than about places:
 
 | lines | group |
 |---|---|
 | 245 | density: `DensityWindow`, `DensityScan`, `density_scan` (95), `density_windows` |
-| 206 | stops, as above |
 | 171 | route bins: `RouteBin`, `RouteBinTable`, `route_bins`, `is_sheltered` |
 | 135 | `PlaceSurvey` -- a response payload, below the CLI layer |
 | 129 | categories and tag filters: `CATEGORIES`, `KEPT_TAGS`, `vertex_spacing_for` |
 | 124 | place and extraction: `Place`, `place_from_element`, `within_radius`, `dedupe` |
 | 103 | service gaps: `Gap`, `GapCoverage`, `gap_coverage`, `gaps` |
-| 86 | candidate weighting, as above |
-| 145 | header, imports, separators |
+| 86 | candidate weighting: `CANDIDATE_WEIGHTS`, `candidate_weight`, `is_researched`, `bin_candidate_weights` |
 
-What a split would and would not buy. Moving the stop seam alone takes `places`
-to 1138 and turns `day` into a pure span module of about 154 lines, with a
-`stops` module of about 545 holding both halves of the matching -- total lines
-unchanged, since nothing is deleted. `places` would still be the largest file
-in the package at 3.6x the median. Density is the larger single seam at 245;
-stops, weighting and density together take it to 807, which is
-`schedule`-sized. The arithmetic is here so it does not have to be redone.
+Moving the stop seam took `places` to about 1140 lines and still the largest
+file in the package. Density is the largest single seam left at 245; density,
+weighting and the bins together would take it to `schedule`'s size. The
+arithmetic is here so it does not have to be redone.
 
-**The two questions, which are what this note is for:** is `places` one module
-or three, and where does a stop live.
-
-**When.** The second question has a measured defect behind it and the first
-does not. Slice 5's run exposed that a derived stop budget cannot take an
-addition without restating itself as stated, which with
-docs/specification.md §6 *What may a day's stop time contain?* and the two
-notes above under § *What a day's stop time may contain* is one question --
-what a stop is -- and answering it rewrites `match_stops`, the criterion prose
-and the stop composition. Settling where a stop lives while rewriting it is
-nearly free; doing it separately means touching the same 500 lines twice. So
-the stop question goes to whichever slice takes §6, and is not work of its own:
-that slice is docs/plan/slice-6a.md, and this is task 5 in it.
-
-The `places` question has no run behind it, only a reading of the file, which
-by PLAN.md § Planning the next slice makes it the weaker candidate. It is also
-not slice work -- it ends in no run -- and not milestone work, since every
-milestone is an outcome and § Explicitly deferred rules out formal
-architecture documentation. It belongs where the `cli.py` split went: between
-slices, recorded in PLAN.md § *The state of the code a session will not guess*
-and in docs/development.md § The package. The one window where it is worth
-doing deliberately is after docs/plan/slice-8.md, which gives every constant
-fitted to one track a verdict and so is the last slice that changes what they
-mean, and before docs/plan/slice-9.md, the benchmark, which is the first thing
-that depends on the shape not moving. If that window closes and nothing has
-gone wrong, that is evidence it was not needed.
+**When.** This has no run behind it, only a reading of the file, which by
+PLAN.md § Planning the next slice makes it the weaker candidate. It is also not
+slice work -- it ends in no run -- and not milestone work. It belongs where the
+`cli.py` split and the `stops` split went: between slices, recorded in PLAN.md
+§ *The state of the code a session will not guess* and in docs/development.md
+§ The package. The one window where it is worth doing deliberately is after
+docs/plan/slice-8.md, which gives every constant fitted to one track a verdict
+and so is the last slice that changes what they mean, and before
+docs/plan/slice-9.md, the benchmark, which is the first thing that depends on
+the shape not moving. If that window closes and nothing has gone wrong, that is
+evidence it was not needed.
 
 ## Evaluation and agent design
 

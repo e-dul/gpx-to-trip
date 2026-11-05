@@ -1,0 +1,918 @@
+"""Where a day's stops go: the position, the reach cost, and the candidate weight.
+
+One concern, in one module. A stop is placed against three criteria and they
+are the same three wherever a stop comes from: the position the rule derived
+from riding time, what reaching a candidate costs in metres (D-31), and what
+the candidate is worth (D-32) -- the weight that now also carries what the
+run's research established about it. ``place_stops`` applies all three in one
+pass, so the arithmetic happens once and the figures it chose on travel with
+the stop (D-40).
+
+Before this the three were in three places: ``schedule`` placed a position,
+this matching resolved it, and a researched visit was chosen by hand and
+entered the day as a stop document nothing weighed. The hand-decided stop is
+now placed by the same arithmetic as a derived one -- it keeps the place the
+decision named, and the cost and weight are *reported* rather than used to
+choose, because a decision is not a candidate ranking.
+
+It also holds what used to be split between ``places`` and ``day`` along the
+line the dependency order allowed: the primitives in ``places``, the prose and
+the issue builders in ``day``, with no principled boundary between them.
+Candidate weighting stays in ``places``, which owns what a place's tags are
+worth and is read by the density rule as well as by this module.
+
+Nothing here touches the network. Reading the files is the command line's job.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from . import places
+from .day import track_span
+from .geo import DEFAULT_ASCENT_THRESHOLD_M
+from .gpx_io import GpxError
+from .models import NearestCandidate, StopPlacement, StopSearch, StopWeight
+from .places import (
+    CATEGORIES,
+    CandidateWeight,
+    Place,
+    candidate_weight,
+    is_researched,
+)
+from .result import Issue
+from .schedule import (
+    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+    DEFAULT_FLAT_SPEED_KMH,
+    Leg,
+    SpeedModel,
+    criterion_sentence,
+    riding_h_at_km,
+)
+
+__all__ = [
+    "ALONG_ROUTE_COST_WEIGHT",
+    "DECIDED_POSITION_TOLERANCE_KM",
+    "DEFAULT_REACH_BUDGET_M",
+    "OFFSET_COST_WEIGHT",
+    "DecidedStop",
+    "Discovered",
+    "Placed",
+    "StopMatch",
+    "StopPosition",
+    "apply_match",
+    "day_legs",
+    "discovered_places",
+    "match_cost_m",
+    "match_issues",
+    "match_stops",
+    "place_decided",
+    "place_stops",
+    "reach_cost_m",
+    "stop_search",
+    "unmatched_note",
+]
+
+# What reaching a place may cost a stop, in metres of equivalent riding. One
+# budget, weighed against one cost, replacing the two gates that ran before any
+# cost was computed (D-31). A candidate is admissible when
+#
+#     0.2 * |metres along the route| + 2 * offset_m  <=  budget
+#
+# A thousand metres is where the bounds it replaces already stood: 500 m off
+# the track, ridden out and back, was the most expensive thing they admitted on
+# its own. It also fixes how far along the route a match may reach -- five
+# kilometres with no detour -- which is what still keeps a match from moving a
+# break relative to the fatigue that placed it.
+DEFAULT_REACH_BUDGET_M = 1000.0
+
+# The two weights the cost is made of. They are the rule rather than the
+# decision, which is why the budget is a flag and these are not: changing them
+# changes what the cost *means*, and a figure in one unit is only comparable
+# against a budget in the same one.
+#
+# The detour counts double because it is ridden out and back. The distance
+# along the route counts a fifth, not in full: the rider rides it either way,
+# and a candidate further along distorts nothing but the break's position
+# within the day. Weighing it in full was the error the earlier rule made in
+# the form of a gate -- it discarded exactly what the cost exists to weigh, and
+# on the slice-4 route it threw away a town 1.8 km ahead whose places were
+# nearer the track than anything the stop rejected for being off it.
+#
+# Both weights are fitted to three cases on one route and are the first thing a
+# second route has to test (docs/plan/slice-8.md).
+ALONG_ROUTE_COST_WEIGHT = 0.2
+OFFSET_COST_WEIGHT = 2.0
+
+
+@dataclass(frozen=True)
+class StopPosition:
+    """Where a rule placed a stop, and what kind of stop it is.
+
+    The input to matching, kept to the three fields the arithmetic needs, so
+    this module stays independent of how a day is scheduled.
+    """
+
+    index: int
+    kind: str
+    at_km: float
+
+
+@dataclass(frozen=True)
+class StopMatch:
+    """What a discovered place did or did not establish at one stop's position.
+
+    ``place`` is the match, None when nothing of a target category was in
+    reach. ``nearest`` carries the closest candidate of every category
+    searched, in reach or not, because a rider can act on "the nearest water is
+    3.2 km further on" and cannot act on silence.
+    """
+
+    stop: StopPosition
+    categories: tuple[str, ...]
+    place: Place | None
+    nearest: tuple[Place, ...]
+    taken_elsewhere: Place | None = None
+    # Whether the run's research settled something about the match. Carried on
+    # the match rather than looked up again, so the weight a reader is shown is
+    # the weight the choice was made on.
+    researched: bool = False
+    # How many candidates were inside the budget at this position, the chosen
+    # one included. A choice of one out of one and one out of nine are not the
+    # same statement, and the ranking is only inspectable with both.
+    in_reach: int = 0
+
+    @property
+    def weight(self) -> CandidateWeight | None:
+        """What the match was worth, and which of its tags and findings said so."""
+        return None if self.place is None else candidate_weight(self.place, self.researched)
+
+    @property
+    def delta_km(self) -> float | None:
+        """Signed distance along the route from the stop's position to the match."""
+        return None if self.place is None else self.place.at_km - self.stop.at_km
+
+    @property
+    def cost_m(self) -> float | None:
+        """What the match cost against the budget, so a reader never recomputes it."""
+        return None if self.place is None else reach_cost_m(self.place, self.stop.at_km)
+
+    def placement(self, reach_budget_m: float) -> StopPlacement | None:
+        """The three criteria this match was decided on, as figures (D-40).
+
+        None where nothing was taken: a stop that stayed a position carries a
+        ``StopSearch`` instead, and a placement there would report a cost
+        against a place that was not chosen.
+        """
+        weight = self.weight
+        cost = self.cost_m
+        if self.place is None or weight is None or cost is None:
+            return None
+        return StopPlacement(
+            placed_by="rule",
+            position_at_km=self.stop.at_km,
+            reach_budget_m=reach_budget_m,
+            reach_cost_m=round(cost, 1),
+            within_budget=cost <= reach_budget_m,
+            weighted_cost_m=round(cost / weight.value, 1),
+            weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
+            researched=self.researched,
+            candidates_in_reach=self.in_reach,
+        )
+
+
+def match_stops(
+    stops: Sequence[StopPosition],
+    places: Sequence[Place],
+    targets: Mapping[str, Sequence[str]],
+    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
+    researched: Collection[tuple[str, int]] = (),
+) -> list[StopMatch]:
+    """Resolve each rule-placed stop against the places discovered near it.
+
+    A stop keeps the position the rule gave it and takes a place only if one
+    is in reach, which is one question and not two: whether ``reach_cost_m``
+    against that position is within ``reach_budget_m`` (D-31). Admissibility
+    and the tie-break are therefore the same figure, which is the point --
+    narrowing the candidates by raw distance along the route first would
+    discard exactly what the cost exists to weigh.
+
+    It does not hunt: moving a stop until it reaches a place would distort a
+    schedule the riding time determined, and naming a place nothing
+    established would be worse. So the outcome is an attempt, and a stop that
+    stays a position is a correct answer rather than a failure.
+
+    ``targets`` maps a stop kind to the categories admissible for it. It is a
+    parameter rather than a table in this module because which category may
+    answer which kind is planning guidance, not arithmetic -- the same boundary
+    candidate ranking draws.
+
+    One place matches one stop. Where two stops reach the same place the first
+    in ``stops`` takes it and the second records that the nearest candidate was
+    taken, rather than both claiming it.
+
+    ``researched`` is the OSM references the run's research settled something
+    about. It is one more component of the candidate weight, so it orders the
+    candidates inside the budget and cannot make one reachable: a researched
+    cafe three kilometres off-route is still three kilometres off-route (D-32).
+
+    Within the budget the tie-break is a named place first -- an unnamed bench
+    is not somewhere a rider can be told to meet -- and then the smallest cost.
+    The cost stays in metres rather than minutes so that re-running the speed
+    model cannot change which places matched. Neither term is a detour cost in
+    the reported sense: ``offset_m`` is a straight line, and nothing here
+    claims a road exists along it.
+    """
+    if reach_budget_m < 0:
+        raise ValueError("reach_budget_m must not be negative")
+
+    by_category: dict[str, list[Place]] = {}
+    for place in places:
+        by_category.setdefault(place.category, []).append(place)
+
+    claimed: set[tuple[str, int, str]] = set()
+    matches: list[StopMatch] = []
+    for stop in stops:
+        categories = tuple(targets.get(stop.kind, ()))
+        pool = [place for name in categories for place in by_category.get(name, [])]
+
+        nearest: list[Place] = []
+        for name in categories:
+            candidates = by_category.get(name)
+            if candidates:
+                nearest.append(min(candidates, key=lambda p: (abs(p.at_km - stop.at_km), p.key)))
+
+        # Admissibility is the unweighted cost. A weight orders what is in
+        # reach and never buys reach, which is as true of the research
+        # component as of the tag weights (D-31, D-32).
+        in_reach = [p for p in pool if reach_cost_m(p, stop.at_km) <= reach_budget_m]
+        free = [p for p in in_reach if p.key not in claimed]
+
+        def rank(place: Place, at_km: float = stop.at_km) -> tuple[float, tuple[str, int, str]]:
+            return _match_rank(place, at_km, is_researched(place, researched))
+
+        chosen = min(free, key=rank) if free else None
+        if chosen is not None:
+            claimed.add(chosen.key)
+
+        taken = None
+        if chosen is None and in_reach:
+            taken = min(in_reach, key=rank)
+
+        matches.append(
+            StopMatch(
+                stop=stop,
+                categories=categories,
+                place=chosen,
+                nearest=tuple(nearest),
+                taken_elsewhere=taken,
+                researched=chosen is not None and is_researched(chosen, researched),
+                in_reach=len(in_reach),
+            )
+        )
+    return matches
+
+
+def _match_rank(
+    place: Place, at_km: float, researched: bool = False
+) -> tuple[float, tuple[str, int, str]]:
+    """The order within the budget: weighted cost, with ``key`` to make it total.
+
+    A named place no longer wins ahead of the cost. That precedence was the
+    other half of A-15, and with the gate gone it decided more than it was
+    written to: on the slice-4 route it preferred a named village 2.1 km back
+    along the route to an unnamed picnic site 340 m away, because the gate used
+    to keep the village out of the comparison entirely. What a name is worth is
+    now one component of a weight, beside what the place's other tags say it
+    is and what the run's research established about it, where a cost can
+    outweigh any of them (D-31, D-32).
+    """
+    return (match_cost_m(place, at_km, researched), place.key)
+
+
+def reach_cost_m(place: Place, at_km: float) -> float:
+    """What reaching ``place`` from a stop at ``at_km`` costs, in metres ridden.
+
+    ``OFFSET_COST_WEIGHT * offset_m + ALONG_ROUTE_COST_WEIGHT * metres along``.
+    The detour counts double because it is ridden out and back; the distance
+    along the route counts a fifth because the rider covers it either way and
+    only the break's position within the day moves. Not a detour cost in the
+    reported sense -- ``offset_m`` is a straight line, and whether a road
+    follows it is unknown.
+    """
+    along_m = abs(place.at_km - at_km) * 1000.0
+    return OFFSET_COST_WEIGHT * place.offset_m + ALONG_ROUTE_COST_WEIGHT * along_m
+
+
+def match_cost_m(place: Place, at_km: float, researched: bool = False) -> float:
+    """The reach cost divided by what the candidate is worth (D-32).
+
+    What orders the candidates inside the budget. Admissibility stays on the
+    unweighted cost: a weight says which of two reachable places answers the
+    stop better, and letting it buy reach would make the budget mean something
+    different for a place carrying more tags -- or for one the run happened to
+    research.
+    """
+    return reach_cost_m(place, at_km) / candidate_weight(place, researched).value
+
+
+@dataclass(frozen=True)
+class Discovered:
+    """The places a run found, with the radius each category was searched at."""
+
+    places: list[Place]
+    radius_m: dict[str, float]
+    source_ids: dict[str, list[str]]
+
+
+def discovered_places(path: Path) -> Discovered:
+    """Read a ``places.json`` artifact back into places, radii and source ids.
+
+    A matched stop's ``source_ids`` name every source of its category rather
+    than the one chunk the place came from: a place carries no chunk index, and
+    naming the category's whole discovery pass is accurate where guessing a
+    chunk would not be. The ids come from the ``sources.json`` written beside
+    the places, so a source this run never recorded is never claimed.
+    """
+    document = json.loads(path.read_text(encoding="utf-8"))
+    found = [
+        Place(
+            osm_type=entry["osm_type"],
+            osm_id=entry["osm_id"],
+            category=entry["category"],
+            name=entry.get("name"),
+            lat=entry["lat"],
+            lon=entry["lon"],
+            at_km=entry["at_km"],
+            offset_m=entry["offset_m"],
+            tags=entry.get("tags", {}),
+        )
+        for entry in document["places"]
+    ]
+    radius = {
+        name: detail["radius_m"]
+        for name, detail in (document.get("categories") or {}).items()
+        if detail.get("radius_m") is not None
+    }
+
+    ids: dict[str, list[str]] = {}
+    sources_path = path.parent / "sources.json"
+    try:
+        recorded = json.loads(sources_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        recorded = []
+    for source in recorded:
+        identifier = source.get("id", "")
+        for name in radius:
+            if identifier.startswith(f"osm-{name}-"):
+                ids.setdefault(name, []).append(identifier)
+    return Discovered(places=found, radius_m=radius, source_ids=ids)
+
+
+def day_legs(data: Mapping[str, Any]) -> tuple[list[Leg], list[float]]:
+    """The day's legs and their riding times, for repositioning a matched stop.
+
+    Rebuilt from the span the day recorded -- its track, its boundaries and its
+    ascent threshold -- rather than from arguments passed again here: the
+    figures that placed the stops are the figures that must move them, and a
+    second set could disagree with the first. A day given bare figures has no
+    span to rebuild from and keeps the hour marks it was placed on.
+    """
+    span = data.get("span") or {}
+    if not span.get("gpx"):
+        return [], []
+    try:
+        rebuilt = track_span(
+            gpx=span["gpx"],
+            from_km=span.get("requested_from_km"),
+            to_km=span.get("requested_to_km"),
+            ascent_threshold_m=span.get("ascent_threshold_m", DEFAULT_ASCENT_THRESHOLD_M),
+        )
+    except (GpxError, OSError, ValueError):
+        # The track has moved or become unreadable since the day was built.
+        # A stop then keeps the hour mark the rule gave it, which is stated in
+        # the artifact rather than silently corrected.
+        return [], []
+
+    assumptions = data.get("assumptions") or {}
+    model = SpeedModel(
+        flat_speed_kmh=assumptions.get("flat_speed_kmh", DEFAULT_FLAT_SPEED_KMH),
+        ascent_penalty_h_per_1000m=assumptions.get(
+            "ascent_penalty_h_per_1000m", DEFAULT_ASCENT_PENALTY_H_PER_1000M
+        ),
+    )
+    return rebuilt.legs, [
+        model.riding_time_h(leg.distance_km, leg.ascent_m) for leg in rebuilt.legs
+    ]
+
+
+def apply_match(
+    stop: dict[str, Any],
+    match: StopMatch,
+    discovered: Discovered,
+    reach_budget_m: float,
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+) -> None:
+    """Rewrite one stop in place, as a match or as a recorded negative result.
+
+    The whole transition happens together or not at all: a stop that keeps
+    ``derived: true`` while naming a place would assert a position nothing
+    looked up, and one that drops it without a source would assert a place with
+    no evidence.
+    """
+    # What placed the stop, before the match rewrites where it is. A stop that
+    # took a place still has a criterion, and the note is where a reader meets
+    # it: "found at a cafe" does not say why the break is here at all.
+    criterion = stop.get("criterion")
+    placed = (
+        f"{criterion_sentence(criterion, stop.get('at_km'))} "
+        if isinstance(criterion, dict)
+        else ""
+    )
+
+    place = match.place
+    if place is None:
+        search = stop_search(match, discovered, reach_budget_m)
+        stop["search"] = search.model_dump(mode="json")
+        # The note is rewritten, not left alone. The stop rule wrote "nothing
+        # has been looked up here", which was true when it was placed and is
+        # false now: something was looked for and the answer was negative. A
+        # stop carrying both would contradict its own search block, in the one
+        # field a reader sees first.
+        stop["notes"] = placed + unmatched_note(match, search, reach_budget_m)
+        return
+
+    moved_from = match.stop.at_km
+    category = CATEGORIES[place.category]
+    identifying = places.identifying_tags(place, category)
+    stop["derived"] = False
+    stop["name"] = places.place_label(place, category)
+    stop["at_km"] = place.at_km
+    stop["source_ids"] = sorted(
+        {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
+    )
+    stop.pop("search", None)
+    placement = match.placement(reach_budget_m)
+    if placement is not None:
+        stop["placement"] = placement.model_dump(mode="json")
+    if legs:
+        after_h = riding_h_at_km(place.at_km, legs, leg_times)
+        if after_h is not None:
+            stop["after_h"] = round(after_h, 4)
+    described = ", ".join(f"{key}={value}" for key, value in identifying.items())
+    # What the tags establish beyond the match itself. For a rest place this is
+    # the difference between waiting out a shower and standing in it, and it is
+    # the reason those tags are kept at all (KEPT_TAGS).
+    qualities = ", ".join(
+        f"{key}={place.tags[key]}" for key in ("shelter", "covered", "bench") if key in place.tags
+    )
+    weight = match.weight
+    cost = reach_cost_m(place, moved_from)
+    stop["notes"] = (
+        placed + f"Found in the {place.category} search as {described or 'an untagged match'}, "
+        f"{place.offset_m:.0f} m from the track, and taken for the break the stop rule "
+        f"placed at km {moved_from:.2f} ({match.delta_km:+.2f} km along the route)."
+        + (f" Tagged {qualities}." if qualities else "")
+        + f" Reaching it costs {cost:.0f} m of equivalent riding against the "
+        f"{reach_budget_m:.0f} m this stop may spend"
+        + (
+            f", weighted by {weight.value:.2f} for being {', '.join(weight.components)}"
+            if weight is not None and weight.components
+            else ", with no weight from its tags"
+        )
+        + ". Its duration is unchanged: matching establishes what the stop is, not how long "
+        "it lasts."
+        + (
+            " Research in this run settled something about it, which is one component of "
+            "that weight: it ordered this candidate ahead of others already in reach and "
+            "bought it no reach of its own."
+            if match.researched
+            else ""
+        )
+        + " Mapped in OpenStreetMap, which is not verification that it exists, is "
+        "open, or is reachable."
+    )
+
+
+def unmatched_note(
+    match: StopMatch,
+    search: StopSearch,
+    reach_budget_m: float,
+) -> str:
+    """Prose for a stop that stayed a position, consistent with its search block.
+
+    The figures live in the block; this says the same thing in the field a
+    reader sees first, so the two cannot disagree.
+    """
+    if not search.categories:
+        return (
+            "Still a position. None of the categories admissible for a "
+            f"{match.stop.kind} stop was searched in this run"
+            + (f" ({', '.join(search.not_searched)})." if search.not_searched else ".")
+            + " Nothing here has been established either way."
+        )
+
+    cheapest = min(
+        (e.reach_cost_m for e in search.nearest if e.reach_cost_m is not None), default=None
+    )
+    opening = (
+        f"Still a position: {', '.join(search.categories)} searched, nothing reachable for "
+        f"the {reach_budget_m:.0f} m this stop may spend"
+        + (f"; the cheapest candidate costs {cheapest:.0f} m." if cheapest is not None else ".")
+    )
+    parts = [opening]
+    if match.taken_elsewhere is not None:
+        parts.append(
+            f"The nearest candidate in reach, "
+            f"{match.taken_elsewhere.name or 'an unnamed place'} at km "
+            f"{match.taken_elsewhere.at_km:.2f}, was taken by another stop."
+        )
+    nearest = min(search.nearest, key=lambda entry: abs(entry.delta_km), default=None)
+    if nearest is not None:
+        parts.append(
+            f"The nearest of any searched category is "
+            f"{nearest.name or nearest.what or 'an unnamed place'} ({nearest.category}) at "
+            f"km {nearest.at_km:.2f}, {nearest.delta_km:+.2f} km along the route and "
+            f"{nearest.offset_m:.0f} m off it."
+        )
+    if search.not_searched:
+        parts.append(
+            f"Not searched in this run: {', '.join(search.not_searched)} — so this is a "
+            "negative result for what was looked for, not for everything that could be."
+        )
+    return " ".join(parts)
+
+
+def stop_search(
+    match: StopMatch,
+    discovered: Discovered,
+    reach_budget_m: float,
+) -> StopSearch:
+    """The negative result for a stop that stayed a position.
+
+    Not "nothing has been looked up here", which stops being true the moment a
+    run searches: which categories were looked for, within what radius, and
+    what the nearest candidate of each was.
+    """
+    searched = [name for name in match.categories if name in discovered.radius_m]
+    return StopSearch(
+        categories=searched,
+        not_searched=[name for name in match.categories if name not in discovered.radius_m],
+        reach_budget_m=reach_budget_m,
+        along_route_cost_weight=ALONG_ROUTE_COST_WEIGHT,
+        offset_cost_weight=OFFSET_COST_WEIGHT,
+        radius_m={name: discovered.radius_m[name] for name in searched},
+        nearest=[
+            NearestCandidate(
+                category=place.category,
+                name=place.name,
+                what=", ".join(
+                    f"{key}={value}"
+                    for key, value in places.identifying_tags(
+                        place, CATEGORIES[place.category]
+                    ).items()
+                )
+                or None,
+                at_km=place.at_km,
+                delta_km=round(place.at_km - match.stop.at_km, 3),
+                offset_m=place.offset_m,
+                reach_cost_m=round(reach_cost_m(place, match.stop.at_km), 1),
+                source_id=f"osm-{place.osm_type}-{place.osm_id}",
+            )
+            for place in match.nearest
+        ],
+    )
+
+
+def match_issues(matches: Sequence[StopMatch], reach_budget_m: float) -> list[Issue]:
+    """One finding per stop that stayed a position, so the gap is on the wire.
+
+    Informational, not a warning: a stretch can genuinely have nothing within
+    reach, and a rule that treated that as a fault would be satisfied by
+    naming a place nothing established.
+    """
+    issues: list[Issue] = []
+    for match in matches:
+        if match.place is not None:
+            continue
+        nearest = min(
+            match.nearest,
+            key=lambda place: reach_cost_m(place, match.stop.at_km),
+            default=None,
+        )
+        issues.append(
+            Issue(
+                code="stop_has_no_place_in_reach",
+                severity="info",
+                message=(
+                    f"The {match.stop.kind} stop at km {match.stop.at_km:.2f} stays a "
+                    f"position: nothing in "
+                    f"{', '.join(match.categories) or 'any target category'} was reachable "
+                    f"for the {reach_budget_m:.0f} m this stop may spend."
+                    + (
+                        f" The cheapest is {nearest.name or 'an unnamed candidate'} at km "
+                        f"{nearest.at_km:.2f}, costing "
+                        f"{reach_cost_m(nearest, match.stop.at_km):.0f} m."
+                        if nearest is not None
+                        else ""
+                    )
+                ),
+                detail={
+                    "stop_index": match.stop.index,
+                    "kind": match.stop.kind,
+                    "at_km": round(match.stop.at_km, 3),
+                    "categories": list(match.categories),
+                    "reach_budget_m": reach_budget_m,
+                    "cheapest_cost_m": (
+                        round(reach_cost_m(nearest, match.stop.at_km), 1)
+                        if nearest is not None
+                        else None
+                    ),
+                },
+            )
+        )
+    return issues
+
+
+# How far a decided stop's stated position may sit from the place it names
+# before the move is reported. A hundred metres is the tolerance D-07 already
+# uses for a position on a recorded track, not a difference of substance.
+DECIDED_POSITION_TOLERANCE_KM = 0.1
+
+_OSM_SOURCE_PREFIXES: tuple[str, ...] = ("osm-node-", "osm-way-", "osm-relation-")
+
+
+@dataclass(frozen=True)
+class DecidedStop:
+    """A stop a decision placed, with the place the run's own data holds for it.
+
+    ``place`` is None where the decision names a place this run never
+    discovered. That is a real case -- a worker can establish a place discovery
+    never matched -- and it leaves the cost and the weight unknown rather than
+    zero.
+    """
+
+    stop: dict[str, Any]
+    place: Place | None
+    document: str
+
+
+@dataclass(frozen=True)
+class Placed:
+    """Every stop of one day after one placement pass (D-40)."""
+
+    stops: list[dict[str, Any]]
+    matches: list[StopMatch]
+    decided: list[DecidedStop]
+    issues: list[Issue] = field(default_factory=list)
+
+
+def place_stops(
+    day: Mapping[str, Any],
+    discovered: Discovered,
+    targets: Mapping[str, Sequence[str]],
+    decided: Sequence[tuple[str, Mapping[str, Any]]] = (),
+    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
+    researched: Collection[tuple[str, int]] = (),
+) -> Placed:
+    """Place every stop of one day against the position, the cost and the weight.
+
+    One pass over both kinds of stop a day has. A rule-placed position is
+    resolved against the discovered places, cheapest weighted cost inside the
+    budget taking it (D-25, D-31, D-32). A stop a decision placed -- a
+    researched visit, something the rider asked for, arriving in the same stop
+    documents ``assemble-day`` takes -- keeps the place the decision named and
+    has its cost and weight *reported* against the same budget. The decision is
+    not re-ranked: a worker can establish what no tag says, and a weight that
+    overruled that would make research worth less than a bench.
+
+    Both come out carrying a ``placement``, so the plan holds the figures the
+    choice was made on rather than prose a reader has to parse. The day's own
+    stops are copied, never edited in place: a step that rewrites another
+    step's artifact destroys the evidence of the first (L-09).
+
+    ``decided`` pairs each document's path with the document, so a finding can
+    name the file a stop came from.
+    """
+    stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
+    positions = [
+        StopPosition(index=index, kind=str(stop.get("kind", "other")), at_km=at_km)
+        for index, stop in enumerate(stops)
+        if (at_km := stop.get("at_km")) is not None
+    ]
+    matches = match_stops(
+        positions,
+        discovered.places,
+        targets,
+        reach_budget_m=reach_budget_m,
+        researched=researched,
+    )
+
+    legs, leg_times = day_legs(day)
+    rewritten = [dict(stop) for stop in stops]
+    for match in matches:
+        apply_match(
+            rewritten[match.stop.index],
+            match,
+            discovered,
+            reach_budget_m,
+            legs,
+            leg_times,
+        )
+
+    issues = match_issues(matches, reach_budget_m)
+    placed_decided: list[DecidedStop] = []
+    for document_path, document in decided:
+        for entry in document.get("stops") or []:
+            if not isinstance(entry, dict):
+                continue
+            stop = dict(entry)
+            place, found = place_decided(
+                stop,
+                discovered,
+                reach_budget_m=reach_budget_m,
+                researched=researched,
+                legs=legs,
+                leg_times=leg_times,
+                document=document_path,
+            )
+            issues.extend(found)
+            placed_decided.append(DecidedStop(stop=stop, place=place, document=document_path))
+
+    everything = [*rewritten, *(decided_stop.stop for decided_stop in placed_decided)]
+    # Along the route, with an unplaced stop keeping the order it arrived in:
+    # sorting None against a kilometre would invent a position for it.
+    ordered = sorted(
+        (stop for stop in everything if stop.get("at_km") is not None),
+        key=lambda stop: stop["at_km"],
+    )
+    return Placed(
+        stops=[*ordered, *(stop for stop in everything if stop.get("at_km") is None)],
+        matches=matches,
+        decided=placed_decided,
+        issues=issues,
+    )
+
+
+def place_decided(
+    stop: dict[str, Any],
+    discovered: Discovered,
+    *,
+    reach_budget_m: float,
+    researched: Collection[tuple[str, int]] = (),
+    legs: Sequence[Leg] = (),
+    leg_times: Sequence[float] = (),
+    document: str = "",
+) -> tuple[Place | None, list[Issue]]:
+    """Report what a decided stop's place cost and is worth, rewriting the stop.
+
+    The decision stands. What this adds is the arithmetic it was made without:
+    the same reach cost and candidate weight a rule-placed stop is chosen on,
+    against the same budget, so a visit taken on a worker's finding is
+    inspectable beside the breaks around it.
+
+    Where the stop names a place the run discovered, its position becomes that
+    place's -- the one correction the step makes, and the same one a match
+    makes -- and the stated position is kept in the placement as what it was
+    before. Where it names none, every figure is unknown and says so.
+    """
+    stated_km = stop.get("at_km")
+    place = _decided_place(stop, discovered)
+    if place is None:
+        stop["placement"] = StopPlacement(
+            placed_by="decision",
+            position_at_km=stated_km,
+            reach_budget_m=reach_budget_m,
+            unknown=(
+                "This run discovered no place with an OSM reference among the stop's "
+                "source_ids, so what reaching it costs and what its tags are worth are "
+                "unknown -- not zero, and not inside the budget."
+            ),
+        ).model_dump(mode="json")
+        return None, [
+            Issue(
+                code="decided_stop_place_not_discovered",
+                severity="info",
+                message=(
+                    f"The stop {stop.get('name', 'with no name')!r} was placed by a "
+                    "decision and names no OSM reference this run discovered, so its reach "
+                    "cost and candidate weight are unknown. A place research established "
+                    "and discovery never matched is a legitimate case; the figures are "
+                    "absent rather than invented."
+                ),
+                detail={
+                    "name": stop.get("name"),
+                    "at_km": stated_km,
+                    "document": document or None,
+                    "source_ids": list(stop.get("source_ids") or []),
+                },
+            )
+        ]
+
+    at_km = stated_km if stated_km is not None else place.at_km
+    weighed = is_researched(place, researched)
+    weight = candidate_weight(place, weighed)
+    cost = reach_cost_m(place, at_km)
+    within = cost <= reach_budget_m
+    stop["at_km"] = place.at_km
+    stop["derived"] = False
+    stop["source_ids"] = sorted(
+        {*(stop.get("source_ids") or []), *discovered.source_ids.get(place.category, [])}
+    )
+    if legs:
+        after_h = riding_h_at_km(place.at_km, legs, leg_times)
+        if after_h is not None:
+            stop["after_h"] = round(after_h, 4)
+    stop["placement"] = StopPlacement(
+        placed_by="decision",
+        position_at_km=at_km,
+        reach_budget_m=reach_budget_m,
+        reach_cost_m=round(cost, 1),
+        within_budget=within,
+        weighted_cost_m=round(cost / weight.value, 1),
+        weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
+        researched=weighed,
+    ).model_dump(mode="json")
+    note = (
+        f"Placed by a decision, not by the stop rule. Reaching {place.offset_m:.0f} m off "
+        f"the track at km {place.at_km:.2f} costs {cost:.0f} m of equivalent riding against "
+        f"the {reach_budget_m:.0f} m a stop may spend"
+        + (
+            f", weighted by {weight.value:.2f} for being {', '.join(weight.components)}"
+            if weight.components
+            else ", with no weight from its tags"
+        )
+        + ". The cost and the weight are reported here, not applied: the decision named this "
+        "place, and nothing was ranked against it."
+    )
+    stop["notes"] = f"{stop['notes']} {note}" if stop.get("notes") else note
+
+    issues: list[Issue] = []
+    if not within:
+        issues.append(
+            Issue(
+                code="decided_stop_beyond_reach_budget",
+                severity="warning",
+                message=(
+                    f"{stop.get('name', 'A decided stop')} costs {cost:.0f} m of equivalent "
+                    f"riding to reach, over the {reach_budget_m:.0f} m a stop may spend. The "
+                    "decision stands -- it is the rider's, not the rule's -- and the day "
+                    "carries a detour no rule would have chosen."
+                ),
+                detail={
+                    "name": stop.get("name"),
+                    "at_km": round(place.at_km, 3),
+                    "reach_cost_m": round(cost, 1),
+                    "reach_budget_m": reach_budget_m,
+                    "offset_m": place.offset_m,
+                    "document": document or None,
+                },
+            )
+        )
+    if stated_km is not None and abs(stated_km - place.at_km) > DECIDED_POSITION_TOLERANCE_KM:
+        issues.append(
+            Issue(
+                code="decided_stop_moved_to_its_place",
+                severity="info",
+                message=(
+                    f"{stop.get('name', 'A decided stop')} was stated at km {stated_km:.2f} "
+                    f"and the place it names is at km {place.at_km:.2f}; the stop now sits "
+                    "at the place's position, which is where the rider arrives. The stated "
+                    "position is kept in its placement."
+                ),
+                detail={
+                    "name": stop.get("name"),
+                    "stated_at_km": round(stated_km, 3),
+                    "at_km": round(place.at_km, 3),
+                    "document": document or None,
+                },
+            )
+        )
+    return place, issues
+
+
+def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | None:
+    """The discovered place a decided stop's ``source_ids`` name, if the run has it.
+
+    The join is the OSM reference and nothing else, for the reason the research
+    merge joins on it (D-37): a name is the one field a decision can carry
+    folded or retyped, and matching on one would report another place's cost.
+    """
+    references: set[tuple[str, int]] = set()
+    for identifier in stop.get("source_ids") or []:
+        for prefix in _OSM_SOURCE_PREFIXES:
+            if isinstance(identifier, str) and identifier.startswith(prefix):
+                osm_type = prefix[len("osm-") : -1]
+                try:
+                    references.add((osm_type, int(identifier[len(prefix) :])))
+                except ValueError:
+                    continue
+    for place in discovered.places:
+        if (place.osm_type, place.osm_id) in references:
+            return place
+    return None

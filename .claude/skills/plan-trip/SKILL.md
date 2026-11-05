@@ -409,10 +409,35 @@ happens.
   that a fort is an unschedulable ruin weighs the same as one that it opens at
   nine, because no tool can tell them apart. Where a finding rules a place out,
   do not take that stop: that judgement is yours, and the note has to say it.
-- **Research still outranks the tool for a place the tool cannot match.** Where
-  §5 established a place at a break's position, that stop is a researched stop
-  with the worker's sources and is not matched again. Apply that yourself and
-  say so in the note.
+- **A stop you decided on goes through the same call** (D-40). A researched
+  visit, or anything the rider asked for, is written as a stop document —
+  the shape `assemble-day --stops` takes — and passed as `--stop <file>`:
+
+  ```bash
+  uv run gpx-to-trip match-stops <run>/plans/day-1-schedule.json --run <run> \
+    --stop <run>/plans/day-1-visit.json
+  ```
+
+  The decision stands: the place you named is the place it keeps, nothing is
+  ranked against it, and its `duration_min` is untouched. What the call adds is
+  the arithmetic the decision was made without — what reaching it costs against
+  the same reach budget, and what its tags and the run's research are worth —
+  reported in the stop's own `placement`. Do not hand-write that comparison,
+  and do not pass the visit document to `assemble-day` as well: this call's
+  artifact already carries it.
+  - Give the document the candidate's OSM source id (`osm-node-<id>`, as
+    `places.json` and the merged candidates carry it) in `source_ids`. That is
+    the join (D-37). Without it the cost and the weight are **unknown** —
+    `decided_stop_place_not_discovered` — which is the honest answer for a
+    place discovery never matched, not a figure to work around.
+  - `decided_stop_beyond_reach_budget` is a warning, not a refusal. It says
+    the day carries a detour no rule would have chosen; keep it if the rider
+    wants the place, and let the plan say what it cost.
+- **Every placed stop carries its figures**, derived or decided: the position
+  it was placed from, the reach cost, the budget, the weighted cost the choice
+  was made on, the weight with its components, and how many candidates were in
+  reach. Read those rather than recomputing them, and do not paraphrase them
+  into a note that could drift from the block beside it.
 - Take the resolved stops from `plans/day-<n>-stops.json`, which is what the
   call writes. Pass that file to `assemble-day` in step 7; do not retype or
   copy them.
@@ -480,7 +505,9 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
 - **A stop decided on after matching gets its own `--stops` file.** The flag
   repeats, and the stops are ordered along the route. Do not edit
   `plans/day-<n>-stops.json`: a step that rewrites another step's artifact
-  destroys the evidence of the first.
+  destroys the evidence of the first. A stop you decided on *before* matching
+  went in through `match-stops --stop` (D-40) and is already in that artifact;
+  passing it here as well would place it in the day twice.
 - **Write the judgement and the visit file inside the run**, as
   `plans/day-<n>-judgement.json` and `plans/day-<n>-visit.json`. Unlike a
   worker result, these are yours and need no boundary to check them — and
@@ -488,8 +515,9 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
   leaves the run pointing at a file that will not exist tomorrow.
 - **A researched visit is an addition beside the budget, not a restatement of
   it** (D-38). Re-run `evaluate-day` with `--stop-addition
-  <run>/plans/day-<n>-visit.json` — the same file you then pass to
-  `--stops` — and assemble from that response. Do not pass `--stop-minutes`
+  <run>/plans/day-<n>-visit.json` — the same file you pass to `match-stops
+  --stop`, so the minutes, the place and its placement are all stated once —
+  and assemble from that response. Do not pass `--stop-minutes`
   with the derived total plus the visit: that suppresses A-12's derivation and
   the day's schedule block then reads "stated by the caller" for figures the
   rule produced. The visit's stop needs a `notes` saying what placed it, or the

@@ -347,6 +347,94 @@ class StopSearch(StrictModel):
     )
 
 
+class StopWeight(StrictModel):
+    """What a candidate was worth when a stop was placed, and what said so.
+
+    The components travel with the figure because a bare multiplier is a score
+    this project cannot justify, while "roofed, named, researched" is a
+    statement a reader can check against the place's own tags and the run's own
+    research.
+    """
+
+    value: float = Field(description="1.0 plus the weight of each component below (D-32).")
+    components: list[str] = Field(
+        default_factory=list,
+        description="The tags, and the research, that produced the figure. Empty is 1.0.",
+    )
+
+
+class StopPlacement(StrictModel):
+    """The three criteria one stop was placed against, as figures (D-40).
+
+    Position, reach cost and candidate weight are one step and one record, so
+    the arithmetic happens once and a reader never recomputes it. A figure the
+    run does not have is None and says why in ``unknown``: a stop whose place
+    was never discovered has an unknown cost, which is not a cost of zero.
+
+    ``placed_by`` separates the two ways a stop comes to be placed. For a
+    rule-placed stop the cost and the weight *chose* the place -- the smallest
+    ``weighted_cost_m`` inside the budget. For a decided one they are reported
+    about a place the decision already named, and a cost over the budget is a
+    warning rather than a refusal: the rider's judgement outranks the weight,
+    and this records what it cost.
+    """
+
+    placed_by: Literal["rule", "decision"]
+    position_at_km: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Where the stop stood before it took a place: the rule's riding-time mark, or "
+            "the position the decision stated. The stop's own at_km is the place's."
+        ),
+    )
+    reach_budget_m: float = Field(
+        description="What reaching a place was allowed to cost this stop, in metres (D-31)."
+    )
+    reach_cost_m: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "What reaching the place costs from the position above, in metres of equivalent "
+            "riding. None where the run holds no discovered place for this stop."
+        ),
+    )
+    within_budget: bool | None = Field(
+        default=None,
+        description=(
+            "Whether that cost is inside the budget. None where the cost is unknown; false "
+            "on a decided stop is a warning, never a silent correction of the decision."
+        ),
+    )
+    weighted_cost_m: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "The cost divided by the weight: the figure the choice was made on, so a reader "
+            "can see why this candidate ordered ahead of another already in reach (D-32)."
+        ),
+    )
+    weight: StopWeight | None = Field(
+        default=None, description="What the place was worth, and which tags and findings said so."
+    )
+    researched: bool = Field(
+        default=False,
+        description=(
+            "Whether the run's research settled something about this place, citing a "
+            "source. One component of the weight; it orders candidates and buys no reach."
+        ),
+    )
+    candidates_in_reach: int | None = Field(
+        default=None,
+        description=(
+            "How many candidates were inside the budget at this position, so a choice of "
+            "one out of one reads differently from one out of nine. None for a decided stop, "
+            "which ranked nothing."
+        ),
+    )
+    unknown: str | None = Field(
+        default=None,
+        description="Why a figure above is None. Set whenever one is, so none reads as zero.",
+    )
+
+
 class StopSpan(StrictModel):
     """The area a stop covers when it is a stretch of route rather than a point.
 
@@ -422,6 +510,15 @@ class PlannedStop(StrictModel):
     search: StopSearch | None = Field(
         default=None,
         description="Set on a derived stop once a search for a place there has come back empty.",
+    )
+    placement: StopPlacement | None = Field(
+        default=None,
+        description=(
+            "The three criteria this stop was placed against, as figures: the position, "
+            "what reaching the place cost, and what the candidate was worth (D-40). Set by "
+            "the one placement step, for a stop the rule placed and for one a decision did. "
+            "Absent on a stop that stayed a position, which carries a search instead."
+        ),
     )
     span: StopSpan | None = Field(
         default=None,
@@ -838,6 +935,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "planned-stop": PlannedStop,
     "research-plan": ResearchPlan,
     "stop-alternative": StopAlternative,
+    "stop-placement": StopPlacement,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,

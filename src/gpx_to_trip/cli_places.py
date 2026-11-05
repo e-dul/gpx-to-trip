@@ -11,9 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import places, research
+from . import research
 from .cli_support import add_command, add_run_option, progress
-from .day import apply_match, day_legs, discovered_places, match_issues
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
@@ -38,12 +37,9 @@ from .overpass import (
 )
 from .overpass_cache import FileCache, cache_key
 from .places import (
-    ALONG_ROUTE_COST_WEIGHT,
     CANDIDATE_WEIGHTS,
     CATEGORIES,
     DEFAULT_GAP_WARNING_KM,
-    DEFAULT_REACH_BUDGET_M,
-    OFFSET_COST_WEIGHT,
     VERTEX_SPACING_FRACTION,
     CategoryResult,
     PlaceSurvey,
@@ -60,6 +56,13 @@ from .schedule import (
     DEFAULT_FLAT_SPEED_KMH,
     RestModel,
     SpeedModel,
+)
+from .stops import (
+    ALONG_ROUTE_COST_WEIGHT,
+    DEFAULT_REACH_BUDGET_M,
+    OFFSET_COST_WEIGHT,
+    discovered_places,
+    place_stops,
 )
 
 __all__ = ["add_subcommands"]
@@ -723,13 +726,27 @@ def _add_match_stops(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "match-stops",
-        "Resolve a day's rule-placed stops against the places discovered in the run.",
+        "Place every stop of a day: the position, the reach cost and the candidate weight.",
     )
     parser.add_argument(
         "day",
         help=(
             "An evaluate-day response, as written to a file. Its stops are rewritten in "
             "place: one call, one set of arithmetic, rather than a position at a time."
+        ),
+    )
+    parser.add_argument(
+        "--stop",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A document carrying a 'stops' list, repeatable: a stop a decision placed "
+            "rather than the rule -- a researched visit, something the rider asked for -- "
+            "in the same shape assemble-day --stops takes. It keeps the place the decision "
+            "named and is reported against the same reach budget and candidate weight as a "
+            "derived stop, so one call places every stop of the day (D-40). Pass this "
+            "call's artifact to assemble-day rather than the documents themselves."
         ),
     )
     parser.add_argument(
@@ -829,34 +846,47 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
                 "without it would weigh the candidates as if nothing had been researched.",
             )
 
-    positions = [
-        places.StopPosition(index=index, kind=str(stop.get("kind", "other")), at_km=at_km)
-        for index, stop in enumerate(stops)
-        if (at_km := stop.get("at_km")) is not None
-    ]
-    matches = places.match_stops(
-        positions,
-        discovered.places,
+    documents: list[tuple[str, dict[str, Any]]] = []
+    for given in args.stop or []:
+        try:
+            document = json.loads(Path(given).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                "match-stops",
+                "stop_document_unreadable",
+                f"Could not read the stop document {given}: {exc}",
+            )
+        payload = document.get("data", document)
+        if not isinstance(payload, dict) or not isinstance(payload.get("stops"), list):
+            return Result.input_error(
+                "match-stops",
+                "stop_document_has_no_stops",
+                f"{given} carries no 'stops' list. A decided stop arrives in the same "
+                "document assemble-day --stops takes.",
+            )
+        documents.append((given, payload))
+
+    placed = place_stops(
+        data,
+        discovered,
         targets,
+        decided=documents,
         reach_budget_m=args.reach_budget_m,
         researched=weighed.references,
     )
-
-    legs, leg_times = day_legs(data)
-    rewritten = [dict(stop) for stop in stops]
-    for match in matches:
-        apply_match(
-            rewritten[match.stop.index],
-            match,
-            discovered,
-            args.reach_budget_m,
-            legs,
-            leg_times,
-        )
-
+    matches = placed.matches
     matched = [m for m in matches if m.place is not None]
+    weighed_stops = [
+        {"stop": m.stop.index, "place": m.place.name if m.place else None}
+        for m in matched
+        if m.researched
+    ] + [
+        {"stop": None, "place": decided.stop.get("name")}
+        for decided in placed.decided
+        if (decided.stop.get("placement") or {}).get("researched")
+    ]
     out = dict(data)
-    out["stops"] = rewritten
+    out["stops"] = placed.stops
     out["matching"] = {
         "reach_budget_m": args.reach_budget_m,
         "along_route_cost_weight": ALONG_ROUTE_COST_WEIGHT,
@@ -866,16 +896,24 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         "places": str(places_path),
         "matched": len(matched),
         "unmatched": len(matches) - len(matched),
+        # The stops the rule never placed, counted apart from the matches: they
+        # were not ranked against anything, and counting them as matches would
+        # read as the arithmetic having chosen them.
+        "decided": [
+            {
+                "name": decided.stop.get("name"),
+                "at_km": decided.stop.get("at_km"),
+                "document": decided.document,
+                "placement": decided.stop.get("placement"),
+            }
+            for decided in placed.decided
+        ],
         # What research contributed to the ordering, and what it did not: a
         # reader has to be able to tell a run where research changed a choice
         # from one where the rule was never exercised.
         "research": {
             **weighed.to_dict(research_path),
-            "weighed_matches": [
-                {"stop": m.stop.index, "place": m.place.name if m.place else None}
-                for m in matched
-                if m.researched
-            ],
+            "weighed_matches": weighed_stops,
         },
     }
     relative = f"plans/day-{data.get('day', 1)}-stops.json"
@@ -883,15 +921,22 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
     run.update_manifest()
 
     message = (
-        f"{len(matched)} of {len(matches)} stops took a discovered place within a reach "
-        f"budget of {args.reach_budget_m:.0f} m; {len(matches) - len(matched)} stayed a "
-        f"position and say, in cost terms, what was searched for. Written to {relative}."
+        f"{len(matched)} of {len(matches)} rule-placed stops took a discovered place within "
+        f"a reach budget of {args.reach_budget_m:.0f} m; {len(matches) - len(matched)} "
+        f"stayed a position and say, in cost terms, what was searched for"
+        + (
+            f"; {len(placed.decided)} stop(s) a decision placed carry what reaching them "
+            "costs and what their tags are worth, reported rather than ranked"
+            if placed.decided
+            else ""
+        )
+        + f". Written to {relative}."
     )
     return Result.from_issues(
         "match-stops",
         message,
         {**out, "artifact": str(path)},
-        match_issues(matches, args.reach_budget_m),
+        placed.issues,
     )
 
 

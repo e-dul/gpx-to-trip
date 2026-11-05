@@ -55,12 +55,13 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
 | `models` | Request, plan, source, worker-result contracts | pydantic |
-| `places` | Place categories, dedup, positions along the route, service gaps, the per-bin route table | `geo` |
+| `places` | Place categories, dedup, positions along the route, what a place is called, what its tags are worth, service gaps, the per-bin route table | `geo` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result` |
-| `day` | One day's span and legs; its stops resolved against discovered places | `geo`, `gpx_io`, `models`, `places`, `result`, `schedule` |
+| `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
+| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `models`, `places`, `result`, `schedule` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
 | `runs` | Run directories and manifests | nothing |
@@ -81,6 +82,20 @@ and `cli_run`. They are a layer, not a level: none imports another, each
 imports `cli_support`, and `cli` imports all five. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
+
+### stops
+
+One concern, one module. A stop is placed against three criteria -- the
+position, what reaching a candidate costs, what the candidate is worth -- and
+they are the same three whether the rule placed the stop or a decision did, so
+they are applied in one pass (D-40). This was split between `places` (the
+primitives) and `day` (the prose and the issue builders) along the line the
+dependency order allowed, which is not where the concern divides.
+
+What stayed in `places`: candidate weighting, which the density rule reads as
+well as placement and which a `stops` that owned it would have `places`
+importing back, and what a place is called, which `research` reads. `day` is
+the span module it was the other half of.
 
 ### result
 
@@ -525,7 +540,7 @@ description.
 | `places/places.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
 | `places/route-bins-<track>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
-| `plans/day-<n>-stops.json` | `match-stops` | The day's rule-placed stops resolved against the discovered places, each either taking a place or carrying the search that found none (D-25) |
+| `plans/day-<n>-stops.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) |
 | `plans/areas-<category>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27) |
 | `plans/day-<n>-schedule.json` | the agent, redirecting `evaluate-day` | The day's schedule response as the tool returned it, including the speed model's and the rest rule's parameters. `evaluate-day` writes nothing itself, so the path is a convention of the skill |
 | `plans/day-<n>-schedule-with-visit.json` | the agent, redirecting `evaluate-day` | A second schedule response for the same day, re-evaluated with a researched stop's time included. `evaluate-day` takes a derived budget or a stated one and not a derived budget plus an addition, so adding a visit means restating the whole stop budget — and both responses stay, because the first is where the derivation is |

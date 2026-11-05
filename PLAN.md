@@ -139,9 +139,12 @@ the slice file that measured it.
   event log are in `cli`; the subcommands are in `cli_route`, `cli_places`,
   `cli_day`, `cli_plan` and `cli_run`, each registering its own parsers through
   `add_subcommands`; the envelope and `--run` are in `cli_support`. A day's
-  span, its legs and its stop matching are in the new `day` module, not at the
-  command line. A note that names a function in `cli.py` means whichever of
-  these now holds it; docs/development.md § The package has the table.
+  span and its legs are in the `day` module, not at the command line, and
+  where its stops go is the `stops` module -- one step and one concern since
+  D-40, holding what was split between `places` and `day` before it. A note
+  that names a function in `cli.py`, or stop matching in `places` or `day`,
+  means whichever of these now holds it; docs/development.md § The package has
+  the table.
 - A corridor query is a **union of one circle per vertex**, not one `around`
   over a linestring. The linestring form is valid Overpass, is accepted by
   `overpass-api.de`, and matches nothing (L-05). Do not "simplify" it back.
@@ -710,7 +713,7 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-6a.md is active: tasks 1, 2 and 3 are built, tasks 4-8 are
+**docs/plan/slice-6a.md is active: tasks 1 to 5 are built, tasks 6, 7 and 8 are
 not started.** A day's stop time is now one budget plus the additions named beside
 it (D-38), so a researched visit no longer restates the derivation as stated —
 the defect slice 5's run measured and slice 6's run met again. And a stop with
@@ -721,8 +724,16 @@ classifies it in `evaluate-day`, `assemble-day` and `validate-plan`, and A-12's
 excluded final hour was decided with it. And research is now a weight
 component rather than reach: `researched` +0.5 under D-32, joined on the OSM
 reference, read by both `match-stops` and `propose-areas`, ordering what is in
-reach and buying none of it. The rest of the slice is untouched: the single
-placement step, where a stop lives, the hours check and the citation rule.
+reach and buying none of it. And every stop of a day is now placed in one call
+against all three criteria (D-40): `match-stops` takes the stops a decision
+placed as well as the positions the rule derived, and each stop carries the
+position, the cost, the budget, the weighted cost and the weight's components
+it was chosen on — so the researched visit the skill used to have the
+coordinator weigh by hand is weighed by the same arithmetic as the breaks
+around it, reported rather than re-ranked. Where a stop lives was settled with
+it: placement is the `stops` module, `day` is the span module, and candidate
+weighting and what a place is called stay in `places`. What is left of the
+slice is the hours check (task 6), the citation rule (task 7) and the run.
 
 **One behaviour change a reader of an older run should know about:** a plan
 whose end-of-route visit sat in the day's stop budget — the slice-5 and slice-6

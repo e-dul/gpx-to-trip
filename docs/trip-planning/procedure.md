@@ -457,6 +457,15 @@ day's riding and climbing (A-12); matching establishes what a stop *is*, not
 how long it lasts, and a match that lengthened it would inflate the day every
 time it succeeded.
 
+Every stop of the day is placed in that one step, against the same three
+criteria: the position, what reaching the place costs, and what the candidate
+is worth (D-40). A stop this step *decides* on rather than derives — a
+researched visit, something the rider asked for — goes through it too, keeping
+the place the decision named while the cost and the weight are reported about
+it. The decision is not re-ranked: a worker can establish what no tag says. But
+it is no longer the one stop in the day carrying no figures, and the comparison
+is not the agent's to do by hand.
+
 What §5 established orders the candidates in reach of a break and makes none of
 them reachable (D-32). A candidate a worker settled something about, citing a
 source, is worth one more weight component, so of two places a break could take

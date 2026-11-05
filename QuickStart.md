@@ -117,7 +117,8 @@ uv run gpx-to-trip schema --model trip-request
 
 `--model` is one of `candidate`, `candidate-finding`, `daily-limits`,
 `day-judgement`, `day-plan`, `merged-candidates`, `overnight-area`, `plan`,
-`planned-stop`, `research-plan`, `source`, `stop-alternative`, `trip-request`,
+`planned-stop`, `research-plan`, `source`, `stop-alternative`, `stop-placement`,
+`trip-request`,
 or `worker-result`. The
 response carries the schema under `data.schema`, with the class name and the
 model name it was asked for.
@@ -414,7 +415,8 @@ estimate is optimistic as a result.
 
 ### match-stops
 
-Resolve one day's rule-placed stops against the places the run discovered.
+Place every stop of one day, against the position, the reach cost and the
+candidate weight.
 
 ```bash
 uv run gpx-to-trip evaluate-day --start-time 08:00 --gpx example/single-day.gpx \
@@ -464,6 +466,23 @@ category's discovery sources, `at_km` becomes the place's, `after_h` is
 recomputed from it, and `duration_min` is **unchanged** — matching establishes
 what a stop is, never how long it lasts.
 
+Every stop it places also carries a `placement`: the position it was placed
+from, the reach cost, the budget, whether the cost is inside it, the weighted
+cost the choice was made on, the weight with its components and how many
+candidates were in reach. The figures the choice was made on travel with the
+stop, so nothing downstream recomputes them (D-40).
+
+**A stop a decision placed goes through the same call.** `--stop <file>`,
+repeatable, takes a document carrying a `stops` list — the shape `assemble-day
+--stops` takes — for a researched visit or anything the rider asked for. It
+keeps the place the decision named and nothing is ranked against it: the cost
+and the weight are *reported*, because a worker can establish what no tag says.
+A cost over the budget is `decided_stop_beyond_reach_budget`, a warning, and
+the stop stands. The place is joined on an OSM reference in the stop's
+`source_ids` (`osm-node-<id>`); without one the cost and the weight are
+**unknown** rather than zero, which `decided_stop_place_not_discovered` says
+and the placement's `unknown` explains.
+
 A stop with nothing in reach keeps `derived: true` and gains a `search` block
 instead, naming the categories that were searched and at what radius, the ones
 the run never searched, and the nearest candidate of each with its distance
@@ -471,8 +490,9 @@ along the route. That is what a rider can act on; "nothing has been looked up
 here" only warns them off.
 
 The rewritten day is written to `plans/day-<n>-stops.json` in the run, and
-`data.matching` records the tolerance, the offset bound, the targets and the
-counts.
+`data.matching` records the tolerance, the offset bound, the targets, the
+counts, and the stops a decision placed with the document each came from —
+counted apart from the matches, since nothing was ranked to produce them.
 
 ### propose-areas
 

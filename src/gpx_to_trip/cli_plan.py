@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any
 
 from .cli_support import add_command, add_run_option
-from .day import discovered_places
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
 from .models import MergedCandidates, Plan, ResearchPlan, WorkerResult
@@ -27,6 +26,7 @@ from .research import (
 from .result import Issue, Result
 from .runs import open_run
 from .schedule import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, SpeedModel
+from .stops import discovered_places
 from .validate import validate_plan
 
 __all__ = ["add_subcommands"]

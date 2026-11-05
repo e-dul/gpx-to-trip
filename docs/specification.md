@@ -543,6 +543,60 @@ either takes a place in reach of that position or records what was searched for
 and not found; the sentence about nothing being known stops being available
 either way (D-25).
 
+### D-40 — One step places every stop, against the position, the cost and the weight
+
+A day's stops are placed in one call, by one module, against the same three
+criteria whatever placed them: the position (the riding-time mark the rule
+derived, or the position a decision stated), what reaching the candidate costs
+in metres (D-31), and what the candidate is worth (D-32), the research
+component included.
+
+`match-stops` is that step. It resolves the day's rule-placed positions as
+D-25 already describes, and it also takes `--stop`, one document per stop a
+decision placed — a researched visit, something the rider asked for — in the
+same shape `assemble-day --stops` takes. Every stop it places carries a
+`StopPlacement`: the position it was placed from, the reach cost, the budget,
+whether the cost is inside it, the weighted cost the choice was made on, the
+weight with its components, and how many candidates were in reach. So the plan
+holds the figures rather than prose a reader has to parse, and the arithmetic
+happens once.
+
+**A decision is reported, not re-ranked.** For a rule-placed stop the cost and
+the weight *choose* the place: the smallest weighted cost inside the budget.
+For a decided one they are computed about a place the decision already named,
+and `candidates_in_reach` is unknown because nothing was ranked. A cost over
+the budget is `decided_stop_beyond_reach_budget` (warning) and the stop stands:
+a worker can establish what no tag says, and a weight that overruled that would
+make research worth less than a bench. The one correction the step makes is the
+position — a decided stop takes the position of the place it names, with the
+stated one kept in the placement and `decided_stop_moved_to_its_place` (info)
+where the two differ by more than D-07's 100 m.
+
+**The join is the OSM reference**, read from the stop's `source_ids`, for the
+reason the research merge joins on it (D-37). A decided stop naming no
+reference the run discovered has an unknown cost and an unknown weight —
+`decided_stop_place_not_discovered` (info), with `unknown` saying why — never
+zero and never "inside the budget". A place research established and discovery
+never matched is a legitimate case (D-04).
+
+Reason: the three criteria were in three places. The rule placed a position,
+`match-stops` resolved it, and a researched visit was chosen by hand and
+entered the day as a stop document nothing weighed — so the one stop in a day
+most worth inspecting was the one stop carrying no figures, and the skill had
+to tell the coordinator to apply the comparison itself. A choice is
+inspectable when the figures it was made on travel with it.
+
+**Where the code lives, settled with it.** Stop placement is `stops`, one
+module: the primitives that were in `places` and the prose and issue builders
+that were in `day`, which were split along the line the dependency order
+allowed rather than where the concern divides. `day` is the span module.
+Candidate weighting stays in `places`, which owns what a place's tags are
+worth and is read by the density rule (D-27) as well as by placement; a
+`stops` that owned it would be imported by `places`, which imports `Place`
+back. What a place is called — `place_label`, `identifying_tags` — stays in
+`places` too, because research reads it and naming a place is not placing a
+stop.
+
 ### D-39 — A stop with no riding on one side of it is not a break in the day
 
 The boundary is whether any riding follows the stop, not how far along the
@@ -1350,7 +1404,8 @@ and takes a place only if reaching it is within the stop's reach budget
 
 A match rewrites the stop whole: `derived` becomes false, `source_ids` gain the
 category's discovery sources, `at_km` becomes the place's, the riding time it
-falls after is recomputed from that, and `duration_min` is **unchanged**.
+falls after is recomputed from that, it gains the `StopPlacement` carrying the
+figures the choice was made on (D-40), and `duration_min` is **unchanged**.
 Matching establishes what a stop is, never how long it lasts; otherwise every
 success would inflate the day (A-12).
 
@@ -1370,6 +1425,8 @@ Four things it settles:
 - **One call for the whole day, not one per position.** The rule that one place
   answers one stop is global across a day's stops and cannot be applied a stop
   at a time; four calls would also be four chances to mistranscribe a figure.
+  D-40 carried this to the stops the rule did not place: the same call takes
+  them, so a day's stops are placed once by one arithmetic.
 - **Which categories may answer which kind of stop is a parameter**, not a
   table in `places`: that is planning guidance, the same boundary candidate
   ranking draws. Water is not a target by default -- a tap found within 400 m
