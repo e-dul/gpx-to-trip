@@ -60,7 +60,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result` |
 | `day` | One day's span and legs; its stops resolved against discovered places | `geo`, `gpx_io`, `models`, `places`, `result`, `schedule` |
 | `validate` | Plan consistency and constraint checks | `models`, `schedule`, `result` |
-| `research` | A research plan resolved against the run's discovered places, and the checks on its quotas and its topics | `models`, `places`, `result` |
+| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
 | `runs` | Run directories and manifests | nothing |
 | `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `result` |
 | `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose | `cli_support`, and the modules its commands call |
@@ -518,7 +518,8 @@ description.
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13) |
 | `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from `places/places.json` rather than retyped (D-36) |
-| `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates, sources, uncertainties, and unsuccessful searches |
+| `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches |
+| `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from `places/places.json`, with each worker's finding against the claims its topic was given (D-37) |
 | `exports/day-<n>.gpx` | `export-days --out-dir <run>/exports` | One GPX per riding day, cut at recorded track points (D-07) |
 | `day-<n>.json`, `day-<n>-with-visit.json` | nothing, any more | **Superseded.** Intermediate `evaluate-day` payloads from walking a day by hand, left at the run root in runs up to slice 4 and carried in the manifest with the same standing as a saved plan. A day's schedule response now goes to `plans/day-<n>-schedule.json` and the day itself is built by `assemble-day` |
 

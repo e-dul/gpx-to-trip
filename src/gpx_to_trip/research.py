@@ -26,15 +26,30 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from . import places
-from .models import ResearchCandidate, ResearchPlan, ResearchTopic
+from .models import (
+    CandidateFinding,
+    MergedCandidate,
+    ResearchCandidate,
+    ResearchPlan,
+    ResearchTopic,
+    WorkerResult,
+)
 from .result import Issue
 
-__all__ = ["ResearchPlanReview", "claim_key", "review_research_plan"]
+__all__ = [
+    "Merge",
+    "ResearchPlanReview",
+    "claim_key",
+    "merge_worker_results",
+    "place_reference",
+    "review_research_plan",
+    "unknown_references",
+]
 
 _WHITESPACE = re.compile(r"\s+")
 
@@ -122,21 +137,30 @@ def _resolved(candidate: ResearchCandidate, found: Sequence[places.Place]) -> Re
     so that it does not depend on the order the artifact happens to list them.
     """
     first = min(found, key=lambda place: place.category)
-    category = places.CATEGORIES.get(first.category)
-    if category is not None:
-        name = places.place_label(first, category)
-    else:
-        # A category this build no longer defines. The place is still what the
-        # run found, so it keeps its own name rather than being dropped.
-        name = first.name or f"Unnamed {first.category} (OSM {first.osm_type}/{first.osm_id})"
     return candidate.model_copy(
         update={
-            "name": name,
+            "name": _label(found),
             "categories": sorted({place.category for place in found}),
             "at_km": first.at_km,
             "offset_m": first.offset_m,
         }
     )
+
+
+def _label(found: Sequence[places.Place]) -> str:
+    """How discovery names this object: its own name, or what its tags say it is.
+
+    One object may have matched several categories; the label is taken from the
+    first by name so that it does not depend on the order the artifact happens
+    to list them.
+    """
+    first = min(found, key=lambda place: place.category)
+    category = places.CATEGORIES.get(first.category)
+    if category is not None:
+        return places.place_label(first, category)
+    # A category this build no longer defines. The place is still what the run
+    # found, so it keeps its own name rather than being dropped.
+    return first.name or f"Unnamed {first.category} (OSM {first.osm_type}/{first.osm_id})"
 
 
 def _cap_issues(plan: ResearchPlan) -> list[Issue]:
@@ -325,3 +349,239 @@ def assign(plan: ResearchPlan, run_id: str, version: int) -> ResearchPlan:
     return plan.model_copy(
         update={"run_id": run_id, "version": version, "created_at": datetime.now(UTC)}
     )
+
+
+def place_reference(
+    discovered: Sequence[places.Place],
+) -> dict[tuple[str, int], list[places.Place]]:
+    """The discovered places by OSM reference, which is what a finding joins on."""
+    by_reference: dict[tuple[str, int], list[places.Place]] = {}
+    for place in discovered:
+        by_reference.setdefault((place.osm_type, place.osm_id), []).append(place)
+    return by_reference
+
+
+def unknown_references(
+    result: WorkerResult, by_reference: Mapping[tuple[str, int], Sequence[places.Place]]
+) -> list[str]:
+    """References in ``result`` that nothing in the run holds."""
+    return sorted(
+        {
+            f"{candidate.osm_type}/{candidate.osm_id}"
+            for candidate in result.candidates
+            if candidate.osm_type is not None
+            and candidate.osm_id is not None
+            and (candidate.osm_type, candidate.osm_id) not in by_reference
+        }
+    )
+
+
+@dataclass(frozen=True)
+class Merge:
+    """Every worker's findings joined on the places the run discovered."""
+
+    candidates: list[MergedCandidate]
+    issues: list[Issue]
+
+    @property
+    def refused(self) -> bool:
+        return any(issue.severity == "error" for issue in self.issues)
+
+
+def merge_worker_results(
+    results: Sequence[WorkerResult],
+    plan: ResearchPlan | None,
+    discovered: Sequence[places.Place],
+) -> Merge:
+    """One candidate per OSM reference, with each worker's findings kept apart.
+
+    The merge is where two results become one list, so it is also where a
+    worker's spelling stops: a merged candidate's name, categories and position
+    come from the places artifact. What each worker was asked is attributed
+    from the research plan's topics, joined to the result by the worker's own
+    name -- the same join ``save-worker-result`` uses for the result's path.
+
+    A candidate no worker could identify is kept rather than dropped. It is the
+    deliberate path for something discovery never positioned, and dropping it
+    would lose a finding the run paid for.
+    """
+    by_reference = place_reference(discovered)
+    topics = {topic.worker: topic for topic in (plan.topics if plan else [])}
+
+    merged: dict[tuple[str, int], MergedCandidate] = {}
+    unidentified: list[MergedCandidate] = []
+    issues: list[Issue] = []
+    missing: list[str] = []
+    workers_without_topic: list[str] = []
+
+    for result in results:
+        topic = topics.get(result.worker)
+        if plan is not None and topic is None:
+            workers_without_topic.append(result.worker)
+        for candidate in result.candidates:
+            finding = CandidateFinding(
+                worker=result.worker,
+                task=result.task,
+                topic=topic.name if topic else None,
+                claims=list(topic.claims) if topic else [],
+                name_as_returned=candidate.name,
+                kind=candidate.kind,
+                source_ids=list(candidate.source_ids),
+                notes=candidate.notes,
+                uncertainty=candidate.uncertainty,
+            )
+            if candidate.osm_type is None or candidate.osm_id is None:
+                unidentified.append(
+                    MergedCandidate(
+                        name=candidate.name,
+                        name_from="worker",
+                        source_ids=list(candidate.source_ids),
+                        findings=[finding],
+                    )
+                )
+                continue
+
+            key = (candidate.osm_type, candidate.osm_id)
+            found = by_reference.get(key)
+            if not found:
+                missing.append(f"{result.worker}: {candidate.osm_type}/{candidate.osm_id}")
+                continue
+
+            existing = merged.get(key)
+            if existing is None:
+                merged[key] = _merged_from(candidate.osm_type, candidate.osm_id, found, finding)
+            else:
+                merged[key] = existing.model_copy(
+                    update={
+                        "source_ids": _union(existing.source_ids, finding.source_ids),
+                        "findings": [*existing.findings, finding],
+                    }
+                )
+
+    if missing:
+        issues.append(
+            Issue(
+                code="merged_candidate_not_discovered",
+                severity="error",
+                message=(
+                    f"{len(missing)} candidates carry an OSM reference this run never "
+                    f"discovered: {', '.join(missing[:10])}. save-worker-result refuses such "
+                    "a candidate, so a result holding one was written some other way and the "
+                    "merge cannot say what place it means."
+                ),
+                detail={"candidates": missing[:20], "total": len(missing)},
+            )
+        )
+
+    ordered = sorted(
+        merged.values(), key=lambda candidate: (candidate.at_km or 0.0, candidate.osm_id or 0)
+    )
+    candidates = [*ordered, *unidentified]
+
+    issues.extend(_merge_issues(candidates, plan, workers_without_topic, unidentified))
+    return Merge(candidates=candidates, issues=issues)
+
+
+def _merged_from(
+    osm_type: str, osm_id: int, found: Sequence[places.Place], finding: CandidateFinding
+) -> MergedCandidate:
+    """A merged candidate named and positioned by discovery, not by the worker."""
+    first = min(found, key=lambda place: place.category)
+    return MergedCandidate(
+        osm_type=osm_type,
+        osm_id=osm_id,
+        name=_label(found),
+        name_from="discovery",
+        categories=sorted({place.category for place in found}),
+        at_km=first.at_km,
+        offset_m=first.offset_m,
+        source_ids=list(finding.source_ids),
+        findings=[finding],
+    )
+
+
+def _union(first: Sequence[str], second: Sequence[str]) -> list[str]:
+    """Both lists, in order, without repeating an id."""
+    seen: list[str] = list(first)
+    seen.extend(entry for entry in second if entry not in seen)
+    return seen
+
+
+def _merge_issues(
+    candidates: Sequence[MergedCandidate],
+    plan: ResearchPlan | None,
+    workers_without_topic: Sequence[str],
+    unidentified: Sequence[MergedCandidate],
+) -> list[Issue]:
+    """What a reader of the merged list has to know about how it was built."""
+    issues: list[Issue] = []
+
+    if plan is None:
+        issues.append(
+            Issue(
+                code="merged_without_research_plan",
+                severity="warning",
+                message=(
+                    "No research plan was read, so no finding says which claim it answers. "
+                    "The findings are still attributable to their worker, which is less "
+                    "than the run recorded."
+                ),
+                detail={},
+            )
+        )
+    elif workers_without_topic:
+        issues.append(
+            Issue(
+                code="merged_worker_without_topic",
+                severity="warning",
+                message=(
+                    f"{', '.join(sorted(set(workers_without_topic)))} owns no topic in the "
+                    "research plan, so its findings carry no claims. Either the plan was "
+                    "written for other workers or the worker was briefed outside it."
+                ),
+                detail={"workers": sorted(set(workers_without_topic))},
+            )
+        )
+
+    if unidentified:
+        issues.append(
+            Issue(
+                code="merged_candidate_unpositioned",
+                severity="warning",
+                message=(
+                    f"{len(unidentified)} candidates carry no OSM reference, so each is named "
+                    "by the worker that returned it and has no position along the route. "
+                    "They are a finding, not a stop a day can be built on."
+                ),
+                detail={
+                    "candidates": [candidate.name for candidate in unidentified][:20],
+                    "total": len(unidentified),
+                },
+            )
+        )
+
+    shared = [
+        {
+            "osm_type": candidate.osm_type,
+            "osm_id": candidate.osm_id,
+            "name": candidate.name,
+            "topics": [finding.topic for finding in candidate.findings],
+            "claims": [claim for finding in candidate.findings for claim in finding.claims],
+        }
+        for candidate in candidates
+        if len(candidate.findings) > 1
+    ]
+    if shared:
+        issues.append(
+            Issue(
+                code="merged_candidate_researched_twice",
+                severity="info",
+                message=(
+                    f"{len(shared)} places were researched by more than one topic and are one "
+                    "candidate here, citing every source. The claims each topic answered are "
+                    "on its own finding; the research plan is what kept them from overlapping."
+                ),
+                detail={"candidates": shared[:20], "total": len(shared)},
+            )
+        )
+    return issues

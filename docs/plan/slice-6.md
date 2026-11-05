@@ -1,7 +1,7 @@
 # Slice 6 — the second research worker, and milestone 3 closed
 
-**Status: in progress. Task 1 is built; tasks 2-7 are not started.** The only
-slice that closes a milestone.
+**Status: in progress. Tasks 1 and 2 are built; tasks 3-7 are not started.**
+The only slice that closes a milestone.
 
 What task 1 shipped, and the two decisions it settled beyond the brief:
 `save-research-plan` and the `research` module, recorded as D-36 in
@@ -13,6 +13,17 @@ discovered position falls outside the span the plan states, since the span is
 the one figure in it a planner types. A candidate carries its OSM reference
 alone and is named, categorised and positioned from `places/places.json`, which
 is the `Candidate` half of task 2 reached from the planning side.
+
+What task 2 shipped, recorded as D-37: `osm_type`/`osm_id` on `Candidate`,
+given together or not at all; three refusals in `save-worker-result` (a
+reference the run never discovered, a position without a reference, and a
+reference with no places artifact to check it against); and `merge-research`,
+which writes `workers/merged-candidates-<n>.json` — one candidate per
+reference, named and positioned from discovery, with each worker's finding
+attributed to its topic's claims through the research plan. The claims come
+from the plan rather than the result, so task 1's artifact is what makes a
+finding say what it answers; merging without one is a warning, not an
+invention.
 
 ## What the slice is for
 

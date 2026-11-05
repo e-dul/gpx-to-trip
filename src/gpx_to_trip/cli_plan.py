@@ -14,8 +14,14 @@ from .cli_support import add_command, add_run_option
 from .day import discovered_places
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
-from .models import Plan, ResearchPlan, WorkerResult
-from .research import assign, review_research_plan
+from .models import MergedCandidates, Plan, ResearchPlan, WorkerResult
+from .research import (
+    assign,
+    merge_worker_results,
+    place_reference,
+    review_research_plan,
+    unknown_references,
+)
 from .result import Issue, Result
 from .runs import open_run
 from .schedule import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, SpeedModel
@@ -151,6 +157,14 @@ def _add_save_worker_result(subparsers: Any) -> None:
     )
     parser.add_argument("result", help="Path to the worker result JSON to save.")
     parser.add_argument(
+        "--places",
+        default=None,
+        help=(
+            "A places.json from find-places-along-route (default: the run's own), read to "
+            "check that every OSM reference a candidate carries is one this run discovered."
+        ),
+    )
+    parser.add_argument(
         "--run",
         required=True,
         help=(
@@ -170,17 +184,35 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     cites a source it does not carry is refused rather than stored: a dangling
     citation inside a worker result would reach the plan as evidence that
     resolves to nothing.
+
+    A candidate's OSM reference is checked the same way and against the run's
+    own discovery pass: null is the documented way to say "discovery did not
+    have this", so a reference nothing in the run holds is either a
+    fabrication or a transcription fault, and both are worse in a plan than in
+    a refusal.
     """
     run = open_run(args.run)
     result = WorkerResult.model_validate_json(Path(args.result).read_text(encoding="utf-8"))
 
-    issues = _worker_result_issues(result)
+    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    references: dict[tuple[str, int], list[Any]] = {}
+    places_read = False
+    try:
+        references = place_reference(discovered_places(places_path).places)
+    except (OSError, ValueError):
+        # A run that has not discovered anything yet can still save a result,
+        # as long as no candidate claims to be a place it found.
+        pass
+    else:
+        places_read = True
+
+    issues = _worker_result_issues(result, references, places_read, places_path)
     if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
             "save-worker-result",
             (
-                f"Refused to save {result.worker!r}'s result: its citations do not resolve "
-                "within it. Nothing was written."
+                f"Refused to save {result.worker!r}'s result: "
+                f"{_refusal_reason(issues)}. Nothing was written."
             ),
             None,
             issues,
@@ -213,10 +245,36 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     return Result.from_issues("save-worker-result", message, data, issues)
 
 
-def _worker_result_issues(result: WorkerResult) -> list[Issue]:
+REFUSAL_REASONS = {
+    "worker_source_ids_resolve": "its citations do not resolve within it",
+    "worker_candidate_not_discovered": "a candidate names a place this run never discovered",
+    "worker_candidate_positioned_without_identity": (
+        "a candidate carries a position without the reference it would have come from"
+    ),
+    "worker_candidate_unverifiable_reference": (
+        "its candidates name discovered places and there is nothing to check them against"
+    ),
+}
+
+
+def _refusal_reason(issues: list[Issue]) -> str:
+    """Why the result was refused, in the terms of the check that refused it."""
+    reasons = [
+        REFUSAL_REASONS.get(issue.code, issue.code) for issue in issues if issue.severity == "error"
+    ]
+    return "; ".join(dict.fromkeys(reasons))
+
+
+def _worker_result_issues(
+    result: WorkerResult,
+    references: dict[tuple[str, int], list[Any]],
+    places_read: bool,
+    places_path: Path,
+) -> list[Issue]:
     """What the saved result says about itself that a reader has to know."""
     issues: list[Issue] = []
     known = {source.id for source in result.sources}
+    issues.extend(_candidate_reference_issues(result, references, places_read, places_path))
 
     dangling = sorted(
         {
@@ -286,6 +344,83 @@ def _worker_result_issues(result: WorkerResult) -> list[Issue]:
     return issues
 
 
+def _candidate_reference_issues(
+    result: WorkerResult,
+    references: dict[tuple[str, int], list[Any]],
+    places_read: bool,
+    places_path: Path,
+) -> list[Issue]:
+    """Whether each candidate's reference is one the run holds, or none at all."""
+    issues: list[Issue] = []
+    identified = [candidate for candidate in result.candidates if candidate.osm_type is not None]
+
+    if identified and not places_read:
+        issues.append(
+            Issue(
+                code="worker_candidate_unverifiable_reference",
+                severity="error",
+                message=(
+                    f"{len(identified)} candidates name a discovered place, and the places "
+                    f"artifact at {places_path} could not be read. An unchecked reference is "
+                    "not a reference: the merge would join these findings to nothing."
+                ),
+                detail={"places": str(places_path), "candidates": len(identified)},
+            )
+        )
+    elif places_read:
+        unknown = unknown_references(result, references)
+        if unknown:
+            issues.append(
+                Issue(
+                    code="worker_candidate_not_discovered",
+                    severity="error",
+                    message=(
+                        f"{len(unknown)} candidates carry an OSM reference this run never "
+                        f"discovered: {', '.join(unknown[:10])}. Null is how a worker says "
+                        "discovery did not have a place, so a reference nothing holds is a "
+                        "fabrication or a transcription fault."
+                    ),
+                    detail={"references": unknown[:20], "total": len(unknown)},
+                )
+            )
+
+    positioned = [
+        candidate.name
+        for candidate in result.candidates
+        if candidate.osm_type is None and candidate.at_km is not None
+    ]
+    if positioned:
+        issues.append(
+            Issue(
+                code="worker_candidate_positioned_without_identity",
+                severity="error",
+                message=(
+                    f"{len(positioned)} candidates carry a position along the route without "
+                    f"an OSM reference: {', '.join(positioned[:10])}. The position would be a "
+                    "figure the run never measured, and a candidate discovery did not "
+                    "position comes back with at_km null."
+                ),
+                detail={"candidates": positioned[:20], "total": len(positioned)},
+            )
+        )
+
+    unidentified = [candidate.name for candidate in result.candidates if candidate.osm_type is None]
+    if unidentified:
+        issues.append(
+            Issue(
+                code="worker_candidate_unpositioned",
+                severity="warning",
+                message=(
+                    f"{len(unidentified)} candidates carry no OSM reference, so each is named "
+                    "by this worker and has no position. That is the documented way to return "
+                    "something discovery did not have; it is not a stop a day can be built on."
+                ),
+                detail={"candidates": unidentified[:20], "total": len(unidentified)},
+            )
+        )
+    return issues
+
+
 def _worker_result_count(run_path: Path, worker: str) -> int:
     """How many results this worker has already saved in the run."""
     return len(list((run_path / "workers").glob(f"{_slug(worker)}-*.json")))
@@ -294,6 +429,177 @@ def _worker_result_count(run_path: Path, worker: str) -> int:
 def _slug(value: str) -> str:
     """Reduce ``value`` to a lowercase, filesystem-safe slug."""
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "worker"
+
+
+def _add_merge_research(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "merge-research",
+        "Join every worker result in a run into one candidate list, keyed by OSM reference.",
+    )
+    parser.add_argument(
+        "--result",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A worker result to merge, repeatable. Without any, every result "
+            "save-worker-result wrote into the run is merged."
+        ),
+    )
+    parser.add_argument(
+        "--research-plan",
+        default=None,
+        help=(
+            "The research plan the claims are attributed from (default: the latest in the "
+            "run). Without one, a finding says who answered it and not what it answers."
+        ),
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help="A places.json from find-places-along-route (default: the run's own).",
+    )
+    parser.add_argument(
+        "--run",
+        required=True,
+        help=(
+            "Path to a run directory created by new-run. The merged list is saved inside it "
+            "and the call is recorded in its event log."
+        ),
+    )
+    parser.set_defaults(handler=_handle_merge_research)
+
+
+def _handle_merge_research(args: argparse.Namespace) -> Result:
+    """Join the run's research on the OSM reference, not on a name.
+
+    Two workers researching one place is the normal case -- one asking whether
+    it is worth the detour, the other whether it is open for resupply -- and
+    joining their findings by name string is how a folded or retyped name
+    becomes a fault. Here the name, the categories and the position come off
+    the run's own places artifact, so a worker's spelling cannot reach the plan
+    at all, and each worker's findings stay attributable to the claims its
+    topic was given.
+    """
+    run = open_run(args.run)
+
+    paths = [Path(name) for name in args.result] if args.result else _worker_result_paths(run.path)
+    if not paths:
+        return Result.input_error(
+            "merge-research",
+            "no_worker_results",
+            f"No worker result was given and none is saved in {run.path / 'workers'}. "
+            "There is nothing to merge.",
+        )
+
+    results = []
+    for path in paths:
+        try:
+            results.append(WorkerResult.model_validate_json(path.read_text(encoding="utf-8")))
+        except OSError as exc:
+            return Result.input_error(
+                "merge-research", "result_unreadable", f"Could not read {path}: {exc}"
+            )
+
+    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    try:
+        discovered = discovered_places(places_path).places
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "merge-research",
+            "places_unreadable",
+            f"Could not read the discovered places from {places_path}: {exc}. A finding is "
+            "joined to the place the run discovered, so there is nothing to join it to.",
+        )
+
+    plan_path = Path(args.research_plan) if args.research_plan else _latest_research_plan(run.path)
+    plan = None
+    if plan_path is not None:
+        try:
+            plan = ResearchPlan.model_validate_json(plan_path.read_text(encoding="utf-8"))
+        except OSError as exc:
+            return Result.input_error(
+                "merge-research",
+                "research_plan_unreadable",
+                f"Could not read the research plan from {plan_path}: {exc}",
+            )
+
+    merge = merge_worker_results(results, plan, discovered)
+    if merge.refused:
+        return Result.from_issues(
+            "merge-research",
+            "Refused to merge: a candidate names a place this run never discovered. "
+            "Nothing was written.",
+            {"results": [str(path) for path in paths], "places": str(places_path)},
+            merge.issues,
+        )
+
+    version = _merged_candidates_count(run.path) + 1
+    merged = MergedCandidates(
+        version=version,
+        run_id=run.run_id,
+        created_at=datetime.now(UTC),
+        research_plan=str(plan_path) if plan_path is not None else None,
+        results=[str(path) for path in paths],
+        candidates=merge.candidates,
+    )
+    relative = f"workers/merged-candidates-{version}.json"
+    path = run.write_json(relative, merged.model_dump(mode="json"))
+    run.update_manifest()
+
+    findings = sum(len(candidate.findings) for candidate in merge.candidates)
+    message = (
+        f"Merged {len(results)} worker results into {len(merge.candidates)} candidates "
+        f"carrying {findings} findings, to {path}."
+    )
+    data = {
+        "path": str(path),
+        "version": version,
+        "results": [str(result_path) for result_path in paths],
+        "research_plan": str(plan_path) if plan_path is not None else None,
+        "places": str(places_path),
+        "candidates": len(merge.candidates),
+        "findings": findings,
+        "researched_by_two_topics": sum(
+            1 for candidate in merge.candidates if len(candidate.findings) > 1
+        ),
+        "unpositioned": sum(1 for candidate in merge.candidates if candidate.osm_type is None),
+        "note": (
+            "Every merged candidate's name, categories and position were read from the "
+            "places artifact above. A stop takes its name from here; a worker's spelling "
+            "stays on the finding that returned it."
+        ),
+    }
+    return Result.from_issues("merge-research", message, data, merge.issues)
+
+
+def _worker_result_paths(run_path: Path) -> list[Path]:
+    """Every worker result saved in the run, oldest name first.
+
+    The run's own artifacts are named by their writer, so the research plans
+    and the merged lists this module writes are excluded by name rather than by
+    reading each file and finding out what it is.
+    """
+    return sorted(
+        path
+        for path in (run_path / "workers").glob("*.json")
+        if not path.name.startswith(("research-plan-", "merged-candidates-"))
+    )
+
+
+def _latest_research_plan(run_path: Path) -> Path | None:
+    """The newest research plan in the run, or None when it holds none."""
+    plans = sorted(
+        (run_path / "workers").glob("research-plan-*.json"),
+        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
+    )
+    return plans[-1] if plans else None
+
+
+def _merged_candidates_count(run_path: Path) -> int:
+    """How many merged candidate lists this run already holds."""
+    return len(list((run_path / "workers").glob("merged-candidates-*.json")))
 
 
 def _add_save_plan(subparsers: Any) -> None:
@@ -557,6 +863,7 @@ def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_save_research_plan(subparsers)
     _add_save_worker_result(subparsers)
+    _add_merge_research(subparsers)
     _add_save_plan(subparsers)
     _add_validate_plan(subparsers)
     _add_export_days(subparsers)

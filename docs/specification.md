@@ -1108,6 +1108,46 @@ remaining leads stay leads, named, and the plan says research stopped because
 the cap was reached. A silent stop at a cap would assert completeness the run
 did not reach, which is D-04's rule applied to effort instead of to figures.
 
+### D-37 — A candidate carries its OSM identity, and results merge on it
+
+A worker's finding used to join back to the discovery pass by name string. That
+is how an ASCII-folded `Katedra sw.` became a fault in the slice-5 run rather
+than a typo, and it is how two workers could research one place twice with
+nothing noticing.
+
+`Candidate` therefore carries `osm_type` and `osm_id`, given together or not at
+all. **Null is the documented way to say the discovery pass did not have this
+place**, and such a candidate comes back with `at_km` null and its position
+unestablished — a deliberate path, since a worker may find something discovery
+never positioned. `save-worker-result` refuses the two forms that are not that
+path: a reference this run never discovered, which is a fabrication or a
+transcription fault, and a position without a reference it could have come
+from, which is a figure the run never measured (D-04 applied to a position).
+A result naming discovered places when the places artifact cannot be read is
+refused too: an unchecked reference is not a reference.
+
+`merge-research` joins the results. **One candidate per `(osm_type, osm_id)`**,
+carrying the sources of every finding about it, its name, categories and
+position taken from `places/places.json` rather than from either worker, and
+each worker's finding kept attributable to the claims its topic was given in
+the research plan (D-36). Two workers settling different claims about one place
+is the normal case and merges into one candidate citing both; the claim-level
+disjointness D-36 enforces is what keeps two findings inside it from
+contradicting each other.
+
+What this buys beyond the merge: **a worker's spelling can no longer reach the
+plan at all.** A stop's name comes from the merged candidate, which is
+`place_label` over the discovered place — the OSM `name`, or the matched tag's
+value for an unnamed one — so the fold-and-retype class of fault stops being
+something to check and becomes something that cannot happen. The worker's own
+wording is kept on the finding as `name_as_returned`, which is a record and
+never a name.
+
+Deliberately not built: a **status per claim** on the merged candidate —
+"exists: confirmed, hours: unknown", the state nearly every candidate is in.
+It belongs with the staged research pass, which has a third status for it to
+carry (docs/plan/slice-8a.md).
+
 ### D-36 — A research plan is an artifact, and the cap is pre-allocated across topics
 
 The brief used to exist only in the transcript, so nothing in a run recorded

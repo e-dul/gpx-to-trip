@@ -22,6 +22,7 @@ from pydantic import (
     PositiveInt,
     ValidationInfo,
     field_validator,
+    model_validator,
 )
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
@@ -460,14 +461,113 @@ class Plan(StrictModel):
 
 
 class Candidate(StrictModel):
-    """One option returned by a research worker, before the coordinator selects."""
+    """One option returned by a research worker, before the coordinator selects.
+
+    The OSM reference is what a finding joins back to discovery on. Without it
+    a worker's finding met the places artifact by name string, which is how an
+    ASCII-folded name became a fault in the slice-5 run and how two workers
+    could research one place twice without anything noticing.
+
+    It is nullable because a worker returning something discovery did not
+    position is a deliberate path: that candidate comes back with ``at_km``
+    null and its position unestablished. What is not allowed is a reference
+    nothing in the run holds, or a position without one -- ``save-worker-result``
+    refuses both.
+    """
 
     name: str
     kind: StopKind = "other"
+    osm_type: OsmType | None = Field(
+        default=None,
+        description=(
+            "The OSM type of the discovered place this candidate is, with osm_id. Null for "
+            "a candidate discovery did not position; then at_km is null too."
+        ),
+    )
+    osm_id: int | None = None
     at_km: NonNegativeFloat | None = None
     source_ids: list[str] = Field(default_factory=list)
     notes: str | None = None
     uncertainty: str | None = None
+
+    @model_validator(mode="after")
+    def _check_reference(self) -> Candidate:
+        """Half a reference is not a reference.
+
+        An ``osm_type`` without an ``osm_id`` resolves to nothing and would
+        reach the merge as an unidentified candidate, where the half that was
+        given would be silently dropped.
+        """
+        if (self.osm_type is None) != (self.osm_id is None):
+            raise ValueError("osm_type and osm_id are given together or not at all")
+        return self
+
+
+class CandidateFinding(StrictModel):
+    """What one worker returned about one place, against the claims it was asked for.
+
+    The claims come from the research plan's topic rather than from the result:
+    a worker says what it found, and what it was asked to settle is what the
+    planner distributed (D-36). Where no research plan names the worker, the
+    claims are empty rather than guessed, and the merge says so.
+    """
+
+    worker: str
+    task: str
+    topic: str | None = None
+    claims: list[str] = Field(default_factory=list)
+    name_as_returned: str = Field(
+        description=(
+            "The worker's own spelling, kept for the record and never used to name a stop: "
+            "a merged candidate is named from discovery."
+        )
+    )
+    kind: StopKind = "other"
+    source_ids: list[str] = Field(default_factory=list)
+    notes: str | None = None
+    uncertainty: str | None = None
+
+
+class MergedCandidate(StrictModel):
+    """One place, with every worker's findings about it joined on its OSM reference.
+
+    The name, the categories and the position come from the run's own
+    ``places/places.json`` and not from either worker, so a worker's spelling
+    cannot reach the plan at all. A candidate no worker could identify keeps
+    the worker's own name, because nothing else holds one, and says so in
+    ``name_from``.
+
+    Deliberately not a status per claim -- "exists: confirmed, hours: unknown"
+    is the state nearly everything is in, and it needs the staged research pass
+    to have a third status to carry (docs/plan/slice-8a.md).
+    """
+
+    osm_type: OsmType | None = None
+    osm_id: int | None = None
+    name: str
+    name_from: Literal["discovery", "worker"] = "discovery"
+    categories: list[str] = Field(default_factory=list)
+    at_km: NonNegativeFloat | None = None
+    offset_m: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(
+        default_factory=list, description="Every source cited by any finding about this place."
+    )
+    findings: list[CandidateFinding] = Field(default_factory=list)
+
+
+class MergedCandidates(StrictModel):
+    """The run's research joined into one candidate list the coordinator selects from."""
+
+    version: PositiveInt = 1
+    run_id: str | None = None
+    created_at: dt.datetime | None = None
+    research_plan: str | None = Field(
+        default=None, description="The research plan the claims were attributed from."
+    )
+    results: list[str] = Field(
+        default_factory=list, description="The worker results merged, in the order read."
+    )
+    candidates: list[MergedCandidate] = Field(default_factory=list)
 
 
 class ResearchCandidate(StrictModel):
@@ -665,6 +765,8 @@ class DayJudgement(StrictModel):
 # ``schema`` subcommand accepts. Kebab-case to match the subcommand names.
 MODELS: dict[str, type[StrictModel]] = {
     "candidate": Candidate,
+    "candidate-finding": CandidateFinding,
+    "merged-candidates": MergedCandidates,
     "daily-limits": DailyLimits,
     "day-judgement": DayJudgement,
     "day-plan": DayPlan,

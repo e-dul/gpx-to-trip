@@ -199,6 +199,230 @@ def test_validate_plan_missing_file_is_an_input_error(capsys, tmp_path):
     assert _issue_codes(envelope) == {"not_found"}
 
 
+# --- merge-research ----------------------------------------------------------
+
+
+def _save_result(capsys, tmp_path, run: str, result: WorkerResult, name: str = "worker.json"):
+    path = tmp_path / name
+    path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    return _run(capsys, "save-worker-result", str(path), "--run", run)
+
+
+def _researched_run(capsys, tmp_path) -> str:
+    """A run with a research plan and two workers' results already saved."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="Sights worth the detour",
+            candidates=[_researched(name="Zamek Ksiaz", source_ids=["s1"], notes="Open 09-17")],
+            sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        ),
+        name="sights.json",
+    )
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-services",
+            task="The one shop the gap turns on",
+            candidates=[
+                Candidate(
+                    name="Sklep spozywczy",
+                    kind="resupply",
+                    osm_type="node",
+                    osm_id=22,
+                    at_km=30.0,
+                    source_ids=["s2"],
+                )
+            ],
+            sources=[Source(id="s2", title="Shop's own page", tier="official")],
+        ),
+        name="services.json",
+    )
+    return run
+
+
+def test_merge_research_joins_two_results_on_the_osm_reference(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    assert data["candidates"] == 2
+    assert data["findings"] == 2
+    merged = json.loads(Path(data["path"]).read_text(encoding="utf-8"))
+    assert [candidate["osm_id"] for candidate in merged["candidates"]] == [11, 22]
+    assert merged["run_id"] == Path(run).name
+    assert Path(data["path"]).name == "merged-candidates-1.json"
+
+
+def test_a_merged_candidate_is_named_by_discovery_not_by_the_worker(capsys, tmp_path):
+    """The worker's spelling stays on its finding and never names a stop."""
+    run = _researched_run(capsys, tmp_path)
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    sight = merged["candidates"][0]
+    assert sight["name"] == "Zamek"
+    assert sight["name_from"] == "discovery"
+    assert sight["at_km"] == 12.0
+    assert sight["categories"] == ["attraction"]
+    assert sight["findings"][0]["name_as_returned"] == "Zamek Ksiaz"
+
+
+def test_a_finding_carries_the_claims_its_topic_was_given(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    finding = merged["candidates"][0]["findings"][0]
+    assert finding["topic"] == "sights"
+    assert finding["claims"] == [
+        "exists and is visitable",
+        "opening hours on the ride date",
+    ]
+    assert merged["research_plan"].endswith("research-plan-1.json")
+
+
+def test_two_workers_on_one_place_become_one_candidate_citing_both(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    for worker, source in (("research-sights", "s1"), ("research-services", "s2")):
+        _save_result(
+            capsys,
+            tmp_path,
+            run,
+            _worker_result(
+                worker=worker,
+                task=f"{worker}'s brief",
+                candidates=[_researched(source_ids=[source])],
+                sources=[Source(id=source, title=f"{worker}'s source", tier="official")],
+            ),
+            name=f"{worker}.json",
+        )
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["candidates"] == 1
+    assert envelope["data"]["researched_by_two_topics"] == 1
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    candidate = merged["candidates"][0]
+    # Both cited, in the order the results were read.
+    assert sorted(candidate["source_ids"]) == ["s1", "s2"]
+    assert sorted(finding["topic"] for finding in candidate["findings"]) == [
+        "services",
+        "sights",
+    ]
+    assert "merged_candidate_researched_twice" in _issue_codes(envelope)
+
+
+def test_an_unpositioned_candidate_keeps_the_workers_name_and_is_reported(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="Sights worth the detour",
+            candidates=[Candidate(name="Museum the operator mentions", source_ids=["s1"])],
+            sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        ),
+    )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert envelope["data"]["unpositioned"] == 1
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    candidate = merged["candidates"][0]
+    assert candidate["name_from"] == "worker"
+    assert candidate["at_km"] is None
+    assert _issue(envelope, "merged_candidate_unpositioned")["severity"] == "warning"
+
+
+def test_merging_without_a_research_plan_says_the_claims_are_unknown(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="Sights worth the detour",
+            candidates=[_researched()],
+            sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        ),
+    )
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK
+    assert "merged_without_research_plan" in _issue_codes(envelope)
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert merged["candidates"][0]["findings"][0]["claims"] == []
+
+
+def test_a_worker_owning_no_topic_is_reported(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-elsewhere",
+            task="Something nobody planned",
+            candidates=[_researched()],
+            sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        ),
+    )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    issue = _issue(envelope, "merged_worker_without_topic")
+    assert issue["detail"]["workers"] == ["research-elsewhere"]
+
+
+def test_merge_research_with_no_results_is_an_input_error(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert envelope["issues"][0]["code"] == "no_worker_results"
+
+
+def test_merge_research_does_not_merge_its_own_artifacts(capsys, tmp_path):
+    """The research plan and an earlier merged list are not worker results."""
+    run = _researched_run(capsys, tmp_path)
+    _run(capsys, "merge-research", "--run", run)
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert len(envelope["data"]["results"]) == 2
+    assert envelope["data"]["version"] == 2
+    assert Path(envelope["data"]["path"]).name == "merged-candidates-2.json"
+
+
+def test_merge_research_records_the_call_in_the_run(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+
+    _run(capsys, "merge-research", "--run", run)
+
+    assert "merge-research" in (Path(run) / "events.jsonl").read_text(encoding="utf-8")
+
+
 # --- save-plan ---------------------------------------------------------------
 
 
@@ -624,10 +848,23 @@ def _write_result(tmp_path, result: WorkerResult):
     return path
 
 
+def _researched(**overrides) -> Candidate:
+    """A candidate joined back to discovery, which is how one normally comes back."""
+    defaults = {
+        "name": "Castle",
+        "kind": "attraction",
+        "osm_type": "node",
+        "osm_id": 11,
+        "at_km": 12.0,
+        "source_ids": ["s1"],
+    }
+    return Candidate(**{**defaults, **overrides})
+
+
 def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
-    run = _new_run(capsys, tmp_path)
+    run = _discovery_run(capsys, tmp_path)
     result = _worker_result(
-        candidates=[Candidate(name="Castle", kind="attraction", at_km=20.0, source_ids=["s1"])],
+        candidates=[_researched()],
         sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
     )
     code, envelope = _run(
@@ -640,11 +877,93 @@ def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
     assert Path(envelope["data"]["path"]).name == "research-places-1.json"
 
 
-def test_save_worker_result_refuses_a_dangling_citation(capsys, tmp_path):
-    """A citation pointing at nothing must not reach the run as evidence."""
+def test_a_candidate_naming_a_place_the_run_never_discovered_is_refused(capsys, tmp_path):
+    """Null is how a worker says discovery did not have a place; a wrong id is a fault."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[_researched(osm_id=999)],
+        sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "worker_candidate_not_discovered")
+    assert issue["detail"]["references"] == ["node/999"]
+    assert "never discovered" in envelope["message"]
+    assert not list((Path(run) / "workers").glob("*.json"))
+
+
+def test_a_position_without_an_osm_reference_is_refused(capsys, tmp_path):
+    """The position would be a figure the run never measured."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[Candidate(name="Roadside chapel", at_km=18.0, source_ids=["s1"])],
+        sources=[Source(id="s1", title="Parish site", tier="official")],
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "worker_candidate_positioned_without_identity" in _issue_codes(envelope)
+    assert not list((Path(run) / "workers").glob("*.json"))
+
+
+def test_a_candidate_discovery_never_positioned_is_saved_with_a_warning(capsys, tmp_path):
+    """A worker may return something the discovery pass did not have."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[Candidate(name="Museum the operator mentions", source_ids=["s1"])],
+        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    issue = _issue(envelope, "worker_candidate_unpositioned")
+    assert issue["severity"] == "warning"
+    assert Path(envelope["data"]["path"]).is_file()
+
+
+def test_a_reference_is_refused_when_there_is_nothing_to_check_it_against(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
     result = _worker_result(
-        candidates=[Candidate(name="Castle", kind="attraction", source_ids=["missing"])],
+        candidates=[_researched()],
+        sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "worker_candidate_unverifiable_reference" in _issue_codes(envelope)
+
+
+def test_half_an_osm_reference_is_rejected_by_the_model(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload["candidates"] = [{"name": "Castle", "osm_type": "node"}]
+    path = tmp_path / "worker.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    code, envelope = _run(capsys, "save-worker-result", str(path), "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert "osm_type and osm_id are given together" in envelope["issues"][0]["message"]
+
+
+def test_save_worker_result_refuses_a_dangling_citation(capsys, tmp_path):
+    """A citation pointing at nothing must not reach the run as evidence."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[_researched(source_ids=["missing"])],
         sources=[Source(id="s1", title="x")],
     )
     code, envelope = _run(
@@ -657,8 +976,8 @@ def test_save_worker_result_refuses_a_dangling_citation(capsys, tmp_path):
 
 
 def test_save_worker_result_warns_about_an_unsupported_candidate(capsys, tmp_path):
-    run = _new_run(capsys, tmp_path)
-    result = _worker_result(candidates=[Candidate(name="Castle", kind="attraction")])
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(candidates=[_researched(source_ids=[])])
     code, envelope = _run(
         capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
     )

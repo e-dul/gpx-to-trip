@@ -115,9 +115,10 @@ Print the JSON Schema of one of the models you write or read.
 uv run gpx-to-trip schema --model trip-request
 ```
 
-`--model` is one of `candidate`, `daily-limits`, `day-judgement`, `day-plan`,
-`overnight-area`, `plan`, `planned-stop`, `research-plan`, `source`,
-`stop-alternative`, `trip-request`, or `worker-result`. The
+`--model` is one of `candidate`, `candidate-finding`, `daily-limits`,
+`day-judgement`, `day-plan`, `merged-candidates`, `overnight-area`, `plan`,
+`planned-stop`, `research-plan`, `source`, `stop-alternative`, `trip-request`,
+or `worker-result`. The
 response carries the schema under `data.schema`, with the class name and the
 model name it was asked for.
 
@@ -557,9 +558,16 @@ Writes `workers/<worker>-<n>.json` inside the run. This is the only way a
 worker's output enters a run: a worker writing raw JSON into the run directory
 would bypass the model boundary.
 
+A candidate joins back to discovery on its OSM reference, not on its name.
+`osm_type` and `osm_id` are given together or left null, and null is how a
+worker says the discovery pass did not have this place — that candidate comes
+back with `at_km` null too.
+
 A result citing a source id it does not carry is **refused** and nothing is
 written — a dangling citation would reach the plan as evidence resolving to
-nothing. A candidate with no source at all is stored with a warning, since the
+nothing. So is a candidate whose OSM reference this run never discovered, a
+candidate carrying a position without a reference it could have come from, and
+a result naming discovered places when the places artifact cannot be read. A candidate with no source at all is stored with a warning, since the
 result is still a record of what the worker said.
 
 An empty result is `info`, not a failure: finding nothing is a legitimate
@@ -598,6 +606,31 @@ time: that is two evaluations stitched together, and it is the one fault that
 used to pass every later check, since a hand-assembled day agrees with itself
 once it is written. Re-run `evaluate-day` for the stops the day actually holds
 and assemble from that response.
+
+### merge-research
+
+Join every worker result in a run into one candidate list, keyed by the OSM
+reference.
+
+```bash
+uv run gpx-to-trip merge-research --run runs/20261031T192249Z-multi-day
+```
+
+Writes `workers/merged-candidates-<n>.json`: one candidate per
+`(osm_type, osm_id)`, carrying the sources of every finding about it, and each
+worker's finding kept attributable to the claims its topic was given in the
+research plan. Without `--result` every worker result in the run is merged; the
+research plan defaults to the latest in the run.
+
+**A merged candidate's name, categories and position come from
+`places/places.json`, never from a worker** — the worker's own spelling stays
+on its finding as `name_as_returned`. That is what stops a retyped or folded
+name from reaching a plan. A candidate no worker could identify keeps the
+worker's name, says so in `name_from`, has no position, and is reported as a
+warning: it is a finding, not a stop a day can be built on.
+
+Two workers researching one place for different claims is the normal case, and
+it merges into one candidate citing both.
 
 ### save-plan
 
