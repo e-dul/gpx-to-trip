@@ -631,9 +631,10 @@ Why it is not just a shorter stop:
   candidate's tags are worth, and a `tourism=viewpoint` or a `historic=*` with
   a wikipedia article is the shape of thing that pays for two minutes. What is
   missing is any use of that weight outside the match tie-break and the density
-  score. docs/plan/slice-6a.md adds a research component to it and brings the
-  three criteria into one step, so this note inherits a weight that already
-  knows what research established.
+  score. The research component is **built** — `researched` +0.5 in D-32, task
+  3 of docs/plan/slice-6a.md — so this note already inherits a weight that
+  knows what research established; that slice's task 4 brings the three
+  criteria into one step.
 - **It reuses research rather than spending more.** This is the rider's own
   point and the strongest argument: the slice-5 worker spent 18 retrievals on
   six candidates and what it learned about a route — that a palace is a 1945

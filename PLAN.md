@@ -710,17 +710,19 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-6a.md is active: tasks 1 and 2 are built, tasks 3-8 are not
-started.** A day's stop time is now one budget plus the additions named beside
+**docs/plan/slice-6a.md is active: tasks 1, 2 and 3 are built, tasks 4-8 are
+not started.** A day's stop time is now one budget plus the additions named beside
 it (D-38), so a researched visit no longer restates the derivation as stated —
 the defect slice 5's run measured and slice 6's run met again. And a stop with
 no riding on one side of it is time off the bike at one end of the day rather
 than a break in it (D-39): `off_ride_time_h` sits outside the riding day
 `max_day_duration_h` bounds and inside the time the rider spends, one rule
 classifies it in `evaluate-day`, `assemble-day` and `validate-plan`, and A-12's
-excluded final hour was decided with it. The rest of the slice is untouched:
-research as a weight, the single placement step, where a stop lives, the hours
-check and the citation rule.
+excluded final hour was decided with it. And research is now a weight
+component rather than reach: `researched` +0.5 under D-32, joined on the OSM
+reference, read by both `match-stops` and `propose-areas`, ordering what is in
+reach and buying none of it. The rest of the slice is untouched: the single
+placement step, where a stop lives, the hours check and the citation rule.
 
 **One behaviour change a reader of an older run should know about:** a plan
 whose end-of-route visit sat in the day's stop budget — the slice-5 and slice-6

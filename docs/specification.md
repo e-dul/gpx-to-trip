@@ -927,13 +927,34 @@ there at all. The `criterion` field stays on the schedule's own stop and is
 dropped at assembly like `after_h`, the plan carrying it as the opening of the
 note.
 
-### D-32 — A candidate carries one weight from its own tags, used at both places a candidate is weighed
+### D-32 — A candidate carries one weight from its own tags and the run's research, used at both places a candidate is weighed
 
 `candidate_weight` turns a discovered place's tags into one figure on a base of
 1.0: `roofed` +0.5, `named` +0.5, `seating` +0.25, `documented` +0.25,
 `contactable` +0.25. It is used twice — the match tie-break orders candidates
 by `reach_cost_m / weight` (D-31), and the density rule's window score becomes
 the sum of its candidates' weights instead of their count (D-27).
+
+**`researched` +0.5 is the one component that is not a tag.** A candidate a
+worker settled something about, citing a source, carries it. Worth more than
+`documented`, which is a tag saying a record exists somewhere, because this is
+a record the run has read. The join is the OSM reference and nothing else, for
+the reason the merge joins on it (D-37): a name is the one field a worker can
+return folded or retyped, and a weight keyed on one would credit the wrong
+place. `match-stops --research` and `propose-areas` both read it from the run's
+newest `workers/merged-candidates-<n>.json`, so the component reaches both
+places a candidate is weighed rather than only one.
+
+**It says research happened, never that research was favourable.** A worker's
+note that a fort is an unschedulable ruin and one that it opens at nine are
+both findings, and telling them apart is judgement, which is the coordinator's
+(D-28). A finding citing no source earns nothing: a claim with no record behind
+it established nothing a reader can check (D-17, D-29), and the response lists
+those candidates separately so a run can see why research changed no ordering.
+Reporting is on the same footing as the tag components — the stop's note names
+the component, and `matching.research` carries what was counted and which
+matches it weighed, so a run where the rule was never exercised says so instead
+of reading like one where it passed.
 
 **The case that asked for it.** At km 10.54 of the slice-4 route a shelter and
 a picnic site sat at the same kilometre, and **7.8 metres of reach cost** chose
@@ -956,8 +977,10 @@ that carries weight.
 **A weight orders; it never admits.** Admissibility stays on the unweighted
 cost against the budget, and a window is still accepted on its raw count
 against the occupancy bound. Letting a weight buy reach would make the budget
-mean something different for a place carrying more tags, and letting it buy
-admission would promote a stretch that cannot fill an allowance.
+mean something different for a place carrying more tags — or for one the run
+happened to research — and letting it buy admission would promote a stretch
+that cannot fill an allowance. A researched café three kilometres off-route is
+still three kilometres off-route.
 
 Measured on slice 4's day, re-matched offline against its own `places.json`:
 

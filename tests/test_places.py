@@ -14,6 +14,7 @@ import pytest
 from gpx_to_trip.geo import Point, ProfileBin
 from gpx_to_trip.places import (
     CATEGORIES,
+    DEFAULT_REACH_BUDGET_M,
     CategoryResult,
     DensityBin,
     Place,
@@ -25,6 +26,7 @@ from gpx_to_trip.places import (
     density_scan,
     density_windows,
     gaps,
+    is_researched,
     longest_gap,
     match_stops,
     place_from_element,
@@ -784,6 +786,83 @@ def test_bin_weights_are_a_mean_and_an_empty_bin_has_none():
     weights = bin_candidate_weights([plain, named_and_roofed], "rest", bins)
 
     assert weights == {0: pytest.approx((1.0 + 2.0) / 2)}
+
+
+# --- research as a weight component, not reach (D-32) ------------------------
+
+
+def _reference(place: Place) -> tuple[str, int]:
+    return (place.osm_type, place.osm_id)
+
+
+def test_research_orders_two_candidates_already_in_reach():
+    """Both reachable; the one the run researched answers the stop."""
+    researched = _candidate("Cafe Ratusz", 20.3, offset_m=200.0)
+    plain = _candidate("Bar Mleczny", 20.2, offset_m=190.0)
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=20.0)],
+        [researched, plain],
+        {"meal": ["food"]},
+        researched={_reference(researched)},
+    )
+
+    # The researched place is the dearer of the two to reach, and still chosen.
+    assert reach_cost_m(researched, 20.0) > reach_cost_m(plain, 20.0)
+    assert matches[0].place is researched
+    assert matches[0].researched is True
+    assert matches[0].weight is not None
+    assert "researched" in matches[0].weight.components
+
+
+def test_research_does_not_make_a_candidate_reachable():
+    """A researched cafe three kilometres off-route is still three kilometres off."""
+    far = _candidate("Cafe Ratusz", 23.0, offset_m=1500.0)
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=20.0)],
+        [far],
+        {"meal": ["food"]},
+        researched={_reference(far)},
+    )
+
+    assert reach_cost_m(far, 20.0) > DEFAULT_REACH_BUDGET_M
+    assert matches[0].place is None
+
+
+def test_an_unresearched_match_carries_no_research_component():
+    plain = _candidate("Bar Mleczny", 20.1, offset_m=100.0)
+
+    matches = match_stops(
+        [StopPosition(index=0, kind="meal", at_km=20.0)],
+        [plain],
+        {"meal": ["food"]},
+        researched={("node", 999999)},
+    )
+
+    assert matches[0].place is plain
+    assert matches[0].researched is False
+    assert matches[0].weight is not None
+    assert matches[0].weight.components == ("named",)
+
+
+def test_the_research_join_is_the_osm_reference_and_not_the_name():
+    """A worker's spelling cannot credit the wrong place (D-37)."""
+    place = _candidate("Katedra św. Jana", 20.1, offset_m=100.0)
+
+    assert is_researched(place, {_reference(place)}) is True
+    assert is_researched(place, {("way", place.osm_id)}) is False
+    assert candidate_weight(place, researched=True).components == ("named", "researched")
+
+
+def test_research_reaches_a_window_score_as_well_as_a_match():
+    """One weight, used at both places a candidate is weighed (D-32)."""
+    bins = [DensityBin(from_km=0.0, to_km=1.0, counts={"rest": 1})]
+    place = _candidate(None, 0.5, offset_m=10.0, category="rest")
+
+    assert bin_candidate_weights([place], "rest", bins) == {0: pytest.approx(1.0)}
+    weighted = bin_candidate_weights([place], "rest", bins, researched={_reference(place)})
+    assert weighted == {0: pytest.approx(1.5)}
 
 
 def test_a_negative_reach_budget_is_refused():

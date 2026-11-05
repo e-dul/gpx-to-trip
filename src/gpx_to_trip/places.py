@@ -18,7 +18,7 @@ empty stretch of road.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import ceil
 from typing import Any
@@ -218,11 +218,24 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # The tag that paid, measured: a website let a worker fetch the operator
     # directly instead of searching for them (L-08).
     "contactable": 0.25,
+    # The one component that does not come from a tag: a worker settled
+    # something about this place against a source it cited. Worth more than
+    # ``documented``, which is a tag saying a record exists somewhere, because
+    # this is a record the run has read. It orders candidates inside the budget
+    # and buys no reach, for the reason the tag weights buy none (D-32); what
+    # the figure should be is docs/plan/slice-8.md's question, like every other
+    # weight here.
+    "researched": 0.5,
 }
 
 
-def candidate_weight(place: Place) -> CandidateWeight:
-    """What ``place``'s tags are worth, and which of them said so."""
+def candidate_weight(place: Place, researched: bool = False) -> CandidateWeight:
+    """What ``place``'s tags are worth, and which of them said so.
+
+    ``researched`` is what the run's own research established about this place,
+    which no tag can say. The caller decides it, because the weight is computed
+    in a module that knows nothing about worker results (D-32).
+    """
     components: list[str] = []
     tags = place.tags
     if tags.get("amenity") == "shelter" or "yes" in (tags.get("shelter"), tags.get("covered")):
@@ -235,14 +248,29 @@ def candidate_weight(place: Place) -> CandidateWeight:
         components.append("documented")
     if "website" in tags:
         components.append("contactable")
+    if researched:
+        components.append("researched")
     return CandidateWeight(
         value=1.0 + sum(CANDIDATE_WEIGHTS[name] for name in components),
         components=tuple(components),
     )
 
 
+def is_researched(place: Place, researched: Collection[tuple[str, int]]) -> bool:
+    """Whether the run's research settled something about ``place`` itself.
+
+    The join is the OSM reference and nothing else, for the reason the merge
+    joins on it (D-37): a name is the one field a worker can return folded or
+    retyped, and a weight keyed on one would credit the wrong place.
+    """
+    return (place.osm_type, place.osm_id) in researched
+
+
 def bin_candidate_weights(
-    places: Sequence[Place], category: str, bins: Sequence[DensityBin]
+    places: Sequence[Place],
+    category: str,
+    bins: Sequence[DensityBin],
+    researched: Collection[tuple[str, int]] = (),
 ) -> dict[int, float]:
     """The mean candidate weight per bin, for the density rule's window score.
 
@@ -250,6 +278,12 @@ def bin_candidate_weights(
     table is per track and shared by every run over it (D-23, D-27). A bin with
     no candidate of the category is absent rather than 1.0, so a caller cannot
     read a missing weight as an average one.
+
+    ``researched`` is the OSM references the run's research settled something
+    about. It is threaded here as well as into the match because one weight is
+    used at both places a candidate is weighed, and a component that reached
+    only one of them would leave the other quietly reading a different figure
+    (D-32).
     """
     totals: dict[int, list[float]] = {}
     for place in places:
@@ -257,7 +291,8 @@ def bin_candidate_weights(
             continue
         for index, bin_ in enumerate(bins):
             if bin_.from_km <= place.at_km < bin_.to_km:
-                totals.setdefault(index, []).append(candidate_weight(place).value)
+                weighed = candidate_weight(place, is_researched(place, researched))
+                totals.setdefault(index, []).append(weighed.value)
                 break
     return {index: sum(values) / len(values) for index, values in totals.items()}
 
@@ -824,11 +859,15 @@ class StopMatch:
     place: Place | None
     nearest: tuple[Place, ...]
     taken_elsewhere: Place | None = None
+    # Whether the run's research settled something about the match. Carried on
+    # the match rather than looked up again, so the weight a reader is shown is
+    # the weight the choice was made on.
+    researched: bool = False
 
     @property
     def weight(self) -> CandidateWeight | None:
-        """What the match's own tags were worth, and which of them said so."""
-        return None if self.place is None else candidate_weight(self.place)
+        """What the match was worth, and which of its tags and findings said so."""
+        return None if self.place is None else candidate_weight(self.place, self.researched)
 
     @property
     def delta_km(self) -> float | None:
@@ -846,6 +885,7 @@ def match_stops(
     places: Sequence[Place],
     targets: Mapping[str, Sequence[str]],
     reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
+    researched: Collection[tuple[str, int]] = (),
 ) -> list[StopMatch]:
     """Resolve each rule-placed stop against the places discovered near it.
 
@@ -869,6 +909,11 @@ def match_stops(
     One place matches one stop. Where two stops reach the same place the first
     in ``stops`` takes it and the second records that the nearest candidate was
     taken, rather than both claiming it.
+
+    ``researched`` is the OSM references the run's research settled something
+    about. It is one more component of the candidate weight, so it orders the
+    candidates inside the budget and cannot make one reachable: a researched
+    cafe three kilometres off-route is still three kilometres off-route (D-32).
 
     Within the budget the tie-break is a named place first -- an unnamed bench
     is not somewhere a rider can be told to meet -- and then the smallest cost.
@@ -896,15 +941,22 @@ def match_stops(
             if candidates:
                 nearest.append(min(candidates, key=lambda p: (abs(p.at_km - stop.at_km), p.key)))
 
+        # Admissibility is the unweighted cost. A weight orders what is in
+        # reach and never buys reach, which is as true of the research
+        # component as of the tag weights (D-31, D-32).
         in_reach = [p for p in pool if reach_cost_m(p, stop.at_km) <= reach_budget_m]
         free = [p for p in in_reach if p.key not in claimed]
-        chosen = min(free, key=lambda p: _match_rank(p, stop.at_km)) if free else None
+
+        def rank(place: Place, at_km: float = stop.at_km) -> tuple[float, tuple[str, int, str]]:
+            return _match_rank(place, at_km, is_researched(place, researched))
+
+        chosen = min(free, key=rank) if free else None
         if chosen is not None:
             claimed.add(chosen.key)
 
         taken = None
         if chosen is None and in_reach:
-            taken = min(in_reach, key=lambda p: _match_rank(p, stop.at_km))
+            taken = min(in_reach, key=rank)
 
         matches.append(
             StopMatch(
@@ -913,6 +965,7 @@ def match_stops(
                 place=chosen,
                 nearest=tuple(nearest),
                 taken_elsewhere=taken,
+                researched=chosen is not None and is_researched(chosen, researched),
             )
         )
     return matches
@@ -950,7 +1003,9 @@ def place_label(place: Place, category: Category) -> str:
     return f"Unnamed {place.category} (OSM {place.osm_type}/{place.osm_id})"
 
 
-def _match_rank(place: Place, at_km: float) -> tuple[float, tuple[str, int, str]]:
+def _match_rank(
+    place: Place, at_km: float, researched: bool = False
+) -> tuple[float, tuple[str, int, str]]:
     """The order within the budget: weighted cost, with ``key`` to make it total.
 
     A named place no longer wins ahead of the cost. That precedence was the
@@ -959,9 +1014,10 @@ def _match_rank(place: Place, at_km: float) -> tuple[float, tuple[str, int, str]
     along the route to an unnamed picnic site 340 m away, because the gate used
     to keep the village out of the comparison entirely. What a name is worth is
     now one component of a weight, beside what the place's other tags say it
-    is, where a cost can outweigh it (D-31, D-32).
+    is and what the run's research established about it, where a cost can
+    outweigh any of them (D-31, D-32).
     """
-    return (match_cost_m(place, at_km), place.key)
+    return (match_cost_m(place, at_km, researched), place.key)
 
 
 def reach_cost_m(place: Place, at_km: float) -> float:
@@ -978,15 +1034,16 @@ def reach_cost_m(place: Place, at_km: float) -> float:
     return OFFSET_COST_WEIGHT * place.offset_m + ALONG_ROUTE_COST_WEIGHT * along_m
 
 
-def match_cost_m(place: Place, at_km: float) -> float:
-    """The reach cost divided by what the candidate's tags are worth (D-32).
+def match_cost_m(place: Place, at_km: float, researched: bool = False) -> float:
+    """The reach cost divided by what the candidate is worth (D-32).
 
     What orders the candidates inside the budget. Admissibility stays on the
     unweighted cost: a weight says which of two reachable places answers the
     stop better, and letting it buy reach would make the budget mean something
-    different for a place carrying more tags.
+    different for a place carrying more tags -- or for one the run happened to
+    research.
     """
-    return reach_cost_m(place, at_km) / candidate_weight(place).value
+    return reach_cost_m(place, at_km) / candidate_weight(place, researched).value
 
 
 def gaps(places: Sequence[Place], length_km: float) -> list[Gap]:

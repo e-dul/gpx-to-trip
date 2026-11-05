@@ -21,6 +21,7 @@ from cli_helpers import (
     _write,
 )
 
+from gpx_to_trip import research
 from gpx_to_trip.models import (
     Candidate,
     DayPlan,
@@ -332,6 +333,44 @@ def test_merge_research_joins_two_results_on_the_osm_reference(capsys, tmp_path)
     assert [candidate["osm_id"] for candidate in merged["candidates"]] == [11, 22]
     assert merged["run_id"] == Path(run).name
     assert Path(data["path"]).name == "merged-candidates-1.json"
+
+
+def test_the_merged_file_is_what_a_weight_reads_research_from(capsys, tmp_path):
+    """Task 3's join: the references a candidate weight counts (D-32, D-37)."""
+    run = _researched_run(capsys, tmp_path)
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    path = Path(envelope["data"]["path"])
+    assert research.latest_merged_candidates(Path(run)) == path
+    weighed = research.researched_from(path)
+    assert weighed.references == frozenset({("node", 11), ("node", 22)})
+    assert weighed.without_a_source == []
+    assert weighed.to_dict(path)["counted"] == ["node/11", "node/22"]
+
+
+def test_a_finding_citing_no_source_is_not_counted_as_research(capsys, tmp_path):
+    """A claim with no record behind it established nothing checkable (D-17)."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="Sights worth the detour",
+            candidates=[_researched(name="Zamek Ksiaz", source_ids=[], notes="Looks closed.")],
+            sources=[],
+        ),
+        name="sights.json",
+    )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    weighed = research.researched_from(Path(envelope["data"]["path"]))
+    assert weighed.references == frozenset()
+    assert weighed.without_a_source == ["Zamek"]
 
 
 def test_a_merged_candidate_is_named_by_discovery_not_by_the_worker(capsys, tmp_path):

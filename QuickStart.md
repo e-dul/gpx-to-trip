@@ -430,9 +430,19 @@ A stop keeps the position the rule gave it and takes a place only if one is
 within its reach budget — `--reach-budget-m` (default 1000), against a cost of
 `2 x offset_m + 0.2 x metres along the route`, so admissibility and the
 ranking are one figure (D-31). Inside the budget the order is that cost
-divided by what the candidate's own tags are worth, so a roofed place wins
-over one a little cheaper to reach and the stop's note says which tags decided
-it (D-32). It is never moved further to find one: moving a stop until it reaches a place would distort a schedule
+divided by what the candidate is worth, so a roofed place wins over one a
+little cheaper to reach and the stop's note says which components decided it
+(D-32).
+
+One of those components is not a tag: a candidate the run's research settled
+something about, citing a source, is worth +0.5. `--research` names the
+merged-candidates file to read it from, and defaults to the run's own newest,
+so `match-stops` after `merge-research` weighs research without being told to.
+It orders candidates inside the budget and buys no reach — a researched café
+three kilometres off-route is still three kilometres off-route — and
+`data.matching.research` says which references were counted, which findings
+cited no source and which matches the component weighed, so a run where it was
+never exercised says so. It is never moved further to find one: moving a stop until it reaches a place would distort a schedule
 the riding time decided, and naming a place nothing established would be worse.
 So the outcome is an *attempt*, and a stop that stays a position is a correct
 answer rather than a failure.

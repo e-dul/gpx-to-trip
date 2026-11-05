@@ -861,6 +861,128 @@ def test_a_matched_stop_records_the_weight_that_chose_it(capsys, tmp_path, singl
     assert envelope["data"]["matching"]["candidate_weights"]["roofed"] == pytest.approx(0.5)
 
 
+def _merged_file(run: str, *references: tuple[int, str], sourced: bool = True) -> Path:
+    """A merged-candidates file in the run, as merge-research would write it."""
+    directory = Path(run) / "workers"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "merged-candidates-1.json"
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "candidates": [
+                    {
+                        "osm_type": "node",
+                        "osm_id": osm_id,
+                        "name": name,
+                        "findings": [
+                            {
+                                "worker": "research-sights",
+                                "task": "Sights worth the detour",
+                                "name_as_returned": name,
+                                "source_ids": ["s1"] if sourced else [],
+                                "notes": "Open 09:00-17:00 on the ride date.",
+                            }
+                        ],
+                    }
+                    for osm_id, name in references
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_research_chooses_between_two_reachable_places(capsys, tmp_path, single_day_gpx):
+    """The dearer of two reachable candidates wins on what research established."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found("Cafe Ratusz", 22.1, offset_m=200.0, osm_id=11),
+            _found("Bar Mleczny", 22.0, offset_m=190.0, osm_id=12),
+        ],
+        {"food": 1200.0},
+    )
+    merged = _merged_file(run, (11, "Cafe Ratusz"))
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    meal = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "meal")
+    assert meal["name"] == "Cafe Ratusz"
+    assert "researched" in meal["notes"]
+    assert "bought it no reach" in meal["notes"]
+    research = envelope["data"]["matching"]["research"]
+    assert research["merged_candidates"] == str(merged)
+    assert research["counted"] == ["node/11"]
+    assert research["weighed_matches"] == [{"stop": 1, "place": "Cafe Ratusz"}]
+
+
+def test_research_cannot_make_a_place_reachable(capsys, tmp_path, single_day_gpx):
+    """A researched cafe off-route is still off-route (D-31, D-32)."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Cafe Ratusz", 22.0, offset_m=3000.0, osm_id=11)],
+        {"food": 3200.0},
+    )
+    _merged_file(run, (11, "Cafe Ratusz"))
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    meal = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "meal")
+    assert meal["derived"] is True
+    assert meal["search"]["nearest"][0]["name"] == "Cafe Ratusz"
+    assert envelope["data"]["matching"]["research"]["weighed_matches"] == []
+
+
+def test_a_finding_citing_nothing_earns_no_weight(capsys, tmp_path, single_day_gpx):
+    """A claim with no record behind it established nothing checkable (D-17)."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found("Cafe Ratusz", 22.1, offset_m=200.0, osm_id=11),
+            _found("Bar Mleczny", 22.0, offset_m=190.0, osm_id=12),
+        ],
+        {"food": 1200.0},
+    )
+    _merged_file(run, (11, "Cafe Ratusz"), sourced=False)
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    meal = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "meal")
+    assert meal["name"] == "Bar Mleczny"
+    research = envelope["data"]["matching"]["research"]
+    assert research["counted"] == []
+    assert research["findings_without_a_source"] == ["Cafe Ratusz"]
+
+
+def test_a_run_without_research_says_the_weight_was_not_exercised(capsys, tmp_path, single_day_gpx):
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Bar Mleczny", 22.0, offset_m=190.0, osm_id=12)],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    research = envelope["data"]["matching"]["research"]
+    assert research["merged_candidates"] is None
+    assert research["counted"] == []
+    assert research["weighed_matches"] == []
+
+
 def test_an_area_window_is_scored_by_what_is_in_it(capsys, tmp_path, single_day_gpx):
     """The second use of the same weight: a busy stretch is not a good one."""
     run = _searched_run(
@@ -889,6 +1011,36 @@ def test_an_area_window_is_scored_by_what_is_in_it(capsys, tmp_path, single_day_
     assert area["span"]["count"] == 8
     assert area["weight"] == pytest.approx(14.0)
     assert envelope["data"]["rule"]["candidate_weights"]["documented"] == pytest.approx(0.25)
+
+
+def test_an_area_window_weighs_research_too(capsys, tmp_path, single_day_gpx):
+    """One weight, used at both places a candidate is weighed (D-32)."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(
+                f"Monument {index}",
+                0.1 + index * 0.01,
+                offset_m=20.0,
+                category="attraction",
+                osm_id=index,
+                tags={"wikidata": f"Q{index}"},
+            )
+            for index in range(8)
+        ],
+        {"attraction": 2500.0},
+    )
+    _write_bins(Path(run) / "places" / "route-bins-single-day.json")
+    _merged_file(run, (3, "Monument 3"))
+
+    _, envelope = _run(capsys, "propose-areas", "--category", "attraction", "--run", run)
+
+    area = envelope["data"]["areas"][0]
+    # Seven at 1.75 and the researched one at 2.25: 14 before, 14.5 now.
+    assert area["weight"] == pytest.approx(14.5)
+    assert envelope["data"]["rule"]["research"]["counted"] == ["node/3"]
 
 
 def test_an_area_window_says_when_its_score_is_only_a_count(capsys, tmp_path, single_day_gpx):

@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import places
+from . import places, research
 from .cli_support import add_command, add_run_option, progress
 from .day import apply_match, day_legs, discovered_places, match_issues
 from .geo import (
@@ -763,6 +763,17 @@ def _add_match_stops(subparsers: Any) -> None:
             + ". Water is not a target by default."
         ),
     )
+    parser.add_argument(
+        "--research",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A merged-candidates file from merge-research (default: the run's own newest, "
+            "if it holds one). A candidate the run settled something about carries one more "
+            "weight component, which orders the candidates inside the reach budget and buys "
+            "no reach. Without one the weight is the candidates' tags alone."
+        ),
+    )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_match_stops)
 
@@ -803,6 +814,21 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
             "find-places-along-route first; matching cannot invent what was never searched.",
         )
 
+    research_path = (
+        Path(args.research) if args.research else research.latest_merged_candidates(run.path)
+    )
+    weighed = research.Researched.empty()
+    if research_path is not None:
+        try:
+            weighed = research.researched_from(research_path)
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                "match-stops",
+                "research_unreadable",
+                f"Could not read the run's research from {research_path}: {exc}. Matching "
+                "without it would weigh the candidates as if nothing had been researched.",
+            )
+
     positions = [
         places.StopPosition(index=index, kind=str(stop.get("kind", "other")), at_km=at_km)
         for index, stop in enumerate(stops)
@@ -813,6 +839,7 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         discovered.places,
         targets,
         reach_budget_m=args.reach_budget_m,
+        researched=weighed.references,
     )
 
     legs, leg_times = day_legs(data)
@@ -839,6 +866,17 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         "places": str(places_path),
         "matched": len(matched),
         "unmatched": len(matches) - len(matched),
+        # What research contributed to the ordering, and what it did not: a
+        # reader has to be able to tell a run where research changed a choice
+        # from one where the rule was never exercised.
+        "research": {
+            **weighed.to_dict(research_path),
+            "weighed_matches": [
+                {"stop": m.stop.index, "place": m.place.name if m.place else None}
+                for m in matched
+                if m.researched
+            ],
+        },
     }
     relative = f"plans/day-{data.get('day', 1)}-stops.json"
     path = run.write_json(relative, out)

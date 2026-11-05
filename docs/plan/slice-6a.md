@@ -1,7 +1,7 @@
 # Slice 6a — what a day's stop time may contain
 
-**Status: in progress — tasks 1 and 2 are built (D-38, D-39); tasks 3-8 are
-not started.
+**Status: in progress — tasks 1, 2 and 3 are built (D-38, D-39, and D-32
+extended); tasks 4-8 are not started.
 Runs after docs/plan/slice-6.md and before docs/plan/slice-7.md.** A letter rather than a number because the numbers are
 identity and are cited from docs/specification.md, docs/plan/engineering.md and
 four other slice files; PLAN.md § Next action carries the order.
@@ -101,7 +101,20 @@ the final hour of riding from the budget it derives, for the same reason a stop
 beyond the last metre is not a break; bolting one onto the other would leave
 two rules disagreeing about the same edge.
 
-**3. Research becomes a weight component, not reach.** A candidate the workers
+**3. Research becomes a weight component, not reach.** *Built, as a
+`researched` +0.5 component in D-32.* The join is the OSM reference alone
+(D-37), read from the run's newest `workers/merged-candidates-<n>.json` by
+`research.researched`, and a candidate counts when a worker's finding about it
+cites at least one source — a claim with no record behind it established
+nothing checkable. `match-stops --research` and `propose-areas` both read it, so
+the component reaches both places a candidate is weighed rather than one.
+Admissibility is untouched: it is the unweighted cost, and a researched café
+three kilometres off-route is still three kilometres off-route. The component
+says research *happened*, never that it was favourable — a finding that a fort
+is an unschedulable ruin weighs the same as one that it opens at nine, which no
+tool can tell apart, so declining a place research ruled out stays the
+coordinator's judgement and procedure §6 and the skill now say so. What the
+figure 0.5 should be is slice 8's question, like every other weight. A candidate the workers
 established something about should order the candidates within reach and must
 not become reachable: admissibility stays on the unweighted cost, the same
 argument D-32 already makes for the tag weight — letting a weight buy reach

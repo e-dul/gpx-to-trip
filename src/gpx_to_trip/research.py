@@ -29,25 +29,32 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from . import places
 from .models import (
     CandidateFinding,
     MergedCandidate,
+    MergedCandidates,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
     WorkerResult,
 )
+from .places import CANDIDATE_WEIGHTS
 from .result import Issue
 
 __all__ = [
     "Merge",
     "ResearchPlanReview",
+    "Researched",
     "claim_key",
+    "latest_merged_candidates",
     "merge_worker_results",
     "place_reference",
+    "researched",
+    "researched_from",
     "review_research_plan",
     "spend_issues",
     "spend_report",
@@ -362,6 +369,95 @@ def place_reference(
     for place in discovered:
         by_reference.setdefault((place.osm_type, place.osm_id), []).append(place)
     return by_reference
+
+
+@dataclass(frozen=True)
+class Researched:
+    """Which places a run's research settled something about, and which it did not.
+
+    The weight component is keyed on the OSM reference alone, for the reason
+    the merge is (D-37). ``without_a_source`` is kept because it is the
+    interesting negative: a finding that cites nothing established nothing a
+    reader can check (D-17, D-29), so it earns no weight, and a run where that
+    is most of the findings should be able to see it rather than wonder why
+    research changed no ordering.
+    """
+
+    references: frozenset[tuple[str, int]]
+    names: dict[tuple[str, int], str]
+    without_a_source: list[str]
+
+    def __len__(self) -> int:
+        return len(self.references)
+
+    @classmethod
+    def empty(cls) -> Researched:
+        """What a run that has not researched anything weighs with."""
+        return cls(references=frozenset(), names={}, without_a_source=[])
+
+    def to_dict(self, path: Path | None = None) -> dict[str, Any]:
+        """What the response says about the research a weight read."""
+        return {
+            "merged_candidates": None if path is None else str(path),
+            "counted": sorted(f"{osm_type}/{osm_id}" for osm_type, osm_id in self.references),
+            "names": [self.names[key] for key in sorted(self.names)],
+            "findings_without_a_source": self.without_a_source,
+            "weight": CANDIDATE_WEIGHTS["researched"],
+            "basis": (
+                "A candidate a worker settled something about, citing a source, carries one "
+                "more weight component. It orders the candidates inside the reach budget "
+                "and buys no reach (D-32). It says research happened, never that research "
+                "was favourable: what a finding means is the coordinator's judgement."
+            ),
+        }
+
+
+def latest_merged_candidates(run_path: Path) -> Path | None:
+    """The newest merged-candidates file in the run, or None when it holds none."""
+    found = sorted(
+        (run_path / "workers").glob("merged-candidates-*.json"),
+        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
+    )
+    return found[-1] if found else None
+
+
+def researched_from(path: Path) -> Researched:
+    """Read :func:`researched` out of a merged-candidates file."""
+    return researched(MergedCandidates.model_validate_json(path.read_text(encoding="utf-8")))
+
+
+def researched(merged: MergedCandidates) -> Researched:
+    """The references whose findings cite a source, from a merged-candidates file.
+
+    A candidate counts when a worker returned a finding about it citing at
+    least one source id. Not every candidate in the file: one with no OSM
+    reference cannot be joined to a discovered place, and one whose findings
+    cite nothing is a claim with no record behind it.
+
+    What a finding *says* is deliberately not read here. "Established something
+    about this place" is as far as deterministic code can go -- a worker's note
+    that a fort is an unschedulable ruin and one that it opens at nine are both
+    findings, and telling them apart is judgement, which is the coordinator's
+    (D-28). So this weight says research happened, never that it was
+    favourable, and the plan carries the finding beside the stop that took it.
+    """
+    references: set[tuple[str, int]] = set()
+    names: dict[tuple[str, int], str] = {}
+    without_a_source: list[str] = []
+    for candidate in merged.candidates:
+        if candidate.osm_type is None or candidate.osm_id is None:
+            continue
+        key = (candidate.osm_type, candidate.osm_id)
+        if any(finding.source_ids for finding in candidate.findings):
+            references.add(key)
+            names[key] = candidate.name
+        elif candidate.findings:
+            without_a_source.append(candidate.name)
+    return Researched(
+        references=frozenset(references),
+        names=names,
+        without_a_source=sorted(without_a_source),
+    )
 
 
 def unknown_references(

@@ -457,6 +457,15 @@ day's riding and climbing (A-12); matching establishes what a stop *is*, not
 how long it lasts, and a match that lengthened it would inflate the day every
 time it succeeded.
 
+What §5 established orders the candidates in reach of a break and makes none of
+them reachable (D-32). A candidate a worker settled something about, citing a
+source, is worth one more weight component, so of two places a break could take
+the researched one answers it. The component says research happened and not
+that research was favourable — a finding that a place is unsuitable weighs the
+same as one that it is open, because no tool can tell them apart — so where a
+finding rules a place out, declining that stop is this step's judgement and the
+reason belongs in the note.
+
 A researched stop whose full visit the day cannot afford is not thereby
 dropped. Consider the reduced form first — seeing a place from the outside,
 passing it rather than entering, a shorter route around a site than the one its

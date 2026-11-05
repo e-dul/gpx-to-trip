@@ -344,7 +344,15 @@ def apply_match(
             else ", with no weight from its tags"
         )
         + ". Its duration is unchanged: matching establishes what the stop is, not how long "
-        "it lasts. Mapped in OpenStreetMap, which is not verification that it exists, is "
+        "it lasts."
+        + (
+            " Research in this run settled something about it, which is one component of "
+            "that weight: it ordered this candidate ahead of others already in reach and "
+            "bought it no reach of its own."
+            if match.researched
+            else ""
+        )
+        + " Mapped in OpenStreetMap, which is not verification that it exists, is "
         "open, or is reachable."
     )
 

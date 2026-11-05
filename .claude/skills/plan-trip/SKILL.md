@@ -398,10 +398,21 @@ happens.
   standing.** "Nothing has been looked up here" stops being true the moment §3
   runs, and a stop still saying it warns a rider off a café four hundred metres
   along the road. `derived_stops_report_their_search` warns about exactly this.
-- **Research outranks the tool here.** `match-stops` reads the discovery pass,
-  not the worker's result, so where §5 established a place at a break's
-  position, that stop is a researched stop with the worker's sources and is not
-  matched again. Apply that yourself and say so in the note.
+- **Research weighs the choice, and does not make one.** Run
+  `merge-research` before `match-stops` and the match reads the run's newest
+  merged candidates: a candidate a worker settled something about, citing a
+  source, is worth one more weight component (D-32). It orders what is already
+  in reach and buys no reach, so a researched place too far to reach stays too
+  far. `data.matching.research` names what was counted; read it rather than
+  assuming the component fired.
+- **It says research happened, not that research was favourable.** A finding
+  that a fort is an unschedulable ruin weighs the same as one that it opens at
+  nine, because no tool can tell them apart. Where a finding rules a place out,
+  do not take that stop: that judgement is yours, and the note has to say it.
+- **Research still outranks the tool for a place the tool cannot match.** Where
+  §5 established a place at a break's position, that stop is a researched stop
+  with the worker's sources and is not matched again. Apply that yourself and
+  say so in the note.
 - Take the resolved stops from `plans/day-<n>-stops.json`, which is what the
   call writes. Pass that file to `assemble-day` in step 7; do not retype or
   copy them.

@@ -236,6 +236,15 @@ candidate is weighed: here, and in the density rule's window score through
 read rather than writing one into the shared bins table (D-23). A weight
 orders candidates; admissibility stays on the unweighted cost.
 
+`researched` is the one component that is not a tag, so the caller supplies it:
+`places` knows nothing about worker results, and both weighing sites take a
+collection of OSM references with `is_researched` as the membership test.
+`research.researched` is what reads those references out of a
+merged-candidates file — a candidate counts when a worker's finding about it
+cites at least one source — and `research.latest_merged_candidates` finds the
+run's newest one, which is why both `cli_places` and `cli_day` can default to
+it without importing each other.
+
 `density_scan` is the density rule, and it returns everything it computed: the
 background, the core threshold, the accepted windows, the ones the occupancy
 bound rejected, and a `DensityBinScore` for **every** bin with its role and the

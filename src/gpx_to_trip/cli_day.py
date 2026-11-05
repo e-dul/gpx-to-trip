@@ -9,7 +9,7 @@ from math import ceil
 from pathlib import Path
 from typing import Any
 
-from . import places
+from . import places, research
 from .assemble import assemble_day, schedule_payload
 from .cli_support import add_command, add_run_option
 from .day import DaySpan, discovered_places, track_span
@@ -603,6 +603,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
     weights: dict[int, float] | None = None
     weights_from: str | None = None
     weight_issues: list[Issue] = []
+    researched_in_score: dict[str, Any] | None = None
     places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
     try:
         discovered = discovered_places(places_path)
@@ -620,8 +621,32 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             )
         )
     else:
-        weights = places.bin_candidate_weights(discovered.places, args.category, bins)
+        # One weight is used at both places a candidate is weighed (D-32), so
+        # the research component reaches a window score as well as a match.
+        weighed = research.Researched.empty()
+        research_path = research.latest_merged_candidates(run.path)
+        if research_path is not None:
+            try:
+                weighed = research.researched_from(research_path)
+            except (OSError, ValueError):
+                weight_issues.append(
+                    Issue(
+                        code="window_score_ignores_research",
+                        severity="warning",
+                        message=(
+                            f"The run's research at {research_path} could not be read, so "
+                            "each window's score weighs the candidates' tags alone. A "
+                            "window holding a researched candidate scores the same here as "
+                            "one that does not."
+                        ),
+                        detail={"merged_candidates": str(research_path)},
+                    )
+                )
+        weights = places.bin_candidate_weights(
+            discovered.places, args.category, bins, researched=weighed.references
+        )
         weights_from = str(places_path)
+        researched_in_score = weighed.to_dict(research_path)
 
     scan = places.density_scan(
         bins,
@@ -678,6 +703,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             "core_factor": args.core_factor,
             "candidate_weights": dict(CANDIDATE_WEIGHTS) if weights is not None else None,
             "weights_from": weights_from,
+            "research": researched_in_score,
             # Recorded rather than left to be recomputed from the factor and
             # the background, so a reader can check the selection directly.
             "core_per_km": round(scan.core_per_km, 2),
