@@ -87,7 +87,7 @@ run has reached yet, not a step that failed.
 
 | Step | Code, exists | Code, missing | Delegated | Coordinator judgement | Walked |
 |---|---|---|---|---|---|
-| §1 request | `new-run` | `read-request` | — | preference vs hard limit; which gap to ask about and which to carry as a labelled assumption; whether the request is coherent | slice 1, by eye |
+| §1 request | `new-run`, `save-request` | — | — | preference vs hard limit; which gap to ask about and which to carry as a labelled assumption; whether the request is coherent | slice 1, by eye; `save-request` built after the first human-driven attempt (D-42) |
 | §2 route | `inspect-route`, with the profile artifact | the route-total-against-limits contradiction check | — | whether the track is a usable backbone; whether it plausibly is the trip described | slice 1 |
 | §3 discovery | `find-places-along-route` | `locate-on-route` | — | only the name matches code cannot make, and declaring one unresolved | slice 3 |
 | §4 stages | — | `propose-stages` | — | the order and the recommendation; the distance-against-climbing trade and its recorded reason; which candidate becomes the proposed overnight area | no |
@@ -261,19 +261,31 @@ can do more than advise.
 
 | Tool | Verdict | Outcome |
 |---|---|---|
-| `read-request` | pull forward | **not built.** Slices 1–2 read the request by eye and validated it against `schema --model trip-request` by hand. The gap the verdict predicted is real and open |
+| `read-request` | pull forward | **built, as `save-request`** (D-42). Slices 1–6a read the request by eye from a hand-written `example/request.single-day.json`, so no run ever exercised §1 from prose; the first human-driven attempt hit it at once. The verdict was right and the gap is closed |
 | `save-worker-result` | pull forward | **built**, slice 2 (D-17) |
 | `propose-stages` | pull forward, without detour costing | not built; no slice has needed §4 |
 | `locate-on-route` | skeleton works without it | **held.** Slice 3's brief is restricted to candidates discovery positioned, so nothing needs placing |
 | `save-plan` | deferred, with a stated gap | **wrong, built in slice 1** (D-13). See *Divergences* |
 | `render-report` | deferred, with a stated gap | not built; the report is still agent prose, and the gap is now D-16 |
 
-**`read-request` — pull forward.** §1 cannot start from prose. The
-`TripRequest` model exists and `schema --model trip-request` publishes it, but
-nothing loads a file into it, so without this tool the coordinator reads the
-request by eye and every later check reads a request nobody validated. It also
-owns the start-time resolution and the day dates, which are exactly the figures
-R-03 forbids assuming.
+**`read-request` — pull forward. Built as `save-request` (D-42).** §1 cannot
+start from prose, and the verdict was right about why: the `TripRequest` model
+existed and `schema --model trip-request` published it, but nothing loaded
+anything into it, so the coordinator read the request by eye and every later
+check read a request nobody validated.
+
+What the six runs hid is that they were all handed the same hand-written
+`example/request.single-day.json`, so §1 never ran from prose at all. The first
+human-driven attempt stopped on it in one move — the skill demanded a file the
+procedure never asked for.
+
+What was built is the boundary rather than the loader: `save-request` takes the
+request the agent drafted from the rider's words together with where each value
+came from, refuses one carrying a value nothing accounts for, and refuses a
+track that does not resolve. What the sketch imagined and this does not do is
+own the start-time resolution and the day dates; `TripRequest.start_time_for`
+already resolves a day's start time, and the dates follow from a start date
+A-11 may have assumed, which is a plan assumption rather than a request field.
 
 **`save-worker-result` — pull forward.** It is the model boundary 3.3 exists to
 demonstrate, and `runs/<run>/workers/` stays empty until it exists.
@@ -404,7 +416,7 @@ leave a run open, since neither feels like an ending.
 |---|---|
 | Detour costing (specification.md §6) | `propose-stages` prices days along the track only; an overnight candidate's `offset_m` is reported beside the day, uncosted, never inside it (§4) |
 | Research budget (§6) | the brief states a provisional number, so `budget_note` has something to report against; the figure is the coordinator's to state, not the agent's discretion. Slice 2 used ten minutes and the worker reported two spent, which is the mechanism working; what the number should be is still open, and slice 3 adds a search count because minutes alone do not bound a public API |
-| How later user input reaches the request record (§6) | the skeleton re-runs `read-request` on an amended request file rather than patching a request in place, and anything it cannot represent — a constraint's position, that a value arrived late — is recorded as an open question on the plan rather than honoured only in conversation |
+| How later user input reaches the request record (§6) | `save-request` writes `input/request-record-<n>.json` and is re-run per correction rather than patching a request in place (D-42), so the version the rider corrected survives beside the one that replaced it. What it still cannot represent — a constraint's position, that a value arrived mid-run — is an open question on the plan rather than something honoured only in conversation, and that half is docs/plan/slice-7.md |
 | What a partly measured route should do to stage selection (§6, partly settled) | the profile already reports unknown coverage per bin, so a boundary cannot be chosen across unknown terrain while appearing to respect an ascent limit; the skeleton warns and plans, and does not refuse |
 | Where the audit assessment is persisted (§3) | the skeleton treats pass 1 as advisory and records its outcome as a note plus an open question on the plan, which is weaker than a checked record and is stated as such |
 

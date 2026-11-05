@@ -5,9 +5,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cli_helpers import _events, _issue_codes, _new_run, _run, _run_exiting, _sound_plan
+from cli_helpers import (
+    _events,
+    _issue_codes,
+    _new_run,
+    _run,
+    _run_exiting,
+    _sound_plan,
+    _write,
+)
 
-from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- new-run -----------------------------------------------------------------
 
@@ -207,3 +215,113 @@ def test_closing_a_run_marks_the_manifest(capsys, tmp_path):
     manifest = json.loads((Path(run_path) / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "complete"
     assert manifest["closed_at"]
+
+
+# --- save-request: a request drafted from the rider's words (D-42) -----------
+
+
+def _record_document(**overrides) -> dict:
+    document = {
+        "request": {
+            "title": "Bardo to Swidnica",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            "limits": {"max_distance_km": 80.0},
+        },
+        "stated": {
+            "limits": "I don't want more than 80 km",
+            "default_start_time": "nine in the morning",
+        },
+        "source": "conversation with the rider",
+    }
+    document.update(overrides)
+    return document
+
+
+def test_save_request_writes_the_request_into_the_run(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "record.json", _record_document())
+
+    code, envelope = _run(capsys, "save-request", path, "--run", run)
+
+    assert code == EXIT_OK
+    saved = Path(envelope["data"]["path"])
+    assert saved == Path(run) / "input" / "request-record-1.json"
+    assert json.loads(saved.read_text(encoding="utf-8"))["request"]["title"] == "Bardo to Swidnica"
+    assert envelope["data"]["stated"] == ["default_start_time", "limits"]
+    assert envelope["data"]["source"] == "conversation with the rider"
+
+
+def test_a_request_with_a_value_nothing_accounts_for_is_refused(capsys, tmp_path):
+    """The fault §1 exists to prevent: a limit the planner supplied, read as the rider's."""
+    run = _new_run(capsys, tmp_path)
+    path = _write(
+        tmp_path / "record.json",
+        _record_document(stated={"default_start_time": "nine in the morning"}),
+    )
+
+    code, envelope = _run(capsys, "save-request", path, "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert envelope["data"] is None
+    assert "request_field_without_provenance" in _issue_codes(envelope)
+    assert "ask the rider" in envelope["message"]
+    assert not (Path(run) / "input" / "request-record-1.json").exists()
+
+
+def test_a_bare_request_file_is_accepted_and_accounted_for_by_nothing(capsys, tmp_path):
+    """A rider who wrote their own JSON still has a request; nothing quotes them on it."""
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "request.json", _record_document()["request"])
+
+    code, envelope = _run(capsys, "save-request", path, "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "request_field_without_provenance" in _issue_codes(envelope)
+
+
+def test_each_save_writes_the_next_version(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "record.json", _record_document())
+
+    _run(capsys, "save-request", path, "--run", run)
+    _, envelope = _run(capsys, "save-request", path, "--run", run)
+
+    assert envelope["data"]["version"] == 2
+    assert (Path(run) / "input" / "request-record-2.json").exists()
+
+
+def test_the_call_is_recorded_in_the_event_log(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "record.json", _record_document())
+
+    _run(capsys, "save-request", path, "--run", run)
+
+    assert "save-request" in [event.get("command") for event in _events(run)]
+
+
+def test_a_request_naming_a_track_that_does_not_resolve_is_refused(capsys, tmp_path):
+    """Caught before the run spends a query on it, rather than at §2."""
+    run = _new_run(capsys, tmp_path)
+    document = _record_document()
+    document["request"]["track"] = "example/no-such-track.gpx"
+    path = _write(tmp_path / "record.json", document)
+
+    code, envelope = _run(capsys, "save-request", path, "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "request_track_not_found" in _issue_codes(envelope)
+    assert "does not resolve" in envelope["message"]
+
+
+def test_the_saved_request_reports_the_resolved_track(capsys, tmp_path):
+    """The rider's spelling is recorded; a later call needs one that works."""
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "record.json", _record_document())
+
+    _, envelope = _run(capsys, "save-request", path, "--run", run)
+
+    track = envelope["data"]["track"]
+    assert track["given"] == "example/single-day.gpx"
+    assert Path(track["resolved"]).is_absolute()
+    assert Path(track["resolved"]).is_file()

@@ -162,6 +162,78 @@ class TripRequest(StrictModel):
         return self.start_time_overrides.get(day, self.default_start_time)
 
 
+class RequestRecord(StrictModel):
+    """The request as §1 established it, with where every value came from.
+
+    A rider does not write JSON. §1 takes "the user's own words" and the agent
+    turns them into a request, which leaves one question that matters more than
+    the structure: which of these values did the rider actually give? A limit
+    the agent supplied and a limit the rider stated read identically in a
+    `TripRequest`, and the whole of §1 is the instruction not to plan around a
+    silence.
+
+    So every field the request sets is accounted for here -- quoted in
+    ``stated`` or labelled in ``assumed`` -- and `save-request` refuses a
+    record that leaves one unaccounted. That turns "the agent did not invent a
+    limit" from a promise into a check (D-42).
+    """
+
+    request: TripRequest
+    stated: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Request field name to the rider's own words it came from, quoted rather than "
+            "paraphrased. §1 records a constraint as given, and a paraphrase is the agent's "
+            "reading of it."
+        ),
+    )
+    assumed: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Request field name to why this value was assumed, as the labelled assumption "
+            "it has to become in the plan (R-03, A-11). A value with no reason is the "
+            "silence §1 forbids planning around."
+        ),
+    )
+    open_questions: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What the rider still has to answer. A gap recorded here is not an obstacle to "
+            "saving the record -- planning may legitimately start with questions open -- "
+            "but it travels into the plan rather than being settled by the planner."
+        ),
+    )
+    source: str | None = Field(
+        default=None,
+        description=(
+            "Where the rider's words arrived: a conversation, a message, a file they wrote. "
+            "Named so a reader can tell a request the rider typed from one drafted for them."
+        ),
+    )
+
+    @field_validator("stated", "assumed")
+    @classmethod
+    def _check_provenance(cls, value: dict[str, str], info: ValidationInfo) -> dict[str, str]:
+        for field, text in value.items():
+            if field not in TripRequest.model_fields:
+                raise ValueError(
+                    f"{info.field_name} names {field!r}, which is not a request field. "
+                    f"Known: {', '.join(sorted(TripRequest.model_fields))}."
+                )
+            if not text.strip():
+                raise ValueError(
+                    f"{info.field_name}[{field!r}] is empty. A field is accounted for by "
+                    "what the rider said or by why it was assumed, never by a blank."
+                )
+            _bounded_text(text, f"{info.field_name}[{field}]")
+        return value
+
+    @field_validator("open_questions")
+    @classmethod
+    def _check_questions(cls, value: list[str]) -> list[str]:
+        return _bounded_lines(value, "open_questions")
+
+
 class Source(StrictModel):
     """A record of one external source actually consulted.
 
@@ -979,6 +1051,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "overnight-area": OvernightArea,
     "plan": Plan,
     "planned-stop": PlannedStop,
+    "request-record": RequestRecord,
     "research-plan": ResearchPlan,
     "stop-alternative": StopAlternative,
     "stop-hours": StopHours,

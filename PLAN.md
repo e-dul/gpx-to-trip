@@ -145,6 +145,12 @@ from the record.
 What a session reading older notes will get wrong. The evidence for each is in
 the slice file that measured it.
 
+- **A run normally starts from a track alone.** `new-run --track <gpx>` and
+  then `save-request`, which writes the request §1 established into
+  `input/request-record-<n>.json` (D-42). `new-run --request` is for a rider
+  who wrote their own file and is not the usual path; a session reading an
+  older note will see every slice-1-to-6a run opened with one, because every
+  one of them was handed the same example request.
 - **`cli.py` is no longer one module.** `main`, the exception mapping and the
   event log are in `cli`; the subcommands are in `cli_route`, `cli_places`,
   `cli_day`, `cli_plan` and `cli_run`, each registering its own parsers through
@@ -737,6 +743,21 @@ slice's sixth register.
 and stays designed until there is a reason from the pass to start it;
 docs/plan/slice-6b.md became docs/plan/slice-8b.md on the owner's decision,
 because nothing makes it critical.
+
+**The pass has already paid for itself once, before it started.** Asked how to
+begin, the owner's first observation was that a rider should not have to hand
+over a request in JSON — which is what SKILL.md §1 demanded and what
+procedure §1 never asked for: *Takes: the user's own words*. Six slices had
+each been handed the same hand-written `example/request.single-day.json`, so no
+run ever exercised §1 from prose, and docs/trip-planning/runtime-sketch.md had
+predicted exactly this gap and carried `read-request` as **not built**. It is
+built now, as `save-request` (D-42): the agent drafts the request from what the
+rider said, the record says which values are theirs and which are labelled
+assumptions, and the tool refuses a request carrying a value nothing accounts
+for — or a track that does not resolve, which is a failure caught before a
+query is spent rather than at §2. The skill's §1 is rewritten to draft, show,
+ask, then save. One finding, one defect in the entry point, before a single
+test run.
 
 **What 6a left behind, in one paragraph.** Its run is
 `runs/20261105T150133Z-single-day`, closed `complete`, 37 artifacts,

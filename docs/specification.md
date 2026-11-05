@@ -1643,6 +1643,51 @@ the one remedy that cannot work. Versioning the artifacts instead — the shape
 `save-plan` uses for plans (R-06) — was rejected: it would make every reader of
 a run, and the static viewer, decide which set is current.
 
+### D-42 — A request is drafted from the rider's words, and every value says whose it is
+
+§1 takes the rider's own words (procedure §1, *Takes*), so the request a run
+plans from is normally one the agent drafted for them: a rider arrives with a
+track and a sentence and does not write JSON. `save-request` is the boundary
+that turns the draft into an input. It validates a `RequestRecord` — the
+`TripRequest` plus `stated`, the rider's own words per field, `assumed`, why
+anything else was supplied, and `open_questions` — and writes
+`input/request-record-<n>.json`, one version per correction so the version the
+rider corrected and the one it replaced both survive.
+
+**What it refuses, and why that is the point.** A request field carrying a
+value that neither `stated` nor `assumed` accounts for
+(`request_field_without_provenance`). A limit the planner supplied and a limit
+the rider stated are the same field in a `TripRequest`, and §1's whole
+instruction is not to plan around a silence — so without the record the
+distinction does not exist, and "the agent did not invent a limit" is a promise
+rather than a check. Also refused: a field recorded as both stated and assumed;
+a decision only the rider can make recorded as an assumption — `interests`,
+`mandatory_stops`, `locked_decisions`, `notes`, because an invented interest is
+a request the rider never made; a preferred limit past its own maximum, which
+is one of the two read as the other (D-03); and a `track` that does not resolve
+to a readable file.
+
+The track check is there to stop a failure rather than to report one. A path
+that resolves to nothing fails at §2, at §3, at every day placed on it and at
+the export, and the cheapest place to catch it is before the run has spent a
+query or a retrieval. Whether it resolves is decided by the command line and
+passed in, so `request` stays off the filesystem; nobody having checked is
+reported as unknown rather than passed over (D-04). The rider's own spelling of
+the path is kept — §1 records what they gave — and the resolved path is
+reported beside it for later calls to use.
+
+An assumption recorded here is **not** discharged: it has to reach the plan's
+own `assumptions`, where a reader meets it (R-03, A-11, D-05). An open question
+travels into the plan the same way; planning may start with gaps open and may
+not close them itself.
+
+Reason, measured: six slices each ran from `example/request.single-day.json`,
+so no run ever exercised §1 from prose, and the first human-driven attempt hit
+it immediately — the skill demanded a JSON file the procedure never asked for.
+docs/trip-planning/runtime-sketch.md had predicted exactly this gap and carried
+`read-request` as *not built*, with the verdict "§1 cannot start from prose".
+This is that step, under the name the rest of the boundary tools use.
+
 ### D-41 — A citation resolves in the result or in the run's own discovery register
 
 `save-worker-result` resolves a cited source id against the result's own

@@ -1,0 +1,307 @@
+"""What §1 establishes: a request fit to plan from, and where its values came from.
+
+A rider arrives with a track and a sentence, not with JSON. The agent turns
+that into a `TripRequest`, and this is what checks the turn: every field the
+request sets is quoted from the rider or labelled as an assumption, a decision
+the rider made is never an assumption, and what is still open is carried rather
+than settled (D-42).
+
+The rule it enforces is procedure §1's: do not plan around a silence. A limit
+the agent supplied and a limit the rider stated are indistinguishable in a
+`TripRequest`, so the distinction has to be recorded beside it or it does not
+exist.
+
+Nothing here touches the network or the filesystem; the command line reads the
+documents and this module does the checking.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .models import RequestRecord, TripRequest
+from .result import Issue
+
+__all__ = ["RequestReview", "review_request", "set_fields"]
+
+# Fields a rider decides and the agent may not. A mandatory stop or a locked
+# decision is the rider's statement of what this trip is for; assuming one
+# would be inventing the request rather than reading it (§1).
+RIDER_ONLY_FIELDS: tuple[str, ...] = ("mandatory_stops", "locked_decisions", "interests", "notes")
+
+# Fields that say where the plan starts and are never derivable from the track.
+# ``default_start_time`` has no default anywhere in the project (R-03), so it is
+# either the rider's or a labelled assumption, and the same holds for the date
+# A-11 fills in.
+TIMING_FIELDS: tuple[str, ...] = ("default_start_time", "start_date")
+
+
+@dataclass(frozen=True)
+class RequestReview:
+    """A request record and what is wrong with it."""
+
+    record: RequestRecord
+    issues: list[Issue]
+
+    @property
+    def refused(self) -> bool:
+        """Whether anything found makes the record unsaveable."""
+        return any(issue.severity == "error" for issue in self.issues)
+
+
+# What the rider handed over rather than decided, so it needs no provenance of
+# its own: the trip's name and the track the whole plan is about.
+HANDED_OVER_FIELDS: tuple[str, ...] = ("title", "track")
+
+# Always accounted for, even when it happens to equal the project's own
+# default: there is no default start time anywhere (R-03), so the value is
+# either the rider's or an assumption, never a fact about the request.
+ALWAYS_ACCOUNTED_FIELDS: tuple[str, ...] = ("default_start_time",)
+
+
+def set_fields(request: TripRequest) -> list[str]:
+    """The request's fields that carry a value, so each can be accounted for.
+
+    A field left at its default carries nothing and needs no provenance: an
+    empty ``interests`` says the rider named none. The comparison is against a
+    request holding only what the rider handed over, dumped the same way, so a
+    nested model compares as the data it serialises to rather than as an object
+    that is never equal to a dict.
+    """
+    dumped = request.model_dump()
+    baseline = TripRequest(
+        title=request.title,
+        track=request.track,
+        default_start_time=request.default_start_time,
+    ).model_dump()
+    return sorted(
+        field
+        for field, value in dumped.items()
+        if field not in HANDED_OVER_FIELDS
+        and (field in ALWAYS_ACCOUNTED_FIELDS or (value is not None and value != baseline[field]))
+    )
+
+
+def review_request(record: RequestRecord, track_found: bool | None = None) -> RequestReview:
+    """Check a drafted request against what the rider actually said.
+
+    ``track_found`` is whether the request's ``track`` resolves to a readable
+    file, decided by the caller because this module stays off the filesystem.
+    None means nobody checked, which is reported rather than passed over: an
+    unresolvable track fails at §2 and at every step after it, and the cheapest
+    place to say so is before a run has spent anything.
+    """
+    issues: list[Issue] = []
+    issues.extend(_track_issues(record, track_found))
+    request = record.request
+    accounted = {*record.stated, *record.assumed}
+
+    both = sorted(set(record.stated) & set(record.assumed))
+    if both:
+        issues.append(
+            Issue(
+                code="request_field_stated_and_assumed",
+                severity="error",
+                message=(
+                    f"{', '.join(both)} are recorded as both stated and assumed. A value is "
+                    "the rider's or it is the planner's; a field claiming both says neither."
+                ),
+                detail={"fields": both},
+            )
+        )
+
+    unaccounted = [field for field in set_fields(request) if field not in accounted]
+    if unaccounted:
+        issues.append(
+            Issue(
+                code="request_field_without_provenance",
+                severity="error",
+                message=(
+                    f"{len(unaccounted)} request field(s) carry a value nothing accounts "
+                    f"for: {', '.join(unaccounted)}. Quote what the rider said in 'stated', "
+                    "or say in 'assumed' why the value was supplied. A limit the planner "
+                    "invented and one the rider stated are the same field otherwise, which "
+                    "is the silence §1 forbids planning around."
+                ),
+                detail={"fields": unaccounted},
+            )
+        )
+
+    assumed_decisions = sorted(field for field in record.assumed if field in RIDER_ONLY_FIELDS)
+    if assumed_decisions:
+        issues.append(
+            Issue(
+                code="request_decision_assumed",
+                severity="error",
+                message=(
+                    f"{', '.join(assumed_decisions)} cannot be assumed: that is the rider "
+                    "saying what this trip is for. Ask, or leave the field empty and record "
+                    "the question — an invented interest or mandatory stop is a request the "
+                    "rider never made."
+                ),
+                detail={"fields": assumed_decisions},
+            )
+        )
+
+    empty = [field for field in accounted if field not in set_fields(request)]
+    if empty:
+        issues.append(
+            Issue(
+                code="request_provenance_names_no_value",
+                severity="warning",
+                message=(
+                    f"{', '.join(sorted(empty))} are accounted for and carry no value in the "
+                    "request. Either the value was lost on the way in, or the note belongs "
+                    "in open_questions instead."
+                ),
+                detail={"fields": sorted(empty)},
+            )
+        )
+
+    issues.extend(_timing_issues(record))
+    issues.extend(_limit_issues(record))
+
+    if record.open_questions:
+        issues.append(
+            Issue(
+                code="request_has_open_questions",
+                severity="info",
+                message=(
+                    f"{len(record.open_questions)} question(s) about this request are still "
+                    "open. Planning may start with them open; what it may not do is answer "
+                    "them itself, so each one travels into the plan."
+                ),
+                detail={"open_questions": list(record.open_questions)},
+            )
+        )
+
+    return RequestReview(record=record, issues=issues)
+
+
+def _track_issues(record: RequestRecord, track_found: bool | None) -> list[Issue]:
+    """The track is what the whole plan is about, so it has to resolve."""
+    if track_found is True:
+        return []
+    if track_found is None:
+        return [
+            Issue(
+                code="request_track_unchecked",
+                severity="warning",
+                message=(
+                    f"Nothing checked whether {record.request.track!r} resolves to a "
+                    "readable file, so whether this plan has a route is unknown rather "
+                    "than established."
+                ),
+                detail={"track": record.request.track},
+            )
+        ]
+    return [
+        Issue(
+            code="request_track_not_found",
+            severity="error",
+            message=(
+                f"{record.request.track!r} does not resolve to a readable file. The track is "
+                "what the whole plan is about: §2 cannot inspect it, §3 cannot search along "
+                "it, no day can be placed on it and no export can cut it. Fix the path with "
+                "the rider rather than planning around it."
+            ),
+            detail={"track": record.request.track},
+        )
+    ]
+
+
+def _timing_issues(record: RequestRecord) -> list[Issue]:
+    """When the ride starts is the rider's or a labelled assumption, never silent."""
+    issues: list[Issue] = []
+    assumed_timing = sorted(field for field in TIMING_FIELDS if field in record.assumed)
+    if assumed_timing:
+        issues.append(
+            Issue(
+                code="request_timing_assumed",
+                severity="info",
+                message=(
+                    f"{', '.join(assumed_timing)} was assumed rather than stated: "
+                    + "; ".join(f"{field} — {record.assumed[field]}" for field in assumed_timing)
+                    + ". It has to reach the plan's own assumptions, not only this record "
+                    "(R-03, A-11)."
+                ),
+                detail={field: record.assumed[field] for field in assumed_timing},
+            )
+        )
+    if record.request.start_date is None:
+        issues.append(
+            Issue(
+                code="request_has_no_start_date",
+                severity="info",
+                message=(
+                    "The request fixes no start date, so every day's date is unknown until "
+                    "one is given. A-11's assumption of tomorrow belongs in the plan, where "
+                    "a reader meets it, and a different date shifts every date and nothing "
+                    "else."
+                ),
+                detail={"start_date": None},
+            )
+        )
+    return issues
+
+
+def _limit_issues(record: RequestRecord) -> list[Issue]:
+    """A preference and a hard limit are different statements (D-03, R-02)."""
+    limits = record.request.limits
+    stated = record.stated.get("limits", "")
+    assumed = record.assumed.get("limits", "")
+    set_limits = [
+        name
+        for name, value in limits.model_dump().items()
+        if value is not None and value != limits.__class__.model_fields[name].get_default()
+    ]
+    issues: list[Issue] = []
+    if not set_limits:
+        issues.append(
+            Issue(
+                code="request_states_no_limits",
+                severity="warning",
+                message=(
+                    "The request states no daily limit at all, so nothing bounds a day but "
+                    "the track. A plan is still possible and every day will pass every "
+                    "limit, which is a weaker statement than it looks."
+                ),
+                detail={"limits": []},
+            )
+        )
+    if (
+        limits.preferred_distance_km is not None
+        and limits.max_distance_km is not None
+        and limits.preferred_distance_km > limits.max_distance_km
+    ):
+        issues.append(
+            Issue(
+                code="request_preferred_exceeds_max",
+                severity="error",
+                message=(
+                    f"The preferred distance {limits.preferred_distance_km:.0f} km is past "
+                    f"the maximum {limits.max_distance_km:.0f} km, so no day can satisfy "
+                    "both. One of the two was read as the other (D-03)."
+                ),
+                detail={
+                    "preferred_distance_km": limits.preferred_distance_km,
+                    "max_distance_km": limits.max_distance_km,
+                },
+            )
+        )
+    if set_limits and not (stated.strip() or assumed.strip()):
+        # Covered by request_field_without_provenance; this says what it costs.
+        issues.append(
+            Issue(
+                code="request_limits_without_the_riders_words",
+                severity="warning",
+                message=(
+                    f"The request sets {', '.join(set_limits)} and nothing quotes the rider "
+                    "on them. Which of these is a preference and which is a hard limit is "
+                    "the one thing §1 cannot derive, and a hard limit is never relaxed to "
+                    "make a plan fit (R-02)."
+                ),
+                detail={"limits": set_limits},
+            )
+        )
+    return issues

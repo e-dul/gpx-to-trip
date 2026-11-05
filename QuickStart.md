@@ -2,9 +2,11 @@
 
 Setup and the deterministic tools available today.
 
-Status: these are the route, schedule, validation, and export tools. The
-multi-agent planning workflow described in [README.md](README.md) is not
-implemented yet, so there is no single command that produces a trip plan.
+**To plan a trip, you do not call these.** Open the repository in Claude Code
+and run `/plan-trip <track.gpx>` with a sentence about the ride — see
+[README.md](README.md) § Getting started. This file is the layer underneath:
+the route, schedule, placement, validation and export tools, each usable on its
+own without an LLM, and what the planning skill calls one at a time.
 
 ## Requirements
 
@@ -117,8 +119,8 @@ uv run gpx-to-trip schema --model trip-request
 
 `--model` is one of `candidate`, `candidate-finding`, `daily-limits`,
 `day-judgement`, `day-plan`, `merged-candidates`, `overnight-area`, `plan`,
-`planned-stop`, `research-plan`, `source`, `stop-alternative`, `stop-hours`,
-`stop-placement`, `trip-request`,
+`planned-stop`, `request-record`, `research-plan`, `source`, `stop-alternative`,
+`stop-hours`, `stop-placement`, `trip-request`,
 or `worker-result`. The
 response carries the schema under `data.schema`, with the class name and the
 model name it was asked for.
@@ -621,6 +623,37 @@ place for *different* claims, which is the normal case for a node that is both
 `food` and `attraction`; both buying the same claim spends two quotas on one
 answer. A candidate outside the stated span is a warning: the position came
 from discovery, so the span is the figure in doubt.
+
+### save-request
+
+Check a request drafted from the rider's own words, and save it in the run.
+
+```bash
+uv run gpx-to-trip save-request record.json --run runs/20261105T150133Z-single-day
+```
+
+A rider arrives with a track and a sentence, not with JSON, so the request a
+run plans from is normally one the agent drafted for them (procedure §1). The
+`request-record` document is that request plus where each of its values came
+from: `stated` quotes the rider per field, `assumed` says why anything else was
+supplied, `open_questions` carries what they still have to answer.
+
+It **refuses** a request carrying a value nothing accounts for. A limit the
+planner supplied and a limit the rider stated are the same field in a
+`TripRequest`, and §1's whole instruction is not to plan around a silence, so
+the distinction has to be recorded beside it (D-42). It also refuses a field
+recorded as both stated and assumed, a decision only the rider can make
+(`interests`, `mandatory_stops`, `locked_decisions`, `notes`) recorded as an
+assumption, a preferred limit past its own maximum, and a `track` that does not
+resolve to a readable file — that last one is caught here rather than at §2,
+before the run has spent a query or a retrieval on a path that leads nowhere.
+
+A bare `trip-request` file is accepted as the input too, and is then a request
+nothing accounts for — which the response says rather than passing over.
+
+Writes `input/request-record-<n>.json`, one version per correction, and reports
+the rider's own spelling of the track beside the resolved path to pass to later
+calls.
 
 ### save-worker-result
 

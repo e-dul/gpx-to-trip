@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from .cli_support import add_command, add_run_option
+from .models import RequestRecord
+from .request import review_request, set_fields
 from .result import Issue, Result
 from .runs import DEFAULT_RUNS_DIR, close_run, create_run, open_run, slug_for_track
 
@@ -206,8 +209,121 @@ def _handle_close_run(args: argparse.Namespace) -> Result:
     )
 
 
+def _add_save_request(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "save-request",
+        "Check a request drafted from the rider's own words and save it in a run.",
+    )
+    parser.add_argument(
+        "record",
+        help=(
+            "A request record: the request, plus what the rider said for each field it "
+            "sets and why anything else was assumed. See schema --model request-record. "
+            "A bare request is accepted too, and is then a request nothing accounts for."
+        ),
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_save_request)
+
+
+def _handle_save_request(args: argparse.Namespace) -> Result:
+    """Validate a drafted request and write it into the run as its own input.
+
+    §1 takes the rider's own words, not a JSON file, so the request a run plans
+    from is normally one the agent drafted for them. That is fine and it is
+    also where the fault lives: a limit the rider stated and a limit the
+    planner supplied are the same field in a ``TripRequest``, and §1's whole
+    instruction is not to plan around a silence. So the record says which is
+    which, this refuses one that leaves a value unaccounted for, and the run
+    carries the answer where a reader and a check can both see it (D-42).
+    """
+    run = open_run(args.run)
+    try:
+        document = json.loads(Path(args.record).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "save-request", "request_unreadable", f"Could not read the request record: {exc}"
+        )
+    payload = document.get("data", document) if isinstance(document, dict) else document
+    if isinstance(payload, dict) and "request" not in payload:
+        # A bare TripRequest, which a rider who wrote their own file hands over.
+        # It is accepted and accounted for by nothing, which the review says.
+        payload = {"request": payload, "source": str(args.record)}
+    record = RequestRecord.model_validate(payload)
+
+    # Whether the track resolves is decided here, where the filesystem is, and
+    # refused here too: a path that resolves to nothing fails at §2 and at
+    # every step after it, so the cheapest place to catch it is before the run
+    # has spent a query or a retrieval on it.
+    track = Path(record.request.track)
+    resolved = track if track.is_absolute() else Path.cwd() / track
+    review = review_request(record, track_found=resolved.is_file())
+    if review.refused:
+        return Result.from_issues(
+            "save-request",
+            (
+                f"Refused to save the request: {_refusal(review.issues)}. Nothing was "
+                "written, and the fix is to ask the rider rather than to fill the field in."
+            ),
+            None,
+            review.issues,
+        )
+
+    previous = len(list(run.input_dir.glob("request-record-*.json")))
+    relative = f"input/request-record-{previous + 1}.json"
+    path = run.write_json(relative, record.model_dump(mode="json"))
+    run.update_manifest()
+
+    accounted = set_fields(record.request)
+    message = (
+        f"Saved the request for {record.request.title!r}: "
+        f"{len(record.stated)} field(s) in the rider's own words, "
+        f"{len(record.assumed)} assumed and labelled, "
+        f"{len(record.open_questions)} question(s) still open. Written to {relative}."
+    )
+    data = {
+        "path": str(path),
+        "version": previous + 1,
+        "request": record.request.model_dump(mode="json"),
+        # The resolved path as well as the rider's own spelling of it: the
+        # request records what they gave (§1), and a later call needs one that
+        # works from wherever it runs.
+        "track": {"given": record.request.track, "resolved": str(resolved.resolve())},
+        "fields_with_a_value": accounted,
+        "stated": sorted(record.stated),
+        "assumed": sorted(record.assumed),
+        "open_questions": list(record.open_questions),
+        "source": record.source,
+        "note": (
+            "Saving checks that every value in the request is the rider's or is labelled as "
+            "assumed. It establishes nothing about whether the request is a good trip, and "
+            "an assumption recorded here still has to reach the plan's own assumptions."
+        ),
+    }
+    return Result.from_issues("save-request", message, data, review.issues)
+
+
+REFUSAL_REASONS = {
+    "request_field_without_provenance": "a value in it is accounted for by nothing",
+    "request_field_stated_and_assumed": "a field is recorded as both stated and assumed",
+    "request_decision_assumed": "a decision only the rider can make was assumed",
+    "request_preferred_exceeds_max": "its preferred limit is past its own maximum",
+    "request_track_not_found": "its track does not resolve to a readable file",
+}
+
+
+def _refusal(issues: list[Issue]) -> str:
+    """Why the record was refused, in the terms of the check that refused it."""
+    reasons = [
+        REFUSAL_REASONS.get(issue.code, issue.code) for issue in issues if issue.severity == "error"
+    ]
+    return "; ".join(dict.fromkeys(reasons))
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_new_run(subparsers)
+    _add_save_request(subparsers)
     _add_append_note(subparsers)
     _add_close_run(subparsers)

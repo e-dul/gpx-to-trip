@@ -1,0 +1,235 @@
+"""What §1 establishes: a request fit to plan from, and where its values came from.
+
+The rule under test is procedure §1's: do not plan around a silence. A rider
+arrives with a track and a sentence, the agent drafts the request, and the one
+thing the `TripRequest` cannot say afterwards is which values were the rider's.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+
+import pytest
+
+from gpx_to_trip.models import RequestRecord
+from gpx_to_trip.request import review_request as _review_request
+from gpx_to_trip.request import set_fields
+
+
+def review_request(record, track_found: bool | None = True):
+    """The review, with the track resolving unless a test says otherwise.
+
+    Whether the track is there is the caller's to establish, so a test that is
+    not about the track says so once rather than in every assertion.
+    """
+    return _review_request(record, track_found=track_found)
+
+
+def _record(**overrides) -> RequestRecord:
+    document = {
+        "request": {
+            "title": "Bardo to Swidnica",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            "limits": {"max_distance_km": 80.0},
+        },
+        "stated": {
+            "limits": "I don't want more than 80 km",
+            "default_start_time": "nine in the morning",
+        },
+        "source": "conversation",
+    }
+    document.update(overrides)
+    return RequestRecord.model_validate(document)
+
+
+def _codes(review) -> list[str]:
+    return [issue.code for issue in review.issues]
+
+
+def test_a_request_whose_values_are_all_the_rider_s_passes():
+    review = review_request(_record())
+
+    assert not review.refused
+    assert "request_field_without_provenance" not in _codes(review)
+
+
+def test_a_value_nothing_accounts_for_is_refused():
+    """The fault: a limit the planner supplied reads like one the rider stated."""
+    review = review_request(_record(stated={"default_start_time": "nine in the morning"}))
+
+    assert review.refused
+    assert "request_field_without_provenance" in _codes(review)
+    issue = next(i for i in review.issues if i.code == "request_field_without_provenance")
+    assert issue.detail["fields"] == ["limits"]
+
+
+def test_an_assumed_value_passes_when_it_says_why():
+    review = review_request(
+        _record(
+            stated={"limits": "no more than 80 km"},
+            assumed={"default_start_time": "the rider named no time; 09:00 is a daylight start"},
+        )
+    )
+
+    assert not review.refused
+    assert "request_timing_assumed" in _codes(review)
+
+
+def test_an_assumption_with_no_reason_is_rejected_by_the_model():
+    """A value with no reason is the silence, wearing a label."""
+    with pytest.raises(ValueError, match="assumed"):
+        _record(assumed={"days": "   "})
+
+
+def test_a_field_cannot_be_both_stated_and_assumed():
+    review = review_request(
+        _record(
+            stated={"limits": "no more than 80 km", "default_start_time": "nine"},
+            assumed={"default_start_time": "a daylight start"},
+        )
+    )
+
+    assert review.refused
+    assert "request_field_stated_and_assumed" in _codes(review)
+
+
+@pytest.mark.parametrize("field", ["mandatory_stops", "locked_decisions", "interests"])
+def test_a_decision_only_the_rider_can_make_is_never_assumed(field):
+    """An invented interest or mandatory stop is a request the rider never made."""
+    request = {
+        "title": "T",
+        "track": "example/single-day.gpx",
+        "default_start_time": "09:00",
+        field: ["something the rider never said"],
+    }
+    review = review_request(
+        _record(
+            request=request,
+            stated={"default_start_time": "nine"},
+            assumed={field: "it seemed likely from the route"},
+        )
+    )
+
+    assert review.refused
+    assert "request_decision_assumed" in _codes(review)
+
+
+def test_provenance_naming_a_field_the_request_does_not_set_is_a_warning():
+    review = review_request(
+        _record(stated={"limits": "no more than 80 km", "default_start_time": "nine", "notes": "x"})
+    )
+
+    assert not review.refused
+    assert "request_provenance_names_no_value" in _codes(review)
+
+
+def test_provenance_naming_no_request_field_at_all_is_rejected_by_the_model():
+    with pytest.raises(ValueError, match="not a request field"):
+        _record(stated={"max_distance": "80"})
+
+
+def test_a_preferred_limit_past_its_own_maximum_is_refused():
+    """One of the two was read as the other (D-03)."""
+    review = review_request(
+        _record(
+            request={
+                "title": "T",
+                "track": "example/single-day.gpx",
+                "default_start_time": "09:00",
+                "limits": {"preferred_distance_km": 90.0, "max_distance_km": 80.0},
+            },
+            stated={"limits": "80 at most, 90 preferred", "default_start_time": "nine"},
+        )
+    )
+
+    assert review.refused
+    assert "request_preferred_exceeds_max" in _codes(review)
+
+
+def test_a_request_with_no_limit_at_all_is_a_warning_not_a_refusal():
+    review = review_request(
+        _record(
+            request={
+                "title": "T",
+                "track": "example/single-day.gpx",
+                "default_start_time": "09:00",
+            },
+            stated={"default_start_time": "nine"},
+        )
+    )
+
+    assert not review.refused
+    assert "request_states_no_limits" in _codes(review)
+
+
+def test_open_questions_are_reported_and_do_not_block_planning():
+    review = review_request(_record(open_questions=["Which Saturday?"]))
+
+    assert not review.refused
+    assert "request_has_open_questions" in _codes(review)
+
+
+def test_a_missing_start_date_is_reported_so_a_11_reaches_the_plan():
+    review = review_request(_record())
+
+    assert "request_has_no_start_date" in _codes(review)
+
+
+def test_a_given_start_date_needs_no_assumption():
+    review = review_request(
+        _record(
+            request={
+                "title": "T",
+                "track": "example/single-day.gpx",
+                "default_start_time": "09:00",
+                "start_date": "2026-11-07",
+            },
+            stated={"default_start_time": "nine", "start_date": "I'm riding on Saturday"},
+        )
+    )
+
+    assert "request_has_no_start_date" not in _codes(review)
+    assert not review.refused
+
+
+def test_only_fields_carrying_a_value_have_to_be_accounted_for():
+    """The track and the title are what the rider handed over; empty is not a value."""
+    record = _record(
+        request={
+            "title": "T",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            "days": 2,
+            "start_date": "2026-11-07",
+        }
+    )
+
+    assert set_fields(record.request) == ["days", "default_start_time", "start_date"]
+    assert record.request.start_date == dt.date(2026, 11, 7)
+
+
+# --- the track has to resolve, or every later step fails on it ---------------
+
+
+def test_a_track_that_does_not_resolve_is_refused():
+    """Cheaper here than at §2, and far cheaper than after a research pass."""
+    review = review_request(_record(), track_found=False)
+
+    assert review.refused
+    assert "request_track_not_found" in _codes(review)
+    issue = next(i for i in review.issues if i.code == "request_track_not_found")
+    assert issue.detail["track"] == "example/single-day.gpx"
+
+
+def test_a_track_nobody_checked_is_unknown_rather_than_passed_over():
+    review = review_request(_record(), track_found=None)
+
+    assert not review.refused
+    assert "request_track_unchecked" in _codes(review)
+
+
+def test_a_track_that_resolves_says_nothing_about_it():
+    review = review_request(_record(), track_found=True)
+
+    assert [code for code in _codes(review) if code.startswith("request_track")] == []

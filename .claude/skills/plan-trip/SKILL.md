@@ -38,8 +38,12 @@ Prefix each with `uv run`. If `uv` is missing,
 ### 0. Open the run
 
 ```bash
-uv run gpx-to-trip new-run --request <request.json> --track <track.gpx>
+uv run gpx-to-trip new-run --track <track.gpx>
 ```
+
+The track is the one thing a rider always has. `--request <request.json>` is
+for a rider who wrote one; most have not, and step 1 is where the request comes
+from instead.
 
 Take the run directory from `data.path` and use it for every later call. Do
 this first: a call made before the run exists cannot be recorded into it.
@@ -53,17 +57,59 @@ put it there.
 
 ### 1. Establish the request — §1
 
-No tool loads a request. Read the file yourself and check it against
-`uv run gpx-to-trip schema --model trip-request`. Every model rejects unknown
-fields, so a misspelled limit is an error and not a silently dropped value.
+**§1 takes the rider's own words, not a JSON file.** A rider arrives with a
+track and a sentence — *"this one, Saturday, nothing over 70 km, I like
+castles"* — and the request is what you build from that with them. Do not ask
+them to write JSON, and do not refuse to start without a file.
 
-- Carry the request into the plan exactly as given. Do not fill a field the
-  file left unset.
-- Distinguish preferred from max limits. Never restate one as the other.
-- No start date means tomorrow, labelled as an assumption (A-11). Record it in
-  the plan's `assumptions`, not only in the notes.
-- A gap you cannot resolve is a question to the user or a labelled assumption.
-  It is never a value you supply.
+**Draft it, show it, ask, then save it.** One pass, in that order:
+
+1. **Draft** a `TripRequest` from what they said. `schema --model
+   trip-request` is the contract; `schema --model request-record` is what you
+   actually write, which is the request plus where each of its values came
+   from.
+2. **Show them every field that carries a value**, and say for each one
+   whether it is theirs, assumed, or still open. A table or a short list — the
+   point is that they can correct it, which they cannot do if the request only
+   exists inside your reasoning.
+3. **Ask about the gaps that matter.** There is no default start time anywhere
+   in this project (R-03), so a ride with no stated time is a question or a
+   labelled assumption and never a silent 09:00. Suggest what else is worth
+   stating rather than interrogating them: the limits they care about, whether
+   a figure is a preference or a hard one, a date, anything that must be in the
+   trip. Two or three questions, not a form.
+4. **Save it**, and plan from what comes back:
+
+```bash
+uv run gpx-to-trip save-request <record.json> --run <run>
+```
+
+It writes `input/request-record-<n>.json` and **refuses** a request carrying a
+value nothing accounts for, because a limit you supplied and a limit the rider
+stated are the same field in a `TripRequest` otherwise (D-42). The fix for a
+refusal is to ask them, never to invent the quote. It also refuses a `track`
+that does not resolve to a readable file — cheaper here than at §2, and far
+cheaper than after a research pass — and reports the resolved path, which is
+the one to pass to every later `--gpx`.
+
+Each change they ask for is another `save-request`, so the run holds the
+version they corrected and the one it replaced.
+
+- **Quote, do not paraphrase.** `stated` carries their own words for each
+  field. §1 records a constraint as given; a paraphrase is your reading of it.
+- **An assumption says why.** `assumed` is field to reason, and it has to reach
+  the plan's `assumptions` as well — a record is not the plan.
+- **A decision is never assumed.** `interests`, `mandatory_stops`,
+  `locked_decisions` and `notes` are the rider saying what the trip is for.
+  Ask, or leave the field empty and record the question.
+- **Distinguish preferred from max limits.** Never restate one as the other,
+  and never relax a hard limit later to make a plan fit (R-02).
+- **No start date means tomorrow, labelled as an assumption** (A-11), in the
+  plan's `assumptions` and not only in the notes.
+- **An open question is carried, not answered.** `open_questions` travels into
+  the plan; planning may start with gaps open and may not close them itself.
+- A rider who did hand you a file still gets step 2: read it back to them,
+  because `save-request` accounts a bare request to nobody and says so.
 
 Note what the request left open:
 
@@ -570,7 +616,9 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
   uncertainty.
 - **The plan draft carries no `days`.** `save-plan` takes them from `--day`,
   one flag per day in riding order, and refuses a draft that lists days as
-  well. `title` and `request` are still yours to write.
+  well. `title` is yours to write; the draft's `request` is the one
+  `save-request` saved — copy it from `input/request-record-<n>.json` rather
+  than retyping it, so the plan carries the request the rider agreed to.
 
 Do not retype a figure anywhere in this step. A number typed from memory is a
 fabrication whatever its source felt like, and neither `save-plan` nor
@@ -658,7 +706,8 @@ docs/development.md § runs. This list is what a closed run has to *show*, not
 an inventory of it.
 
 - `<run>/manifest.json` has `status: "complete"`.
-- `<run>/events.jsonl` holds the `inspect-route`, `find-places-along-route`,
+- `<run>/events.jsonl` holds the `save-request`, `inspect-route`,
+  `find-places-along-route`,
   `save-research-plan`, `evaluate-day`, `match-stops`, `propose-areas`,
   `save-worker-result` (one per worker), `merge-research`, `assemble-day`,
   `save-plan`, `validate-plan`, and `export-days` calls, each
@@ -673,6 +722,10 @@ an inventory of it.
   stretches whether or not any was taken.
 - `<run>/notes.md` says why the plan looks the way it does, and what is
   unresolved.
+- **`<run>/input/` holds the request the plan rests on, and where its values
+  came from** — one `request-record-<n>.json` per version the rider corrected.
+  A plan whose request nothing accounts for is a plan built on values the
+  rider may never have given.
 - **No figure in the plan was typed by hand.** Every day came from
   `assemble-day` and the call is in `events.jsonl`. No helper script appears in
   the run.

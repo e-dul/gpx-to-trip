@@ -56,6 +56,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
 | `models` | Request, plan, source, worker-result contracts | pydantic |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment | nothing |
+| `request` | What §1 establishes: a drafted request checked against where its values came from | `models`, `result` |
 | `places` | Place categories, dedup, positions along the route, what a place is called, what its tags are worth, service gaps, the per-bin route table | `geo` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
@@ -83,6 +84,15 @@ and `cli_run`. They are a layer, not a level: none imports another, each
 imports `cli_support`, and `cli` imports all five. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
+
+### request
+
+What §1 establishes, and the one thing a `TripRequest` cannot say afterwards:
+which of its values the rider actually gave. `review_request` checks a drafted
+record and `save-request` refuses one that leaves a value unaccounted for
+(D-42). Pure, like the rest of the package — whether the request's track
+resolves is decided by the command line and passed in, and nobody having
+checked is reported as unknown rather than assumed either way.
 
 ### stops
 
@@ -548,7 +558,8 @@ description.
 | `events.jsonl` | `cli`, automatically for every call | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk |
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
 | `report.md` | the agent | The §9 report: the experimental-use notice, the source register, and the preparation and verification checklist |
-| `input/<request>.json` | `new-run`, copied | The request the run was opened with |
+| `input/<request>.json` | `new-run`, copied | A request file the rider wrote, where there was one; most runs are opened with a track alone |
+| `input/request-record-<n>.json` | `save-request` | The request §1 established, with the rider's own words per field, the labelled assumptions, and what is still open — one version per correction (D-42) |
 | `input/<track>.gpx` | `new-run`, copied | The track, copied so the run survives an edit to the original |
 | `route/profile-<track>.json` | `inspect-route --run` | The per-kilometre elevation profile: ascent and descent per bin, coverage, and the unmeasured bins reported as unknown |
 | `places/query-<category>-<chunk>.overpassql` | `find-places-along-route` | The query as sent, so what was asked can be read without re-asking |

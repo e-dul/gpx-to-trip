@@ -64,11 +64,15 @@ Then exercise one correction and show what changed, what remained fixed, and whe
 
 ## Getting started
 
-See [QuickStart.md](QuickStart.md) for installation and the commands available today, and [docs/development.md](docs/development.md) for the code structure.
+Install with [QuickStart.md](QuickStart.md) (`uv sync`), then open this repository in Claude Code and ask for a plan:
 
-The implementation is still being established. What works now is the deterministic layer: route inspection with an elevation profile, place discovery along the route from OpenStreetMap, daily time budgets, plan validation, daily GPX exports, and run directories, all usable without an LLM. The coordinator, the research workers, and generated trip reports are not implemented yet, so there is no single command that produces a trip plan.
+```text
+/plan-trip my-ride.gpx — Saturday, nothing over 70 km, I like castles
+```
 
-The planning workflow is being built on Claude Code, as a planning skill with focused subagents calling these tools. The deterministic layer stays independent of it and of any model provider.
+A track and a sentence is all it needs. The agent drafts the request from your words, shows you which values are yours and which it assumed, and asks about the gaps that matter before it plans anything. It then inspects the route, finds places along it, researches a bounded set of them, assembles and validates the day, and writes everything into a timestamped run directory: `runs/<id>/report.md` is the plan as a reader gets it, `notes.md` is why it looks that way, `exports/` holds a GPX per riding day.
+
+What is not built yet: nothing chooses stage boundaries, so a multi-day track means being asked where the days end; the report is written by the agent rather than generated; and there is no whole-trip review pass. The deterministic layer underneath — route inspection, place discovery, time budgets, placement, validation, exports, run directories — is usable on its own without an LLM, which is what [QuickStart.md](QuickStart.md) documents, and it stays independent of Claude Code and of any model provider. [docs/development.md](docs/development.md) has the code structure.
 
 ## Limitations
 
