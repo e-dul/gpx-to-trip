@@ -572,6 +572,44 @@ position — a decided stop takes the position of the place it names, with the
 stated one kept in the placement and `decided_stop_moved_to_its_place` (info)
 where the two differ by more than D-07's 100 m.
 
+**And the step reads the hours the run already holds.** A candidate's own
+mapped `opening_hours`, read against the hour the rider reaches that position,
+is one more component of the weight — `shut_on_arrival`, the only component
+that subtracts (D-32). A mapped closure at that hour orders the candidate
+behind an open one inside the same budget and buys or loses no reach, like
+every other weight. The arrival is derived from the day's own figures: the
+riding start, the riding hours the stop falls after, and the stops before it
+whose minutes the rider has already spent. `--date` gives the step the ride
+date, without which a value selecting by weekday or month cannot be read.
+
+Three readings, and the asymmetry between them is the decision. **Unknown is
+the normal case and is never a closure** (D-04): an absent value, a value using
+part of the syntax the reader does not implement, a stop with no derived
+arrival, or a weekday rule with no date — each is reported `unknown`, leaves
+the candidate admissible, and weighs nothing either way. Only a value the
+reader *does* read, saying the place is shut at that hour, carries the
+component, and even then it stays a **lead**: `stop_place_mapped_shut_on_arrival`
+(warning), and `claims_verified_or_leads` still says the stop is unverified.
+The slice-6 run met a mapped `Apr-Oct` that was wrong about November, which is
+why half a weight and a warning rather than a veto.
+
+Every placed stop records the reading on its placement — the value, the moment
+it was read at, the verdict, the rule that decided it and the reason — and its
+note says so on every reading, including unknown. A note that mentions hours
+only when they are inconvenient leaves a reader unable to tell a place checked
+and open from one never checked. `validate-plan` then reports
+`stop_hours_allow_the_arrival` off that record rather than reading the places
+again, warning where a stop names a place the run's own data says is shut, and
+counting the unknowns rather than passing silently over them. It is the one
+check here that can be satisfied by a value being absent, which is why it says
+how many were read.
+
+The reader is `hours`, a module that depends on nothing: weekday and month
+selectors, time ranges, `24/7` and `off`. Anything else — public holidays,
+sunrise, week numbers, comments, fallback rules — makes the whole value
+unreadable rather than partly believed, because a value half understood can
+assert a closure it does not state.
+
 **The join is the OSM reference**, read from the stop's `source_ids`, for the
 reason the research merge joins on it (D-37). A decided stop naming no
 reference the run discovered has an unknown cost and an unknown weight —

@@ -457,6 +457,18 @@ day's riding and climbing (A-12); matching establishes what a stop *is*, not
 how long it lasts, and a match that lengthened it would inflate the day every
 time it succeeded.
 
+The hours the run already holds are read at the hour the day arrives, and that
+is the third thing a candidate is weighed on. A candidate whose own mapped
+`opening_hours` say it is shut then orders behind an open one inside the same
+budget and loses no reach by it. An absent value, one in syntax the reader does
+not implement, and a stop whose arrival the day does not derive are all
+**unknown** -- the normal case, never a closure, and never to be read as open
+either. Where the value does say shut, the plan is contradicting data the run
+holds and has to say so: it is a lead to settle, by verifying the hours, by
+taking another stop, or by keeping it and recording the disagreement (L-08,
+D-11). It is not a verified closure, and a stop whose mapped hours allow the
+arrival is no more verified than one whose hours are unknown.
+
 Every stop of the day is placed in that one step, against the same three
 criteria: the position, what reaching the place costs, and what the candidate
 is worth (D-40). A stop this step *decides* on rather than derives — a

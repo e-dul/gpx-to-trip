@@ -55,13 +55,14 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
 | `models` | Request, plan, source, worker-result contracts | pydantic |
+| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment | nothing |
 | `places` | Place categories, dedup, positions along the route, what a place is called, what its tags are worth, service gaps, the per-bin route table | `geo` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result` |
 | `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
-| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `models`, `places`, `result`, `schedule` |
+| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `places`, `result`, `schedule` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
 | `runs` | Run directories and manifests | nothing |
@@ -96,6 +97,11 @@ What stayed in `places`: candidate weighting, which the density rule reads as
 well as placement and which a `stops` that owned it would have `places`
 importing back, and what a place is called, which `research` reads. `day` is
 the span module it was the other half of.
+
+`hours` reads one `opening_hours` value against one moment and depends on
+nothing, like `geo`: no clock, no filesystem, and no knowledge of stops. It
+gives up on the parts of the syntax it does not implement, so what it cannot
+read it reports unknown rather than partly believing (D-40).
 
 ### result
 
@@ -446,7 +452,9 @@ Checks: `has_days`, `explicit_start_times`, `distances_consistent`,
 `hard_limits_respected`, `overnight_is_area`, `claims_have_sources`,
 `source_ids_resolve`, `derived_sources_name_their_original`,
 `uncertainty_visible`, `provisional_days_name_their_blocker`,
-`derived_stops_report_their_search`, `area_stops_name_their_density`.
+`derived_stops_report_their_search`, `area_stops_name_their_density`,
+`stop_hours_allow_the_arrival`, `claims_verified_or_leads`,
+`worker_findings_reach_the_plan`.
 
 `hard_limits_respected` recomputes each day's budget from the plan's own
 distances and stops rather than trusting a stored figure, so a plan cannot pass
@@ -460,6 +468,14 @@ without a discovery pass is legitimate, and the check cannot tell one from a
 plan that had the places and ignored them. `area_stops_name_their_density`
 fails, because an area stop *is* its measured density -- an hour among "lots of
 sights" is not a figure a rider can weigh against a named visit.
+
+`stop_hours_allow_the_arrival` warns where a stop names a place whose own
+mapped hours say it is shut when the rider arrives, read off the placement the
+step recorded (D-40) rather than from the run's places -- this module reads
+models, and a second reading could disagree with the one the choice was made
+on. It is the one check that can be satisfied by a value being absent, so it
+reports how many stops had hours it could read and how many it could not: an
+unmapped value is unknown, never open.
 
 Neither check reads a stop's `at_km` against the places it claims, and
 `hard_limits_respected` sums durations only, so a stop naming a place eight

@@ -398,6 +398,25 @@ happens.
   standing.** "Nothing has been looked up here" stops being true the moment §3
   runs, and a stop still saying it warns a rider off a café four hundred metres
   along the road. `derived_stops_report_their_search` warns about exactly this.
+- **Pass `--date <YYYY-MM-DD>`, the day this ride happens.** With it the step
+  reads each candidate's own mapped `opening_hours` against the hour the rider
+  reaches that position, which is a check the chain had no equivalent of: the
+  slice-6 run gave a midday meal to a restaurant whose own tags in that run
+  said `Mo-Th off`. A mapped closure then orders that candidate behind an open
+  one and is reported; without a date, a value selecting by weekday or month is
+  **unknown** rather than guessed at.
+  - **Unknown is the normal case and is never a closure.** An absent value, one
+    using syntax the reader does not implement, or a stop with no derived
+    arrival all read `unknown`, stay admissible, and weigh nothing either way.
+    Do not read an unknown as open, and do not decline a stop over one.
+  - **A mapped closure is a lead, not a verified closure.** It is half a weight
+    and a warning — `stop_place_mapped_shut_on_arrival` — because the value is
+    crowd-sourced and may be wrong, as that run's `Apr-Oct` was about November.
+    Where the warning fires, settle it: verify the hours in §5, take another
+    stop, or keep it and say in the note that the run's own data disagrees.
+    `validate-plan` reports the same thing on the finished plan as
+    `stop_hours_allow_the_arrival`, and reaching §8 with it unexplained is the
+    failure here.
 - **Research weighs the choice, and does not make one.** Run
   `merge-research` before `match-stops` and the match reads the run's newest
   merged candidates: a candidate a worker settled something about, citing a

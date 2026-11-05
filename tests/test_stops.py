@@ -6,6 +6,8 @@ the three criteria became one step (D-40).
 
 from __future__ import annotations
 
+import datetime as dt
+
 import pytest
 
 from gpx_to_trip.models import StopPlacement
@@ -14,6 +16,7 @@ from gpx_to_trip.stops import (
     DEFAULT_REACH_BUDGET_M,
     Discovered,
     StopPosition,
+    arrival_times,
     match_stops,
     place_decided,
     place_stops,
@@ -526,3 +529,148 @@ def test_a_decided_stop_does_not_claim_a_place_another_stop_took():
 
     assert placed.stops[0]["placement"]["placed_by"] in ("rule", "decision")
     assert len(placed.stops) == 2
+
+
+# --- the hours the run already holds, read at the arrival (D-40) --------------
+
+
+def _timed_day(after_h: float = 2.0, at_km: float = 20.0, **overrides) -> dict:
+    """A day with a start time, so its stops have an hour the rider arrives at."""
+    day = {
+        "day": 1,
+        "start_time": "09:00",
+        "riding_start_time": "09:00",
+        "stops": [{**_derived(at_km), "after_h": after_h}],
+    }
+    day.update(overrides)
+    return day
+
+
+def _with_hours(place: Place, value: str) -> Place:
+    place.tags["opening_hours"] = value
+    return place
+
+
+def test_an_open_candidate_outranks_one_mapped_shut_at_the_arrival():
+    """The slice-6 fault: a midday meal given to a place mapped Mo-Th off.
+
+    Half a weight, not a veto: it decides between candidates of comparable
+    cost, which is where the fault happened, and a shut place much nearer than
+    anything else still answers the stop.
+    """
+    shut = _with_hours(
+        _candidate("Restauracja", 20.0, offset_m=20.0), "Mo-Th off; Fr-Sa 16:00-24:00"
+    )
+    open_further = _candidate("Bar Mleczny", 20.0, offset_m=25.0)
+
+    placed = place_stops(
+        _timed_day(),
+        _discovered(shut, open_further),
+        {"meal": ["food"]},
+        date=dt.date(2026, 11, 5),
+    )
+
+    stop = placed.stops[0]
+    assert stop["name"] == "Bar Mleczny"
+    assert stop["placement"]["hours"]["reading"] == "unknown"
+    # The cheaper candidate to reach was the shut one: the weight ordered it
+    # behind without touching what either cost.
+    assert reach_cost_m(shut, 20.0) < reach_cost_m(open_further, 20.0)
+
+
+def test_a_mapped_closure_does_not_cost_a_candidate_its_reach():
+    """Admissibility stays on the unweighted cost, as for every other weight."""
+    only = _with_hours(_candidate("Restauracja", 20.0, offset_m=20.0), "Mo-Th off")
+
+    placed = place_stops(
+        _timed_day(), _discovered(only), {"meal": ["food"]}, date=dt.date(2026, 11, 5)
+    )
+
+    stop = placed.stops[0]
+    assert stop["name"] == "Restauracja"
+    assert stop["placement"]["hours"]["reading"] == "shut"
+    assert "shut_on_arrival" in stop["placement"]["weight"]["components"]
+    assert stop["placement"]["weight"]["value"] == pytest.approx(1.0)
+    assert [issue.code for issue in placed.issues] == ["stop_place_mapped_shut_on_arrival"]
+
+
+def test_a_place_with_no_mapped_hours_is_unknown_and_weighs_nothing_either_way():
+    """The normal case, and never read as a closure (D-04)."""
+    plain = _candidate("Bar Mleczny", 20.1, offset_m=60.0)
+
+    placed = place_stops(
+        _timed_day(), _discovered(plain), {"meal": ["food"]}, date=dt.date(2026, 11, 5)
+    )
+
+    hours_record = placed.stops[0]["placement"]["hours"]
+    assert hours_record["reading"] == "unknown"
+    assert hours_record["opening_hours"] is None
+    assert "shut_on_arrival" not in placed.stops[0]["placement"]["weight"]["components"]
+    assert placed.issues == []
+
+
+def test_without_a_date_a_weekday_value_is_unknown_rather_than_guessed():
+    only = _with_hours(_candidate("Restauracja", 20.0, offset_m=20.0), "Mo-Th off")
+
+    placed = place_stops(_timed_day(), _discovered(only), {"meal": ["food"]})
+
+    assert placed.stops[0]["placement"]["hours"]["reading"] == "unknown"
+    assert placed.issues == []
+
+
+def test_a_day_with_no_start_time_reads_every_candidate_s_hours_as_unknown():
+    """An arrival nothing derived is unknown, and so is what the hours say at it."""
+    only = _with_hours(_candidate("Restauracja", 20.0, offset_m=20.0), "Mo-Th off")
+    day = _timed_day()
+    del day["start_time"]
+    del day["riding_start_time"]
+
+    placed = place_stops(day, _discovered(only), {"meal": ["food"]}, date=dt.date(2026, 11, 5))
+
+    assert placed.stops[0]["placement"]["hours"]["reading"] == "unknown"
+    assert placed.stops[0]["placement"]["hours"]["checked_at"] is None
+
+
+def test_the_arrival_counts_the_stops_the_rider_already_took():
+    """A break at the second hour is reached later than the riding time alone."""
+    day = {
+        "day": 1,
+        "riding_start_time": "09:00",
+        "stops": [
+            {"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "after_h": 1.0},
+            {"kind": "meal", "name": "Meal stop", "duration_min": 30.0, "after_h": 2.0},
+        ],
+    }
+
+    arrivals = arrival_times(day, dt.date(2026, 11, 5))
+
+    assert arrivals[0] == dt.datetime(2026, 11, 5, 10, 0)
+    assert arrivals[1] == dt.datetime(2026, 11, 5, 11, 20)
+
+
+def test_a_stop_with_no_riding_mark_has_no_arrival():
+    day = {"riding_start_time": "09:00", "stops": [{"kind": "rest", "name": "Rest stop"}]}
+
+    assert arrival_times(day, dt.date(2026, 11, 5)) == {}
+
+
+def test_a_decided_stop_is_read_against_its_own_arrival_and_still_stands():
+    """The decision is the rider's; the contradiction is reported, not applied."""
+    fort = _with_hours(
+        _candidate("Fort Ostrog", 30.2, offset_m=180.0, category="attraction"),
+        "Apr-Oct 09:00-17:00",
+    )
+
+    placed = place_stops(
+        _timed_day(),
+        _discovered(fort),
+        {"meal": ["food"]},
+        decided=[("plans/visit.json", {"stops": [_decided(30.2, fort.osm_id, after_h=3.0)]})],
+        date=dt.date(2026, 11, 5),
+    )
+
+    visit = next(stop for stop in placed.stops if stop["name"] == "Fort Ostrog")
+    assert visit["placement"]["hours"]["reading"] == "shut"
+    assert "shut_on_arrival" in visit["placement"]["weight"]["components"]
+    assert "stop_place_mapped_shut_on_arrival" in [issue.code for issue in placed.issues]
+    assert "may be wrong" in visit["notes"]

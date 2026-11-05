@@ -1260,3 +1260,104 @@ def test_a_stop_document_with_no_stops_is_refused(capsys, tmp_path, single_day_g
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"stop_document_has_no_stops"}
+
+
+def test_the_run_s_own_mapped_hours_are_read_at_the_arrival(capsys, tmp_path, single_day_gpx):
+    """The slice-6 fault end to end: the midday meal no longer goes to a shut place."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(
+                "Restauracja",
+                21.9,
+                offset_m=20.0,
+                osm_id=11,
+                tags={"opening_hours": "Mo-Th off; Fr-Sa 16:00-24:00; Su 16:00-22:00"},
+            ),
+            _found("Bar Mleczny", 21.9, offset_m=25.0, osm_id=12),
+        ],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run, "--date", "2026-11-05")
+
+    meal = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "meal")
+    assert meal["name"] == "Bar Mleczny"
+    assert envelope["data"]["matching"]["hours"]["date"] == "2026-11-05"
+    assert "stop_place_mapped_shut_on_arrival" not in _issue_codes(envelope)
+
+
+def test_a_stop_that_can_only_take_a_place_mapped_shut_says_so(capsys, tmp_path, single_day_gpx):
+    """The weight orders; where there is nothing to order, the warning is the answer."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(
+                "Restauracja",
+                21.9,
+                offset_m=20.0,
+                osm_id=11,
+                tags={"opening_hours": "Mo-Th off; Fr-Sa 16:00-24:00; Su 16:00-22:00"},
+            )
+        ],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run, "--date", "2026-11-05")
+
+    meal = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "meal")
+    assert meal["name"] == "Restauracja"
+    assert meal["placement"]["hours"]["reading"] == "shut"
+    assert "stop_place_mapped_shut_on_arrival" in _issue_codes(envelope)
+    assert "may be wrong" in meal["notes"]
+
+
+def test_without_a_date_a_weekday_value_is_unknown_in_the_artifact(
+    capsys, tmp_path, single_day_gpx
+):
+    """No date, no reading: a value selecting by weekday is not guessed at."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(
+                "Restauracja",
+                21.9,
+                offset_m=20.0,
+                osm_id=11,
+                tags={"opening_hours": "Mo-Th off; Fr-Sa 16:00-24:00"},
+            )
+        ],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
+
+    meal = next(stop for stop in envelope["data"]["stops"] if stop["kind"] == "meal")
+    assert meal["placement"]["hours"]["reading"] == "unknown"
+    assert envelope["data"]["matching"]["hours"]["date"] is None
+    assert "stop_place_mapped_shut_on_arrival" not in _issue_codes(envelope)
+
+
+def test_a_date_that_is_not_a_date_is_refused(capsys, tmp_path, single_day_gpx):
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Dom pod twierdza", 22.0, offset_m=100.0)],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    code, envelope = _run(capsys, "match-stops", str(day), "--run", run, "--date", "next Friday")
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"date_invalid"}

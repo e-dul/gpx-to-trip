@@ -1,7 +1,7 @@
 # Slice 6a — what a day's stop time may contain
 
-**Status: in progress — tasks 1, 2, 3, 4 and 5 are built (D-38, D-39, D-32
-extended, and D-40); tasks 6, 7 and 8 are not started.
+**Status: in progress — tasks 1 to 6 are built (D-38, D-39, D-32 extended, and
+D-40, which the hours check extended); tasks 7 and 8 are not started.
 Runs after docs/plan/slice-6.md and before docs/plan/slice-7.md.** A letter rather than a number because the numbers are
 identity and are cited from docs/specification.md, docs/plan/engineering.md and
 four other slice files; PLAN.md § Next action carries the order.
@@ -169,6 +169,20 @@ question — whether `places` is one module or three — is not this slice's and
 waits for the window between slices 8 and 9.
 
 **6. A matched stop is checked against the hours the run already holds.**
+*Built, inside D-40.* The weight took it, as this task preferred: a candidate
+whose own mapped `opening_hours` say it is shut at the hour the day reaches it
+carries `shut_on_arrival`, the one weight component that subtracts, so an open
+place orders ahead of a shut one inside the same budget and reach is untouched.
+The arrival comes from the day's own figures and `--date`; the reader is
+`hours`, which gives up on the syntax it does not implement, so unknown covers
+an absent value, an unreadable one, a missing date and a stop with no derived
+arrival, and none of them is a closure. A mapped closure is half a weight and
+`stop_place_mapped_shut_on_arrival`, a warning, because the value is
+crowd-sourced — this run's own `Apr-Oct` was wrong about November. The
+`validate` check went in **as well as** the weight, not instead of it: the
+weight orders candidates and cannot help a stop whose only reachable place is
+shut, so `stop_hours_allow_the_arrival` reports that on the finished plan off
+the placement record, counting the unknowns rather than passing silently.
 Slice 6's run gave the day's meal to a restaurant whose own tags in that run's
 `places.json` read `opening_hours = Mo-Th off; Fr-Sa 16:00-24:00; Su
 16:00-22:00`: on the ride date the rider passed it before midday and it opened

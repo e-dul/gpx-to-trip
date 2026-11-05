@@ -363,6 +363,44 @@ class StopWeight(StrictModel):
     )
 
 
+class StopHours(StrictModel):
+    """What the run's own mapped hours say about the moment the day arrives.
+
+    A lead, not verification (D-11, D-29). The value is crowd-sourced, often
+    absent, and read by a parser that gives up on the parts of the syntax it
+    does not know -- so ``reading`` is ``"unknown"`` far more often than it is
+    anything else, and an unknown is never a closure (D-04). It is recorded
+    rather than recomputed because `validate` reads the plan and not the
+    places, and because a reader has to be able to see which value was read,
+    at what moment, and how.
+    """
+
+    opening_hours: str | None = Field(
+        default=None,
+        description="The place's own mapped value, or None where it carries none.",
+    )
+    checked_at: str | None = Field(
+        default=None,
+        description=(
+            "The moment it was read against: the day's date and the hour the rider "
+            "reaches the stop, or the hour alone where the date is unknown."
+        ),
+    )
+    reading: Literal["open", "shut", "unknown"] = Field(
+        default="unknown",
+        description=(
+            "What the value says at that moment. 'shut' is a mapped closure worth acting "
+            "on; 'unknown' covers an absent value, an unreadable one, and a missing date."
+        ),
+    )
+    reason: str = Field(
+        description="How the reading was reached, so it can be checked against the value."
+    )
+    rule: str | None = Field(
+        default=None, description="The part of the value that decided it, where one did."
+    )
+
+
 class StopPlacement(StrictModel):
     """The three criteria one stop was placed against, as figures (D-40).
 
@@ -427,6 +465,14 @@ class StopPlacement(StrictModel):
             "How many candidates were inside the budget at this position, so a choice of "
             "one out of one reads differently from one out of nine. None for a decided stop, "
             "which ranked nothing."
+        ),
+    )
+    hours: StopHours | None = Field(
+        default=None,
+        description=(
+            "What the run's own mapped opening hours say about the hour the rider reaches "
+            "this place. Absent where no placement read them; a reading of 'shut' is one "
+            "component of the weight above and a lead, never a verified closure (D-40)."
         ),
     )
     unknown: str | None = Field(
@@ -935,6 +981,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "planned-stop": PlannedStop,
     "research-plan": ResearchPlan,
     "stop-alternative": StopAlternative,
+    "stop-hours": StopHours,
     "stop-placement": StopPlacement,
     "source": Source,
     "trip-request": TripRequest,

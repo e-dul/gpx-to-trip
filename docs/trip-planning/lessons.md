@@ -171,6 +171,15 @@ brief to carry discovered contact details as a starting point and a discovered
 opening time as a claim to verify, marked as one, with the operator's own
 version winning a disagreement and the disagreement recorded.
 
+**And, since slice 6a, in the placement step as well** (D-40). The lead is
+still a lead, and it is now read rather than only handed over: a candidate
+whose mapped value says it is shut at the hour the day reaches it orders behind
+an open one and is warned about, while an absent or unreadable value is unknown
+and never a closure. That is the narrow use the measurement supports — the run
+refusing to contradict data it already holds — and not verification: both
+values this lesson measured were misleading, which is why it is half a weight
+and a warning rather than a veto.
+
 The distinction generalises past these two tags — a crowd-sourced description of
 what a place *is* ages well, and a crowd-sourced statement of when it is *open*
 does not — and it is the same distinction a research cache would have to be

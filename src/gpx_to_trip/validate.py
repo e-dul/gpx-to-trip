@@ -127,6 +127,7 @@ def validate_plan(
         _check_derived_stops_report_their_search(plan),
         _check_area_stops_name_their_density(plan),
         _check_claims_are_verified_or_leads(plan),
+        _check_stop_hours_allow_the_arrival(plan),
         _check_worker_findings_reach_the_plan(plan, worker_results),
     ]
 
@@ -647,6 +648,69 @@ def _stored_float(schedule: dict[str, Any] | None, key: str, default: float) -> 
 
 def _join(numbers: list[int]) -> str:
     return ", ".join(str(number) for number in sorted(numbers))
+
+
+def _check_stop_hours_allow_the_arrival(plan: Plan) -> CheckResult:
+    """No stop names a place the run's own data says is shut when the rider arrives.
+
+    Read off each stop's recorded placement (D-40), never recomputed: this
+    module reads models and not the run's places, and a second reading could
+    disagree with the one the choice was made on.
+
+    A warning, not a failure. ``opening_hours`` is crowd-sourced and the run
+    holds it as a lead -- the slice-6 run met a mapped ``Apr-Oct`` that was
+    wrong about November -- so a plan contradicting it is a thing to settle and
+    not a defect established. What would be a defect is the run holding the
+    contradiction and saying nothing, which is what this removes.
+
+    A stop whose hours are unmapped, unreadable, or read without a date is
+    **unknown** and passes. That is the normal case for most of what a route
+    offers, and treating it as either open or shut would be the invention the
+    whole chain is built to avoid (D-04).
+    """
+    shut: list[dict[str, Any]] = []
+    unknown = 0
+    read = 0
+    for day in plan.days:
+        for stop in day.stops:
+            hours = stop.placement.hours if stop.placement else None
+            if hours is None or hours.reading == "unknown":
+                unknown += 1
+                continue
+            read += 1
+            if hours.reading == "shut":
+                shut.append(
+                    {
+                        "day": day.day,
+                        "stop": stop.name,
+                        "at_km": stop.at_km,
+                        "opening_hours": hours.opening_hours,
+                        "checked_at": hours.checked_at,
+                        "reason": hours.reason,
+                    }
+                )
+    if not shut:
+        return CheckResult(
+            "stop_hours_allow_the_arrival",
+            "pass",
+            (
+                f"No stop names a place the run's own mapped hours say is shut when the "
+                f"rider arrives. {read} stop(s) had hours that could be read at their "
+                f"arrival and {unknown} did not, which is unknown rather than open."
+            ),
+            {"read": read, "unknown": unknown},
+        )
+    return CheckResult(
+        "stop_hours_allow_the_arrival",
+        "warn",
+        (
+            f"{len(shut)} stop(s) name a place whose own mapped hours say it is shut when "
+            "the rider arrives. The value is crowd-sourced and may be wrong, so this is a "
+            "lead to settle -- by verifying the hours or by taking another stop -- rather "
+            "than an established closure."
+        ),
+        {"stops": shut, "read": read, "unknown": unknown},
+    )
 
 
 def _check_claims_are_verified_or_leads(plan: Plan) -> CheckResult:

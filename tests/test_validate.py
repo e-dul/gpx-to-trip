@@ -14,6 +14,8 @@ from gpx_to_trip.models import (
     PlannedStop,
     Source,
     StopAlternative,
+    StopHours,
+    StopPlacement,
     StopSearch,
     StopSpan,
     TripRequest,
@@ -888,3 +890,70 @@ def test_unsuccessful_searches_against_a_plan_carrying_nothing_are_a_dropped_fac
     assert check.detail["unsuccessful_searches"] == [
         {"worker": "research-sights", "failed_research": 1}
     ]
+
+
+# --- the hours the run already holds, against the arrival (D-40) -------------
+
+
+def _placed(reading: str, **hours) -> StopPlacement:
+    return StopPlacement(
+        placed_by="rule",
+        reach_budget_m=1000.0,
+        reach_cost_m=240.0,
+        within_budget=True,
+        hours=StopHours(
+            opening_hours=hours.get("opening_hours", "Mo-Th off; Fr-Sa 16:00-24:00"),
+            checked_at=hours.get("checked_at", "Thu 2026-11-05 11:30"),
+            reading=reading,
+            reason=hours.get("reason", "'Mo-Th off' has it shut at Thu 2026-11-05 11:30"),
+        ),
+    )
+
+
+def test_a_stop_whose_mapped_hours_have_it_shut_on_arrival_is_reported():
+    """The run holding data that contradicts its own plan and saying nothing."""
+    stop = PlannedStop(
+        name="Restauracja", kind="meal", duration_min=30.0, at_km=20.0, placement=_placed("shut")
+    )
+    plan = _plan(
+        [_day(stops=[stop], date=date(2026, 11, 5))],
+        sources=[Source(id="s1", title="Regional tourism board")],
+    )
+
+    report = validate_plan(plan)
+
+    assert _checks(report)["stop_hours_allow_the_arrival"] == "warn"
+    detail = _check(report, "stop_hours_allow_the_arrival").detail
+    assert detail["stops"][0]["stop"] == "Restauracja"
+    assert detail["stops"][0]["checked_at"] == "Thu 2026-11-05 11:30"
+    # A lead, not an established closure: the plan is not failed over it.
+    assert not report.failed
+
+
+def test_a_stop_open_by_its_mapped_hours_passes_the_check():
+    stop = PlannedStop(
+        name="Bar Mleczny",
+        kind="meal",
+        duration_min=30.0,
+        at_km=20.0,
+        placement=_placed("open", reason="'Mo-Su 09:00-17:00' covers Thu 2026-11-05 11:30"),
+    )
+    plan = _plan([_day(stops=[stop])], sources=[Source(id="s1", title="Regional tourism board")])
+
+    report = validate_plan(plan)
+
+    assert _checks(report)["stop_hours_allow_the_arrival"] == "pass"
+    assert _check(report, "stop_hours_allow_the_arrival").detail == {"read": 1, "unknown": 0}
+
+
+def test_unmapped_hours_pass_and_are_counted_as_unknown_not_open():
+    """Where the route offers no readable value the check says so, not that it passed."""
+    stop = PlannedStop(name="Rest stop", kind="rest", duration_min=20.0, at_km=16.0, derived=True)
+    plan = _plan([_day(stops=[stop])], sources=[Source(id="s1", title="Regional tourism board")])
+
+    report = validate_plan(plan)
+
+    check = _check(report, "stop_hours_allow_the_arrival")
+    assert check.status == "pass"
+    assert check.detail == {"read": 0, "unknown": 1}
+    assert "unknown rather than open" in check.message

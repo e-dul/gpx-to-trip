@@ -828,9 +828,9 @@ def evaluate_day(
     # Three clock times from one start: what is done first pushes the ride
     # back, the riding day ends when the riding and its breaks are done, and
     # the rider is free when the after-ride activities are.
-    riding_start, _ = _add_hours(start_time, before_minutes / 60.0)
-    finish, offset_days = _add_hours(start_time, before_minutes / 60.0 + riding_day_h)
-    day_end, day_end_offset = _add_hours(start_time, total_h)
+    riding_start, _ = add_hours(start_time, before_minutes / 60.0)
+    finish, offset_days = add_hours(start_time, before_minutes / 60.0 + riding_day_h)
+    day_end, day_end_offset = add_hours(start_time, total_h)
 
     assumptions = model.assumptions()
     assumptions["buffer_h"] = buffer_h
@@ -1124,7 +1124,7 @@ def check_limits(
     return violations
 
 
-def _add_hours(start: time, hours: float) -> tuple[time, int]:
+def add_hours(start: time, hours: float) -> tuple[time, int]:
     """Add ``hours`` to ``start``, returning the time and any day rollover."""
     base = datetime.combine(date(2000, 1, 1), start)
     finished = base + timedelta(hours=hours)

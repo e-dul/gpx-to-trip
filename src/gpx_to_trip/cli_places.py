@@ -7,7 +7,7 @@ import json
 import time as time_module
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -781,6 +781,17 @@ def _add_match_stops(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
+        "--date",
+        default=None,
+        metavar="YYYY-MM-DD",
+        help=(
+            "The day the ride happens, used to read a candidate's own mapped opening_hours "
+            "against the hour the rider reaches it (D-40). A mapped closure then orders "
+            "that candidate behind an open one and is reported as a lead; without this, a "
+            "value selecting by weekday or month is unknown rather than guessed at."
+        ),
+    )
+    parser.add_argument(
         "--research",
         default=None,
         metavar="FILE",
@@ -866,6 +877,15 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
             )
         documents.append((given, payload))
 
+    try:
+        ride_date = date.fromisoformat(args.date) if args.date else None
+    except ValueError:
+        return Result.input_error(
+            "match-stops",
+            "date_invalid",
+            f"Could not read {args.date!r} as a date. Expected YYYY-MM-DD.",
+        )
+
     placed = place_stops(
         data,
         discovered,
@@ -873,6 +893,7 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         decided=documents,
         reach_budget_m=args.reach_budget_m,
         researched=weighed.references,
+        date=ride_date,
     )
     matches = placed.matches
     matched = [m for m in matches if m.place is not None]
@@ -896,6 +917,20 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         "places": str(places_path),
         "matched": len(matched),
         "unmatched": len(matches) - len(matched),
+        # What the run's own mapped hours said, and about which stops. A reader
+        # has to be able to tell a route where every value was unknown from one
+        # where the rule was never applied for want of a date.
+        "hours": {
+            "date": args.date,
+            "readings": {
+                reading: sum(
+                    1
+                    for stop in placed.stops
+                    if ((stop.get("placement") or {}).get("hours") or {}).get("reading") == reading
+                )
+                for reading in ("open", "shut", "unknown")
+            },
+        },
         # The stops the rule never placed, counted apart from the matches: they
         # were not ranked against anything, and counting them as matches would
         # read as the arithmetic having chosen them.

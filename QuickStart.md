@@ -117,8 +117,8 @@ uv run gpx-to-trip schema --model trip-request
 
 `--model` is one of `candidate`, `candidate-finding`, `daily-limits`,
 `day-judgement`, `day-plan`, `merged-candidates`, `overnight-area`, `plan`,
-`planned-stop`, `research-plan`, `source`, `stop-alternative`, `stop-placement`,
-`trip-request`,
+`planned-stop`, `research-plan`, `source`, `stop-alternative`, `stop-hours`,
+`stop-placement`, `trip-request`,
 or `worker-result`. The
 response carries the schema under `data.schema`, with the class name and the
 model name it was asked for.
@@ -471,6 +471,23 @@ from, the reach cost, the budget, whether the cost is inside it, the weighted
 cost the choice was made on, the weight with its components and how many
 candidates were in reach. The figures the choice was made on travel with the
 stop, so nothing downstream recomputes them (D-40).
+
+**And the hours the run already holds are read at the arrival.** With `--date
+<YYYY-MM-DD>` each candidate's own mapped `opening_hours` is read against the
+hour the rider reaches that position — derived from the day's riding start, the
+riding hours the stop falls after, and the stops before it. A mapped closure at
+that hour is one more weight component, the only one that subtracts, so an open
+place orders ahead of a shut one inside the same budget and neither buys nor
+loses reach.
+
+An absent value, a value using syntax the reader does not implement, a stop
+with no derived arrival and a weekday rule with no date are all **unknown**:
+admissible, weighed as nothing, and never read as a closure. Only a value that
+does say the place is shut then carries the component, with
+`stop_place_mapped_shut_on_arrival` (warning) — a crowd-sourced lead to settle,
+not an established closure. Every placed stop records the value, the moment,
+the verdict and the reason under `placement.hours`, and `validate-plan` reports
+`stop_hours_allow_the_arrival` off that record.
 
 **A stop a decision placed goes through the same call.** `--stop <file>`,
 repeatable, takes a document carrying a `stops` list — the shape `assemble-day

@@ -164,11 +164,17 @@ DEFAULT_DENSITY_MIN_CANDIDATES = 6
 # was available in the tags KEPT_TAGS already retains, and match time was
 # exactly where it did not happen.
 #
-# ``opening_hours`` is deliberately absent rather than overlooked. L-08
+# The *presence* of ``opening_hours`` is deliberately worth nothing. L-08
 # measured it across two runs: both values had to be verified anyway and both
 # were misleading, so a place carrying one is not a better stop for carrying
 # it. A crowd-sourced statement of what a place *is* ages well; one of when it
 # is *open* does not.
+#
+# What a mapped value *says* is a different question, and ``shut_on_arrival``
+# is the answer to it: the one component below that subtracts. A value this run
+# already holds, read against the hour the day arrives and saying the place is
+# shut then, orders that candidate behind an open one -- and no further, since
+# the value is a lead and the reading is of a syntax read in part (D-40).
 CANDIDATE_WEIGHTS: dict[str, float] = {
     # A roof is the one quality that changes what a stop is for in bad
     # weather. ``amenity=shelter`` is the place itself; ``shelter`` and
@@ -195,15 +201,27 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # the figure should be is docs/plan/slice-8.md's question, like every other
     # weight here.
     "researched": 0.5,
+    # The only component that subtracts, and the only one read against a
+    # moment rather than off the place alone: the hours the run already holds
+    # say this place is shut when the day reaches it. Half, not a veto: the
+    # value is crowd-sourced and often wrong -- the slice-6 run met an
+    # ``Apr-Oct`` that was wrong about November -- so it orders the candidate
+    # behind an open one inside the same budget and takes nothing else away.
+    # An absent or unreadable value is unknown and carries no component at
+    # all, which is how it stays distinct from a mapped closure (D-04).
+    "shut_on_arrival": -0.5,
 }
 
 
-def candidate_weight(place: Place, researched: bool = False) -> CandidateWeight:
+def candidate_weight(place: Place, researched: bool = False, shut: bool = False) -> CandidateWeight:
     """What ``place``'s tags are worth, and which of them said so.
 
     ``researched`` is what the run's own research established about this place,
-    which no tag can say. The caller decides it, because the weight is computed
-    in a module that knows nothing about worker results (D-32).
+    which no tag can say. ``shut`` is what the place's own mapped hours say
+    about the moment the day reaches it, which no tag says on its own either.
+    Both are the caller's to decide, because the weight is computed in a module
+    that knows nothing about worker results and nothing about when a day
+    arrives anywhere (D-32, D-40).
     """
     components: list[str] = []
     tags = place.tags
@@ -219,6 +237,8 @@ def candidate_weight(place: Place, researched: bool = False) -> CandidateWeight:
         components.append("contactable")
     if researched:
         components.append("researched")
+    if shut:
+        components.append("shut_on_arrival")
     return CandidateWeight(
         value=1.0 + sum(CANDIDATE_WEIGHTS[name] for name in components),
         components=tuple(components),

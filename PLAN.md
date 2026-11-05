@@ -713,7 +713,7 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-6a.md is active: tasks 1 to 5 are built, tasks 6, 7 and 8 are
+**docs/plan/slice-6a.md is active: tasks 1 to 6 are built, tasks 7 and 8 are
 not started.** A day's stop time is now one budget plus the additions named beside
 it (D-38), so a researched visit no longer restates the derivation as stated —
 the defect slice 5's run measured and slice 6's run met again. And a stop with
@@ -732,8 +732,18 @@ it was chosen on — so the researched visit the skill used to have the
 coordinator weigh by hand is weighed by the same arithmetic as the breaks
 around it, reported rather than re-ranked. Where a stop lives was settled with
 it: placement is the `stops` module, `day` is the span module, and candidate
-weighting and what a place is called stay in `places`. What is left of the
-slice is the hours check (task 6), the citation rule (task 7) and the run.
+weighting and what a place is called stay in `places`. And that step now reads
+the hours the run already holds: a candidate mapped shut at the hour the day
+reaches it carries `shut_on_arrival`, the one weight component that subtracts,
+so an open place orders ahead of it inside the same budget — the fault slice
+6's run measured, where a midday meal went to a restaurant whose own tags said
+`Mo-Th off`. Unknown stays unknown: an absent value, syntax the `hours` reader
+does not implement, a missing `--date` and a stop with no derived arrival are
+all reported rather than read as either open or shut. A mapped closure is a
+lead — `stop_place_mapped_shut_on_arrival`, and
+`stop_hours_allow_the_arrival` on the finished plan — because this run's own
+`Apr-Oct` was wrong about November. What is left of the slice is the citation
+rule (task 7) and the run.
 
 **One behaviour change a reader of an older run should know about:** a plan
 whose end-of-route visit sat in the day's stop budget — the slice-5 and slice-6

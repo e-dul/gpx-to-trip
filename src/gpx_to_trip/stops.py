@@ -26,17 +26,19 @@ Nothing here touches the network. Reading the files is the command line's job.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import hours as hours_reader
 from . import places
 from .day import track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
 from .gpx_io import GpxError
-from .models import NearestCandidate, StopPlacement, StopSearch, StopWeight
+from .models import NearestCandidate, StopHours, StopPlacement, StopSearch, StopWeight
 from .places import (
     CATEGORIES,
     CandidateWeight,
@@ -50,6 +52,7 @@ from .schedule import (
     DEFAULT_FLAT_SPEED_KMH,
     Leg,
     SpeedModel,
+    add_hours,
     criterion_sentence,
     riding_h_at_km,
 )
@@ -65,6 +68,7 @@ __all__ = [
     "StopMatch",
     "StopPosition",
     "apply_match",
+    "arrival_times",
     "day_legs",
     "discovered_places",
     "match_cost_m",
@@ -120,6 +124,11 @@ class StopPosition:
     index: int
     kind: str
     at_km: float
+    # When the rider reaches this position, where the day's own figures give
+    # it. It is here because the third thing a candidate is weighed on is what
+    # its mapped hours say at that moment, and None is unknown: a stop with no
+    # arrival reads every candidate's hours as unknown rather than as open.
+    at_time: dt.datetime | dt.time | None = None
 
 
 @dataclass(frozen=True)
@@ -145,11 +154,19 @@ class StopMatch:
     # one included. A choice of one out of one and one out of nine are not the
     # same statement, and the ranking is only inspectable with both.
     in_reach: int = 0
+    # What the match's own mapped hours say at the moment the day reaches it.
+    # Carried rather than read again for the same reason ``researched`` is: the
+    # weight a reader is shown has to be the weight the choice was made on.
+    hours: hours_reader.Verdict | None = None
 
     @property
     def weight(self) -> CandidateWeight | None:
         """What the match was worth, and which of its tags and findings said so."""
-        return None if self.place is None else candidate_weight(self.place, self.researched)
+        if self.place is None:
+            return None
+        return candidate_weight(
+            self.place, self.researched, shut=self.hours is not None and self.hours.shut
+        )
 
     @property
     def delta_km(self) -> float | None:
@@ -182,6 +199,7 @@ class StopMatch:
             weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
             researched=self.researched,
             candidates_in_reach=self.in_reach,
+            hours=_stop_hours(self.place, self.hours),
         )
 
 
@@ -220,6 +238,12 @@ def match_stops(
     candidates inside the budget and cannot make one reachable: a researched
     cafe three kilometres off-route is still three kilometres off-route (D-32).
 
+    Each candidate's own mapped ``opening_hours`` is read against
+    ``stop.at_time`` the same way, and for the same reason it cannot buy or
+    lose reach: a mapped closure at the hour the day arrives orders that
+    candidate behind an open one and does nothing else. An absent or
+    unreadable value is unknown and weighs nothing either way (D-04, D-40).
+
     Within the budget the tie-break is a named place first -- an unnamed bench
     is not somewhere a rider can be told to meet -- and then the smallest cost.
     The cost stays in metres rather than minutes so that re-running the speed
@@ -252,8 +276,19 @@ def match_stops(
         in_reach = [p for p in pool if reach_cost_m(p, stop.at_km) <= reach_budget_m]
         free = [p for p in in_reach if p.key not in claimed]
 
-        def rank(place: Place, at_km: float = stop.at_km) -> tuple[float, tuple[str, int, str]]:
-            return _match_rank(place, at_km, is_researched(place, researched))
+        readings = {
+            place.key: hours_reader.evaluate(place.tags.get("opening_hours"), stop.at_time)
+            for place in in_reach
+        }
+
+        def rank(
+            place: Place,
+            at_km: float = stop.at_km,
+            read: Mapping[tuple[str, int, str], hours_reader.Verdict] = readings,
+        ) -> tuple[float, tuple[str, int, str]]:
+            return _match_rank(
+                place, at_km, is_researched(place, researched), shut=read[place.key].shut
+            )
 
         chosen = min(free, key=rank) if free else None
         if chosen is not None:
@@ -272,13 +307,14 @@ def match_stops(
                 taken_elsewhere=taken,
                 researched=chosen is not None and is_researched(chosen, researched),
                 in_reach=len(in_reach),
+                hours=readings.get(chosen.key) if chosen is not None else None,
             )
         )
     return matches
 
 
 def _match_rank(
-    place: Place, at_km: float, researched: bool = False
+    place: Place, at_km: float, researched: bool = False, shut: bool = False
 ) -> tuple[float, tuple[str, int, str]]:
     """The order within the budget: weighted cost, with ``key`` to make it total.
 
@@ -291,7 +327,7 @@ def _match_rank(
     is and what the run's research established about it, where a cost can
     outweigh any of them (D-31, D-32).
     """
-    return (match_cost_m(place, at_km, researched), place.key)
+    return (match_cost_m(place, at_km, researched, shut), place.key)
 
 
 def reach_cost_m(place: Place, at_km: float) -> float:
@@ -308,7 +344,7 @@ def reach_cost_m(place: Place, at_km: float) -> float:
     return OFFSET_COST_WEIGHT * place.offset_m + ALONG_ROUTE_COST_WEIGHT * along_m
 
 
-def match_cost_m(place: Place, at_km: float, researched: bool = False) -> float:
+def match_cost_m(place: Place, at_km: float, researched: bool = False, shut: bool = False) -> float:
     """The reach cost divided by what the candidate is worth (D-32).
 
     What orders the candidates inside the budget. Admissibility stays on the
@@ -317,7 +353,7 @@ def match_cost_m(place: Place, at_km: float, researched: bool = False) -> float:
     different for a place carrying more tags -- or for one the run happened to
     research.
     """
-    return reach_cost_m(place, at_km) / candidate_weight(place, researched).value
+    return reach_cost_m(place, at_km) / candidate_weight(place, researched, shut).value
 
 
 @dataclass(frozen=True)
@@ -494,6 +530,7 @@ def apply_match(
             if match.researched
             else ""
         )
+        + _hours_sentence(match.hours)
         + " Mapped in OpenStreetMap, which is not verification that it exists, is "
         "open, or is reachable."
     )
@@ -679,6 +716,7 @@ def place_stops(
     decided: Sequence[tuple[str, Mapping[str, Any]]] = (),
     reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
     researched: Collection[tuple[str, int]] = (),
+    date: dt.date | None = None,
 ) -> Placed:
     """Place every stop of one day against the position, the cost and the weight.
 
@@ -698,10 +736,20 @@ def place_stops(
 
     ``decided`` pairs each document's path with the document, so a finding can
     name the file a stop came from.
+
+    ``date`` is the day the ride happens, which the schedule does not carry: a
+    weekday or a month in a mapped ``opening_hours`` cannot be read without it,
+    and without it those values are reported unknown rather than guessed at.
     """
     stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
+    arrivals = arrival_times(day, date)
     positions = [
-        StopPosition(index=index, kind=str(stop.get("kind", "other")), at_km=at_km)
+        StopPosition(
+            index=index,
+            kind=str(stop.get("kind", "other")),
+            at_km=at_km,
+            at_time=arrivals.get(index),
+        )
         for index, stop in enumerate(stops)
         if (at_km := stop.get("at_km")) is not None
     ]
@@ -725,7 +773,7 @@ def place_stops(
             leg_times,
         )
 
-    issues = match_issues(matches, reach_budget_m)
+    issues = match_issues(matches, reach_budget_m) + _hours_issues(matches)
     placed_decided: list[DecidedStop] = []
     for document_path, document in decided:
         for entry in document.get("stops") or []:
@@ -740,6 +788,7 @@ def place_stops(
                 legs=legs,
                 leg_times=leg_times,
                 document=document_path,
+                at_time=_decided_arrival(entry, day, date, legs, leg_times),
             )
             issues.extend(found)
             placed_decided.append(DecidedStop(stop=stop, place=place, document=document_path))
@@ -768,6 +817,7 @@ def place_decided(
     legs: Sequence[Leg] = (),
     leg_times: Sequence[float] = (),
     document: str = "",
+    at_time: dt.datetime | dt.time | None = None,
 ) -> tuple[Place | None, list[Issue]]:
     """Report what a decided stop's place cost and is worth, rewriting the stop.
 
@@ -780,6 +830,12 @@ def place_decided(
     place's -- the one correction the step makes, and the same one a match
     makes -- and the stated position is kept in the placement as what it was
     before. Where it names none, every figure is unknown and says so.
+
+    ``at_time`` is when the rider reaches it, which is what the place's own
+    mapped hours are read against. A mapped closure at that hour does not
+    overturn the decision; it is reported, weighed like any other component,
+    and warned about, because the run holding data that contradicts its own
+    plan and saying nothing is the fault this exists to remove.
     """
     stated_km = stop.get("at_km")
     place = _decided_place(stop, discovered)
@@ -816,7 +872,8 @@ def place_decided(
 
     at_km = stated_km if stated_km is not None else place.at_km
     weighed = is_researched(place, researched)
-    weight = candidate_weight(place, weighed)
+    reading = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
+    weight = candidate_weight(place, weighed, shut=reading.shut)
     cost = reach_cost_m(place, at_km)
     within = cost <= reach_budget_m
     stop["at_km"] = place.at_km
@@ -837,6 +894,7 @@ def place_decided(
         weighted_cost_m=round(cost / weight.value, 1),
         weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
         researched=weighed,
+        hours=_stop_hours(place, reading),
     ).model_dump(mode="json")
     note = (
         f"Placed by a decision, not by the stop rule. Reaching {place.offset_m:.0f} m off "
@@ -848,7 +906,7 @@ def place_decided(
             else ", with no weight from its tags"
         )
         + ". The cost and the weight are reported here, not applied: the decision named this "
-        "place, and nothing was ranked against it."
+        "place, and nothing was ranked against it." + _hours_sentence(reading)
     )
     stop["notes"] = f"{stop['notes']} {note}" if stop.get("notes") else note
 
@@ -874,6 +932,8 @@ def place_decided(
                 },
             )
         )
+    if reading.shut:
+        issues.append(_shut_issue(stop.get("name"), place, reading, document=document))
     if stated_km is not None and abs(stated_km - place.at_km) > DECIDED_POSITION_TOLERANCE_KM:
         issues.append(
             Issue(
@@ -916,3 +976,157 @@ def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | N
         if (place.osm_type, place.osm_id) in references:
             return place
     return None
+
+
+def arrival_times(
+    day: Mapping[str, Any], date: dt.date | None = None
+) -> dict[int, dt.datetime | dt.time]:
+    """When the rider reaches each of the day's stops, by its index.
+
+    From the day's own figures and nothing else: the riding start, the riding
+    hours the stop falls after, and the stops before it, whose minutes the
+    rider has already spent by the time they get there. A stop the day gives no
+    ``after_h`` is absent from the result rather than placed at the start --
+    an arrival nothing derived is unknown (D-04), and an unknown arrival reads
+    every candidate's hours as unknown.
+
+    ``riding_start_time`` is preferred over ``start_time`` where the day has
+    one, because a before-ride activity pushes every arrival after it back
+    (D-39). With a ``date`` the result is a full moment, so a weekday or a
+    month in a mapped value can be read; without one it is the hour alone.
+    """
+    started = day.get("riding_start_time") or day.get("start_time")
+    if not isinstance(started, str):
+        return {}
+    try:
+        start = dt.time.fromisoformat(started)
+    except ValueError:
+        return {}
+
+    stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
+    order = sorted(
+        (
+            (index, stop)
+            for index, stop in enumerate(stops)
+            if isinstance(stop.get("after_h"), int | float)
+        ),
+        key=lambda pair: pair[1]["after_h"],
+    )
+    arrivals: dict[int, dt.datetime | dt.time] = {}
+    spent_min = 0.0
+    for index, stop in order:
+        clock, rollover = add_hours(start, float(stop["after_h"]) + spent_min / 60.0)
+        arrivals[index] = (
+            dt.datetime.combine(date + dt.timedelta(days=rollover), clock)
+            if date is not None
+            else clock
+        )
+        duration = stop.get("duration_min")
+        spent_min += float(duration) if isinstance(duration, int | float) else 0.0
+    return arrivals
+
+
+def _decided_arrival(
+    stop: Mapping[str, Any],
+    day: Mapping[str, Any],
+    date: dt.date | None,
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+) -> dt.datetime | dt.time | None:
+    """When the rider reaches a decided stop, from the day's own figures.
+
+    The stop is not in the day's own list, so its riding mark comes from its
+    position along the route where the day has legs to read it from, or from an
+    ``after_h`` the decision stated. Neither available is unknown.
+    """
+    after_h = stop.get("after_h")
+    if not isinstance(after_h, int | float):
+        at_km = stop.get("at_km")
+        after_h = (
+            riding_h_at_km(float(at_km), legs, leg_times)
+            if legs and isinstance(at_km, int | float)
+            else None
+        )
+    if not isinstance(after_h, int | float):
+        return None
+    probe = {**day, "stops": [{"after_h": float(after_h), "duration_min": 0.0}]}
+    return arrival_times(probe, date).get(0)
+
+
+def _stop_hours(place: Place, reading: hours_reader.Verdict | None) -> StopHours | None:
+    """The hours reading as it is recorded on a stop, or None where none was made."""
+    if reading is None:
+        return None
+    return StopHours(
+        opening_hours=place.tags.get("opening_hours"),
+        checked_at=reading.checked_at,
+        reading=reading.reading,
+        reason=reading.reason,
+        rule=reading.rule,
+    )
+
+
+def _hours_sentence(reading: hours_reader.Verdict | None) -> str:
+    """What a stop's note says about the hours the run holds for its place.
+
+    Said on every reading, including unknown. A note that mentions the hours
+    only when they are inconvenient leaves a reader unable to tell a place
+    checked and open from one never checked at all.
+    """
+    if reading is None:
+        return ""
+    if reading.reading == "unknown":
+        return (
+            f" Its opening hours are unknown here: {reading.reason} That is the normal case "
+            "and not a sign the place is shut."
+        )
+    if reading.reading == "open":
+        return (
+            f" The hours this run already holds have it open when the rider arrives: "
+            f"{reading.reason}. Mapped, not verified -- a crowd-sourced time is a lead."
+        )
+    return (
+        f" The hours this run already holds say it is shut when the rider arrives: "
+        f"{reading.reason}. Mapped, not verified: the value may be wrong, and it is a lead "
+        "to settle rather than a closure established."
+    )
+
+
+def _shut_issue(
+    name: str | None, place: Place, reading: hours_reader.Verdict, document: str = ""
+) -> Issue:
+    """One finding per stop whose place the run's own data says is shut then."""
+    return Issue(
+        code="stop_place_mapped_shut_on_arrival",
+        severity="warning",
+        message=(
+            f"{name or place.name or 'A stop'} is mapped "
+            f"{place.tags.get('opening_hours')!r} and that says it is shut when the rider "
+            f"arrives: {reading.reason}. The value is crowd-sourced and may be wrong, so "
+            "this is a lead to settle rather than an established closure -- but the run "
+            "holds it, and a plan that contradicts its own data without saying so is the "
+            "fault this reports."
+        ),
+        detail={
+            "name": name or place.name,
+            "at_km": round(place.at_km, 3),
+            "opening_hours": place.tags.get("opening_hours"),
+            "checked_at": reading.checked_at,
+            "rule": reading.rule,
+            "document": document or None,
+        },
+    )
+
+
+def _hours_issues(matches: Sequence[StopMatch]) -> list[Issue]:
+    """The same finding for a rule-placed stop that took a place mapped shut.
+
+    The weight already ordered an open candidate ahead of this one, so a match
+    reaching here is one where every candidate in reach was shut, or the only
+    one was. That is exactly the case a reader has to be told about.
+    """
+    return [
+        _shut_issue(match.place.name, match.place, match.hours)
+        for match in matches
+        if match.place is not None and match.hours is not None and match.hours.shut
+    ]
