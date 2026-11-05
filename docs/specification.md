@@ -153,7 +153,7 @@ Initial workers:
 1. Attractions research.
 2. Overnight-area and resupply research.
 
-Sequential worker execution is acceptable initially (A-04).
+Workers run concurrently because delegating twice does that; nothing schedules them (A-04).
 
 ### 4.5 Implementation boundaries
 
@@ -192,9 +192,9 @@ facts. Revisit them when evidence changes.
 | ID | Assumption | Status | Revisit when |
 |---|---|---|---|
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
-| A-02 | Attractions and logistics can be researched by separate workers. | Provisional | Repeated coordination problems reduce result quality. |
+| A-02 | Attractions and logistics can be researched by separate workers. | **Held** — slice 6's run was its test: the topics shared no input, neither read the other's output, the two results merged without contradiction, and each spent its own quota (12 of 12, 4 of 5). | Repeated coordination problems reduce result quality. |
 | A-03 | Routes stay within one time zone; V1 declines a route that crosses a time-zone boundary rather than planning it (procedure §1). | Demo constraint | Cross-time-zone support is taken up as a later-version feature (docs/plan/future.md, V1.1). |
-| A-04 | Sequential worker execution is sufficient initially. | Provisional | Runtime becomes a practical obstacle. |
+| A-04 | Sequential worker execution is sufficient initially. | **Overtaken, not confirmed** — concurrent execution is what shipped: slice 6 issues both briefs in one step and the workers run at once because that is what delegating twice does. No scheduling was built. | — |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
 | A-07 | Claude Code provides sufficient runtime capabilities for the first multi-agent demonstration. | Provisional | A required behavior cannot be implemented reliably with the available tools and configuration. |
@@ -232,7 +232,11 @@ estimate therefore reports the parameters that produced it, and R-03's
   visit. The shape of the answer — a named addition beside the derived budget,
   a figure of its own outside the riding day, or both — is not settled. The
   notes are under *What a day's stop time may contain* in
-  docs/plan/engineering.md.
+  docs/plan/engineering.md, and docs/plan/slice-6a.md is the slice that
+  answers it. Two faults slice 6's run measured are tasks in that slice for
+  want of a better home: a matched stop that names a place the run's own
+  `opening_hours` say is shut when the rider arrives, and the citation rule
+  procedure §5 and D-17 disagree about.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A single scalar `--stop-minutes` is the only override today,
   which cannot say "longer lunch, fewer breaks". No ride data supports or
@@ -1051,6 +1055,17 @@ failed or conflicted stays visible" fails in practice. Severity `warn`, since
 a plan may legitimately carry fewer claims than were researched; what it may
 not do is carry fewer *failures*.
 
+Built as `worker_findings_reach_the_plan`. Two forms, both exact: a worker
+source with status `conflicting` whose id is not in the plan's register, and
+unsuccessful searches recorded against a plan carrying no uncertainty, open
+question or verification task anywhere. **And the seam it opens, decided
+once:** `validate_plan` is given the worker results by the caller rather than
+reading them, so the package keeps off the filesystem; the cli loads
+`workers/` for `--run` and takes `--worker-result` otherwise. With none passed
+the check is **unverifiable**, in the shape of `max_ascent_unverifiable` —
+silently passing would assert an agreement nobody looked for, which is D-04's
+rule applied to a check.
+
 Rejected with it, and recorded so they are not re-proposed: a check that the
 plan states which categories were discovered, a check that a researched
 candidate declares its misses, a check that a requested constraint was
@@ -1087,6 +1102,17 @@ is why that tag paid; a blog restating the operator is `derived` and
 (D-12). The `applies_to` clause is the load-bearing part and the one a run can
 skip today: an official page retrieved in March stating summer hours is not
 verification for a November ride, which is exactly the Kościół Pokoju case.
+
+**What of this is now checked.** `validate-plan`'s
+`claims_verified_or_leads` reads each researched stop's cited sources against
+the day it is planned for: tier `official`, `retrieved_at` set, and
+`applies_to` covering that date. A stop with no such source rests on a lead and
+is reported as doing so. Where an `applies_to` carries no date the coverage is
+**untestable** and reported as that rather than as either answer — free text
+with no date in it says nothing, and calling it coverage would be D-04's fault
+applied to a period. An overnight area is out of scope: it is not a dated
+claim, and the plan is careful never to assert that accommodation there exists.
+The check reports; what to do about a lead stays above the code (D-28).
 
 **A retrieval count is not the standard.** L-08 measured one run settling more
 than another while finishing with two of its twelve retrievals unspent, so a

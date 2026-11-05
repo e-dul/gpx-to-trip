@@ -11,7 +11,7 @@ import itertools
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-from .models import Plan
+from .models import Plan, WorkerResult
 from .result import Issue, Severity
 from .schedule import SpeedModel, check_limits
 
@@ -98,8 +98,20 @@ class ValidationReport:
         return [check.to_issue() for check in self.checks if check.status != "pass"]
 
 
-def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> ValidationReport:
-    """Run every check against ``plan`` and combine the results."""
+def validate_plan(
+    plan: Plan,
+    speed_model: SpeedModel | None = None,
+    worker_results: list[WorkerResult] | None = None,
+) -> ValidationReport:
+    """Run every check against ``plan`` and combine the results.
+
+    ``worker_results`` are the run's own saved results, passed in by the
+    caller: this module reads models and never the filesystem, so the one check
+    that compares a plan against what a worker recorded is given them rather
+    than going looking. Passing none is not the same as there being none --
+    the check then reports itself unverifiable rather than passing (D-04's rule
+    applied to a check).
+    """
     checks = [
         _check_has_days(plan),
         _check_start_times(plan),
@@ -114,6 +126,8 @@ def validate_plan(plan: Plan, speed_model: SpeedModel | None = None) -> Validati
         _check_provisional_days_name_their_blocker(plan),
         _check_derived_stops_report_their_search(plan),
         _check_area_stops_name_their_density(plan),
+        _check_claims_are_verified_or_leads(plan),
+        _check_worker_findings_reach_the_plan(plan, worker_results),
     ]
 
     if any(check.status == "fail" for check in checks):
@@ -587,3 +601,164 @@ def _stored_float(schedule: dict[str, Any] | None, key: str, default: float) -> 
 
 def _join(numbers: list[int]) -> str:
     return ", ".join(str(number) for number in sorted(numbers))
+
+
+def _check_claims_are_verified_or_leads(plan: Plan) -> CheckResult:
+    """A researched claim is verified for the ride date, or it is a lead.
+
+    Verification is a source of tier ``official`` with ``retrieved_at`` set and
+    ``applies_to`` covering the day the stop is planned for (D-29). Everything
+    else is a lead, and a lead in a plan is not a defect -- it is the normal
+    state of most of what research finds. What would be a defect is a lead
+    indistinguishable from a settled claim, so this reports which entries rest
+    on one and why, and leaves what to do about it above the code (D-28).
+
+    The reason this check exists at all: §5 hands a worker the discovery pass's
+    own ``opening_hours`` as a claim to verify, and handing over a time invites
+    it back as established fact. A stop whose only source is the discovery
+    query is a lead however plausible its hours look.
+
+    An overnight *area* is deliberately out of scope. It is not a dated claim:
+    the plan never asserts that accommodation there exists or is available, so
+    a bar about the ride date has nothing to test and applying it would make
+    every plan warn about the one thing it is careful not to claim.
+    """
+    sources = {source.id: source for source in plan.sources}
+    leads: list[dict[str, Any]] = []
+    untestable: list[dict[str, Any]] = []
+
+    for day in plan.days:
+        entries = [("stop", stop.name, stop.source_ids) for stop in day.stops if not stop.derived]
+
+        for kind, name, source_ids in entries:
+            cited = [sources[source_id] for source_id in source_ids if source_id in sources]
+            if not cited:
+                # Carrying no source at all is claims_have_sources' finding,
+                # not this one's: reporting it twice would make one fault look
+                # like two.
+                continue
+            verdicts = [source.verifies(day.date) for source in cited]
+            if any(verdict is True for verdict in verdicts):
+                continue
+            entry = {
+                "day": day.day,
+                "kind": kind,
+                "name": name,
+                "date": day.date.isoformat() if day.date else None,
+                "tiers": sorted({source.tier for source in cited}),
+                "source_ids": list(source_ids),
+            }
+            if any(verdict is None for verdict in verdicts):
+                untestable.append(entry)
+            else:
+                leads.append(entry)
+
+    if leads or untestable:
+        counted = len(leads) + len(untestable)
+        reasons = []
+        if leads:
+            reasons.append(f"{len(leads)} rest only on leads")
+        if untestable:
+            reasons.append(
+                f"{len(untestable)} cite an official source whose period cannot be tested "
+                "against the ride date"
+            )
+        return CheckResult(
+            "claims_verified_or_leads",
+            "warn",
+            (
+                f"{counted} researched entries are not verified for the day they are planned "
+                f"for: {'; '.join(reasons)}. Verification is an official source, retrieved, "
+                "whose applies_to covers that date (D-29); the rest are leads and the plan "
+                "has to carry them as leads."
+            ),
+            {"leads": leads, "period_untestable": untestable},
+        )
+    return CheckResult(
+        "claims_verified_or_leads",
+        "pass",
+        "Every researched entry cites a source verifying it for the day it is planned for.",
+    )
+
+
+def _check_worker_findings_reach_the_plan(
+    plan: Plan, worker_results: list[WorkerResult] | None
+) -> CheckResult:
+    """Nothing a worker recorded is silently absent from the plan.
+
+    The one check class that generalises, because both its sides are data and
+    it needs no exceptions (D-28): a worker result carrying unsuccessful
+    searches or a conflicting source against a plan carrying none is a dropped
+    fact. ``warn`` rather than ``fail``, since a plan may legitimately carry
+    fewer claims than were researched; what it may not do is carry fewer
+    failures.
+    """
+    if worker_results is None:
+        return CheckResult(
+            "worker_findings_reach_the_plan",
+            "warn",
+            (
+                "No worker result was passed, so whether the plan dropped anything research "
+                "recorded is unverifiable. A run with research in it has results to pass; "
+                "silently passing this check would assert agreement nobody looked for."
+            ),
+            {"results": None},
+        )
+
+    conflicting = {
+        source.id: result.worker
+        for result in worker_results
+        for source in result.sources
+        if source.status == "conflicting"
+    }
+    known = plan.source_ids()
+    dropped = [
+        {"source_id": source_id, "worker": worker}
+        for source_id, worker in sorted(conflicting.items())
+        if source_id not in known
+    ]
+    failures = [
+        {"worker": result.worker, "failed_research": len(result.failed_research)}
+        for result in worker_results
+        if result.failed_research
+    ]
+    plan_says_something = bool(
+        plan.open_questions
+        or plan.verification_tasks
+        or plan.assumptions
+        or any(day.uncertainties for day in plan.days)
+    )
+
+    problems: dict[str, Any] = {}
+    if dropped:
+        problems["conflicting_sources_absent"] = dropped
+    if failures and not plan_says_something:
+        problems["unsuccessful_searches"] = failures
+
+    if problems:
+        parts = []
+        if dropped:
+            parts.append(
+                f"{len(dropped)} conflicting sources a worker recorded are not in the plan's "
+                "register"
+            )
+        if "unsuccessful_searches" in problems:
+            total = sum(entry["failed_research"] for entry in failures)
+            parts.append(
+                f"{total} unsuccessful searches were recorded and the plan carries no "
+                "uncertainty, open question or verification task at all"
+            )
+        return CheckResult(
+            "worker_findings_reach_the_plan",
+            "warn",
+            f"Research recorded facts the plan does not: {'; '.join(parts)}.",
+            problems,
+        )
+    return CheckResult(
+        "worker_findings_reach_the_plan",
+        "pass",
+        (
+            f"Everything {len(worker_results)} worker results recorded as failed or "
+            "conflicting is still visible in the plan."
+        ),
+    )

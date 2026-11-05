@@ -1,7 +1,10 @@
 # Slice 6 — the second research worker, and milestone 3 closed
 
-**Status: in progress. Tasks 1-4 are built; tasks 5-7 are not started.**
-The only slice that closes a milestone.
+**Status: closed.** `runs/20261105T093110Z-single-day`, 38 artifacts,
+`validate-plan` exit 0, run closed `complete`. The only slice that closes a
+milestone: milestone 3's done-condition clause — real research delegated to two
+focused subagents, combined into one saved result — now holds. What is left of
+milestone 3 is its §3.5 tool-interface sweep, which is not a slice.
 
 What task 1 shipped, and the two decisions it settled beyond the brief:
 `save-research-plan` and the `research` module, recorded as D-36 in
@@ -48,6 +51,24 @@ worker that fails or returns nothing is named per topic, in the skill and in
 procedure §5 — the part worth watching in the run. `research-places.md` is
 deleted; PLAN.md 3.4 and docs/trip-planning/runtime-sketch.md no longer point
 at it, and 3.4's two boxes stay unticked because what is left is the run.
+
+What tasks 5 and 6 shipped, both as checks in `validate`, since the brief's
+side of task 5 landed with task 4:
+
+- **`claims_verified_or_leads`** (task 5's done-condition) — a researched stop
+  is verified for the day it is planned for by an `official`, retrieved source
+  whose `applies_to` covers that date; everything else is reported as a lead.
+  `Source.verifies` and `Source.covers` hold the predicate, and they return
+  **None for untestable**: an `applies_to` with no date in it says nothing, and
+  reading it as coverage would be D-04's fault applied to a period. An
+  overnight area is out of scope — it is not a dated claim.
+- **`worker_findings_reach_the_plan`** (task 6) — a conflicting source absent
+  from the plan's register, or unsuccessful searches against a plan carrying no
+  uncertainty, open question or verification task at all. The seam is decided
+  as the brief said: `validate_plan(plan, speed_model, worker_results)` is
+  given the models, the cli reads `workers/` for `--run` or takes
+  `--worker-result`, and passing none makes the check unverifiable rather than
+  a pass.
 
 ## What the slice is for
 
@@ -311,3 +332,148 @@ wants only one category researched has somewhere to say so that a check can
 read — a topic dropped, a quota lowered, a candidate list cut — which is the
 gap D-28 names from the other end and which slice 7 would otherwise have had
 to invent a second mechanism for.
+
+
+## What the run established
+
+`runs/20261105T093110Z-single-day`, same track and same
+`example/request.single-day.json` as slice 5. 38 artifacts, `validate-plan`
+exit 0 with two warnings and no failures, closed `complete`.
+
+- **Two workers, two topics, both in flight, and both results attributable.**
+  `workers/research-sights-1.json` and `workers/research-services-1.json`, each
+  filed under its own worker name, each naming its topic and its quota in the
+  response that saved it. Nothing had to be built for the concurrency.
+- **The quotas held and the cap bound nothing, as predicted.** 12 to the sights
+  and 5 to the services, 17 of 40; `research_cap_headroom` said so in the run
+  rather than leaving a reader to subtract. Spends: **12 of 12 and 4 of 5.**
+  Neither topic's budget went on the other's purpose, which is now two figures
+  in `merge-research`'s `data.spend` instead of a sentence in `budget_note`.
+- **`retrievals_spent` earned its existence on the first run that had it.** The
+  services result reports **4 retrievals against 0 source records**: four
+  searches that each returned something unusable, reported as sentences in
+  `failed_research`. A figure derived from `len(sources)` would have read zero.
+- **The merge neutralised the slice-5 fault rather than the worker avoiding
+  it.** Every name the sights worker returned was ASCII-folded — `Twierdza
+  Srebrna Gora`, `Kosciol Pokoju w Swidnicy`, `Katedra sw. Stanislawa i sw.
+  Waclawa` — and every merged candidate carries the diacritics from
+  `places.json`, with the worker's own spelling kept beside it as
+  `name_as_returned`. The plan's visit stop is named `Twierdza Srebrna Góra`
+  because it was copied from the merged candidate.
+- **D-29's bar was applied to a real plan for the first time, and it
+  discriminated.** `claims_verified_or_leads` passed the fortress visit — the
+  operator's own pages, retrieved, with a winter season of 1 November to 31
+  March covering the assumed ride date — and warned that the day's three
+  matched breaks rest only on leads, each citing a crowd-sourced discovery
+  query and nothing else. That is what D-11 says presence in OpenStreetMap is.
+- **The dropped-fact check passed against both results**, and the seam worked
+  as designed: `validate-plan --run` found the two results, and the sights
+  worker's `conflicting` record for the discovery query reached the plan's
+  register. Without `--run` the same plan reports the check unverifiable.
+- **The services topic had a real dependency this time, and the figures gave it
+  one.** Not the 43.7 km water gap — `longest_gap_covered_by` reports 66 shops
+  and 30 food inside it, so it was read and deliberately not researched (D-35)
+  — but **km 1.2 to 17.2, 16.0 km with no food, shop or water within 500 m of
+  the track**, containing the day's steepest 6 km. Slice 5 concluded no service
+  needed researching; the same rule, applied to the same data, found one here.
+- **Research changed the plan rather than decorating it.** Kościół Pokoju's
+  mapped `Apr-Oct` is wrong about November — the parish publishes
+  `listopad i marzec: 9.00 - 16.30` — so believing the mapped value would have
+  called the route's headline sight closed. Fort Ostróg came back
+  *unschedulable* as a walk-up stop: a booked, guide-led tour with schedules
+  published for April to June only.
+
+### The two provisional assumptions this slice was the test of
+
+- **A-02 — attractions and logistics can be researched by separate workers.**
+  Held. Its falsifier was coordination problems reducing result quality, and
+  none appeared: the topics shared no input, neither read the other's output,
+  the two results merged without contradiction, and the only failure in the
+  research step was a citation rule, not a coordination one. The spends show
+  each topic doing its own work.
+- **A-04 — sequential worker execution is sufficient initially.** Overtaken
+  rather than confirmed, as the brief expected: both workers ran at once
+  because that is what delegating twice does, and no scheduling exists.
+
+## What the run exposed
+
+Five things, each naming where it has to land. The first two are new fault
+classes; the last three are the open questions arriving with measurements
+attached.
+
+**1. The brief asks a worker for a citation the boundary refuses.** The sights
+result was **refused on its first submission** — `worker_source_ids_resolve`,
+because two candidates cited `osm-attraction-1`, the discovery query whose
+mapped `opening_hours` the brief handed over as a lead, while the result
+carried no `Source` with that id. Two rules the project holds separately met
+for the first time: procedure §5 says hand a discovered opening time over
+*carrying the discovery query's source id*, and D-17 says a result's citations
+resolve *within the result*. Both are right; nothing said which the worker
+satisfies, so the brief asked for something the boundary rejects. The refusal
+is in `events.jsonl` before the accepted save, and the worker amended its own
+result — the coordinator did not repair it, because a result the coordinator
+repairs is a result the boundary no longer checks. **Where it lands:** a
+decision, either in docs/trip-planning/research-worker.md and procedure §5
+(the worker carries the discovery query as a `Source` of its own, with status
+`conflicting` where the mapped value lost) or in `save-worker-result` (ids
+resolve against the run's `places/sources.json` as well as the result's own).
+Not left to the worker to guess. **Owned by docs/plan/slice-6a.md, task 7**,
+which states both options and the argument for each; it is there because it is
+a decision nobody owned and every brief that follows §5 trips over it until it
+is made, not because it is about stop time.
+
+**2. A matched stop can name a place the run's own data says is closed when the
+rider gets there.** `match-stops` gave the day's meal to **Stodoła**, node
+3287073971, km 23.36, 20 m off the track, whose tags in this run's
+`places.json` read `opening_hours = Mo-Th off; Fr-Sa 16:00-24:00; Su
+16:00-22:00`. The assumed ride date is a Friday and the rider passes before
+midday: the restaurant opens four hours later. Nothing in the chain notices —
+the reach budget is distance (D-31) and the candidate weight is tags (D-32),
+and neither reads `opening_hours` even where discovery retrieved it. The plan
+carries the contradiction as an uncertainty and a verification task because a
+person read it, not because anything checked it. **Where it lands:** a check in
+`validate` comparing a matched stop's own mapped hours against the hour the day
+reaches it, or a component in the match weight. It is the same class as L-06 —
+a plan that passes every check and still cannot be ridden as written — and the
+data to catch it was in the run before any brief was written. **Owned by
+docs/plan/slice-6a.md, task 6**, which is where the single placement step
+already knows both the arrival hour and the candidate's tags and merely fails
+to put them together.
+
+**3. A verified visit's fixed departures are not representable.** The plan can
+say the fortress tour takes 70 minutes, the operator's own figure, but not
+"only if you make the 11:00 departure". The run measured what the alternative
+costs — `plans/day-1-schedule-with-visit-and-wait.json`, 8.73 h against an 8.0
+h hard limit, `max_duration_exceeded` — so the condition is stated in prose and
+checked by nobody. **Where it lands:** with the stop-time question
+(docs/plan/slice-6a.md), as a constraint a stop can carry.
+
+**4. The restating defect bit, exactly as the brief said it would.** Taking the
+70-minute visit meant passing 128 minutes as `--stop-minutes`, of which 58 was
+the rule's own derivation, so the day's schedule block reads "stated by the
+caller" for a figure mostly derived. Both evaluations are in the run and the
+plan says which is which in its assumptions. **Where it lands:**
+docs/plan/slice-6a.md, which already owns it.
+
+**5. The three sights worth visiting are all at the last metre of the ride.**
+Kościół Pokoju is open 09:00–16:30 on the ride date and takes about 40 minutes
+by its operator's figure, against a 16:45 finish — so the one sight research
+verified at the end of the route does not fit after this day's riding, and
+nothing in a `DayPlan` can carry a before- or after-ride activity anyway.
+`propose-areas` found both its areas at the ends too (km 0.0–1.0 and km
+63.0–64.651). **Where it lands:** docs/plan/slice-6a.md, the
+before-and-after-ride half of the same question.
+
+### Not a defect, recorded so it is not mistaken for one
+
+- **Both briefs went out in two consecutive messages rather than one.** The
+  workers ran concurrently as the step intends, but SKILL.md §4b says one
+  message and the run did not do that. Nothing in the artifacts depends on it;
+  it is in `notes.md` so the run does not read as if the step was followed
+  exactly.
+- **Nothing enforces that a visit stop is copied from the merged candidate
+  list.** This run read `workers/merged-candidates-1.json` to build
+  `plans/day-1-visit.json`, so no name or position was retyped, but a
+  coordinator typing them by hand would produce the same file and no check
+  would see the difference. A candidate for a later slice, not a fault of this
+  one.

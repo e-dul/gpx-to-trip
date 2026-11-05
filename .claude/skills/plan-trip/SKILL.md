@@ -506,6 +506,20 @@ Exit `3` means the checks ran and did not pass: fix the plan and validate
 again. Exit `1` means the call itself failed. Never relax a hard limit or edit
 a check to get to `0` (R-02).
 
+`--run` is what lets two of the checks see the research, and they are the two
+worth reading closely:
+
+- **`worker_findings_reach_the_plan`** compares the plan with what the workers
+  recorded. A conflicting source of theirs missing from the plan's register, or
+  unsuccessful searches against a plan carrying no uncertainty at all, is a
+  dropped fact. Without the results it reports itself unverifiable — if that
+  appears in a run that did research, the results were not where it looked.
+- **`claims_verified_or_leads`** says which researched stops are not verified
+  for the day they are planned for. A lead is a legitimate thing to carry; what
+  it obliges is that the plan and the report carry it *as* a lead, with the
+  verification task on it. Do not answer this check by deleting the stop or by
+  promoting the lead.
+
 Record the outcome:
 
 ```bash

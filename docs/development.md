@@ -61,7 +61,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result` |
 | `day` | One day's span and legs; its stops resolved against discovered places | `geo`, `gpx_io`, `models`, `places`, `result`, `schedule` |
-| `validate` | Plan consistency and constraint checks | `models`, `schedule`, `result` |
+| `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
 | `runs` | Run directories and manifests | nothing |
 | `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `result` |

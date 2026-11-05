@@ -679,6 +679,28 @@ one journey without gaps or overlaps, that overnight entries stay area-based,
 that source references resolve, and that a day marked `provisional` says in its
 `uncertainties` what has to be settled (D-15).
 
+Two checks read more than the plan's own fields:
+
+- **`claims_verified_or_leads`** — a researched stop is verified for the day it
+  is planned for when it cites a source of tier `official`, with
+  `retrieved_at` set and an `applies_to` covering that date (D-29). Anything
+  else is a lead, and the check says which entries rest on one. A lead in a
+  plan is not a defect; a lead indistinguishable from a settled claim is. An
+  `applies_to` with no date in it is reported as untestable rather than as
+  either, and an overnight *area* is out of scope: the plan never claims
+  accommodation there exists, so there is no dated claim to test.
+- **`worker_findings_reach_the_plan`** — nothing a worker recorded is silently
+  absent. A conflicting source in a result whose id is not in the plan's
+  register, or unsuccessful searches against a plan carrying no uncertainty,
+  open question or verification task at all, is a dropped fact (`warn`: a plan
+  may carry fewer claims than were researched, not fewer failures). The results
+  come from `--run` or from `--worker-result FILE`, repeatable; with none
+  passed the check reports itself **unverifiable** rather than passing.
+
+```bash
+uv run gpx-to-trip validate-plan <run>/plans/plan-v1.json --run <run>
+```
+
 A stop flagged `derived` is exempt from the source checks: a break a rule
 placed is a calculation, not a claim about the world, and it has no source
 because none exists (A-13).

@@ -780,18 +780,60 @@ def _add_validate_plan(subparsers: Any) -> None:
         type=float,
         default=DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     )
+    parser.add_argument(
+        "--worker-result",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A saved worker result to check the plan against, repeatable. With --run and "
+            "without this, the run's own results are read. The check that nothing research "
+            "recorded went missing needs them; with none it reports itself unverifiable "
+            "rather than passing."
+        ),
+    )
     add_run_option(parser)
     parser.set_defaults(handler=_handle_validate_plan)
 
 
 def _handle_validate_plan(args: argparse.Namespace) -> Result:
+    """Validate a plan, and where the run has research, against that too.
+
+    This is the first check wanting a run artifact rather than only the plan.
+    The seam is decided here: the cli loads the worker results and passes
+    models in, so `validate` keeps off the filesystem and still gets to compare
+    the plan with what the workers recorded.
+    """
     plan = Plan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
+
+    paths: list[Path] | None = None
+    if args.worker_result:
+        paths = [Path(name) for name in args.worker_result]
+    elif args.run:
+        paths = _worker_result_paths(Path(args.run))
+
+    worker_results = None
+    if paths is not None:
+        worker_results = []
+        for path in paths:
+            try:
+                worker_results.append(
+                    WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
+                )
+            except OSError as exc:
+                return Result.input_error(
+                    "validate-plan",
+                    "worker_result_unreadable",
+                    f"Could not read the worker result from {path}: {exc}",
+                )
+
     report = validate_plan(
         plan,
         speed_model=SpeedModel(
             flat_speed_kmh=args.flat_speed_kmh,
             ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
         ),
+        worker_results=worker_results,
     )
 
     passed = sum(1 for check in report.checks if check.status == "pass")
@@ -799,7 +841,9 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
         f"Validated {len(plan.days)} days of {plan.title!r}: "
         f"{passed} of {len(report.checks)} checks passed."
     )
-    return Result.from_issues("validate-plan", message, report.to_dict(), report.issues())
+    data = report.to_dict()
+    data["worker_results"] = [str(path) for path in paths] if paths is not None else None
+    return Result.from_issues("validate-plan", message, data, report.issues())
 
 
 def _add_export_days(subparsers: Any) -> None:

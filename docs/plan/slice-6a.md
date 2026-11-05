@@ -29,6 +29,13 @@ session meets it whichever way it comes:
 
 Whichever slice took one had to read all three. This is that slice.
 
+**And it takes two faults slice 6's run measured**, because both live in the
+five hundred lines this slice rewrites anyway. They are tasks 6 and 7 below;
+docs/plan/slice-6.md § *What the run exposed* has the measurements. The second
+is not about stop time at all and is here because it is a one-line decision
+nobody owns and every brief that follows procedure §5 trips over it until it is
+made.
+
 ## Why it comes before the rider drives a run
 
 Slice 6 exists to produce more researched visits — two workers, two purposes,
@@ -106,7 +113,61 @@ nearly free, and doing it separately means touching them twice. The larger
 question — whether `places` is one module or three — is not this slice's and
 waits for the window between slices 8 and 9.
 
-**6. Run the slice**, same day, same request, same track.
+**6. A matched stop is checked against the hours the run already holds.**
+Slice 6's run gave the day's meal to a restaurant whose own tags in that run's
+`places.json` read `opening_hours = Mo-Th off; Fr-Sa 16:00-24:00; Su
+16:00-22:00`: on the ride date the rider passed it before midday and it opened
+at 16:00. The reach budget is distance (D-31) and the candidate weight is tags
+(D-32), and neither reads `opening_hours` even where discovery retrieved it, so
+nothing in the chain noticed. A person did.
+
+This belongs to the single placement step, not beside it. The step already
+knows the hour the day reaches a stop — that is what task 2 keeps unchanged for
+a stop outside the riding day — and it already reads the candidate's tags for
+the weight. What it does not do is put the two together.
+
+**What the check reads, and what it must not do.** `opening_hours` is
+crowd-sourced and often absent, so a missing value is unknown and never a
+closure: a candidate with no mapped hours stays admissible and is reported as
+unknown, which is the normal case. A candidate whose mapped hours **say** it is
+shut at the hour the day arrives is the case worth acting on, and there are two
+honest shapes for it — a component in the weight, so an open place outranks a
+shut one inside the same budget, or a check in `validate` that reports the
+contradiction on the finished plan. Prefer the weight, because it changes the
+stop rather than annotating it, and add the check as well if the weight cannot
+express "shut" without inventing a number for "unknown".
+
+Either way the mapped value stays a **lead**: this is not verification, it is
+the run refusing to contradict data it already holds (D-11, D-29). A stop whose
+place is open by its mapped hours is still unverified, and
+`claims_verified_or_leads` still says so.
+
+**7. The citation rule a brief and the boundary disagree about, settled.**
+Slice 6's sights result was refused on its first submission:
+`worker_source_ids_resolve`, because two candidates cited the discovery query
+whose mapped `opening_hours` the brief had handed over as a lead, and the
+result carried no `Source` with that id. Procedure §5 requires the brief to
+hand a discovered opening time over *carrying the discovery query's source id*;
+D-17 requires a result's citations to resolve *within the result*. Both are
+right, nothing said which the worker satisfies, and the worker amended its own
+result to get past it.
+
+Two ways to settle it, and the slice picks one rather than leaving it to the
+worker:
+
+- the worker carries the discovery query as a `Source` of its own, with the
+  same id and status `conflicting` where the mapped value lost to the operator
+  — stated in docs/trip-planning/research-worker.md and procedure §5; or
+- `save-worker-result` resolves a citation against the run's own
+  `places/sources.json` as well as the result's sources, so handing over a
+  source id handed over its record too.
+
+The second is less to ask of a worker and puts the rule where it is enforced;
+the first keeps `WorkerResult` self-contained, which is what D-17 was written
+for. Whichever is chosen, the deciding argument goes in the specification
+beside D-17, and the loser is recorded as rejected so it is not re-proposed.
+
+**8. Run the slice**, same day, same request, same track.
 
 ## Done when, all observable in the closed run
 
@@ -123,6 +184,14 @@ waits for the window between slices 8 and 9.
   stop taken because research established something says so.
 - **A researched place did not buy reach.** Demonstrable from a case in the
   run, or stated as not exercised on this route, which is a real answer.
+- **No stop in the plan names a place the run's own data says is shut when the
+  rider arrives**, and a stop whose hours are unmapped is reported as unknown
+  rather than treated as either open or shut. Where the route offers no such
+  case, the run says the rule was not exercised instead of implying it passed.
+- **A brief can hand over a discovery source id without the result being
+  refused for it**, and the run shows a lead citing where the lead came from.
+  The refusal that opened this is in slice 6's run; this run has no equivalent
+  one.
 - `validate-plan` exits `0`, the run closes `complete`, and
   docs/specification.md §6's *What may a day's stop time contain?* is answered
   with a `D-` entry rather than still open.
@@ -147,4 +216,7 @@ waits for the window between slices 8 and 9.
 docs/plan/slice-7.md gets a day whose figures keep their provenance when the
 rider asks for a visit mid-run, which is the first run where someone can.
 docs/plan/slice-8a.md gets the cost threshold and the weight it selects cheap
-stops with, as one step rather than three.
+stops with, as one step rather than three — and, from task 6, a weight that
+already knows the difference between a place with no mapped hours and one
+mapped as shut, which is the distinction a shallow pass over hundreds of cheap
+candidates has to make without spending a retrieval on any of them.

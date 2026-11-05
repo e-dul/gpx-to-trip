@@ -83,8 +83,9 @@ work reaches it.
   active slice yet.
 - **§ Where the slices got to** — one paragraph per finished slice. With
   `runs/` untracked, this and the slice files are the only history there is.
-- **Milestones 1–7** — the checklists. 1 and 2 are complete; 3 is being
-  delivered in slices; 4 onward is not started.
+- **Milestones 1–7** — the checklists. 1 and 2 are complete; 3's runtime
+  skeleton is complete and its §3.5 tool-interface pass is not; 4 onward is
+  not started.
 
 ### Where the rest of the plan lives
 
@@ -318,21 +319,23 @@ Reference:
 
 ### 3.4. Establish the multi-agent skeleton
 
-- [ ] Add the second research worker. **Built, not yet run.**
-      `.claude/agents/` holds `research-sights` (deep) and `research-services`
-      (shallow), one topic each, with their shared contract in
-      docs/trip-planning/research-worker.md; `research-places.md` is gone. The
-      seam is the sights-versus-services split, and slice 4's run showed the
-      two bounds spent in full without borrowing. The resupply half only:
+- [x] Add the second research worker. `.claude/agents/` holds
+      `research-sights` (deep) and `research-services` (shallow), one topic
+      each, with their shared contract in
+      docs/trip-planning/research-worker.md. The resupply half only:
       docs/specification.md §4.4's second worker also covers overnight areas,
-      which a single-day run has no boundary to research. This ticks when a run
-      has used them (docs/plan/slice-6.md, task 7).
-- [ ] Run both workers from the coordinator. The skill issues both briefs in
-      one step and `merge-research` joins the results (D-36, D-37); what is
-      left is a run that does it.
-- [ ] Combine their results into a minimal saved proposal and report. Done for
-      *one* worker in slice 3 — a plan and report citing five of eleven source
-      records — so what is missing is only the second worker's half.
+      which a single-day run has no boundary to research.
+- [x] Run both workers from the coordinator. Both briefs issued in one step in
+      `runs/20261105T093110Z-single-day`, both workers in flight at once, each
+      result filed under its own worker name and attributable to the topic that
+      asked for it. Spends 12 of 12 and 4 of 5 against pre-allocated quotas, so
+      neither topic's budget went on the other's purpose as a figure rather
+      than an assertion (D-36).
+- [x] Combine their results into a minimal saved proposal and report.
+      `merge-research` joins both on the OSM reference (D-37); plan version 1
+      validates at exit 0 and `report.md` carries 17 source records, the
+      checklist and the notice. What the run established and the five things it
+      exposed are in docs/plan/slice-6.md.
 - [x] Inspect the artifacts manually. Repeatedly, and it is what caught the
       three query faults no check could see.
 - [x] Review the run's `events.jsonl` and `notes.md` rather than the
@@ -705,81 +708,30 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 6 is the active slice: the second research worker, and milestone 3
-closed.** Its brief is docs/plan/slice-6.md. The core is unchanged from when it
-was first designed — two worker definitions, two results through
-`save-worker-result`, both briefs issued in one step — and what the design
-review added is how the brief is expressed and how the results come back: the
-research plan becomes an artifact carrying each topic's quota and candidate
-list, a candidate carries its OSM identity so results merge on it rather than
-on a name, and A-17's cap is pre-allocated between the topics, which is the
-only form it can take with two workers in flight. Quotas 12 and 5, against a
-cap of 40 that therefore binds nothing in this run.
+**No slice is active. Slice 6 is closed, and milestone 3's runtime skeleton
+is complete: entry point, two real workers, a combined saved result.** What is
+left of milestone 3 is §3.5, the tool-interface pass, which is a sweep rather
+than a slice — the named items are in its own checklist.
+`runs/20261105T093110Z-single-day`, 38 artifacts, `validate-plan` exit 0, run
+closed `complete`. Two workers owned one topic each, both briefs went out in
+one step, both results came back attributable with 12 of 12 and 4 of 5
+retrievals spent against pre-allocated quotas, and `merge-research` joined them
+on the OSM reference — which is where every ASCII-folded name a worker returned
+stopped, discovery's spelling winning. Research changed the plan rather than
+decorating it: the mapped `Apr-Oct` hours of the route's headline sight are
+wrong about November, and one fort turned out unschedulable as a walk-up stop.
+What the run established, the verdicts on A-02 and A-04, and the five things it
+exposed are in **docs/plan/slice-6.md** § *What the run established* and
+§ *What the run exposed*.
 
-**Slice 5 is closed.** `runs/20261104T165920Z-single-day`, 36 artifacts,
-`validate-plan` exit 0. No figure in the plan was typed by hand, all three
-derived breaks took a place where slice 4 left one a bare position, every stop
-says what placed it, and the gap warning named what covers the stretch it
-reports — which is what decided that no service needed researching. What the
-run established and the three defects it exposed are in
-**docs/plan/slice-5.md** § *What the run established* and § *What the run
-exposed*. Two of the three are fixed; the one left is the load-bearing one,
-and docs/plan/slice-6a.md now owns it.
-
-### The order the slices run in
-
-**6 → 6a → 7 → 8 → 8a → the module window → 9.**
-
-A slice number is identity, not sequence. The numbers are cited from
-docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and four
-slice files, so a slice that has to run between two existing ones takes a
-letter — `6a` runs after 6 and before 7 — rather than renumbering twenty
-references to buy tidiness.
-
-- **docs/plan/slice-6a.md** — what a day's stop time may contain. The one
-  defect of slice 5 still open: a derived stop budget cannot take an addition
-  without restating itself as stated, so any day with a researched visit loses
-  A-12's derivation from the plan it carries. It comes before slice 7 because
-  slice 6 exists to produce more researched visits and slice 7 puts a rider in
-  the run who can ask for one, so the frequency rises rather than falls; and
-  because it needs slice 6's OSM-keyed merge in order to weigh what research
-  established. It carries two notes filed with it — a stop at the route's start
-  or end is a before- or after-ride activity, and where a stop lives in the
-  code, which is nearly free while rewriting the same five hundred lines.
-- **docs/plan/slice-7.md** — the rider drives the run. No run has exercised
-  the middle of procedure § *Reading user input*: words arriving while
-  planning rather than in the request file, which `TripRequest` has nowhere to
-  record, so a mid-run constraint is honoured by the agent and verified by
-  nobody (docs/specification.md §6). It needs no input nobody has. Slice 6
-  hands it the artifact a rider's narrowing of *research scope* lands in; what
-  stays its own work is a limit, a position, or a confirmed assumption.
-- **docs/plan/slice-8.md** — a second route, and every constant fitted to one
-  track given a verdict. It names the eight whose evidence is one route. Needs
-  a second public-safe track in an area the rider knows, which nobody else can
-  pick — which is why it no longer holds slice 7 behind it.
-- **docs/plan/slice-8a.md** — the two-minute cheap stop and
-  the staged research funnel, which docs/plan/engineering.md argues should be
-  taken together: stage 3's shallow confirm in bulk is the only evidence a
-  cheap stop can afford, and a handful of cheap stops is the only thing stage
-  4's narrowing has to be about. After slice 8, because both of its thresholds
-  are figures fitted to one route.
-- **docs/plan/slice-9.md** — the benchmark, so plan quality stops being one
-  person's opinion. It was slice 5 until three objections landed: it would
-  formalise one person's expectations in its first iteration, it would encode
-  A-14 and A-15 as expected while slice 4 proved them wrong, and built on the
-  one route the figures were fitted to it would encode that fit as the
-  standard.
-
-Slices 6, 6a and 7 stay on one day and on the single-day track — 6 and 6a on
-`example/request.single-day.json`, 7 on a deliberately incomplete request over
-the same track; slice 8 is where a second route arrives. Splitting a track into
-days stays blocked on detour costing (docs/specification.md §6), and choosing a
-routing method is a scope and cost decision, not a slice.
-
-**Slices 7 and 8 were one slice.** They were split because the route half is
-blocked on an input only the project's owner can supply and the input half is
-not, so pairing them held a runnable slice behind a dependency; and because a
-failure in either would have been explained by the other.
+**docs/plan/slice-6a.md runs next**, and it now owns all five things slice 6's
+run exposed. Three were already its subject — the restated stop budget, the
+before- and after-ride activity, and research as a weight rather than reach —
+and the two new fault classes were added to it as tasks 6 and 7: a matched stop
+checked against the opening hours the run already holds, and the citation rule
+that a §5 brief and `save-worker-result` disagree about. Both live in the five
+hundred lines that slice rewrites anyway, which is why they are there rather
+than in a slice of their own. Its premise is now measured over three runs.
 
 ## Where the slices got to
 
@@ -830,3 +782,34 @@ selection* in docs/plan/engineering.md, not as a lesson. Smaller fixes: the
 missing `discovery` note phase, span errors that rounded a track length until
 the message contradicted itself, and a worker told to run a command it had no
 shell for.
+
+**Slice 4** (3.4, matching and areas) and **slice 5** (3.4, scheduling) are in
+docs/plan/slice-4.md and docs/plan/slice-5.md. Slice 5 closed as
+`runs/20261104T165920Z-single-day`, 36 artifacts, `validate-plan` exit 0: no
+figure in the plan was typed by hand, all three derived breaks took a place
+where slice 4 left one a bare position, every stop said what placed it, and the
+gap warning named what covers the stretch it reports — which is what decided
+that no service needed researching. Two of the three defects it exposed are
+fixed; the one left is the load-bearing one, and docs/plan/slice-6a.md owns it.
+
+**Slice 6** (3.4, the second research worker) completed milestone 3's runtime
+skeleton in
+`runs/20261105T093110Z-single-day`: 38 artifacts, `validate-plan` exit 0, run
+`complete`. Two topics with a worker each, both briefs issued in one step, the
+retrieval cap pre-allocated as 12 and 5 of 40 in a research plan that is now an
+artifact (D-36), and both results joined on the OSM reference (D-37). The
+spends — 12 of 12 and 4 of 5 — are what make "neither worker borrowed from the
+other" a measurement; the services result's 4 retrievals against 0 source
+records are why `retrievals_spent` is not derived from `len(sources)`.
+
+What it cost and what it bought: **the merge is what stopped a worker's
+spelling reaching the plan.** Every name the sights worker returned was
+ASCII-folded, and every merged candidate carries discovery's own. Research
+changed the plan rather than decorating it — the route's headline sight is
+mapped `Apr-Oct` and the parish publishes November hours, so the mapped value
+would have called it closed — and the run found two new fault classes: a brief
+asking a worker for a citation `save-worker-result` refuses, and a matched meal
+stop naming a restaurant the run's own tags say opens four hours after the
+rider passes. Both are in docs/plan/slice-6.md § *What the run exposed* with
+where they have to land. A-02 held; A-04 was overtaken by concurrent execution
+nobody had to build.

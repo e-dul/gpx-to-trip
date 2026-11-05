@@ -182,6 +182,77 @@ def test_validate_plan_exits_nonzero_when_checks_fail(capsys, tmp_path):
     assert _issue(envelope, "explicit_start_times")["severity"] == "error"
 
 
+def test_validate_plan_reads_the_runs_worker_results(capsys, tmp_path):
+    """The one check wanting a run artifact gets it from the cli, not from the package."""
+    run = _researched_run(capsys, tmp_path)
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "validate-plan", str(path), "--run", run)
+
+    assert len(envelope["data"]["worker_results"]) == 2
+    check = next(
+        entry
+        for entry in envelope["data"]["checks"]
+        if entry["code"] == "worker_findings_reach_the_plan"
+    )
+    assert check["status"] == "pass"
+
+
+def test_validate_plan_without_worker_results_says_so_rather_than_passing(capsys, tmp_path):
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "validate-plan", str(path))
+
+    assert envelope["data"]["worker_results"] is None
+    issue = _issue(envelope, "worker_findings_reach_the_plan")
+    assert issue["severity"] == "warning"
+    assert "unverifiable" in issue["message"]
+
+
+def test_validate_plan_reports_a_dropped_worker_finding(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="Sights worth the detour",
+            candidates=[_researched()],
+            sources=[
+                Source(id="s1", title="Operator's own site", tier="official"),
+                Source(id="s9", title="Undated blog", tier="editorial", status="conflicting"),
+            ],
+            retrievals_spent=4,
+        ),
+    )
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, envelope = _run(capsys, "validate-plan", str(path), "--run", run)
+
+    issue = _issue(envelope, "worker_findings_reach_the_plan")
+    assert issue["detail"]["conflicting_sources_absent"][0]["source_id"] == "s9"
+
+
+def test_validate_plan_reports_an_unreadable_worker_result_as_an_input_error(capsys, tmp_path):
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(
+        capsys,
+        "validate-plan",
+        str(path),
+        "--worker-result",
+        str(tmp_path / "absent.json"),
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert envelope["issues"][0]["code"] == "worker_result_unreadable"
+
+
 def test_validate_plan_reports_a_malformed_plan_as_an_input_error(capsys, tmp_path):
     """A plan that will not parse is a bad call, not a failed check."""
     path = tmp_path / "plan.json"

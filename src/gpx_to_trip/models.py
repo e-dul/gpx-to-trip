@@ -12,6 +12,7 @@ example.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from typing import Literal
 
 from pydantic import (
@@ -49,6 +50,13 @@ class StrictModel(BaseModel):
 MAX_LINE_CHARS = 300
 MAX_TEXT_CHARS = 4000
 MAX_LIST_ITEMS = 50
+
+# What is read out of a source's free-text ``applies_to``. Nothing is inferred
+# from the surrounding words: a period either carries dates or says nothing
+# this code can test.
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_ISO_MONTH = re.compile(r"\b(\d{4}-\d{2})(?!-)")
+_ISO_YEAR = re.compile(r"\b(\d{4})\b(?!-)")
 
 # A-17: a development-stage guard rather than a measured figure. It is the
 # default here and not a constant the planner has to restate, so a run that
@@ -201,6 +209,50 @@ class Source(StrictModel):
         ),
     )
     limitations: str | None = None
+
+    def covers(self, day: dt.date) -> bool | None:
+        """Whether ``applies_to`` says this source covers ``day``.
+
+        True, False, or **None for cannot be told** -- ``applies_to`` is free
+        text, and text with no date in it says nothing either way. Reporting
+        that as coverage would be D-04's fault applied to a period, and
+        reporting it as a failure would call an unparsed note wrong.
+
+        What is read: ISO dates in the text. Two or more mean the first and
+        last bound a period; one means that day alone; a bare ``YYYY-MM``
+        means that month, and a bare ``YYYY`` says nothing finer than the year
+        and is read as that year.
+        """
+        dates = [dt.date.fromisoformat(match) for match in _ISO_DATE.findall(self.applies_to or "")]
+        if len(dates) >= 2:
+            return min(dates) <= day <= max(dates)
+        if len(dates) == 1:
+            return dates[0] == day
+        months = _ISO_MONTH.findall(self.applies_to or "")
+        if months:
+            return day.strftime("%Y-%m") in months
+        years = _ISO_YEAR.findall(self.applies_to or "")
+        if years:
+            return day.strftime("%Y") in years
+        return None
+
+    def verifies(self, day: dt.date | None) -> bool | None:
+        """Whether this source verifies a claim for ``day``, in D-29's terms.
+
+        A claim is verified by a source of tier ``official`` carrying it, with
+        ``retrieved_at`` set and ``applies_to`` covering the date it is planned
+        for. Anything short of official or unretrieved is False -- that is a
+        lead, and the plan carries it as one. None means the bar cannot be
+        tested: an official, retrieved source whose period says nothing, or a
+        day with no date to test against. An official page retrieved in March
+        stating summer hours is not verification for a November ride, and this
+        is where that is noticed.
+        """
+        if self.tier != "official" or self.retrieved_at is None:
+            return False
+        if day is None:
+            return None
+        return self.covers(day)
 
 
 class NearestCandidate(StrictModel):

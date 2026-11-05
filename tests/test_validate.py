@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import time
+from datetime import date, datetime, time
 
 from gpx_to_trip.models import (
+    Candidate,
     DailyLimits,
     DayPlan,
     NearestCandidate,
@@ -16,6 +17,7 @@ from gpx_to_trip.models import (
     StopSearch,
     StopSpan,
     TripRequest,
+    WorkerResult,
 )
 from gpx_to_trip.validate import validate_plan
 
@@ -634,3 +636,191 @@ def test_an_alternative_is_not_counted_into_the_day():
         )
     )
     assert _checks(taken)["hard_limits_respected"] == "fail"
+
+
+# --- claims_verified_or_leads ------------------------------------------------
+
+
+def _official(**overrides) -> Source:
+    defaults = {
+        "id": "s2",
+        "title": "Operator's own site",
+        "tier": "official",
+        "retrieved_at": datetime(2026, 11, 1, 12, 0),
+        "applies_to": "2026-11-05",
+    }
+    return Source(**{**defaults, **overrides})
+
+
+def _visit(**overrides) -> PlannedStop:
+    defaults = {
+        "name": "Zamek",
+        "kind": "attraction",
+        "duration_min": 40.0,
+        "at_km": 12.0,
+        "source_ids": ["s2"],
+    }
+    return PlannedStop(**{**defaults, **overrides})
+
+
+def test_a_claim_verified_for_the_ride_date_passes():
+    plan = _plan(
+        [_day(date=date(2026, 11, 5), stops=[_visit()])],
+        sources=[Source(id="s1", title="Regional tourism board"), _official()],
+    )
+
+    assert _checks(validate_plan(plan))["claims_verified_or_leads"] == "pass"
+
+
+def test_a_claim_resting_only_on_the_discovery_query_is_a_lead():
+    """Handing a worker an opening time invites it back as established fact."""
+    plan = _plan(
+        [_day(date=date(2026, 11, 5), stops=[_visit(source_ids=["osm-attraction-1"])])],
+        sources=[
+            Source(id="s1", title="Regional tourism board"),
+            Source(
+                id="osm-attraction-1",
+                title="Overpass query",
+                tier="crowd_sourced",
+                retrieved_at=datetime(2026, 11, 1, 12, 0),
+            ),
+        ],
+    )
+
+    report = validate_plan(plan)
+    assert _checks(report)["claims_verified_or_leads"] == "warn"
+    lead = _check(report, "claims_verified_or_leads").detail["leads"][0]
+    assert lead["name"] == "Zamek"
+    assert lead["tiers"] == ["crowd_sourced"]
+
+
+def test_an_official_source_for_another_season_does_not_verify_the_ride_date():
+    plan = _plan(
+        [_day(date=date(2026, 11, 5), stops=[_visit()])],
+        sources=[
+            Source(id="s1", title="Regional tourism board"),
+            _official(applies_to="2026-04-01 to 2026-09-30"),
+        ],
+    )
+
+    report = validate_plan(plan)
+    assert _checks(report)["claims_verified_or_leads"] == "warn"
+    assert _check(report, "claims_verified_or_leads").detail["leads"][0]["date"] == "2026-11-05"
+
+
+def test_a_period_that_cannot_be_tested_is_reported_as_untestable():
+    """An unparsed period says nothing either way, and neither does this check."""
+    plan = _plan(
+        [_day(date=date(2026, 11, 5), stops=[_visit()])],
+        sources=[Source(id="s1", title="Regional tourism board"), _official(applies_to="winter")],
+    )
+
+    report = validate_plan(plan)
+    detail = _check(report, "claims_verified_or_leads").detail
+    assert detail["leads"] == []
+    assert detail["period_untestable"][0]["name"] == "Zamek"
+
+
+def test_a_day_with_no_date_cannot_verify_its_claims():
+    plan = _plan([_day(stops=[_visit()])], sources=[Source(id="s1", title="x"), _official()])
+
+    report = validate_plan(plan)
+    assert _checks(report)["claims_verified_or_leads"] == "warn"
+    assert _check(report, "claims_verified_or_leads").detail["period_untestable"][0]["date"] is None
+
+
+def test_a_derived_stop_is_not_a_claim_to_verify():
+    plan = _plan(
+        [
+            _day(
+                date=date(2026, 11, 5),
+                stops=[
+                    PlannedStop(
+                        name="Rest stop",
+                        kind="rest",
+                        duration_min=10.0,
+                        at_km=20.0,
+                        derived=True,
+                        search=StopSearch(
+                            categories=["rest"],
+                            reach_budget_m=500.0,
+                            along_route_cost_weight=0.2,
+                            offset_cost_weight=2.0,
+                        ),
+                    )
+                ],
+            )
+        ],
+        sources=[Source(id="s1", title="Regional tourism board")],
+    )
+
+    assert _checks(validate_plan(plan))["claims_verified_or_leads"] == "pass"
+
+
+# --- worker_findings_reach_the_plan ------------------------------------------
+
+
+def _result(**overrides) -> WorkerResult:
+    defaults = {
+        "worker": "research-sights",
+        "task": "Sights worth the detour",
+        "candidates": [Candidate(name="Zamek", osm_type="node", osm_id=11, source_ids=["s2"])],
+        "sources": [_official()],
+        "retrievals_spent": 4,
+    }
+    return WorkerResult(**{**defaults, **overrides})
+
+
+def test_no_worker_result_passed_is_unverifiable_not_a_pass():
+    plan = _plan([_day()], sources=[Source(id="s1", title="x")])
+
+    report = validate_plan(plan)
+    assert _checks(report)["worker_findings_reach_the_plan"] == "warn"
+    assert _check(report, "worker_findings_reach_the_plan").detail["results"] is None
+
+
+def test_everything_a_worker_recorded_still_visible_passes():
+    plan = _plan(
+        [_day(date=date(2026, 11, 5), stops=[_visit()], uncertainties=["The tap is unverified."])],
+        sources=[Source(id="s1", title="x"), _official()],
+    )
+
+    report = validate_plan(
+        plan, worker_results=[_result(failed_research=["The shop has no page."])]
+    )
+    assert _checks(report)["worker_findings_reach_the_plan"] == "pass"
+
+
+def test_a_conflicting_source_absent_from_the_plan_is_a_dropped_fact():
+    plan = _plan([_day()], sources=[Source(id="s1", title="x")])
+    conflicted = _result(
+        sources=[
+            _official(),
+            Source(id="s9", title="Undated blog", tier="editorial", status="conflicting"),
+        ]
+    )
+
+    report = validate_plan(plan, worker_results=[conflicted])
+    check = _check(report, "worker_findings_reach_the_plan")
+    assert check.status == "warn"
+    assert check.detail["conflicting_sources_absent"] == [
+        {"source_id": "s9", "worker": "research-sights"}
+    ]
+
+
+def test_unsuccessful_searches_against_a_plan_carrying_nothing_are_a_dropped_fact():
+    plan = Plan(
+        title="Test trip",
+        request=_request(),
+        days=[_day()],
+        sources=[Source(id="s1", title="x")],
+    )
+
+    report = validate_plan(
+        plan, worker_results=[_result(failed_research=["Two searches returned nothing."])]
+    )
+    check = _check(report, "worker_findings_reach_the_plan")
+    assert check.status == "warn"
+    assert check.detail["unsuccessful_searches"] == [
+        {"worker": "research-sights", "failed_research": 1}
+    ]
