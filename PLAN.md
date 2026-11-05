@@ -91,10 +91,11 @@ work reaches it.
 
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
-  handed the next slice. The slice's tracked record. Slices 4 and 5 are closed;
-  6 is active; 6a, 7 and 8 are designed and not started; 8a and 9 are named and
-  not designed. A letter means a slice that runs after that number and before
-  the next one — the numbers are identity, not sequence.
+  handed the next slice. The slice's tracked record. Slices 4, 5 and 6 are
+  closed; 6a, 7 and 8 are designed and not started; 8a and 9 are named and not
+  designed; 6b is a premise and a set of questions, not yet designed. A letter
+  means a slice that runs after that number and before the next one — the
+  numbers are identity, not sequence.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -732,6 +733,21 @@ checked against the opening hours the run already holds, and the citation rule
 that a §5 brief and `save-worker-result` disagree about. Both live in the five
 hundred lines that slice rewrites anyway, which is why they are there rather
 than in a slice of their own. Its premise is now measured over three runs.
+
+**docs/plan/slice-6b.md is proposed and sits between 6a and 7**, on the
+project owner's proposal rather than on a run: OpenStreetMap maps
+`place=city|town|village|hamlet`, nothing here queries it, and two documents
+already say the discovery pass locates settlements. With it a stop could be
+stated over a settlement and its places offered as D-26 alternatives — *three
+mapped food options in Srebrna Góra* — rather than committed to one place
+inside it, and a research topic could be scoped to a settlement rather than to
+eight separate cafés. It is a premise and a list of questions, not a design:
+the questions are in docs/plan/slice-6b.md and the detail under *A settlement
+is a category, and may be the unit a decision is stated in* in
+docs/plan/engineering.md, and docs/specification.md §6 carries it as open. It
+runs after 6a because the placement step and the hours weight would otherwise
+be written twice, and before 7 because slice 7 keeps its route and figures
+fixed so that anything odd in that run is the conversation.
 
 ## Where the slices got to
 

@@ -237,6 +237,22 @@ estimate therefore reports the parameters that produced it, and R-03's
   want of a better home: a matched stop that names a place the run's own
   `opening_hours` say is shut when the rider arrives, and the citation rule
   procedure §5 and D-17 disagree about.
+- Is a settlement a discovered category, and is it the unit a stop's decision
+  is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
+  `places.CATEGORIES` does not query it, while §3 above and `places`'s own
+  docstring both say the discovery pass locates settlements, and D-27 infers
+  one from the density of other categories' candidates instead. Two questions
+  arrive together and may not have the same answer: whether the category is
+  added, and whether a stop is then stated over a settlement with its places
+  as D-26 alternatives — *three mapped food options in Srebrna Góra* — rather
+  than committed to one place inside it. What a design step has to settle is
+  membership of a node-shaped settlement, what a stop's reach cost (D-31) is
+  measured to, what an hours check means over a settlement that is never shut,
+  and why the duration must not grow with the town. The bound on all of it:
+  mapped presence is not availability (D-11, D-29, L-08). The notes are under
+  *A settlement is a category, and may be the unit a decision is stated in* in
+  docs/plan/engineering.md and docs/plan/slice-6b.md is the slice that would
+  answer it.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A single scalar `--stop-minutes` is the only override today,
   which cannot say "longer lunch, fewer breaks". No ride data supports or

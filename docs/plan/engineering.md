@@ -292,6 +292,105 @@ stays unanswered here is the *rule*: a selection nobody can reproduce from the
 data is still one person's reading of 406 candidates, and that is what
 `rank-candidates` would fix.
 
+### A settlement is a category, and may be the unit a decision is stated in
+
+**Status: proposed by the project's owner, not designed.** The details below
+are the questions a design step has to answer, not answers. Two things are
+proposed together and a design step may well keep them together or split
+them; neither is settled here.
+
+**The category.** OpenStreetMap carries `place=city|town|village|hamlet` as
+mapped objects, and nothing in this project queries them. `places` opens by
+saying a discovery pass exists because "a boundary picked without knowing where
+the next settlement lies cannot become an overnight area" (D-10), and
+docs/specification.md §3 says the pass "locates candidate settlements, water,
+and resupply" — so a settlement category is assumed by the text in two places
+and absent from `CATEGORIES` (src/gpx_to_trip/places.py:53). Today a settlement
+is only ever inferred from the density of other categories' candidates (D-27).
+
+**The unit.** The proposal is that a decision reads better stated over a
+settlement than over one place inside it: *Srebrna Góra — three mapped food
+options, X, Y and Z* rather than a meal stop committed to one café, and
+*Bielawa* rather than km 41.2. The same for an overnight area, where a mapped
+`place=town` names what D-27's density already selected.
+
+**What already exists, so a design step does not rebuild it.** D-26's
+`alternatives` is this shape: stops a stop could be replaced by, never taken as
+well, their time outside the day's budget — so offering three cafés in one town
+cannot inflate the day, and the exclusion is structural rather than a rule each
+check remembers. D-27 is the same idea one scale up: a stretch dense enough to
+spend an allowance *in* rather than to visit one place in, with `StopSpan`
+already modelling a stop that covers kilometres. What neither has is the
+settlement's **name**, which is the whole of what makes the decision readable.
+
+**The non-negotiable, stated first because the value of the proposal is one
+sentence and the sentence is one word from a fabricated claim.** Three mapped
+restaurants are three mapped restaurants. "You will find something to eat in
+Srebrna Góra" is a claim about availability that nothing in the run
+establishes: it asserts a place is open and trading on the ride date, which is
+exactly the verification D-11, D-29 and L-08 refuse to assume from a mapped
+tag. The honest form names what is mapped and what is unknown — *three mapped
+food options, hours unknown* — and sharpens only as far as the data goes once
+docs/plan/slice-6a.md's hours check exists: *two of three mapped as open at
+12:40, one unmapped*. A design step that cannot keep the wording inside that
+bound has not finished.
+
+**The questions, in the order a design step meets them.**
+
+- **Membership.** `place=*` is a node, not a polygon. Which discovered places
+  belong to a settlement is the first thing the proposal needs and the thing
+  OSM makes least available cheaply: administrative boundaries are relations
+  and expensive to query, `addr:city` is sparsely tagged, and a fixed radius
+  around the node makes a hamlet and a city the same size. A radius scaled by
+  the node's own `place` rank is the cheap candidate, and it is a new fitted
+  constant of the kind D-27's factor was — so it needs the same treatment: a
+  measurement over a real route, and a check of whether the ranking is
+  load-bearing over the plausible range.
+- **Does a stop take a settlement, or a place in it?** D-25 has a stop take a
+  place in reach of its position, with the reach cost in metres. A settlement
+  stop has to say what the cost is measured to — the node, the nearest member,
+  or the member finally chosen — and the three differ by more than the budget.
+- **What the hours check means over a settlement.** A settlement is never
+  shut. slice-6a's task 6 checks a matched place against its mapped
+  `opening_hours`; over a settlement the honest claim weakens to *at least one
+  member plausibly open*, which is both softer and more defensible than the
+  per-place form, and is a different check.
+- **Duration.** A settlement stop's time is not the sum of its members, and
+  must not grow because the town is large. It stays A-12's derived break or
+  D-27's stated allowance — the same reason D-25 leaves `duration_min`
+  unchanged on a match, so that a successful match cannot inflate a day.
+- **Query cost.** A category's vertex spacing derives at 0.75 of its own radius
+  (`places.vertex_spacing_for`), so a large radius is cheap in statements; what
+  needs checking is the whole request against D-24's budget, and whether four
+  `place` values want one category or several.
+- **The empty settlement is a result.** A `place=hamlet` carrying no amenity at
+  all is the honest *nothing here*, and today it is indistinguishable from
+  unmapped road. This is the one case where the category adds information that
+  no density measure can.
+
+**What it would buy, in the order the proposal puts it.**
+
+1. A stop stated as a settlement with named options, which is a decision a
+   rider can act on rather than a committed guess.
+2. An overnight area that names the town D-27's density already found.
+3. A day's summary that lists the places along the way including the towns —
+   which is `render-report`'s, and still deferred. The slice that adds the
+   category emits the data; the prose is later.
+4. **Research direction, which is the strongest of the four.** One topic for
+   the food question in a settlement instead of eight independent cafés: fewer
+   retrievals against A-17's cap, and procedure §5's "research a service only
+   where the day turns on it" becomes a test over a settlement rather than over
+   a candidate. It is also what a shallow pass over hundreds of cheap
+   candidates needs (§ *Research is staged*).
+
+Where it lands: docs/plan/slice-6b.md, after docs/plan/slice-6a.md and before
+docs/plan/slice-7.md. After 6a because the placement step and the hours weight
+would otherwise be written twice; before 7 because a rider driving a run wants
+to say *stop in Bielawa*, and slice 7 deliberately keeps its route and its
+figures fixed so that anything odd in that run is the conversation; before 8
+because the rank radius is a constant fitted to one track, and slice 8 is where
+such constants meet a second one.
+
 ### A petrol station is a supplies place
 
 `supplies` matches `shop=supermarket|convenience|bakery|greengrocer` and
