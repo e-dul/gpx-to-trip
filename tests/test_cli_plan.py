@@ -908,7 +908,7 @@ def test_the_research_plan_call_is_recorded_in_the_event_log(capsys, tmp_path):
 
 def _worker_result(**overrides) -> WorkerResult:
     defaults = {
-        "worker": "research-places",
+        "worker": "research-sights",
         "task": "Historic sites near the route",
         "candidates": [],
         "sources": [],
@@ -951,7 +951,7 @@ def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
     assert envelope["data"]["candidates"] == 1
     assert envelope["data"]["sources"] == 1
     assert Path(envelope["data"]["path"]).is_file()
-    assert Path(envelope["data"]["path"]).name == "research-places-1.json"
+    assert Path(envelope["data"]["path"]).name == "research-sights-1.json"
 
 
 def test_a_candidate_naming_a_place_the_run_never_discovered_is_refused(capsys, tmp_path):
@@ -1175,8 +1175,8 @@ def test_save_worker_result_numbers_repeated_results(capsys, tmp_path):
     _run(capsys, "save-worker-result", str(path), "--run", run)
     _, second = _run(capsys, "save-worker-result", str(path), "--run", run)
 
-    assert Path(second["data"]["path"]).name == "research-places-2.json"
-    assert (Path(run) / "workers" / "research-places-1.json").is_file()
+    assert Path(second["data"]["path"]).name == "research-sights-2.json"
+    assert (Path(run) / "workers" / "research-sights-1.json").is_file()
 
 
 def test_save_worker_result_rejects_an_unknown_field(capsys, tmp_path):

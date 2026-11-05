@@ -1,6 +1,6 @@
 # Slice 6 — the second research worker, and milestone 3 closed
 
-**Status: in progress. Tasks 1-3 are built; tasks 4-7 are not started.**
+**Status: in progress. Tasks 1-4 are built; tasks 5-7 are not started.**
 The only slice that closes a milestone.
 
 What task 1 shipped, and the two decisions it settled beyond the brief:
@@ -36,6 +36,18 @@ docs/trip-planning/research-worker.md, which is also what keeps two definitions
 from being two copies. `research-places` is trimmed to that pointer and marked
 superseded — it stays only until task 4 makes the skill issue both briefs, and
 task 4 deletes it.
+
+What task 4 shipped: `.claude/skills/plan-trip/SKILL.md` §4 is now three
+sub-steps — distribute the budget (`save-research-plan`), issue both briefs in
+one step, then take each result through `save-worker-result` and join them with
+`merge-research`. The four assertions the slice named are gone, including
+"`<run>/workers/` holds one validated worker result", which now reads as the
+research plan, one result per worker and the merged list, with the two spends
+as the evidence that neither topic's budget went on the other's purpose. A
+worker that fails or returns nothing is named per topic, in the skill and in
+procedure §5 — the part worth watching in the run. `research-places.md` is
+deleted; PLAN.md 3.4 and docs/trip-planning/runtime-sketch.md no longer point
+at it, and 3.4's two boxes stay unticked because what is left is the run.
 
 ## What the slice is for
 

@@ -301,8 +301,9 @@ Reference:
 - [x] Preserve candidates, original source references, uncertainties,
       and any incomplete research in the saved result.
 
-The worker is `.claude/agents/research-places.md`; `save-worker-result` is the
-only way its output enters a run, and it refuses a result whose citations do
+The worker was `.claude/agents/research-places.md`, the single-brief worker the
+topic workers replaced in slice 6; `save-worker-result` is the only way a
+worker's output enters a run, and it refuses a result whose citations do
 not resolve. The first delegation ran deliberately with **no candidate list**,
 because place discovery is held back to the next slice: the path worth testing
 first is the one where research establishes nothing, since that is where a
@@ -317,14 +318,18 @@ Reference:
 
 ### 3.4. Establish the multi-agent skeleton
 
-- [ ] Add the second research worker. `.claude/agents/` holds
-      `research-places.md` alone, while V1 acceptance requires two. Owned by
-      slice 6 (docs/plan/slice-6.md); the seam is the sights-versus-services
-      split, and slice 4's run showed the two bounds spent in full without
-      borrowing. The resupply half only: docs/specification.md §4.4's second
-      worker also covers overnight areas, which a single-day run has no
-      boundary to research.
-- [ ] Run both workers from the coordinator. Blocked on the above.
+- [ ] Add the second research worker. **Built, not yet run.**
+      `.claude/agents/` holds `research-sights` (deep) and `research-services`
+      (shallow), one topic each, with their shared contract in
+      docs/trip-planning/research-worker.md; `research-places.md` is gone. The
+      seam is the sights-versus-services split, and slice 4's run showed the
+      two bounds spent in full without borrowing. The resupply half only:
+      docs/specification.md §4.4's second worker also covers overnight areas,
+      which a single-day run has no boundary to research. This ticks when a run
+      has used them (docs/plan/slice-6.md, task 7).
+- [ ] Run both workers from the coordinator. The skill issues both briefs in
+      one step and `merge-research` joins the results (D-36, D-37); what is
+      left is a run that does it.
 - [ ] Combine their results into a minimal saved proposal and report. Done for
       *one* worker in slice 3 — a plan and report citing five of eleven source
       records — so what is missing is only the second worker's half.
@@ -354,8 +359,9 @@ The constraint is against building machinery, not against the harness's own
 default. Delegating twice in one step already runs both workers at once, so
 serialising them is what would have to be built — and nothing needs it: the
 two briefs share no input, neither reads the other's output, and no worker
-writes to the run, because `research-places.md` refuses an output path inside
-a run directory and the coordinator alone calls `save-worker-result`. What the
+writes to the run, because docs/trip-planning/research-worker.md has every
+worker refuse an output path inside a run directory and the coordinator alone
+calls `save-worker-result`. What the
 line forbids is scheduling, a fan-out abstraction or a dependency graph, which
 slice 6 does not add (docs/plan/slice-6.md).
 
@@ -794,7 +800,8 @@ derived stop budget (A-12, D-14) once it showed a day of riding being reported
 as a day of touring.
 
 **Slice 2** (3.3) added §5: one delegated brief to
-`.claude/agents/research-places.md`, with `save-worker-result` (D-17) as the
+`.claude/agents/research-places.md` — the single-brief worker, since replaced
+by the two topic workers — with `save-worker-result` (D-17) as the
 only way its output enters a run. It ran deliberately with no candidate list,
 to exercise the path where research establishes nothing before adding a live
 dependency. The day went provisional (D-15) and the report said nothing was

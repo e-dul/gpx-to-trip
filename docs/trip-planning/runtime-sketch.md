@@ -17,7 +17,7 @@ against, and the place where a blocked item became visible before any
 |---|---|
 | §1 control flow | updated below as slices land; the step-by-step contract is docs/trip-planning/procedure.md |
 | §2 components | **superseded in part.** What exists is one agent and one skill, not two roles and three skills — see *Divergences* |
-| §3 worker contracts | **superseded.** The research contract is `.claude/agents/research-places.md` and D-17; the audit contract is still only here |
+| §3 worker contracts | **superseded.** The research contract is docs/trip-planning/research-worker.md with one definition per topic in `.claude/agents/`, plus D-17; the audit contract is still only here |
 | §4 tool verdicts | updated below; `save-worker-result` (D-17) and `save-plan` (D-13) are built |
 | §5 artifacts, §6 lifecycle | updated below; what a closed run holds is now observable in `runs/` |
 | §7 open questions | still open, and still routed around |
@@ -31,18 +31,23 @@ contract has moved into the specification. Nothing else here is load-bearing.
 Recorded rather than quietly corrected, because the gap between the two is the
 useful part of having sketched it.
 
-- **One agent, not two roles.** `research-places` exists; the audit agent does
-  not. §7 and §9's delegated passes are PLAN.md 4.1 work.
+- **Two research agents, and no audit agent.** `research-sights` and
+  `research-services` exist, one per topic; the audit agent does not. §7 and
+  §9's delegated passes are PLAN.md 4.1 work.
 - **One skill, not three.** `plan-trip` wraps the procedure. The research
   contract went **into** the agent definition rather than into a separate
   research skill — the opposite of §2's reasoning, and so far the simpler
   arrangement: one file the worker reads, with the brief supplying what varies.
-  Revisit if a second worker role needs the same contract.
+  The second worker is what revisited it: the shared part is now
+  docs/trip-planning/research-worker.md, read by every research worker, and a
+  definition holds only its own topic. Still not a skill.
 - **No slash command.** The skill is invoked directly and runs `new-run` as its
   first step, which is what §2's command existed to guarantee.
-- **One brief, not two.** Slice 2 ran a single brief with no candidates on
-  purpose. The attractions and overnight/resupply split is still the intended
-  shape.
+- **One brief, not two — resolved.** Slice 2 ran a single brief with no
+  candidates on purpose, and slice 6 split the topics: the sights and the
+  resupply half of the services, both briefs issued in one step, with the
+  budget distributed between them in a research plan (D-36). The overnight half
+  waits for multi-day.
 - **`save-plan` was not deferrable** (§4 called it deferred with a stated gap).
   The first run showed the gap was the plan being hand-written, so it was built
   immediately (D-13).
