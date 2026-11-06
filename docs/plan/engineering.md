@@ -233,7 +233,7 @@ rule.
       about 200 objects in the last kilometre in Świdnica each say one thing,
       not hundreds; a ranked list that does not recognise them is as unusable
       as an unranked one.
-- [ ] **Bin the candidate counts at the profile's resolution, and persist
+- [x] **Bin the candidate counts at the profile's resolution, and persist
       them.** This is what makes cluster detection mechanical instead of a
       judgement, and it is the original intent behind the name
       `PROFILE_PLACES_BIN_KM`. The per-bin counts exist only in the response,
@@ -247,7 +247,7 @@ rule.
       `inspect-route` already has the right shape — a coarse profile in the
       response, every bin at 1 km in the saved artifact. `find-places-along-route`
       has the coarse summary and nothing binned in its artifact at all.
-- [ ] Decide where the joined view lives, and do not join it by mutating
+- [x] Decide where the joined view lives, and do not join it by mutating
       `route/profile-*.json`. Terrain and density together is the view §6
       wants — flat and dense is a stop, steep and empty is not — but §2 writes
       the profile before any place is known, so §3 would have to go back and
@@ -267,6 +267,19 @@ rule.
       area alongside the individual candidates.
 - [ ] Pass `website` and `opening_hours` into the brief where discovery already
       has them, so a worker's budget goes on what is not already known.
+
+**Those two are answered, and the answer is bigger than the ranking they were
+written for.** `find-places-along-route` writes `places/route-bins-<track>.json`
+(`_write_route_bins`, src/gpx_to_trip/cli_places.py:349, `route_bins` in
+src/gpx_to_trip/places.py:987): one row per kilometre carrying `ascent_m`,
+`descent_m`, `net_m`, `min_elevation_m`, `max_elevation_m`,
+`elevation_coverage`, per-category `counts` including `rest_sheltered`,
+`riding_min`, and `rest_min_accrued`. Terrain and density are already joined,
+in their own artifact beside the places, with `route/profile-*.json` left as §2
+wrote it — and the join is a recorded decision, **D-23**, taken for exactly the
+reason §6 needs it: "the reading a day is made from is terrain and density
+together... Two files would leave that join to whoever read them.". So the view procedure §6 wants exists — and the next section is about
+the fact that almost nothing reads it.
 
 What a first ranking must not do, measured on the slice-3 re-run rather than
 supposed. Scoring 406 candidates on `heritage`, `ref:nid`, `wikidata`,
@@ -291,6 +304,113 @@ candidates were selected* is recorded and auditable without a ranking. What
 stays unanswered here is the *rule*: a selection nobody can reproduce from the
 data is still one person's reading of 406 candidates, and that is what
 `rank-candidates` would fix.
+
+### `suggest-stops` — the fused view exists and the placement step does not read it
+
+**Status: proposed by the project's owner after reading docs/plan/pass-1.md and
+docs/plan/pass-2.md, and named as a tool rather than designed.** The slice is
+docs/plan/slice-7b.md. What is below is the argument, the one measurement it
+rests on, and the questions a design step has to answer — not answers.
+
+**The gap in one sentence.** `places/route-bins-<track>.json` already holds
+terrain and candidate density per kilometre, and the step that decides where a
+stop goes reads none of it: `evaluate-day` places positions from per-leg
+distance and ascent, the flat speed and the ascent penalty alone
+(docs/plan/pass-1.md § *Where a stop comes from, and on what data*), and
+`match-stops` then matches candidates to whatever position came out.
+`propose-areas` is the only reader of the bins and it reads **one category's
+counts** (`--category`, default `attraction`, src/gpx_to_trip/cli_day.py:502)
+and none of the terrain columns. So the fusion is an artifact nobody consults
+at the moment of the decision.
+
+**What three findings turn out to be one finding.** pass 1 names them
+separately and says so: the kind weight, the movable break, and a change in the
+speed assumption relocating every mark. All three are the same absence — a
+riding-time mark is computed without reference to what is at the kilometre it
+lands on.
+
+**The measurement, from this run's own bins** (`20261105T200405Z-single-day`,
+`bin_km: 1.0`; the bins' `riding_min` is the 16 km/h default model, so the
+cumulative hours below are the bins' own and not the day's):
+
+```
+km 21-22  asc   0.0  desc  92.2   food 1  sup 0  att  0  rest  2   cum 2.01 h
+km 22-23  asc   0.0  desc 122.6   food 3  sup 1  att  7  rest 13   cum 2.07 h
+km 23-24  asc   0.0  desc  27.1   food 3  sup 1  att  5  rest  2   cum 2.14 h
+km 24-25  asc   0.0  desc  20.8   food 0  sup 0  att  3  rest  1   cum 2.20 h
+km 25-26  asc  12.7  desc   4.4   food 0  sup 0  att  0  rest  0   cum 2.27 h
+km 26-27  asc   0.0  desc  27.1   food 0  sup 0  att  1  rest  0   cum 2.34 h
+km 27-28  asc   0.0  desc  19.5   food 0  sup 0  att  0  rest  0   cum 2.40 h
+km 28-29  asc   0.0  desc  19.0   food 0  sup 0  att  1  rest  0   cum 2.47 h
+```
+
+Slice 6a's run took the 16 km/h default and its 2.0 h meal mark fell at
+km 23.26 — inside
+km 22–24, which holds **6 of the route's 113 mapped food candidates and 15 of
+its rest objects across two flat, descending kilometres**. Pass 1 rode the rider's stated
+20 km/h and the same mark fell at km 27.08, in a **four-kilometre
+stretch (km 24–28) holding no food candidate at all** and one attraction; the
+meal became a convenience shop. The route's mean is 6.28 food candidates per
+occupied kilometre over 18 occupied kilometres, so km 22–24 is not marginally
+better than km 27 — it is the difference between a cluster and a desert, and it
+is 3.6 km back along a descent. **The data that says so was in the run, in one
+file, in both passes.** That is the whole of the argument for this tool.
+
+**What it must not be.** Not a placer. `evaluate-day` owns the schedule and
+D-31 says a derived break is never moved by a *rule* to reach a place, because
+moving distorts a schedule the riding time determined; procedure §6 says the
+**agent** may move one with the reason recorded. A tool that relocated marks
+would overturn D-31 by the back door. The output is therefore a *reading* of
+positions the schedule already produced, carrying what the agent needs in order
+to exercise the judgement §6 says is theirs — which is also what makes a first
+version free of any new fitted constant, and so independent of
+docs/plan/slice-8.md.
+
+Questions a design step has to answer:
+
+- **What is the unit of the answer?** Per derived mark, "here is your
+  kilometre, here is the terrain, here are the counts by category, and here is
+  the nearest kilometre within ±N that is better and what moving there costs in
+  riding minutes" — against a route-wide reading that names every stretch worth
+  a stop whether or not a mark is near it. The first is an annotation of a
+  schedule and the second is a candidate generator; they are different tools
+  and only the first is cheap.
+- **Does it score, or does it report?** **D-23 already answers this for the
+  table** — "The dimensions stay separate. No combined score: collapsing them
+  decides in advance which question is being asked" — so a scoring version is
+  an argument against a recorded decision, not a free choice, and it would also
+  be a constant fitted to one route (docs/plan/slice-8.md). Reporting the
+  columns costs nothing and is consistent with D-23; the counter-argument is
+  that an unweighted table is exactly what the agent already has and ignores,
+  which makes the open question what a *projection* adds over the artifact —
+  the marks, the spans between them, and the cost of moving, none of which the
+  bins carry.
+- **Where does the kind of place enter?** `candidate_weight` has no term for
+  what kind of place a candidate is (D-32, pass 1), so a shop and a restaurant
+  are worth the same to a meal. A kind component in the weight and a per-kind
+  count in this tool's output are two different fixes to that, and they may
+  both be wanted: the weight orders what is in reach, this orders where to look.
+- **Several readings, or one?** The owner's second ask is variants to reason
+  about. `propose-areas` overwrites its artifact per call
+  (docs/plan/pass-2.md § *Smaller things*), which is the same fault one step
+  over, so a tool whose point is to be run at several parameter settings has to
+  name its artifact by its parameters before anything else.
+- **What does it do on a multi-day route?** The bins are route-wide and
+  cumulative from the route start with no day boundary applied, which the
+  artifact's own `note` states. A day's marks are day-relative, so the join is
+  arithmetic the tool must do rather than assume — and the stage boundary moves
+  it, which is `propose-stages` (PLAN.md §4.1) and unbuilt. A first version is
+  per-day over a span given to it, and must not silently assume one day.
+- **Does it read `places.json` as well as the bins?** Counts answer "where",
+  names answer "what". `propose-areas` already takes both (`--places`, for the
+  weight of what is in a window rather than only how many), and it reports the
+  difference rather than presenting an unweighted figure as a weighted one —
+  the precedent to follow.
+- **Is this the projection pass 1 asked for, or a tool beside it?** pass 1
+  § *Reading a tool response requires reprocessing it* wants a narrow read of a
+  response that already exists. This is a narrow read of an artifact two steps
+  earlier. If one `--field` selector answers both, this tool is smaller than it
+  looks.
 
 ### A settlement is a category, and may be the unit a decision is stated in
 
@@ -556,6 +676,28 @@ different kind of offer* below is that something: a viewpoint worth two minutes
 needs "still there" and nothing else. Worth designing the two together — the
 cheap stop is what makes stage 3 pay, and stage 3 is the only evidence a cheap
 stop can afford.
+
+**A candidate's own tagged links are what stage 3 could fetch, and the tool
+that does it only fetches and saves.** `KEPT_TAGS` already retains `website`,
+`wikidata`, `wikipedia`, `ref:nid` and `heritage`, so the URL came from
+OpenStreetMap and D-19 is not in play. The contract is the one `overpass`
+already has -- take the URLs, save the raw response and a `Source` per
+retrieval, return the paths -- and it asserts nothing about what the page says:
+the operator's identity and whether its hours cover the ride date stay the
+worker's claim under D-11, D-29 and L-08. That is the tier both human-driven
+passes asked for, with their figures: four of twelve sights candidates got
+nothing in docs/plan/pass-2.md, and docs/plan/pass-1.md priced two candidate
+deaths at 2 retrievals that cost 4. It also makes `retrievals_spent` derived
+rather than asserted, which answers pass 1 § *Is the spend a report or a
+record?* as a side effect. Two conditions:
+
+- **Counted, not free.** A fetch spends a stranger's server rather than
+  Overpass, and code doing it changes nothing; each one counts against A-17,
+  with the usual rate limit and user agent.
+- **A fetch is not a finding.** `is_researched` joins on the refs a worker's
+  result names, so saving bytes sets no weight -- and it must stay that way, or
+  a wide pass marks everything `researched` and flattens D-32's component to
+  noise, which is what both passes name as the blocker on width.
 
 What is testable offline is the **accounting**: given a recorded shallow pass,
 the continuation requests exactly the claims still unresolved and nothing

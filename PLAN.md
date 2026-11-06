@@ -103,7 +103,10 @@ work reaches it.
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
   tasks, the decisions it settled, what its run established, and what it
   handed the next slice. The slice's tracked record. Slices 4, 5 and 6 are
-  closed, and so is 6a; 7 and 8 are designed and not started; 8a and 9 are
+  closed, and so is 6a; 7 is in progress — its measurement half is the two
+  human-driven passes and its build half waits on 7a; 7a is the active slice;
+  7b is named and not designed, and runs between 7a and 7's build half;
+  8 is designed and not started; 8a and 9 are
   named and not designed; 8b — the settlement slice, which was 6b until it was
   deferred — is a premise and a set of questions. A letter
   means a slice that runs after that number and before the next one — the
@@ -497,6 +500,15 @@ each of these belongs in deterministic code rather than in model output:
 - [ ] `propose-stages` — generate candidate stage boundaries for the whole
       route. `evaluate-day` scores boundaries it is given; nothing proposes
       them. Blocked on the open questions below.
+- [ ] `suggest-stops` — read the terrain and candidate density the run already
+      holds (`places/route-bins-<track>.json`, D-23) against the positions
+      `evaluate-day` derived, so where a stop goes is decided with what is at
+      that kilometre in view. Today nothing reads the join at the moment of the
+      decision: the placement step sees distance, ascent and two speed
+      parameters, and `propose-areas` sees one category's counts and no
+      terrain. It reports; it does not move a stop (D-31). The design note is
+      docs/plan/engineering.md § `suggest-stops`, the slice is
+      docs/plan/slice-7b.md.
 - [x] `save-worker-result` — validate a worker's output against the
       `WorkerResult` model and write it into the run. Workers writing raw
       JSON would bypass the model boundary the architecture requires.
@@ -820,6 +832,56 @@ honoured by the agent and verified by nobody — is two of the pass's findings
 verbatim; docs/plan/slice-6b.md became docs/plan/slice-8b.md on the owner's
 decision, because nothing makes it critical.
 
+**And the two passes named one new slice, docs/plan/slice-7b.md.** The owner's
+reading after pass 2: the planner should be given data supporting the decision,
+and the option of several readings to reason about. The gap is narrower than it
+sounds, because the data exists — `places/route-bins-<track>.json` has carried
+terrain and candidate density per kilometre since slice 4, by D-23, and the
+step that decides where a stop goes reads none of it. On this route that is
+worth a measured 6 food candidates against none: the 2.0 h meal mark sits in
+km 22–24 at the 16 km/h default and in the empty km 24–28 stretch at the
+rider's stated 20 km/h, which is three of pass 1's findings in one figure.
+`suggest-stops` is the tool, it reports rather than moves a stop (D-31), and
+7b runs after 7a and before 7's build half — 7a first has to record which
+judgements a tool may hold, which is the line this tool sits on.
+
+**The two passes' findings were sorted into slices on 2026-11-06, and that
+added one more.** docs/plan/slice-7a.md § *The selected work* takes the seven
+that produce a wrong figure or lose evidence in every run — which widened that
+slice's own bound, because the earlier bound put two of them outside it and was
+therefore selecting for what was easy to fit rather than for what a rider gets.
+**docs/plan/slice-7c.md is new**, and holds what the contract states about
+itself and what a closed run can show: the 300-character bound absent from the
+published schema, the `--to-km` trap both passes hit on first use, a reported
+figure coming from a saved artifact, a closed run being immutable, §3's local
+match of a rider-named place, and `selected_by` on a research candidate. Not
+folded into docs/plan/slice-8.md, whose job is route-fitted constants and none
+of these is a constant. docs/plan/slice-8b.md took the categories discovery
+does not query — a natural feature first, since that is the cheapest finding in
+either pass and the only one that made a day `provisional` — and
+docs/plan/slice-8a.md's funnel took the research findings, with the two passes'
+own files now naming it as their owner. The rules went where the slice that
+holds them is: a density term with 7b, an addition displacing the break next to
+it and **the kind component in `candidate_weight`** with 8, the latter because
+7b refuses it as belonging with the placement weights.
+
+**Every finding both passes produced now has a destination.** The last was the
+**controlled brief** — pass 1 § *What a controlled brief has to answer* and
+pass 2 § *A worker's starting context*, the same question from two sides, and
+the owner's own priority out of pass 1: nothing produces a brief, validates one
+or stores it, so a run cannot show what either worker was asked. It joined
+docs/plan/slice-8a.md, which may split it out again at the design stage, and it
+belongs with the funnel because a brief is per stage — emitting stage 3's is
+nearly the same work as emitting stage 5's, and a stage-3 pass over hundreds of
+cheap candidates is what makes a hand-typed brief impossible. Two findings were deferred rather than
+assigned: the plan opening as a recommendation, because a run's own data and a
+bumped version carry a plan's state well enough for now, and whether project
+`CLAUDE.md`/`AGENTS.md` reach a planning worker's context, now in
+docs/plan/future.md. Three decided rules joined 7c on 2026-11-06 — the
+subtraction half of the §3 checkpoint, the handling of an activity at a day's
+end, and reading what a relocated stop is near — and two small §6 rules joined
+7a as P8 and P9.
+
 **The pass has already paid for itself once, before it started.** Asked how to
 begin, the owner's first observation was that a rider should not have to hand
 over a request in JSON — which is what SKILL.md §1 demanded and what
@@ -926,6 +988,24 @@ eight separate cafés. It is a premise and a list of questions, not a design:
 the questions are in docs/plan/slice-8b.md and the detail under *A settlement
 is a category, and may be the unit a decision is stated in* in
 docs/plan/engineering.md, and docs/specification.md §6 carries it as open.
+
+**docs/plan/slice-7a.md is the active slice: the system is reviewed and its
+decisions are written down before anything else is added.** The project
+owner's judgement after the two passes, and the reason it comes before the
+rest: implementing forty-nine findings as features would add capability to a
+system whose decisions are recorded nowhere a reader can check, and the output
+improves more from making every decision's criteria explicit and from cutting
+what the planner has to read. It runs after slice 7's measurement half and
+before its build half. Six review tasks — a dependency and flow map held by an
+import-direction test, what data each procedure step uses, the decision
+register, the constants register, a measured distillation of the 87 kB that
+planning mode loads before any artifact, and a projection over tool responses
+that closes milestone 3.5 — then a seventh that implements what the review
+justifies, bounded to a deletion, a consolidation, a check or a projection.
+A new rule goes to the slice that needs it. It closes with a run of pass 2's
+request compared against `runs/20261105T200405Z-single-day`. The brief is
+docs/plan/slice-7a.md; the pass 1 and pass 2 feature fixes run next to it, not
+inside it.
 
 ## Where the slices got to
 

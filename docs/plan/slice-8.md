@@ -26,6 +26,21 @@ value is the list shrinking, whichever way each entry goes.
   A route of a different shape bounds a request differently.
 - **The reach budget's weights** — `0.2` on along-route distance and `2 ×`
   on offset, fitted in slice 5 to three cases on this route.
+- **The kind of place a candidate is, which `candidate_weight` has no term
+  for.** Assigned here on 2026-11-06, and it is the one entry in this list
+  that **adds** a component rather than judging one. The reason it is here:
+  docs/plan/slice-7b.md refuses it as belonging with the placement weights,
+  and this is the slice that holds them. `places.candidate_weight` has seven
+  components — `roofed`, `seating`, `named`, `documented`, `contactable`,
+  `researched`, `shut_on_arrival` — and none is what the place *is*, so the
+  `abc` shop that became pass 1's meal scored 1.5 on `named` alone, exactly
+  what a petrol station scored and exactly what a restaurant with no mapped
+  bench would have scored. A second route is where a kind component can be
+  fitted without encoding this route twice, and narrowing `--target
+  meal=food,supplies` to `food` is not the fix: with nothing then in reach the
+  meal reverts to a bare position, which is worse.
+  docs/plan/pass-1.md § *A shop and a restaurant are worth the same to a meal
+  stop*.
 - **A-16's factor of 2 and the background it is measured against.** Slice 4
   found factors of 2, 3 and 4 return the identical pair of windows, and
   recorded the honest caveat: "this route does not discriminate between that

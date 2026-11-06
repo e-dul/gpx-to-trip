@@ -1,4 +1,4 @@
-# Slice 8b — a settlement as a discovered category, and as a decision's unit
+# Slice 8b — the categories discovery does not query, and the settlement as a decision's unit
 
 **Status: proposed, not designed.** Runs after docs/plan/slice-8.md and
 docs/plan/slice-8a.md. A letter rather than a number for the reason the other
@@ -36,6 +36,29 @@ settlements; `CATEGORIES` (src/gpx_to_trip/places.py:53) has `overnight`,
 `water`, `food`, `supplies`, `attraction`, `rest` and `toilets`. A settlement
 is inferred from the density of the other categories' candidates (D-27) and
 never found.
+
+**The settlement is not the only category missing, and this slice took the
+others on 2026-11-06**, moved here from docs/plan/slice-7a.md's proposition
+list because they are the same work: a tag filter added to `CATEGORIES`, with
+no rider text sent anywhere, so nothing about D-18 or D-19 is touched.
+
+- **A natural feature — `natural=water`, `landuse=reservoir`, `natural=peak`,
+  `natural=beach`.** docs/plan/pass-2.md § *A rider-named natural feature
+  cannot be positioned at all*: the request said "next stop lake in Bielawa
+  ~20min", discovery retrieved no water body anywhere on the route, and the
+  only object that could be placed at that reservoir was a campsite 15 m off
+  the track which established nothing about it. **Day 1 was `provisional` on
+  exactly this.** It is the cheapest finding in either pass and the only one
+  that made a day provisional, so it goes first among the categories here, and
+  it does not wait on the settlement design.
+- **`toilets`, which is defined and has never been queried by any run.** Seven
+  categories exist and pass 2 searched five; a six-and-a-half-hour day with two
+  town walks and a 43.7 km stretch holding no mapped tap never asked for it.
+  The owner deferred it on 2026-11-06 as not needed — recorded at
+  docs/plan/pass-2.md § *`toilets` is defined and no run has ever queried it* —
+  so it is named here as the one category this slice deliberately leaves alone,
+  not as work. If that changes, this is where it lands, and the skill's §3
+  category list is the thing to change rather than `CATEGORIES`.
 
 **And a decision may read better over a settlement than over one place inside
 it.** *Srebrna Góra — three mapped food options, X, Y and Z* rather than a meal

@@ -1,8 +1,19 @@
 # Slice 7 — the rider drives the run, and what they say reaches the record
 
-**Status: designed, not started.** Split out of the former slice 7, whose
-second half is now docs/plan/slice-8.md. This half needs nothing nobody has:
-it runs on the track and the request the project already has.
+**Status: in progress, and interrupted deliberately.** Split out of the former
+slice 7, whose second half is now docs/plan/slice-8.md. This half needs nothing
+nobody has: it runs on the track and the request the project already has.
+
+**Its measurement half has happened and its build half waits.** Tasks 1 and 2
+— run from an incomplete request, record where each piece of input ended up —
+are what docs/plan/pass-1.md and docs/plan/pass-2.md did, from the rider's own
+prose rather than from a file, and both recorded the same thing from the other
+end: the rider is not in the loop, so the mid-run input this slice exists to
+structure was never given. Tasks 3 to 6 — somewhere for a constraint to live, a
+check that reads one, a correction, a scope narrowing — come after
+docs/plan/slice-7a.md, on the project owner's decision that the system is
+reviewed before more mechanism is added to it. PLAN.md § Next action carries
+the order.
 
 Every run so far was an agent walking a procedure with the rider reading the
 result afterwards. procedure § *Reading user input* says words arrive at three

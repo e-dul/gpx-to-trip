@@ -5,6 +5,15 @@ and the sixth register under § Planning the next slice. Not a slice: no code
 was written to produce it. What it yields are findings and scenarios, and the
 slice that answers them comes after.
 
+**Where they go:** the review findings — § *Reading the tools*, the criteria
+behind each decision, and what planning mode loads — land in
+docs/plan/slice-7a.md. The feature findings are the work running next to that
+slice, each with a register row from it to be designed against. The research
+findings — width against depth, the `researched` weight, the candidate
+shortlist, and the checkpoint below — are owned by docs/plan/slice-8a.md, whose
+staged funnel (docs/plan/engineering.md § *Research is staged, and each stage
+has its own claim and its own bar*) is the shape they are all asking for.
+
 Two of the twenty-one were found only by comparing this run against slice 6a's
 (`runs/20261105T150133Z-single-day`), and that comparison is confounded: 6a ran
 from a canned JSON request at the default 16 km/h and this one from prose at
@@ -102,6 +111,17 @@ guidance.
   classed user-supplied instead of estimated. Related: whether a rider's single
   average should be accepted at all on a route whose first 18 km hold 491 m of
   climbing, or answered with the question it deserves.
+  **Decided** (owner, 2026-11-06): the speed model is a tuning parameter the
+  caller sets, and a stated average is simply one of its parameters — not a
+  mode, not a derivation. `--avg-speed-kmh` on `evaluate-day`, riding time
+  `distance / stated`, the ascent penalty suppressed rather than added or
+  back-solved, the figure carried as user-supplied rather than estimated, and
+  the flat-speed form refused alongside it rather than silently preferred. It is
+  a basic parameter, so it is wanted at once and does not wait on
+  docs/plan/slice-7a.md — which supersedes that slice's § *Deliberately not in
+  this slice* naming the stated-average mode as excluded. The related question
+  above — whether one average should be accepted at all on front-loaded
+  climbing — stays open and is a question to the rider, not a figure to invent.
 - **An unsourced duration was invented for a reduced visit.** The worker's
   sourced figures were 15–20 minutes for the outside view and 70 minutes plus
   about 40 minutes' walking for the operator's guided route. The plan carries
@@ -129,7 +149,11 @@ guidance.
   against a *named visit* and says nothing about an area at a day's end with
   slack in front of it; and a worked D-39 example, since the interaction
   between an end-of-route area and the day limit is the part that was got
-  wrong.
+  wrong. The double-counting itself is **decided** (owner, 2026-11-06): a
+  published time is buffer-free and the buffer is stated once as the day's
+  contingency, so a reckoning against a train cannot subtract it twice —
+  recorded with the finding it was drawn from, docs/plan/pass-2.md § *The report
+  published a wrong arrival time*.
 - **A shop and a restaurant are worth the same to a meal stop.**
   `places.candidate_weight` has seven components — `roofed`, `seating`,
   `named`, `documented`, `contactable`, `researched`, `shut_on_arrival` — and
@@ -270,14 +294,22 @@ The owner singled this out as the most useful thing to fix. Three findings, and
   favourable finding from an unfavourable one (D-32). A wide triage pass would
   mark every candidate researched and flatten that component to noise, so a
   triage finding has to be distinguishable from a depth finding.
-  **Open.**
+  **Lands:** docs/plan/engineering.md § *Research is staged* as **stage 3**, a
+  shallow confirm in bulk whose whole claim is "still operating", owned by
+  docs/plan/slice-8a.md. That note answers the hazard rather than restating it:
+  `is_researched` joins on the refs a worker's *result* names, so a stage-3
+  fetch saves bytes and sets no weight, and D-32's component stays a finding
+  rather than a count of pages pulled. The two retrievals priced above are the
+  figure that note cites for the tier.
 - **Candidate selection is still by hand.** Six of 406 were chosen by reading
   `places/places.json` directly. docs/plan/engineering.md § `rank-candidates`
   already specifies this and already records the caveat that matters: a
   tag-based ranking puts Twierdza Srebrna Góra **39th**, because nobody tagged
   it `heritage` — and it was the only sight on this route worth having. So the
   gap is real and a naive fix is worse than the hand selection. **Open**, as it
-  was.
+  was — and it is **stage 2** of the funnel, so docs/plan/slice-8a.md is where a
+  ranking is wanted and docs/plan/slice-8.md is where the figures it would rank
+  on get fitted off this route.
 
 ### Reading the tools
 
@@ -367,6 +399,16 @@ revise *from*; a plan that arrives open is the structure that invites it.
   yet. A day can be either, both or neither, and conflating them would make
   "the rider hasn't decided" indistinguishable from "nobody could find out".
 
+**Decided** (owner, 2026-11-06): **the run's own data is good enough for now.**
+A plan's state rides on the run status and a bumped version or revision, which
+already carry it, and no dedicated plan-state object is introduced — the use
+for one is not yet visible. So the first bullet below is answered and the other
+two are deferred with it: a choice stays a `StopAlternative` and an
+`open_questions` entry until something needs more, and §4's line between a
+staging alternative and a discretionary choice is not drawn yet. The four
+questions after them are design questions for whenever that changes, not work
+waiting on a slice.
+
 **What is missing is a state and a shape.**
 
 - **`Plan` has no status.** Its fields are `version`, `created_at`, `title`,
@@ -416,6 +458,13 @@ Questions for that slice:
 
 The owner's flow change, and the one finding above that is a change to the
 procedure rather than a defect in it. Questions for the slice that takes it on.
+
+**This is stage 4** of docs/plan/engineering.md § *Research is staged* — the
+rider reacting to a narrowed set — seen from the run that needed it.
+docs/plan/slice-7.md is what lets the answer be recorded at all, and
+docs/plan/slice-8a.md owns the narrowing that makes a set reactable: 406
+candidates is not something a person reacts to, which is the same objection the
+first question below raises from inside the run.
 
 **The procedure already licenses it and the skill never uses it.**
 procedure § *Reading user input* says user words arrive at three points — the
@@ -468,6 +517,12 @@ have waved off.
   fortress" are not symmetric: the first is cheap, safe and saves budget; the
   second commits the rider to a place nothing is established about. A
   checkpoint that only subtracts may be the whole of what this needs.
+  **Decided** (owner, 2026-11-06): subtraction ships first, against the
+  planner's existing hand selection, where no ranking is needed because the list
+  shown is the one the planner already chose; addition waits on
+  docs/plan/slice-8a.md, where a shortlist worth choosing *into* is stage 2's
+  job. So this bullet is answered and the shortlist dependency below applies to
+  the addition half only.
 - **What happens to the saving?** Four retrievals freed by a deselection either
   go to the next candidate down the shortlist, go to the topic the rider's
   stated interest names, or go unspent. The quotas are pre-allocated before any
@@ -476,7 +531,11 @@ have waved off.
 
 ## What a controlled brief has to answer
 
-Questions for the slice that takes this on, not a design. The shape of the
+Questions for the slice that takes this on, not a design. **That slice is
+docs/plan/slice-8a.md**, assigned on 2026-11-06 with the owner's note that it
+may be split out again at the design stage — a brief is per funnel stage, so
+emitting a stage-3 brief is nearly the same work as emitting a stage-5 one, and
+the funnel is also what makes a hand-typed brief impossible. The shape of the
 answer is constrained by what already exists: the distribution is an artifact
 (`research-plan-<n>.json`), the result is an artifact checked at a boundary
 (`save-worker-result`), and the brief is the only part of the chain that is
@@ -501,6 +560,10 @@ neither.
   derived instead of asserted and makes a quota check mechanical. The open part
   is how much of a fetched page belongs in the run: §3 keeps the whole raw
   response, which for a web page is a different proposition.
+  docs/plan/engineering.md § *Research is staged* answers the first half as a
+  side effect — a stage-3 tool that only fetches and saves writes a `Source` per
+  retrieval, so the figure becomes derived — and leaves the second half, which
+  is this question's own.
 - **What is the standing of each handed-over tag, structurally?** `website` as
   a starting point and `opening_hours` as a lead carrying the discovery source
   id is a distinction the contract states in prose and the coordinator retyped

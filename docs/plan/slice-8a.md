@@ -36,6 +36,63 @@ rider reacting to a narrowed set, and 406 candidates is not something a person
 can react to. A handful of cheap stops, each with its cost and what its tags
 say it is, is.
 
+## The controlled brief, taken on here for now
+
+**Assigned to this slice on 2026-11-06, with the owner's note that it may be
+split out at the design stage.** It was the last finding from either pass
+without a destination, and the owner's own stated priority out of
+docs/plan/pass-1.md. The two sides of it are that pass's § *What a controlled
+brief has to answer* and docs/plan/pass-2.md § *A worker's starting context*.
+
+**What is wrong.** Nothing produces a brief, validates one, or stores it. Both
+briefs in pass 1 were prose written into a delegation prompt: the claims and
+quotas were read back from `workers/research-plan-1.json`, and everything else
+— which candidates may be searched under D-19, which handed-over tag is a
+starting point and which is a lead, where the rider's words end, the scratch
+output path, what was deliberately left out — was retyped by hand each time.
+`workers/` holds the distribution and the results and nothing in between, so a
+result that looks wrong cannot be traced to the brief that caused it. The
+contract's § *What you are given* lists seven things a brief names and nothing
+emits them.
+
+**What that already cost, measured.** Pass 2's sights topic returned 7
+candidates and 10 sources against pass 1's 3 and 7, on the same 12-retrieval
+quota over the same track and the same cached discovery — 2.3 times the yield,
+and the plausible cause is that pass 2's brief handed over `website`,
+`wikidata` and an explicit operator path per candidate. **Plausible, not
+established**, because neither brief exists. That is the largest unexplained
+quality difference between the project's only two uncontaminated runs.
+
+**Why it belongs with the funnel rather than beside it.** A brief is per stage:
+stage 3's says "confirm these are still operating, here are their tagged
+links", stage 5's says "establish hours and access against the ride date".
+Emitting one is nearly the same code as emitting the other, and the stage
+marker a candidate needs is the field both briefs are keyed to. The reverse
+holds too — the funnel multiplies briefs, because a stage-3 pass over hundreds
+of cheap candidates is the first thing that makes a hand-typed brief
+impossible.
+
+**What the design owns, and what already constrains it.** Everything in both
+passes' briefs except the coordinator's own reasoning was already in the run —
+the plan, the places artifact, the discovery sources, the request record. So a
+brief a tool **emits** cannot restate a name wrongly, cannot mislabel a lead as
+an answer and cannot forget D-19; what it cannot supply is *why these
+candidates and not the others*, which is the one thing the planner must write.
+A brief a tool emits is also a brief that can be small, which is pass 2's
+shared-preamble finding answered from the same side. The questions are in
+docs/plan/pass-1.md § *What a controlled brief has to answer* and are not
+restated here: derived or authored, where it lives and what names it, whether
+the result cites the brief it answers, whether the spend is a report or a
+record, each handed-over tag's standing as a field rather than a sentence, and
+how a brief marks where the rider's words end under D-18.
+
+**Two things block N workers, both naming**, and they arrive with this: a
+result's path derives from `result.worker`, `research_topic_workers_not_distinct`
+refuses two topics sharing one, and each of the two agent definitions
+hard-codes its own name. Splitting a topic by route span therefore needs new
+definition files or a parameterised worker name.
+docs/plan/pass-2.md § *Merging already scales; naming does not*.
+
 ## What has to be true before it starts
 
 - **docs/plan/slice-7.md has run.** Stage 4 is a rider answering mid-run, which
@@ -60,6 +117,19 @@ say it is, is.
   after a shallow pass. Named in docs/plan/engineering.md § *Research is
   staged* as one of two model changes the funnel needs; the other is the
   rider's narrowing, which slice 7 supplies.
+- **The addition half of the rider's checkpoint.** docs/plan/pass-1.md
+  § *A checkpoint between the cheap pass and the dear one* is stage 4 seen from
+  the run that needed it, and its two directions are not symmetric: "not the
+  tower" is cheap, safe and frees budget, while "yes the fortress" commits the
+  rider to a place nothing is established about. **Decided** (owner,
+  2026-11-06): subtraction ships first and outside this slice, against the
+  planner's existing hand selection, where nothing has to be ranked because the
+  list shown is the one the planner already chose. **Addition waits here**,
+  because a rider choosing *into* a set needs that set to be worth choosing
+  from — stage 2, and docs/plan/engineering.md § `rank-candidates` with its own
+  recorded caveat that a tag-based ranking put the only sight worth having on
+  pass 1's route 39th. A bad shortlist is worse at this step than a bad hand
+  selection, because the rider's pick now carries the rider's authority.
 - **What it costs the rider to be told**, rather than what it costs to stop. A
   suggestion a rider has to evaluate while riding has a cost, and this project
   has no way to measure it. It is the open question in the cheap-stop note and

@@ -4,6 +4,13 @@
 docs/plan/pass-1.md. Not a slice: no code was written to produce it. What it
 yields are findings and scenarios, and the slice that answers them comes after.
 
+**Where they go:** the review findings land in docs/plan/slice-7a.md, which is
+the slice the two passes together argued for; the feature findings run next to
+it rather than inside it. The research findings land in docs/plan/slice-8a.md,
+whose staged funnel (docs/plan/engineering.md § *Research is staged, and each
+stage has its own claim and its own bar*) is the shape this pass's
+width-against-depth figures were asking for.
+
 Run: `runs/20261105T200405Z-single-day`, closed `complete`, `validate-plan`
 exit 0 with one carried warning, day 1 `provisional`. The manifest records 43
 artifacts; 42 remain, because one was a stray stderr file removed after
@@ -87,6 +94,15 @@ Three findings pass 1 left open that this run answers.
   the day's own response or in `assemble-day`'s day; and pass 1's § *Reading a
   tool response requires reprocessing it*, which is this finding's root and is
   here producing a wrong published figure rather than only friction.
+  **Decided** (owner, 2026-11-06), in two parts. An arrival is always a rough
+  estimate, so an **approximate** per-stop arrival carried on the stop is the
+  right object — the plan's contingency buffer is what absorbs the difference
+  between the estimate and the day, and no precision requirement is added. What
+  the buffer cannot absorb is a table that mixes conventions, which is this
+  finding's actual defect and cost pass 1 a free hour
+  (docs/plan/pass-1.md § *An early finish offered no time where the route is
+  densest*): **a published time is buffer-free, and the buffer is stated once as
+  the day's contingency.** That is a §6 rule, not a figure.
 - **A stated average speed still has nowhere to go, and this run took the other
   wrong branch.** Pass 1 named both options and called them both wrong: degrade
   the figure silently, or back-solve a flat speed, "which invents one". Pass 1
@@ -100,7 +116,11 @@ Three findings pass 1 left open that this run answers.
   demonstrating that neither branch is acceptable. Pass 1's proposal stands: a
   stated-average mode where riding time is `distance / stated`, the ascent
   penalty suppressed rather than added, and the figure classed user-supplied
-  rather than estimated.
+  rather than estimated. **Decided** (owner, 2026-11-06) as a tuning parameter
+  rather than a mode, and wanted at once — the decision and its flag are
+  recorded with pass 1's finding, docs/plan/pass-1.md § *A stated average speed
+  has nowhere to go*. This run's back-solved 26.996 km/h is what the parameter
+  removes the need for.
 
 ### What the categories cannot hold
 
@@ -119,7 +139,9 @@ Three findings pass 1 left open that this run answers.
   exist; this run searched five. A six-and-a-half-hour day with two town walks
   and a 43.7 km stretch holding no mapped tap never asked for it. **Lands:**
   the skill's §3, whose category list is keyed to what the day turns on and
-  omits it.
+  omits it. **Deferred** (owner, 2026-11-06): not needed. The category stays
+  defined and unqueried, and this finding now records that as deliberate rather
+  than as an omission waiting to be fixed.
 - **There is no settlement category, so no brief can say where the rider is.**
   Nothing retrieves `place=city`, `town`, `village` or `hamlet`, so the run
   never held "the route passes Srebrna Góra at km 19, Bielawa at km 38,
@@ -139,7 +161,11 @@ Three findings pass 1 left open that this run answers.
   discovering that the starting point did not exist. **Open:** no deterministic
   check can verify that a tag points at its subject, so the question is the
   tag's standing — whether `website` is handed over as an established operator
-  address or as a lead about who the operator is.
+  address or as a lead about who the operator is. It is
+  docs/plan/slice-8a.md's to settle, because stage 3 fetches exactly these
+  tagged links: `KEPT_TAGS` holds `website`, so the URL came from OpenStreetMap
+  and D-19 is not in play, and a stage that saves the page without asserting
+  what it is about is the shape this campsite's bus-operator address argues for.
 
 ### Research: width, not depth
 
@@ -157,7 +183,9 @@ The owner's points 2 and 3, and the second independent measurement of pass 1's
   and the Bielawa energy centre — and the first of those is the place the
   coordinator then told the rider was the single thing on the route worth five
   minutes. A third tier that retrieves nothing and reports from tags alone
-  would have covered them honestly.
+  would have covered them honestly — which is **stage 3** of the funnel in
+  docs/plan/engineering.md § *Research is staged*, owned by
+  docs/plan/slice-8a.md.
 - **The services topic researched three candidates and should have been given
   more.** The owner's reading, and the figures support it: 4 of 5 retrievals
   spent, **zero verified**. No operator page, no phone number and no aggregator
@@ -170,14 +198,21 @@ The owner's points 2 and 3, and the second independent measurement of pass 1's
   the same quota: that village holds four restaurants and two shops and only
   three objects were put to the worker. **Open:** whether a shallow topic's
   unit is the candidate or the dependency, and whether a topic that established
-  nothing about three candidates should have been handed ten.
+  nothing about three candidates should have been handed ten. **Lands:**
+  docs/plan/slice-8a.md with the triage tier below — a stage whose whole claim
+  is "still operating" makes the candidate the unit and makes ten affordable,
+  and leaves D-35's instruction governing the *deep* stage where it belongs.
 - **A triage tier is what both topics needed, and the `researched` weight is
   why it is not free.** The component (+0.5) says only that research happened,
   deliberately, because no tool can distinguish a favourable finding from an
   unfavourable one (D-32). A wide one-retrieval-each pass would mark every
-  candidate `researched` and flatten the component to noise. **Open**, as pass 1
-  left it, with a triage finding needing to be distinguishable from a depth
-  finding before width is safe.
+  candidate `researched` and flatten the component to noise. **Lands:**
+  docs/plan/slice-8a.md, as stage 3 of docs/plan/engineering.md § *Research is
+  staged*, which settles the hazard rather than carrying it — a stage-3 tool
+  only fetches and saves, `is_researched` joins on the refs a worker's *result*
+  names, so saving bytes sets no weight and width stops being unsafe. The
+  distinguishing both passes asked for is a status per claim on the candidate,
+  which that note names as one of its two unbuilt model changes.
 - **A worker reports one axis of its cost and the two that bound the run are
   unrecorded.** `WorkerResult` carries `retrievals_spent` and nothing else: no
   wall time, no token figure, no count of tool calls. The harness knew all
@@ -197,7 +232,14 @@ The owner's points 2 and 3, and the second independent measurement of pass 1's
   retrievals. **Open:** whether a quota should bind either of them. A-17 caps
   retrievals because that is what spends a public service's goodwill; tokens
   and seconds are what spend the rider's patience, and they are a different
-  budget with a different owner.
+  budget with a different owner. **Decided** (owner, 2026-11-06): **no cap on
+  either.** The reason A-17 caps retrievals is that the cost falls on a third
+  party — Overpass, an operator's server — and the project does not get to
+  decide how much of a stranger's goodwill it spends. Tokens and wall time fall
+  on the project's own side, where the want is understanding the process
+  internals rather than bounding them. So both are **recorded and enforced
+  nowhere**: a figure beside `retrievals_spent`, unreported meaning unknown
+  rather than zero, and no check that fails on either.
 
 ### The contract does not state what it enforces
 
@@ -250,7 +292,10 @@ The owner's points 2 and 3, and the second independent measurement of pass 1's
 ### A worker's starting context
 
 The owner's point 5: with more agents, each one's starting context has to be
-smaller and better defined. Today it is neither.
+smaller and better defined. Today it is neither. **Lands:**
+docs/plan/slice-8a.md, assigned on 2026-11-06 with pass 1's § *What a
+controlled brief has to answer* — the two are one question from two sides, and
+a brief a tool emits is also a brief that can be small.
 
 - **Merging already scales; naming does not.** `merge_worker_results` iterates
   every result in the run, joins topics to results by worker name, keys

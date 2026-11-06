@@ -91,6 +91,16 @@ most eventually should — but what configuration may do. It sets what a rider
 prefers and what an operator runs against. It cannot turn a violation into a
 pass, suppress a check, or raise the retrieval cap (A-17).
 
+### Whether development instructions reach a planning worker
+
+Deferred for future work on 2026-11-06. docs/plan/pass-2.md § *A worker's
+starting context* named one thing it could not check: whether project
+`CLAUDE.md`/`AGENTS.md` are injected into subagent context. If they are, every
+research worker starts loaded with *development* instructions, which is the one
+scope AGENTS.md § Scope explicitly separates from a planning worker's. Cheap to
+establish and cheap to fix if true; it waits because no run has shown a worker
+acting on them.
+
 ### Information refresh
 
 - [ ] Recheck selected facts for an existing plan as a separate operation.
