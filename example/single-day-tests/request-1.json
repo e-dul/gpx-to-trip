@@ -1,0 +1,39 @@
+{
+  "request": {
+    "title": "Bardo to Swidnica, one day",
+    "track": "example/single-day.gpx",
+    "start_date": "2026-11-07",
+    "days": 1,
+    "default_start_time": "09:00:00",
+    "start_time_overrides": {},
+    "limits": {
+      "preferred_distance_km": null,
+      "max_distance_km": null,
+      "max_ascent_m": null,
+      "max_day_duration_h": 8.0
+    },
+    "interests": [
+      "time outside and activity instead of guided tours",
+      "castles",
+      "nice viewpoints"
+    ],
+    "mandatory_stops": [],
+    "locked_decisions": [],
+    "notes": "Rider stated: \"We can assume around 20km/h average.\" Rider stated the finish constraint as: \"I should finish around 17h in the afternoon in Swidnica to catch train\"."
+  },
+  "stated": {
+    "days": "plan full day trip",
+    "start_date": "The coming Saturday",
+    "default_start_time": "09:00",
+    "limits": "I should finish around 17h in the afternoon in Swidnica to catch train",
+    "interests": "I prefer time outside and activity instead of guided tours. Also castles and nice viewpoints would be welcome.",
+    "notes": "We can assume around 20km/h average."
+  },
+  "assumed": {},
+  "open_questions": [
+    "Is 17:00 in Swidnica hard or approximate? Recorded as a hard 8.0 h day limit because a missed train is not recoverable. If approximate, it becomes a preference and more stop time is available.",
+    "Which train, and from which station in Swidnica? The route ends at 50.842291, 16.485675 and the distance from there to the station is unmeasured time at the end of the day.",
+    "Is 20 km/h a flat-ground figure or an all-in average? The first 18 km carry 491 m of climbing, where one average overstates progress and understates the later descent."
+  ],
+  "source": "Conversation with the rider on 2026-11-05, via the /plan-trip request and four follow-up answers."
+}

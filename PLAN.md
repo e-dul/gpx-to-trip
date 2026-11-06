@@ -54,14 +54,16 @@ slice needs to read:
   which assumptions a slice would be resting on.
 - **Milestones 1–7 below** — what the checklists still have unticked.
 - **What a human-driven pass found** — the project owner planning a trip by
-  hand against this procedure, and the scenarios that pass suggests. It
-  outranks every register above it for the same reason the previous slice's run
-  does: it is observed rather than anticipated, and it is the only register
-  that can tell a plan that passes every check from a plan a rider would use.
-  Six agent-run slices over one track have stopped telling us much — the sixth
-  produced a plan of much the same quality as the fifth — so this is where the
-  next evidence comes from. A scenario it yields belongs in the regression set
-  (docs/plan/engineering.md § Evaluation and agent design), not only in prose.
+  hand against this procedure, and the scenarios that pass suggests. The
+  first two are docs/plan/pass-1.md and docs/plan/pass-2.md. They outrank
+  every register above them for the same reason the previous slice's run
+  does: they are observed rather than anticipated, and they are the only
+  register that can tell a plan that passes every check from a plan a rider
+  would use. Six agent-run slices over one track have stopped telling us
+  much — the sixth produced a plan of much the same quality as the fifth —
+  so this is where the next evidence comes from. A scenario it yields
+  belongs in the regression set (docs/plan/engineering.md § Evaluation and
+  agent design), not only in prose.
 
 A candidate becomes the next slice by being one thin path through the whole
 procedure that ends in a closed run directory. Prefer the one that removes a
@@ -739,10 +741,84 @@ procedure by hand would find is. So the next planning input is that pass, and
 the scenarios it suggests become the regression set under § Planning the next
 slice's sixth register.
 
-**Nothing is queued behind it.** docs/plan/slice-7.md is the designed candidate
-and stays designed until there is a reason from the pass to start it;
-docs/plan/slice-6b.md became docs/plan/slice-8b.md on the owner's decision,
-because nothing makes it critical.
+**The pass has started, and its findings are in docs/plan/pass-1.md.** Run
+`runs/20261105T155642Z-single-day`, closed `complete` with `validate-plan` at
+exit 0 — and judged "overall experience is poor" by the owner reading it as a
+rider. Twenty-one findings, each naming where it lands, and four sections of
+guidance the owner gave while reading the output.
+
+**The findings.** Two are defects in code, one of them the mirror of a defect
+slice 6a fixed. A stated average speed has nowhere to go — and worse, the speed
+assumption relocates every stop, so honouring the rider's 20 km/h slid the meal
+mark from km 23.26 to km 27.08, out of the only restaurant cluster on the
+route and into a convenience shop. A shop and a restaurant are worth the same
+to a meal stop, because the candidate weight has no term for the kind of place.
+Nothing may move a break toward the food although §6 says the planner may. An
+unsourced visit duration. Water manufacturing a dependency D-35 then
+neutralises. An area proposed twice and taken neither time, while slice 6a's
+run covered Świdnica and this one left it empty. And the rider was never asked
+to accept the plan.
+
+**The four sections of guidance and reference**, which is what the next slice
+reads:
+§ *The plan opens as a recommendation and is specified by the rider* — the
+stance the findings sit inside, and closer to docs/vision.md § Success's real
+target than a plan that arrives finished; § *A checkpoint between the cheap
+pass and the dear one* — the rider sees what is on the route and says what is
+worth going deeper on before the expensive pass runs, which procedure
+§ *Reading user input* already licenses at §3 and no skill has ever used, and
+which this run prices at 4 of 12 retrievals spent on a candidate research then
+discarded while the stated interest in viewpoints got none; and § *What a
+controlled brief has to answer*. The last is the owner's own
+priority: the brief is the only part of the research chain that is neither an
+artifact nor checked at a boundary, so the run cannot show what either worker
+was asked; and § *Where a stop comes from, and on what data*, which records the
+derivation three of the findings turn on and which existed only in the code.
+
+**A second pass has run, and its findings are in docs/plan/pass-2.md.** Run
+`runs/20261105T200405Z-single-day`, closed `complete`, 42 artifacts,
+`validate-plan` exit 0 with one carried warning, day 1 `provisional` — the same
+track as pass 1, planned from prose with three follow-up answers. The owner's
+verdict was that this plan is better **because the request carried more
+constraints**, which is the pass's headline and an uncomfortable one: a planner
+that is good when told everything and poor when told a little is inverted,
+because the work the project exists to do is the part the rider has not
+specified.
+
+**It resolves three of pass 1's open findings.** An area is takeable and both
+were taken; an end-of-route area with slack in front of it is schedulable and
+D-39 is the reason; and the density rule's refusal at Srebrna Góra — its best
+kilometre reaching 1.55 against the required 2.0, because a fortress is one
+object and not a cluster — is informative rather than merely strict.
+
+**It adds twenty-eight of its own.** The ones producing a wrong figure today:
+`match-stops` refuses a day whose stops the rider stated, so a rider who
+arrives having decided his whole day gets none of D-40's arithmetic — no reach
+cost, no candidate weight, and no reading of mapped hours against the hour of
+arrival, which is the check slice 6a added; and the report published an arrival
+time estimated by hand, because no artifact in the run carries a per-stop
+arrival at all. The stated-average speed finding recurs and pass 2 took the
+other branch pass 1 had already named wrong, so two runs now demonstrate that
+neither is acceptable. Discovery holds no category for a lake, a summit or a
+settlement — the first left a day `provisional`, the last leaves every brief
+unable to say which town the rider is in. A research worker reports
+`retrievals_spent` and neither its runtime nor its tokens, which are the two
+axes that actually bound a run. And the schema output the skill calls the
+contract omits the 300-character bound both passes were refused by.
+
+**The two runs are also the project's first uncontaminated comparison** —
+§ *What the two runs measure against each other*: the same track, with
+byte-identical discovery served from cache in both, so every difference is
+downstream of the same evidence. Worth reading before any claim about speed.
+Pass 1's three hours against pass 2's twenty-two minutes is a single
+160-minute pause and not throughput; excluding it the two runs did comparable
+agent-time, and tool compute is 0.2% of either.
+
+**That is the reason slice 7 was waiting for.** docs/plan/slice-7.md is the
+designed candidate and its premise — a constraint that arrives mid-run is
+honoured by the agent and verified by nobody — is two of the pass's findings
+verbatim; docs/plan/slice-6b.md became docs/plan/slice-8b.md on the owner's
+decision, because nothing makes it critical.
 
 **The pass has already paid for itself once, before it started.** Asked how to
 begin, the owner's first observation was that a rider should not have to hand

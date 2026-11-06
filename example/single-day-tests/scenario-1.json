@@ -1,0 +1,10 @@
+{
+  "name": "pass-1-prose",
+  "record": "example/single-day-tests/request-1.json",
+  "track": "example/single-day.gpx",
+  "what_it_is": "A loosely stated request: one finish constraint read as a hard 8.0 h day limit, three interests, no mandatory stops. The planner chooses every stop.",
+  "flat_speed_kmh": 20.0,
+  "flat_speed_note": "The rider's stated average, carried in the request only as prose. Nothing reads it from there: it has to be passed to evaluate-day and validate-plan, and the default is 16.0 km/h (schedule.py:20). Pass 1 and pass 2 resolved this figure in opposite directions, which is why it is pinned here.",
+  "start_date_rule": "The coming Saturday. The record's literal 2026-11-07 is stale after that date; set start_date before replay. stated.start_date already says 'The coming Saturday', so it stays true.",
+  "verdict": "The owner's verdict on the output was 'overall experience is poor'."
+}
