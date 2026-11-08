@@ -119,6 +119,43 @@ rather than pretending one premise covers both.
   decided — so whichever runs first, the other reads its result rather than
   repeating it, and this entry is the reporting rule, never a move (D-31).
   docs/plan/pass-1.md § *A change in the speed assumption relocates every stop*.
+- **A window's count says when it spans a bin whose count is unknown.** The
+  density rule reads an unknown bin count as `0`
+  ([places.py:714–728](../../src/gpx_to_trip/places.py#L714)): in the core
+  test, in the test that extends a window, and in the window's `total` and
+  `weighted` sums. So a `DensityWindow.count` can cover kilometres whose count
+  was never retrieved and is reported as a measured count — `propose-areas`
+  publishes it as `count` with `per_km` and `per_km2`, and
+  `area_stops_name_their_density` **fails** a plan whose area states no
+  measured count, which this one appears to satisfy. The scan already holds the
+  evidence: `DensityBinScore.role` is `"unknown"` for exactly those bins. What
+  is missing is that the window does not carry it, so a category that came back
+  `found: null` over part of a stretch is indistinguishable from one that
+  returned nothing there. Unknown is unknown, never zero — AGENTS.md and
+  `.claude/rules/self-review.md` both state it. Two narrower sites of the same
+  coercion belong with it: [cli_day.py:688](../../src/gpx_to_trip/cli_day.py#L688)
+  and [:765](../../src/gpx_to_trip/cli_day.py#L765) report `per_km` as `0.0`
+  for a zero-span window. **Four further `or 0.0` sites were checked and are
+  not defects** — `schedule.py:578` and `:582` are behind a guard that returns
+  `ascent_m: None`, `assemble.py:222` and `research.py:576` are sort keys — so
+  the entry is three lines of fix, not a sweep.
+  docs/plan/slice-7a-map.md § Part 3, F6.
+- **§6's "move, lengthen, or go" is reconciled with D-25.** procedure §6
+  **Agent owns** *"whether a derived break should move, lengthen, or go, with
+  the reason recorded"*. D-25 forbids the first two in those words — a stop
+  *"is never moved further"* and *"matching establishes what a stop is, never
+  how long it lasts"* — and `match-stops` implements D-25. The third verb has
+  no lever either: `evaluate-day` takes `--stop-minutes` and
+  `--stop-addition` and nothing that drops, moves or lengthens one derived
+  break, so stating the budget by hand is the only way to act on any of the
+  three and it suppresses A-12's derivation entirely. **So the procedure grants
+  a judgement with no mechanism, and the agent that tries to exercise it loses
+  the derivation.** It is here rather than in docs/plan/slice-7a.md because the
+  fix is a sentence in one of two documents, not a rule: either §6 narrows to
+  what D-25 leaves — the agent may decline a break's *place*, not its position
+  or its length — or D-25's bound is stated as the matching step's alone and §6
+  says where the judgement survives. Review and fix the text; add no flag.
+  docs/plan/slice-7a-map.md § Part 6, D5.
 - **`selected_by: planner | rider` on `ResearchCandidate`.** One enum and no
   logic. Today `note` holds the planner's justification and nothing records
   that a candidate was the rider's pick, or that a rider waved one off — a
@@ -158,3 +195,8 @@ turns out to be. The brief's identity and its spend record are not here.
   would find it**, with a worked D-39 example behind the rule.
 - **A stop whose position moved reports what is near the new one**, with no
   break moved to reach a place.
+- **A proposed area whose density spans an unretrieved bin says so**, and no
+  figure in `propose-areas` reports an unknown as zero.
+- **procedure §6 and D-25 state the same ownership of a derived break**, and a
+  reader of either can tell which of *move*, *lengthen* and *go* is the agent's
+  and by what mechanism.
