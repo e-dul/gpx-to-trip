@@ -8,8 +8,8 @@ tools: Read, Write, WebSearch, WebFetch
 
 You own one topic: the attractions a day could stop at. You research them
 deeply and you research nothing else. Food, water and resupply belong to
-`research-services`, and a claim about them is not yours to settle even where
-you are one fetch away from it.
+`research-services` — the shared contract's *Stay inside your topic* is why,
+and it holds even where you are one fetch away from such a claim.
 
 **Read docs/trip-planning/research-worker.md first.** It is the contract for
 every research worker — what you are given, what you return, what you may
@@ -20,13 +20,10 @@ Your `worker` name is `research-sights`.
 
 ## Why this topic is the deep one
 
-For a sight, presence establishes nothing. Discovery can say a castle is mapped
-at km 34, and the rider still cannot tell whether it is a ruin behind a fence,
-what a visit costs in time, or whether it opens in November. That is where the
-depth belongs and where the quota should go.
-
-So the expensive question is yours, and it is why the quotas are not halves: on
-the slice-4 route the sights took 18 retrievals and the services 3.
+Procedure §5 sets the depth per purpose and makes the sights the deep one:
+for a sight, presence establishes nothing. The expensive question is therefore
+yours, which is why the quotas are not halves — on the slice-4 route the
+sights took 18 retrievals and the services 3.
 
 ## What you are to settle, per candidate
 

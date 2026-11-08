@@ -896,6 +896,125 @@ is the one register PLAN.md § Planning the next slice gained after 6a.
 - [ ] Refine worker responsibilities and context boundaries using results.
 - [ ] Add parallel execution where it provides practical value.
 
+## What the runtime sketch held, and nothing else did
+
+docs/trip-planning/runtime-sketch.md was milestone 3.1's design, kept as the
+record of what was predicted. It is deleted; this section is what was only
+there. Everything else it carried is either implemented and specified, or was
+already recorded elsewhere — its §5 run layout by docs/development.md § runs
+(which also corrects the sketch's claim that only `new-run` and `close-run`
+refresh the manifest), its cache-and-run-copy argument by D-20, its §1 passes
+by D-10, and its tool verdicts by PLAN.md 4.1.
+
+### The audit agent
+
+**Status: designed in the sketch, never built, and it needs a procedure
+sign-off before it can be.** D-16 records *that* the audit pass is judgement
+rather than a check and why; what follows is the part D-16 does not carry.
+
+**Why it is a separate context, which is the whole point of the role.** It
+reads the saved plan and the run directory, not the planning transcript.
+Procedure §7 warns that revision biases the evidence toward the set researched
+first; an auditor that watched the plan being built inherits that bias, and one
+reading only what the run recorded is what makes the warning operable rather
+than a sentence in a document.
+
+**Pass 1, at §7.** In: the assembled plan, the request it answers, the run
+directory, and docs/trip-planning/lessons.md. Out: the assessment §7 requires —
+what was examined, what it found, what it changed, what it deliberately left —
+plus one of §7's three outcomes.
+
+**Pass 2, after §9.** In: the same, plus the persisted plan version and the
+rendered report. It audits the report against the plan and the request: does
+the report describe the plan it came from; are the notice, the source register
+and the verification checklist present; does each figure carry the provenance
+class it was assigned where it arose; does the report say which round the plan
+comes from and which days rest on inherited research or on none. The purpose is
+to catch there what would otherwise return as a §10 correction.
+
+**Pass 2 is bounded, and the bound is load-bearing.** Its outcome is either
+"the report stands" or discrepancies recorded against the plan for the rider to
+see. It never re-enters §4. §7 and §8 already permit at most one restaging
+round each, and a third loop after the plan is saved would break that bound.
+
+**Pass 2 has no home in procedure.md, and that is the blocker.** §9 ends at
+save-and-report and §10 begins at the rider's correction. Adding a review pass
+after §9 changes the procedure's structure and the ownership of §9 — and the
+procedure was signed off on 2026-11-01 as the ten-step version with its
+per-step contract, so a structural change of this kind needs a fresh sign-off
+rather than an edit. It blocks nothing current: the pass is PLAN.md 4.1 work.
+
+**Where the assessment is persisted is unsettled, and it has to be settled
+before the auditor can do more than advise.** `append-note` writes prose and
+D-06c forbids prose holding state the coordinator then acts on. Nothing in
+`models.py` fits: `Plan` carries `open_questions` and `verification_tasks` but
+no assessment, and `WorkerResult` is shaped for candidates and sources. Either
+a model gains an assessment record or the audit result becomes an artifact of
+its own with a model behind it.
+
+### The permission surface
+
+No settings file exists yet; when one is written, this is what it has to
+express, and two of the three rows are restrictions rather than grants. That
+is the load-bearing part: a worker that can write a plan, or an auditor that
+can fix what it found, removes the boundary its role exists to create.
+
+| Component | Needs | Must not have |
+|---|---|---|
+| Coordinator | `Bash(uv run gpx-to-trip …)`; read and write inside `runs/` | web access — research is delegated, and a coordinator that can search will |
+| Research worker | web search and fetch; write only its own result file | any subcommand that writes the plan; read access to another worker's result, which would make two briefs one |
+| Audit agent | read `runs/`; the deterministic checks | any write path to the plan, the request, or the report it is judging |
+
+The research row is already enforced by the two worker definitions' `tools:`
+frontmatter, which grants `Read`, `Write`, `WebSearch` and `WebFetch` and no
+shell. The other two rows are unenforced.
+
+### §4 and §6 both price days, with different inputs
+
+Worth knowing before `propose-stages` is built, because the two look like one
+tool. `propose-stages` would price *candidate* spans from the track alone —
+distance, ascent, estimated riding time — in order to compare whole boundary
+sets before any stop exists. `evaluate-day` builds the *actual* day budget at
+§6, with the stops' durations and the buffer, which only exist once §5 has run.
+The same `schedule` arithmetic answers two different questions, and neither
+call substitutes for the other.
+
+### Two gaps between the procedure and the code, recorded nowhere else
+
+- **§2's contradiction check is not in code.** Procedure §2 puts the
+  route-total-against-recorded-limits check there, so an infeasible request is
+  found before the research budget is spent, and §2's *Done when* now requires
+  it. `schedule.check_limits` checks one day, not a route against a permitted
+  day count. Until `propose-stages` derives the permitted counts, the conflict
+  surfaces at §4 instead — later than the procedure intends, though still
+  before any research, which is the part that matters.
+- **The sketch recorded an amendment to the detour-costing open question that
+  was never applied, and docs/specification.md §6 still reads the other way.**
+  §6 calls detour costing "the only remaining blocker on `propose-stages`". The
+  sketch's verdict was that it must not block the step: `propose-stages` prices
+  days along the track only, and an overnight candidate's `offset_m` is
+  reported *beside* the day it belongs to, uncosted, never folded into that
+  day's distance or budget — which leaves a day's real load understated by that
+  detour, shown as uncosted rather than omitted. It also recorded, as
+  provisional, that the magnitude of the understatement is acceptable for V1,
+  to be revisited when a real route puts an overnight candidate kilometres off
+  the track. **Which of the two reads is right is the project owner's call**:
+  it decides whether `propose-stages` is blocked, and it is recorded here
+  rather than applied to §6.
+
+### Two things a brief does not carry, and the sketch assumed it would
+
+The worker's context contract was the sketch's §3 and is now
+docs/trip-planning/research-worker.md. Two items in the sketch's version never
+reached a brief: the category gaps that touch the span, and the hard and
+preferred limits that bear on a stop's duration. A worker today is given
+candidates, a span, its claims and its quota, so it cannot tell how long a stop
+it recommends may run, and the services worker reads the gap figures out of
+`places/places.json` by its own definition rather than being handed them. Both
+may be right as they stand — the limits are the coordinator's to apply, and the
+gap figures are more honest read from the artifact than paraphrased into a
+brief — but neither was decided, and the contract should say which it is.
+
 ## Runtime and integration
 
 - [ ] Evaluate Agent SDK or explicit graph orchestration if the initial
@@ -912,3 +1031,132 @@ is the one register PLAN.md § Planning the next slice gained after 6a.
 - [ ] Add representative examples for new capabilities.
 - [ ] Refresh the demo GIF when the user-visible workflow changes materially.
 - [ ] Keep runtime procedures aligned with implemented behavior.
+
+### The documentation layers, and the cleanup they imply
+
+**Status: the rule is written (docs/development.md § The documentation
+layers, action 1 below); the moves it implies are not made.** Raised by the
+project owner after slice 7's passes: procedure.md reads as under-specified,
+SKILL.md compensates for it with support from specification.md, and the
+direction needs recalibrating before procedure can be improved deliberately.
+
+**The diagnosis, which is not "procedure is thin."** All three documents carry
+all three levels, so each is read for the wrong thing.
+
+- **Procedure states a contract with no acceptance criterion.** Every step has
+  Takes / Gives / Code owns / Agent owns / Not settled here, and none says what
+  must be observably true when the step is finished. SKILL.md § *Done when*
+  filled that hole harness-side, where a V1 skill covering seven of ten steps
+  cannot speak for the other three.
+- **Mechanism leaks up and rationale leaks down, measurably.** procedure.md
+  names three CLI subcommands (`validate-plan` twice, `save-worker-result`,
+  `find-places-along-route`) and, in §5, two worker-result fields
+  (`retrievals_spent`, `failed_research`) to explain a rule that is not about
+  the fields. SKILL.md § 6 re-argues procedure §6 nearly
+  paragraph-for-paragraph — D-25, duration-unchanged on a match, the "nothing
+  has been looked up here" failure — rather than citing it.
+
+  Two things first counted as leaks are not. `opening_hours` is an
+  OpenStreetMap tag, so it is the source data's vocabulary rather than ours.
+  `source_ids`, `retrieved_at` and `applies_to` are model fields in
+  § Source records, whose subject *is* the shared data contract — and the
+  models are in the package rather than the harness, so every worker reads
+  them whatever runs it. Test 1 was refined to say so.
+- **Specification is doing procedure's job in places.** Where procedure is
+  vague, a `D-` entry's Reason carries the operative rule (D-40, D-31, D-25,
+  D-36), so one rule is learned by triangulating three files. At 1903 lines the
+  decision log is the bulk of the document.
+- **Two spec sections are inventory, not constraint.** §4.1's module table and
+  §4.2's dependency table are current structure, which development.md and
+  `pyproject.toml` already own, and nothing fails when they drift. The
+  constraining halves — no LLM, harness or provider dependency in the package,
+  and why `gpxpy`, `pydantic`, `urllib` and a hand-rolled geodesic — stay.
+
+**The moves, SKILL to procedure.** Contract that exists only harness-side:
+
+| What | From | To |
+|---|---|---|
+| The reach budget as a rule: one budget and one cost, admissibility and ranking on the same figure, the stop never moved to reach a place | SKILL § 6 | §6, citing D-31/D-32; the formula and the 1000 m stay skill-side |
+| Unknown hours are the normal case and never a closure; a mapped closure is a lead worth half a weight | SKILL § 6 | §6, which states this only in part |
+| No stop is named by a string a worker typed; results join on OSM identity | SKILL § Done when | §5 *Done when* |
+| No stop claims nothing is known where something is | SKILL § Done when | §6 *Done when* |
+| No evidence crosses a run boundary | SKILL § 0 | § Working notes, citing D-06d |
+| One call leaves the machine, and nothing the rider wrote goes with it | SKILL § 3 | §3, citing D-19 |
+
+**The moves, procedure to skill.** Keep the rule, drop the identifier:
+`retrievals_spent` and `failed_research` in §5, `save-worker-result` and D-41's
+citation-resolution mechanics, and `validate-plan` by name — which becomes
+"the deterministic checks".
+
+**The moves, specification outward.** §4.1's table and §4.2's table to
+development.md § The package. Where a `D-` Reason has become the primary
+statement of a planning rule, the rule moves to procedure and the Reason
+shrinks to why this way and not the alternative; the id does not change.
+
+- [x] **Write the layer rule down** — docs/development.md § The documentation
+      layers: the four layers, the five placement tests, and the citation
+      direction. Nothing else here can be checked until this exists, which is
+      why it went first.
+- [x] **Add *Done when* to all ten procedure steps**, observable and
+      harness-independent — done, and § *How to read a step* now describes the
+      sixth contract line and what separates it from *Gives*. Two of the moves
+      below were absorbed into it: §5's line carries "no stop is named by a
+      string a worker typed" and §6's carries "none says nothing is known where
+      the discovery pass found something", so those two rows of the first table
+      are closed.
+- [x] Run the two move tables above, §1 to §10 — done. §3 gained the network
+      and privacy boundary (D-19), §6 the one-budget-one-cost reach rule
+      (D-31/D-32), and § Working notes the run-evidence boundary (D-06d). §5's
+      spend rule lost the two field names and SKILL.md gained them at the call
+      that reports them; the D-41 citation mechanics shrank to the rule, the
+      skill already carrying the rest; `validate-plan` became "the
+      deterministic checks" in §6 and §8. The hours row closed without an
+      edit: §6 already stated unknown-is-not-closure and the mapped closure as
+      a lead, and only the half-weight and the issue code — both mechanism —
+      were skill-side.
+- [x] Strip SKILL.md's re-argued rationale to `§`/`D-` references — done
+      across steps 3, 4, 6 and 9. **The 150–250 lines predicted did not
+      exist**: SKILL.md went 761 to 732 over actions 3 and 4 together, 29
+      lines net. Sixteen passages were re-argument and are now citations; the
+      rest of the file's bulk is mechanism with no procedure counterpart —
+      the chunking budget, the Overpass status page and the gateway statuses,
+      the one-search-per-run refusal, `assemble-day`'s inputs, the issue
+      codes, and § *Done when*'s artifact inventory. The estimate was made
+      from section sizes rather than from reading them, and section size
+      turned out to be a poor proxy for duplication.
+- [x] Lift the specification's two inventory tables into development.md —
+      done, and the drift the rule predicted had already happened: §4.1 listed
+      twelve modules while the package has twenty-two, missing `hours`,
+      `request`, `day`, `stops`, `research`, `overpass_cache`, `cli_support`
+      and the `cli_<group>` layer, and carrying no dependency direction.
+      development.md § The package already held the better table, so nothing
+      was lifted there — the stale copy was deleted. §4.1 is now § The
+      deterministic layer and constrains the shape; §4.2 keeps why
+      dependencies are few and D-08's rule, and development.md § Dependencies
+      gained the inventory. §4.5's "avoid duplicate copies of workflow
+      instructions" now points at the layer rule, which is what implements
+      it.
+- [x] Add the layer check to .claude/rules/self-review.md: a rule is stated at
+      one layer and cited from the others — done, with a second clause, that a
+      new acceptance criterion belongs in a step's *Done when* rather than in
+      prose downstream, which is the failure this whole note started from.
+- [x] Apply the same tests to the second pair,
+      docs/trip-planning/research-worker.md against .claude/agents/ — done.
+      The pair started in better shape than the first: each definition already
+      said it adds only what is specific to its topic and pointed at the
+      shared contract, so the layers were right and only the contents moved.
+      Six re-argued passages became citations — the shared pot, the
+      ages-well/does-not asymmetry, one-record-per-retrieval, the
+      count-as-you-go reason, and each definition's deep/shallow argument, all
+      of them procedure §5's or § Source records'. Two test-1 leaks: the
+      shared contract asserted "you have no shell", which is a grant its two
+      definitions' `tools:` frontmatter actually makes and would have drifted
+      the moment one gained a shell, and it named `save-worker-result` twice,
+      now the boundary rule and D-17. And the contract had no acceptance
+      criterion, so it gained a *Done when* of seven items observable in the
+      result a worker wrote, whoever reads it — the same addition action 2
+      made to the procedure, one layer down.
+
+Where this lands: documentation only, no code. The first two items are the
+recalibration; the rest is mechanical once they are done. Deleting this note
+needs the last item closed, not the first.

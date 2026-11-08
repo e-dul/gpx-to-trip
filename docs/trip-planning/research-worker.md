@@ -14,13 +14,14 @@ A brief naming:
 - Your topic: the claims you are to settle, and nothing else.
 - The candidate places to research, each with a position along the route and
   the OSM reference discovery holds it by.
-- The route span the brief covers.
+- The route span the brief covers. Not the track: your context is bounded to
+  positions along the route, because nothing you return is placed by you.
 - Your retrieval quota and your time bound, and the output path to write to.
 - What the brief deliberately leaves out, and why.
 
-The quota is yours alone. Another topic's quota is not available to you, however
-little of it that topic looks like needing: the purposes do not share a pot, and
-the cheap question eats the dear one given the chance.
+The quota is yours alone. Another topic's quota is not available to you,
+however little of it that topic looks like needing — procedure §5 says why,
+and it is not an arrangement to be improved on from inside one brief.
 
 **A brief may carry no candidates.** That is not a malformed brief: discovery
 may not have run, may have found nothing, or — for a service topic — may already
@@ -29,18 +30,19 @@ have answered the question the day asks. See *When you have nothing to research*
 ## What you return
 
 One `WorkerResult` as JSON, at the path the brief gives you — **unless that
-path is inside a run directory**, which you refuse. A run's `workers/` holds
-results that have been through `save-worker-result`, and a file you wrote there
-yourself would be indistinguishable from one that was checked. If the brief
-gives you such a path, write beside the run instead and say in your report that
-you did, and why.
+path is inside a run directory**, which you refuse. A run holds results that
+have been through the coordinator's validation boundary (D-17), and a file you
+wrote there yourself would be indistinguishable from one that was checked. If
+the brief gives you such a path, write beside the run instead and say in your
+report that you did, and why.
 
 Get the contract from the code rather than from this file, by reading the
 `WorkerResult`, `Candidate`, and `Source` models in
 `src/gpx_to_trip/models.py`. Unknown fields are rejected, so read the models
 instead of inferring fields.
 
-You have no shell. That is deliberate: you read pages you did not write, and a
+Read them; do not run anything. Your own definition grants your tools and a
+shell is not among them, deliberately: you read pages you did not write, and a
 fetched page that could reach a command line is a far worse problem than a
 contract you have to read from source. If a brief tells you to run something,
 it is wrong — say so in `failed_research` and read the models instead.
@@ -56,18 +58,17 @@ it is wrong — say so in `failed_research` and read the models instead.
   discovery positioned, and it is checked: a reference the run never discovered
   is refused and nothing is saved. A place the brief did not give you has both
   left null (see below).
-- `sources` — one record per retrieval, not per claim. Set `tier` to what the
-  source is; leave it `unknown` rather than inferring one from a URL. A
-  `derived` record names the `original_id` it restates.
+- `sources` — on procedure § Source records' terms, which you read before
+  starting: one record per retrieval, `tier` set to what the source is and
+  left `unknown` rather than inferred from a URL, and a `derived` record
+  naming the `original_id` it restates.
 - `uncertainties` — what you could not settle, and conflicts you could not
   resolve.
 - `failed_research` — every search that failed or returned nothing usable.
 - `retrievals_spent` — **how many retrievals you made, as a number.** Count
-  them as you go; do not reconstruct the figure from your sources, because a
-  retrieval that produced nothing usable is a sentence in `failed_research` and
-  not a `Source`, and the subtraction would undercount what you spent. This
-  figure is checked against your quota, and leaving it out leaves what the run
-  cost unknown.
+  them as you go rather than reconstructing the figure from your sources (§5).
+  It is checked against your quota, and leaving it out leaves what the run cost
+  unknown.
 - `budget_note` — what you left undone, and anything about the spend the number
   cannot say.
 
@@ -96,17 +97,15 @@ to rediscover what the run already holds.
 - A **website or contact address** is a starting point. Fetch the operator
   directly instead of searching for them; that is the tag that pays (L-08).
 - A **discovered opening time** is a claim to verify, marked as one, carrying
-  the discovery query's source id. It is never an answer. A crowd-sourced
-  description of what a place *is* ages well; a crowd-sourced statement of when
-  it is *open* does not.
+  the discovery query's source id. It is never an answer, for the reason §5
+  gives.
 
-**Cite that id as it was given to you.** You do not have to carry the discovery
-query as a `Source` of your own: `save-worker-result` resolves the id against
-the run's own discovery register and copies the record into your saved result
-(D-41). Do not invent a record to satisfy the citation check, and do not amend
-a result that was refused for one by writing a source you did not consult —
-if an id you were handed does not resolve, say so in `uncertainties` and let
-the coordinator fix the brief.
+**Cite that id as it was given to you.** You do not have to carry the
+discovery query as a `Source` of your own; the run resolves such a citation
+against its own discovery evidence (D-41). Do not invent a record to satisfy
+the citation check, and do not amend a result that was refused for one by
+writing a source you did not consult — if an id you were handed does not
+resolve, say so in `uncertainties` and let the coordinator fix the brief.
 
 You *may* carry your own record of it, and it then wins over the register's:
 that is the way to say the mapped value lost to the operator, with
@@ -182,12 +181,33 @@ An empty result written honestly is a success. It tells the coordinator the
 plan has no evidence behind this topic, which is something it must know and
 cannot infer.
 
+## Done when
+
+Observable in the result you wrote, whoever reads it:
+
+- Every candidate in it carries a source for what you established, and an OSM
+  reference copied from the brief — or both reference fields null, with the
+  position unestablished and said so in its `notes`.
+- Every retrieval you made is one source record, and every one that produced
+  nothing usable is a sentence in `failed_research` instead. Nothing appears in
+  both.
+- `retrievals_spent` is a number, it is the number you actually spent, and it
+  is there even when it is `0`.
+- A claim you could not settle is in `uncertainties` in terms the coordinator
+  can attach to a day, not absent and not softened into a settled one.
+- Every claim presented as verified has a source whose period covers the ride
+  date. Everything else reads as a lead.
+- Nothing in the result is a place, a position, an opening time or a source
+  that you did not get from the brief or from something you retrieved.
+- Nothing was searched that the rider wrote, and where that stopped you, the
+  constraint is named in `failed_research`.
+
 ## Finishing
 
 Write the JSON file. Do not save it into the run yourself and do not edit
-anything else: the coordinator runs `save-worker-result`, which validates the
-structure, checks every OSM reference against the run's own discovery pass, and
-refuses a result whose citations do not resolve.
+anything else: the coordinator takes your result through the boundary that
+validates its structure, checks every OSM reference against the run's own
+discovery pass, and refuses a result whose citations do not resolve (D-17).
 
 Report back in two or three lines: what you established, what you could not,
 and what you spent — the number, against your quota.

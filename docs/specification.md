@@ -81,46 +81,30 @@ not (R-02).
 - Workers return structured results with sources and uncertainties.
 - Harness-specific configuration stays separate from shared logic.
 
-### 4.1 Implemented structure
+### 4.1 The deterministic layer
 
 The deterministic layer is the Python package `gpx_to_trip`. It has no
 dependency on an LLM, an agent harness, or a model provider, which is what
 keeps the constraints above enforceable.
 
-| Module | Responsibility |
-|---|---|
-| `geo` | Distance, cumulative distance, elevation statistics, and the elevation profile |
-| `result` | The shared response envelope and issue format |
-| `gpx_io` | Reading GPX tracks, slicing them, writing slices back |
-| `route` | Route summaries, the profile a response carries, and input data-quality findings |
-| `places` | Place categories, deduplication, positions along the route, and service gaps |
-| `overpass` | Querying OpenStreetMap; the only module that uses the network |
-| `models` | Request, plan, source, and worker-result contracts |
-| `schedule` | Speed model, day time budgets, limit checks |
-| `assemble` | Building one day of a plan from a run's own documents |
-| `validate` | Plan consistency and constraint checks |
-| `runs` | Run directories and manifests |
-| `cli` | The subcommand interface agents call |
-
-See docs/development.md for how these fit together and how to extend them.
+Its modules depend in one direction only, and network access is confined to
+the one module that retrieves place data. Which modules exist and what each
+owns is docs/development.md § The package; this document constrains the shape
+rather than recording it, because a list of modules drifts without anything
+failing.
 
 ### 4.2 Dependencies
 
-Dependencies are kept few so that the calculation layer stays inspectable.
+Dependencies are kept few so that the calculation layer stays inspectable, and
+a figure the plan rests on is not imported. Two consequences bind:
 
-| Dependency | Why |
-|---|---|
-| `gpxpy` | GPX reading and writing. Daily exports must emit valid GPX, so a tested library is preferred over hand-written XML. |
-| `pydantic` | Validated, self-describing models at the tool and persistence boundaries. Rejects unknown fields so a typo in an artifact fails loudly. |
-
-`overpass` uses `urllib.request` from the standard library rather than an HTTP
-client dependency: one POST with a timeout and a single retry does not justify
-one, and the module stays readable without knowing a third library.
-
-Geodesic distance is implemented in `geo` rather than taken from a library, so
-the calculation is directly testable and can be cross-checked against an
-independent implementation. Dependency versions are pinned in `uv.lock`, which
-is committed.
+- A calculation a plan's figures rest on is implemented here rather than taken
+  from a library, so it is directly testable and can be cross-checked against
+  an independent implementation (D-08).
+- A dependency is justified by what would otherwise have to be written and
+  trusted, not by convenience. What is installed, and why each one is there,
+  is docs/development.md § Dependencies; the versions are pinned in `uv.lock`,
+  which is committed.
 
 ### 4.3 Initial runtime
 
@@ -163,7 +147,9 @@ Workers run concurrently because delegating twice does that; nothing schedules t
 - Keep Claude-specific entry points, worker definitions, and configuration in
   `.claude/`.
 - Keep shared product procedures outside harness-specific configuration.
-- Avoid duplicate copies of workflow instructions.
+- Avoid duplicate copies of workflow instructions. Which document a given rule
+  belongs in, and how one cites another instead of restating it, is
+  docs/development.md § The documentation layers.
 
 ### 4.6 Possible runtime evolution
 
@@ -1684,8 +1670,8 @@ not close them itself.
 Reason, measured: six slices each ran from `example/request.single-day.json`,
 so no run ever exercised §1 from prose, and the first human-driven attempt hit
 it immediately — the skill demanded a JSON file the procedure never asked for.
-docs/trip-planning/runtime-sketch.md had predicted exactly this gap and carried
-`read-request` as *not built*, with the verdict "§1 cannot start from prose".
+The runtime sketch had predicted exactly this gap and carried `read-request`
+as *not built*, with the verdict "§1 cannot start from prose".
 This is that step, under the name the rest of the boundary tools use.
 
 ### D-41 — A citation resolves in the result or in the run's own discovery register

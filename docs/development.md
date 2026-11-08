@@ -4,7 +4,8 @@ How the code is organised and how to work on it.
 
 For installation and command usage, see [QuickStart.md](../QuickStart.md). For
 why things are built this way, see the Key decisions in
-[specification.md](specification.md). This document covers the code itself.
+[specification.md](specification.md). This document covers the code itself,
+and which document a behavioural rule belongs in.
 
 ## What exists today
 
@@ -27,6 +28,8 @@ shared procedure stays in `docs/trip-planning/`. See specification.md
 
 ```text
 .claude/rules/       Rules loaded by CLAUDE.md for agents developing the repo
+.claude/skills/      The planning workflow's entry point, loaded at runtime
+.claude/agents/      Worker definitions, one topic each
 src/gpx_to_trip/     The package: all calculation, validation, and export logic
 tests/               Pytest suite, offline, against example/
 tests/fixtures/      Recorded third-party responses, so the suite needs no network
@@ -43,6 +46,79 @@ research worker reads; a worker definition in `.claude/agents/` holds only its
 own topic, its depth and what triggers research at all. `specification.md` stays outside it because
 both read it — the behavioral requirements bind the planning agent, the key
 decisions bind this one.
+
+## The documentation layers
+
+Four documents describe behaviour, and they are layers rather than topics. A
+reader who cannot tell which one answers a question is reading the symptom of a
+rule stated in the wrong place.
+
+| Layer | Answers | Unit | Changes when |
+|---|---|---|---|
+| [vision.md](vision.md) | what this is for, and what makes a plan good | a non-negotiable | the product's purpose does |
+| [specification.md](specification.md) | what is committed, and why that way rather than another | `R-`, `A-`, `D-`, an open question | a decision is accepted or revised, or an assumption is confirmed |
+| [trip-planning/procedure.md](trip-planning/procedure.md) | who decides what, in which order | a step, with its contract lines | a requirement changes |
+| `.claude/skills/plan-trip/SKILL.md` | what to run here, today | a command | the CLI or the active slice does |
+
+Vision outranks all of them; specification.md §9 records what was settled;
+procedure.md binds any agent executing a plan whatever the harness; the skill
+binds this harness and this slice. Where the skill and the procedure disagree,
+the procedure wins and the skill is wrong — the skill says so itself.
+
+### What belongs where
+
+Five tests, applied per sentence rather than per section.
+
+1. **Harness.** Still true with another framework, or with no CLI at all? It
+   belongs to the procedure. Does it name a subcommand, a flag, an exit code,
+   an issue code, or a path inside a run? It belongs to the skill. A *model*
+   field name is the exception and sits either side: the models are in the
+   package rather than the harness, so a document may name one where the
+   shared data contract is its actual subject — § Source records does, and
+   every research worker reads it. Naming one to explain a rule whose subject
+   is the rule is still a leak.
+2. **Slice.** Does it describe intended behaviour whatever is built? Procedure.
+   Does it say what runs *today*, or refuse something because it is not built
+   yet? Skill.
+3. **Rationale.** The reason a rule is that rule, and the alternative not
+   taken, is written once as a `D-` entry. The procedure and the skill cite the
+   id; neither re-argues it. Naming an invariant in the local vocabulary is
+   fine — mapping `found: null` onto §3's *unknown* is a mapping, not a second
+   argument — but a paragraph that could stand as the decision's Reason is in
+   the wrong file.
+4. **Acceptance.** Every procedure step carries a **Done when** line: what
+   must be observably true once the step is over, stated so that it holds
+   whatever tools ran it. It is not a restatement of that step's *Gives* — one
+   says what information the step produces, the other what must be true of it,
+   including the negative conditions no output shows on its own. The skill's
+   own *Done when* is the projection of those onto this run directory and
+   these artifacts, and adds no obligation of its own.
+5. **Constraint.** The specification constrains; it does not design and does
+   not inventory. A sentence that only describes the structure as it currently
+   stands belongs here or in PLAN.md, because nothing fails when it drifts.
+
+An unsettled question is not resolved in passing by whichever document met it
+first. It goes to specification.md §6, and the other layers discharge it by
+citing it — which is what stops a procedure step inventing an answer to keep
+its own prose tidy.
+
+### Which way a citation runs
+
+Both directions exist and neither is a cycle:
+
+- procedure and skill cite `R-`, `A-` and `D-` ids — *this is settled, and here
+  is the record*.
+- the specification cites `procedure §n` — *this is the requirement the
+  decision answers to*.
+
+Authority flows one way and justification the other. Neither restates the
+other's body.
+
+Two documents sit outside the layers. [trip-planning/lessons.md](trip-planning/lessons.md)
+is observation, and takes effect only where the lesson says it must land — a
+check in `validate`, a step in the procedure, or open. [plan/](plan/) is the
+working record: a slice file, an engineering note, a future version. Both are
+deleted or promoted rather than maintained in parallel.
 
 ## The package
 
@@ -84,6 +160,24 @@ and `cli_run`. They are a layer, not a level: none imports another, each
 imports `cli_support`, and `cli` imports all five. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
+
+### Dependencies
+
+Few, and each one justified by what would otherwise have to be written and
+trusted (specification.md §4.2). Versions are pinned in `uv.lock`, which is
+committed.
+
+| Dependency | Why |
+|---|---|
+| `gpxpy` | GPX reading and writing. Daily exports must emit valid GPX, so a tested library is preferred over hand-written XML. |
+| `pydantic` | Validated, self-describing models at the tool and persistence boundaries. Rejects unknown fields, so a typo in an artifact fails loudly. |
+
+`overpass` uses `urllib.request` from the standard library rather than an HTTP
+client dependency: one POST with a timeout and a single retry does not justify
+one, and the module stays readable without knowing a third library.
+
+Geodesic distance is implemented in `geo` rather than imported (D-08), which is
+what `test_distance_agrees_with_gpxpy` cross-checks.
 
 ### request
 

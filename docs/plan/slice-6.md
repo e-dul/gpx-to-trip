@@ -49,8 +49,8 @@ research plan, one result per worker and the merged list, with the two spends
 as the evidence that neither topic's budget went on the other's purpose. A
 worker that fails or returns nothing is named per topic, in the skill and in
 procedure §5 — the part worth watching in the run. `research-places.md` is
-deleted; PLAN.md 3.4 and docs/trip-planning/runtime-sketch.md no longer point
-at it, and 3.4's two boxes stay unticked because what is left is the run.
+deleted; PLAN.md 3.4 and the runtime sketch no longer pointed at it, and
+3.4's two boxes stay unticked because what is left is the run.
 
 What tasks 5 and 6 shipped, both as checks in `validate`, since the brief's
 side of task 5 landed with task 4:

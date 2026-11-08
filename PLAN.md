@@ -274,10 +274,10 @@ Read and build incrementally.
 - [x] Read Anthropic — Effective context engineering for AI agents.
 - [x] Read Anthropic — Writing effective tools for agents.
 - [x] Read Claude Code — Extend Claude Code.
-- [x] Sketch the coordinator, research workers, and deterministic tools.
-      docs/trip-planning/runtime-sketch.md, now being retired: what has been
-      built is specified under Key decisions, and the file records what was
-      predicted and where that diverged.
+- [x] Sketch the coordinator, research workers, and deterministic tools. The
+      sketch is retired and deleted: what was built is specified under Key
+      decisions, and what only it held is docs/plan/engineering.md § *What the
+      runtime sketch held, and nothing else did*.
 - [x] Record the initial direction in docs/specification.md.
 
 References:
@@ -545,9 +545,10 @@ each of these belongs in deterministic code rather than in model output:
       of view: does this read as a trip someone would ride, and does the report
       say what it needs to say to be acted on. Judgement, so it is a delegated
       pass rather than a check — a check can confirm the template was filled,
-      not that it communicates (D-16). Pairs with the §7 whole-trip review; the
-      runtime sketch already carries it as the audit agent's second pass, which
-      needs the procedure sign-off recorded there.
+      not that it communicates (D-16). Pairs with the §7 whole-trip review. The
+      design is docs/plan/engineering.md § *The audit agent*, which carries
+      both passes, the bound on the second, where an assessment would be
+      persisted, and the procedure sign-off it waits on.
 
 Keep each one small and in the existing response envelope (D-02). Do not add
 tools beyond what the workflow below actually calls.
@@ -887,8 +888,8 @@ begin, the owner's first observation was that a rider should not have to hand
 over a request in JSON — which is what SKILL.md §1 demanded and what
 procedure §1 never asked for: *Takes: the user's own words*. Six slices had
 each been handed the same hand-written `example/request.single-day.json`, so no
-run ever exercised §1 from prose, and docs/trip-planning/runtime-sketch.md had
-predicted exactly this gap and carried `read-request` as **not built**. It is
+run ever exercised §1 from prose, and the runtime sketch had predicted exactly
+this gap and carried `read-request` as **not built**. It is
 built now, as `save-request` (D-42): the agent drafts the request from what the
 rider said, the record says which values are theirs and which are labelled
 assumptions, and the tool refuses a request carrying a value nothing accounts

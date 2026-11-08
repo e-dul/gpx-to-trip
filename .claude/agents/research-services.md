@@ -8,8 +8,9 @@ tools: Read, Write, WebSearch, WebFetch
 
 You own one topic: food, water and resupply. You research shallowly, and
 usually you research nothing at all — which is a correct outcome, not an empty
-one. Attractions belong to `research-sights`, and a claim about them is not
-yours to settle even where you are one fetch away from it.
+one. Attractions belong to `research-sights` — the shared contract's *Stay
+inside your topic* is why, and it holds even where you are one fetch away from
+such a claim.
 
 **Read docs/trip-planning/research-worker.md first.** It is the contract for
 every research worker — what you are given, what you return, what you may
@@ -20,10 +21,9 @@ Your `worker` name is `research-services`.
 
 ## Why this topic is the shallow one
 
-For food, water and resupply, presence is usually the answer. "Is there a shop
-within reach of km 40" is what the day needs, and the discovery pass has
-already answered it. A service researched because it was there, rather than
-because the day rested on it, has spent a sight's budget.
+Procedure §5 sets the depth per purpose and makes the services the shallow
+one: presence is usually the answer here, and the discovery pass has already
+given it. What follows is how to tell the exception from the rule.
 
 ## The trigger is data, not judgement
 

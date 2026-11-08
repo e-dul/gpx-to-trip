@@ -22,9 +22,9 @@ itinerary with inspectable calculations, sources, assumptions, and revisions.
 
 ## How to read a step
 
-Each step below states what it takes, what it gives, and who owns which
-decision. Those five lines are the contract; the prose around them explains
-why it is drawn that way.
+Each step below states what it takes, what it gives, who owns which
+decision, and what must be true for it to be finished. Those six lines are the
+contract; the prose around them explains why it is drawn that way.
 
 - **Takes** and **Gives** describe information, not formats. What a tool
   literally accepts and returns is in its own interface; what is persisted is
@@ -46,6 +46,12 @@ why it is drawn that way.
   to be about anything, it belongs to the step that has the draft, not to the
   step where the subject first came up. What is left for the agent is genuine
   ambiguity, which has to be stated in words rather than resolved by a figure.
+- **Done when** is the step's acceptance criterion: what a reader can check
+  once the step is over, stated so that it holds whatever tools ran it. It is
+  not a restatement of **Gives** — *Gives* says what information the step
+  produces, *Done when* says what must be true of it, including the negative
+  conditions that no output can show on its own. A harness may project these
+  onto its own artifacts and must add no obligation of its own.
 - The user owns the constraints. No step relaxes a hard limit or a locked
   decision; a step that cannot proceed without changing one exposes the
   conflict and asks.
@@ -114,6 +120,12 @@ reaches that record is open — see docs/specification.md §6.
 - **Not settled here:** where a named stop or a locked decision sits on the
   route (§3), and the day count — whether it is derived here or whether a count
   the request fixed can be satisfied at all (§4).
+- **Done when:** every limit is marked preference or hard, every riding day
+  has a start time and a date, every mandatory stop and locked decision is
+  recorded in the user's own words, and every gap the request left is either
+  answered by the user or carried as a labelled assumption. No silence has
+  been planned around. A route crossing a time-zone boundary ends the step
+  in a refusal, not in a question.
 
 Distinguish soft preferences from hard constraints. Ask for missing critical
 information or propose explicitly labelled assumptions; do not plan around a
@@ -157,6 +169,11 @@ and §4 reports it as a conflict rather than staging around it.
 - **Not settled here:** no stage boundary is chosen, and what the profile
   implies for staging is not decided yet. That reading needs candidate
   boundaries to be about anything, so it belongs to §4.
+- **Done when:** every figure a later step reads is either measured or named
+  as unmeasured — no stretch of unknown elevation is counted as flat, and
+  the stretches without elevation data are named. The track has a verdict as
+  a route backbone, and any contradiction between the track and the request
+  as given has been raised rather than carried forward.
 
 Work with structured summaries and references rather than placing the entire
 raw GPX in model context. The response carries a coarse profile; the saved
@@ -190,12 +207,32 @@ given.
 - **Not settled here:** nothing is researched in depth (§5), and no detour cost
   is established; the positions are straight-line offsets from the track, not
   detour costs, and must not be presented as one.
+- **Done when:** every kind of place the request implies has either
+  candidates with positions along the route or a named reason it could not
+  be retrieved, and the two are distinguishable from each other and from a
+  search that found nothing within its radius. The gaps are measured once
+  over the whole route, and a concentration of candidates is reported as a
+  measured density rather than as a long list. Every mandatory stop and
+  locked decision has either a position this pass established or the record
+  that it is unresolved; none has an estimated one. Every query made is
+  recorded as its own source record.
 
 Before proposing stages, establish roughly where the settlements, water, and
 resupply along the track are. This pass is deliberately cheap and bounded: it
 locates candidates and their positions, nothing more.
 
-`find-places-along-route` does it, from OpenStreetMap. Read its service gaps,
+This pass is also the one point in planning that reaches outside the machine,
+and what it may send is bounded. A query carries the track's coordinates and a
+category's tags, and nothing the rider wrote: not a name from the request, not
+a mandatory stop, not a preference (D-19). So a named constraint is placed by
+matching against what a coordinate query returned, never by asking a public
+service about the name — which is why §1 records the words and this step
+does the matching rather than the retrieval. Where an answer was served from a
+store this run kept rather than from the service, the age of that answer is
+part of the evidence, and a stop that turns on something that changes is
+re-asked rather than read from it.
+
+The discovery pass does it, from OpenStreetMap. Read its service gaps,
 not only its counts: a 40 km stretch with no water found is what a stage
 boundary in §4 has to account for. A count of zero is a negative search result
 within a stated radius, never evidence that nothing is there, and a category
@@ -253,6 +290,14 @@ place no source located — a guessed kilometre becomes a stage boundary.
 - **Not settled here:** a hard limit is never relaxed to make a set work; the
   choice between sets is not put to the user at this point; and no set
   establishes that accommodation exists.
+- **Done when:** more than one complete set of boundaries covers the whole
+  route, each with its days' distance, ascent and riding time, ordered with
+  the reason for the order. The permitted day counts are derived from the
+  route and the limits, or the request is reported infeasible with the
+  figures that show it. Every boundary that undershoots a preferred distance
+  carries the terrain reason recorded with it. No set assumes a position for
+  a constraint §3 left unresolved, and the days that are provisional for
+  that reason name the constraint. The sets not chosen survive the step.
 
 How many days the route needs is derived, not judged: the length and climbing
 against the hard limits give the permitted counts, the preferred distance gives
@@ -316,6 +361,14 @@ See the executive summary §5.1 for what such a suggestion should contain.
   conflict it cannot settle.
 - **Not settled here:** re-staging the trip, however poor a chosen area turns
   out to be, and inventing a source or a verification that did not happen.
+- **Done when:** each purpose's spend is reported as a figure and checked
+  against the allocation it was given, so no purpose borrowed from another.
+  Each topic's outcome is named separately, and nothing found is
+  distinguishable from nothing looked for. Results join on the identity the
+  discovery pass holds rather than on a name, so no stop is named by a
+  string a worker typed. Every retrieval a claim rests on is recorded,
+  including the ones that failed or found nothing, and no claim rests on a
+  source nobody consulted.
 
 Research in depth the attractions, food, water, and other resupply options the
 chosen stages can actually reach, within a bounded scope. This is the expensive
@@ -344,13 +397,13 @@ that exhausts one does not borrow from another. Where the purposes are better
 served by separate briefs, that is a cost worth paying: two bounded workers
 that each do their own job beat one that averages them.
 
-**Each worker reports what it spent as a figure.** `retrievals_spent` on the
-result, counted as the retrievals happen and not reconstructed from the source
-records — a retrieval that produced nothing usable is a sentence in
-`failed_research` and not a `Source`, so the subtraction would undercount it.
-The figure is checked against the quota its topic was allocated (D-36), which
-is what makes "neither worker borrowed from the other" a measurement rather
-than a sentence. A spend not reported is unknown, not zero, and leaves what the
+**Each worker reports what it spent as a figure**, counted as the retrievals
+happen rather than reconstructed afterwards from the sources it kept: a
+retrieval that produced nothing usable leaves no source behind, so counting
+sources would undercount the spend by exactly the retrievals that failed. The
+figure is checked against the quota its topic was allocated (D-36), which is
+what makes "neither worker borrowed from the other" a measurement rather than
+a sentence. A spend not reported is unknown, not zero, and leaves what the
 run cost unknown with it. An overrun is recorded, not hidden: the retrievals
 are already spent by the time a result exists.
 
@@ -391,13 +444,12 @@ rider at a closed door while citing a source. Where a discovered opening time
 and the operator's own differ, the operator's wins and the disagreement is
 recorded rather than dropped (L-08).
 
-Handing over the discovery query's source id is enough, and the worker does not
-have to restate the record behind it: `save-worker-result` resolves a cited id
-against the run's own discovery register as well as the result's own sources,
-and copies what it finds into the saved result (D-41). A worker that carries
-its own record of the query keeps it, which is how it says the mapped value
-lost to the operator. What no worker may do is write a source it did not
-consult to get a refused result past the check.
+A worker citing what the run already retrieved cites it by reference and does
+not restate the record behind it; the run resolves such a citation against its
+own discovery evidence (D-41). A worker that holds its own record of a query
+keeps it, which is how it says the mapped value lost to the operator. What no
+worker may do is write a source it did not consult in order to get a refused
+result past the check.
 
 Research that undermines a chosen stage boundary does not send planning back
 to §4. Keep the boundary, record what research found as an uncertainty on that
@@ -431,6 +483,15 @@ evidence is the user's decision, taken as a correction (§10).
   assumption so a reader can judge it.
 - **Not settled here:** nothing unknown becomes a number in this step, and no
   unresolved constraint is resolved by the schedule needing it.
+- **Done when:** every break is either a place in reach of its position or a
+  position carrying what was searched for there and not found — and none
+  says nothing is known where the discovery pass found something. No match
+  changed a stop's duration. Every stop in the day was placed against the
+  same three criteria, including the ones this step decided on rather than
+  derived. Every unresolved item is attached to the day it affects with a
+  verification task against it, and a day resting on one is marked
+  provisional and names the item that makes it so. Nothing unknown became a
+  number.
 
 This step is where everything earlier converges, so it carries forward more
 than the days: the trip totals, the labelled assumptions from §1, and whatever
@@ -450,6 +511,24 @@ within reach, and a rule demanding every break be a real place would be
 satisfied two bad ways: by moving the break until it reached one, which
 distorts a schedule the riding time determined, or by naming a place nothing
 established.
+
+What "in reach" means is one figure, and the same figure both admits a
+candidate and ranks it (D-31). The cost is measured in metres of equivalent
+riding against one budget, so the two questions a break asks — may this
+candidate answer it, and which of them answers it best — cannot be given
+different answers by two rules drifting apart. Two consequences follow from
+measuring it as riding rather than as distance. A candidate further along the
+route is cheap, because the rider covers that ground either way; a candidate
+off the route is dear, because the detour is ridden out and back and counts
+twice. And the budget is spent reaching a place, never spent moving the break:
+the position came from the day's riding time, so a break that travelled until
+it found something would report a schedule nothing decided.
+
+Inside the budget the order is what the cost buys, which is where what a
+candidate is worth enters (D-32). A place a little dearer to reach wins over a
+nearer one where its own data says more about it, and the stop records what
+decided it — so a choice between two admissible candidates is reconstructible
+rather than an outcome the agent has to be trusted on.
 
 What an unresolved break may no longer say is that nothing is known there. That
 was true before §3 ran and is false after it. It carries instead which
@@ -553,7 +632,8 @@ marked provisional, and says which unresolved item makes it so.
 Provisional is `provisional` on the day, and the item behind it goes in that
 day's `uncertainties` (D-15). Both halves are required: the mark says the day's
 figures are not to be acted on as planned, and the item says what would settle
-it. `validate-plan` warns when a day carries the mark and names nothing. A
+it. The deterministic checks warn where a day carries the mark and names
+nothing. A
 caveat that does not block the day — a preference exceeded for a stated reason
 — is not a blocker and does not make the day provisional.
 
@@ -580,6 +660,12 @@ is a gap to report, not one to fill.
   remained; whether the plan answers the request that was made.
 - **Not settled here:** the recorded constraints are not revisited, and a
   judgement is never presented as a calculation.
+- **Done when:** the assessment is recorded, including where it found
+  nothing to change, and its judgements are stated as judgements. Each day
+  records which round staged it and which round researched it, and how far
+  that research went; research inherited from an earlier round keeps its
+  original sources and retrieval times. The step ends in one of its three
+  outcomes, and a restaging round is counted against the bound.
 
 A plan of sound days is not automatically a sound trip. Assess the itinerary as
 a sequence before validating, and record the assessment — including when it
@@ -623,6 +709,12 @@ and the review says so rather than reading silence as absence of trouble.
   user's call; when to stop and report a partial result.
 - **Not settled here:** a check is never weakened, reinterpreted, or reported
   as something other than what it returned.
+- **Done when:** every check has an outcome, reported as the check returned
+  it, and the verdict is the one code gave. A warning that survived a
+  revision is reported as carried, with the round it first appeared in. The
+  plan says which round it comes from. The step ends in a plan that passes
+  or in a stated conflict, and a partial result names its gaps rather than
+  reading as complete.
 
 Use deterministic checks for recorded constraints and plan consistency.
 
@@ -631,7 +723,7 @@ docs/specification.md §3: explicit start times and complete day budgets (R-03),
 an unbroken journey along the supplied track (R-01), hard limits and locked
 decisions respected (R-02, R-06), material claims linked to source records
 (R-05), and overnight recommendations that stay area-based (R-04). Run the
-checks `validate-plan` provides and read its issues; restating the
+checks the deterministic layer provides and read their issues; restating the
 requirements here would let the two copies drift.
 
 If validation fails, revise the proposal within the existing constraints.
@@ -668,6 +760,14 @@ first one did. Say which round the validated plan comes from.
   id, or an internal path belongs in the run, not in the report.
 - **Not settled here:** the notice, the register, and the checklist are not the
   agent's to rewrite, shorten, or decide to leave out.
+- **Done when:** the plan version is persisted outside conversation history,
+  and every material claim in the report carries the class assigned where
+  its value arose. The notice, the source register and the checklist are
+  present as they stand, and the supported exports are emitted, one per
+  riding day. Where the plan was revised, the report says which round it
+  comes from, which days that round restaged, and which rest on inherited
+  research or on none. Nothing internal to the project — a check code, a
+  requirement id, a path — appears in the report.
 
 Distinguish:
 
@@ -698,6 +798,10 @@ without knowing whether anyone looked at it.
   how far back to re-enter the procedure, and what can be preserved as it was.
 - **Not settled here:** a lock or hard constraint is never overridden to make a
   requested change fit; the conflict is exposed instead, and the user decides.
+- **Done when:** a new plan version exists and the previous one is retained.
+  What changed, what was preserved as it was, and what the change exposed
+  are stated, and everything the change affected has been revalidated. No
+  lock or hard constraint was overridden to make the change fit.
 
 Interpret the requested change and identify affected parts of the plan.
 
@@ -719,6 +823,14 @@ worker result, where the deterministic checks can see it.
 
 Record an observation about *how planning should work* as a lesson. It applies
 to this run only until a person promotes it into docs/trip-planning/lessons.md.
+
+A run's evidence is its own. Another run's plans, notes, reports or worker
+results are not inputs here, however close its track: nothing in the record
+could say that the borrowing happened, so a plan resting on them would
+misstate where its evidence came from (D-06d). What crosses between runs is
+docs/trip-planning/lessons.md, because a person put it there. Reusing a
+previous run's research is a thing this version does not do rather than a
+thing it does quietly.
 
 Close the run when planning ends, stating whether it completed or was
 abandoned.

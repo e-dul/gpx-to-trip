@@ -49,11 +49,9 @@ Take the run directory from `data.path` and use it for every later call. Do
 this first: a call made before the run exists cannot be recorded into it.
 
 Everything the plan rests on goes into that directory, and comes from it.
-Another run's `plans/`, `report.md`, `notes.md` or `workers/` is not an input
-here, however close its track: no field in the manifest could record the
-borrowing, so a plan built on it would misstate its own evidence (D-06d). What
-carries over between runs is docs/trip-planning/lessons.md, because a person
-put it there.
+Procedure § Working notes states the rule and D-06d the reason; here it names
+paths: another run's `plans/`, `report.md`, `notes.md` and `workers/` are not
+inputs, because no field in the manifest could record that they were.
 
 ### 1. Establish the request — §1
 
@@ -139,17 +137,14 @@ uv run gpx-to-trip find-places-along-route <track.gpx> --run <run> \
   --categories food,water,supplies,rest,attraction
 ```
 
-**This is the only call in the run that leaves the machine.** It sends the
-track's coordinates to a public Overpass server. Nothing the rider wrote is
-sent with it, and no name from the request reaches a query (D-19).
+**This is the only call in the run that leaves the machine**, and procedure §3
+bounds what it may carry. Here that is the track's coordinates and a category's
+tags, sent to a public Overpass server, and nothing else (D-19).
 
-A query this track has already been asked is served from a local cache instead,
-so a repeated or replanned run may send nothing at all. That changes what the
-evidence says, not only how fast it arrives: the source record carries the age
-of the answer the cache held, and `events.jsonl` marks the query `cached` with
-that age. Read it before treating the answer as current — and use `--refresh`
-when the day turns on something that may have changed, which is a deliberate
-request to the public server rather than the default.
+A query this track has already been asked is served from a local cache, so a
+repeated or replanned run may send nothing at all. The age §3 requires is in
+the source record, and `events.jsonl` marks the query `cached` with it.
+`--refresh` is the deliberate re-ask.
 
 - Search what **the day** turns on, not what a later step would need.
   `food`, `water`, `supplies` and `rest` for any day being scheduled: a day's
@@ -157,25 +152,18 @@ request to the public server rather than the default.
   category nobody asked for. `attraction` where the request shows an interest
   in sights. `overnight` only when a stage boundary is actually being chosen,
   which does not happen in this slice.
-- A category left unsearched is **unknown, not empty**, and it stays visible:
-  a break that could have been answered by it says so by name (D-25). That is
-  why the list above is keyed to the day rather than to completeness — adding a
-  category nobody needs costs a request to a free public service, and omitting
-  one the day rests on produces a stop that claims nothing is known where
-  something is.
+- A category left unsearched is **unknown, not empty**, and stays visible: a
+  break that could have been answered by it names it (D-25). That is why the
+  list above is keyed to the day rather than to completeness.
 - How much route a request covers is derived, not chosen: a chunk holds at most
   `--query-budget` Overpass statements, one per tag filter per vertex, and the
   default is proven. There is no chunk width to name (D-24). Pass nothing.
-- Keep the three distinctions the response makes. `found: 0` is a negative
-  result inside the radius searched, not evidence that nothing is there.
-  `found: null` is a failed query: unknown, not absent. `offset_m` is a
-  straight line to the nearest track point, never a detour cost.
+- The response makes §3's three distinctions as `found: 0` — a negative
+  result inside the radius searched — `found: null`, a failed query, and
+  `offset_m`, a straight line and never a detour cost.
 - The run gains `places/places.json`, the exact query sent, the raw response,
-  and one source record per query. Those records are evidence that the query
-  ran and what it returned — not evidence that a place is open, reachable, or
-  worth the detour. Establishing that is §5's job.
-- Presence in OpenStreetMap is not verification (D-11). A candidate from this
-  pass is a lead, and stays one until research says otherwise.
+  and one source record per query: evidence that the query ran and what it
+  returned, which is the standing §3 gives it and no more (D-11).
 - **One search per run, and the run enforces it.** A second call is refused by
   name (D-22, L-09): the artifacts are named by chunk and category rather than
   by call, so it would overwrite the first call's query, raw response and
@@ -206,15 +194,13 @@ uv run gpx-to-trip append-note --run <run> --phase discovery --text "..."
 
 ### 4. Research — §5
 
-**Two topics, two workers, both briefs issued in one step.** The sights are the
-deep topic and the services the shallow one, and the purposes do not share a
-pot: an hour spent confirming café hours is an hour not spent establishing
-whether the fortress is worth the detour. Splitting them is not an
-optimisation — the cheap question eats the dear one given one budget.
+**Two topics, two workers, both briefs issued in one step.** §5 sets the depth
+and the bound per purpose and forbids one borrowing from another; here that is
+`research-sights` as the deep topic and `research-services` as the shallow
+one, with a quota each.
 
-The workers are `research-sights` and `research-services`. Their shared
-contract is docs/trip-planning/research-worker.md and each definition holds its
-own topic; do not restate either in a brief.
+Their shared contract is docs/trip-planning/research-worker.md and each
+definition holds its own topic; do not restate either in a brief.
 
 #### 4a. Distribute the budget before any of it is spent
 
@@ -261,9 +247,8 @@ settle, and its candidates.
 #### 4b. Issue both briefs in one step
 
 Delegate to `research-sights` and `research-services` **in the same step** —
-two delegations in one message, not one and then the other. They run at once
-because that is what delegating twice does; nothing in this project schedules
-them, and nothing has to.
+two delegations in one message, not one and then the other. That is all §5's
+"both briefs in one step" requires here; nothing schedules them.
 
 Each brief carries, read back from the research plan rather than composed
 afresh:
@@ -284,12 +269,10 @@ Hand over what §3 already retrieved, with the right standing:
   fetching the operator rather than on finding them. That is the tag L-08
   measured as the one that paid.
 - **`opening_hours` as a claim to verify, marked as one**, carrying the
-  discovery query's source id — never as an answer. The asymmetry is the point:
-  a crowd-sourced description of what a place *is* ages well and a
-  crowd-sourced statement of when it is *open* does not. Handing over a time
-  invites it back as established fact, so say in the brief that it is a lead
-  and that verification is an `official` source whose `applies_to` covers the
-  ride date (D-29).
+  discovery query's source id — never as an answer, for the reason §5 gives.
+  Handing over a time invites it back as established fact, so say in the brief
+  that it is a lead and that verification is an `official` source whose
+  `applies_to` covers the ride date (D-29).
 
 Two things each brief has to be explicit about:
 
@@ -322,9 +305,13 @@ uv run gpx-to-trip merge-research --run <run>
   not ask a worker to restate that record, and if a result is refused for a
   citation, fix the id or the brief — a worker writing a source it did not
   consult to get past the check is the fault the boundary exists to catch.
-- It reports what the worker spent against its topic's quota. An unreported
-  spend is unknown, not zero, and "neither worker borrowed from the other" is
-  only a figure once both reported.
+- It reports what the worker spent against its topic's quota. The figure is
+  `retrievals_spent` on the result, counted as the retrievals happen: a
+  retrieval that produced nothing usable is a sentence in `failed_research` and
+  not a `Source`, so counting the sources would undercount the spend by exactly
+  the retrievals that failed. An unreported spend is unknown, not zero, and
+  "neither worker borrowed from the other" is only a figure once both
+  reported.
 - `merge-research` joins both results on the OSM reference into
   `workers/merged-candidates-<n>.json`: one candidate per place, named and
   positioned from the places artifact, with each worker's finding attributed to
@@ -334,22 +321,18 @@ uv run gpx-to-trip merge-research --run <run>
 
 What the outcome obliges you to do:
 
-- **A worker that fails or returns nothing is its own outcome, named.** With
-  both in flight, the silence of one must not read as the other's answer. Say
-  per topic what came back: which had evidence, which had none, and whether
-  none means nothing was found or nothing was looked for. A day resting on a
-  topic that produced nothing is `provisional`, whatever the other topic
-  returned.
+- **A worker that fails or returns nothing is its own outcome, named**, which
+  is §5's obligation stated per topic. A day resting on a topic that produced
+  nothing is `provisional`, whatever the other topic returned.
 - **Candidates with sources** become `PlannedStop`s with `source_ids`, and the
   workers' `Source` records are copied into the plan's `sources`. A stop citing
   an id the plan does not carry fails validation, correctly. A stop that came
   from research is not `derived`; that flag is for a calculated position.
 - **Research that established nothing** leaves the day `provisional`, with the
   reason in that day's `uncertainties` (D-15), and the open question carried
-  into the plan. Discovery having found candidates does not change this: a
-  candidate nobody researched is not evidence, and a day resting on one is not
-  a finished day. Drop `provisional` only where research actually settled
-  something the day depends on.
+  into the plan. Discovery having found candidates does not change it (D-11).
+  Drop `provisional` only where research settled something the day depends
+  on.
 - **An `opening_hours` from discovery is verified or it is a lead**, and the
   plan says which. A candidate whose only source is the discovery query is a
   lead however plausible its time looks.
@@ -425,32 +408,25 @@ and never reads a stop's `at_km`, so a stop naming a place eight kilometres
 away passes every check there is. This is the one place that arithmetic
 happens.
 
-- A stop takes a place only if reaching it costs no more than the stop's reach
-  budget: `2 x offset_m + 0.2 x metres along the route`, against 1000 m of
-  equivalent riding (D-31). One budget and one cost, so a candidate is
-  admissible on the same figure that ranks it — a place further along the route
-  is cheap, because the rider covers that distance either way, and a detour
-  counts double because it is ridden out and back. Inside the budget the order
-  is that cost divided by what the candidate's tags are worth, so a roofed,
-  named place wins over one a little cheaper to reach, and the stop's note
-  names the tags that decided it (D-32). It is **never moved
-  further** to find one: moving a stop until it reaches a place distorts a
-  schedule the riding time decided, and naming a place nothing established is
-  worse. A break that stays a position is a correct outcome (D-25), and its
-  `search` block says what the cheapest candidate would have cost.
+- The one budget and one cost procedure §6 requires are these figures:
+  `2 x offset_m + 0.2 x metres along the route`, against 1000 m of equivalent
+  riding (D-31). Inside it the order is that cost divided by what the
+  candidate's tags are worth, so a roofed, named place wins over one a little
+  cheaper to reach, and the stop's note names the tags that decided it (D-32).
+  The stop is **never moved further** to find a candidate. A break that stays a
+  position is a correct outcome (D-25), and its `search` block says what the
+  cheapest candidate would have cost.
 - A match rewrites the stop whole, and the tool does all of it: `derived`
   becomes `false`, `source_ids` gain the category's discovery sources, `at_km`
   becomes the place's, `after_h` is recomputed from it, and `duration_min` is
-  **unchanged**. Matching establishes what a stop is, never how long it lasts —
-  a match that lengthened the stop would inflate the day every time it
-  succeeded. Do not read "research matched it" as licence to extend the break.
-- An unmatched stop keeps `derived: true` and gains a `search` block naming the
-  categories searched and at what radius, the categories this run never
-  searched, and the nearest candidate of each with its distance along the
-  route. **Do not replace that with prose, and do not leave the old sentence
-  standing.** "Nothing has been looked up here" stops being true the moment §3
-  runs, and a stop still saying it warns a rider off a café four hundred metres
-  along the road. `derived_stops_report_their_search` warns about exactly this.
+  **unchanged**, which is §6's rule and not an oversight. Do not read
+  "research matched it" as licence to extend the break.
+- An unmatched stop keeps `derived: true` and gains the `search` block §6
+  requires: the categories searched and at what radius, the categories this
+  run never searched, and the nearest candidate of each with its distance
+  along the route. **Do not replace that with prose, and do not leave the old
+  sentence standing** — `derived_stops_report_their_search` warns about
+  exactly that.
 - **Pass `--date <YYYY-MM-DD>`, the day this ride happens.** With it the step
   reads each candidate's own mapped `opening_hours` against the hour the rider
   reaches that position, which is a check the chain had no equivalent of: the
@@ -458,15 +434,15 @@ happens.
   said `Mo-Th off`. A mapped closure then orders that candidate behind an open
   one and is reported; without a date, a value selecting by weekday or month is
   **unknown** rather than guessed at.
-  - **Unknown is the normal case and is never a closure.** An absent value, one
-    using syntax the reader does not implement, or a stop with no derived
-    arrival all read `unknown`, stay admissible, and weigh nothing either way.
-    Do not read an unknown as open, and do not decline a stop over one.
-  - **A mapped closure is a lead, not a verified closure.** It is half a weight
-    and a warning — `stop_place_mapped_shut_on_arrival` — because the value is
-    crowd-sourced and may be wrong, as that run's `Apr-Oct` was about November.
-    Where the warning fires, settle it: verify the hours in §5, take another
-    stop, or keep it and say in the note that the run's own data disagrees.
+  - Procedure §6 states what an hour may and may not establish. What this call
+    adds is the three inputs that read `unknown` — an absent value, syntax
+    the reader does not implement, a stop with no derived arrival — all
+    admissible and weighing nothing either way.
+  - A mapped closure is half a weight and a warning,
+    `stop_place_mapped_shut_on_arrival`, which is the lead §6 says to settle:
+    verify the hours in §5, take another stop, or keep it and say in the note
+    that the run's own data disagrees. That run's `Apr-Oct` was about November,
+    which is why it is a lead and not a closure.
     `validate-plan` reports the same thing on the finished plan as
     `stop_hours_allow_the_arrival`, and reaching §8 with it unexplained is the
     failure here.
@@ -477,10 +453,9 @@ happens.
   in reach and buys no reach, so a researched place too far to reach stays too
   far. `data.matching.research` names what was counted; read it rather than
   assuming the component fired.
-- **It says research happened, not that research was favourable.** A finding
-  that a fort is an unschedulable ruin weighs the same as one that it opens at
-  nine, because no tool can tell them apart. Where a finding rules a place out,
-  do not take that stop: that judgement is yours, and the note has to say it.
+- **It says research happened, not that research was favourable** (§6). Where
+  a finding rules a place out, do not take that stop: that judgement is yours,
+  and the note has to say it.
 - **A stop you decided on goes through the same call** (D-40). A researched
   visit, or anything the rider asked for, is written as a stop document —
   the shape `assemble-day --stops` takes — and passed as `--stop <file>`:
@@ -525,11 +500,11 @@ Then the dense stretches, which are the other §6 rule:
 uv run gpx-to-trip propose-areas --run <run> --allowance-min 60
 ```
 
-- An area is a stretch to spend time **in**, not a place to visit. It is
-  measured against the route's own density — a run of kilometres at twice the
-  route's mean count per occupied kilometre, extended while kilometres stay
-  above that mean — and accepted only when it holds enough candidates to fill
-  the allowance (D-27, A-16).
+- The area §6 prefers over committing a day to one place inside it is measured
+  against the route's own density — a run of kilometres at twice the route's
+  mean count per occupied kilometre, extended while kilometres stay above that
+  mean — and accepted only when it holds enough candidates to fill the
+  allowance (D-27, A-16).
 - Each window also carries a `weight`, the sum of its candidates' own tag
   weights (D-32), so two equally busy stretches are not the same offer. It
   scores a window and never admits one: acceptance stays on the count. If the
@@ -541,12 +516,11 @@ uv run gpx-to-trip propose-areas --run <run> --allowance-min 60
   **fails** a plan whose area states no measured count with its provenance,
   and prose in `notes` does not satisfy it. `at_km` stays a point inside the
   span.
-- The duration is an **allowance**, labelled an estimate, and nothing in the
-  area has been established to be open or worth the stop. Say that in the
-  plan, not only in the report.
-- Where a researched place sits inside the area, offer **both** and let the
-  rider choose: the named visit as the stop, the area as an entry in that
-  stop's `alternatives`. An alternative's time is deliberately not in the day's
+- The duration is an **allowance** and is labelled an estimate (§6). Say that
+  in the plan, not only in the report.
+- Where a researched place sits inside the area, §6 requires **both**: the
+  named visit as the stop, the area as an entry in that stop's
+  `alternatives`. An alternative's time is deliberately not in the day's
   stop budget (D-26), which is what keeps offering the choice from breaking a
   limit the day otherwise passes. Never add both to `stops`.
 - Finding no area is an answer, not a gap. A route through open country has no
@@ -672,22 +646,19 @@ leave out:
 
 - The experimental-use notice, verbatim from procedure.md § Required notice.
 - The source register, carrying every source the run produced — the discovery
-  queries from `places/sources.json` as well as anything research established.
-  A §3 query is one record per retrieval whatever it returned, including when
-  it returned nothing: it is a dataset that was consulted, and its record says
-  so in its limitations. A worker's search that found nothing is not a source
-  and belongs in `failed_research` instead; the two are not merged. Every
-  record from §3 is `crowd_sourced` by construction, and OpenStreetMap data
-  carries its attribution (D-11).
+  queries from `places/sources.json` as well as anything research established,
+  on procedure § Source records' terms: one record per retrieval whatever it
+  returned, and a worker's fruitless search in `failed_research` rather than
+  merged in here. Every record from §3 is `crowd_sourced` by construction, and
+  OpenStreetMap data carries its attribution (D-11).
 - The preparation and verification checklist. Anything research could not
   settle is a verification task on it, named, not a caveat in prose.
 - Every assumption and open question, including the ones this slice created by
   skipping §4 and §7, and anything the worker could not settle.
 
 Label each statement by where its value came from — source-reported,
-calculated, estimated, model recommendation, unverified, or user-supplied
-(§9). An estimate presented as a measurement is the failure this whole project
-exists to avoid.
+calculated, estimated, model recommendation, unverified, or user-supplied —
+each assigned where its value arose rather than at report time (§9).
 
 ### 10. Close the run
 

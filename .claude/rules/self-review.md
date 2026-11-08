@@ -16,4 +16,7 @@ the pass that catches where they were missed.
       nothing in the package calls a model or depends on a harness.
 - [ ] Documentation still describes what the code does, and a settled question
       is recorded in docs/specification.md.
+- [ ] A rule is stated at one layer and cited from the others, not restated
+      (docs/development.md § The documentation layers). A new acceptance
+      criterion is a step's *Done when*, not prose somewhere downstream.
 - [ ] Report what was run, what it returned, and what is left unverified.
