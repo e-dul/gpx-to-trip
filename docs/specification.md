@@ -149,7 +149,7 @@ Workers run concurrently because delegating twice does that; nothing schedules t
 - Keep shared product procedures outside harness-specific configuration.
 - Avoid duplicate copies of workflow instructions. Which document a given rule
   belongs in, and how one cites another instead of restating it, is
-  docs/development.md § The documentation layers.
+  docs/documentation.md.
 
 ### 4.6 Possible runtime evolution
 

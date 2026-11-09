@@ -1,10 +1,17 @@
 # Slice 7a task 1 — the dependency and flow map
 
-**Status: drafted 2026-11-07, not yet held by a test.** docs/plan/slice-7a.md
-task 1 asks for two maps and one test. This file is the two maps and what the
-measurement found; the import-direction test is deliberately not written yet,
-at the project owner's request, so the map can be analysed before anything is
-frozen around it.
+**Status: drafted 2026-11-07. The test is cancelled, so this file is the whole
+of task 1.** task 1 asked for two maps and one test; the test was held back so
+the map could be analysed first, and on 2026-11-09 it was cancelled outright
+(docs/plan/slice-7a.md task 1). Nothing is frozen around the map, and
+§ *What the test will hold, once it is written* stands as a record of what was
+decided and not built.
+
+**Parts 5 and 6 are read against the pre-1.2v procedure.** docs/trip-planning/procedure.md
+was revised the day after this file was drafted. S3, S4, D3, D4 and D5 describe
+a §4/§6 division the revision replaces; docs/plan/slice-x.md is where that
+revision's implications are gathered, and its § *What slice-7a-map.md found and
+this file does not carry* is the triage of what here it does not take up.
 
 ## How it was derived
 

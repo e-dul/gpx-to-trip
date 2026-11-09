@@ -1,10 +1,23 @@
 # Slice 8b — the categories discovery does not query, and the settlement as a decision's unit
 
-**Status: proposed, not designed.** Runs after docs/plan/slice-8.md and
-docs/plan/slice-8a.md. A letter rather than a number for the reason the other
+**Status: proposed, not designed; split 2026-11-09.** Runs after
+docs/plan/slice-8.md and docs/plan/slice-8a.md.
+
+**The split, and what it leaves here.** The natural-feature categories moved to
+docs/plan/slice-7d.md task 13 — a tag filter with no rider text sent anywhere,
+the cheapest finding in either pass, and the one that made a day `provisional`,
+so it is not waiting behind a second route. **The settlement as a decision's
+unit became load-bearing** with the procedure's 1.2v revision, which proposes a
+variant that is area-based throughout: an area-based variant with no settlement
+names produces kilometre marks for a whole trip. That half is
+docs/plan/slice-7e.md task 20, decided there or deferred explicitly. What
+remains this slice's own is the settlement **category** — the query, the
+membership radius and the design questions below — because the radius is a
+constant fitted to one track and docs/plan/slice-8.md is where a second route
+judges one. A letter rather than a number for the reason the other
 letters carry: the numbers are identity and are cited across the specification,
 docs/plan/engineering.md and the other slice files; PLAN.md § Next action
-carries the order.
+carries the state; § Slice order carries the sequence.
 
 **This was slice 6b and was moved, on the project owner's decision, because it
 is not critical.** The one thing that made it run before docs/plan/slice-7.md
@@ -43,14 +56,15 @@ list because they are the same work: a tag filter added to `CATEGORIES`, with
 no rider text sent anywhere, so nothing about D-18 or D-19 is touched.
 
 - **A natural feature — `natural=water`, `landuse=reservoir`, `natural=peak`,
-  `natural=beach`.** docs/plan/pass-2.md § *A rider-named natural feature
-  cannot be positioned at all*: the request said "next stop lake in Bielawa
+  `natural=beach`. Moved to docs/plan/slice-7d.md task 13 on 2026-11-09**; the
+  finding stays stated here. docs/plan/pass-2.md § *A rider-named natural
+  feature cannot be positioned at all*: the request said "next stop lake in Bielawa
   ~20min", discovery retrieved no water body anywhere on the route, and the
   only object that could be placed at that reservoir was a campsite 15 m off
   the track which established nothing about it. **Day 1 was `provisional` on
   exactly this.** It is the cheapest finding in either pass and the only one
-  that made a day provisional, so it goes first among the categories here, and
-  it does not wait on the settlement design.
+  that made a day provisional — which is why it went to the alignment slice
+  rather than staying first among the categories here.
 - **`toilets`, which is defined and has never been queried by any run.** Seven
   categories exist and pass 2 searched five; a six-and-a-half-hour day with two
   town walks and a 43.7 km stretch holding no mapped tap never asked for it.

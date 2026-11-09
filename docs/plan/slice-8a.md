@@ -2,7 +2,7 @@
 
 **Status: not started, and not designed yet.** Named here so the commitment
 survives the session that made it, the way docs/plan/slice-9.md was. It runs
-after docs/plan/slice-8.md; PLAN.md § Next action carries the order and says
+after docs/plan/slice-8.md; PLAN.md § Slice order carries the sequence and says
 why a letter rather than a number.
 
 The design notes are written and are not copied here: the two halves are

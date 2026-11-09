@@ -1,11 +1,19 @@
 # Slice 7b — the data behind a stop's position, read where the decision is made
 
-**Status: proposed 2026-11-06 by the project's owner, not designed yet.** Named
-here so the commitment survives the session that made it, the way
-docs/plan/slice-8a.md and docs/plan/slice-9.md were. It runs after
-docs/plan/slice-7a.md and before docs/plan/slice-7.md's build half; PLAN.md
-§ Next action carries the order, and the letter is identity rather than
+**Status: proposed 2026-11-06 by the project's owner; split 2026-11-09 and the
+reporting half moved.** Named here so the commitment survives the session that
+made it, the way docs/plan/slice-8a.md and docs/plan/slice-9.md were. PLAN.md
+§ Slice order carries the sequence, and the letter is identity rather than
 sequence.
+
+**The split.** The procedure's 1.2v revision makes §4 propose a variant that is
+area-based throughout, resting on the density figure for a whole trip rather
+than for one stop — so **the fused view is an input to `propose-stages`, not an
+addition after it**, and the reporting half is docs/plan/slice-7e.md task 14.
+What stays here is the question that half cannot answer: whether the view is
+*scored* at the moment a position is decided, and on what. A scoring version
+introduces a fitted constant, which § *Why 7b and not 8a or a later letter*
+below already sends to docs/plan/slice-8.md.
 
 The design note is **docs/plan/engineering.md § `suggest-stops` — the fused view
 exists and the placement step does not read it**, and is not restated here:
@@ -62,17 +70,25 @@ track. That is the slice test in PLAN.md § Working approach.
 
 ## What has to be true before it starts
 
+All three preconditions are now owned elsewhere, which is the other half of the
+2026-11-09 split: this slice waits on them rather than scoping them.
+
 - **docs/plan/slice-7a.md has recorded the division** between a judgement a
   tool may hold and one the agent keeps, and this tool sits on the agreed side
-  of it.
-- **The artifact-naming fault is fixed or scoped.** `propose-areas` overwrites
-  its artifact per call (docs/plan/pass-2.md § *Smaller things*). A tool whose
-  value is being run at several settings must not inherit that, so either this
-  slice fixes the naming for both or it states that it names only its own.
-- **The multi-day question is answered as scope, not left implicit.** The bins
-  are route-wide and cumulative from the route start with no day boundary; a
-  day's marks are day-relative. A first version takes a span and does the
-  arithmetic, and `propose-stages` stays out of this slice.
+  of it. Unchanged — and it is task 3 of that slice.
+- **The artifact-naming fault is fixed.** `propose-areas` overwrites its
+  artifact per call (docs/plan/pass-2.md § *Smaller things*), and a tool whose
+  value is being run at several settings must not inherit that.
+  **docs/plan/slice-7d.md task 2 fixes it, through the mechanism its
+  § The one design constraint states**, so this slice no longer has to choose
+  between fixing both and naming only its own.
+- **The multi-day question is answered by `propose-stages`.** The bins are
+  route-wide and cumulative from the route start with no day boundary; a day's
+  marks are day-relative. A variant now states the boundaries
+  (docs/plan/slice-7e.md task 8), so the earlier sentence — *"a first version
+  takes a span and `propose-stages` stays out of this slice"* — is struck:
+  the span comes from a variant, and the reporting view is read by that slice
+  before this one scores anything.
 
 ## Deliberately not in this slice
 

@@ -2,8 +2,8 @@
 
 **Status: started 2026-11-06.** It runs after docs/plan/slice-7.md's
 measurement half — the two human-driven passes, docs/plan/pass-1.md and
-docs/plan/pass-2.md — and before its build half. PLAN.md § Next action carries
-the order; the letter is identity, not sequence, which is why a slice that runs
+docs/plan/pass-2.md — and before its build half. PLAN.md § Slice order carries
+the sequence; the letter is identity, not sequence, which is why a slice that runs
 before part of 7 can still be 7a. Not `6b`: two tracked sentences record 6b
 becoming docs/plan/slice-8b.md, and reusing the letter would make both
 ambiguous.
@@ -45,7 +45,8 @@ Three measurements already support it.
 ## Why it is a slice and not a pass between slices
 
 The `places` split in docs/plan/engineering.md § *Code structure* is correctly
-not slice work because it ends in no run. This does. **The closing run plans
+not slice work because it ends in no run. This does — **in
+docs/plan/slice-7d.md's run, not one of its own** (task 8). **The run plans
 pass 2's request again, after the distillation, against the same track**, and
 is compared with `runs/20261105T200405Z-single-day` on three things: what the
 planner had to load, whether each decision in the new run traces to a recorded
@@ -55,14 +56,21 @@ whole reason it ends in a run rather than in four documents.
 
 ## The tasks, in the order that makes each next one safe
 
-**1. A dependency and flow map, and a test that holds it.** What depends on
-what inside `src/gpx_to_trip/`, and how a run's artifacts flow between the
-steps that write and read them. docs/development.md § The package states the
-dependency direction and `.claude/rules/self-review.md` asks every change to
-keep it; **nothing enforces it**, so the rule is checked by whoever remembers.
-An import-direction test makes the map a thing that cannot drift. This is also
-where *is `places` one module or three* gets a measurement rather than a
+**1. A dependency and flow map.** What depends on what inside
+`src/gpx_to_trip/`, and how a run's artifacts flow between the steps that write
+and read them. docs/development.md § The package states the dependency
+direction and `.claude/rules/self-review.md` asks every change to keep it;
+**nothing enforces it**, so the rule is checked by whoever remembers. This is
+also where *is `places` one module or three* gets a measurement rather than a
 reading of the file.
+
+**The import-direction test is cancelled** (2026-11-09, owner's decision). The
+task ends in the map, not in a test; the direction stays a rule in
+docs/development.md kept by review. What the test would have asserted remains
+recorded in docs/plan/slice-7a-map.md § *What the test will hold, once it is
+written*, and the drift it existed to catch is a triage item in
+docs/plan/slice-x.md § *What slice-7a-map.md found and this file does not
+carry*.
 
 **2. What data each step actually uses.** For procedure §1–§10: the artifacts
 the step reads, what it writes, the decision it makes, and on what. pass 1
@@ -70,10 +78,29 @@ the step reads, what it writes, the decision it makes, and on what. pass 1
 documentation for its own sake — three findings in that pass turn on a
 two-stage derivation that was written down nowhere.
 
+docs/plan/slice-7a-map.md Part 6 is this task, and it owes three things after
+the 1.2v revision: a **§3.1 row** — the procedure now has eleven steps and the
+map reads ten; §9's *"Takes: the validated plan"* **split**, because one
+sentence covers the report and the plan version and a reader cannot tell which
+(D4); and the **two visit-document paths stated**, after which one of
+[cli_day.py:111](../../src/gpx_to_trip/cli_day.py#L111) and SKILL § 6 is wrong
+and gets fixed (S5).
+
 **3. The decision register.** Every judgement that changes the plan, with: who
 owns it — a rule in code, or the agent — the criteria it is made on, the
 constant behind it if there is one, the `D-` or `A-` that backs it, and
-**whether any check can see it**. This is the architecture review, and it is
+**whether any check can see it**.
+
+Its input is the **function level**, which docs/plan/slice-7a-map.md calls its
+own main missing piece (R2): a judgement sits in a function, so the register
+cannot be built at module granularity. Four map findings are rows rather than
+prose — D6's three decisions resting on no recorded criterion, D7's
+`close-run --status`, D10's artifacts naming no step, and S1's four commands
+where `--run` is optional. And **five entries of docs/plan/slice-x.md are
+already register answers** — the §3.1 match rule, D-40's scope, D-25 against
+§6's three verbs, where a placeless preference lives, and detour costing — so
+the register either absorbs each as settled or contradicts it; the second is a
+result, like a decision with no criterion. This is the architecture review, and it is
 what answers pass 1's open question: the kind weight and a density term are
 rules a tool can hold, "is this fort worth the detour" is not, and the division
 is the output rather than a preference for more tools. A decision with no
@@ -84,13 +111,27 @@ fill with a plausible rule.
 what it was fitted to, and what evidence it has. They are scattered across
 `overpass.py`, `places.py`, `schedule.py` and `stops.py`, and
 docs/plan/slice-8.md's entire job is giving each a verdict against a second
-route — so the list it reads should exist before it runs.
+route — so the list it reads should exist before it runs. **The register is cut
+at the 1.2v tool set**: `propose-stages`' own constants are excluded by date
+rather than missing, and docs/plan/slice-7e.md adds them.
 
 **5. Distil what planning mode loads.** Measured before and after. The cutting
 is driven by what tasks 2–4 expose as stated twice, not by a target length: a
 sentence in SKILL.md that restates procedure.md, a step whose criteria are now
 in the register, a `D-` paraphrased in three places. docs/vision.md already
 forbids the duplication; this is the first pass that measures it.
+
+**The baseline is re-measured against 1.2v before the cut, and the figure in
+§ What the slice is for is the stale one.** SKILL.md is 39.4 kB and
+procedure.md 61.2 kB — 100.6 kB, some 25k tokens — against the 86.9 kB / 22k
+recorded there: the 1.2v revision added 8.3 kB on top of 7.6 kB added since the
+figure was written. Three things land with the measurement: the **method**
+(bytes or tokens, and whether the selective docs/specification.md reads count),
+the **stated-twice list re-derived against the 1.2v text** rather than against
+sentences that have moved, and a decision on whether **§3.1 and §4's new prose
+counts against the target** or is excluded as not-yet-live. The second decision
+is what unblocks docs/plan/slice-7e.md task 19: SKILL.md's §3.1 entry is output
+of the cut under the first reading and an addition to defer under the second.
 
 **6. A projection over tool responses.** `--field`, or `--format text`, or a
 response that carries less by default — pass 1 recorded that getting three
@@ -102,7 +143,10 @@ self-describing shape per tool). This is milestone 3.5's unfinished
 tool-interface pass, and it belongs here because it is friction removal, not a
 capability.
 
-**7. Implement the selected improvements.** The list **is** written, in
+**7. Implement the selected improvements.** **P5 moved out on 2026-11-09**: its
+redirect half and its `propose-areas` half are both docs/plan/slice-7d.md, which
+generalises them to D-02d's rule for every writer rather than fixing two names.
+The remaining eight are this task's. The list **is** written, in
 § *The selected work* below: the first tier of the propositions the two passes
 yielded, chosen by consequence rather than by convenience, on the project
 owner's decision of 2026-11-06. Each entry still carries the register row that
@@ -117,7 +161,14 @@ anything that changes how a plan is decided rather than whether its figures are
 right and its evidence is kept. Those go to the slice that needs them, with the
 register entry this slice wrote as their input.
 
-**8. The closing run**, as § *Why it is a slice* states it.
+**8. The closing run is docs/plan/slice-7d.md's run, read by two slices**
+(decided 2026-11-09). It runs after that slice's alignment and the three defect
+fixes, because a run that plans 1.2v through tools that overwrite each other
+cannot show where a figure came from — and because §3.1 and §4 have no tools, so
+the run performs them by hand and records what that costs as
+docs/plan/slice-7e.md's design input. **One run, two readers**: the three
+criteria of § *Why it is a slice* are read here, the traceability criteria
+there, neither file restating the other.
 
 ## The selected work
 
@@ -183,11 +234,14 @@ has already chosen its work.
 
 ## Done when, all observable in the closed run
 
-- **The dependency map and docs/development.md § The package agree, and a
-  violating import fails `uv run pytest`.** The direction is enforced rather
-  than remembered.
+- **The dependency map and docs/development.md § The package agree**, with the
+  three disagreements the map measured (M1–M3) either corrected in the table or
+  recorded as accepted. With the import-direction test cancelled (task 1) the
+  direction stays a rule kept by review, so this is the one Done-when item that
+  ends in a document rather than in a check.
 - **Every procedure step names the data it uses and the decision it makes**, so
-  no decision's data path is discoverable only by reading the source.
+  no decision's data path is discoverable only by reading the source — eleven
+  steps after 1.2v, §3.1 included.
 - **Every plan-changing judgement is in the decision register** with an owner,
   its criteria, and whether a check sees it — the ones resting on no recorded
   criterion named as such.
@@ -203,9 +257,10 @@ has already chosen its work.
   opening boundary, and a day every one of whose stops the rider stated. P3's
   arrival is approximate by decision, so what is asserted is its existence and
   one convention — a published time is buffer-free — not a precision.
-- **The closing run plans pass 2's request and is compared against
-  `runs/20261105T200405Z-single-day`**, with the comparison in this file —
-  including the honest outcome if the distilled procedure planned it worse.
+- **docs/plan/slice-7d.md's closing run plans pass 2's request and is compared
+  against `runs/20261105T200405Z-single-day`**, with this slice's half of the
+  comparison in this file — including the honest outcome if the distilled
+  procedure planned it worse.
 - `validate-plan` exits `0` and the run closes `complete`.
 
 ## Deliberately not in this slice
@@ -266,6 +321,11 @@ has already chosen its work.
     stated average is one of its parameters, wanted at once; it is P4, and
     docs/plan/pass-1.md § *A stated average speed has nowhere to go* carries
     the decision and the flag.
+- **The 1.2v alignment itself.** docs/plan/slice-7d.md is the artifact-identity
+  half and docs/plan/slice-7e.md is §3.1 and §4; this slice hands the first its
+  distillation and the second its registers, and implements neither. Written
+  2026-11-09, when the owner's priority became aligning with the revised
+  procedure as soon as possible.
 - **The checkpoint between the cheap pass and the dear one**, and **the
   controlled brief** — pass 1's own sections, each a slice's worth of design,
   and both better specified once the decision register says who owns what.
@@ -275,7 +335,7 @@ has already chosen its work.
 - **Verdicts on the route-fitted constants.** This slice lists them;
   docs/plan/slice-8.md is where a second route judges them.
 - **Formal architecture documentation.** Deferred in PLAN.md and still
-  deferred; what this slice writes is a map, a register and a test, each with a
+  deferred; what this slice writes is a map and two registers, each with a
   reader and a use.
 - **A second route, and multi-day**, the latter still blocked on detour
   costing.

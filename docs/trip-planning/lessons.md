@@ -229,3 +229,22 @@ Built, as D-22: `find-places-along-route` refuses a run that already holds
 `places/` artifacts and names them, and `--replace-places` is how a deliberate
 re-query says so. The check runs before the first query, so a refusal costs
 nothing.
+
+## L-10 — A good plan is not always a specific plan
+
+A plan that names a place for everything reads as the better plan and is often
+the weaker one. Where nothing has been established about the named place, the
+specificity is the planner's and not the route's, and the rider gets a
+proposition that is harder to argue with than it deserves — while a stretch
+described as what it offers, food here, water and a bed there, something worth
+an hour in that town, is a proposition they can sharpen.
+
+So an area-level recommendation is a valid result, and a reasonable opening
+rather than a shortfall: the rider refines it, and the specifics that survive
+are the ones they asked for. What it must never be is a specific plan with the
+specifics quietly left out.
+
+Landed as a procedure step: §4 produces one variant that is area-based
+throughout, and *Completion* lists an area-granularity recommendation among the
+ways planning may finish. See docs/trip-planning/procedure.md §4 and
+*Completion*.

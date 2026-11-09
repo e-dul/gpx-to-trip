@@ -794,33 +794,29 @@ Checks that every riding day has an explicit start time, that hard limits are
 respected, that distances match their day boundaries, that the days chain into
 one journey without gaps or overlaps, that overnight entries stay area-based,
 that source references resolve, and that a day marked `provisional` says in its
-`uncertainties` what has to be settled (D-15).
+`uncertainties` what has to be settled (D-15). The full list, and what each
+check reads, is docs/development.md § validate.
 
 Two checks read more than the plan's own fields:
 
 - **`claims_verified_or_leads`** — a researched stop is verified for the day it
   is planned for when it cites a source of tier `official`, with
   `retrieved_at` set and an `applies_to` covering that date (D-29). Anything
-  else is a lead, and the check says which entries rest on one. A lead in a
-  plan is not a defect; a lead indistinguishable from a settled claim is. An
-  `applies_to` with no date in it is reported as untestable rather than as
-  either, and an overnight *area* is out of scope: the plan never claims
-  accommodation there exists, so there is no dated claim to test.
-- **`worker_findings_reach_the_plan`** — nothing a worker recorded is silently
-  absent. A conflicting source in a result whose id is not in the plan's
-  register, or unsuccessful searches against a plan carrying no uncertainty,
-  open question or verification task at all, is a dropped fact (`warn`: a plan
-  may carry fewer claims than were researched, not fewer failures). The results
-  come from `--run` or from `--worker-result FILE`, repeatable; with none
-  passed the check reports itself **unverifiable** rather than passing.
+  else is reported as a lead; an `applies_to` with no date in it is untestable
+  rather than either, and an overnight *area* is out of scope.
+- **`worker_findings_reach_the_plan`** — a conflicting source in a result whose
+  id is not in the plan's register, or unsuccessful searches against a plan
+  carrying no uncertainty, open question or verification task, is reported as a
+  dropped fact (`warn`, D-28). The results come from `--run` or from
+  `--worker-result FILE`, repeatable; with none passed the check reports itself
+  **unverifiable** rather than passing.
 
 ```bash
 uv run gpx-to-trip validate-plan <run>/plans/plan-v1.json --run <run>
 ```
 
 A stop flagged `derived` is exempt from the source checks: a break a rule
-placed is a calculation, not a claim about the world, and it has no source
-because none exists (A-13).
+placed has no source because none exists (A-13).
 
 These checks confirm a plan is consistent with what it records. They do not
 confirm that it agrees with reality: nothing here establishes that a route is
@@ -836,12 +832,12 @@ uv run gpx-to-trip new-run \
 ```
 
 Produces `runs/<timestamp>-<slug>/` containing `input/`, `exports/`,
-`workers/`, and a `manifest.json`. The manifest records which code planned the
-run — `tool_version` always, plus `source_commit` and `source_dirty` when it
-was run from a git checkout, and `null` for both when it was not, since a
-deployed package has no commit to name. The slug is the track filename unless
-`--slug` overrides it. Inputs are copied rather than referenced so a run stays
-reproducible after the originals change. `runs/` is git-ignored.
+`workers/`, and a `manifest.json` recording which code planned the run
+(`tool_version`, and `source_commit`/`source_dirty` when run from a git
+checkout, `null` for both when not). The slug is the track filename unless
+`--slug` overrides it. Inputs are copied rather than referenced, so a run stays
+reproducible after the originals change (D-06). `runs/` is git-ignored; the
+whole layout is docs/development.md § runs.
 
 ### Recording a run
 

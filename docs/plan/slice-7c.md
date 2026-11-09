@@ -1,11 +1,32 @@
 # Slice 7c — what the contract states, what the run can show, and the decided rules that only need a home
 
-**Status: proposed, not designed.** Created 2026-11-06 for the propositions
-docs/plan/slice-7a.md did not select. Runs after 7a, whose decision and
-constants registers are what several of these entries are checked against. A
-letter rather than a number for the reason the other letters carry: the numbers
-are identity and are cited across the specification and the other slice files;
-PLAN.md § Next action carries the order.
+**Status: dissolved 2026-11-09. This file is no longer a slice; it is the
+statement of thirteen findings, each now owned by another.** Created
+2026-11-06 for the propositions docs/plan/slice-7a.md did not select, it was
+dissolved when the procedure's 1.2v revision gave most of its entries a slice
+with the same subject. **The prose stays here and is not copied into the
+owning files** — docs/documentation.md's rule — so every entry below remains
+the place its finding is stated, and docs/plan/slice-7d.md,
+docs/plan/slice-7e.md and docs/plan/slice-7f.md cite it.
+
+| Entry | Now owned by |
+| --- | --- |
+| `maxLength` travels with the field it binds | docs/plan/slice-7d.md task 12 |
+| A tool's own reported route length can be handed back to it | docs/plan/slice-7d.md task 12 |
+| `request_provenance_names_no_value` stops firing on `HANDED_OVER_FIELDS` | docs/plan/slice-7d.md task 12 |
+| `selected_by` on `ResearchCandidate` | docs/plan/slice-7d.md task 12 |
+| A figure reaching the report comes from an artifact | docs/plan/slice-7d.md task 8 |
+| A closed run is immutable | docs/plan/slice-7d.md task 7 |
+| A window's count says when it spans a bin whose count is unknown | docs/plan/slice-7d.md task 11 (F6) |
+| §3 matches a rider-named mandatory stop locally | docs/plan/slice-7e.md task 4 — the step is §3.1 now |
+| §6's *move, lengthen, or go* is reconciled with D-25 | docs/plan/slice-7e.md task 16 — 1.2v settles which document changes |
+| The subtraction checkpoint | docs/plan/slice-7f.md |
+| An activity at a day's end is handled by its own rules | docs/plan/slice-7f.md |
+| A relocated stop is read against what is near it | docs/plan/slice-7f.md |
+
+§ *What it must not become* and § *Done when* below are kept: the first is cited
+by all three owners, and the second is the acceptance each entry carries with
+it.
 
 **Not folded into docs/plan/slice-8.md.** That slice's whole job is judging
 route-fitted constants against a second route, and nothing here is a constant.

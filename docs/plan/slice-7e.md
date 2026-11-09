@@ -1,0 +1,212 @@
+# Slice 7e — §3.1 resolves what the rider named, and §4 proposes stages
+
+**Status: created 2026-11-09, on the project owner's decision, after
+docs/trip-planning/procedure.md was revised to 1.2v.** The second of the two
+alignment slices: docs/plan/slice-7d.md is the alignment that is a rename and a
+path, this one is the two steps the revision added that have no tool behind
+them. It runs after 7d, whose closing run performs §3.1 and §4 by hand and
+records what that cost, and before slice 7's build half, which builds on the
+request contract this slice changes. PLAN.md § Slice order carries the
+sequence.
+
+Its entries were gathered in docs/plan/slice-x.md (§1, §3.1, §4, §6) and are
+cited there rather than restated, which is docs/documentation.md's rule.
+
+## What it is for
+
+**The procedure describes two steps the code cannot run.** §3.1 resolves what
+the rider named against what §3 collected — three of pass 2's five named places
+reached the plan because the coordinator read `places.json` and recognised them
+(docs/plan/pass-2.md § *Resolving a name the rider wrote*). §4 proposes stage
+variants, and nothing chooses a stage boundary today: the rider states them, or
+the agent does.
+
+**It is where the §4 / §6 division is reorganised rather than left implied.**
+The revision's §4 proposes variants that carry their days' stops, one of them
+area-based throughout, and §6 adjusts a variant instead of placing stops for the
+first time. docs/plan/engineering.md § *§4 and §6 both price days, with
+different inputs* is written against the division this replaces and is rewritten
+here.
+
+## What has to be true before it starts
+
+- **docs/plan/slice-7d.md has landed its naming mechanism**, so a variant
+  artifact and a §3.1 artifact are named by what distinguishes them without this
+  slice deciding how.
+- **docs/plan/slice-7a.md's decision register exists**, because five entries
+  below are register answers — the §3.1 match rule, D-40's scope, D-25 against
+  §6's three verbs, where a placeless preference lives, and detour costing — and
+  the register either absorbs them as settled or contradicts them.
+- **Detour costing is resolved**, which docs/specification.md §6 still calls the
+  only blocker. The two readings are docs/plan/engineering.md § *Two gaps
+  between the procedure and the code*, second bullet. Procedure §4 states the
+  invariant that holds under both: an offset is never reported as a cost, and an
+  underived cost is unknown rather than zero or omitted.
+
+## The tasks
+
+### §1 and §3.1 — what the rider named
+
+**1. The request's place-kind field, with provenance.** D-42 moves the
+derivation from code to the agent and keeps code holding the vocabulary, so the
+request needs a field related to `places.CATEGORIES`; `interests` is free text
+with no relation to it today. Same field answers docs/specification.md §6's *a
+rider who wants only one category researched has nowhere to say so in a form a
+check can read*.
+
+**2. The time-zone refusal goes.** Nothing in `request`, `validate` or the skill
+refuses or warns on it; the procedure now assumes the track does not cross a
+boundary.
+
+**3. `StopCandidate`.** One model: a matched place or a position along the
+route, the words it came from, and what it is for. The broader cleanup of the
+seven Stop-shaped models stays a near-future item
+(docs/plan/slice-x.md § §3.1), and docs/plan/slice-7a-map.md C3 is why — five
+classes identify a place differently already and this adds a sixth.
+
+**4. The matching tool, and the artifact §3.1 writes.** Versioned like the
+request record, holding the candidates and the names that stayed unresolved. The
+tool reports a failure as its own outcome: which candidates were considered, how
+far each was from the position implied, why none was taken. It is what replaces
+the coordinator's eye, which is neither cheap nor reproducible
+(docs/plan/slice-7c.md, *§3 matches a rider-named mandatory stop locally*,
+whose step is now §3.1).
+
+**5. The rule for a match that needs no judgement**, stated in
+docs/specification.md rather than in the procedure, so the tool and the step
+cannot drift.
+
+**6. A clarification reaches the request record.** An answer given at §3.1
+completes the request and creates no plan version, so it lands as a new
+`input/request-record-<n>.json` — docs/specification.md §6's *How does user
+input that arrives after the request reach the request record?*, answered by the
+no-overwrite rule rather than by new structure on `TripRequest`.
+
+**7. Where a preference that names no place lives**, and that it is carried
+through to §4 and the report as a hint rather than being matched. Half of
+docs/plan/slice-7a-map.md D2: a rider's `interests` reach the plan and no check
+reads them.
+
+### §4 — propose stages
+
+**8. `propose-stages` exists.** Permitted day counts from the route and the
+limits, the conflict when none is permitted, variant enumeration, each day's
+load, the day's stops placed within a variant, and every variant checked against
+the recorded limits. It reuses `evaluate-day`'s arithmetic rather than
+duplicating it.
+
+**9. A variant carries its days' stops** — a place where one is established, an
+area where none is — and one variant is area-based throughout.
+
+**10. Each variant is its own artifact**, and the plan version names the one it
+came from. The manifest mapping is 7d task 6, which must not hardcode the
+document kinds for this reason.
+
+**11. `evaluate-day`'s existence is justified or it is refactored.** Either it
+becomes the §6 adjust path over a variant, or the shared arithmetic moves into
+`schedule` and `stops` and both subcommands are thin callers.
+docs/plan/engineering.md § *`propose-stages` — the open questions*. The standing
+of `propose-areas` and `match-stops` is the same decision: whether a day's areas
+and a day's stops are artifacts of their own once a variant carries both.
+
+**12. D-40 is restated as one rule wherever placement runs**, not one step.
+Without it, §6's adjustment is a second placement contradicting the decision.
+
+**13. An infeasible request is reported with the figures that show it**, which
+is also §2's route-level contradiction check — the same day-count derivation
+answers both (docs/plan/engineering.md § *Two gaps between the procedure and the
+code*). §2's **loop detection** is decided here too: built, or dropped from the
+*Code owns* line it sits on with no code
+(docs/plan/slice-7a-map.md D1).
+
+**14. The terrain-and-density view `propose-stages` reads.**
+docs/plan/slice-7b.md's reporting half, moved here on 2026-11-09: §4's
+area-based variant rests on the density figure for a whole trip rather than for
+one stop, so the fused view is an input to this slice rather than an addition
+after it. The scoring half stays with docs/plan/slice-8.md, as that file already
+states, and a weight is handed there rather than fitted here.
+
+### §6, §9 and the documents
+
+**15. §6 takes a variant whose stops are already placed** and adjusts: a stop
+declined, a researched visit added, the placement run again under a different
+assumption about speed or stop time.
+
+**16. §6's *move, lengthen, or go* is reconciled with D-25.** The revision
+settles which document changes — the verbs now describe an adjustment to a
+variant rather than to a derived break in isolation — so what is left is the
+text. docs/plan/slice-7c.md, *§6's "move, lengthen, or go" is reconciled with
+D-25*, which states the two readings and asks for no flag.
+
+**17. The §4 / §6 division is reorganised** in docs/trip-planning/procedure.md
+and docs/plan/engineering.md, and the older note written against the replaced
+division is rewritten rather than left standing.
+
+**18. An area-granularity recommendation is a supported ending.** Procedure
+§ Completion and L-10 allow it; the report has to present one as a proposition
+to refine and not as a specific plan with the specifics missing.
+
+**19. The documents.** docs/specification.md — D-22's replacement, the §3.1
+match rule, D-40's wording, §6's detour entry, the request's category field, and
+a `D-` for the manifest mapping. docs/development.md — the module table for
+whatever `propose-stages` adds, and `stops`'s standing once placement runs in
+two steps. `.claude/skills/plan-trip/SKILL.md` — §3.1 does not exist in it, its
+line 10 declares which steps it implements, and its §4 entry says nothing
+chooses stage boundaries; this lands **after** docs/plan/slice-7a.md task 5's
+cut, which is why that task re-baselines first.
+
+**20. The settlement as a decision's unit, decided or deferred explicitly.**
+docs/plan/slice-8b.md's second half. An area-based variant with no settlement
+names produces kilometre marks for a whole trip, which is what makes this
+load-bearing here rather than a nicety behind docs/plan/slice-8.md. The
+membership radius it needs is a fitted constant and stays with slice 8.
+
+## Done when
+
+- **A rider-named place is positioned by a tool or reported unresolved by
+  name**, with no coordinator reading `places.json` to do it, and a failure
+  names the candidates it considered.
+- **A clarification given after the request is in the run** as a request-record
+  version, with no plan version created.
+- **`propose-stages` proposes variants for a request that states no day
+  boundaries**, each variant carrying its days' stops, one area-based
+  throughout, every one checked against the recorded limits.
+- **A plan version names the variant it came from.**
+- **An infeasible request is refused with the day-count figures that show it.**
+- **§6 adjusts a variant** — a stop declined, a visit added, a different speed
+  assumption — and no step places a stop twice.
+- **A detour cost is derived or reported unknown**, never an offset reported as
+  a cost.
+- **procedure §6 and D-25 state the same ownership of a derived break.**
+- **An area-granularity ending reads as a proposition to refine.**
+- **The closing run plans a request that states no day boundaries**, over the
+  same track, and is compared against 7d's run and
+  `runs/20261105T200405Z-single-day` — including the honest outcome if a
+  variant-based plan is worse than the one the rider's own boundaries produced.
+
+## Deliberately not in this slice
+
+- **The seven Stop-shaped models' cleanup** (`StopSearch`, `StopWeight`,
+  `StopHours`, `StopPlacement`, `StopSpan`, `StopAlternative`, `PlannedStop`).
+  Named in docs/plan/slice-x.md § §3.1 as near-future; this slice adds
+  `StopCandidate` and does not pay for the consolidation.
+- **The `places` split** — three modules over one leaf, measured in
+  docs/plan/slice-7a-map.md Part 2. `propose-stages` consumes two of the three
+  clusters, so the ordering is a decision this slice records and
+  docs/plan/engineering.md § *Code structure* owns.
+- **A scoring weight over the fused view** — docs/plan/slice-8.md.
+- **Multi-day beyond what a variant states.** What is shared between days
+  (places, research, route bins) and what the per-day loop costs is undrawn
+  (docs/plan/slice-7a-map.md R8), and a second route is docs/plan/slice-8.md.
+- **The subtraction checkpoint and the end-of-day activity** —
+  docs/plan/slice-7f.md.
+
+## What it hands the slices after it
+
+docs/plan/slice-7.md's build half gets a request whose place kinds a check can
+read. docs/plan/slice-7b.md gets its scoring question separated from the
+reporting view this slice consumes. docs/plan/slice-8.md gets `propose-stages`'
+own constants added to the register docs/plan/slice-7a.md task 4 cut at the 1.2v
+tool set. docs/plan/slice-8a.md gets the stage boundaries stated rather than
+inferred, which docs/plan/slice-7a.md § *What it hands the slices after it*
+already promised it.

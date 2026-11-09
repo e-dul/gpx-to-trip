@@ -74,7 +74,47 @@ A slice that has to run between two that already have files takes a letter
 rather than a number — `6a` runs after 6 and before 7. The numbers are cited
 from docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and
 the slice files themselves, so renumbering to keep the digits in order would
-rewrite twenty references and buy nothing. § Next action carries the order.
+rewrite twenty references and buy nothing. **A letter is not always after the
+whole of its number**: 7a to 7f run between slice 7's two halves, which the
+convention alone does not say. § Slice order is the sequence; § Next action is
+the state of the active one.
+
+### Slice order
+
+**The one statement of the sequence.** It was derivable from nine status lines
+and stated nowhere until 2026-11-09, which left two of those lines stale — the
+cost docs/plan/slice-7a-map.md M1 describes. A slice file names its own
+neighbours and cites this list rather than restating the rest of it.
+
+```
+7   measurement half — pass 1, pass 2                     done
+└── 7a  tasks 1-7: the review, the two registers, the cut  active
+    └── 7d  artifact identity, §3 collects, three defects
+        └── 7e  §3.1 resolves, §4 proposes stages
+            └── 7   build half — tasks 3-6: the rider drives the run
+                ├── 7b  the fused view, scored
+                ├── 7f  the decided rules, and the triage
+                └── 8   the second route judges the constants
+                    └── 8a  the research funnel and the controlled brief
+                        └── 8b  the settlement as a category and a unit
+                            └── 9   the benchmark
+```
+
+- **7a's closing run is 7d's run** (that file's task 8), so 7a is not finished
+  until 7d's run is read; its tasks 1–7 finish before 7d starts.
+- **7's build half runs after 7e**, decided 2026-11-09: tasks 3 and 4 give a
+  mid-run constraint somewhere to live and a check that reads one, and 7e
+  changes the request contract under both — the place-kind field with
+  provenance, and a clarification landing as a new request-record version.
+  Building the constraint store first means building it against a shape 7e
+  replaces.
+- **7b and 7f run after that half and are both deferrable.** 7b needs 7e only
+  (its reporting half is 7e task 14); 7f needs 7d and 7e. Either may be
+  overtaken by 8 if a second route's verdict makes a constant urgent.
+- **8b's two halves are split**: the natural-feature categories are 7d task 13
+  and the settlement as a decision's unit is 7e task 20, because an area-based
+  variant rests on it. What is left in 8b is the settlement category and its
+  fitted radius, which is why it stays behind 8.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -104,14 +144,18 @@ work reaches it.
   tasks, the decisions it settled, what its run established, and what it
   handed the next slice. The slice's tracked record. Slices 4, 5 and 6 are
   closed, and so is 6a; 7 is in progress — its measurement half is the two
-  human-driven passes and its build half waits on 7a; 7a is the active slice;
-  7b is named and not designed, and runs between 7a and 7's build half;
-  8 is designed and not started; 8a and 9 are
-  named and not designed; 8b — the settlement slice, which was 6b until it was
-  deferred — is a premise and a set of questions. A letter
-  means a slice that runs after that number and before the next one — the
-  numbers are identity, not sequence, which is why deferring a slice renames
-  its letter and nothing else.
+  human-driven passes and its build half waits; 7a is the active slice; 7d and
+  7e align the code with the procedure's 1.2v revision and are written and not
+  started; 7b is split, its reporting half now 7e's and its scoring half named
+  and not designed; 7c is dissolved, each of its findings naming the slice that
+  owns it; 7f is a destination, not a design; 8 is designed and not started; 8a
+  and 9 are named and not designed; 8b — the settlement slice, which was 6b
+  until it was deferred — is a premise and a set of questions, halved on
+  2026-11-09. **The sequence is § Working approach § Slice order**, which this
+  list does not restate. A letter means a slice that runs after that number —
+  before the next one, or between that number's own halves, as 7a to 7f do —
+  the numbers are identity, not sequence, which is why deferring a slice
+  renames its letter and nothing else.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -851,8 +895,9 @@ added one more.** docs/plan/slice-7a.md § *The selected work* takes the seven
 that produce a wrong figure or lose evidence in every run — which widened that
 slice's own bound, because the earlier bound put two of them outside it and was
 therefore selecting for what was easy to fit rather than for what a rider gets.
-**docs/plan/slice-7c.md is new**, and holds what the contract states about
-itself and what a closed run can show: the 300-character bound absent from the
+**docs/plan/slice-7c.md was new**, and held what the contract states about
+itself and what a closed run can show (**dissolved 2026-11-09 — see below**;
+its entries stay stated there and name their new owners): the 300-character bound absent from the
 published schema, the `--to-km` trap both passes hit on first use, a reported
 figure coming from a saved artifact, a closed run being immutable, §3's local
 match of a rider-named place, and `selected_by` on a research candidate. Not
@@ -997,16 +1042,48 @@ rest: implementing forty-nine findings as features would add capability to a
 system whose decisions are recorded nowhere a reader can check, and the output
 improves more from making every decision's criteria explicit and from cutting
 what the planner has to read. It runs after slice 7's measurement half and
-before its build half. Six review tasks — a dependency and flow map held by an
-import-direction test, what data each procedure step uses, the decision
-register, the constants register, a measured distillation of the 87 kB that
-planning mode loads before any artifact, and a projection over tool responses
-that closes milestone 3.5 — then a seventh that implements what the review
-justifies, bounded to a deletion, a consolidation, a check or a projection.
-A new rule goes to the slice that needs it. It closes with a run of pass 2's
-request compared against `runs/20261105T200405Z-single-day`. The brief is
-docs/plan/slice-7a.md; the pass 1 and pass 2 feature fixes run next to it, not
-inside it.
+before its build half. Six review tasks — a dependency and flow map (its
+import-direction test cancelled), what data each procedure step uses, the decision
+register, the constants register, a measured distillation of what planning mode
+loads before any artifact — 100.6 kB at 1.2v, re-baselined from the 87 kB the
+brief recorded — and a projection over tool responses that closes milestone 3.5
+— then a seventh that implements what the review justifies, bounded to a
+deletion, a consolidation, a check or a projection. A new rule goes to the slice
+that needs it. **Task 8's closing run is slice 7d's run, read by two slices.**
+The brief is docs/plan/slice-7a.md; the pass 1 and pass 2 feature fixes run next
+to it, not inside it.
+
+**Then two slices align the code with the procedure's 1.2v revision, which is
+the owner's priority as of 2026-11-09.** procedure.md was revised that day —
+§3 collects and no longer matches, §3.1 resolves what the rider named, §4
+proposes variants that carry their days' stops, and no tool output is
+overwritten — and two of those steps have no tool behind them.
+docs/plan/slice-x.md is the statement of what the revision implies and was
+divided the same day rather than ranked:
+
+- **docs/plan/slice-7d.md** — an artifact is addressable, §3 collects, and three
+  wrong figures go. Per-pass discovery identity (D-22 lifted), `evaluate-day`
+  writing its own artifact instead of a shell redirect, the manifest mapping and
+  a versioned report, a closed run immutable, a reported figure traceable to an
+  artifact, and the defects P1, P2 and the density rule's unknown-as-zero. Its
+  deliverable is the naming **mechanism** D-02d asks for, not fourteen per-tool
+  renames, because 7e decides the standing of the three tools involved. It
+  closes with the run slice 7a also reads, performing §3.1 and §4 by hand and
+  recording what that costs.
+- **docs/plan/slice-7e.md** — §3.1 resolves what the rider named, and §4
+  proposes stages. `StopCandidate`, the matching tool and its artifact, the
+  request's place-kind field, `propose-stages` with variants that carry their
+  days' stops and one that is area-based throughout, D-40 restated wherever
+  placement runs, the §4 / §6 division reorganised, and detour costing resolved.
+
+Three files were re-divided with them, on the same day and for the same reason:
+docs/plan/slice-7c.md is **dissolved** and each of its thirteen findings names
+the slice that owns it; docs/plan/slice-7b.md is **split**, its reporting half
+becoming 7e's input because an area-based variant rests on it; and
+docs/plan/slice-8b.md's natural-feature categories moved to 7d while the
+settlement as a decision's unit became 7e's question. docs/plan/slice-7f.md is
+the destination for the three decided rules that only need a home and the map
+findings no register disposed of.
 
 ## Where the slices got to
 

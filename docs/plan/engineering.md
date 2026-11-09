@@ -50,6 +50,40 @@ them when the figures in it, or a real replanning session, show the need.
       lists it beside the others invites reading an effect as a decision.
       Merging two versions is a further step and waits on this one: nothing
       can merge what it cannot describe.
+- [ ] **The manifest says which documents produced a plan version and a
+      report.** Proposed by the project's owner, 2026-11-09, as the general
+      form of the artifact-naming defect rather than a fix to it. Today the
+      manifest is a flat artifact list with no relations
+      (`run_id`, `created_at`, `tool_version`, `source_commit`, `status`,
+      `inputs`, `artifacts`, `closed_at`), plans are versioned
+      (`plans/plan-v1.json`, `-v2`) and **the report is not** — one
+      `report.md` at a fixed path, overwritten by the next one — so a run
+      holding two plan versions cannot say which plan the report describes,
+      let alone which places pass, schedule or worker result each version was
+      built from. `propose-areas` overwriting its artifact per call
+      (docs/plan/pass-2.md § *Smaller things*) is one instance of the same
+      absence.
+
+      The decision: every tool call's output is addressable and nothing is
+      overwritten; the manifest carries the mapping from those documents to
+      the plan version built from them, and from a plan version to the report
+      that reports on it; the report is versioned with it. A planner decision
+      log is attached to the same mapping later, so a past iteration can be
+      opened and read as what was decided from which data. Procedure
+      § *Working notes* states the obligation; this entry is the mechanism.
+
+      What it unblocks, which is why it is not cosmetic: discovery may then run
+      several times with different parameters and D-22's refusal can go
+      (*`propose-stages` — the open questions* below, which names the three
+      path and glob sites); a §9 figure traces to a saved artifact
+      (docs/plan/slice-7c.md); and a §10 correction can show what differed
+      between two iterations rather than between two files that happen to be
+      on disk.
+
+      Open: the keying scheme — per-call sequence against a digest of the
+      call's parameters — and whether this is the same `derived_from` the
+      cross-run reuse item above needs or a second relation beside it. Cost of
+      repeated passes is deliberately deferred.
 - [ ] Group runs above the run directory when more than one trip is planned at
       a time. A-08 assumes one; until that breaks, the timestamped run id and
       the manifest status are enough.
@@ -979,6 +1013,61 @@ sets before any stop exists. `evaluate-day` builds the *actual* day budget at
 The same `schedule` arithmetic answers two different questions, and neither
 call substitutes for the other.
 
+### `propose-stages` — the open questions the procedure's 1.2v revision leaves
+
+procedure.md 1.2v moves stop placement into §4: a variant carries its days'
+stops because the stops are part of what distinguishes one variant from
+another, and §6 adjusts the chosen variant rather than placing every stop for
+the first time. The owner's instruction, 2026-11-09: the tool is created now,
+reusing `evaluate-day`'s arithmetic rather than duplicating it, and these
+questions are tracked rather than answered first. The section above — *§4 and
+§6 both price days* — is written against the older division and is one of the
+things this list reopens.
+
+- **Does `evaluate-day` survive as its own subcommand, and on which side?**
+  Its existence has to be justified against a `propose-stages` that prices
+  spans and places stops. Either it becomes the §6 adjust path over a variant
+  the earlier step produced, or the shared arithmetic moves into `schedule`
+  and `stops` and both subcommands are thin callers. The second reading is
+  what "reuse part of `evaluate-day`" points at.
+- **Where the placement code lives, given D-40.** D-40 says one step places
+  every stop against the position, the reach cost and the weight. The revision
+  keeps the three criteria and moves the first placement earlier, so D-40's
+  *one step* has to be restated as *one rule, wherever it runs* — or §6's
+  adjustment is a second placement contradicting it. `stops` is already the
+  module that holds it (D-40), which makes the code move small and the
+  specification change the real work.
+- **Detour costing.** The owner's note is that it will be resolved before
+  implementation. The two readings are in the bullet below; procedure §4 now
+  states the weaker invariant that holds under either — an offset is never
+  reported as a cost, and an underived cost is unknown rather than zero or
+  omitted.
+- **What replaces D-22.** Discovery may now run several times with different
+  parameters, so the refusal goes and the identity of each pass takes its
+  place: `places/places.json` is a fixed path a second pass overwrites
+  ([cli_places.py:323](../../src/gpx_to_trip/cli_places.py#L323)),
+  `route-bins-<track>.json` is keyed by track rather than by parameters
+  ([:410](../../src/gpx_to_trip/cli_places.py#L410)), and `_route_bins` takes
+  `sorted(glob)[0]` ([cli_day.py:809](../../src/gpx_to_trip/cli_day.py#L809)).
+  The manifest grows the mapping (§ *Observability and reuse*, *The manifest
+  says which documents produced a plan version and a report*), and every
+  consumer names the pass it read.
+- **`StopCandidate`.** §3.1 writes a file of them and the class is new; the
+  broader cleanup of the seven Stop-shaped models
+  (`StopSearch`, `StopWeight`, `StopHours`, `StopPlacement`, `StopSpan`,
+  `StopAlternative`, `PlannedStop`) is the owner's near-future item and not
+  this tool's.
+- **What makes the area-based variant honest.** It leans on D-27's measured
+  density and therefore inherits the unknown-bin coercion fixed in
+  docs/plan/slice-7d.md task 11 (stated in docs/plan/slice-7c.md): a window
+  spanning a bin that was never retrieved must not report a count. An
+  area-based variant built on that figure would state a desert as a cluster
+  across a whole trip rather than at one stop.
+- **How many variants, and whether each is its own artifact.** The procedure
+  says the number follows from the permitted day counts and the distinct
+  overnight options; the artifact rule says each one is addressable and the
+  plan version names the one it came from.
+
 ### Two gaps between the procedure and the code, recorded nowhere else
 
 - **§2's contradiction check is not in code.** Procedure §2 puts the
@@ -1034,8 +1123,8 @@ brief — but neither was decided, and the contract should say which it is.
 
 ### The documentation layers, and the cleanup they imply
 
-**Status: the rule is written (docs/development.md § The documentation
-layers, action 1 below); the moves it implies are not made.** Raised by the
+**Status: the rule is written (docs/documentation.md, action 1 below); the
+moves it implies are not made.** Raised by the
 project owner after slice 7's passes: procedure.md reads as under-specified,
 SKILL.md compensates for it with support from specification.md, and the
 direction needs recalibrating before procedure can be improved deliberately.
@@ -1093,9 +1182,9 @@ development.md § The package. Where a `D-` Reason has become the primary
 statement of a planning rule, the rule moves to procedure and the Reason
 shrinks to why this way and not the alternative; the id does not change.
 
-- [x] **Write the layer rule down** — docs/development.md § The documentation
-      layers: the four layers, the five placement tests, and the citation
-      direction. Nothing else here can be checked until this exists, which is
+- [x] **Write the layer rule down** — docs/documentation.md (written into
+      development.md, moved out to its own file on 2026-11-09): the four
+      layers, the placement tests, and the citation direction. Nothing else here can be checked until this exists, which is
       why it went first.
 - [x] **Add *Done when* to all ten procedure steps**, observable and
       harness-independent — done, and § *How to read a step* now describes the

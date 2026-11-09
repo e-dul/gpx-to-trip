@@ -12,8 +12,9 @@ end: the rider is not in the loop, so the mid-run input this slice exists to
 structure was never given. Tasks 3 to 6 — somewhere for a constraint to live, a
 check that reads one, a correction, a scope narrowing — come after
 docs/plan/slice-7a.md, on the project owner's decision that the system is
-reviewed before more mechanism is added to it. PLAN.md § Next action carries
-the order.
+reviewed before more mechanism is added to it. **They run after
+docs/plan/slice-7e.md**, which changes the request contract both of them build
+on — PLAN.md § Slice order states the sequence and the reason.
 
 Every run so far was an agent walking a procedure with the rider reading the
 result afterwards. procedure § *Reading user input* says words arrive at three

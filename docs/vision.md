@@ -117,6 +117,7 @@ progress.
   docs/specification.md.
 - What the agent does, step by step — docs/trip-planning/procedure.md.
 - Structure, boundaries, and conventions — docs/development.md.
+- Which document a rule belongs in — docs/documentation.md.
 - Milestones and what is deferred — PLAN.md, with the slice detail,
   engineering notes and future versions under docs/plan/.
 - Product scope as originally proposed — docs/executive-summary.md, which

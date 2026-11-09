@@ -1,6 +1,9 @@
 # Trip-planning operating procedure
 
-Status: initial design, not a statement of implemented functionality.
+Version: 1.2v
+Status: §§1-4 revised. docs/specification.md and docs/development.md have not
+yet been adapted to this revision; where they disagree with it, this document
+is the newer statement and they are the ones to change.
 
 This document describes the intended behavior of the agent executing trip
 planning. It is separate from AGENTS.md, which governs development.
@@ -9,6 +12,7 @@ planning. It is separate from AGENTS.md, which governs development.
 
 Turn a GPX track and explicit user requirements into a proposed cycling
 itinerary with inspectable calculations, sources, assumptions, and revisions.
+Cooperate with user to refine proposition to match expecations.
 
 ## V1 boundaries
 
@@ -62,7 +66,7 @@ recorded as it proceeds, and when it closes.
 ## Reading user input
 
 User words arrive at three points: in the request (§1), as answers to questions
-asked while planning (§1, §3, §8), and as corrections after a plan exists
+asked while planning (§1, §3.1, §8), and as corrections after a plan exists
 (§10). None of them is parsed in isolation. The agent reads each one against
 what is already known about this trip — the route, what has been placed, what
 has been decided, which day is in question — because the same phrase means
@@ -93,6 +97,11 @@ interchangeable:
 Only the third creates a version. The first two leave the plan's decisions
 standing and make the record of them more complete.
 
+None of the three overwrites what it revises. A refined request keeps its
+earlier version, and so does every tool output a plan or a report was built
+from; which of those outputs a given version used is recorded rather than
+inferred from what happens to be on disk. See *Working notes*.
+
 Whichever it is, a constraint the plan has to respect reaches the request
 record, not only the conversation. The deterministic checks read the request
 the plan was built from; a hard limit or a locked decision that exists only in
@@ -111,33 +120,44 @@ reaches that record is open — see docs/specification.md §6.
   before planning can start.
 - **Code owns:** reading and validating the request, resolving each day's start
   time from the default and its overrides, deriving day dates from the start
-  date, deriving which kinds of place the request implies from its interests,
-  limits and mandatory stops, and refusing what it cannot read.
+  date, holding the vocabulary of place kinds discovery can query, and refusing
+  what it cannot read.
 - **Agent owns:** which statements are preferences and which are hard limits;
-  what is missing, and whether a gap is critical enough to ask about or small
-  enough to carry a labelled assumption; whether the request is coherent enough
-  to proceed at all.
+  which kinds of place the request implies, mapped onto that vocabulary and
+  recorded with the words that implied them; what is missing, and whether a gap
+  is critical enough to ask about or small enough to carry a labelled
+  assumption; whether the request is coherent enough to proceed at all.
 - **Not settled here:** where a named stop or a locked decision sits on the
-  route (§3), and the day count — whether it is derived here or whether a count
+  route (§3.1), and the day count — whether it is derived here or whether a count
   the request fixed can be satisfied at all (§4).
 - **Done when:** every limit is marked preference or hard, every riding day
   has a start time and a date, every mandatory stop and locked decision is
-  recorded in the user's own words, and every gap the request left is either
-  answered by the user or carried as a labelled assumption. No silence has
-  been planned around. A route crossing a time-zone boundary ends the step
-  in a refusal, not in a question.
+  recorded in the user's own words, each kind of place the request implies is
+  recorded against the vocabulary discovery can query, and every gap the
+  request left is either answered by the user or carried as a labelled
+  assumption. No silence has been planned around. The rider has been told once
+  what the planner can use, and was not required to supply it. The words stay
+  as given: turning them into something a tool can match is §3.1's work.
+
+Say what the planner can use, once. A rider who knows that daily distance,
+start time, a date, interests and mandatory stops are what shape a plan can
+supply them; a rider who does not will under-specify the trip and receive the
+plan that follows from it. So open by naming what helps and what each thing
+changes, invite more, and then plan with whatever arrived. It is a hint, not a
+form: an unanswered one is a labelled assumption or an open question, never a
+reason to wait.
 
 Distinguish soft preferences from hard constraints. Ask for missing critical
 information or propose explicitly labelled assumptions; do not plan around a
 silence.
 
-Use the route's local time zone. A route that crosses a time-zone boundary is
-not supported in this version: say so and stop rather than planning times that
-silently mean two different things.
+Every time is the route's local time. A route crossing a time-zone boundary is
+out of scope in this version (*V1 boundaries*): assume the track does not cross
+one, and do not plan around the possibility.
 
 Record the mandatory stops and locked decisions as given, in the user's own
 words, whether or not their positions along the route can be established yet.
-§3 places them; §4 plans around them.
+§3.1 resolves them; §4 plans around them.
 
 Day dates follow from the start date. Where the request gives none, assume the
 trip starts tomorrow, label that as an assumption, and state that a different
@@ -175,6 +195,10 @@ and §4 reports it as a conflict rather than staging around it.
   a route backbone, and any contradiction between the track and the request
   as given has been raised rather than carried forward.
 
+This step starts as soon as the track exists and runs beside §1: it reads
+nothing the rider wrote. Its findings are saved as artifacts the later steps
+read rather than held in the conversation.
+
 Work with structured summaries and references rather than placing the entire
 raw GPX in model context. The response carries a coarse profile; the saved
 profile holds every bin for the tools that need it.
@@ -191,46 +215,56 @@ given.
 
 ### 3. Discover places along the route
 
-- **Takes:** the track, the kinds of place the request implies (§1), how far
-  from the track each kind may be, and the named constraints from §1.
+- **Takes:** the track, the kinds of place to look for, and how far from the
+  track each kind may be.
 - **Gives:** candidates with their positions along the route; the gaps between
-  them per kind; which kinds could not be retrieved at all; a position for each
-  named constraint that could be matched and a named unresolved constraint for
-  each that could not; one source record per query.
+  them per kind; the density of candidates along the route; which kinds could
+  not be retrieved at all; one source record per query; and the derived views a
+  later step asks of this data — per-kilometre bins, and the candidates near a
+  given point or stretch.
 - **Code owns:** the queries, the deduplication, the positions along the track,
-  the gaps — computed once for the whole route — the unambiguous name matches,
-  and the evidence written into the run.
-- **Agent owns:** only the matches code cannot make: a named constraint with
-  several plausible candidates, or one whose nearest candidate is not clearly
-  the place meant. Deciding that such a match is too uncertain to make, and
-  recording the constraint as unresolved, is this step's judgement.
-- **Not settled here:** nothing is researched in depth (§5), and no detour cost
-  is established; the positions are straight-line offsets from the track, not
+  the gaps and the density — computed once for the whole route — the derived
+  views, and the evidence written into the run.
+- **Agent owns:** which kinds to look for and how wide to look, and whether
+  what came back is enough to plan from or the pass should run again with
+  different parameters.
+- **Not settled here:** nothing the rider wrote is matched to a candidate
+  (§3.1); nothing is researched in depth (§5); and no detour cost is
+  established — the positions are straight-line offsets from the track, not
   detour costs, and must not be presented as one.
-- **Done when:** every kind of place the request implies has either
-  candidates with positions along the route or a named reason it could not
-  be retrieved, and the two are distinguishable from each other and from a
-  search that found nothing within its radius. The gaps are measured once
-  over the whole route, and a concentration of candidates is reported as a
-  measured density rather than as a long list. Every mandatory stop and
-  locked decision has either a position this pass established or the record
-  that it is unresolved; none has an estimated one. Every query made is
-  recorded as its own source record.
+- **Done when:** every kind of place asked for has either candidates with
+  positions along the route or a named reason it could not be retrieved, and
+  the two are distinguishable from each other and from a search that found
+  nothing within its radius. The gaps and the density are measured once over
+  the whole route, and a concentration of candidates is reported as a measured
+  density rather than as a long list. Every query made is recorded as its own
+  source record. Each pass is its own artifact, and no step reading one of
+  several passes resolves it by accident.
+
+This step collects; it decides nothing. Matching what the rider wrote against
+what it found is §3.1, and a stage boundary is §4 — a pass that also matched
+would hide the one judgement in the chain that most often needs the rider.
 
 Before proposing stages, establish roughly where the settlements, water, and
 resupply along the track are. This pass is deliberately cheap and bounded: it
 locates candidates and their positions, nothing more.
 
-This pass is also the one point in planning that reaches outside the machine,
+It starts as soon as the track exists, beside §1 and §2: the kinds and radii it
+is given default to the whole vocabulary, and nothing it sends comes from the
+rider. This pass is the one point in planning that reaches outside the machine,
 and what it may send is bounded. A query carries the track's coordinates and a
-category's tags, and nothing the rider wrote: not a name from the request, not
-a mandatory stop, not a preference (D-19). So a named constraint is placed by
-matching against what a coordinate query returned, never by asking a public
-service about the name — which is why §1 records the words and this step
-does the matching rather than the retrieval. Where an answer was served from a
-store this run kept rather than from the service, the age of that answer is
-part of the evidence, and a stop that turns on something that changes is
-re-asked rather than read from it.
+category's tags, and nothing the rider wrote: not a name from the request, not a
+mandatory stop, not a preference (D-19). A rider's word is therefore resolved by
+matching against what a coordinate query returned (§3.1), never by asking a
+public service about the name.
+
+It may run more than once — a later interest, a wider radius, a kind the first
+pass did not ask for — and running again neither replaces the first pass nor
+costs what it did, the local store answering what was already asked. Each pass
+is its own artifact, and the step that reads one says which. Where an answer was
+served from that store rather than from the service, the age of the answer is
+part of the evidence, and a stop that turns on something that changes is re-asked
+rather than read from it.
 
 The discovery pass does it, from OpenStreetMap. Read its service gaps,
 not only its counts: a 40 km stretch with no water found is what a stage
@@ -258,46 +292,126 @@ days later. Measured per day span instead, a gap would appear and disappear as
 the boundaries move, and a revision would read a change of binning as a change
 in the terrain.
 
-Place the mandatory stops and locked decisions from §1 on the route in this
-pass, because §4 cannot plan around a constraint without a position. Match a
-named place against what this pass found and take its position from there. A
-name nothing matches stays unresolved: ask the user where it is, or carry it
-as an unresolved constraint and report it. Never estimate a position for a
-place no source located — a guessed kilometre becomes a stage boundary.
+### 3.1 Resolve what the rider named
+
+- **Takes:** the request's own words (§1), the route inspection (§2), and the
+  discovery pass the agent chose (§3).
+- **Gives:** a file of stop candidates — each one carrying either a matched
+  place or a position along the route, the words it came from, and what it is
+  for — and a named unresolved constraint for every word that could not be
+  resolved. A preference that names neither a place nor a kilometre stays in the
+  request.
+- **Code owns:** the matching, and reporting a failure to match as its own
+  outcome: which candidates were considered, how far each was from the position
+  implied, and why none was taken. A match either holds by the rule
+  docs/specification.md states or it does not; code never settles a doubtful
+  one.
+- **Agent owns:** reviewing what the tool matched, and resolving what it could
+  not — by reading the request against the route, or by asking the rider,
+  offering the candidates as options where several are plausible. Deciding that
+  a constraint is too uncertain to resolve, and recording it unresolved, is this
+  step's judgement.
+- **Not settled here:** nothing is planned, nothing is scheduled, no candidate
+  is assigned to a day, and no position is estimated for a place no source
+  located.
+- **Done when:** every mandatory stop and locked decision is either a stop
+  candidate carrying a place or a position, or recorded as unresolved by name;
+  none has an estimated position; and nothing resolved here still needs
+  interpreting before §4 can plan around it. Where the rider answered a question
+  in this step, the answer is in the record the checks read and not only in the
+  conversation.
+
+This step deciphers; it does not plan. "I want a snack break in XYZ" asks one
+question — what is XYZ, and is one candidate clearly it — and §4 is where the
+answer meets a day.
+
+Three outcomes, and they are not interchangeable:
+
+- **A named place the pass found.** The candidate carries that place and its
+  position, and §4 can plan around it.
+- **A position with no name.** "After 30 km, stop for fifteen minutes" is a stop
+  candidate near a kilometre; which place answers it, if any, is settled later.
+- **Neither.** "Point out anything worth a look close to the route, as a
+  reminder rather than a stop" is a planning preference. It stays in the request
+  as a hint the planner reasons with, and nothing matches it — no tool is the
+  better for trying.
+
+A name nothing matches stays unresolved: ask the rider where it is, or carry it
+as an unresolved constraint and report it. Never estimate a position for a place
+no source located — a guessed kilometre becomes a stage boundary.
+
+An answer the rider gives here completes the request rather than correcting it
+(*Reading user input*): it creates no plan version, and it reaches the request
+record rather than stopping in the conversation.
+
+What counts as a match needing no judgement is one rule, stated in
+docs/specification.md rather than here, so that the tool and this step cannot
+drift apart.
 
 ### 4. Propose stages
 
-- **Takes:** the elevation profile, the candidates and service gaps from §3,
-  the limits and preferences, the placed constraints, and the day count where
-  the request fixed one.
-- **Gives:** several complete sets of stage boundaries, ordered best first with
-  the reason for that order; each day's distance, ascent, and riding time per
-  set; the reason recorded with any boundary that undershoots a preferred
-  distance for terrain; a candidate overnight area at each day's end; and which
-  days are provisional because a constraint could not be placed.
+- **Takes:** the elevation profile (§2); the candidates, gaps, density and
+  derived views of the discovery pass in use (§3); the stop candidates and
+  unresolved constraints (§3.1); the limits and preferences; and the day count
+  where the request fixed one.
+- **Gives:** several complete variants — a candidate set per variant, which is
+  what §7 and §8 call them — ordered best first with the reason for that order.
+  Each variant covers the whole route and carries, per day: the stage boundary,
+  the day's distance, ascent and riding time, an overnight area at its end, and
+  the day's stops, each one a place where a place is established and an area
+  where none is. One variant is area-based throughout, so there is something to
+  refine with the rider when no set of named places is worth committing to. The
+  reason is recorded with any boundary that undershoots a preferred distance for
+  terrain, and a day that is provisional because a constraint could not be
+  placed names that constraint.
 - **Code owns:** the permitted day counts, derived from the route's length and
-  climbing against the limits and the placed constraints — and the conflict
-  when none is permitted; enumerating the boundary sets those day counts and
-  the distinct overnight options allow; each candidate day's load; and checking
-  every set against the recorded limits.
+  climbing against the limits and the placed constraints — and the conflict when
+  none is permitted; enumerating the variants those day counts and the distinct
+  overnight options allow; each candidate day's load; placing the day's stops
+  within a variant, against the position, the cost of reaching a place and what
+  the candidate is worth; and checking every variant against the recorded
+  limits.
 - **Agent owns:** the order and the recommendation, with the reason for both;
-  the trade of distance against climbing on a particular boundary and the
-  reason recorded with it; which candidate becomes the proposed overnight area;
-  what the profile's shape means for these sets — where the climbing sits,
-  which stretches are flat, which day falls short of the preferred distance
-  because of it; and whether a conflict has to go to the user rather than be
-  planned around.
-- **Not settled here:** a hard limit is never relaxed to make a set work; the
-  choice between sets is not put to the user at this point; and no set
-  establishes that accommodation exists.
-- **Done when:** more than one complete set of boundaries covers the whole
-  route, each with its days' distance, ascent and riding time, ordered with
-  the reason for the order. The permitted day counts are derived from the
-  route and the limits, or the request is reported infeasible with the
-  figures that show it. Every boundary that undershoots a preferred distance
-  carries the terrain reason recorded with it. No set assumes a position for
-  a constraint §3 left unresolved, and the days that are provisional for
-  that reason name the constraint. The sets not chosen survive the step.
+  the trade of distance against climbing on a particular boundary and the reason
+  recorded with it; which candidate becomes the proposed overnight area; what
+  the profile's shape means for these variants — where the climbing sits, which
+  stretches are flat, which day falls short of the preferred distance because of
+  it; and whether a conflict has to go to the user rather than be planned
+  around.
+- **Not settled here:** a hard limit is never relaxed to make a variant work;
+  the choice between variants is not put to the user at this point; no variant
+  establishes that accommodation exists; and a straight-line offset is never
+  reported as a detour cost — where the cost of reaching an off-route place is
+  not derived, it is unknown, and the variant says so rather than dropping the
+  place or pricing it.
+- **Done when:** more than one complete variant covers the whole route, each
+  with its days' distance, ascent and riding time and each day's stops or areas,
+  ordered with the reason for the order, and one of them area-based throughout.
+  The permitted day counts are derived from the route and the limits, or the
+  request is reported infeasible with the figures that show it. Every boundary
+  that undershoots a preferred distance carries the terrain reason recorded with
+  it. No variant assumes a position for a constraint §3.1 left unresolved, and
+  the days that are provisional for that reason name the constraint. The
+  variants not chosen survive the step.
+
+A variant carries its days' stops because the stops are part of what makes one
+variant better than another: a boundary reaching a village with food is not the
+same proposal as one reaching a shelter with none, and comparing the two on
+distance and ascent alone hides it. So the placement that decides a stop's
+position, what reaching a place costs and what the candidate is worth happens
+here, over each variant. §6 then takes the chosen variant and adjusts it — a
+stop the rider declines, a different assumption about speed or stop time —
+rather than placing every stop for the first time.
+
+An area is a complete answer, not a fallback for a failed one. Where no single
+place has been established, a stretch with food, water, somewhere to sleep or a
+concentration of things to see is what the day is honestly planned against, and
+the area-based variant exists so that a plan at that granularity is a
+proposition to refine rather than a plan that is missing something.
+
+How far that redraws the line between this step and §6 is open until the tool
+that proposes variants exists; the questions are recorded in
+docs/plan/engineering.md § `propose-stages`.
 
 How many days the route needs is derived, not judged: the length and climbing
 against the hard limits give the permitted counts, the preferred distance gives
@@ -339,7 +453,7 @@ Preserve fixed locations and locked decisions. Never silently relax a hard
 constraint. A locked decision with a position binds every candidate set: a
 locked stage end is a boundary each set keeps, and a mandatory stop falls
 inside the day whose span contains it, with its visit time in that day's budget
-(§6). Where a constraint stayed unresolved in §3, no set may assume a position
+(§6). Where a constraint stayed unresolved in §3.1, no variant may assume a position
 for it. Say which days are provisional for that reason, and name the constraint
 the plan could not place; a plan that quietly ignores a lock is worse than one
 that reports it unplaced.
@@ -460,9 +574,9 @@ evidence is the user's decision, taken as a correction (§10).
 
 ### 6. Assemble the schedule
 
-- **Takes:** the chosen boundaries, each day's start time, the researched stops
-  worth making, the buffer and riding-speed assumptions, and everything still
-  unresolved from §1, §3 and §5.
+- **Takes:** the chosen variant with the stops §4 placed in it, each day's start
+  time, the researched stops worth making, the buffer and riding-speed
+  assumptions, and everything still unresolved from §1, §3.1 and §5.
 - **Gives:** for each riding day — start time, distance and ascent, estimated
   riding time, the stops and their durations, buffer, and an estimated finish
   time or range; the trip's totals; the labelled assumptions behind them; and
@@ -478,9 +592,9 @@ evidence is the user's decision, taken as a correction (§10).
   day, outside the limit on the day the rider rides and inside the time the
   rider spends (D-39).
 - **Agent owns:** which *researched* stops belong to which day and how long to
-  allow for each; whether a derived break should move, lengthen, or go,
-  with the reason recorded; what buffer this trip warrants; how to word an
-  assumption so a reader can judge it.
+  allow for each; which of the variant's stops to keep, decline, or have placed
+  again under a different assumption, with the reason recorded; what buffer this
+  trip warrants; how to word an assumption so a reader can judge it.
 - **Not settled here:** nothing unknown becomes a number in this step, and no
   unresolved constraint is resolved by the schedule needing it.
 - **Done when:** every break is either a place in reach of its position or a
@@ -496,6 +610,15 @@ evidence is the user's decision, taken as a correction (§10).
 This step is where everything earlier converges, so it carries forward more
 than the days: the trip totals, the labelled assumptions from §1, and whatever
 is still unresolved.
+
+The variant arrives with its stops already placed (§4), so what happens here is
+adjustment: a stop declined, a researched visit added, the placement run again
+under a different assumption about speed or stop time. Wherever a stop is
+placed, it is placed against the same three criteria — the position, what
+reaching the place costs, and what the candidate is worth — and the rules below
+state them once for both steps. Which of the two steps owns which part of the
+placement is being reorganised with §4's tool
+(docs/plan/engineering.md § `propose-stages`).
 
 Calculate durations and finish times using code rather than model arithmetic.
 
@@ -622,8 +745,8 @@ visit rather than being handed the vaguer of the two. An area allowance used to
 paper over a research gap is a worse failure than an empty day, because it
 reads as a plan.
 
-Nothing unresolved is dropped here. A mandatory stop or locked decision §3
-could not place, a place category §3 could not retrieve, a stretch whose
+Nothing unresolved is dropped here. A mandatory stop or locked decision §3.1
+could not resolve, a place category §3 could not retrieve, a stretch whose
 elevation is unknown, research §5 could not complete — each one stays attached
 to the day it affects and is recorded as an open question of the plan, with a
 verification task where a person can settle it. A day that rests on one is
@@ -811,10 +934,21 @@ lock or hard constraint, expose the conflict instead of overriding it.
 Create a new plan version, revalidate affected results, and explain what
 changed and what remains unresolved.
 
+Rerun previous steps with different input and data to produce new version that address corrections.
+
 ## Working notes
 
 Create a run before planning and pass it to every tool call, so the inputs,
 calculations, and their outcomes are recorded as the run proceeds.
+
+Nothing a tool wrote is overwritten or serialised away. Every call's output is
+its own artifact in the run, including a step run a second time with different
+parameters, and the run records which artifacts a given plan version and a
+given report were built from. Two consequences, and they are the point of the
+rule: a step that reads one of several passes says which one it read, rather
+than resolving to whatever is on disk; and a plan or a report can be opened
+afterwards and traced to the exact inputs behind it. A report carries the
+identity of the plan version it reports on.
 
 Record working notes as you go: why a candidate was rejected, which option was
 chosen over which, what remains unresolved. Notes explain the planning; they do
@@ -909,8 +1043,15 @@ it in exported reports:
 Finish with either:
 
 - A proposed plan and explicit verification tasks.
+- A recommendation at area granularity, offered as a starting point to refine
+  with the rider.
 - A partial result with clearly identified gaps.
 - A specific question needed to continue.
+
+The second is a result, not a shortfall. A plan does not have to name a place
+to be useful, and an area-level proposition the rider sharpens is often the
+better opening — what it must never do is read as a specific plan with the
+specifics left out.
 
 Do not describe a generated plan as a confirmed or independently verified
 itinerary.
