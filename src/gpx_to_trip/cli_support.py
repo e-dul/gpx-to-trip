@@ -1,9 +1,10 @@
 """Shared pieces of the command line interface.
 
 The response envelope every subcommand prints, the parser that reports a usage
-error inside that envelope, and the two options every subcommand declares the
-same way. Separate from :mod:`gpx_to_trip.cli` so a command module can use
-them without importing the module that imports it.
+error inside that envelope, the projection a caller reads one figure through,
+and the options every subcommand declares the same way. Separate from
+:mod:`gpx_to_trip.cli` so a command module can use them without importing the
+module that imports it.
 """
 
 from __future__ import annotations
@@ -15,7 +16,16 @@ from typing import Any, NoReturn
 
 from .result import EXIT_INPUT_ERROR, Result
 
-__all__ = ["JsonArgumentParser", "add_command", "add_run_option", "emit", "progress"]
+__all__ = [
+    "FieldPathError",
+    "JsonArgumentParser",
+    "add_command",
+    "add_field_option",
+    "add_run_option",
+    "emit",
+    "progress",
+    "project",
+]
 
 
 def emit(data: Any) -> None:
@@ -36,6 +46,81 @@ def progress(message: str) -> None:
     to stderr so the JSON envelope on stdout stays machine-readable.
     """
     print(f"... {message}", file=sys.stderr, flush=True)
+
+
+class FieldPathError(ValueError):
+    """A ``--field`` path that does not resolve against a response's data."""
+
+
+def add_field_option(parser: argparse.ArgumentParser) -> None:
+    """Add ``--field``, the read-only projection over a response's ``data``.
+
+    Registered once for every subcommand from :mod:`gpx_to_trip.cli` rather
+    than declared per command: it is a property of the envelope (D-02e), so a
+    command that returns data gets it by existing and cannot forget it.
+    """
+    parser.add_argument(
+        "--field",
+        action="append",
+        default=None,
+        metavar="PATH",
+        help=(
+            "Print only these paths of the response's data, repeatable: a dotted path "
+            "relative to data, with list indexes, as in stops.0.at_km. The envelope is "
+            "unchanged -- status, command, message and issues are all still there -- and "
+            "the run records the call, not the view. A path that does not resolve is an "
+            "error, so a mistyped field cannot read as a missing figure."
+        ),
+    )
+
+
+def project(data: Any, paths: list[str]) -> dict[str, Any]:
+    """The values at ``paths`` within ``data``, keyed by the path as given.
+
+    Read-only and data-relative: nothing above ``data`` is addressable, because
+    `status` and `issues` are in every response anyway and a projection that
+    could drop them is how a warning goes unread.
+
+    A path that does not resolve raises :class:`FieldPathError` rather than
+    resolving to ``None``. An unknown figure and a figure that is unknown are
+    different answers, and a projection that conflated them would be the
+    failure mode this option exists to remove.
+    """
+    projected: dict[str, Any] = {}
+    for path in paths:
+        current = data
+        walked: list[str] = []
+        for step in path.split("."):
+            walked.append(step)
+            here = ".".join(walked)
+            if isinstance(current, dict):
+                if step not in current:
+                    raise FieldPathError(
+                        f"{path!r} does not resolve: {here!r} is not a field of this "
+                        f"response's data. Available at that level: "
+                        f"{', '.join(sorted(map(str, current))) or 'nothing'}."
+                    )
+                current = current[step]
+            elif isinstance(current, list):
+                if not step.lstrip("-").isdigit():
+                    raise FieldPathError(
+                        f"{path!r} does not resolve: {here!r} indexes a list of "
+                        f"{len(current)}, so that step has to be a number."
+                    )
+                index = int(step)
+                if not -len(current) <= index < len(current):
+                    raise FieldPathError(
+                        f"{path!r} does not resolve: {here!r} is out of range for a list "
+                        f"of {len(current)}."
+                    )
+                current = current[index]
+            else:
+                raise FieldPathError(
+                    f"{path!r} does not resolve: {'.'.join(walked[:-1])!r} is a value, "
+                    f"not a field or a list."
+                )
+        projected[path] = current
+    return projected
 
 
 class JsonArgumentParser(argparse.ArgumentParser):

@@ -9,7 +9,7 @@ into two slices rather than ranked here.
 | This file's section | Now owned by |
 | --- | --- |
 | § §1 — the place-kind field, the time-zone refusal | docs/plan/slice-7e.md tasks 1–2 |
-| § §1 — the opening hint | docs/plan/slice-7e.md task 19 (the skill), after docs/plan/slice-7a.md task 5's cut |
+| § §1 — the opening hint | docs/plan/slice-7e.md task 19 (the skill); docs/plan/slice-7a.md task 5 no longer gates it — that task measures and 7e maps, with the cut after |
 | § §2, §3 — per-pass identity, the manifest mapping | docs/plan/slice-7d.md tasks 1–6 |
 | § §2, §3 — §2 and §3 start beside §1 | docs/plan/slice-7e.md task 19 (the skill's step order) |
 | § §2, §3 — candidates near a point or a stretch | docs/plan/slice-7b.md, which is the same reading at the moment a position is decided |
@@ -20,7 +20,7 @@ into two slices rather than ranked here.
 | § §9, §10 — the report's version, the correction that reruns | docs/plan/slice-7d.md tasks 4, 6; the rerun needs both and lands with 7e's variants |
 | § §9, §10 — the area-granularity ending | docs/plan/slice-7e.md task 18 |
 | § The other documents | docs/plan/slice-7e.md task 19 |
-| § What slice-7a-map.md found… — the run-boundary and ownership items | docs/plan/slice-7d.md tasks 9–10, docs/plan/slice-7a.md tasks 2–3 |
+| § What slice-7a-map.md found… — the run-boundary and ownership items | docs/plan/slice-7d.md tasks 9–10; the ones that were docs/plan/slice-7a.md task 3's now hold docs/plan/engineering.md § *The decision register, and why it is not a document* and no slice (deferred 2026-11-09) |
 | § What slice-7a-map.md found… — `S7`, `S8`, `R3`–`R5`, `R10` | docs/plan/slice-7f.md |
 | § What slice-7a-map.md found… — `M1`–`M3`, Part 2's `places` split, `C1`/`C3`/`C4`, the two one-line items | docs/plan/slice-7a.md task 1's follow-ons, and docs/plan/engineering.md § *Code structure* for the split |
 
@@ -198,9 +198,11 @@ one that is area-based throughout, and no tool output is overwritten.
       adds, and `stops`'s standing once placement runs in two steps.
 - [ ] **.claude/skills/plan-trip/SKILL.md** — §3.1 does not exist in it, its
       line 10 declares which steps it implements, and its §4 entry says nothing
-      chooses stage boundaries. Constrained by docs/plan/slice-7a.md, which is
-      where what the skill loads gets cut: adding to it before that pass adds
-      to the thing being cut.
+      chooses stage boundaries. **No longer constrained by
+      docs/plan/slice-7a.md task 5** (2026-11-09): that task measured the load
+      and left the cut until this mapping exists, because 14.9 kB of the 101.9
+      kB is procedure prose for steps the skill does not run and §3.1 and §4
+      are 10.1 kB of it.
 
 ## What slice-7a-map.md found and this file does not carry
 
@@ -272,16 +274,32 @@ violated and the entry does not say so.
 
 ### Ownership and criteria the revision does not reassign
 
-- [ ] **`S5` — the tool's help and SKILL.md give opposite instructions for the
+**None of these has an owner.** They were docs/plan/slice-7a.md task 3's rows
+and that task is deferred (2026-11-09); docs/plan/engineering.md § *The
+decision register, and why it is not a document* holds the shape, and each item
+below still needs the one decision this section's status line asks for.
+
+- [x] **`S5` — the tool's help and SKILL.md give opposite instructions for the
       visit document.** [cli_day.py:111](../../src/gpx_to_trip/cli_day.py#L111)
       says the same file goes to `assemble-day --stops`; SKILL § 6 says do not
       pass it. Both describe their own path and neither says which; the
-      outcomes differ by a stop placed in the day twice. The SKILL.md entry
-      above covers §3.1 and §4 only.
-- [ ] **`D4` — §9's persistence runs inside SKILL step 7, before §8
+      outcomes differ by a stop placed in the day twice, and nothing checks it:
+      `assemble` and `validate` have no duplicate-stop check. The SKILL.md entry
+      above covers §3.1 and §4 only. **Not reconciled, deliberately** (owner,
+      2026-11-09): matching, days and schedules are rewritten under the §4
+      entries above, and `match-stops` and `evaluate-day` are the two commands
+      whose standing that rewrite decides, so fixing the help would fix prose on
+      a path about to be replaced. What carries forward instead is the
+      obligation — **a visit contributes once** — as an acceptance condition of
+      docs/plan/slice-7e.md task 15.
+- [x] **`D4` — §9's persistence runs inside SKILL step 7, before §8
       validates**, so §9's *"Takes: the validated plan"* describes the report
       and not the plan version. One sentence covers both and needs splitting.
-      The §4/§6 reorganisation entry above does not reach it.
+      The §4/§6 reorganisation entry above does not reach it. **Split
+      2026-11-09** under docs/plan/slice-7a.md task 2: procedure.md §9 states
+      the two takes separately and the step order is unchanged, because
+      `validate-plan` reads a saved plan and `save-plan` checks structure and
+      not truth — the sentence was wrong, not the order.
 - [ ] **`D6` — three agent decisions rest on no recorded criterion**: whether
       the request is coherent enough to proceed (§1), when research evidence is
       strong enough to plan on (§5), and how long to allow for a researched
@@ -307,14 +325,19 @@ violated and the entry does not say so.
 None of this is implied by the revision. It is here because the map measured it
 and nothing else holds it.
 
-- [ ] **`M1`–`M3` and the `cli`→`gpx_io` edge — docs/development.md § The
-      package disagrees with the code in three places**, none of them a cycle:
+- [x] **`M1`–`M3` and the `cli`→`gpx_io` edge — docs/development.md § The
+      package disagreed with the code in four places**, none of them a cycle:
       `assemble` also imports `schedule`; `stops` is the only importer of
-      `hours`; `research` is imported by three `cli_` groups, not one. The
-      development.md entry above asks only for the `propose-stages` row and
-      `stops`'s standing. **The direction held and the table drifted anyway**,
-      and with the test cancelled nothing checks it.
-- [ ] **Part 2's verdict — `places` is three modules over one leaf.** Measured,
+      `hours`; `research` is imported by three `cli_` groups, not one; `cli`
+      imports `gpx_io` for `GpxError`. **The direction held and the table
+      drifted anyway**, and with the test cancelled nothing checks it.
+      **Corrected 2026-11-09 under docs/plan/slice-7a.md task 1**, M2 and M3 as
+      corrections rather than accepted omissions, each re-verified against the
+      source rather than against the map — which stays frozen. The
+      development.md entry above still owes the `propose-stages` row and
+      `stops`'s standing, and does not conflict with this: it adds rows for code
+      that does not exist yet.
+- [x] **Part 2's verdict — `places` is three modules over one leaf.** Measured,
       not read: 14 cross-cluster references, 11 of them to two value types, and
       moving `Place`, `Category`, `CATEGORIES`, `TagFilter`, `CategoryResult`
       and `is_sheltered`/`SHELTER_TAGS` into a types leaf removes 12 of the 14,
@@ -322,6 +345,10 @@ and nothing else holds it.
       design conclusion. It ends in no run by docs/plan/engineering.md
       § *Code structure*'s own test, and `propose-stages` will consume clusters
       B and C, so the ordering against the §4 entry above is the decision.
+      **Assigned 2026-11-09 to docs/plan/slice-7e.md task 8a**, which runs
+      before task 8 for that reason; the measurement and the verdict are
+      recorded in docs/plan/engineering.md § *Is `places` one module or
+      three*.
 - [ ] **`C1`, `C1b`, `C3` — the conversion and identity sprawl this file
       defers.** Four dataclass/contract mirror pairs converted by hand, one of
       them written twice ([stops.py:199](../../src/gpx_to_trip/stops.py#L199)
@@ -329,14 +356,24 @@ and nothing else holds it.
       CLI layer and nowhere else; five classes that each identify a place
       differently. §3.1's `StopCandidate` adds a sixth. The seven-model cleanup
       is named above as near-future — this records what it is for.
-- [ ] **`C4` — `Issue` has ten holders and `Place` four, and nothing else
+- [x] **`C4` — `Issue` has ten holders and `Place` four, and nothing else
       exceeds two.** The package's real coupling, which no import-direction
-      test would have seen; now nothing sees it.
-- [ ] **Two one-line items the map found on the way**: `density_windows`
+      test would have seen; now nothing sees it. **Dropped as a finding
+      2026-11-09** (owner): both are base types — the wire format every tool
+      returns an issue in, and what a discovered place is — so wide holding is
+      what they are for, and the count measures their role rather than a
+      coupling defect. `C3`, the five classes that each identify a place
+      differently, is the half that is a defect. It was to be a docs/plan/slice-7a.md
+      task 3 row and that task is deferred (2026-11-09), so it has no owner.
+- [x] **Two one-line items the map found on the way**, both decided
+      2026-11-09: `density_windows`
       ([places.py:776](../../src/gpx_to_trip/places.py#L776)) has no caller in
-      `src/` and is the pre-`density_scan` form of the same rule — delete or
-      keep; `BoundingBox` ([geo.py:34](../../src/gpx_to_trip/geo.py#L34)) is
-      the only class in the package with no docstring.
+      `src/` and is the pre-`density_scan` form of the same rule — **kept for
+      now**, with a line in docs/plan/engineering.md § *Is `places` one module
+      or three* to check it later, because its eight references in
+      `tests/test_places.py` would have to move to `density_scan` first;
+      `BoundingBox` ([geo.py:34](../../src/gpx_to_trip/geo.py#L34)) was the
+      only class in the package with no docstring and now has one.
 
 ### The map's own `R` list — what it never covered
 
@@ -348,6 +385,8 @@ and nothing else holds it.
       piece. A judgement sits in a function, so the decision register (task 3)
       cannot be built at module granularity. pass 1 § *Reading the tools* says
       real arithmetic lives in three places and the map never names them.
+      **Dormant with the register** (deferred 2026-11-09): nothing needs the
+      function level until something needs the register.
 - [ ] **`R3` — the Overpass cache is a node no map holds.** `.cache/overpass`
       sits beside `runs/`, shared across runs: evidence enters a run from a
       store the run does not hold, mitigated only by the source record carrying
@@ -356,6 +395,12 @@ and nothing else holds it.
       `.claude/settings.json`** although AGENTS.md § Code boundaries says
       permissions belong in `.claude/`. A worker writes the one node
       deliberately outside the run. May belong to docs/plan/slice-8a.md.
+      **One concrete item now sits here** (2026-11-09): `WorkerResult.tokens`
+      exists and nothing can populate it. No model sees its own usage, and the
+      figure lives in the harness's own transcript, so filling it needs a hook
+      or a reader on that side — the same layer this item is about. The wall
+      time was solved without the harness, by the caller measuring the
+      delegation (docs/plan/slice-7a.md P7).
 - [ ] **`R5` — `tests/` is unmapped**, and `research` (787 lines, the §5
       funnel), `day` and `cli_support` have no test file of their own. This
       mattered less when task 1 ended in a test; with the test cancelled it is

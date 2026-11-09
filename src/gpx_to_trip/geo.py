@@ -32,6 +32,13 @@ class Point:
 
 @dataclass(frozen=True)
 class BoundingBox:
+    """The smallest latitude/longitude rectangle containing a set of points.
+
+    Carried on a route summary (``route.summarise``) so a reader can see where
+    a track is without opening it. Overpass is queried with one ``around`` per
+    vertex rather than by box, so nothing else in the package needs one.
+    """
+
     min_lat: float
     min_lon: float
     max_lat: float

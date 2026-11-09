@@ -1361,3 +1361,201 @@ def test_a_date_that_is_not_a_date_is_refused(capsys, tmp_path, single_day_gpx):
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"date_invalid"}
+
+
+def test_an_addition_moves_a_later_stop_across_an_opening_boundary(
+    capsys, tmp_path, single_day_gpx
+):
+    """P1 end to end: the minutes a visit spends are minutes the meal arrives after.
+
+    The pass-1 scenario. The same day, the same place, the same mapped hours;
+    the only difference is a two-hour visit the rider took before it, and the
+    answer to "is it open when I get there" flips. Without counting the
+    addition the meal reads open at 10:14, which is an hour the rider passes
+    well before (D-38).
+    """
+    places = [
+        _found(
+            "Restauracja",
+            21.9,
+            offset_m=20.0,
+            osm_id=11,
+            tags={"opening_hours": "09:00-11:00"},
+        )
+    ]
+    visit = _write(
+        tmp_path / "visit.json",
+        {
+            "stops": [
+                {
+                    "kind": "attraction",
+                    "name": "Fort",
+                    "duration_min": 120.0,
+                    "at_km": 11.0,
+                    "notes": "The rider asked for it.",
+                }
+            ]
+        },
+    )
+
+    without = _searched_run(capsys, tmp_path / "a", single_day_gpx, places, {"food": 1200.0})
+    day = _day_response(capsys, single_day_gpx, without, tmp_path / "a")
+    _, open_at_arrival = _run(
+        capsys, "match-stops", str(day), "--run", without, "--date", "2026-11-05"
+    )
+
+    with_visit = _searched_run(capsys, tmp_path / "b", single_day_gpx, places, {"food": 1200.0})
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        with_visit,
+        "--stop-addition",
+        visit,
+    )
+    day_with_visit = tmp_path / "day-with-visit.json"
+    day_with_visit.write_text(json.dumps(envelope), encoding="utf-8")
+    _, shut_at_arrival = _run(
+        capsys, "match-stops", str(day_with_visit), "--run", with_visit, "--date", "2026-11-05"
+    )
+
+    def _meal(response: dict) -> dict:
+        return next(stop for stop in response["data"]["stops"] if stop["kind"] == "meal")
+
+    assert _meal(open_at_arrival)["placement"]["hours"]["reading"] == "open"
+    assert _meal(shut_at_arrival)["placement"]["hours"]["reading"] == "shut"
+    assert "stop_place_mapped_shut_on_arrival" in _issue_codes(shut_at_arrival)
+
+
+def test_a_day_whose_stops_the_rider_stated_is_placed(capsys, tmp_path, single_day_gpx):
+    """P2: a rider who decided his whole day still gets D-40's arithmetic.
+
+    The pass-2 scenario. The day was given --stop-minutes, so the rule derives
+    no stops; every stop arrives as a document. Refusing the call cost that day
+    its reach costs, its candidate weights and the reading of mapped hours
+    against the hour of arrival.
+    """
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(
+                "Restauracja",
+                21.9,
+                offset_m=20.0,
+                osm_id=11,
+                tags={"opening_hours": "09:00-11:00", "name": "Restauracja"},
+            )
+        ],
+        {"food": 1200.0},
+    )
+    _, day = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-minutes",
+        "45",
+        "--run",
+        run,
+    )
+    assert day["data"]["stops"] == []
+    day_path = _write(tmp_path / "day.json", day)
+    stop = _write(
+        tmp_path / "stops.json",
+        {
+            "stops": [
+                {
+                    "kind": "meal",
+                    "name": "Restauracja",
+                    "duration_min": 45.0,
+                    "at_km": 21.9,
+                    "osm_type": "node",
+                    "osm_id": 11,
+                    "notes": "The rider named it.",
+                }
+            ]
+        },
+    )
+
+    code, envelope = _run(
+        capsys, "match-stops", day_path, "--run", run, "--stop", stop, "--date", "2026-11-05"
+    )
+
+    assert code == EXIT_OK
+    placement = envelope["data"]["stops"][0]["placement"]
+    assert placement["placed_by"] == "decision"
+    assert placement["reach_cost_m"] > 0
+    assert placement["reach_budget_m"] > 0
+    assert placement["weight"]["value"] >= 1.0
+    # Read at the hour the rider reaches km 21.9, which is what makes the
+    # answer about this day rather than about the place in general.
+    assert placement["hours"]["reading"] == "open"
+    assert placement["hours"]["checked_at"] == "Thu 2026-11-05 10:00"
+    assert "No stop was placed by the rule" in envelope["message"]
+
+
+def test_a_call_with_nothing_to_place_is_still_refused(capsys, tmp_path, single_day_gpx):
+    """The refusal P2 narrowed, kept for the case it was right about."""
+    run = _searched_run(capsys, tmp_path, single_day_gpx, [], {"food": 1200.0})
+    _, day = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--stop-minutes",
+        "0",
+        "--run",
+        run,
+    )
+    day_path = _write(tmp_path / "empty-day.json", day)
+
+    code, envelope = _run(capsys, "match-stops", day_path, "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"day_has_no_stops"}
+
+
+def test_every_placed_stop_carries_a_buffer_free_arrival(capsys, tmp_path, single_day_gpx):
+    """P3: the figure pass 2 had to estimate by hand now exists in the run."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Bar Mleczny", 21.9, offset_m=25.0, osm_id=12)],
+        {"food": 1200.0},
+    )
+    _, day = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--buffer-hours",
+        "0.75",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        run,
+    )
+    day_path = _write(tmp_path / "day.json", day)
+
+    _, envelope = _run(capsys, "match-stops", day_path, "--run", run)
+
+    stops = envelope["data"]["stops"]
+    assert all(stop["arrival"] for stop in stops)
+    # The first break falls at the one-hour riding mark of an 08:00 start, so
+    # it is reached at 09:00 — the 45-minute buffer is not in it, and the
+    # day's own finish_time is where that buffer appears.
+    first = min(stops, key=lambda stop: stop["at_km"])
+    assert first["arrival"] == "09:00"
+    assert day["data"]["buffer_h"] == 0.75
+    assert day["data"]["finish_time"] == "14:35"

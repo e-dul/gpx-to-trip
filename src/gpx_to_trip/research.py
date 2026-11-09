@@ -526,6 +526,9 @@ def merge_worker_results(
                 name_as_returned=candidate.name,
                 kind=candidate.kind,
                 source_ids=list(candidate.source_ids),
+                visit_minutes=candidate.visit_minutes,
+                visit_minutes_source_id=candidate.visit_minutes_source_id,
+                visit_time_unknown=candidate.visit_time_unknown,
                 notes=candidate.notes,
                 uncertainty=candidate.uncertainty,
             )
@@ -535,6 +538,7 @@ def merge_worker_results(
                         name=candidate.name,
                         name_from="worker",
                         source_ids=list(candidate.source_ids),
+                        **_visit_time([finding]),
                         findings=[finding],
                     )
                 )
@@ -550,10 +554,12 @@ def merge_worker_results(
             if existing is None:
                 merged[key] = _merged_from(candidate.osm_type, candidate.osm_id, found, finding)
             else:
+                findings = [*existing.findings, finding]
                 merged[key] = existing.model_copy(
                     update={
                         "source_ids": _union(existing.source_ids, finding.source_ids),
-                        "findings": [*existing.findings, finding],
+                        **_visit_time(findings),
+                        "findings": findings,
                     }
                 )
 
@@ -595,8 +601,35 @@ def _merged_from(
         at_km=first.at_km,
         offset_m=first.offset_m,
         source_ids=list(finding.source_ids),
+        **_visit_time([finding]),
         findings=[finding],
     )
+
+
+def _visit_time(findings: Sequence[CandidateFinding]) -> dict[str, Any]:
+    """What the findings agree a visit costs, with its source.
+
+    The merge does not pick between workers. One sourced figure is carried up;
+    two that disagree leave the merged figure null, because choosing one would
+    make the plan's duration a guess the findings contradict -- each worker's
+    own figure stays on its finding either way. ``visit_time_unknown`` is true
+    where a finding looked and no source gave a figure, which is an answer and
+    not a silence.
+    """
+    reported = [f for f in findings if f.visit_minutes is not None]
+    figures = {f.visit_minutes for f in reported}
+    if len(figures) == 1:
+        one = reported[0]
+        return {
+            "visit_minutes": one.visit_minutes,
+            "visit_minutes_source_id": one.visit_minutes_source_id,
+            "visit_time_unknown": False,
+        }
+    return {
+        "visit_minutes": None,
+        "visit_minutes_source_id": None,
+        "visit_time_unknown": not reported and any(f.visit_time_unknown for f in findings),
+    }
 
 
 def _union(first: Sequence[str], second: Sequence[str]) -> list[str]:
@@ -693,9 +726,46 @@ def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
     a result exists, so a quota overrun is a fact about the run and refusing to
     save it would lose the only record of what it cost. A-17 is enforced where
     it can be -- on the distribution, before anything is spent (D-36).
+
+    Three axes, each reported or unknown, and each known by a different party.
+    The retrievals are the worker's own count. The wall time is the caller's,
+    measured around the delegation and passed to ``save-worker-result``: a
+    worker has no clock among its tools and asking it for one would ask for an
+    invented figure. The tokens are the harness's and nothing supplies them
+    yet, so their absence is not reported as something anyone withheld.
     """
+    issues: list[Issue] = []
+    if result.runtime_s is None:
+        approximate = result.elapsed_since_plan_s
+        issues.append(
+            Issue(
+                code="worker_runtime_unreported",
+                # An approximation in hand is not the same situation as no
+                # figure at all: the run can say roughly what this cost, so
+                # what is left is the precision rather than the fact.
+                severity="info" if approximate is not None else "warning",
+                message=(
+                    f"Nothing measured how long {result.worker!r} took"
+                    + (
+                        f"; {approximate:.0f} s passed between the research plan and this "
+                        "result, which bounds it from above and also covers the briefs and "
+                        "any worker running beside this one. Pass --started-at to measure "
+                        "it instead."
+                        if approximate is not None
+                        else ", and nothing in the run bounds it either. Pass --started-at, "
+                        "read before the delegation: an unreported runtime is unknown and "
+                        "not zero, and research was a third of one run's wall time."
+                    )
+                ),
+                detail={
+                    "worker": result.worker,
+                    "elapsed_since_plan_s": approximate,
+                },
+            )
+        )
     if result.retrievals_spent is None:
         return [
+            *issues,
             Issue(
                 code="worker_spend_unreported",
                 severity="warning",
@@ -705,12 +775,13 @@ def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
                     "'neither worker borrowed from the other' cannot be a figure without it."
                 ),
                 detail={"worker": result.worker},
-            )
+            ),
         ]
     if topic is None:
-        return []
+        return issues
     if result.retrievals_spent > topic.retrieval_quota:
         return [
+            *issues,
             Issue(
                 code="worker_over_its_quota",
                 severity="warning",
@@ -726,9 +797,9 @@ def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
                     "spent": result.retrievals_spent,
                     "quota": topic.retrieval_quota,
                 },
-            )
+            ),
         ]
-    return []
+    return issues
 
 
 def spend_report(

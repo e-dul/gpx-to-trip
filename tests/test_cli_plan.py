@@ -20,6 +20,7 @@ from cli_helpers import (
     _sound_plan,
     _write,
 )
+from pydantic import ValidationError
 
 from gpx_to_trip import research
 from gpx_to_trip.models import (
@@ -1182,6 +1183,8 @@ def test_an_empty_result_is_saved_and_says_so(capsys, tmp_path):
         failed_research=["No candidate list was supplied, so nothing could be researched."],
         uncertainties=["Whether any historic site is near the route is unknown."],
         retrievals_spent=0,
+        runtime_s=4.2,
+        tokens=1800,
         budget_note="None of the budget was spent.",
     )
     code, envelope = _run(
@@ -1219,6 +1222,8 @@ def test_a_result_is_checked_against_its_topics_quota(capsys, tmp_path):
         candidates=[_researched()],
         sources=[Source(id="s1", title="Operator's own site", tier="official")],
         retrievals_spent=9,
+        runtime_s=61.5,
+        tokens=24000,
     )
 
     code, envelope = _run(
@@ -1396,3 +1401,312 @@ def test_an_id_in_neither_the_result_nor_the_register_is_still_refused(capsys, t
         "nor in this run's own discovery register"
         in _issue(envelope, "worker_source_ids_resolve")["message"]
     )
+
+
+# --- what a visit costs in time ----------------------------------------------
+
+
+def test_a_sourced_visit_time_reaches_the_merged_candidate(capsys, tmp_path):
+    """P8: the worker's own figure has somewhere to live, with the source that gave it."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            candidates=[
+                _researched(
+                    visit_minutes=90.0,
+                    visit_minutes_source_id="s1",
+                    notes="The operator's own page says allow 90 minutes.",
+                )
+            ],
+            sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        ),
+    )
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    candidate = merged["candidates"][0]
+    assert candidate["visit_minutes"] == 90.0
+    assert candidate["visit_minutes_source_id"] == "s1"
+    assert candidate["visit_time_unknown"] is False
+    assert candidate["findings"][0]["visit_minutes"] == 90.0
+
+
+def test_a_visit_time_nobody_established_says_so(capsys, tmp_path):
+    """Looked and found no figure is an answer; it is not a visit of no length."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            candidates=[_researched(visit_time_unknown=True, notes="No source gives a duration.")],
+            sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
+        ),
+    )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    candidate = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))[
+        "candidates"
+    ][0]
+    assert candidate["visit_minutes"] is None
+    assert candidate["visit_time_unknown"] is True
+
+
+def test_a_figure_with_no_source_is_refused():
+    """A duration nobody stated is not an estimate but an invention (§6)."""
+    with pytest.raises(ValidationError):
+        _researched(visit_minutes=45.0)
+    with pytest.raises(ValidationError):
+        _researched(visit_minutes=45.0, visit_minutes_source_id="s1", visit_time_unknown=True)
+    with pytest.raises(ValidationError):
+        _researched(visit_minutes_source_id="s1")
+
+
+def test_two_workers_disagreeing_on_a_visit_time_leave_the_merge_silent(capsys, tmp_path):
+    """The merge does not pick between workers; each figure stays on its finding."""
+    run = _discovery_run(capsys, tmp_path)
+    for worker, minutes, name in (
+        ("research-sights", 90.0, "sights.json"),
+        ("research-services", 20.0, "services.json"),
+    ):
+        _save_result(
+            capsys,
+            tmp_path,
+            run,
+            _worker_result(
+                worker=worker,
+                candidates=[_researched(visit_minutes=minutes, visit_minutes_source_id="s1")],
+                sources=[Source(id="s1", title="Operator's own site", tier="official")],
+            ),
+            name=name,
+        )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    candidate = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))[
+        "candidates"
+    ][0]
+    assert candidate["visit_minutes"] is None
+    assert sorted(f["visit_minutes"] for f in candidate["findings"]) == [20.0, 90.0]
+
+
+def test_a_result_reports_three_axes_of_its_cost(capsys, tmp_path):
+    """P7: the two axes that actually bound a run are recorded, not only the quota."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[],
+        failed_research=["Nothing was found near the route."],
+        retrievals_spent=3,
+        runtime_s=47.5,
+        tokens=18200,  # Not supplied by anything today; the field is where it will land.
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cost"] == {
+        "retrievals_spent": 3,
+        "runtime_s": 47.5,
+        # No research plan in this run, so nothing bounds the duration either.
+        "elapsed_since_plan_s": None,
+        "tokens": 18200,
+    }
+    assert "worker_cost_unreported" not in _issue_codes(envelope)
+    # Serialised, because a figure only in a response is gone when the call is.
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["runtime_s"] == 47.5
+    assert saved["tokens"] == 18200
+
+
+def test_a_runtime_nobody_measured_warns_and_the_result_is_still_saved(capsys, tmp_path):
+    """The caller holds the clock, so an absent runtime is a call that did not time itself."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[],
+        failed_research=["Nothing was found near the route."],
+        retrievals_spent=3,
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert envelope["status"] == "warning"
+    assert _issue(envelope, "worker_runtime_unreported")["severity"] == "warning"
+    assert envelope["data"]["cost"]["runtime_s"] is None
+    # Tokens are the harness's figure and nothing supplies them, so their
+    # absence is not reported as something a party withheld.
+    assert envelope["data"]["cost"]["tokens"] is None
+    assert "worker_cost_unreported" not in _issue_codes(envelope)
+    assert Path(envelope["data"]["path"]).is_file()
+
+
+def test_the_tool_subtracts_the_callers_clock_reading(capsys, tmp_path):
+    """The caller holds the clock; the arithmetic stays in code."""
+    import time as time_module
+
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[],
+        failed_research=["Nothing was found near the route."],
+        retrievals_spent=3,
+    )
+
+    code, envelope = _run(
+        capsys,
+        "save-worker-result",
+        str(_write_result(tmp_path, result)),
+        "--run",
+        run,
+        "--started-at",
+        str(time_module.time() - 42.0),
+    )
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cost"]["runtime_s"] == pytest.approx(42.0, abs=2.0)
+    assert "worker_runtime_unreported" not in _issue_codes(envelope)
+
+
+def test_a_runtime_given_twice_is_a_usage_error(capsys, tmp_path):
+    """Two sources for one figure is what these flags exist to avoid."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(candidates=[], failed_research=["Nothing."], retrievals_spent=3)
+
+    code, envelope = _run(
+        capsys,
+        "save-worker-result",
+        str(_write_result(tmp_path, result)),
+        "--run",
+        run,
+        "--started-at",
+        "1000",
+        "--runtime-s",
+        "42",
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"worker_runtime_given_twice"}
+
+
+def test_the_caller_measures_the_runtime_and_it_is_saved(capsys, tmp_path):
+    """P7 as it can actually work: the figure comes from the call, not the worker."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[],
+        failed_research=["Nothing was found near the route."],
+        retrievals_spent=3,
+    )
+
+    code, envelope = _run(
+        capsys,
+        "save-worker-result",
+        str(_write_result(tmp_path, result)),
+        "--run",
+        run,
+        "--runtime-s",
+        "61.5",
+    )
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cost"]["runtime_s"] == 61.5
+    assert "worker_runtime_unreported" not in _issue_codes(envelope)
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["runtime_s"] == 61.5
+
+
+def test_a_measured_runtime_disagreeing_with_a_stated_one_is_reported(capsys, tmp_path):
+    """Neither figure is dropped silently; the clock holder's is the one saved."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[],
+        failed_research=["Nothing was found near the route."],
+        retrievals_spent=3,
+        runtime_s=10.0,
+    )
+
+    _, envelope = _run(
+        capsys,
+        "save-worker-result",
+        str(_write_result(tmp_path, result)),
+        "--run",
+        run,
+        "--runtime-s",
+        "61.5",
+    )
+
+    issue = _issue(envelope, "worker_runtime_restated")
+    assert issue["detail"] == {"worker": "research-sights", "stated_s": 10.0, "measured_s": 61.5}
+    assert envelope["data"]["cost"]["runtime_s"] == 61.5
+
+
+def test_a_cost_of_zero_is_not_an_unreported_one(capsys, tmp_path):
+    """Zero reported and nothing reported are different answers (D-04)."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[],
+        failed_research=["No candidate list was supplied."],
+        retrievals_spent=0,
+        tokens=0,
+    )
+
+    _, envelope = _run(
+        capsys,
+        "save-worker-result",
+        str(_write_result(tmp_path, result)),
+        "--run",
+        run,
+        "--runtime-s",
+        "0",
+    )
+
+    assert "worker_runtime_unreported" not in _issue_codes(envelope)
+    assert envelope["data"]["cost"] == {
+        "retrievals_spent": 0,
+        "runtime_s": 0.0,
+        "elapsed_since_plan_s": None,
+        "tokens": 0,
+    }
+
+
+def test_the_run_bounds_the_duration_from_its_own_artifacts(capsys, tmp_path):
+    """The owner's approximation: the gap between the brief and the result.
+
+    It costs nothing — both timestamps are already in the run — so a run with
+    no measured runtime can still say roughly what its research took. It is an
+    upper bound and keeps its own field: it covers the briefs too, and with two
+    workers in flight it covers the other one.
+    """
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    result = _worker_result(
+        worker="research-sights",
+        task="Sights worth the detour",
+        candidates=[_researched()],
+        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        retrievals_spent=9,
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    cost = envelope["data"]["cost"]
+    assert cost["runtime_s"] is None
+    assert cost["elapsed_since_plan_s"] == pytest.approx(0.0, abs=30.0)
+    # An approximation in hand makes this information rather than a warning.
+    issue = _issue(envelope, "worker_runtime_unreported")
+    assert issue["severity"] == "info"
+    assert "bounds it from above" in issue["message"]
+    assert envelope["status"] == "ok"
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["elapsed_since_plan_s"] is not None

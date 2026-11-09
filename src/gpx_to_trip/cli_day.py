@@ -113,6 +113,19 @@ def _add_evaluate_day(subparsers: Any) -> None:
         ),
     )
     parser.add_argument("--buffer-hours", type=float, default=DEFAULT_BUFFER_H)
+    parser.add_argument(
+        "--avg-speed-kmh",
+        type=float,
+        default=None,
+        help=(
+            "The average speed the rider says they ride at, in km/h. It **replaces** the "
+            "speed model rather than tuning it: the riding time is the distance at that "
+            "average and the climbing carries no penalty on top, because a rider's own "
+            "average over their own terrain already contains it. The day says which model "
+            "produced its figures. Omit it and distance and ascent are read against the "
+            "project's own uncalibrated parameters (A-05)."
+        ),
+    )
     parser.add_argument("--flat-speed-kmh", type=float, default=DEFAULT_FLAT_SPEED_KMH)
     parser.add_argument(
         "--ascent-penalty-h-per-1000m",
@@ -132,6 +145,7 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
     speed_model = SpeedModel(
         flat_speed_kmh=args.flat_speed_kmh,
         ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
+        avg_speed_kmh=args.avg_speed_kmh,
     )
 
     # A stated stop budget is a decision; only a silence is filled in.

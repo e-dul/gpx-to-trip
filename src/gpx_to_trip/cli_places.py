@@ -823,12 +823,20 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
     # a caller has in hand and neither is wrong to pass.
     data = day.get("data", day)
     stops = data.get("stops")
-    if not isinstance(stops, list) or not stops:
+    # A day given --stop-minutes derives no stops, and a rider who decided his
+    # whole day is exactly that case: the stops are in the --stop documents,
+    # and refusing the call cost that day every figure D-40 assigns to this
+    # step -- the reach cost, the candidate weight, and the mapped hours read
+    # against the hour of arrival. So what is refused is a call with nothing to
+    # place at all, in either list.
+    if not (isinstance(stops, list) and stops) and not (args.stop or []):
         return Result.input_error(
             "match-stops",
             "day_has_no_stops",
-            "That response carries no stops to match. Only a day whose stop time was "
-            "derived places stops along the track; one given --stop-minutes has none.",
+            "That response carries no stops to match, and no --stop document was given. "
+            "A day whose stop time was derived places stops along the track; a day given "
+            "--stop-minutes places none, so its stops arrive as the documents "
+            "assemble-day --stops takes.",
         )
 
     places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
@@ -955,18 +963,28 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
     path = run.write_json(relative, out)
     run.update_manifest()
 
-    message = (
-        f"{len(matched)} of {len(matches)} rule-placed stops took a discovered place within "
-        f"a reach budget of {args.reach_budget_m:.0f} m; {len(matches) - len(matched)} "
-        f"stayed a position and say, in cost terms, what was searched for"
-        + (
-            f"; {len(placed.decided)} stop(s) a decision placed carry what reaching them "
-            "costs and what their tags are worth, reported rather than ranked"
-            if placed.decided
-            else ""
-        )
-        + f". Written to {relative}."
+    decided_clause = (
+        f"{len(placed.decided)} stop(s) a decision placed carry what reaching them "
+        "costs and what their tags are worth, reported rather than ranked"
+        if placed.decided
+        else ""
     )
+    if matches:
+        message = (
+            f"{len(matched)} of {len(matches)} rule-placed stops took a discovered place "
+            f"within a reach budget of {args.reach_budget_m:.0f} m; "
+            f"{len(matches) - len(matched)} stayed a position and say, in cost terms, what "
+            f"was searched for" + (f"; {decided_clause}" if decided_clause else "")
+        )
+    else:
+        # A day the rider decided himself. Saying "0 of 0 rule-placed stops"
+        # would read as the arithmetic having found nothing, when the rule was
+        # never asked: this day's stop time was stated.
+        message = (
+            f"No stop was placed by the rule -- this day's stop time was stated, so it "
+            f"derives none -- and {decided_clause or 'nothing was decided either'}"
+        )
+    message += f". Written to {relative}."
     return Result.from_issues(
         "match-stops",
         message,

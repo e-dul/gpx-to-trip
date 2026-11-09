@@ -72,6 +72,18 @@ the coordinator's eye, which is neither cheap nor reproducible
 (docs/plan/slice-7c.md, *§3 matches a rider-named mandatory stop locally*,
 whose step is now §3.1).
 
+**4a. A `StopCandidate` carries the time the rider gave it**, where the rider
+gave one. Assigned 2026-11-09: it is row 1 of docs/plan/slice-8a.md
+§ *Where a visit's minutes come from*, the origin that outranks every other —
+*"two hours at the fortress"* is the rider's figure and no source's, and
+nothing may adjust it. **Its input channel already exists**: a stated visit
+length arrives at §1 as a locked decision or a mandatory stop, which §3.1's
+*Done when* already requires to resolve into a stop candidate carrying a place
+or a position; what is new is the minutes travelling with it, and R-06 then
+preserves the figure across a correction. The other origins are elsewhere: the
+sourced figure and the §1 `stop_preferences` landed with docs/plan/slice-7a.md's
+P8 on 2026-11-09, and the zero-minute floor is 8a's own.
+
 **5. The rule for a match that needs no judgement**, stated in
 docs/specification.md rather than in the procedure, so the tool and the step
 cannot drift.
@@ -88,6 +100,17 @@ docs/plan/slice-7a-map.md D2: a rider's `interests` reach the plan and no check
 reads them.
 
 ### §4 — propose stages
+
+**8a. The `places` split, decided before `propose-stages` consumes it.**
+Assigned here 2026-11-09, out of docs/plan/slice-7a.md task 1's measurement.
+`propose-stages` reads what a candidate is worth and the route table — clusters
+B and C of that measurement — so building it first means building against the
+shape the split moves. The letter says it runs **before** task 8, as PLAN.md
+§ Slice order's convention allows. The measurement, the verdict (three modules
+over one leaf, acyclic without a compatibility shim) and the six names that move
+are in docs/plan/engineering.md § *Is `places` one module or three*; what is
+open is only whether the split lands before task 8 or is deliberately declined,
+and declining it is an answer this task records rather than a silence.
 
 **8. `propose-stages` exists.** Permitted day counts from the route and the
 limits, the conflict when none is permitted, variant enumeration, each day's
@@ -132,6 +155,17 @@ states, and a weight is handed there rather than fitted here.
 declined, a researched visit added, the placement run again under a different
 assumption about speed or stop time.
 
+**A visit contributes once**, which is this task's acceptance condition and not
+a separate task. Today it does not hold and nothing sees it: the help at
+[cli_day.py:111](../../src/gpx_to_trip/cli_day.py#L111) sends the visit document
+to `assemble-day --stops` as well, SKILL § 6 forbids exactly that because
+`match-stops --stop` already placed it, and neither `assemble` nor `validate`
+has a duplicate-stop check — so following both documents double-counts the
+minutes the document exists to state once. S5 in docs/plan/slice-x.md was left
+unreconciled for this reason: the two commands the conflict is between are the
+ones task 11 decides the standing of, and the rewrite is where the obligation
+lands rather than the prose.
+
 **16. §6's *move, lengthen, or go* is reconciled with D-25.** The revision
 settles which document changes — the verbs now describe an adjustment to a
 variant rather than to a derived break in isolation — so what is left is the
@@ -152,8 +186,13 @@ a `D-` for the manifest mapping. docs/development.md — the module table for
 whatever `propose-stages` adds, and `stops`'s standing once placement runs in
 two steps. `.claude/skills/plan-trip/SKILL.md` — §3.1 does not exist in it, its
 line 10 declares which steps it implements, and its §4 entry says nothing
-chooses stage boundaries; this lands **after** docs/plan/slice-7a.md task 5's
-cut, which is why that task re-baselines first.
+chooses stage boundaries. **This slice maps the 1.2v procedure onto SKILL.md,
+and the distillation follows it rather than preceding it** (decided
+2026-11-09): docs/plan/slice-7a.md task 5 measured the baseline — 101,859
+bytes, ≈ 25.5k tokens — and found that only 3.6 kB of it is duplication, while
+14.9 kB is procedure prose for steps the skill does not run, 10.1 kB of which
+§3.1 and §4 make live here. A cut made before this task would be made twice,
+so what this task owes is the mapping, and the cut is re-measured after it.
 
 **20. The settlement as a decision's unit, decided or deferred explicitly.**
 docs/plan/slice-8b.md's second half. An area-based variant with no settlement
@@ -206,7 +245,7 @@ membership radius it needs is a fitted constant and stays with slice 8.
 docs/plan/slice-7.md's build half gets a request whose place kinds a check can
 read. docs/plan/slice-7b.md gets its scoring question separated from the
 reporting view this slice consumes. docs/plan/slice-8.md gets `propose-stages`'
-own constants added to the register docs/plan/slice-7a.md task 4 cut at the 1.2v
-tool set. docs/plan/slice-8a.md gets the stage boundaries stated rather than
+own constants, which belong in that slice's § *What it tests* — the register
+docs/plan/slice-7a.md task 4 would have cut them from is dropped with it. docs/plan/slice-8a.md gets the stage boundaries stated rather than
 inferred, which docs/plan/slice-7a.md § *What it hands the slices after it*
 already promised it.

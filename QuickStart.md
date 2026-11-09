@@ -109,6 +109,37 @@ Bad arguments come back in this same envelope, not as argparse's usual plain
 text. The exceptions are `--help` and `--version`, which are argparse's own
 output.
 
+#### Reading one figure: `--field`
+
+Every subcommand takes `--field <path>`, repeatable. It narrows `data` to the
+paths you name and changes nothing else — `status`, `command`, `message` and
+`issues` are all still there, so a warning cannot be projected away (D-02e):
+
+```bash
+uv run gpx-to-trip evaluate-day --gpx example/single-day.gpx --start-time 09:00 \
+  --field riding_time_h --field finish_time
+```
+
+```json
+{
+  "status": "ok",
+  "command": "evaluate-day",
+  "message": "Day 1: 64.7 km starting 09:00, finishing about 15:35 on a 6.6 h budget.",
+  "data": { "riding_time_h": 4.878389395117553, "finish_time": "15:35" },
+  "issues": []
+}
+```
+
+- A path is **relative to `data`** and dotted, with list indexes as steps:
+  `stops.0.at_km`, `assumptions.stop_budget.counted_time_h`. The key in the
+  response is the path as you wrote it.
+- A path that does not resolve is an **error** — `field_unknown`, exit `1`,
+  `data: null` — and the message lists the fields available at the step that
+  failed. A mistyped path never comes back as a figure the response does not
+  carry.
+- It is **read-only**: the run's event log records the call, not the view, so
+  the logged status, issue codes and response size are the full response's.
+
 ### schema
 
 Print the JSON Schema of one of the models you write or read.
@@ -339,6 +370,20 @@ the day the rider rides, and the finish time belongs to it. Riding time is
 estimated, never measured: the example tracks carry no point timestamps, so
 every result includes the speed model's parameters.
 
+There are two models, and `assumptions.model` says which one ran. By default
+distance and ascent are read against the project's own uncalibrated figures
+(A-05). Pass `--avg-speed-kmh` — a speed the *rider* states — and that average
+**replaces** the model: the riding time is the distance at that average, the
+climbing carries no penalty on top of it, and the response reports
+`avg_speed_kmh` instead of the two parameters (A-05a).
+
+Expect the stops to move with it. A stop's position is a riding-time mark, so a
+day at 20 km/h puts its first break somewhere a day at 16 km/h does not — the
+figures are consistent, the day is simply a different day. Pass the same
+`--avg-speed-kmh` to `validate-plan`, or let it read the model the day
+recorded; what it will not do is recheck a stated-average day at the project's
+parameters.
+
 Omit `--stop-minutes` and the stops are derived instead of left at zero. The
 day's whole stop budget is ten minutes per hour ridden plus five per 200 m
 climbed, over everything but the final hour of riding — a rider within an hour
@@ -429,6 +474,14 @@ uv run gpx-to-trip match-stops day1.json --run runs/20261103T120000Z-single-day
 Every stop in the response is resolved in one call. Per-position calls would be
 one set of arithmetic per stop and one chance each to mistranscribe it, and the
 rules that say one place answers one stop cannot be applied a stop at a time.
+
+Each stop comes back with an `arrival` — about when the rider reaches it, as
+`HH:MM`. It is the riding time to that position plus the stops taken before it,
+so it is **buffer-free**: the day's `buffer_h` is what absorbs the difference,
+and `finish_time` and `day_end_time` are the figures that include it. Read this
+rather than re-running `evaluate-day` on a sub-span; a stop nothing could place
+carries no arrival, because an arrival nothing derived is unknown. It is
+carried into the plan by `assemble-day`.
 
 A stop keeps the position the rule gave it and takes a place only if one is
 within its reach budget — `--reach-budget-m` (default 1000), against a cost of
@@ -673,6 +726,33 @@ quota the run's research plan gave that worker's topic. An overrun is a
 **warning** and the result is still saved: the retrievals are already spent,
 and refusing would lose the record of them. A spend left unreported is a
 warning too — it is unknown, not zero.
+
+`data.cost` carries the three axes of what a result cost, and each is known by
+a different party:
+
+| Axis | Comes from | Missing means |
+| --- | --- | --- |
+| `retrievals_spent` | the worker's own count | a warning; it is countable by construction |
+| `runtime_s` | **the caller**: `--started-at $(date +%s)` read before dispatching, and the tool subtracts it from the clock at save time | a warning — a worker has no clock among its tools, so nobody else could have timed it |
+| `elapsed_since_plan_s` | **the run itself**: the gap between the research plan being saved and this result | nothing, where the run holds no research plan |
+| `tokens` | the harness's transcript | nothing; no model can see its own usage, so the field is where the figure will land |
+
+`--started-at` takes the clock as it read before the worker was dispatched, in
+Unix seconds, and the elapsed time is computed here rather than by the caller:
+a duration a model worked out by hand is one nothing checked. `--runtime-s`
+takes a duration already in hand instead; giving both is a usage error, since
+two sources for one figure is what these flags exist to avoid. Either one,
+where the result already states a runtime, saves the measured figure and
+reports both (`worker_runtime_restated`) — the caller holds the clock, and
+neither figure is dropped silently.
+
+`elapsed_since_plan_s` needs no flag: both timestamps are already in the run,
+so the response carries it wherever a research plan exists. It is an **upper
+bound and not a runtime** — it also covers the coordinator composing the
+briefs, and with workers in flight at once it covers the others — so it keeps
+its own field and never fills `runtime_s`. With it in hand, a missing
+measurement is reported as `info` rather than a warning: the run can say
+roughly what its research took, and what is left is the precision.
 
 A candidate joins back to discovery on its OSM reference, not on its name.
 `osm_type` and `osm_id` are given together or left null, and null is how a

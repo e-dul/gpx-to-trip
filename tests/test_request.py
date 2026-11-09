@@ -94,7 +94,9 @@ def test_a_field_cannot_be_both_stated_and_assumed():
     assert "request_field_stated_and_assumed" in _codes(review)
 
 
-@pytest.mark.parametrize("field", ["mandatory_stops", "locked_decisions", "interests"])
+@pytest.mark.parametrize(
+    "field", ["mandatory_stops", "locked_decisions", "interests", "stop_preferences"]
+)
 def test_a_decision_only_the_rider_can_make_is_never_assumed(field):
     """An invented interest or mandatory stop is a request the rider never made."""
     request = {
@@ -233,3 +235,24 @@ def test_a_track_that_resolves_says_nothing_about_it():
     review = review_request(_record(), track_found=True)
 
     assert [code for code in _codes(review) if code.startswith("request_track")] == []
+
+
+def test_a_stated_stop_preference_is_recorded_as_given():
+    """§1 records what the rider wants out of stops; no step here reasons about it."""
+    review = review_request(
+        _record(
+            request={
+                "title": "T",
+                "track": "example/single-day.gpx",
+                "default_start_time": "09:00",
+                "stop_preferences": ["Rather ride than stand in a museum."],
+            },
+            stated={
+                "default_start_time": "nine",
+                "stop_preferences": "I'd rather ride than stand in a museum",
+            },
+        )
+    )
+
+    assert not review.refused
+    assert review.record.request.stop_preferences == ["Rather ride than stand in a museum."]

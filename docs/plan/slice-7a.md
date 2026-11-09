@@ -8,11 +8,13 @@ before part of 7 can still be 7a. Not `6b`: two tracked sentences record 6b
 becoming docs/plan/slice-8b.md, and reusing the letter would make both
 ambiguous.
 
-**One slice already waits on its answer.** docs/plan/slice-7b.md —
+**No slice waits on its answer any more.** docs/plan/slice-7b.md —
 `suggest-stops`, the terrain-and-density reading at the moment a stop's
-position is decided — sits exactly on the line this slice has to draw between a
-judgement a tool may hold and one the agent keeps, and is not built until that
-division is recorded here.
+position is decided — sits exactly on the line between a judgement a tool may
+hold and one the agent keeps, and was not to be built until this slice recorded
+that division. **With task 3 deferred (2026-11-09) that precondition is
+lifted**: 7b draws the line for its own tool, and this slice's remaining
+dependency on it is only task 5's cut, which it already had.
 
 ## What the slice is for
 
@@ -72,66 +74,183 @@ written*, and the drift it existed to catch is a triage item in
 docs/plan/slice-x.md § *What slice-7a-map.md found and this file does not
 carry*.
 
+**The table is corrected and the task's own half is closed** (2026-11-09).
+docs/development.md § The package now carries all four disagreements the map
+measured, each re-verified against the current source rather than against the
+map: `assemble` imports `schedule`; `cli` imports `gpx_io` for `GpxError` and so
+is not purely an assembler of the five groups; `research` is imported by
+`cli_day`, `cli_places` and `cli_plan`; `hours` is a leaf with exactly one
+consumer. M2 and M3 were corrected rather than recorded as accepted, on the
+owner's decision — both were omissions a reader could not see past, not errors.
+**docs/plan/slice-7a-map.md is not updated and will not be**: it is the record
+of how the drift was found, and it goes stale as the code moves. § The package
+against the code is what the Done-when item means.
+
+**The code-structure half is distributed, not done here** (owner,
+2026-11-09). Part 2's `places` split is **docs/plan/slice-7e.md task 8a**,
+because `propose-stages` consumes the two clusters it would move, and the
+measurement behind it is in docs/plan/engineering.md § *Is `places` one module
+or three*, which that note could not establish by reading the file.
+`density_windows` is **kept for now** with a line in the same note to check it
+later: it has no caller in `src/` and eight references in
+`tests/test_places.py`, so deleting it is work in the tests rather than a
+deletion. `BoundingBox` has a docstring. `C1`, `C1b` and `C3` are task 3 rows
+and need no decision. **`R1` is deliberately not taken up**: reconciling
+docs/development.md § runs' layout table row by row stays unassigned in
+docs/plan/slice-x.md. **`C4` is dropped as a finding** (owner, 2026-11-09):
+`Issue` and `Place` are base types, so holding them widely is their role rather
+than a coupling defect, and `C3` is the half that is one.
+
+**Task 1 is closed.** What it produced: docs/plan/slice-7a-map.md, four
+corrections to docs/development.md § The package, the `places` measurement with
+its verdict, and three rows handed to task 3.
+
 **2. What data each step actually uses.** For procedure §1–§10: the artifacts
 the step reads, what it writes, the decision it makes, and on what. pass 1
 § *Where a stop comes from* is the prototype and the proof that this is not
 documentation for its own sake — three findings in that pass turn on a
 two-stage derivation that was written down nowhere.
 
-docs/plan/slice-7a-map.md Part 6 is this task, and it owes three things after
-the 1.2v revision: a **§3.1 row** — the procedure now has eleven steps and the
-map reads ten; §9's *"Takes: the validated plan"* **split**, because one
-sentence covers the report and the plan version and a reader cannot tell which
-(D4); and the **two visit-document paths stated**, after which one of
-[cli_day.py:111](../../src/gpx_to_trip/cli_day.py#L111) and SKILL § 6 is wrong
-and gets fixed (S5).
+docs/plan/slice-7a-map.md Part 6 is this task, and **the task is closed there**
+(2026-11-09). The analysis is a **pre-1.2v snapshot and is not re-verified**:
+the map is frozen, and what outlives it is not the per-step table but the data
+each judgement had in front of it, which task 3's register carries. The owner's
+decision: procedure.md already states every step's **Takes**, **Gives**,
+**Code owns** and **Agent owns**, so a second per-step table is the duplication
+docs/vision.md forbids and task 5 then has to cut.
 
-**3. The decision register.** Every judgement that changes the plan, with: who
-owns it — a rule in code, or the agent — the criteria it is made on, the
-constant behind it if there is one, the `D-` or `A-` that backs it, and
-**whether any check can see it**.
+Of the three things the 1.2v revision left it owing, one is done and two are
+not this slice's:
 
-Its input is the **function level**, which docs/plan/slice-7a-map.md calls its
-own main missing piece (R2): a judgement sits in a function, so the register
-cannot be built at module granularity. Four map findings are rows rather than
-prose — D6's three decisions resting on no recorded criterion, D7's
-`close-run --status`, D10's artifacts naming no step, and S1's four commands
-where `--run` is optional. And **five entries of docs/plan/slice-x.md are
-already register answers** — the §3.1 match rule, D-40's scope, D-25 against
-§6's three verbs, where a placeless preference lives, and detour costing — so
-the register either absorbs each as settled or contradicts it; the second is a
-result, like a decision with no criterion. This is the architecture review, and it is
-what answers pass 1's open question: the kind weight and a density term are
-rules a tool can hold, "is this fort worth the detour" is not, and the division
-is the output rather than a preference for more tools. A decision with no
-recorded criterion is listed as having none; that is a result, not a gap to
-fill with a plausible rule.
+- **§9's *"Takes: the validated plan"* is split** (D4). docs/trip-planning/procedure.md
+  §9 now states persistence and the report as separate takes: a version is
+  saved before §8 can validate it, because `validate-plan` reads a saved plan
+  and `save-plan` checks structure and not truth. The minimal fix of the two —
+  the order is right and the sentence was wrong, and renumbering the procedure
+  so the numbers match the run order would rewrite what eight documents cite.
+- **The §3.1 row is not written here.** §3.1 is docs/plan/slice-7e.md tasks
+  3–7, tool included, and a row for a step whose tool is unbuilt belongs with
+  the slice that builds it.
+- **The two visit-document paths are not reconciled** (S5, owner's decision).
+  [cli_day.py:111](../../src/gpx_to_trip/cli_day.py#L111) says the visit
+  document also goes to `assemble-day --stops`; SKILL § 6 says it must not,
+  because `match-stops --stop` already put it in the day. Both are coherent
+  about different flows, nothing checks the difference, and following both
+  places the stop in the day twice — no duplicate-stop check exists in
+  `assemble` or `validate`. It is not fixed because matching, days and
+  schedules are rewritten in docs/plan/slice-7e.md and the two commands the
+  conflict is between become obsolete there; the obligation that **a visit
+  contributes once** is recorded as that slice's, so the rewrite carries it
+  rather than inheriting the defect.
 
-**4. The constants register, with provenance.** Each figure, where it lives,
-what it was fitted to, and what evidence it has. They are scattered across
-`overpass.py`, `places.py`, `schedule.py` and `stops.py`, and
-docs/plan/slice-8.md's entire job is giving each a verdict against a second
-route — so the list it reads should exist before it runs. **The register is cut
-at the 1.2v tool set**: `propose-stages`' own constants are excluded by date
-rather than missing, and docs/plan/slice-7e.md adds them.
+**3. The decision register — deferred out of this slice** (owner,
+2026-11-09). Every judgement that changes the plan, with its owner, its
+criteria, the constant behind it, the `D-` or `A-` that backs it, and whether
+any check can see it. **It is not built here, and the slice claims nothing from
+it.**
 
-**5. Distil what planning mode loads.** Measured before and after. The cutting
-is driven by what tasks 2–4 expose as stated twice, not by a target length: a
-sentence in SKILL.md that restates procedure.md, a step whose criteria are now
-in the register, a `D-` paraphrased in three places. docs/vision.md already
-forbids the duplication; this is the first pass that measures it.
+The shape, its inputs and the case for and against are in
+docs/plan/engineering.md § *The decision register, and why it is not a
+document*, which is this slice's whole output on the subject: most of the
+content already exists as docs/plan/slice-7a-map.md Part 6's **Agent decides**
+rows, its real output is the division docs/plan/pass-1.md § *Reading the tools*
+asks for, and each row lands in procedure.md, `validate` or
+docs/specification.md rather than in a file of its own. The note waits there
+for the slice that needs it, which is what docs/plan/engineering.md is for.
 
-**The baseline is re-measured against 1.2v before the cut, and the figure in
-§ What the slice is for is the stale one.** SKILL.md is 39.4 kB and
-procedure.md 61.2 kB — 100.6 kB, some 25k tokens — against the 86.9 kB / 22k
-recorded there: the 1.2v revision added 8.3 kB on top of 7.6 kB added since the
-figure was written. Three things land with the measurement: the **method**
-(bytes or tokens, and whether the selective docs/specification.md reads count),
-the **stated-twice list re-derived against the 1.2v text** rather than against
-sentences that have moved, and a decision on whether **§3.1 and §4's new prose
-counts against the target** or is excluded as not-yet-live. The second decision
-is what unblocks docs/plan/slice-7e.md task 19: SKILL.md's §3.1 entry is output
-of the cut under the first reading and an addition to defer under the second.
+**What the deferral costs, stated rather than absorbed.** Two Done-when items
+are dropped below. docs/plan/slice-7b.md's precondition changes: the division
+is no longer recorded here, so that slice draws its own line and hands a weight
+to docs/plan/slice-8.md as it already plans to. `D1`'s seven **Code owns**
+clauses with no code, `D2`, `D5`'s §6-against-D-25 conflict, `D6`'s three
+criterion-less decisions and `D7` keep the engineering note as their holder and
+no slice as their owner — recorded in docs/plan/slice-x.md rather than closed.
+Task 7's eight propositions are implemented on the findings that produced them,
+which is what they rested on before the register was proposed.
+
+**4. The constants register — dropped, not moved** (owner, 2026-11-09), after
+the entry was checked against what produced it. **Nothing asked for it.**
+Neither pass mentions a constant; the task was written in the same commit as the
+brief, justified only by *"the list docs/plan/slice-8.md reads should exist
+before it runs"*; and docs/plan/slice-7a-map.md `R9` defers to this task rather
+than demanding it, so the only two citations were each other's.
+docs/plan/slice-8.md already carries the list — ten figures, each with its one
+route named, written before this task existed — and **49 of the package's 71
+module-level constants already carry their provenance in a comment above the
+line**, with A-12, A-16 and A-17 in docs/specification.md as well, so a table
+would be a third statement of the same sentence. What was genuinely missing is
+whether any route-fitted figure is absent from that list of ten, and that is
+now a line in docs/plan/slice-8.md § *What it tests* — an hour's reading inside
+the slice that needs it. The 1.2v cut this task carried goes with it.
+
+**5. Distil what planning mode loads — measured here, cut after
+docs/plan/slice-7e.md** (owner, 2026-11-09). The procedure's 1.2v changes are
+not yet mapped onto SKILL.md, so a cut now would be made against a skill about
+to be rewritten against §3.1 and §4. **This slice records the baseline and the
+analysis; the cut itself is re-measured once 7e has landed.**
+
+**The baseline, measured 2026-11-09.** The method is **bytes, with tokens as
+bytes ÷ 4** — no tokenizer runs offline, and the ratio is the standard English
+estimate. What is counted is what the skill *mandates* before starting:
+
+| Loaded | Bytes |
+| --- | --- |
+| `.claude/skills/plan-trip/SKILL.md` | 39,175 |
+| docs/trip-planning/procedure.md | 61,331 |
+| docs/vision.md § Non-negotiables — the section, not the file | 1,353 |
+| **total** | **101,859 ≈ 25.5k tokens** |
+
+docs/specification.md (111 kB) is **excluded by decision**: the skill says to
+consult it, never to read it whole, so a selective read is unmeasurable and
+counting it would make any cut look trivial. The figure in § *What the slice is
+for* — 86.9 kB, 22k — is the stale one.
+
+**The premise the task was written on does not hold, and this is the task's
+main result.** It assumed the cutting would be driven by what is stated twice.
+Measured directly:
+
+- **Near-verbatim duplication is 9 sentence pairs**, out of SKILL.md's 245
+  sentences against procedure.md's 412 (6-gram overlap ≥ 0.3). One is exact:
+  *"A day resting on a topic that produced nothing is provisional, whatever the
+  other topic returned."*
+- **Paraphrase duplication is 16 decision ids cited in both documents**, each
+  stating its rule in its own words in both — D-31, D-32, D-38, D-40 and A-12
+  most clearly. That is a real breach of docs/documentation.md's third test
+  (cite the id, do not re-argue it) and it totals **27 sentences, 3,621 bytes,
+  9.2% of SKILL.md**.
+- So **deduplication yields at most 3.5% of the load**, and it is the hardest
+  3.5% to remove: each restatement is the sentence where a flag meets a rule,
+  which docs/documentation.md's first test puts in the skill.
+
+**Where the weight actually is: 24.2% of procedure.md describes steps the skill
+declares it does not run.**
+
+| Section | Bytes | What SKILL.md says about it |
+| --- | --- | --- |
+| §3.1 Resolve what the rider named | 3,039 | no tool exists |
+| §4 Propose stages | 7,060 | *"nothing chooses stage boundaries"* |
+| §7 Review the trip as a whole | 3,336 | *"needs a delegated audit pass"* |
+| §10 Handle corrections | 1,418 | *"one pass only"* |
+| **total** | **14,853** | all four under § *What this skill does not do* |
+
+That is also where the 1.2v revision's growth went — §3.1 is new and §4 nearly
+doubled — which answers the third decision this task owed with a measurement
+instead of a preference: §3.1 and §4 are 10.1 kB of load for work that cannot
+currently happen.
+
+**So the cut is a loading decision, not a deletion**, and that is what makes it
+7e's successor rather than this slice's work. Deleting the 3.6 kB of
+restatement is the only cut that *stays* cut; having the skill name the
+procedure sections for the steps it runs is worth 14.9 kB and weakens
+*"procedure.md is the contract"* — and 10.1 kB of it comes back the moment 7e
+gives §3.1 and §4 their tools. **Which is the reason to measure again after
+7e**: by then the §3.1 and §4 prose is live, SKILL.md has been rewritten
+against it, and a cut made then is made once.
+
+**The honest conclusion, recorded whichever way the cut goes:** these documents
+are not bloated by duplication. They are large because the procedure describes
+eleven steps while the skill runs seven, and because both layers state the same
+rules in their own vocabulary by design.
 
 **6. A projection over tool responses.** `--field`, or `--format text`, or a
 response that carries less by default — pass 1 recorded that getting three
@@ -143,6 +262,39 @@ self-describing shape per tool). This is milestone 3.5's unfinished
 tool-interface pass, and it belongs here because it is friction removal, not a
 capability.
 
+**Built 2026-11-09: `--field <path>`, repeatable, on every subcommand** —
+D-02e, with QuickStart.md § *Reading one figure* as the caller's statement of
+it. The decisions, all the owner's: a field selector rather than a text
+renderer or a lighter default; the **five keys kept** and only `data` narrowed,
+so `issues` cannot be projected away; paths **relative to `data`**, dotted, with
+list indexes as steps; **read-only**, applied after the call is recorded, so the
+event log holds the call and not the view; and an unresolved path an **error**
+(`field_unknown`, exit 1), never a null. **Registered once** in
+[cli.py](../../src/gpx_to_trip/cli.py) over `subparsers.choices` rather than
+declared per command: it is a property of the envelope, so a new subcommand
+gets it by existing and it shows in every `--help`.
+
+**What it is measured against.** `evaluate-day` over
+`example/single-day.gpx` returns 6,440 bytes in 148 pretty-printed lines, 23
+keys under `data`, of which `data.stops` alone is 3,025 bytes — 47%. The three
+figures pass 1 needed come back in 290 bytes. **The measurement also ruled out
+one of the three candidate mechanisms**: nothing in that 6.4 kB is padding, so a
+narrower default would delete the derivation D-02c keeps rather than shorten a
+response.
+
+**What it does not fix.** A projection cannot reach a figure that does not
+exist, so pass 2's wrong arrival needs **P3** — an approximate per-stop
+arrival on the stop — and this task only removes the reprocessing. Both are
+needed for that finding to close.
+
+**The option is the general mechanism, not a per-command entry**, and the sweep
+it suggests is recorded rather than done: four other flags are declared in two
+or more command modules — `--places` (5), `--ascent-threshold-m` (3), `--day`
+and `--bin-km` (2 each) — each repeating the flag and its default while the
+help text states why *that* command reads it. docs/plan/engineering.md
+§ *Options declared more than once* holds the measurement; it is milestone
+3.5's surface review rather than this slice's.
+
 **7. Implement the selected improvements.** **P5 moved out on 2026-11-09**: its
 redirect half and its `propose-areas` half are both docs/plan/slice-7d.md, which
 generalises them to D-02d's rule for every writer rather than fixing two names.
@@ -151,6 +303,68 @@ The remaining eight are this task's. The list **is** written, in
 yielded, chosen by consequence rather than by convenience, on the project
 owner's decision of 2026-11-06. Each entry still carries the register row that
 justifies it, which is why the work comes after tasks 1–6 and not before them.
+
+**What the owner settled on 2026-11-09, out of reviewing
+docs/plan/slice-7a-map.md against the open questions.**
+
+- **P3 lands on the planned stop in `assemble-day`'s day**, not in
+  `evaluate-day`'s response. The map's `S6` is the reason: *"`report.md` is the
+  deliverable and the only required artifact outside the tool chain. Nothing
+  writes it, nothing reads it, and no check sees it"* — and pass 2's wrong
+  published arrival was a figure in that file. In the plan the arrival reaches
+  the report and `validate` can see it. **The buffer convention is stated in
+  §9**, where the report is written: a published time is buffer-free, with the
+  buffer stated once.
+- **P4 replaces the speed model rather than calibrating it** — **built
+  2026-11-09**, A-05a. A stated average is `distance / avg_speed` with no
+  climbing penalty, and a day says which of the two models produced its
+  figures. Calibration is what both passes effectively attempted and it gives
+  figures a rider does not recognise. The relocation pass 1 measured — the meal
+  mark from km 23.26 to km 27.08, out of the only restaurant cluster — is not
+  avoided by this and is not meant to be: a stop's position *is* a riding-time
+  mark, so a day ridden faster has its breaks elsewhere. What the change
+  removes is a day whose hours are the rider's while its recorded model is the
+  project's. The map had nothing on this one; the two passes remain its whole
+  evidence.
+- **P7 collects per-worker spend as data, serialised in files** — **built
+  2026-11-09**. The map's `S8` is the reason the fields alone would not have
+  been enough: *"the spend figures, the cached-answer ages and the per-call
+  `duration_ms` a reader is told to check are all read by eye. P7's
+  `runtime_s`/`tokens` lands in the same place."* So the fields are on
+  `WorkerResult` and therefore in the result file, and the response returns the
+  three axes together under `data.cost`.
+
+  **The first attempt asked the workers for both figures and neither could
+  supply one** — their tools are `Read`, `Write`, `WebSearch` and `WebFetch`,
+  so there is no clock, and no model can see its own token usage; a slash
+  command like `/context` is the client's and not callable by an agent. Asking
+  anyway would have produced two permanent nulls and a warning that fires on
+  correct behaviour, and worse, invited an invented figure — the fault P8 was
+  about. So each axis sits with the party that can know it: the worker counts
+  retrievals, **the caller times the delegation** (`--runtime-s`), and the
+  tokens wait on the harness, recorded as an item on docs/plan/slice-x.md's
+  `R4`.
+
+  **What is deliberately not built**: nothing totals the axes across workers or
+  across runs — that is the cross-run reading the owner wants next, and
+  `merge-research`'s own spend report stays retrievals-only until
+  docs/plan/slice-8a.md's funnel needs more. Collection starts now so the data
+  exists to read.
+- **P8 landed as the §6 sentence, the sourced figure, and §1 recording the
+  rider's stop preference** (2026-11-09). The example settled the first part:
+  §6 *permitted* pass 1's 45 minutes, so that sentence changed rather than
+  gaining a clause. The figure is three fields — `visit_minutes`,
+  `visit_minutes_source_id`, `visit_time_unknown` — on `Candidate`,
+  `CandidateFinding` and `MergedCandidate`: a figure with no source is refused,
+  two workers disagreeing leave the merged figure null with each figure on its
+  own finding, and looked-for-and-absent is a different answer from never
+  asked. `stop_preferences` is a rider-only field at §1, recorded and reasoned
+  about nowhere yet. No `validate` check — nothing could compare a duration
+  against a figure until the figure existed, and docs/plan/slice-7c.md's *a
+  reported figure comes from an artifact* is where that check belongs. The
+  precedence — the rider's figure, a sourced figure, zero — and what is *not*
+  an origin are docs/plan/slice-8a.md § *Where a visit's minutes come from*,
+  whose row 1 is docs/plan/slice-7e.md task 4a and whose floor is 8a's own.
 
 **The bound was widened with that selection, deliberately and once.** The
 earlier bound — every change is a deletion, a consolidation, a check or a
@@ -195,15 +409,15 @@ procedure already meant.
 
 | # | Proposition | In bound | Finding |
 | --- | --- | --- | --- |
-| P1 | `_decided_arrival` counts the decided stops before a derived one, so an opening hour is checked against the hour the rider actually arrives | no — a defect fix | pass 1 § *A derived stop's arrival does not count the decided stops before it* |
-| P2 | `match-stops` places a day whose stops the rider stated, instead of refusing it — reach cost, candidate weight and hours-against-arrival on a stated-stops day | no — a defect fix | pass 2 § *`match-stops` cannot place a day whose stops the rider stated* |
-| P3 | An approximate per-stop arrival exists as a figure, and a published time is buffer-free with the buffer stated once | partly — a projection plus a §6 rule | decided; pass 2 § *The report published a wrong arrival time*, pass 1 § *An early finish offered no time* |
-| P4 | `--avg-speed-kmh`: the speed model's parameters include a stated average | no — a new parameter, and already started | decided; pass 1 § *A stated average speed has nowhere to go* |
+| P1 | **Done 2026-11-09.** An arrival counts the day's stop additions, so an opening hour is checked against the hour the rider actually arrives. The fix is in `arrival_times` ([stops.py:993](../../src/gpx_to_trip/stops.py#L993)), not in `_decided_arrival` as the map had it: both paths read `day["stops"]` and neither saw `day["stop_additions"]`, and `_decided_arrival` delegates, so one fix covers the derived stops and the decided ones. An addition counts where its mark is strictly earlier, which also stops a decided stop placed from an addition's own document counting that addition against its own arrival. An addition nothing can place makes every arrival unknown rather than optimistic | no — a defect fix | pass 1 § *A derived stop's arrival does not count the decided stops before it* |
+| P2 | **Done 2026-11-09.** `match-stops` places a day whose stops the rider stated. `day_has_no_stops` now refuses only a call with nothing to place in either list — no derived stops **and** no `--stop` document — and the message says where a stated day's stops arrive. The map confirmed this is restoring what §6 assigns to code rather than extending it: *Code performs* includes the position, the reach cost and the weight *"for rule-placed and decided stops alike (D-40)"* | no — a defect fix | pass 2 § *`match-stops` cannot place a day whose stops the rider stated* |
+| P3 | **Done 2026-11-09.** `arrival` on a planned stop — about when the rider reaches it, `HH:MM`, written by `match-stops` for every stop it places and carried into the plan by `assemble-day`. Approximate by decision and **buffer-free**, with §9 stating the convention once: the day's `buffer_h` absorbs the difference and `finish_time`/`day_end_time` are the figures that include it. A stop nothing could place carries no arrival. It lands on the plan rather than in `evaluate-day`'s response because the map's `S6` says nothing reads `report.md` and no check sees it — in the plan the figure reaches both the report and `validate` | partly — a projection plus a §9 rule | decided; pass 2 § *The report published a wrong arrival time*, pass 1 § *An early finish offered no time* |
+| P4 | **Done 2026-11-09.** `--avg-speed-kmh` on `evaluate-day` and `validate-plan`, and a stated average **replaces** the model rather than calibrating it (owner's decision: calibration is what both passes effectively attempted and it gives figures a rider does not recognise). The riding time is the distance at that average, the climbing carries no penalty — the rider's own average already contains it — and `assumptions.model` reads `stated-average-speed` with `avg_speed_kmh` in place of the two parameters (A-05a). Two places read the model back rather than re-deciding it: `stops.day_legs`, so a stop is moved by the figures that placed it, and `validate._day_speed_model`, so a day is not rechecked against a model it was never built with. **The stops move with the speed, which is accepted**: a stop's position is a riding-time mark, so pass 1's relocation from km 23.26 to km 27.08 is the arithmetic working, not a defect | no — a new parameter | decided; pass 1 § *A stated average speed has nowhere to go* |
 | P5 | An artifact's name carries what distinguishes the call, so a second call cannot silently destroy the first — `propose-areas` per `--core-factor`, the fixed `day-1-schedule.json` redirect | yes, a check | pass 2 § *Evidence the run does not hold*, § *Smaller things* |
-| P6 | A tool response can be read without reprocessing it | yes — it is task 6 | pass 1 § *Reading a tool response*, and pass 2's wrong published figure as its consequence |
-| P7 | `runtime_s` and `tokens` on `WorkerResult`, recorded and enforced nowhere — an unreported spend is unknown, not zero, and research is 31% of a run's wall time | no — new fields | decided; pass 2 § *A worker reports one axis of its cost* |
-| P8 | A reduced visit takes the worker's own figure or becomes a question — a figure nobody stated is not an estimate but an invention, and `validate-plan` cannot tell them apart | yes — a §6 rule, and small | pass 1 § *An unsourced duration was invented for a reduced visit* |
-| P9 | A preference or a decision is asked, a fact about the world is retrieved, and a decision is never recorded as an uncertainty | yes — a §6/§9 rule, and small | pass 1 § *A decision was filed as an uncertainty instead of being asked* |
+| P6 | A tool response can be read without reprocessing it — **done 2026-11-09**, `--field` (D-02e) | yes — it is task 6 | pass 1 § *Reading a tool response*, and pass 2's wrong published figure as its consequence |
+| P7 | **Done 2026-11-09.** `runtime_s` and `tokens` on `WorkerResult`, serialised into `workers/<worker>-<n>.json`, with `data.cost` returning the three axes together. **Each axis belongs to the party that can know it**, which the first implementation got wrong: the retrievals are the worker's count; the **wall time is the caller's**, measured around the delegation and passed as `save-worker-result --runtime-s`, because a research worker's tools are `Read`, `Write`, `WebSearch` and `WebFetch` and none is a clock; **tokens nothing supplies yet** — no model sees its own usage, the figure is in the harness transcript, and the field is where it will land. Missing runtime warns (`worker_runtime_unreported`), a measured figure disagreeing with a stated one is saved and both reported (`worker_runtime_restated`), and a missing token count reports nothing because nobody withheld it. **A fourth figure is derived from the run itself** (owner's suggestion, 2026-11-09): `elapsed_since_plan_s`, the gap between the research plan and the result, which costs nothing because both timestamps are already there — an upper bound covering the briefs and any parallel worker, so it keeps its own field, never fills `runtime_s`, and downgrades the missing-measurement issue to `info`. Neither new axis is capped | no — new fields | decided; pass 2 § *A worker reports one axis of its cost* |
+| P8 | **Done 2026-11-09**, in three parts. The §6 sentence **changed** rather than gaining a clause: *"its duration is an estimate unless a source gives one, and it is labelled as such"* is what made pass 1's 45 minutes compliant, and it now reads that the duration is the figure a source gave for a visit of that form or the rider's own, with no source meaning a question rather than a number. The figure has somewhere to live: **`visit_minutes`, `visit_minutes_source_id` and `visit_time_unknown` on `Candidate`, `CandidateFinding` and `MergedCandidate`** — a figure with no source is refused, and looked-for-and-absent is distinct from never-asked. And §1 **records `stop_preferences`**, the rider's own words about what stops are for, as a rider-only field nothing reasons about yet. The precedence as a whole is docs/plan/slice-8a.md § *Where a visit's minutes come from* | yes — a §6 rule, three contract fields and one request field | pass 1 § *An unsourced duration was invented for a reduced visit* |
+| P9 | **Done 2026-11-09.** Three kinds of unknown, told apart by **who can settle them**: a preference the rider has not stated and a decision that is theirs are **asked** — each settled in a sentence, at no cost — while a fact about the world is **retrieved** (§5) or carried as a verification task naming what would settle it. A decision is never filed as an uncertainty or an open question in place of asking it, and where the rider cannot be reached it is recorded as a question put to them. Stated as **D-04a** (whose unknown it is, beside D-04's unknown-stays-unknown), in procedure §6 with §9's reporting half and in SKILL § 7; `DayJudgement.uncertainties` and `Plan.open_questions` carry it in the published schema, where an agent writing the document meets it. **No check**: which kind an unknown is cannot be read off prose, and a heuristic over wording would be the invention the rule is against | yes — a §6/§9 rule, and small | pass 1 § *A decision was filed as an uncertainty instead of being asked* |
 
 ## What the propositions not selected became
 
@@ -234,29 +448,48 @@ has already chosen its work.
 
 ## Done when, all observable in the closed run
 
-- **The dependency map and docs/development.md § The package agree**, with the
-  three disagreements the map measured (M1–M3) either corrected in the table or
-  recorded as accepted. With the import-direction test cancelled (task 1) the
-  direction stays a rule kept by review, so this is the one Done-when item that
-  ends in a document rather than in a check.
+- **docs/development.md § The package agrees with the code** — **met
+  2026-11-09**: the four disagreements the map measured are corrected in the
+  table and the prose, each re-verified by re-extracting the imports. The map
+  itself is frozen, so what the item asserts is the table against the source,
+  not the table against the map. With the import-direction test cancelled
+  (task 1) the direction stays a rule kept by review, so this is the one
+  Done-when item that ends in a document rather than in a check.
 - **Every procedure step names the data it uses and the decision it makes**, so
-  no decision's data path is discoverable only by reading the source — eleven
-  steps after 1.2v, §3.1 included.
-- **Every plan-changing judgement is in the decision register** with an owner,
-  its criteria, and whether a check sees it — the ones resting on no recorded
-  criterion named as such.
-- **Every constant is in the constants register** with what it was fitted to.
-- **What planning mode loads is smaller, by a stated figure**, and the closing
-  run lost no §9 obligation to the cutting.
-- **A tool response can be read without reprocessing it.**
-- **Each implemented improvement cites the register row that justified it**, and
-  none of them is a new rule.
+  no decision's data path is discoverable only by reading the source — **met
+  2026-11-09, by the ten steps of docs/plan/slice-7a-map.md Part 6 plus
+  procedure.md's own per-step contract**. §3.1 is excluded by decision: it is
+  docs/plan/slice-7e.md's, tool included. The map's reading is a pre-1.2v
+  snapshot and no document replaces it, because what task 3 needs from it is
+  the data behind each judgement and not the table.
+- ~~**Every plan-changing judgement is in the decision register.**~~ Dropped
+  2026-11-09 with task 3; docs/plan/engineering.md § *The decision register,
+  and why it is not a document* holds what it would have been.
+- ~~**Every constant is in the constants register.**~~ Dropped 2026-11-09 with
+  task 4; completing docs/plan/slice-8.md § *What it tests* is what replaces
+  it, there.
+- **What planning mode loads is measured, by a stated figure and a stated
+  method** — **met 2026-11-09**: 101,859 bytes, ≈ 25.5k tokens, with
+  docs/specification.md excluded as a selective read. **Smaller is not this
+  slice's**: the cut waits for docs/plan/slice-7e.md to map the 1.2v procedure
+  onto SKILL.md, and is re-measured then (task 5). So no §9 obligation can be
+  lost to cutting here, because nothing is cut here.
+- **A tool response can be read without reprocessing it** — **met
+  2026-11-09**: `--field` on every subcommand (D-02e), with the three figures
+  pass 1 needed coming back in 290 bytes of the 6,440 the full response
+  carries.
+- **None of the implemented improvements is a new rule.** The register row each
+  was to cite is dropped with task 3, so what justifies an entry is the pass
+  finding in § *The selected work*, which is where it came from.
 - **The seven entries of § *The selected work* are implemented, or refused in
   this file with the reason.** P1 and P2 are regression-tested on the scenarios
   the passes named: a day whose addition moves a later stop across a mapped
   opening boundary, and a day every one of whose stops the rider stated. P3's
   arrival is approximate by decision, so what is asserted is its existence and
-  one convention — a published time is buffer-free — not a precision.
+  one convention — a published time is buffer-free — not a precision; both are
+  asserted as of 2026-11-09, the convention in procedure.md §9 and the figure
+  by a day whose first break reads 09:00 against a 45-minute buffer and a
+  14:35 finish.
 - **docs/plan/slice-7d.md's closing run plans pass 2's request and is compared
   against `runs/20261105T200405Z-single-day`**, with this slice's half of the
   comparison in this file — including the honest outcome if the distilled
@@ -342,11 +575,22 @@ has already chosen its work.
 
 ## What it hands the slices after it
 
-Every slice after this one gets a register entry instead of a reading of the
-code: docs/plan/slice-7.md's build half gets the list of decisions a mid-run
-constraint would have to reach, docs/plan/slice-8.md gets the constants with
-their provenance already assembled, docs/plan/slice-8a.md gets the stage
-boundaries stated rather than inferred, docs/plan/slice-7c.md gets the registers
-its schema and evidence entries are checked against, and docs/plan/slice-9.md
-gets the one thing a benchmark cannot do without — a written statement of what each decision
-was supposed to be made on.
+**Much less than it promised, because both registers are gone** — task 3
+deferred, task 4 dropped. What it does hand on: a corrected module table, the
+`places` measurement, three defects fixed and five more propositions
+implemented, the per-step reading in docs/plan/slice-7a-map.md Part 6, and —
+the one thing every later slice gets — a smaller thing to load.
+docs/plan/slice-8a.md still gets the stage boundaries stated rather than
+inferred, which is docs/plan/slice-7e.md's doing as much as this slice's.
+
+**What it no longer hands on, named so nobody waits for it**:
+docs/plan/slice-7.md's build half does not get a list of the decisions a
+mid-run constraint would have to reach; docs/plan/slice-7b.md does not get the
+division between a judgement a tool may hold and one the agent keeps, and draws
+its own; docs/plan/slice-8.md completes its own constants list, inside § *What it
+tests*;
+docs/plan/slice-7c.md has no register to check its schema and evidence entries
+against; and docs/plan/slice-9.md does not get a written statement of what each
+decision was supposed to be made on, which docs/plan/engineering.md § *The
+decision register, and why it is not a document* records as the benchmark's one
+unmet dependency.

@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Any
+from typing import Any, ClassVar
 
 from .models import DailyLimits
 from .result import Issue
@@ -62,22 +62,50 @@ _MARK_TOLERANCE_H = 1e-9
 
 @dataclass(frozen=True)
 class SpeedModel:
-    """Converts distance and ascent into an estimated riding time."""
+    """Converts distance and ascent into an estimated riding time.
+
+    Two models, and the caller chooses by what the rider said. The default
+    reads distance and ascent against uncalibrated parameters (A-05). Where the
+    rider states an average they ride at, that average **replaces** the model:
+    the figure is theirs, over their own terrain, and it already contains
+    whatever the climbing costs them. Calibrating the flat speed against the
+    route's ascent instead was tried in both human-driven passes and produced
+    figures a rider did not recognise -- and worse, it moves every stop, because
+    a stop's position is a riding-time mark: pass 1's 20 km/h slid the meal mark
+    from km 23.26 to km 27.08, out of the only restaurant cluster on the route.
+
+    So a stated average is a different model rather than a tuned one, and a day
+    says which of the two produced its figures.
+    """
 
     flat_speed_kmh: float = DEFAULT_FLAT_SPEED_KMH
     ascent_penalty_h_per_1000m: float = DEFAULT_ASCENT_PENALTY_H_PER_1000M
+    avg_speed_kmh: float | None = None
     name: str = "flat-speed-with-ascent-penalty"
+
+    STATED_AVERAGE_NAME: ClassVar[str] = "stated-average-speed"
 
     def __post_init__(self) -> None:
         if self.flat_speed_kmh <= 0:
             raise ValueError("flat_speed_kmh must be greater than zero")
         if self.ascent_penalty_h_per_1000m < 0:
             raise ValueError("ascent_penalty_h_per_1000m must not be negative")
+        if self.avg_speed_kmh is not None and self.avg_speed_kmh <= 0:
+            raise ValueError("avg_speed_kmh must be greater than zero")
+
+    @property
+    def model_name(self) -> str:
+        """Which of the two models this is, named the same way everywhere."""
+        return self.STATED_AVERAGE_NAME if self.avg_speed_kmh is not None else self.name
 
     def riding_time_h(self, distance_km: float, ascent_m: float | None) -> float:
         """Estimated riding time in hours, excluding stops and buffer."""
         if distance_km < 0:
             raise ValueError("distance_km must not be negative")
+        if self.avg_speed_kmh is not None:
+            # The rider's own average over their own terrain. Adding a climbing
+            # penalty on top would charge them twice for the same hills.
+            return distance_km / self.avg_speed_kmh
         hours = distance_km / self.flat_speed_kmh
         if ascent_m:
             hours += (ascent_m / 1000.0) * self.ascent_penalty_h_per_1000m
@@ -85,8 +113,19 @@ class SpeedModel:
 
     def assumptions(self) -> dict[str, Any]:
         """The parameters behind an estimate, for inclusion in output."""
+        if self.avg_speed_kmh is not None:
+            return {
+                "model": self.model_name,
+                "avg_speed_kmh": self.avg_speed_kmh,
+                "basis": (
+                    "Estimated from distance at the average speed the rider stated. The "
+                    "climbing carries no penalty on top of it: a rider's own average over "
+                    "their own terrain already contains it, and charging the ascent again "
+                    "would count the same hills twice. Not calibrated against this route."
+                ),
+            }
         return {
-            "model": self.name,
+            "model": self.model_name,
             "flat_speed_kmh": self.flat_speed_kmh,
             "ascent_penalty_h_per_1000m": self.ascent_penalty_h_per_1000m,
             "basis": (
@@ -888,7 +927,10 @@ def evaluate_day(
         }
     if ascent_m is None:
         assumptions["ascent"] = (
-            "Unknown for this day. Riding time excludes any climbing penalty and is "
+            "Unknown for this day, and the riding time does not depend on it: the rider's "
+            "stated average already contains whatever their climbing costs them."
+            if model.avg_speed_kmh is not None
+            else "Unknown for this day. Riding time excludes any climbing penalty and is "
             "therefore optimistic."
         )
 

@@ -957,3 +957,48 @@ def test_unmapped_hours_pass_and_are_counted_as_unknown_not_open():
     assert check.status == "pass"
     assert check.detail == {"read": 0, "unknown": 1}
     assert "unknown rather than open" in check.message
+
+
+def test_a_day_built_on_a_stated_average_is_checked_against_that_average():
+    """P4: a day is not rechecked with a model it was never built with.
+
+    85 km with 1200 m of climbing is 6.5 h at the project's own parameters and
+    4.25 h at the 20 km/h the rider stated. With a 7 h limit and an hour of
+    buffer, the same day fails one way and passes the other, and the rider's
+    own figure is an input like the limit itself.
+    """
+    day = _day(
+        start_km=0,
+        end_km=85,
+        distance_km=85,
+        ascent_m=1200,
+        schedule={
+            "buffer_h": 1.0,
+            "assumptions": {"model": "stated-average-speed", "avg_speed_kmh": 20.0},
+        },
+    )
+    plan = _plan([day], request=_request(max_day_duration_h=7.0))
+
+    report = validate_plan(plan)
+
+    check = _check(report, "hard_limits_respected")
+    assert check.status == "pass"
+    assert check.detail["speed_models"] == {1: "stated-average-speed"}
+
+
+def test_a_day_recording_no_model_is_checked_with_the_callers():
+    """The default path is unchanged: nothing is read out of a silent schedule."""
+    day = _day(
+        start_km=0,
+        end_km=85,
+        distance_km=85,
+        ascent_m=1200,
+        schedule={"buffer_h": 1.0},
+    )
+    plan = _plan([day], request=_request(max_day_duration_h=7.0))
+
+    report = validate_plan(plan)
+
+    check = _check(report, "hard_limits_respected")
+    assert check.status == "fail"
+    assert check.detail["speed_models"] == {1: "flat-speed-with-ascent-penalty"}

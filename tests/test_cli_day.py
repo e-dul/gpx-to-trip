@@ -836,3 +836,110 @@ def test_provenance_is_unknown_outside_this_packages_repository(monkeypatch):
     """A caller standing in an unrelated repository must not lend it its commit."""
     monkeypatch.setattr("gpx_to_trip.cli_run._git_output", lambda package_dir, *a: "/elsewhere\n")
     assert _source_provenance() == (None, None)
+
+
+def test_the_arrival_a_stop_carries_reaches_the_plan(capsys, tmp_path):
+    """P3: the report reads a figure the plan holds, instead of estimating one."""
+    run = _new_run(capsys, tmp_path)
+    stops = _write(
+        tmp_path / "stops.json",
+        {
+            "stops": [
+                {
+                    "kind": "rest",
+                    "name": "Rest stop",
+                    "duration_min": 20.0,
+                    "at_km": 20.0,
+                    "arrival": "10:00",
+                    "notes": "Matched against the day's own figures.",
+                },
+                {
+                    "kind": "rest",
+                    "name": "Second rest",
+                    "duration_min": 10.0,
+                    "at_km": 40.0,
+                    "arrival": "12:20",
+                    "notes": "Matched against the day's own figures.",
+                },
+            ]
+        },
+    )
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--stops", stops, "--run", run)
+
+    assert code == EXIT_OK
+    day = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert [stop["arrival"] for stop in day["stops"]] == ["10:00", "12:20"]
+
+
+def test_a_stop_whose_arrival_is_not_a_time_is_refused(capsys, tmp_path):
+    """An arrival is a clock time or it is absent; prose would read as a figure."""
+    run = _new_run(capsys, tmp_path)
+    stops = _write(
+        tmp_path / "stops.json",
+        {
+            "stops": [
+                {
+                    "kind": "rest",
+                    "name": "Rest stop",
+                    "duration_min": 20.0,
+                    "at_km": 20.0,
+                    "arrival": "about ten",
+                    "notes": "Matched.",
+                }
+            ]
+        },
+    )
+    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--stops", stops, "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_plan"}
+
+
+def test_a_stated_average_moves_the_days_figures_and_says_which_model(capsys, single_day_gpx):
+    """P4: the rider's figure has somewhere to go, and the day records it.
+
+    The stops move with it, which is the consequence pass 1 measured and the
+    owner accepted: a stop's position is a riding-time mark, so a different
+    riding time puts the marks somewhere else. What the day must not do is
+    produce the rider's hours and claim the project's model.
+    """
+    _, default = _run(capsys, "evaluate-day", "--start-time", "08:00", "--gpx", str(single_day_gpx))
+    _, stated = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--avg-speed-kmh",
+        "20",
+    )
+
+    assert default["data"]["assumptions"]["model"] == "flat-speed-with-ascent-penalty"
+    assert stated["data"]["assumptions"]["model"] == "stated-average-speed"
+    assert stated["data"]["assumptions"]["avg_speed_kmh"] == 20.0
+    assert "flat_speed_kmh" not in stated["data"]["assumptions"]
+    # 64.65 km at 20 km/h, with no penalty for the day's 838 m of climbing.
+    assert stated["data"]["riding_time_h"] == pytest.approx(64.65 / 20.0, abs=0.01)
+    assert stated["data"]["riding_time_h"] < default["data"]["riding_time_h"]
+    assert stated["data"]["stops"][0]["at_km"] != default["data"]["stops"][0]["at_km"]
+
+
+def test_a_stated_average_of_zero_is_a_usage_error(capsys, single_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--avg-speed-kmh",
+        "0",
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_input"}

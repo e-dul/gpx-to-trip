@@ -182,6 +182,7 @@ facts. Revisit them when evidence changes.
 | A-03 | Routes stay within one time zone; V1 declines a route that crosses a time-zone boundary rather than planning it (procedure §1). | Demo constraint | Cross-time-zone support is taken up as a later-version feature (docs/plan/future.md, V1.1). |
 | A-04 | Sequential worker execution is sufficient initially. | **Overtaken, not confirmed** — concurrent execution is what shipped: slice 6 issues both briefs in one step and the workers run at once because that is what delegating twice does. No scheduling was built. | — |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
+| A-05a | A speed the rider states is their average over their own terrain and already contains what their climbing costs them, so it replaces A-05's parameters rather than calibrating them: the riding time is the distance at that average and the ascent carries no penalty on top. | Provisional, decided 2026-11-09 | A rider's stated average turns out to be a flat-ground figure, or a day's climbing is so unlike the terrain behind the average that the estimate misleads. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
 | A-07 | Claude Code provides sufficient runtime capabilities for the first multi-agent demonstration. | Provisional | A required behavior cannot be implemented reliably with the available tools and configuration. |
 | A-08 | One trip is planned at a time, so runs need no grouping above the run directory. | Provisional | Two trips are planned in parallel, or runs for different tracks become hard to tell apart. |
@@ -379,6 +380,29 @@ elevation profile makes it the normal one. A profile dense enough to place a
 stage boundary is too long to read in context, and truncating it would delete
 the end of the route rather than shorten a list. Keeping both — the shape in the
 response, the resolution in a file — costs one path field.
+
+### D-02e — A projection reads one figure out of a response; the envelope is unchanged
+
+Every subcommand takes `--field <path>`, repeatable, which narrows the
+response's `data` to the paths named and leaves `status`, `command`, `message`
+and `issues` as they were. A path is relative to `data`, dotted, with list
+indexes as steps; one that does not resolve is a usage error (`field_unknown`),
+never a null. The projection is read-only: it is applied after the call is
+recorded, so a run's event log holds the call and not one reader's view of it.
+The option is registered once for every subcommand rather than declared per
+command, because it is a property of the envelope and not of any command's
+arguments.
+
+Reason: a reader needing three figures out of a 6.4 kB response had to
+reprocess it with a throwaway script, at nearly every step of a run
+(docs/plan/pass-1.md § *Reading a tool response requires reprocessing it*), and
+the one figure estimated by hand instead of read was the one published wrong
+(docs/plan/pass-2.md § *The report published a wrong arrival time*). D-02's
+envelope is right and is not changed by this: the projection is a view over the
+same response, not a second shape, which is why it cannot drop `issues` and why
+it is not a response-detail mode of the kind D-02b refuses. A narrower default
+was considered and rejected by measurement — in that 6.4 kB response nothing is
+padding, and carrying less by default would delete the derivation D-02c keeps.
 
 ### D-09 — The elevation profile is measured in one pass, and reports both forms
 
@@ -1430,6 +1454,36 @@ the distribution, before anything is spent. A spend not reported is unknown and
 not zero, and it leaves the run's own cost unknown with it. Reaching the cap is
 reported as the declared limit D-29 requires it to be.
 
+**Three axes, known by three parties, and only one of them bounded.** A result
+also carries `runtime_s` and `tokens`, and `save-worker-result` returns the
+three together as `data.cost`. The retrievals are the worker's own count. The
+**wall time is the caller's measurement**, because a research worker's tools are
+`Read`, `Write`, `WebSearch` and `WebFetch` and none of them is a clock —
+asking the worker for the figure would ask it to invent one, which is the fault
+D-04 exists against. The caller reads the clock before dispatching and passes
+that reading (`--started-at`); the subtraction is the tool's, so the duration is
+a calculation and not model arithmetic. `--runtime-s` takes an already-measured
+duration, and the two together are refused.
+Saving without it warns (`worker_runtime_unreported`); a measured figure that
+disagrees with one the document states is saved and both are reported
+(`worker_runtime_restated`), since the caller is the party holding the clock.
+**A fourth figure is derived rather than reported**:
+`elapsed_since_plan_s`, the gap between the run's research plan and the result,
+computed by `save-worker-result` from two timestamps the run already holds. It
+bounds the worker's own time from above — it covers the briefs and any worker
+running beside this one — so it is a separate field and never fills
+`runtime_s`; an approximation filed as a measurement would be the invention
+D-04 is against. Where it exists, a missing measurement is reported as `info`
+rather than a warning, because the run can then say roughly what its research
+took. **Tokens nothing supplies yet**: no model can see its own usage, the figure
+lives in the harness's transcript, and the field is where it will land rather
+than a figure to expect, so its absence is not reported as withheld. Neither
+new axis is capped — A-17 bounds retrievals and nothing bounds wall time or
+tokens — so they are collected to be read before anything is decided on them.
+Why they are collected at all is measured: research was 31% of one run's wall
+time and no artifact in that run said so, while the one figure the contract did
+require bounds nothing a rider waits for.
+
 Two topics must also be distinguishable in the run: distinct names, and
 distinct workers, since `save-worker-result` derives a result's path from the
 worker's own name. A candidate whose position falls outside the span the plan
@@ -1648,8 +1702,9 @@ instruction is not to plan around a silence — so without the record the
 distinction does not exist, and "the agent did not invent a limit" is a promise
 rather than a check. Also refused: a field recorded as both stated and assumed;
 a decision only the rider can make recorded as an assumption — `interests`,
-`mandatory_stops`, `locked_decisions`, `notes`, because an invented interest is
-a request the rider never made; a preferred limit past its own maximum, which
+`stop_preferences`, `mandatory_stops`, `locked_decisions`, `notes`, because an
+invented interest is a request the rider never made and a supposed preference
+plans a trip nobody asked for; a preferred limit past its own maximum, which
 is one of the two read as the other (D-03); and a `track` that does not resolve
 to a readable file.
 
@@ -1782,14 +1837,42 @@ hard ascent limit that cannot be checked yields `max_ascent_unverifiable`.
 Reason: R-05. A zero that means "unknown" becomes fabricated certainty once it
 reaches a report.
 
+### D-04a — An unknown is classified by who can settle it
+
+Three kinds, and the destination follows from the kind rather than from how
+important the item is. A **preference** the rider holds and has not stated, and
+a **decision** that is the rider's to make, are **asked**: the rider settles
+either in a sentence, at no cost. A **fact about the world** is **retrieved**
+(procedure §5) or carried as a verification task naming what would settle it.
+A decision is never recorded as an uncertainty or as an open question in place
+of asking it; where the rider cannot be reached it is still recorded as a
+question put to them, with the consequence of either answer.
+
+Reason: D-04 says an unknown stays unknown, and this says whose unknown it is.
+Measured on docs/plan/pass-1.md: three decisions a sentence would have settled
+became open questions of the plan while the world facts correctly became
+verification tasks, so the plan read as blocked on the route when it was
+waiting on questions nobody had put — and the rider's attention went on reading
+caveats instead of answering them. The same classification decides when to ask:
+a decision taken after the deep research pass costs the run the retrievals it
+would have redirected, which that pass priced at four of twelve.
+
 ### D-05 — Estimates carry their assumptions
 
 Every riding-time estimate includes the speed model's parameters and states
 that they are uncalibrated. Every ascent total includes the noise threshold
-used.
+used. **Which of the two speed models produced the estimate is one of those
+parameters** (A-05a): a day states `model` as either
+`flat-speed-with-ascent-penalty` with its two figures or `stated-average-speed`
+with the rider's own, and a day built on a stated average is checked against
+that average rather than recomputed at the project's parameters.
 
 Reason: R-05 and procedure §9, which require estimates to be distinguishable
-from deterministic calculations and from source-reported facts.
+from deterministic calculations and from source-reported facts. Naming the
+model matters more once there are two of them: the same day's riding time
+differs by a quarter between them, and a stop's position is a riding-time mark,
+so a reader who cannot tell which model ran cannot tell why a stop sits where
+it does.
 
 ### D-06 — Run artifacts are saved per run, with inputs copied
 

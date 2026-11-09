@@ -93,11 +93,111 @@ hard-codes its own name. Splitting a topic by route span therefore needs new
 definition files or a parameterised worker name.
 docs/plan/pass-2.md § *Merging already scales; naming does not*.
 
+## Where a visit's minutes come from
+
+**Design, settled 2026-11-09, and taken on here because the fallback is this
+slice's own object: a stop of zero minutes.** The question came out of
+docs/plan/slice-7a.md's P8 — pass 1's plan carried **45 minutes** for a reduced
+visit, a figure between the worker's sourced 15–20 for the outside view and its
+70 + 40 for the guided route, labelled an estimate and passing every check. The
+project had no statement of where a visit's minutes come from, which is why
+nothing could tell an estimate from an invention.
+
+**Three origins of a visit's minutes, in precedence order.** The rider's own
+figure outranks a source's, a source's outranks none, and none is zero.
+
+| | Origin | Where it comes from | §9's label | Owned by |
+| --- | --- | --- | --- | --- |
+| 1 | the rider gave the figure | a locked decision or a mandatory stop at §1, resolved at §3.1 into a `StopCandidate` carrying the minutes | user-supplied | docs/plan/slice-7e.md task 4a |
+| 2 | a source gave it | `visit_minutes` with its source id on a researched candidate | source-reported | docs/plan/slice-7a.md P8 — **built 2026-11-09** |
+| 3 | nobody gave one | **zero minutes: the stop is ridden past** | — | **this slice** |
+
+**Two things act on those origins and are not among them.** Keeping them out of
+the table is the correction: neither produces minutes.
+
+- **The rider's stop preference**, recorded at §1 as `stop_preferences` —
+  docs/plan/slice-7a.md P8, **built 2026-11-09**. It is a stance, not a value:
+  long visits, or mostly riding along. It may bear on whether a stop is worth
+  making and on which of several sourced figures to take; it may never scale
+  one, because a figure it adjusted is a figure no source gave. Nothing reads it
+  yet — §1 records it and the reasoning is downstream, which is where this
+  slice's handful-of-cheap-stops output is the first thing it should reach.
+- **The rider reading the first version of the plan.** This is what actually
+  resolves row 3, and it is why zero is the floor rather than the answer —
+  docs/plan/pass-1.md § *The plan opens as a recommendation and is specified by
+  the rider*: *"keep the plan open with recommendations initially, and clarify
+  with the rider to specify it."* A plan that commits to a figure nobody gave
+  has nothing to revise *from*; a stop carried at zero with its sourced
+  alternatives beside it is the structure docs/vision.md § Success's second
+  request revises. It is already affordable — `StopAlternative`'s time sits
+  outside the day's stop budget (D-26), so an unselected option breaks no limit
+  — and the loop is §10 with docs/plan/slice-7.md's build half.
+
+**Two things the first draft of this got wrong, and they are the design.**
+
+- **The fallback is zero, not the stop-time model.** A-12's budget is a *day*
+  figure divided among derived breaks, and a researched visit is an addition
+  *beside* that budget (D-38) so the budget keeps its own derivation. Falling
+  back to it would either turn the visit into a derived break competing for the
+  rest budget, or attach a day-shaped number — ten minutes per hour ridden — to
+  a fortress. A place nobody priced is a place the rider rides past unless the
+  rider says otherwise, and §6's reduced form is then a question (P8) rather
+  than a number.
+- **A preference is not an origin.** An earlier draft of this section had it as
+  a fourth row, which made it look like a source of minutes and led to it being
+  designed as a figure. It chooses between figures and decides whether to stop;
+  it produces none.
+
+**Why this slice and not an earlier one.** Row 4 is a stop of zero minutes, and
+§ *A two-minute stop is a different kind of offer* in docs/plan/engineering.md
+is where that kind of stop is designed: every stop this project can place is a
+break of ten minutes or more or a researched visit of forty, and the cheap one
+does not exist. The precedence's floor is therefore this slice's own
+deliverable. The hint in row 3 points the same way: *"mostly riding along"* is
+the request that makes a handful of cheap stops the right output, which is what
+§ *What it must not become* bounds.
+
+**Five gaps the design closes, with where each lands.**
+
+1. **The class.** `ResearchCandidate` is the *request* side — *"one place a
+   topic is to research"* — so a figure there would be the question. The answer
+   is `Candidate`, and it has to survive `MergedCandidate` to reach the plan.
+   **`visit_minutes` goes on both, with the source id that gave it, and an
+   explicit absence is a value** — docs/plan/slice-7a.md P8 adds the field,
+   because .claude/agents/research-sights.md already requires the worker to
+   report *"what a visit costs in time"* and *"say where the figure comes
+   from"* with nowhere to put either. **Built 2026-11-09**, with
+   `visit_minutes_source_id` and `visit_time_unknown` beside it: a figure with
+   no source is refused, and a figure nobody looked for is distinct from one
+   that was looked for and does not exist.
+2. **A stop has no origin field.** `PlannedStop.duration_min` is a bare
+   `NonNegativeFloat`; nothing says which of the four rows produced it, so the
+   chain collapses back into a number nobody can trace. The origin lands with
+   the precedence, here, unless docs/plan/slice-7c.md's *a reported figure comes
+   from an artifact* takes it first.
+3. **The §6 sentence legitimises the defect.** *"Its duration is an estimate
+   unless a source gives one, and it is labelled as such"* makes pass 1's 45
+   minutes compliant. Corrected in docs/plan/slice-7a.md's P8 rather than here,
+   because it is one sentence and the invention it permits is live today.
+4. **A zero-minute stop is a kind the schedule does not have.** The model
+   permits it — `duration_min` defaults to `0.0` — but it still takes an
+   arrival, still reads opening hours that mean nothing for riding past, and
+   `validate`'s stop-time checks would see zeroes. Admitting the kind is this
+   slice's work, and § *A two-minute stop* holds its selection rule: a cost
+   threshold under D-31 and the weight under D-32, not a new rule.
+5. **The precedence is a rule and needs a `D-`.** It will be cited from §1,
+   §3.1, §5 and §6, so it is one decision in docs/specification.md rather than
+   four paraphrases.
+
 ## What has to be true before it starts
 
 - **docs/plan/slice-7.md has run.** Stage 4 is a rider answering mid-run, which
   `TripRequest` cannot record today (docs/specification.md §6). Without it the
   funnel's narrowing is driven by something only the agent knows.
+- **docs/plan/slice-7e.md has run**, for § *Where a visit's minutes come
+  from*: row 1 is §3.1's `StopCandidate` and that slice's. Row 2 and the
+  §1 preference landed earlier, with docs/plan/slice-7a.md's P8, so what is
+  left here is row 3 and the kind of stop it needs.
 - **docs/plan/slice-8.md has run.** Both tuning knobs — the cost threshold
   under D-31 and the weight under D-32 — are figures fitted to one route, and
   how many candidates survive the shallow pass is what decides whether the

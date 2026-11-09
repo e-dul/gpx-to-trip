@@ -20,6 +20,7 @@ from pydantic import (
     ConfigDict,
     Field,
     NonNegativeFloat,
+    NonNegativeInt,
     PositiveInt,
     ValidationInfo,
     field_validator,
@@ -135,6 +136,16 @@ class TripRequest(StrictModel):
     )
     limits: DailyLimits = Field(default_factory=DailyLimits)
     interests: list[str] = Field(default_factory=list)
+    stop_preferences: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What the rider wants out of the stops themselves, in their own words: long "
+            "visits, or mostly riding along. §1 records it; no step here reasons about it. "
+            "It is not a figure and never becomes one -- it bears on whether to stop and on "
+            "which of several sourced durations to take, and a duration it scaled would be "
+            "a figure no source gave."
+        ),
+    )
     mandatory_stops: list[str] = Field(default_factory=list)
     locked_decisions: list[str] = Field(
         default_factory=list,
@@ -147,7 +158,7 @@ class TripRequest(StrictModel):
     def _check_line(cls, value: str, info: ValidationInfo) -> str:
         return _one_line(value, str(info.field_name))
 
-    @field_validator("interests", "mandatory_stops", "locked_decisions")
+    @field_validator("interests", "stop_preferences", "mandatory_stops", "locked_decisions")
     @classmethod
     def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
         return _bounded_lines(value, str(info.field_name))
@@ -610,6 +621,19 @@ class PlannedStop(StrictModel):
     kind: StopKind = "other"
     duration_min: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None
+    arrival: str | None = Field(
+        default=None,
+        pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
+        description=(
+            "About when the rider reaches this stop, as HH:MM on the day's own date. "
+            "Approximate by decision and **buffer-free**: it is the riding time to this "
+            "position plus the stops taken before it, and the day's contingency buffer is "
+            "what absorbs the difference between the estimate and the day (\u00a79 states the "
+            "convention once). Null where nothing derived it -- a day never matched, or a "
+            "stop whose position is unknown -- because an arrival nothing computed is "
+            "unknown rather than the hour the riding alone would reach."
+        ),
+    )
     source_ids: list[str] = Field(default_factory=list)
     derived: bool = Field(
         default=False,
@@ -719,7 +743,16 @@ class Plan(StrictModel):
     days: list[DayPlan] = Field(default_factory=list)
     sources: list[Source] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
-    open_questions: list[str] = Field(default_factory=list)
+    open_questions: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What is still unanswered, each as the question it is. A preference or a "
+            "decision belongs here only as a question actually put to the rider, with the "
+            "consequence of either answer; it is not a substitute for asking (procedure "
+            "\u00a76). A fact nobody has settled is a verification_task instead, naming what "
+            "would settle it."
+        ),
+    )
     verification_tasks: list[str] = Field(default_factory=list)
 
     def source_ids(self) -> set[str]:
@@ -754,8 +787,58 @@ class Candidate(StrictModel):
     osm_id: int | None = None
     at_km: NonNegativeFloat | None = None
     source_ids: list[str] = Field(default_factory=list)
+    visit_minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "What a visit costs in time, as a source gave it. Null and "
+            "visit_time_unknown false means nobody established it, which is not the same "
+            "as a visit that takes no time: §6 then has a question for the rider rather "
+            "than a number for the plan."
+        ),
+    )
+    visit_minutes_source_id: str | None = Field(
+        default=None,
+        description=(
+            "Which source gave that figure. Required with visit_minutes: the operator's own "
+            '"allow 90 minutes" is a source and an impression is not, so a figure with '
+            "nothing behind it is refused rather than labelled an estimate."
+        ),
+    )
+    visit_time_unknown: bool = Field(
+        default=False,
+        description=(
+            "True where the visit's cost was looked for and no source gave one. It "
+            "distinguishes a question that was asked from one that was not, and it is "
+            "mutually exclusive with visit_minutes."
+        ),
+    )
     notes: str | None = None
     uncertainty: str | None = None
+
+    @model_validator(mode="after")
+    def _check_visit_time(self) -> Candidate:
+        """A visit's cost is a sourced figure, an explicit absence, or nothing.
+
+        A figure with no source is the invention §6 refuses: pass 1's plan
+        carried 45 minutes between a worker's sourced 15-20 and its 70 + 40,
+        labelled an estimate, and nothing could tell the two apart.
+        """
+        if self.visit_minutes is not None and not self.visit_minutes_source_id:
+            raise ValueError(
+                "visit_minutes needs visit_minutes_source_id: a duration nobody stated is "
+                "not an estimate but an invention"
+            )
+        if self.visit_minutes is not None and self.visit_time_unknown:
+            raise ValueError(
+                "visit_minutes and visit_time_unknown are exclusive: a figure is either "
+                "sourced or absent"
+            )
+        if self.visit_minutes is None and self.visit_minutes_source_id:
+            raise ValueError(
+                "visit_minutes_source_id names a source for no figure; give the figure or "
+                "drop the source"
+            )
+        return self
 
     @model_validator(mode="after")
     def _check_reference(self) -> Candidate:
@@ -791,8 +874,58 @@ class CandidateFinding(StrictModel):
     )
     kind: StopKind = "other"
     source_ids: list[str] = Field(default_factory=list)
+    visit_minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "What a visit costs in time, as a source gave it. Null and "
+            "visit_time_unknown false means nobody established it, which is not the same "
+            "as a visit that takes no time: §6 then has a question for the rider rather "
+            "than a number for the plan."
+        ),
+    )
+    visit_minutes_source_id: str | None = Field(
+        default=None,
+        description=(
+            "Which source gave that figure. Required with visit_minutes: the operator's own "
+            '"allow 90 minutes" is a source and an impression is not, so a figure with '
+            "nothing behind it is refused rather than labelled an estimate."
+        ),
+    )
+    visit_time_unknown: bool = Field(
+        default=False,
+        description=(
+            "True where the visit's cost was looked for and no source gave one. It "
+            "distinguishes a question that was asked from one that was not, and it is "
+            "mutually exclusive with visit_minutes."
+        ),
+    )
     notes: str | None = None
     uncertainty: str | None = None
+
+    @model_validator(mode="after")
+    def _check_visit_time(self) -> CandidateFinding:
+        """A visit's cost is a sourced figure, an explicit absence, or nothing.
+
+        A figure with no source is the invention §6 refuses: pass 1's plan
+        carried 45 minutes between a worker's sourced 15-20 and its 70 + 40,
+        labelled an estimate, and nothing could tell the two apart.
+        """
+        if self.visit_minutes is not None and not self.visit_minutes_source_id:
+            raise ValueError(
+                "visit_minutes needs visit_minutes_source_id: a duration nobody stated is "
+                "not an estimate but an invention"
+            )
+        if self.visit_minutes is not None and self.visit_time_unknown:
+            raise ValueError(
+                "visit_minutes and visit_time_unknown are exclusive: a figure is either "
+                "sourced or absent"
+            )
+        if self.visit_minutes is None and self.visit_minutes_source_id:
+            raise ValueError(
+                "visit_minutes_source_id names a source for no figure; give the figure or "
+                "drop the source"
+            )
+        return self
 
 
 class MergedCandidate(StrictModel):
@@ -818,6 +951,19 @@ class MergedCandidate(StrictModel):
     offset_m: NonNegativeFloat | None = None
     source_ids: list[str] = Field(
         default_factory=list, description="Every source cited by any finding about this place."
+    )
+    visit_minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "What a visit costs in time, where the findings agree on a sourced figure. Null "
+            "where none reported one or where two disagree -- each worker's own figure stays "
+            "on its finding, and the merge does not pick between them."
+        ),
+    )
+    visit_minutes_source_id: str | None = None
+    visit_time_unknown: bool = Field(
+        default=False,
+        description="True where a finding looked for the visit's cost and no source gave one.",
     )
     findings: list[CandidateFinding] = Field(default_factory=list)
 
@@ -994,6 +1140,38 @@ class WorkerResult(StrictModel):
             "unknown and not zero."
         ),
     )
+    runtime_s: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "How long this result took to produce, in seconds of wall time -- **measured by "
+            "whoever dispatched the worker**, not by the worker, which has no clock among "
+            "its tools. `save-worker-result --runtime-s` is where it arrives. Null is "
+            "unknown and not zero, and research was 31% of a run's wall time with nothing "
+            "recording it (docs/plan/pass-2.md)."
+        ),
+    )
+    elapsed_since_plan_s: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Seconds between the run's research plan being saved and this result being "
+            "saved, computed by `save-worker-result` from the two artifacts. An **upper "
+            "bound and not a runtime**: it also covers the coordinator composing the "
+            "briefs, and with workers in flight at once it covers the others too. It is "
+            "here because it costs nothing and a run with no measured runtime can still "
+            "say roughly what its research took -- but it is a different figure from "
+            "`runtime_s` and never fills it."
+        ),
+    )
+    tokens: NonNegativeInt | None = Field(
+        default=None,
+        description=(
+            "Tokens this result cost, input and output together. **Nothing populates this "
+            "yet**: a model cannot see its own usage and the figure lives in the harness's "
+            "transcript, so the field is the place it will land rather than a figure to "
+            "expect. Null is unknown and not zero. Not bounded either way -- A-17 caps "
+            "retrievals and nothing caps tokens."
+        ),
+    )
     budget_note: str | None = None
 
 
@@ -1011,7 +1189,16 @@ class DayJudgement(StrictModel):
 
     date: dt.date | None = None
     assumptions: list[str] = Field(default_factory=list)
-    uncertainties: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What the day rests on that nobody has settled -- about the world, not about "
+            "the rider. A preference the rider has not stated and a decision that is "
+            "theirs are asked, not filed here: they are settled in a sentence for "
+            "nothing, and recording one as an uncertainty makes the plan read as blocked "
+            "on the route while it waits on a question nobody put (procedure \u00a76)."
+        ),
+    )
     overnight: OvernightArea | None = None
     provisional: bool = Field(
         default=False,

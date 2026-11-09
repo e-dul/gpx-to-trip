@@ -192,7 +192,8 @@ Observable in the result you wrote, whoever reads it:
   nothing usable is a sentence in `failed_research` instead. Nothing appears in
   both.
 - `retrievals_spent` is a number, it is the number you actually spent, and it
-  is there even when it is `0`.
+  is there even when it is `0`. It is the one axis of the cost you can report;
+  the wall time is the caller's measurement and the tokens are the harness's.
 - A claim you could not settle is in `uncertainties` in terms the coordinator
   can attach to a day, not absent and not softened into a settled one.
 - Every claim presented as verified has a source whose period covers the ride

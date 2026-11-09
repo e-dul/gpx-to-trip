@@ -36,7 +36,10 @@ In this order, because each one makes the next worth paying for:
    page covering that date, and anything less is a lead (D-29).
 3. **What a visit costs in time**, because the day has to afford it. Say where
    the figure comes from; the operator's own "allow 90 minutes" is a source and
-   your impression is not.
+   your impression is not. It is a field, not a sentence: `visit_minutes` with
+   the `visit_minutes_source_id` that gave it, and `visit_time_unknown: true`
+   where you looked and no source priced a visit. A figure with no source is
+   refused, and a silence is read as nobody having asked.
 4. **Whether it is worth the detour**, in terms a rider can weigh. Not a score.
 
 ## What makes a sight unschedulable, and why that is a finding

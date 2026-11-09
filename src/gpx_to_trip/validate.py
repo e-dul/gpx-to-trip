@@ -359,10 +359,18 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
     plan's own positions here, as every other figure in this check is: a
     schedule that said otherwise would be the stored output this check exists
     not to trust.
+
+    The one thing read rather than recomputed is **which** speed model a day
+    was built with. Where a day records a speed the rider stated, that average
+    is the model (A-05a) and recomputing the day at the project's own
+    parameters would check it against a model it was never built with. The
+    rider's figure is an input like the limits themselves, not stored output,
+    and every day says which model it used.
     """
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
     off_ride: list[dict[str, Any]] = []
+    models: dict[int, str] = {}
 
     for day in plan.days:
         breaks = 0.0
@@ -385,7 +393,9 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
         stop_h = breaks / 60.0
         off_ride_h = off_ride_min / 60.0
         buffer_h = _stored_float(day.schedule, "buffer_h", default=0.0)
-        riding_h = speed_model.riding_time_h(day.distance_km, day.ascent_m)
+        model = _day_speed_model(day.schedule, speed_model)
+        models[day.day] = model.model_name
+        riding_h = model.riding_time_h(day.distance_km, day.ascent_m)
         total_h = riding_h + stop_h + buffer_h
 
         for violation in check_limits(
@@ -410,6 +420,7 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
                 "violations": errors,
                 "preference_violations": warnings,
                 "off_ride_activities": off_ride,
+                "speed_models": models,
             },
         )
     if warnings:
@@ -420,7 +431,11 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
                 f"Hard limits are respected, but {len(warnings)} preferences are exceeded "
                 "and need an explanation."
             ),
-            {"preference_violations": warnings, "off_ride_activities": off_ride},
+            {
+                "preference_violations": warnings,
+                "off_ride_activities": off_ride,
+                "speed_models": models,
+            },
         )
     return CheckResult(
         "hard_limits_respected",
@@ -432,7 +447,7 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
             if off_ride
             else ""
         ),
-        {"off_ride_activities": off_ride} if off_ride else {},
+        {"off_ride_activities": off_ride, "speed_models": models},
     )
 
 
@@ -632,6 +647,22 @@ def _check_provisional_days_name_their_blocker(plan: Plan) -> CheckResult:
         "pass",
         "No day is marked provisional.",
     )
+
+
+def _day_speed_model(schedule: dict[str, Any] | None, fallback: SpeedModel) -> SpeedModel:
+    """The model a day was built with, where the day recorded a stated average.
+
+    A rider's own average replaces the parameters rather than tuning them
+    (A-05a), so a day built on one is checked against it. Anything else falls
+    back to the model the caller gave, which is the project's own by default.
+    """
+    assumptions = (schedule or {}).get("assumptions") or {}
+    stated = assumptions.get("avg_speed_kmh")
+    if assumptions.get("model") == SpeedModel.STATED_AVERAGE_NAME and isinstance(
+        stated, int | float
+    ):
+        return SpeedModel(avg_speed_kmh=float(stated))
+    return fallback
 
 
 def _stored_float(schedule: dict[str, Any] | None, key: str, default: float) -> float:

@@ -26,8 +26,16 @@ __all__ = ["RequestReview", "review_request", "set_fields"]
 
 # Fields a rider decides and the agent may not. A mandatory stop or a locked
 # decision is the rider's statement of what this trip is for; assuming one
-# would be inventing the request rather than reading it (§1).
-RIDER_ONLY_FIELDS: tuple[str, ...] = ("mandatory_stops", "locked_decisions", "interests", "notes")
+# would be inventing the request rather than reading it (§1). A stop
+# preference is the same: a rider who said nothing about what stops are for has
+# no preference, and supposing one would plan a trip they did not ask for.
+RIDER_ONLY_FIELDS: tuple[str, ...] = (
+    "mandatory_stops",
+    "locked_decisions",
+    "interests",
+    "stop_preferences",
+    "notes",
+)
 
 # Fields that say where the plan starts and are never derivable from the track.
 # ``default_start_time`` has no default anywhere in the project (R-03), so it is

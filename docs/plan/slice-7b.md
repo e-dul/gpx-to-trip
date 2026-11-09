@@ -60,22 +60,24 @@ track. That is the slice test in PLAN.md § Working approach.
   is, and the design note keeps the two apart for that reason. If the slice
   turns out to need a weight, the weight is handed to slice 8 rather than
   fitted here.
-- **After docs/plan/slice-7a.md, not before.** 7a's question is which of the
-  agent's judgements is a rule a tool can hold (pass 1 § *Reading the tools*).
-  This tool is on the line that question draws: it holds the *data* behind a
-  judgement and leaves the judgement where procedure §6 puts it. 7a has to
-  record that division before this slice is built against it, and 7a is also
-  where what planning mode loads gets cut — adding a tool to the skill before
-  that pass would add to the thing being cut.
+- **No longer after docs/plan/slice-7a.md** (2026-11-09). Both reasons are
+  gone: 7a's division question is deferred with its task 3, and its task 5 now
+  measures what planning mode loads rather than cutting it — the cut follows
+  docs/plan/slice-7e.md, which this slice already runs after. The skill entry
+  for this tool is written with 7e's mapping, not against a pending cut.
 
 ## What has to be true before it starts
 
 All three preconditions are now owned elsewhere, which is the other half of the
 2026-11-09 split: this slice waits on them rather than scoping them.
 
-- **docs/plan/slice-7a.md has recorded the division** between a judgement a
-  tool may hold and one the agent keeps, and this tool sits on the agreed side
-  of it. Unchanged — and it is task 3 of that slice.
+- ~~**docs/plan/slice-7a.md has recorded the division**~~ between a judgement a
+  tool may hold and one the agent keeps. **Lifted 2026-11-09**: that was 7a
+  task 3 and the task is deferred, so this slice draws the line for its own
+  tool — it holds the *data* behind a judgement and leaves the judgement where
+  procedure §6 puts it, which is the division this tool would have been checked
+  against. docs/plan/engineering.md § *The decision register, and why it is not
+  a document* is where the general question waits.
 - **The artifact-naming fault is fixed.** `propose-areas` overwrites its
   artifact per call (docs/plan/pass-2.md § *Smaller things*), and a tool whose
   value is being run at several settings must not inherit that.

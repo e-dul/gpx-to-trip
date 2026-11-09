@@ -435,11 +435,16 @@ def day_legs(data: Mapping[str, Any]) -> tuple[list[Leg], list[float]]:
         return [], []
 
     assumptions = data.get("assumptions") or {}
+    # Whichever of the two models the day recorded, including a stated average
+    # that replaced the parameters: the figures that placed the stops are the
+    # figures that must move them, and an arrival computed with the other model
+    # would disagree with the day it belongs to.
     model = SpeedModel(
         flat_speed_kmh=assumptions.get("flat_speed_kmh", DEFAULT_FLAT_SPEED_KMH),
         ascent_penalty_h_per_1000m=assumptions.get(
             "ascent_penalty_h_per_1000m", DEFAULT_ASCENT_PENALTY_H_PER_1000M
         ),
+        avg_speed_kmh=assumptions.get("avg_speed_kmh"),
     )
     return rebuilt.legs, [
         model.riding_time_h(leg.distance_km, leg.ascent_m) for leg in rebuilt.legs
@@ -742,7 +747,10 @@ def place_stops(
     and without it those values are reported unknown rather than guessed at.
     """
     stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
-    arrivals = arrival_times(day, date)
+    # The legs come first: an arrival counts the day's additions, whose mark is
+    # a position along the route rather than a riding hour (D-38).
+    legs, leg_times = day_legs(day)
+    arrivals = arrival_times(day, date, legs, leg_times)
     positions = [
         StopPosition(
             index=index,
@@ -761,8 +769,13 @@ def place_stops(
         researched=researched,
     )
 
-    legs, leg_times = day_legs(day)
     rewritten = [dict(stop) for stop in stops]
+    # About when the rider gets here, on the day's own figures and buffer-free
+    # (P3): the report published an arrival estimated by hand because no
+    # artifact in a run carried one. A stop nothing could place keeps no
+    # arrival rather than the hour the riding alone would reach.
+    for index, arrival in arrivals.items():
+        rewritten[index]["arrival"] = arrival.strftime("%H:%M")
     for match in matches:
         apply_match(
             rewritten[match.stop.index],
@@ -780,6 +793,9 @@ def place_stops(
             if not isinstance(entry, dict):
                 continue
             stop = dict(entry)
+            decided_at = _decided_arrival(entry, day, date, legs, leg_times)
+            if decided_at is not None:
+                stop["arrival"] = decided_at.strftime("%H:%M")
             place, found = place_decided(
                 stop,
                 discovered,
@@ -788,7 +804,7 @@ def place_stops(
                 legs=legs,
                 leg_times=leg_times,
                 document=document_path,
-                at_time=_decided_arrival(entry, day, date, legs, leg_times),
+                at_time=decided_at,
             )
             issues.extend(found)
             placed_decided.append(DecidedStop(stop=stop, place=place, document=document_path))
@@ -991,16 +1007,34 @@ def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | N
 
 
 def arrival_times(
-    day: Mapping[str, Any], date: dt.date | None = None
+    day: Mapping[str, Any],
+    date: dt.date | None = None,
+    legs: Sequence[Leg] = (),
+    leg_times: Sequence[float] = (),
 ) -> dict[int, dt.datetime | dt.time]:
     """When the rider reaches each of the day's stops, by its index.
 
     From the day's own figures and nothing else: the riding start, the riding
-    hours the stop falls after, and the stops before it, whose minutes the
-    rider has already spent by the time they get there. A stop the day gives no
-    ``after_h`` is absent from the result rather than placed at the start --
-    an arrival nothing derived is unknown (D-04), and an unknown arrival reads
-    every candidate's hours as unknown.
+    hours the stop falls after, and everything the rider has already spent by
+    the time they get there. A stop the day gives no ``after_h`` is absent from
+    the result rather than placed at the start -- an arrival nothing derived is
+    unknown (D-04), and an unknown arrival reads every candidate's hours as
+    unknown.
+
+    What is spent before a stop is the day's earlier breaks **and its stop
+    additions** (D-38): a researched visit taken at km 10 is an hour the rider
+    has spent by km 30, and a day's additions are a separate list from its
+    stops, so reading the stops alone reported an hour the rider passes well
+    before. An addition counts where its mark is strictly earlier than the
+    stop's, which also keeps a stop placed from an addition's own document from
+    counting that addition against its own arrival: at one position they are
+    one break. An addition done before or after the ride is already in
+    ``riding_start_time`` or beyond the last stop, so neither is counted again.
+
+    An addition whose riding mark cannot be derived -- no ``after_h``, and no
+    ``at_km`` to read against ``legs`` -- makes **every** arrival unknown and
+    the result empty. The day holds minutes spent at a position nothing
+    recorded, and an arrival that cannot count them is not a figure.
 
     ``riding_start_time`` is preferred over ``start_time`` where the day has
     one, because a before-ride activity pushes every arrival after it back
@@ -1015,6 +1049,10 @@ def arrival_times(
     except ValueError:
         return {}
 
+    additions = _addition_marks(day, legs, leg_times)
+    if additions is None:
+        return {}
+
     stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
     order = sorted(
         (
@@ -1022,12 +1060,14 @@ def arrival_times(
             for index, stop in enumerate(stops)
             if isinstance(stop.get("after_h"), int | float)
         ),
-        key=lambda pair: pair[1]["after_h"],
+        key=lambda pair: (pair[1]["after_h"], pair[0]),
     )
     arrivals: dict[int, dt.datetime | dt.time] = {}
     spent_min = 0.0
     for index, stop in order:
-        clock, rollover = add_hours(start, float(stop["after_h"]) + spent_min / 60.0)
+        mark = float(stop["after_h"])
+        before_min = spent_min + sum(minutes for at_h, minutes in additions if at_h < mark)
+        clock, rollover = add_hours(start, mark + before_min / 60.0)
         arrivals[index] = (
             dt.datetime.combine(date + dt.timedelta(days=rollover), clock)
             if date is not None
@@ -1036,6 +1076,47 @@ def arrival_times(
         duration = stop.get("duration_min")
         spent_min += float(duration) if isinstance(duration, int | float) else 0.0
     return arrivals
+
+
+def _addition_marks(
+    day: Mapping[str, Any],
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+) -> list[tuple[float, float]] | None:
+    """The riding mark and minutes of each addition that breaks up the riding.
+
+    ``None`` where one of them cannot be placed, which makes the day's arrivals
+    unknown rather than optimistic: the minutes are spent either way.
+
+    An addition carries ``at_km`` rather than a riding mark, because the day it
+    is named beside is budgeted without the legs (D-38). Where the legs are at
+    hand the mark is read from the position, the same inverse a matched stop
+    uses; where they are not, an ``after_h`` the caller stated is taken as
+    given.
+    """
+    marks: list[tuple[float, float]] = []
+    for entry in day.get("stop_additions") or []:
+        if not isinstance(entry, dict):
+            continue
+        # Before the ride it is already in riding_start_time, and after it no
+        # stop follows -- counting either would move every arrival twice.
+        if entry.get("position") in ("before_ride", "after_ride"):
+            continue
+        minutes = entry.get("minutes")
+        if not isinstance(minutes, int | float) or not minutes:
+            continue
+        after_h = entry.get("after_h")
+        if not isinstance(after_h, int | float):
+            at_km = entry.get("at_km")
+            after_h = (
+                riding_h_at_km(float(at_km), legs, leg_times)
+                if legs and isinstance(at_km, int | float)
+                else None
+            )
+        if not isinstance(after_h, int | float):
+            return None
+        marks.append((float(after_h), float(minutes)))
+    return marks
 
 
 def _decided_arrival(
@@ -1071,7 +1152,8 @@ def _decided_arrival(
         *(entry for entry in (day.get("stops") or []) if isinstance(entry, dict)),
         {"after_h": float(after_h), "duration_min": 0.0},
     ]
-    return arrival_times({**day, "stops": probe_stops}, date).get(len(probe_stops) - 1)
+    probe = {**day, "stops": probe_stops}
+    return arrival_times(probe, date, legs, leg_times).get(len(probe_stops) - 1)
 
 
 def _stop_hours(place: Place, reading: hours_reader.Verdict | None) -> StopHours | None:

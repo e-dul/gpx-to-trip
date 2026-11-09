@@ -15,6 +15,7 @@ from gpx_to_trip.models import (
     MODELS,
     Candidate,
     DailyLimits,
+    DayJudgement,
     DayPlan,
     OvernightArea,
     Plan,
@@ -266,3 +267,19 @@ def test_the_example_requests_still_validate(example_dir):
     for name in ("request.json", "request.full.json", "request.single-day.json"):
         payload = json.loads((example_dir / name).read_text(encoding="utf-8"))
         TripRequest.model_validate(payload)
+
+
+def test_the_published_contract_says_whose_unknown_an_item_is():
+    """D-04a reaches the agent that writes the document, not only the procedure.
+
+    An agent filling a day judgement reads the schema, so the distinction
+    between an unknown about the world and a question for the rider has to
+    survive into it; pass 1 filed three decisions as open questions because
+    nothing it read drew that line.
+    """
+    judgement = DayJudgement.model_json_schema()["properties"]["uncertainties"]["description"]
+    assert "not about" in judgement and "rider" in judgement
+
+    questions = Plan.model_json_schema()["properties"]["open_questions"]["description"]
+    assert "question actually put to the rider" in questions
+    assert "verification_task" in questions

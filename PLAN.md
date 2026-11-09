@@ -449,6 +449,12 @@ Reference:
 - [ ] Review tool names, descriptions, inputs, outputs, and error messages. Not
       done as a pass. Individual fixes have landed where a run exposed one,
       which is not the same as having reviewed the surface.
+- [x] **A response can be read without reprocessing it.** `--field <path>`,
+      repeatable, on every subcommand, narrowing `data` and leaving the
+      envelope's other four keys alone (D-02e). Registered once in `cli` for
+      every subcommand a module registered, so a new command gets it by
+      existing. docs/plan/slice-7a.md task 6; the measurement that chose this
+      over a text renderer or a narrower default is in that task.
 - [ ] Settle the subcommand naming convention before 4.1 adds six more tools;
       `append-note` and `close-run` follow the existing verb-first names and
       are part of whatever sweep this decides;
@@ -1042,14 +1048,26 @@ rest: implementing forty-nine findings as features would add capability to a
 system whose decisions are recorded nowhere a reader can check, and the output
 improves more from making every decision's criteria explicit and from cutting
 what the planner has to read. It runs after slice 7's measurement half and
-before its build half. Six review tasks — a dependency and flow map (its
-import-direction test cancelled), what data each procedure step uses, the decision
-register, the constants register, a measured distillation of what planning mode
-loads before any artifact — 100.6 kB at 1.2v, re-baselined from the 87 kB the
-brief recorded — and a projection over tool responses that closes milestone 3.5
-— then a seventh that implements what the review justifies, bounded to a
-deletion, a consolidation, a check or a projection. A new rule goes to the slice
-that needs it. **Task 8's closing run is slice 7d's run, read by two slices.**
+before its build half. **Four review tasks are left of the six, and that is
+the slice's main news as of 2026-11-09**: the dependency and flow map is done
+and its import-direction test cancelled; what data each procedure step uses is
+done in docs/plan/slice-7a-map.md Part 6, as a pre-1.2v snapshot nothing
+replaces; the **decision register is deferred** to docs/plan/engineering.md
+§ *The decision register, and why it is not a document*, with no slice owning
+it and docs/plan/slice-7b.md's precondition lifted; and the **constants
+register dropped**, because docs/plan/slice-8.md § *What it tests* is that list
+already and 49 of the package's 71 module-level constants carry their
+provenance at the line.
+The distillation of what planning mode loads is **measured and not cut**:
+101,859 bytes, ≈ 25.5k tokens, by bytes with docs/specification.md excluded as a
+selective read — and the measurement is the result, because only 3.6 kB of it
+is duplication while 14.9 kB is procedure prose for steps the skill declares it
+does not run. The cut follows docs/plan/slice-7e.md, which maps the 1.2v
+procedure onto SKILL.md, and is re-measured there. What remains in this slice
+is a projection over tool responses that closes milestone 3.5, and the task that
+implements what the review justifies. The bound on that last one was widened
+once, deliberately: a new *rule* still goes to the slice that needs it, but a
+defect producing a wrong figure is in. **Task 8's closing run is slice 7d's run, read by two slices.**
 The brief is docs/plan/slice-7a.md; the pass 1 and pass 2 feature fixes run next
 to it, not inside it.
 

@@ -905,6 +905,32 @@ docs/plan/slice-9.md, the benchmark, which is the first thing that depends on
 the shape not moving. If that window closes and nothing has gone wrong, that is
 evidence it was not needed.
 
+**Measured 2026-11-09, and the window moved.** docs/plan/slice-7a.md task 1
+answered the question this note could not answer by reading the file:
+partitioning `places`' 46 top-level names by the consumer that needs them gives
+three clusters — the category vocabulary and the survey (466 lines), what a
+candidate is worth (178), the route table and the density rule (377) — with
+**14 cross-cluster references, 11 of them to two value types**. Moving `Place`,
+`Category`, `CATEGORIES`, `TagFilter`, `CategoryResult` and
+`is_sheltered`/`SHELTER_TAGS` into a types leaf removes 12 of the 14, leaving
+`bin_candidate_weights`→`DensityBin` as the only ordering question, and it has
+one consumer. **The split is acyclic without a compatibility shim**, which is
+what this note could not establish. The verdict is three modules over one leaf:
+not one module, and not three.
+
+**It is docs/plan/slice-7e.md task 8a**, decided 2026-11-09, rather than the
+slice-8-to-slice-9 window above: `propose-stages` consumes clusters B and C, so
+building it first means building against the shape the split moves. The
+ordering decision belongs to the slice that consumes them.
+
+**One line to check later, from the same measurement**: `density_windows`
+([places.py:776](../../src/gpx_to_trip/places.py#L776)) has no caller in
+`src/` — it is the pre-`density_scan` form of the same rule, exercised only by
+eight references in `tests/test_places.py`, including the `core_factor=0.0`
+refusal. **Kept for now** (owner, 2026-11-09): deleting it drops those
+assertions unless they move to `density_scan`, which is the actual work and has
+no demand behind it yet.
+
 ## Evaluation and agent design
 
 **Where the scenarios come from: a human-driven pass.** The project owner
@@ -929,6 +955,102 @@ is the one register PLAN.md § Planning the next slice gained after 6a.
 - [ ] Compare the multi-agent workflow with a single-agent baseline.
 - [ ] Refine worker responsibilities and context boundaries using results.
 - [ ] Add parallel execution where it provides practical value.
+
+### Options declared more than once
+
+**Measured 2026-11-09, out of docs/plan/slice-7a.md task 6.** That task added
+`--field` once for every subcommand rather than as an entry per command
+(D-02e), on the owner's rule that multiplying a common option into per-command
+entries is obsolete. The same reading found four other flags already
+multiplied:
+
+| Flag | Declared in | What repeats |
+| --- | --- | --- |
+| `--places` | `cli_day`, `cli_places`, `cli_plan` (3 commands) | the flag, `default=None`, and *"a places.json from find-places-along-route (default: the run's own)"*; each help then states why that command reads it |
+| `--ascent-threshold-m` | `cli_day`, `cli_places`, `cli_route` | the flag and its default |
+| `--day` | `cli_day`, `cli_plan` | the flag and its default |
+| `--bin-km` | `cli_places`, `cli_route` | the flag and its default |
+
+`--run` is the counter-example and the pattern to copy: one
+`cli_support.add_run_option(parser, required=...)`, five call sites, one
+sentence of help with the required/optional half chosen by the argument.
+
+**What it would be: `add_places_option(parser, why)` and its three siblings** —
+the flag, the default and the shared clause in `cli_support`, the per-command
+reason passed in, because that reason is genuinely the command's and is the
+reason these were not shared in the first place. It ends in no run, so it is
+not slice work; it is PLAN.md § 3.5's *"review tool names, descriptions,
+inputs, outputs and error messages"*, which is still unticked and is the sweep
+this belongs to.
+
+### The decision register, and why it is not a document
+
+**Status: deferred out of docs/plan/slice-7a.md on 2026-11-09, the day it was
+shaped, and waiting for the slice that needs it.** That slice's task 3 asked
+for a register of every judgement that changes the plan; the owner was not
+convinced it earns its place, and nothing downstream still claims it — 7a's two
+register Done-when items are dropped and docs/plan/slice-7b.md's precondition
+is lifted. This note is what the task turned out to be once its inputs were
+read, kept because the shape kept being rediscovered.
+
+**Almost all of its content already exists, scattered.**
+docs/plan/slice-7a-map.md Part 6 carries an **Agent decides** row per procedure
+step which already states each judgement's criterion or records that there is
+none — §1's *whether the request is coherent enough to proceed*, §5's *when
+evidence is strong enough to plan on*, §6's *how long to allow for a researched
+stop* (P8), and `close-run --status` outside the ten steps. That is `D6` and
+`D7`. The findings also already name where each lands: `D1`'s seven **Code
+owns** clauses with no code and `D5`'s §6-against-D-25 conflict both resolve by
+one of two documents changing, not by a table.
+
+**So it is a pass, not an artifact.** Its output is the division
+docs/plan/pass-1.md § *Reading the tools* asks for — *"which of them is a rule
+a tool can hold … that division is the question, not a preference for more
+tools"* — and then four landings, each in a document that already exists:
+
+| What a row turns out to be | Where it lands |
+| --- | --- |
+| the owner is wrong in one of the two documents | procedure.md's **Code owns** / **Agent owns** line |
+| a criterion that can be decided from the plan's own data | a check in `validate`, and docs/specification.md records it |
+| a criterion that needs judgement | that step's criteria line in procedure.md |
+| a criterion that constrains rather than describes | an `A-` or `D-` in docs/specification.md |
+| nobody will decide one now | **recorded as having none** — the result, not a gap to fill with a plausible rule |
+
+That is lessons.md's own discipline applied to criteria rather than
+observations, and AGENTS.md already enforces it: a lesson takes effect only
+where the lesson says it must land.
+
+**No new file, and specifically not these three.** Not a fifth behaviour
+document next to docs/trip-planning/lessons.md: it would be loaded by planning
+mode, which docs/plan/slice-7a.md task 5 measured at 101,859 bytes and whose
+cut follows docs/plan/slice-7e.md. Not a tracked inventory of
+its own: it would go stale with nothing checking it, which is docs/plan/slice-7a-map.md's
+own fate and `M1`'s finding. Not in a run: runs are untracked. The collected
+list belongs in the slice file that settled it, which is where this repository
+already puts a slice's decisions and where docs/plan/slice-7b.md already waits
+for this one.
+
+**What it would be good for, stated so it can be judged rather than assumed.**
+Three readers, and each would otherwise re-read the code: docs/plan/slice-7b.md
+needs the division before it can hold the kind weight and a density term;
+docs/plan/slice-8.md needs each constant's criterion before a second route can
+give it a verdict; docs/plan/slice-9.md needs a written statement of what a
+decision was supposed to be made on, or a benchmark measures agreement with the
+last run. **What it is not good for**: it produces no better plan by itself,
+and three of the rows it would hold are already being fixed as P8, P9 and D4
+without it. If those land and nothing else wanted a row, that is the evidence
+it was not needed.
+
+**One thing it would measure that nothing else does.** A column for *where a
+run shows this judgement was applied*. `events.jsonl` records tool calls, not
+judgements; `notes.md` is prose that procedure.md § Working notes deliberately
+keeps non-load-bearing (*"notes explain the planning; they do not hold it"*);
+and map `S8` records that neither is read inside the package. So a judgement
+taken between two tool calls reaches the plan with no trace of what it rested
+on — which is the mechanism behind the 45-minute visit nobody stated
+(docs/plan/pass-1.md) and pass 2's hand-estimated arrival. Per judgement, that
+column is a measurement; as a general complaint it is already recorded and has
+changed nothing.
 
 ## What the runtime sketch held, and nothing else did
 

@@ -159,6 +159,13 @@ Record the mandatory stops and locked decisions as given, in the user's own
 words, whether or not their positions along the route can be established yet.
 §3.1 resolves them; §4 plans around them.
 
+Record what the rider wants out of the stops themselves the same way — long
+visits, or mostly riding along. It is a preference and not a constraint: it
+names no place, so nothing here resolves it and no step reasons about it yet.
+What it may later do is bear on whether a stop is worth making and on which of
+several sourced durations to take; what it may never do is scale one, because a
+figure it adjusted is a figure no source gave.
+
 Day dates follow from the start date. Where the request gives none, assume the
 trip starts tomorrow, label that as an assumption, and state that a different
 start date shifts every day's date and nothing else (A-11).
@@ -707,10 +714,13 @@ the reduced visit and the full one are reported, each with what it costs, so a
 correction (§10) can swap them.
 
 Two obligations come with the reduced form, and they are what keep it honest.
-Its duration is an estimate unless a source gives one, and it is labelled as
-such (§9) even though the place itself is source-reported — the sources
-establish what the place is and the terms of the visit being declined, which is
-not the same as establishing what a shorter visit costs. And what the reduced
+Its duration is the figure a source gave for a visit of that form, or the
+rider's own. A figure between two sourced figures, or short of one, is not an
+estimate but an invention: where no source priced the reduced form, the
+duration is a question for the rider rather than a number in the plan. The
+place itself being source-reported does not settle it — the sources establish
+what the place is and the terms of the visit being declined, which is not the
+same as establishing what a shorter visit costs. And what the reduced
 form does not establish is stated: whether anything can be seen from outside,
 whether a site can be entered without a ticket, whether the stop is worth
 making at all. Nothing in a discovery pass or a research brief answers those by
@@ -751,6 +761,30 @@ elevation is unknown, research §5 could not complete — each one stays attache
 to the day it affects and is recorded as an open question of the plan, with a
 verification task where a person can settle it. A day that rests on one is
 marked provisional, and says which unresolved item makes it so.
+
+**Three kinds of unknown, and only one of them is an uncertainty.** They are
+told apart by who can settle them, not by how important they are:
+
+- A **preference** the rider holds and has not stated — a hot meal or not,
+  the reduced visit or the full one, whether a tower is worth climbing. The
+  rider removes it in a sentence, for nothing.
+- A **decision** that is the rider's to make — is 17:00 firm, is this the day
+  to go longer. Also theirs, also free.
+- A **fact about the world** — whether the fortress sells a non-guided ticket
+  on the ride date. The rider does not know this either, and settling it costs
+  a retrieval or a phone call.
+
+So a preference and a decision are **asked**; a fact about the world is
+**retrieved** (§5) or carried as a verification task a person can settle. A
+decision is never recorded as an uncertainty: filing one makes the plan look
+blocked on the world when it is waiting on a question nobody put, and it spends
+the rider's attention on reading a caveat instead of answering a sentence. Where
+the rider cannot be reached, the decision is still a question put to them and
+says so — not an unknown about the route.
+
+Put the question before the expensive pass wherever the answer would change
+what is worth retrieving: a decision taken after the budget is spent costs the
+run the retrievals it would have redirected.
 
 Provisional is `provisional` on the day, and the item behind it goes in that
 day's `uncertainties` (D-15). Both halves are required: the mark says the day's
@@ -868,8 +902,12 @@ first one did. Say which round the validated plan comes from.
 
 ### 9. Save and report
 
-- **Takes:** the validated plan, the sources behind it, the decisions taken,
-  and the inputs its calculations used.
+- **Takes:** two things, and not at the same point. **Persistence takes the
+  assembled plan**: a version is saved before §8 can validate it, because
+  validation reads a saved plan and saving checks a plan's structure and not its
+  truth. **The report takes the validated plan**, the sources behind it, the
+  decisions taken, and the inputs its calculations used. One sentence covering
+  both left a reader unable to tell which artifact the clause constrains.
 - **Gives:** a persisted plan version outside conversation history; the
   readable report, its source register, the preparation and verification
   checklist, the required notice, and the supported exports.
@@ -904,6 +942,23 @@ Distinguish:
 A class is assigned where the value arises, not at report time. By the time a
 report is written, a bare figure no longer remembers whether it was measured,
 estimated, or suggested, so a step that produces a value says which it is.
+
+**A question for the rider is not an uncertainty about the world**, and the
+report keeps them apart: an unanswered preference or decision is presented as
+the question it is, with the answer's consequence, while an unsettled fact is a
+verification task naming what would settle it (§6). A reader who cannot tell
+the two apart cannot tell what is theirs to do.
+
+**A published time is buffer-free, and the buffer is stated once.** Every hour
+a report gives for a point inside the day — an arrival, the hour a stop is
+reached, the hour an opening time is read against — excludes the day's
+contingency buffer, because that is the figure the plan computed and the figure
+a rider compares against an opening hour. The buffer appears once, as the
+day's own figure, beside the end of the day it bounds. A table that mixes the
+two conventions is what published an arrival an hour early with every figure in
+it individually correct, and no reader can tell which convention a time follows
+by looking at it. An arrival is approximate and says so; the buffer is what
+absorbs the difference.
 
 Where the plan was revised, the report says so: which round the plan comes
 from, which days that round restaged, and which of its days rest on research

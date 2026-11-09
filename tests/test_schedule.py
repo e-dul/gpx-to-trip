@@ -8,6 +8,7 @@ import pytest
 
 from gpx_to_trip.models import DailyLimits
 from gpx_to_trip.schedule import (
+    DEFAULT_FLAT_SPEED_KMH,
     Leg,
     RestModel,
     SpeedModel,
@@ -858,3 +859,56 @@ def test_a_day_with_no_off_ride_time_reads_exactly_as_before():
     assert schedule.day_end_time == schedule.finish_time
     assert schedule.riding_start_time == schedule.start_time
     assert "off_ride" not in schedule.assumptions
+
+
+def test_a_stated_average_replaces_the_model_rather_than_tuning_it():
+    """P4: the rider's own average already contains what their climbing costs."""
+    stated = SpeedModel(avg_speed_kmh=20.0)
+
+    assert stated.riding_time_h(60.0, 1000.0) == pytest.approx(3.0)
+    # The same distance with no climbing is the same time: the ascent carries
+    # no penalty on top of a figure that already contains it.
+    assert stated.riding_time_h(60.0, None) == pytest.approx(3.0)
+    assert stated.model_name == "stated-average-speed"
+
+    assumptions = stated.assumptions()
+    assert assumptions["model"] == "stated-average-speed"
+    assert assumptions["avg_speed_kmh"] == 20.0
+    assert "flat_speed_kmh" not in assumptions
+    assert "no penalty" in assumptions["basis"]
+
+
+def test_the_default_model_still_reads_distance_and_ascent():
+    default = SpeedModel()
+
+    assert default.riding_time_h(60.0, 1000.0) > default.riding_time_h(60.0, None)
+    assert default.model_name == "flat-speed-with-ascent-penalty"
+    assert default.assumptions()["flat_speed_kmh"] == DEFAULT_FLAT_SPEED_KMH
+
+
+def test_a_stated_average_of_zero_is_refused():
+    with pytest.raises(ValueError):
+        SpeedModel(avg_speed_kmh=0.0)
+
+
+def test_an_unknown_ascent_does_not_make_a_stated_average_optimistic():
+    """The note that an unknown ascent leaves the estimate optimistic is the
+    default model's, and it is wrong about a stated average."""
+    stated = evaluate_day(
+        day=1,
+        start_time=time(8, 0),
+        distance_km=60.0,
+        ascent_m=None,
+        stop_minutes=30.0,
+        speed_model=SpeedModel(avg_speed_kmh=20.0),
+    )
+    default = evaluate_day(
+        day=1,
+        start_time=time(8, 0),
+        distance_km=60.0,
+        ascent_m=None,
+        stop_minutes=30.0,
+    )
+
+    assert "optimistic" not in stated.assumptions["ascent"]
+    assert "optimistic" in default.assumptions["ascent"]

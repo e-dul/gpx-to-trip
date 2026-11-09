@@ -73,7 +73,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
-| `assemble` | Building one day of a plan from a run's own documents | `models`, `result` |
+| `assemble` | Building one day of a plan from a run's own documents | `models`, `result`, `schedule` |
 | `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `places`, `result`, `schedule` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `schedule`, `result` |
@@ -81,7 +81,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `runs` | Run directories and manifests | nothing |
 | `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `result` |
 | `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose | `cli_support`, and the modules its commands call |
-| `cli` | `main`, the exception mapping, the event log, parser assembly | the `cli_<group>` modules |
+| `cli` | `main`, the exception mapping, the event log, parser assembly | the `cli_<group>` modules, `cli_support`, `gpx_io` (`GpxError`, in the exception mapping), `result`, `runs` |
 
 `geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
 that everything else rests on, so it stays testable in isolation and can be
@@ -90,6 +90,10 @@ cross-checked against an independent implementation.
 `overpass` is the only module that uses the network, and only `cli_places`
 imports it. That is what keeps the rest of the package runnable, and the test
 suite runnable, without a connection.
+
+`research` has the widest `cli_` fan-out of any module: `cli_day`, `cli_places`
+and `cli_plan` all import it, so a change to the §5 funnel reaches three
+groups.
 
 The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_day`, `cli_plan`
 and `cli_run`. They are a layer, not a level: none imports another, each
@@ -139,9 +143,10 @@ importing back, and what a place is called, which `research` reads. `day` is
 the span module it was the other half of.
 
 `hours` reads one `opening_hours` value against one moment and depends on
-nothing, like `geo`: no clock, no filesystem, and no knowledge of stops. It
-gives up on the parts of the syntax it does not implement, so what it cannot
-read it reports unknown rather than partly believing (D-40).
+nothing, like `geo`: no clock, no filesystem, and no knowledge of stops. Unlike
+`geo` it has exactly one consumer, `stops`. It gives up on the parts of the
+syntax it does not implement, so what it cannot read it reports unknown rather
+than partly believing (D-40).
 
 ### result
 
@@ -398,6 +403,18 @@ so riding time can never be measured from a track. Estimation is not a
 shortcut, it is the only option, which is why the parameters travel with the
 number. See assumption A-05 in the specification.
 
+**It holds two models and `model_name` says which ran.** With `avg_speed_kmh`
+set -- `evaluate-day --avg-speed-kmh`, a speed the rider stated -- the riding
+time is the distance at that average and the ascent carries no penalty, because
+a rider's own average over their own terrain already contains it (A-05a). The
+`assumptions()` output then carries `avg_speed_kmh` and not the two parameters,
+so a reader cannot mistake one model's figures for the other's. Two places read
+that back rather than re-deciding it: `stops.day_legs`, so a stop is moved by
+the figures that placed it, and `validate._day_speed_model`, so a day is not
+rechecked against a model it was never built with. A stated average also
+changes what an unknown ascent means -- the day is no longer optimistic for
+want of a climbing figure, and `evaluate_day` says so.
+
 `evaluate_day` builds the day budget as riding time plus stops plus buffer, and
 returns `finish_time` with a `finish_date_offset_days` for past-midnight
 finishes.
@@ -580,7 +597,7 @@ description.
 | `places/places.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
 | `places/route-bins-<track>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
-| `plans/day-<n>-stops.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) |
+| `plans/day-<n>-stops.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) — including `arrival`, about when the rider reaches it, buffer-free and carried into the plan |
 | `plans/areas-<category>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27) |
 | `plans/day-<n>-schedule.json` | the agent, redirecting `evaluate-day` | The day's schedule response as the tool returned it, including the speed model's and the rest rule's parameters. `evaluate-day` writes nothing itself, so the path is a convention of the skill |
 | `plans/day-<n>-schedule-with-visit.json` | the agent, redirecting `evaluate-day` | A second schedule response for the same day, re-evaluated with a researched stop's time included. `evaluate-day` takes a derived budget or a stated one and not a derived budget plus an addition, so adding a visit means restating the whole stop budget — and both responses stay, because the first is where the derivation is |
@@ -612,16 +629,18 @@ cannot see.
 ### cli
 
 Argparse subcommands, one handler each. A handler returns a `Result`; `main`
-serialises it with `cli_support.emit` and returns its `exit_code`. Handlers
+records the call, narrows the response if the caller passed `--field`, and
+serialises it with `cli_support.emit`, returning the `exit_code`. Handlers
 never choose an exit code themselves.
 
 `cli` itself holds only what belongs to no one command: `main`, the exception
 mapping below, the event-log record every call goes through, and a
 `_build_parser` that asks each `cli_<group>` module to register its own
 subcommands. A group module owns its parsers, its handlers, and the prose of
-its responses; `cli_support` holds the three things every group needs -- `emit`,
-`JsonArgumentParser`, and `add_command`/`add_run_option` -- and is separate so a
-group can use them without importing the module that imports it.
+its responses; `cli_support` holds what every group needs -- `emit`,
+`JsonArgumentParser`, `add_command`/`add_run_option`, and the `--field`
+projection (`add_field_option`, `project`) -- and is separate so a group can use
+them without importing the module that imports it.
 
 What is *not* in a group module is the arithmetic. A handler reads arguments,
 reads and writes files, and calls the module that owns the concern: `day` for a
@@ -661,6 +680,19 @@ the envelope. Argparse would otherwise print plain text to stderr and exit 2,
 which is neither the documented contract nor parseable. Subparsers inherit the
 class automatically, since `add_subparsers` defaults to `type(self)`.
 `--help` and `--version` remain argparse's own output.
+
+`--field` is added in `_build_parser`, once, by walking
+`subparsers.choices` after every group has registered. It is a property of the
+envelope rather than of any command's arguments (D-02e), so a new subcommand
+gets it by existing and no group module can forget it or word it differently.
+
+`_projected` applies it **after** `_record_call` and nowhere else. That order
+is the whole of the read-only guarantee: the event log's status, issue codes and
+`response_bytes` are the full call's, so a run records what the tool did rather
+than what one reader chose to look at. A path that does not resolve replaces the
+response with a `field_unknown` input error, which is why `project` raises
+instead of returning `None` -- an absent figure and a figure that is unknown are
+different answers, and the option exists to stop them being confused.
 
 `_record_call` appends the event for every call after the handler returns, so
 one place covers the calls that failed as well as those that worked. Argparse
@@ -719,7 +751,11 @@ separate config file.
    the status and exit code follow from the issues, so there is no exit code to
    choose. Nothing is added to `cli` itself.
 4. Expose parameters that change results as flags, and echo them in the
-   output.
+   output. Do not declare a flag that already exists on other commands for the
+   same thing: a common option belongs in `cli_support` with one call site per
+   command, as `--run` has, or is registered for every subcommand in
+   `_build_parser`, as `--field` is. `--field` needs nothing from a new
+   command -- a reader can project any `data` it returns.
 5. If the natural output is long, write the full data as a run artifact and
    return a bounded summary with its path, as `inspect-route` does with the
    elevation profile (D-02d). The response is sized for a model's context; the

@@ -21,6 +21,15 @@ under which a measurement and a coincidence look identical.
 Each of these is a figure or rule whose evidence is one route. The slice's
 value is the list shrinking, whichever way each entry goes.
 
+**Complete this list before choosing the route, against the constants
+themselves rather than against memory.** There are 71 module-level constants in
+`src/gpx_to_trip/`, 49 of them carrying their own provenance in a comment above
+the line, and a figure nobody noticed cannot get a verdict. That is an hour's
+reading, not a register: docs/plan/slice-7a.md task 4 proposed one, and it was
+dropped on 2026-11-09 because this list is it and a table would be a third copy
+of a sentence already written at the constant and, for A-12, A-16 and A-17, in
+docs/specification.md as well.
+
 - **`DEFAULT_QUERY_BUDGET = 304`** — set from water's proven chunk on this
   route, as [overpass.py:60](../../src/gpx_to_trip/overpass.py#L60) records.
   A route of a different shape bounds a request differently.

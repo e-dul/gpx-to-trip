@@ -97,9 +97,13 @@ version they corrected and the one it replaced.
   field. §1 records a constraint as given; a paraphrase is your reading of it.
 - **An assumption says why.** `assumed` is field to reason, and it has to reach
   the plan's `assumptions` as well — a record is not the plan.
-- **A decision is never assumed.** `interests`, `mandatory_stops`,
-  `locked_decisions` and `notes` are the rider saying what the trip is for.
-  Ask, or leave the field empty and record the question.
+- **A decision is never assumed.** `interests`, `stop_preferences`,
+  `mandatory_stops`, `locked_decisions` and `notes` are the rider saying what
+  the trip is for. Ask, or leave the field empty and record the question.
+- **`stop_preferences` is what the rider wants out of the stops**, in their own
+  words — long visits, or mostly riding along. Record it and plan nothing
+  around it: nothing reads it yet, and a silence is a rider with no
+  preference.
 - **Distinguish preferred from max limits.** Never restate one as the other,
   and never relax a hard limit later to make a plan fit (R-02).
 - **No start date means tomorrow, labelled as an assumption** (A-11), in the
@@ -312,6 +316,32 @@ uv run gpx-to-trip merge-research --run <run>
   the retrievals that failed. An unreported spend is unknown, not zero, and
   "neither worker borrowed from the other" is only a figure once both
   reported.
+- **A run's cost has three axes, and they are known by three different
+  parties.** `save-worker-result` returns them together under `data.cost`.
+  `retrievals_spent` is the worker's own count. **`runtime_s` is yours**: take
+  the clock before you delegate and after the result comes back, and pass
+  `--runtime-s <seconds>` when you save it — a worker has `Read`, `Write`,
+  `WebSearch` and `WebFetch` and no clock, so it cannot report this and must not
+  be asked to. Saving without it warns (`worker_runtime_unreported`).
+  `tokens` nothing supplies yet: the figure lives in the harness's own
+  transcript, so leave it null rather than estimating one.
+
+  **Without any flag you already get an approximation**: the response carries
+  `elapsed_since_plan_s`, the gap between the research plan and this result,
+  which bounds the worker's time from above — it covers your brief-writing and
+  any worker running beside this one. Measuring is better where you can: read
+  the clock **before** you delegate and pass that reading; the tool subtracts
+  it from the clock at save time, so the elapsed figure is code's and not
+  yours. One shell call cannot span the delegation — the worker is not a
+  shell command, and a variable set in one call is gone by the next — so this
+  is two calls with the delegation between them:
+
+  ```bash
+  date +%s                       # before delegating: note the number
+  # delegate the topic, wait for the worker's result, save it:
+  uv run gpx-to-trip save-worker-result <result.json> --run <run> \
+    --started-at <that number>
+  ```
 - `merge-research` joins both results on the OSM reference into
   `workers/merged-candidates-<n>.json`: one candidate per place, named and
   positioned from the places artifact, with each worker's finding attributed to
@@ -360,6 +390,15 @@ uv run gpx-to-trip evaluate-day --run <run> --day 1 --start-time 09:00 \
 - `--start-time` is required and has no default. A missing start time is
   clarified or carried as a labelled assumption (R-03).
 - Pass only the limits the request actually states. Omit the rest.
+- **Pass `--avg-speed-kmh` where the rider stated an average**, and nothing
+  where they did not. A stated average replaces the speed model rather than
+  tuning it: the day's riding time is the distance at that average and the
+  climbing carries no penalty on top, because the rider's own average over
+  their own terrain already contains it (A-05a). The day's `assumptions.model`
+  then reads `stated-average-speed`. **The stops move with it** — a stop's
+  position is a riding-time mark — so do not reconcile a stated-average day's
+  positions with a default-model day's, and pass the same average to
+  `validate-plan`.
 - Do not pass `--stop-minutes` unless the request states a stop budget.
   Omitted, one stop budget is derived from the day's riding and climbing and
   placed along the track, the meal taking its share of it rather than adding to
@@ -540,6 +579,18 @@ calculate — the date, the assumptions, the uncertainties, the overnight area,
 whether the day is provisional — as a day-judgement document, and the tool
 reads every figure out of the responses the run already holds.
 
+**An `uncertainties` entry is about the world, never about the rider** (§6).
+Three kinds of unknown, told apart by who can settle them: a **preference** the
+rider has not stated and a **decision** that is theirs — hot meal or not, the
+reduced visit or the full one, is 17:00 firm — are **asked**, and the rider
+settles each in a sentence for nothing; a **fact about the world**, like
+whether a site sells a non-guided ticket on the ride date, is **retrieved** in
+step 4 or carried as a verification task. Never file a decision as an
+uncertainty or an open question instead of asking it: pass 1 did that three
+times, and the plan read as blocked on the route while it was waiting on
+questions nobody had put. Ask before the deep pass wherever the answer changes
+what is worth retrieving.
+
 ```bash
 uv run gpx-to-trip assemble-day <run>/plans/day-1-schedule.json \
   --stops <run>/plans/day-1-stops.json \
@@ -573,6 +624,13 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
   the day's schedule block then reads "stated by the caller" for figures the
   rule produced. The visit's stop needs a `notes` saying what placed it, or the
   addition is refused.
+- **A visit's minutes come from a source or from the rider, never from
+  between them** (§6). A worker's figure arrives as `visit_minutes` on a
+  merged candidate with the source that gave it, and `visit_time_unknown`
+  where it looked and found none. Take that figure, or the rider's own; where
+  the reduced form was priced by nobody, ask rather than writing a number
+  — pass 1's plan carried 45 minutes between a sourced 15–20 and a sourced
+  70 + 40, and nothing could tell that from an estimate.
 - **A visit with no riding after it is not a break in the day** (D-39). Give
   the stop its real `at_km`: a stop at the end of the day's stretch — or before
   its start — is an activity done off the bike at one end of the day, and
@@ -659,6 +717,15 @@ leave out:
 Label each statement by where its value came from — source-reported,
 calculated, estimated, model recommendation, unverified, or user-supplied —
 each assigned where its value arose rather than at report time (§9).
+
+**Every time you publish for a point inside the day is buffer-free, and the
+buffer is stated once** (§9). Each stop carries its own `arrival`, written by
+`match-stops` and carried into the plan: read it rather than re-running
+`evaluate-day` on a sub-span, and never estimate one by hand. `finish_time` and
+`day_end_time` include the buffer and belong beside the end of the day; the
+day's `buffer_h` is named once, as the thing that absorbs the difference. A
+table mixing the two conventions published an arrival an hour early with every
+figure in it individually correct.
 
 ### 10. Close the run
 

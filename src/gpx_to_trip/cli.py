@@ -31,7 +31,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from . import __version__, cli_day, cli_places, cli_plan, cli_route, cli_run
-from .cli_support import JsonArgumentParser, emit
+from .cli_support import FieldPathError, JsonArgumentParser, add_field_option, emit, project
 from .gpx_io import GpxError
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
 from .runs import open_run
@@ -70,8 +70,47 @@ def main(argv: Sequence[str] | None = None) -> int:
     duration_ms = (time_module.perf_counter() - started) * 1000.0
     result = _record_call(args, result, duration_ms)
 
-    emit(result.to_dict())
-    return result.exit_code
+    response, exit_code = _projected(args, result)
+    emit(response)
+    return exit_code
+
+
+def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any], int]:
+    """The response to print, narrowed to ``--field`` when the caller asked.
+
+    The projection is applied after the call has been recorded, and never
+    before: the run holds what the tool did, not what one reader chose to look
+    at (D-02e). So the event log's status, issue codes and response size are
+    the full call's on a projected read, which is why the view costs the run
+    nothing.
+
+    The envelope keeps its five keys and only ``data`` narrows. A path that
+    does not resolve replaces the response with a usage error, because a
+    projection that answered a mistyped path with silence is the failure this
+    option exists to remove.
+    """
+    paths = getattr(args, "field", None)
+    if not paths:
+        return result.to_dict(), result.exit_code
+
+    if result.data is None:
+        failed = Result.input_error(
+            result.command,
+            "field_unknown",
+            f"This call carries no data to project, so {', '.join(paths)} cannot resolve. "
+            f"The unprojected response says what happened.",
+        )
+        return failed.to_dict(), failed.exit_code
+
+    try:
+        data = project(result.data, list(paths))
+    except FieldPathError as exc:
+        failed = Result.input_error(result.command, "field_unknown", str(exc))
+        return failed.to_dict(), failed.exit_code
+
+    response = result.to_dict()
+    response["data"] = data
+    return response, result.exit_code
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -95,6 +134,13 @@ def _build_parser() -> argparse.ArgumentParser:
     cli_day.add_subcommands(subparsers)
     cli_plan.add_subcommands(subparsers)
     cli_run.add_subcommands(subparsers)
+
+    # --field is added here, once, for every subcommand a module registered,
+    # rather than by each parser declaring it: it is a property of the
+    # envelope and not of any command's own arguments (D-02e), so a new
+    # subcommand gets it by existing and a reader finds it in every --help.
+    for subparser in subparsers.choices.values():
+        add_field_option(subparser)
 
     return parser
 
