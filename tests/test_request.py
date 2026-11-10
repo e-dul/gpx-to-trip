@@ -126,6 +126,18 @@ def test_provenance_naming_a_field_the_request_does_not_set_is_a_warning():
     assert "request_provenance_names_no_value" in _codes(review)
 
 
+def test_provenance_for_a_handed_over_field_is_not_a_missing_value():
+    """`title` and `track` need no provenance entry, so an entry is not a fault.
+
+    It fired on both in pass 2 and cost a `save-request` version that reads
+    like a rider correction and was not one; its message offered two
+    explanations of which neither was the answer.
+    """
+    review = review_request(_record(stated={"title": "the rider's own name for it"}))
+
+    assert "request_provenance_names_no_value" not in _codes(review)
+
+
 def test_provenance_naming_no_request_field_at_all_is_rejected_by_the_model():
     with pytest.raises(ValueError, match="not a request field"):
         _record(stated={"max_distance": "80"})

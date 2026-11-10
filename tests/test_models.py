@@ -20,6 +20,7 @@ from gpx_to_trip.models import (
     OvernightArea,
     Plan,
     PlannedStop,
+    ResearchCandidate,
     Source,
     TripRequest,
     WorkerResult,
@@ -226,8 +227,27 @@ def test_a_single_line_field_rejects_control_characters():
 
 
 def test_a_single_line_field_is_length_bounded():
-    with pytest.raises(ValidationError, match="longer than"):
+    with pytest.raises(ValidationError, match="at most 300 characters"):
         TripRequest(**_request(title="x" * (MAX_LINE_CHARS + 1)))
+
+
+def test_a_length_bound_travels_with_the_field_into_the_schema():
+    """The bound is part of the contract, so it has to be in the published schema.
+
+    It was enforced by a validator alone and appeared nowhere in
+    `schema --model`, which the skill calls the contract — and both independent
+    passes exceeded it on their first attempt.
+    """
+    properties = TripRequest.model_json_schema()["properties"]
+
+    assert properties["title"]["maxLength"] == MAX_LINE_CHARS
+    assert properties["interests"]["maxItems"] == MAX_LIST_ITEMS
+    assert properties["interests"]["items"]["maxLength"] == MAX_LINE_CHARS
+    assert any(option.get("maxLength") == MAX_TEXT_CHARS for option in properties["notes"]["anyOf"])
+    # The validator still runs: what no keyword states is a line break or a
+    # control character.
+    with pytest.raises(ValidationError, match="single line"):
+        TripRequest(**_request(title="two\nlines"))
 
 
 def test_notes_may_hold_several_lines():
@@ -237,7 +257,7 @@ def test_notes_may_hold_several_lines():
 
 
 def test_notes_are_length_bounded():
-    with pytest.raises(ValidationError, match="longer than"):
+    with pytest.raises(ValidationError, match="at most 4000 characters"):
         TripRequest(**_request(notes="x" * (MAX_TEXT_CHARS + 1)))
 
 
@@ -247,7 +267,7 @@ def test_notes_reject_control_characters():
 
 
 def test_a_list_field_is_count_bounded():
-    with pytest.raises(ValidationError, match="more than"):
+    with pytest.raises(ValidationError, match="at most 50 items"):
         TripRequest(**_request(interests=["x"] * (MAX_LIST_ITEMS + 1)))
 
 
@@ -283,3 +303,31 @@ def test_the_published_contract_says_whose_unknown_an_item_is():
     questions = Plan.model_json_schema()["properties"]["open_questions"]["description"]
     assert "question actually put to the rider" in questions
     assert "verification_task" in questions
+
+
+def test_a_research_candidate_records_who_selected_it():
+    """One enum, no logic: a rider's pick and a planner's are different facts.
+
+    Without it a deselection exists only in the conversation, and a checkpoint
+    that asks the rider what not to spend on could never be checked.
+    """
+    planner = ResearchCandidate(osm_type="node", osm_id=1)
+    rider = ResearchCandidate(osm_type="node", osm_id=2, selected_by="rider")
+
+    assert planner.selected_by == "planner"
+    assert rider.selected_by == "rider"
+    with pytest.raises(ValidationError):
+        ResearchCandidate(osm_type="node", osm_id=3, selected_by="worker")
+
+
+def test_what_the_agent_writes_is_published_and_what_a_tool_writes_is_not():
+    """Publishing a model nothing hands over invites a caller to construct it.
+
+    Withholding one the agent must write is the defect: `research-topic` and
+    `research-candidate` were reachable only nested inside `research-plan`.
+    """
+    assert {"research-topic", "research-candidate", "manifest"} <= set(MODELS)
+    # Written by a tool and only read: reachable nested in the documents that
+    # carry them, not as something a caller constructs.
+    for name in ("nearest-candidate", "stop-search", "stop-weight", "merged-candidate"):
+        assert name not in MODELS

@@ -157,12 +157,25 @@ uv run gpx-to-trip schema --model trip-request
 ```
 
 `--model` is one of `candidate`, `candidate-finding`, `daily-limits`,
-`day-judgement`, `day-plan`, `merged-candidates`, `overnight-area`, `plan`,
-`planned-stop`, `request-record`, `research-plan`, `source`, `stop-alternative`,
-`stop-hours`, `stop-placement`, `trip-request`,
-or `worker-result`. The
-response carries the schema under `data.schema`, with the class name and the
-model name it was asked for.
+`day-judgement`, `day-plan`, `manifest`, `manifest-document`,
+`merged-candidates`, `overnight-area`, `plan`, `planned-stop`,
+`request-record`, `research-candidate`, `research-plan`, `research-topic`,
+`source`, `stop-alternative`, `stop-hours`, `stop-placement`, `trip-request`,
+or `worker-result`. The response carries the schema under `data.schema`, with
+the class name and the model name it was asked for.
+
+**What is published is what you write or are handed.** `research-topic` and
+`research-candidate` are published because you write them by hand, and
+`manifest` because its rows are what a figure in a report is traced through.
+What a tool writes and you only read — a stop's search, its weight, its span, a
+merged candidate — stays unpublished and is reachable nested inside the document
+that carries it: constructing one would be inventing the arithmetic the tool
+exists to do.
+
+**Length bounds are in the schema**, as `maxLength` and `maxItems` on the field
+they bind: 300 characters for a single line, 4000 for prose, 50 items for a
+list. They used to be enforced by a validator and stated nowhere, which is one
+constraint the published contract omitted.
 
 Every model rejects unknown fields, which the schema states as
 `additionalProperties: false`. A misspelled field name is an error rather than

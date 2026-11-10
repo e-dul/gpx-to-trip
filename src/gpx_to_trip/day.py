@@ -47,6 +47,13 @@ class DaySpan:
     legs: list[Leg] = field(default_factory=list)
 
 
+# How far past the end of the track a stated ``--to-km`` may sit and still mean
+# the end of it. D-07's own tolerance for a position on a recorded track, which
+# is what a rounded route length is: `inspect-route` reports metre-fraction
+# precision and three decimals of a kilometre overshoot by centimetres.
+ROUNDING_TOLERANCE_KM = 0.1
+
+
 def track_span(
     gpx: str,
     from_km: float | None,
@@ -67,11 +74,22 @@ def track_span(
         raise ValueError(
             f"--from-km ({start_km}) is at or past the track length of {total_km:.4f} km."
         )
-    if end_km > total_km:
+    clamped_to_km: float | None = None
+    if end_km > total_km + ROUNDING_TOLERANCE_KM:
         # Four decimals, not one: a limit rounded to 64.7, or even to 64.651,
         # reads as no smaller than the 64.651 it has just rejected, and the
         # caller is left to guess by how much they overshot.
         raise ValueError(f"--to-km ({end_km}) is past the track length of {total_km:.4f} km.")
+    if end_km > total_km:
+        # A tool's own reported length, handed back to it. `inspect-route`
+        # reports 64.65071032188085; rounded to three decimals and passed as
+        # `--to-km` it overshoots by 29 cm, and both independent passes were
+        # refused by it on first use -- which makes it a trap rather than a
+        # mistake. Inside D-07's own position tolerance the end of the track
+        # *is* what the caller named, so the span is taken to the end and the
+        # response says it was. Beyond that it is a different span and stays
+        # refused.
+        clamped_to_km, end_km = end_km, total_km
 
     points = slice_points(track.points, start_km * 1000.0, end_km * 1000.0)
     elevation = elevation_stats(points, threshold_m=ascent_threshold_m)
@@ -86,7 +104,8 @@ def track_span(
         source={
             "gpx": track.source_path,
             "requested_from_km": start_km,
-            "requested_to_km": end_km,
+            "requested_to_km": clamped_to_km if clamped_to_km is not None else end_km,
+            "to_km_clamped_to_track": clamped_to_km is not None,
             "track_length_km": total_km,
             "point_count": len(points),
             "elevation_coverage": elevation.coverage,
@@ -96,7 +115,30 @@ def track_span(
                 "differs slightly from the requested boundaries."
             ),
         },
-        findings=span_findings(elevation.coverage),
+        findings=[
+            *span_findings(elevation.coverage),
+            *(
+                [
+                    Issue(
+                        code="to_km_at_the_end_of_the_track",
+                        severity="info",
+                        message=(
+                            f"--to-km {clamped_to_km} is {(clamped_to_km - total_km) * 1000:.2f} m "
+                            f"past this track's {total_km:.4f} km, which is within the "
+                            "tolerance a position on a recorded track already carries "
+                            "(D-07), so the span was taken to the end of the track. A "
+                            "tool's own reported length, rounded, is this figure."
+                        ),
+                        detail={
+                            "requested_to_km": clamped_to_km,
+                            "track_length_km": total_km,
+                        },
+                    )
+                ]
+                if clamped_to_km is not None
+                else []
+            ),
+        ],
         legs=legs_from_points(points, start_km, ascent_threshold_m),
     )
 

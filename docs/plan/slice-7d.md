@@ -1,6 +1,16 @@
 # Slice 7d — an artifact is addressable, §3 collects, and three wrong figures go
 
-**Status: created 2026-11-09, on the project owner's decision, after
+**Status: tasks 1-14 built 2026-11-10.** The naming mechanism, the write guard,
+the per-pass discovery identity, the numbered artifacts of `propose-areas`,
+`match-stops` and `evaluate-day`, `export-days` inside the run, the manifest's
+mapping and `save-report`, `Result.run_id`, the containment split and
+`close-run`'s required-call check, the three defects, the natural-feature
+categories, the contract's self-description, and the traceability
+demonstration. The policy is in docs/specification.md as D-43 to D-48, and D-22
+is superseded. What is not here is in § Deliberately not in this slice: §3.1
+and §4 are docs/plan/slice-7e.md, and the closing run is that slice's.
+
+**Created 2026-11-09, on the project owner's decision, after
 docs/trip-planning/procedure.md was revised to 1.2v. It is the next slice as of
 2026-11-09**, docs/plan/slice-7a.md tasks 1-7 being done; what that slice
 shipped is listed in PLAN.md § Next action, and three of its propositions
@@ -61,11 +71,11 @@ document kinds**, because 7e adds variants to it.
 
 Eight questions this slice left open were settled with the project owner before
 it started. They are stated here because every task below depends on at least
-one. docs/specification.md gets the ones that are product rules — the naming
-policy (7d-1, 7d-2), the per-document manifest row (7d-3) and run identity
-(7d-6) — under `D-` ids assigned when they are written there, **written when
-task 6 lands rather than before it**, because 7d-3's row shape is the one part
-still liable to move while the helper is built. The numbers below exist so the
+one. docs/specification.md got the ones that are product rules — the naming policy
+(7d-1, 7d-2) as **D-43 and D-44**, the per-document manifest row (7d-3) as
+**D-45**, run identity (7d-6) as **D-46**, and alongside them the write guard
+(7d-7) as **D-47** and the no-migration rule (7d-8) as **D-48**, written on
+2026-11-10 once the helper existed. The numbers below exist so the
 tasks can cite them and are not specification ids.
 
 **7d-1. A document a tool writes is named by a per-kind call sequence, and the

@@ -2006,3 +2006,90 @@ validation are delegated to dependencies.
 Reason: distance underlies every stage and schedule figure, so it is kept
 directly testable and is cross-checked against an independent implementation
 in the test suite.
+### D-43 — A document a tool writes is named by the run, per call
+
+`Run.write_document` names every document a tool writes:
+`<kind>[-<discriminator>]-<NNN><suffix>`, numbered by counting the documents of
+that kind already in the run. No command composes a path of its own, so a
+second call cannot overwrite the first call's answer, and a tool absorbed later
+costs two lines of adoption rather than a rename.
+
+Parameters in the filename were considered and rejected: they read well for the
+one or two a `propose-areas` call distinguishes and become unreadable at
+`match-stops`' four. **They go in the document and in its manifest row
+instead** (D-45), which is what makes the name disposable.
+
+Reason: the 1.2v revision's one structural demand is that no tool output is
+overwritten and every consumer can name what it read. D-22 records the five
+places the run held the opposite.
+
+### D-44 — A number is not a version
+
+`-v<N>` means one document superseded an earlier one — a plan, a day, a request
+record, a report. A bare `-<NNN>` means a separate call whose output supersedes
+nothing: `areas-cafe-002` answers a different question from `-001` rather than
+correcting it. `Run.write_revision` assigns the first, `write_document` the
+second.
+
+Reason: two punctuations, two meanings, applied to every document a tool writes,
+so a reader needs no per-tool convention to tell a correction from another call
+— and a consumer that wants the latest asks the run rather than deciding which
+set is current.
+
+### D-45 — The manifest carries a row per document
+
+`manifest.documents` holds, per document: the path, the kind, the
+discriminator, whether it is a call or a version, its number, the call's
+parameters, `derived_from`, when it was written, and what it supersedes. The row
+is written by the same helper that writes the document, so a writer cannot
+record one and forget the other, and the kinds are data in the row rather than a
+list in the code — a new kind of document needs no change to the shape.
+`RunManifest` publishes it (`schema --model manifest`).
+
+`derived_from` names documents **inside this run only**. There is no freshness
+field and no second relation beside it: D-06d forbids a run reading another
+run's output at all, so there is no second consumer to design for. Cross-run
+reuse, if it is ever built, adds its own per-claim freshness record beside this
+relation rather than inside it.
+
+Reason: this is the price of D-43. With the parameters out of the name, nothing
+else can answer *which call produced this*, and the mapping from a report to a
+plan version to the documents behind it is read off these rows.
+
+### D-46 — Run identity is `manifest.run_id`; `--run` stays a path
+
+Every response carries `run_id` in the envelope, set from the run's own
+manifest whenever the call named a run and `null` otherwise. `--run` remains a
+path: a run id as the argument would need a runs directory to resolve against,
+and only `new-run` has one, so accepting an id would put configuration on every
+command.
+
+Reason: every response that names a document names it by a path, and a path
+alone leaves a reader who did not make the call unable to say which run it
+belongs to. Two consequences are rules of their own: containment is checked for
+every command that reads a run document (D-25), and `close-run` refuses
+`complete` while a required call has no successful event.
+
+### D-47 — A closed run is immutable at the write
+
+`Run.write_json` and `write_text` refuse every write into a run whose manifest
+status is not `in_progress`, raising `RunClosedError`, reported as `run_closed`.
+One guard on the two methods every document goes through, so a writer inherits
+the rule rather than restating it.
+
+Reason: a closed run's artifacts are the record a report was built from, and a
+file that changed after the run closed cannot be told from one that did not.
+Enforced at the write rather than re-verified by an audit, which is also why
+`artifacts()` staying an `rglob` is harmless: the listing is derived, and what
+is prevented is the write.
+
+### D-48 — No run is migrated
+
+The helper writes the layout D-43 to D-45 describe and readers accept only it.
+A run written before them stays readable as a record and is not an input to the
+new tools.
+
+Reason: the alternative is a compatibility branch in every reader, which every
+tool added later would inherit. It is also why the traceability demonstration
+is an isolated check over a fixture run built through the helper rather than a
+replay of an existing run.

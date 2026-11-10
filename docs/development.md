@@ -253,6 +253,26 @@ the tool rather than inferred from an example — which matters because
 `extra="forbid"` turns a guessed field name into a failure. A new boundary model
 belongs in that map; a test asserts every entry can produce a schema.
 
+**The test of membership is whether a caller writes it or is handed it.**
+Publishing a model nothing hands over invites a caller to construct it;
+withholding one the agent must write is the defect — which `ResearchTopic` and
+`ResearchCandidate` were, reachable only nested inside `research-plan`. The
+models a tool writes and a caller only reads (`StopSearch`, `StopWeight`,
+`StopSpan`, `NearestCandidate`, `MergedCandidate`) stay unpublished, with the
+reason recorded above `MODELS` itself, and are reachable nested inside the
+documents that carry them.
+
+`RunManifest` and `ManifestDocument` describe the manifest. `runs` writes it as
+plain data and imports no model, because that module depends on nothing; a test
+validates a real run's manifest against `RunManifest`, which is the only thing
+keeping the two together.
+
+**A length bound travels with the field it binds.** `OneLine`, `BoundedText`,
+`OneLineList` and `BoundedTextList` are `Annotated` types carrying
+`max_length`, so `maxLength` and `maxItems` reach the published schema. The
+field validators stay, for what no JSON Schema keyword states: line breaks and
+control characters.
+
 ### places
 
 Categories, deduplication, positions along the route, and service gaps. Pure:
@@ -827,6 +847,15 @@ the call through `main`, the issue codes off the envelope, and a run to record
 into. A subcommand is tested through `main` against the envelope, and the logic
 it calls is tested directly in that module's own test file — asserting a figure
 only through argparse is how a tested figure stays untested.
+
+`tests/test_traceability.py` is the exception to one-module-per-module: it is a
+property of the documents rather than of any one tool. It builds a fixture run
+through the helper as far as a report, then walks the chain a reader walks —
+report header, plan row, day row, the schedule and the match behind it — and
+re-derives a published distance and a published arrival from the artifacts those
+rows name. A whole-run replay would prove nothing the chain does not already
+hold, and no existing run is read, because readers accept only the layout the
+helper writes.
 
 `addopts = "-m 'not network'"` in `pyproject.toml` deselects the one test that
 reaches a real endpoint, so a routine run sends nothing. Run it deliberately

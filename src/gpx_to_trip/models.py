@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -67,6 +67,18 @@ RETRIEVAL_CAP_REASON = (
     "A-17: one run's research is capped at 40 retrievals across all workers, a "
     "development-stage guard rather than a measured figure."
 )
+
+
+# The same bounds as types, so that they travel with the field they bind and
+# reach ``schema --model``. The validators below still run: they reject line
+# breaks and control characters, which no JSON Schema keyword states. What was
+# missing is the length, which the skill calls part of the contract and which
+# both independent passes exceeded on their first attempt -- against a limit
+# the published schema did not mention.
+OneLine = Annotated[str, Field(max_length=MAX_LINE_CHARS)]
+BoundedText = Annotated[str, Field(max_length=MAX_TEXT_CHARS)]
+OneLineList = Annotated[list[OneLine], Field(max_length=MAX_LIST_ITEMS)]
+BoundedTextList = Annotated[list[BoundedText], Field(max_length=MAX_LIST_ITEMS)]
 
 
 def _one_line(value: str, field: str) -> str:
@@ -123,8 +135,8 @@ class TripRequest(StrictModel):
     rewritten: §1 requires the user's constraints to be recorded as given.
     """
 
-    title: str
-    track: str = Field(description="Path to the GPX track used as the route backbone.")
+    title: OneLine
+    track: OneLine = Field(description="Path to the GPX track used as the route backbone.")
     start_date: dt.date | None = None
     days: PositiveInt | None = None
     default_start_time: dt.time = Field(
@@ -135,8 +147,8 @@ class TripRequest(StrictModel):
         description="Day number to start time, for days that differ from the default.",
     )
     limits: DailyLimits = Field(default_factory=DailyLimits)
-    interests: list[str] = Field(default_factory=list)
-    stop_preferences: list[str] = Field(
+    interests: OneLineList = Field(default_factory=list)
+    stop_preferences: OneLineList = Field(
         default_factory=list,
         description=(
             "What the rider wants out of the stops themselves, in their own words: long "
@@ -146,12 +158,12 @@ class TripRequest(StrictModel):
             "a figure no source gave."
         ),
     )
-    mandatory_stops: list[str] = Field(default_factory=list)
-    locked_decisions: list[str] = Field(
+    mandatory_stops: OneLineList = Field(default_factory=list)
+    locked_decisions: OneLineList = Field(
         default_factory=list,
         description="Decisions the user has accepted; corrections must preserve these.",
     )
-    notes: str | None = None
+    notes: BoundedText | None = None
 
     @field_validator("title", "track")
     @classmethod
@@ -206,7 +218,7 @@ class RequestRecord(StrictModel):
             "silence §1 forbids planning around."
         ),
     )
-    open_questions: list[str] = Field(
+    open_questions: OneLineList = Field(
         default_factory=list,
         description=(
             "What the rider still has to answer. A gap recorded here is not an obstacle to "
@@ -727,8 +739,8 @@ class DayPlan(StrictModel):
     schedule: dict[str, object] | None = Field(
         default=None, description="Output of evaluate_day, including its assumptions."
     )
-    assumptions: list[str] = Field(default_factory=list)
-    uncertainties: list[str] = Field(default_factory=list)
+    assumptions: BoundedTextList = Field(default_factory=list)
+    uncertainties: BoundedTextList = Field(default_factory=list)
     provisional: bool = Field(
         default=False,
         description=(
@@ -879,7 +891,7 @@ class CandidateFinding(StrictModel):
     worker: str
     task: str
     topic: str | None = None
-    claims: list[str] = Field(default_factory=list)
+    claims: OneLineList = Field(default_factory=list)
     name_as_returned: str = Field(
         description=(
             "The worker's own spelling, kept for the record and never used to name a stop: "
@@ -1026,8 +1038,19 @@ class ResearchCandidate(StrictModel):
     offset_m: NonNegativeFloat | None = Field(
         default=None, description="Assigned from places.json; not for the caller to state."
     )
-    note: str | None = Field(
+    note: BoundedText | None = Field(
         default=None, description="Why the planner put this candidate in this topic."
+    )
+    selected_by: Literal["planner", "rider"] = Field(
+        default="planner",
+        description=(
+            "Who put this candidate on the list. `planner` is the default because that "
+            "is how every candidate arrives today; `rider` is one the rider asked for. "
+            "A deselection is the candidate's absence from the plan, which is why this "
+            "records the choice rather than a flag per outcome -- and without it a "
+            "checkpoint that asks the rider what not to spend on could never be checked, "
+            "whichever slice builds it."
+        ),
     )
 
     @field_validator("note")
@@ -1045,8 +1068,8 @@ class ResearchTopic(StrictModel):
     nothing is a topic with no purpose.
     """
 
-    name: str
-    worker: str = Field(
+    name: OneLine
+    worker: OneLine = Field(
         description=(
             "The worker definition that owns this topic. Distinct across topics: "
             "save-worker-result derives a result's path from the worker's own name, so two "
@@ -1103,12 +1126,12 @@ class ResearchPlan(StrictModel):
         ge=0,
         description="Retrievals this run's research may spend across all workers.",
     )
-    cap_reason: str = Field(
+    cap_reason: OneLine = Field(
         default=RETRIEVAL_CAP_REASON,
         description="Why the cap is this figure, so a reader need not go looking for A-17.",
     )
     topics: list[ResearchTopic] = Field(min_length=1)
-    notes: str | None = Field(
+    notes: BoundedText | None = Field(
         default=None, description="What this distribution deliberately leaves out."
     )
 
@@ -1240,8 +1263,99 @@ class DayJudgement(StrictModel):
         return [_bounded_text(entry, f"{field}[{index}]") for index, entry in enumerate(value)]
 
 
+class ManifestDocument(StrictModel):
+    """One row of the manifest: a document a tool wrote, and what produced it.
+
+    The row is the price of naming a document by a number rather than by its
+    parameters: with the figures out of the name, nothing else can answer
+    *which call produced this*.
+    """
+
+    path: str = Field(description="The document, relative to the run directory.")
+    kind: str = Field(description="What kind of document it is, as the writer named it.")
+    discriminator: str | None = Field(
+        default=None,
+        description="What separates two series of one kind -- a category, a day number.",
+    )
+    numbering: Literal["call", "version"] = Field(
+        description=(
+            "`call` means another call whose answer supersedes nothing; `version` means a "
+            "revision of the document before it."
+        )
+    )
+    number: PositiveInt = Field(description="The call, or the version, this document is.")
+    parameters: dict[str, Any] = Field(
+        default_factory=dict,
+        description="The options that distinguish this call, as the command line carried them.",
+    )
+    derived_from: list[str] = Field(
+        default_factory=list,
+        description="Documents of this run that this one was built from. Never a path outside it.",
+    )
+    written_at: dt.datetime = Field(description="When the document was written.")
+    supersedes: str | None = Field(
+        default=None, description="The revision this one replaces, where it replaces one."
+    )
+
+
+class RunManifest(StrictModel):
+    """A run's manifest, as `new-run` writes it and every tool refreshes it.
+
+    Published because the manifest is a document a caller reads: the rows below
+    are what a figure in a report is traced through, and a reader needs to know
+    their shape without opening the code that writes them.
+
+    `runs` writes this as plain data and does not import this model -- that
+    module depends on nothing, deliberately. The test suite validates a real
+    run's manifest against this, so the two cannot drift apart.
+    """
+
+    run_id: str
+    created_at: dt.datetime
+    tool_version: str
+    source_commit: str | None = Field(
+        default=None,
+        description="The commit the run was planned from, or null where there is none to name.",
+    )
+    source_dirty: bool | None = Field(
+        default=None,
+        description="Whether that working tree had uncommitted changes. Null is unknown.",
+    )
+    status: Literal["in_progress", "complete", "abandoned"]
+    closed_at: dt.datetime | None = Field(
+        default=None, description="When the run was closed; absent while it is in progress."
+    )
+    inputs: dict[str, str] = Field(
+        default_factory=dict, description="The inputs copied into the run, by role."
+    )
+    artifacts: list[str] = Field(
+        default_factory=list,
+        description="Every file in the run, relative to it. Derived, refreshed on each write.",
+    )
+    documents: list[ManifestDocument] = Field(
+        default_factory=list,
+        description=(
+            "A row per document a tool wrote. The kinds are data here rather than a list in "
+            "the code, so a new kind of document needs no change to this shape."
+        ),
+    )
+
+
 # The models a caller actually produces or consumes, under the names the
 # ``schema`` subcommand accepts. Kebab-case to match the subcommand names.
+#
+# What is published is what a caller writes or is handed. Publishing a model
+# nothing hands over invites a caller to construct it; withholding one the
+# agent has to write is the defect, and ``ResearchTopic`` and
+# ``ResearchCandidate`` were both -- reachable only nested inside
+# ``research-plan``, while the agent writes them by hand.
+#
+# Deliberately unpublished, and why: ``NearestCandidate``, ``StopSearch``,
+# ``StopWeight``, ``StopSpan``, ``StopPlacement``'s neighbours and
+# ``MergedCandidate`` are written by a tool and only read -- a caller that
+# constructed one would be inventing the arithmetic the tool exists to do. They
+# are reachable nested inside the documents that carry them (``plan``,
+# ``merged-candidates``), which is where a reader meets them.
 MODELS: dict[str, type[StrictModel]] = {
     "candidate": Candidate,
     "candidate-finding": CandidateFinding,
@@ -1252,8 +1366,13 @@ MODELS: dict[str, type[StrictModel]] = {
     "overnight-area": OvernightArea,
     "plan": Plan,
     "planned-stop": PlannedStop,
+    "manifest": RunManifest,
+    "manifest-document": ManifestDocument,
     "request-record": RequestRecord,
     "research-plan": ResearchPlan,
+    # The two of the seven unpublished contracts the agent writes itself.
+    "research-topic": ResearchTopic,
+    "research-candidate": ResearchCandidate,
     "stop-alternative": StopAlternative,
     "stop-hours": StopHours,
     "stop-placement": StopPlacement,

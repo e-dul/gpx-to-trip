@@ -89,8 +89,8 @@ neighbours and cites this list rather than restating the rest of it.
 ```
 7   measurement half — pass 1, pass 2                     done
 └── 7a  tasks 1-7: the review, the cut, the fixes          done; task 8 is 7e's run
-    └── 7d  artifact identity, §3 collects, three defects     next
-        └── 7e  §3.1 resolves, §4 proposes stages
+    └── 7d  artifact identity, §3 collects, three defects     done
+        └── 7e  §3.1 resolves, §4 proposes stages            next
             └── 7   build half — tasks 3-6: the rider drives the run
                 ├── 7b  the fused view, scored
                 ├── 7f  the decided rules, and the triage
@@ -797,9 +797,22 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7d.md: align the code with the procedure's 1.2v revision —
-artifact identity, §3 collecting rather than matching, and the three defects
-its own list names.** It is next because docs/plan/slice-7a.md's tasks 1-7 are
+**docs/plan/slice-7e.md: §3.1 resolves and §4 proposes stages — and its closing
+run, read by three slices.** docs/plan/slice-7d.md is **built (2026-11-10)**:
+every document a tool writes is named by the run, per call, with its parameters
+in a manifest row (D-43 to D-45); a closed run refuses every write (D-47); the
+response carries `run_id` (D-46); `evaluate-day` writes its own schedule and
+`export-days` writes inside the run, taking its boundaries from the plan;
+`save-report` versions the report and writes what code owns; a run document
+taken from another run is refused and `close-run` will not close `complete`
+while a required call is missing; the three wrong figures and the
+natural-feature categories are fixed; and a published distance and arrival are
+re-derived from the artifacts their rows name. D-22's refusal is superseded by
+the numbering that removed the collision.
+
+**Why 7d came first.** It aligned the code with the procedure's 1.2v
+revision — artifact identity, §3 collecting rather than matching, and the three
+defects its own list names — because docs/plan/slice-7a.md's tasks 1-7 are
 done and its **task 8 is 7e's closing run**, read by three slices: 7a's third
 asks what the planner had to load and whether any §9 obligation was lost; 7d's
 asks whether each figure can be traced to the call that produced it; 7e's

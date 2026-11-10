@@ -151,7 +151,15 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
             )
         )
 
-    empty = [field for field in accounted if field not in set_fields(request)]
+    # A handed-over field needs no provenance entry, so an entry for one is not
+    # a value gone missing: it fired on `title` and `track` in pass 2 and cost
+    # a `save-request` version that reads like a rider correction and was not
+    # one. What the check is for is a field accounted for and empty.
+    empty = [
+        field
+        for field in accounted
+        if field not in set_fields(request) and field not in HANDED_OVER_FIELDS
+    ]
     if empty:
         issues.append(
             Issue(

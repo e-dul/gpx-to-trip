@@ -16,6 +16,7 @@ from cli_helpers import (
     _write,
 )
 
+from gpx_to_trip.models import MODELS, RunManifest
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- new-run -----------------------------------------------------------------
@@ -216,6 +217,29 @@ def test_closing_a_run_marks_the_manifest(capsys, tmp_path):
     manifest = json.loads((Path(run_path) / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "abandoned"
     assert manifest["closed_at"]
+
+
+def test_the_published_manifest_shape_is_the_one_a_run_writes(capsys, tmp_path, single_day_gpx):
+    """`runs` writes plain data and imports no model, so the test is the join.
+
+    The manifest is a document a caller reads — the rows are what a figure in a
+    report is traced through — so its shape is published. Nothing keeps the two
+    together except this.
+    """
+    run = _new_run(capsys, tmp_path)
+    _run(capsys, "inspect-route", str(single_day_gpx), "--run", run)
+    _run(capsys, "save-report", "--run", run)
+    _run(capsys, "close-run", "--run", run, "--status", "abandoned")
+
+    manifest = RunManifest.model_validate_json(
+        (Path(run) / "manifest.json").read_text(encoding="utf-8")
+    )
+
+    assert manifest.run_id == Path(run).name
+    assert manifest.status == "abandoned"
+    assert [row.kind for row in manifest.documents] == ["report"]
+    assert manifest.documents[0].numbering == "version"
+    assert "manifest" in MODELS and "manifest-document" in MODELS
 
 
 def test_a_run_missing_a_required_call_does_not_close_complete(capsys, tmp_path, single_day_gpx):

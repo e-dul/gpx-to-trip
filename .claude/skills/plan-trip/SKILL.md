@@ -385,10 +385,16 @@ step 2 (D-02c):
 
 ```bash
 uv run gpx-to-trip evaluate-day --run <run> --day 1 --start-time 09:00 \
-  --gpx <track.gpx> --from-km 0 --to-km <end> \
+  --gpx <track.gpx> --from-km 0 \
   --preferred-distance-km <p> --max-distance-km <m> --max-duration-h <h>
 ```
 
+- **Omit `--to-km` for the last day of a trip** — and for a one-day trip omit
+  the span entirely. It defaults to the end of the track, which is what you
+  mean, and is exact where a figure copied from `inspect-route` is rounded. A
+  rounded length overshooting by centimetres is now taken as the end of the
+  track with `to_km_at_the_end_of_the_track` saying so, rather than refused;
+  one genuinely past the end still is.
 - `--start-time` is required and has no default. A missing start time is
   clarified or carried as a labelled assumption (R-03).
 - Pass only the limits the request actually states. Omit the rest.

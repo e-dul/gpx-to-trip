@@ -386,6 +386,50 @@ def test_evaluate_day_rejects_a_span_past_the_track_length(capsys, single_day_gp
     assert "past the track length" in envelope["message"]
 
 
+def test_the_tools_own_route_length_can_be_handed_back_to_it(capsys, single_day_gpx, scratch_run):
+    """`inspect-route` reports 64.65071 km; three decimals of it overshoot by 29 cm.
+
+    Two agents hit that refusal independently on first use, which makes it a
+    trap rather than a mistake. Inside D-07's position tolerance the end of the
+    track is what the caller named, and the response says the span was taken
+    there.
+    """
+    code, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--to-km",
+        "64.651",
+        "--run",
+        scratch_run,
+    )
+
+    assert code == EXIT_OK
+    span = envelope["data"]["span"]
+    assert span["requested_to_km"] == pytest.approx(64.651)
+    assert span["to_km_clamped_to_track"] is True
+    assert span["track_length_km"] == pytest.approx(64.65071, abs=1e-4)
+    issue = _issue(envelope, "to_km_at_the_end_of_the_track")
+    assert issue["severity"] == "info"
+    # A span that is genuinely past the track is still refused.
+    code, _ = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--to-km",
+        "64.9",
+        "--run",
+        scratch_run,
+    )
+    assert code == EXIT_INPUT_ERROR
+
+
 def test_evaluate_day_rejects_an_inverted_span(capsys, single_day_gpx, scratch_run):
     code, envelope = _run(
         capsys,
