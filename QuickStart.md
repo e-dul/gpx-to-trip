@@ -71,6 +71,7 @@ called and whether or not it succeeded:
 {
   "status": "ok | warning | error",
   "command": "inspect-route",
+  "run_id": "20261031T192249Z-multi-day",
   "message": "Velo Dunajec: 180.9 km, 874 m ascent, 4400 points. (1 warning)",
   "data": { "...": "the command's own result" },
   "issues": [
@@ -86,6 +87,12 @@ called and whether or not it succeeded:
 - `message` is a one-line human summary, with a count appended when something
   needs attention.
 - `data` is `null` when the call could not be carried out.
+- `run_id` is the run this call was recorded in, read from that run's
+  `manifest.json` rather than from the `--run` path you typed, and `null` where
+  the call named no run. Every response that names a document names it by a
+  path; without this a reader who did not make the call cannot say which run
+  the path belongs to. A `--run` pointing at something that is not a run
+  leaves it `null` and says so in `issues`.
 - `command` is the subcommand you called, named the same way on every path —
   including a usage error. A call naming no valid subcommand reports
   `gpx-to-trip`, since there is none to name.
@@ -113,7 +120,8 @@ output.
 
 Every subcommand takes `--field <path>`, repeatable. It narrows `data` to the
 paths you name and changes nothing else — `status`, `command`, `message` and
-`issues` are all still there, so a warning cannot be projected away (D-02e):
+`issues` are all still there, so a warning cannot be projected away (D-02e), and
+`run_id` still says which run the call was in:
 
 ```bash
 uv run gpx-to-trip evaluate-day --gpx example/single-day.gpx --start-time 09:00 \

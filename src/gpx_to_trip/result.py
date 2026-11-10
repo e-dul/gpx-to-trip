@@ -15,7 +15,7 @@ call that could not be carried out has no checks to derive them from.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, get_args
 
 Severity = Literal["info", "warning", "error"]
@@ -104,25 +104,43 @@ class Result:
     data: dict[str, Any] | None
     issues: list[Issue]
     exit_code: int
+    # Which run this call was recorded in, from the manifest's own ``run_id``,
+    # or None where the call named no run. It is in the envelope rather than in
+    # one command's data because every response that names a document names it
+    # by a path, and a path alone leaves a reader who did not make the call
+    # unable to say which run it belongs to. Set in one place, after the
+    # handler returns, so no handler can forget it.
+    run_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The response body.
 
-        The outcome comes first -- status, command, message -- so a reader sees
-        what happened before the payload.
+        The outcome comes first -- status, command, the run, message -- so a
+        reader sees what happened, and where, before the payload.
         """
         return {
             "status": self.status,
             "command": self.command,
+            "run_id": self.run_id,
             "message": self.message,
             "data": self.data,
             "issues": [issue.to_dict() for issue in self.issues],
         }
 
+    def in_run(self, run_id: str | None) -> Result:
+        """The same result, saying which run the call was recorded in."""
+        return replace(self, run_id=run_id)
+
     @classmethod
-    def ok(cls, command: str, message: str, data: dict[str, Any] | None = None) -> Result:
+    def ok(
+        cls,
+        command: str,
+        message: str,
+        data: dict[str, Any] | None = None,
+        run_id: str | None = None,
+    ) -> Result:
         """A result with nothing needing attention."""
-        return cls.from_issues(command, message, data, [])
+        return cls.from_issues(command, message, data, [], run_id=run_id)
 
     @classmethod
     def from_issues(
@@ -131,6 +149,7 @@ class Result:
         message: str,
         data: dict[str, Any] | None,
         issues: list[Issue],
+        run_id: str | None = None,
     ) -> Result:
         """Build a result whose status and exit code follow from ``issues``.
 
@@ -153,6 +172,7 @@ class Result:
             data=data,
             issues=issues,
             exit_code=EXIT_CHECKS_FAILED if status == "error" else EXIT_OK,
+            run_id=run_id,
         )
 
     @classmethod
@@ -162,6 +182,7 @@ class Result:
         code: str,
         message: str,
         detail: dict[str, Any] | None = None,
+        run_id: str | None = None,
     ) -> Result:
         """A call that could not be carried out: bad arguments, input, or I/O.
 
@@ -178,4 +199,5 @@ class Result:
             data=None,
             issues=[Issue(code=code, severity="error", message=message, detail=detail or {})],
             exit_code=EXIT_INPUT_ERROR,
+            run_id=run_id,
         )

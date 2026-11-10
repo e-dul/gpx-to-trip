@@ -720,7 +720,13 @@ class automatically, since `add_subparsers` defaults to `type(self)`.
 envelope rather than of any command's arguments (D-02e), so a new subcommand
 gets it by existing and no group module can forget it or word it differently.
 
-`_projected` applies it **after** `_record_call` and nowhere else. That order
+`run_id` is set in `main`, after `_record_call` and from the manifest the run
+itself holds — never from the `--run` path, which is a path and not an identity
+(7d-6). One place, so no handler can forget it, and a result rebuilt on a log
+failure cannot lose it. A `--run` that is not a run leaves it `null`: the call
+already reports the fault, and a guessed id would be worse than none.
+
+`_projected` applies `--field` **after** `_record_call` and nowhere else. That order
 is the whole of the read-only guarantee: the event log's status, issue codes and
 `response_bytes` are the full call's, so a run records what the tool did rather
 than what one reader chose to look at. A path that does not resolve replaces the

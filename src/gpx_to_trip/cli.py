@@ -73,6 +73,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     duration_ms = (time_module.perf_counter() - started) * 1000.0
     result = _record_call(args, result, duration_ms)
+    # Every response that named a run says which one, read from the manifest
+    # rather than from the path the caller typed (7d-6). Applied after the
+    # recording, because a log failure rebuilds the result.
+    result = result.in_run(_named_run_id(args, result))
 
     response, exit_code = _projected(args, result)
     emit(response)
@@ -103,13 +107,16 @@ def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any]
             "field_unknown",
             f"This call carries no data to project, so {', '.join(paths)} cannot resolve. "
             f"The unprojected response says what happened.",
+            run_id=result.run_id,
         )
         return failed.to_dict(), failed.exit_code
 
     try:
         data = project(result.data, list(paths))
     except FieldPathError as exc:
-        failed = Result.input_error(result.command, "field_unknown", str(exc))
+        failed = Result.input_error(
+            result.command, "field_unknown", str(exc), run_id=result.run_id
+        )
         return failed.to_dict(), failed.exit_code
 
     response = result.to_dict()
@@ -198,6 +205,24 @@ def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -
         )
 
     return result
+
+
+def _named_run_id(args: argparse.Namespace, result: Result) -> str | None:
+    """The ``run_id`` of the run this call named, or None where it named none.
+
+    The manifest's own field, not the directory name and not the ``--run``
+    argument: ``--run`` is a path (7d-6), and a path a caller typed is not an
+    identity. A path that is not a run, or a manifest that cannot be read,
+    leaves it None -- the call is already reported as a failure or carries
+    ``run_log_unwritable``, and a guessed id would be worse than none.
+    """
+    run_path = _run_for_logging(args, result)
+    if run_path is None:
+        return None
+    try:
+        return open_run(run_path).run_id
+    except (OSError, ValueError):
+        return None
 
 
 def _run_for_logging(args: argparse.Namespace, result: Result) -> Path | None:

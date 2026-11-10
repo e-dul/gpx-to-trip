@@ -115,7 +115,7 @@ def test_count_phrase_pluralises():
 
 def test_envelope_keys_are_stable():
     body = Result.ok("c", "m", {"a": 1}).to_dict()
-    assert list(body) == ["status", "command", "message", "data", "issues"]
+    assert list(body) == ["status", "command", "run_id", "message", "data", "issues"]
     json.dumps(body)
 
 

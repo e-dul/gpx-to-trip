@@ -9,6 +9,8 @@ in the ``test_cli_*`` module for the command group they exercise.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from cli_helpers import _events, _issue_codes, _new_run, _run, _run_exiting
 
@@ -35,7 +37,7 @@ def test_every_response_has_the_same_top_level_shape(capsys, single_day_gpx, tmp
     )
     for argv in calls:
         _, envelope = _run(capsys, *argv)
-        assert set(envelope) == {"status", "command", "message", "data", "issues"}
+        assert set(envelope) == {"status", "command", "run_id", "message", "data", "issues"}
         assert envelope["status"] in ("ok", "warning", "error")
         assert envelope["command"] == argv[0]
         assert envelope["message"]
@@ -44,7 +46,7 @@ def test_every_response_has_the_same_top_level_shape(capsys, single_day_gpx, tmp
 
 def test_error_responses_use_the_same_shape(capsys, tmp_path):
     _, envelope = _run(capsys, "inspect-route", str(tmp_path / "absent.gpx"))
-    assert set(envelope) == {"status", "command", "message", "data", "issues"}
+    assert set(envelope) == {"status", "command", "run_id", "message", "data", "issues"}
     assert envelope["status"] == "error"
     assert envelope["data"] is None
 
@@ -101,6 +103,47 @@ def test_usage_errors_name_the_command_the_way_a_result_does(capsys, scratch_run
     assert succeeded["command"] == "evaluate-day"
 
 
+def test_a_response_names_the_run_the_call_was_recorded_in(capsys, tmp_path, single_day_gpx):
+    """7d-6: the run id is the identity; --run stays a path.
+
+    Done-when's *every consumer names the artifact it read* is otherwise
+    checkable only by a reader who already knows which run the path is in.
+    """
+    run = _new_run(capsys, tmp_path)
+    run_id = Path(run).name
+
+    _, created = _run(capsys, "new-run", "--slug", "second", "--runs-dir", str(tmp_path))
+    _, recorded = _run(capsys, "inspect-route", str(single_day_gpx), "--run", run)
+    _, unrecorded = _run(capsys, "inspect-route", str(single_day_gpx))
+
+    # Read from the manifest, not from the path the caller typed.
+    assert recorded["run_id"] == run_id
+    assert recorded["run_id"] != run
+    # new-run names the run it just made.
+    assert created["run_id"] == Path(created["data"]["path"]).name
+    # A call that named no run says so, rather than leaving the key out.
+    assert unrecorded["run_id"] is None
+
+
+def test_a_failed_call_still_names_its_run(capsys, tmp_path):
+    """The failures are the responses most worth placing in a run."""
+    run = _new_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "propose-areas", "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert envelope["data"] is None
+    assert envelope["run_id"] == Path(run).name
+
+
+def test_a_run_that_is_not_a_run_names_none(capsys, tmp_path, single_day_gpx):
+    """A guessed id would be worse than none: the call already reports the fault."""
+    _, envelope = _run(capsys, "inspect-route", str(single_day_gpx), "--run", str(tmp_path))
+
+    assert envelope["run_id"] is None
+    assert "run_log_unwritable" in _issue_codes(envelope)
+
+
 def test_a_call_naming_no_subcommand_reports_the_program(capsys):
     """There is no subcommand to name, so the program name is the honest answer."""
     _, envelope = _run_exiting(capsys, "not-a-command")
@@ -139,7 +182,7 @@ def test_field_narrows_data_and_keeps_the_envelope(capsys, single_day_gpx, scrat
         "--run",
         scratch_run,
     )
-    assert set(envelope) == {"status", "command", "message", "data", "issues"}
+    assert set(envelope) == {"status", "command", "run_id", "message", "data", "issues"}
     assert set(envelope["data"]) == {"riding_time_h", "finish_time"}
     assert envelope["status"] == "ok"
     assert envelope["message"]
