@@ -32,26 +32,51 @@ here.
 
 ## What has to be true before it starts
 
-- **docs/plan/slice-7d.md has landed its naming mechanism**, so a variant
-  artifact and a §3.1 artifact are named by what distinguishes them without this
-  slice deciding how. What it no longer hands over is a measurement of what
-  §3.1 and §4 cost an agent performing them by hand: that run was dropped on
-  2026-11-10, so the design input for whether §4 needs a tool at all is
-  docs/plan/pass-2.md's record of the coordinator doing it, not a fresh
-  figure.
-- **The five register answers have a source.** docs/plan/slice-7a.md task 3
-  deferred the decision register out of that slice (owner, 2026-11-09) and
-  nothing has built it since, so this precondition is not met by default: this
-  slice either names where each of the five answers comes from instead, or takes
-  the register as a task of its own with its own cost. Five entries below are
-  register answers — the §3.1 match rule, D-40's scope, D-25 against
-  §6's three verbs, where a placeless preference lives, and detour costing — and
-  the register either absorbs them as settled or contradicts them.
-- **Detour costing is resolved**, which docs/specification.md §6 still calls the
-  only blocker. The two readings are docs/plan/engineering.md § *Two gaps
-  between the procedure and the code*, second bullet. Procedure §4 states the
-  invariant that holds under both: an offset is never reported as a cost, and an
-  underived cost is unknown rather than zero or omitted.
+- **docs/plan/slice-7d.md has landed its naming mechanism — met 2026-11-10.**
+  `Run.write_document` and `write_revision` name, write and record a document
+  and hand back the path; `Run.documents` and `latest_document` read the rows;
+  `runs.document_read` resolves *the one named, or the run's newest of this
+  kind*; `cli_support.call_parameters` turns a `Namespace` into the row's
+  parameter mapping. So a variant artifact and a §3.1 artifact are named by
+  what distinguishes them without this slice deciding how, and each costs two
+  lines of adoption. The policy is D-43 to D-45, D-48 is why no existing run is
+  an input, and D-46 puts the run id in every response.
+
+  **One line this slice owes the mechanism**: `runs.TOOL_WRITTEN_ROLES` is the
+  severity rule for an input taken from outside the run (D-30), and a role
+  absent from it is a warning rather than a refusal. **A variant and the §3.1
+  match document both go in it as errors** (owner, 2026-11-10): only a tool
+  writes either, so a foreign one is a provenance break and the call writes
+  nothing. Where an option carries a hand-written document as well, it keeps
+  its own role and stays a warning — that is why `stops` is not in the set.
+
+  What 7d no longer hands over is a measurement of what §3.1 and §4 cost an
+  agent performing them by hand: that run was dropped on 2026-11-10, so the
+  design input for whether §4 needs a tool at all is docs/plan/pass-2.md's
+  record of the coordinator doing it, not a fresh figure.
+- **The register answers have a source — settled 2026-11-10 (owner): there is
+  no register, and each answer is a `D-` row.** docs/plan/slice-7a.md task 3
+  deferred the decision register and docs/plan/engineering.md § *The decision
+  register, and why it is not a document* already concluded it is a pass with
+  four landings rather than an artifact, one of which is *an `A-` or `D-` in
+  docs/specification.md*. That is the landing for all of these: a row per
+  answer beside the rule it binds, with docs/specification.md §6's question
+  index pointing at it, which is how every other settled question here is
+  recorded and what D-49 cost — eight lines and no new format.
+
+  Of the five entries that were register answers, **detour costing is answered
+  (D-49)** and **four are owed as rows by task 19**: the §3.1 match rule
+  (task 5), D-40's scope (task 12), D-25 against §6's three verbs (task 16),
+  and where a placeless preference lives (task 7). A row is what keeps the
+  tool's own message and the procedure's step citing one id instead of
+  restating a rule — the drift task 5 exists to prevent.
+- **Detour costing is resolved — met 2026-11-10 (owner), as D-49.** A detour
+  is twice the straight-line offset, out and back, which is the figure
+  `stops.reach_cost_m` already applies; no routing is introduced, so nothing
+  here is blocked. Procedure §4's invariant is satisfied by a derived figure
+  rather than by a null. What a router would change, and what it would cost, is
+  a V1.1+ note in docs/plan/engineering.md § *Two gaps between the procedure
+  and the code*; this slice may not spend on it.
 
 ## The tasks
 
@@ -64,9 +89,11 @@ with no relation to it today. Same field answers docs/specification.md §6's *a
 rider who wants only one category researched has nowhere to say so in a form a
 check can read*.
 
-**2. The time-zone refusal goes.** Nothing in `request`, `validate` or the skill
-refuses or warns on it; the procedure now assumes the track does not cross a
-boundary.
+**2. The time-zone refusal goes — done 2026-11-10.** Nothing in `request`,
+`validate` or the skill ever refused or warned on it, and procedure §1 already
+assumes the track does not cross a boundary; A-03 was the one document still
+saying V1 declines such a route, and it now states the assumption instead
+(owner's reading: the path is within one time zone). Nothing to build.
 
 **3. `StopCandidate`.** One model: a matched place or a position along the
 route, the words it came from, and what it is for. The broader cleanup of the
@@ -74,8 +101,13 @@ seven Stop-shaped models stays a near-future item
 (docs/plan/slice-x.md § §3.1), and docs/plan/slice-7a-map.md C3 is why — five
 classes identify a place differently already and this adds a sixth.
 
-**4. The matching tool, and the artifact §3.1 writes.** Versioned like the
-request record, holding the candidates and the names that stayed unresolved. The
+**4. The matching tool, and the artifact §3.1 writes.** Named the way 7d names
+every document a tool writes (owner, 2026-11-10): written through
+`Run.write_document` as a **numbered call** — another match attempt stands
+beside the first rather than replacing it — with the call's parameters and
+`derived_from` in its manifest row, and `-v<N>` reserved for a document that
+actually supersedes one (D-43, D-44). It holds the candidates and the names
+that stayed unresolved. The
 tool reports a failure as its own outcome: which candidates were considered, how
 far each was from the position implied, why none was taken. It is what replaces
 the coordinator's eye, which is neither cheap nor reproducible
@@ -96,7 +128,19 @@ P8 on 2026-11-09, and the zero-minute floor is 8a's own.
 
 **5. The rule for a match that needs no judgement**, stated in
 docs/specification.md rather than in the procedure, so the tool and the step
-cannot drift.
+cannot drift. **It is not one sentence**: four sub-decisions have to be stated
+or the tool and §3.1 will each hold their own, which is what the rows are for
+(precondition 2) —
+
+- what makes a name a match: exact, case- and diacritic-folded, or a
+  substring. An ASCII-folded name was already a fault in the slice-5 run;
+- how far from the position the rider's words imply a candidate may sit, which
+  the procedure's *a name nothing matches stays unresolved* does not bound;
+- how many plausible candidates make it a judgement rather than a match — two
+  objects answering *Bielawa* is the case that has to reach the rider instead
+  of being settled by a tie-break;
+- whether a category has to agree, a rider's *lake* against `natural=water`,
+  which docs/plan/slice-7d.md task 13's vocabulary now makes answerable.
 
 **6. A clarification reaches the request record.** An answer given at §3.1
 completes the request and creates no plan version, so it lands as a new
@@ -132,8 +176,28 @@ duplicating it.
 area where none is — and one variant is area-based throughout.
 
 **10. Each variant is its own artifact**, and the plan version names the one it
-came from. The manifest mapping is 7d task 6, which must not hardcode the
-document kinds for this reason.
+came from. **The constraint this task placed on 7d is met** (checked
+2026-11-10): a document's kind is a free string on `write_document` and a field
+on its row, `Run.documents(kind)` filters by equality, and nothing enumerates
+the kinds — so a variant needs no change to the mapping. Two halves are left,
+and only the second is new work beyond adoption:
+
+- **The variant is written through the helper**, as a numbered call rather than
+  a version — enumerating variants again is another call whose answers stand
+  beside the first, which is what D-44 distinguishes. Its row carries the
+  parameters that produced the enumeration and `derived_from` the route table
+  and the places pass it read.
+- **The plan version names the variant the way the report names the plan**
+  (owner, 2026-11-10). `save-report` takes no path: it resolves the run's
+  current plan version itself and records it in `derived_from`, naming it in
+  the response. `save-plan` does the same for the variant — `document_read`
+  resolves the run's newest variant document, the row records it, and the
+  response says which one, with an explicit option only as an override for a
+  run holding more than one. No field on `Plan` and no path retyped: a model
+  field would be a second source for what the row already states.
+  `save-plan`'s row builds `derived_from` from `--day` alone today
+  ([cli_plan.py:897](../../src/gpx_to_trip/cli_plan.py#L897)), so this is the
+  one line of new work in the task.
 
 **11. `evaluate-day`'s existence is justified or it is refactored.** Either it
 becomes the §6 adjust path over a variant, or the shared arithmetic moves into
@@ -166,7 +230,13 @@ declined, a researched visit added, the placement run again under a different
 assumption about speed or stop time.
 
 **A visit contributes once**, which is this task's acceptance condition and not
-a separate task. Today it does not hold and nothing sees it: the help at
+a separate task. **It is analysed and tested after `propose-stages` and §3.1
+land, not before** (owner, 2026-11-10): both change which command places a
+decided stop, so a fix written against today's three commands would be written
+against a shape this slice replaces. What the task owes is therefore a
+deliberate pass at the end — trace one visit document through the rewritten
+chain, assert its minutes reach the day exactly once, and leave a regression
+test on that path. Today it does not hold and nothing sees it: the help at
 [cli_day.py:111](../../src/gpx_to_trip/cli_day.py#L111) sends the visit document
 to `assemble-day --stops` as well, SKILL § 6 forbids exactly that because
 `match-stops --stop` already placed it, and neither `assemble` nor `validate`
@@ -190,9 +260,17 @@ division is rewritten rather than left standing.
 § Completion and L-10 allow it; the report has to present one as a proposition
 to refine and not as a specific plan with the specifics missing.
 
-**19. The documents.** docs/specification.md — D-22's replacement, the §3.1
-match rule, D-40's wording, §6's detour entry, the request's category field, and
-a `D-` for the manifest mapping. docs/development.md — the module table for
+**19. The documents.** docs/specification.md — the §3.1 match rule (task 5's
+four sub-decisions, a row each), D-40's wording, where a placeless preference
+lives (task 7), D-25 against §6's three verbs (task 16), and the request's
+category field. These are the register answers, landing as rows because there
+is no register (precondition 2). **Three of the original six are already
+written** (2026-11-10): D-22 now states that a discovery pass is a numbered
+call and carries the superseded refusal as its own record, the manifest mapping
+is D-45 beside D-43, D-44, D-46, D-47 and D-48, and §6's detour entry is
+answered by D-49. A rule this slice adds cites those rather than restating
+them.
+docs/development.md — the module table for
 whatever `propose-stages` adds, and `stops`'s standing once placement runs in
 two steps. `.claude/skills/plan-trip/SKILL.md` — §3.1 does not exist in it, its
 line 10 declares which steps it implements, and its §4 entry says nothing
@@ -204,11 +282,24 @@ bytes, ≈ 25.5k tokens — and found that only 3.6 kB of it is duplication, whi
 §3.1 and §4 make live here. A cut made before this task would be made twice,
 so what this task owes is the mapping, and the cut is re-measured after it.
 
-**20. The settlement as a decision's unit, decided or deferred explicitly.**
-docs/plan/slice-8b.md's second half. An area-based variant with no settlement
-names produces kilometre marks for a whole trip, which is what makes this
-load-bearing here rather than a nicety behind docs/plan/slice-8.md. The
-membership radius it needs is a fitted constant and stays with slice 8.
+**20. The settlement as a decision's unit — deferred to
+docs/plan/slice-8b.md, explicitly** (owner, 2026-11-10). Both halves stay
+there, the category included: it is a tag filter and could have been taken here
+beside docs/plan/slice-7d.md task 13's natural features, and it was
+deliberately not, because the slice that owns the settlement owns the whole of
+it.
+
+What the deferral costs this slice: **an area-based variant names kilometre
+marks rather than towns**, which is a reporting weakness in task 18's ending
+and not a blocker — the variant rests on D-27's measured density either way,
+and nothing in §4 needs a settlement to exist.
+
+The reasoning behind the deferral is in docs/plan/slice-8b.md § *What
+2026-11-10 settled about it, without moving it*: three of its four design
+points are already answered by docs/trip-planning/procedure.md §6's *time in
+the area* rule, and what is left is one choice — a settlement as a label on the
+density window `propose-areas` already finds, or a spatial object of its own.
+This file does not restate it.
 **21. The closing run, read by three slices.** It runs the skill task 19
 mapped, so §3.1 and §4 are executed by the tools this slice built rather than
 by hand. Three readings, none restating another: a request that states no day
@@ -220,6 +311,53 @@ recorded criterion, and whether a §9 obligation was lost in the cutting
 (docs/plan/slice-7a.md task 8 and its Done-when, which is not finished until
 this run is read). `validate-plan` exits `0` and the run closes `complete`.
 The comparison is written once per reader, in that reader's file.
+
+**What 7d changed about closing, which the mapped skill has to carry**
+(2026-11-10). The run cannot close `complete` until each of
+`runs.REQUIRED_FOR_COMPLETE` has a **successful** call recorded —
+`inspect-route`, `find-places-along-route`, `evaluate-day`, `match-stops`,
+`assemble-day`, `save-plan`, `validate-plan`, `save-report`, `export-days` —
+and `save-report` and `export-days` are two the old skill did not run at all.
+Research and `propose-areas` are deliberately not required. **`propose-stages`
+and the §3.1 matching tool both join that list** (owner, 2026-11-10): §4 and
+§3.1 are steps of the spine, so a run that closes `complete` without them is a
+run that skipped a step while claiming it ran. Adding them is a line each in
+`runs.REQUIRED_FOR_COMPLETE`, and the closing run is the first that has to
+satisfy it.
+After the close, every write into the run is refused (D-47), so the last note
+goes before it.
+
+**It is the first run that can find a bug, and it should be read that way.**
+docs/plan/slice-6a.md's run found two defects in its own slice's code — a
+decided stop's join in `source_ids` that failed `source_ids_resolve`, and an
+arrival computed from the riding time alone that published 13:52 for a stop the
+rider reaches at 14:50 — both fixed in the run with a regression test each,
+both having passed the whole suite before and after. That is the argument for
+ending a slice in a run, and 7d had none: its checks are isolated checks over a
+fixture run, so **this is the first time 7d's chain runs end to end on a real
+track**. What it is positioned to catch, beyond this slice's own tools: a
+consumer that names a pass it did not read; a second `evaluate-day` whose day
+is assembled from the first one's schedule; `export-days` taking boundaries
+from a plan version that is not the one the report names; a required call the
+skill makes without `--run`, which now blocks `close-run`; and a figure in the
+report that traces to no row. Each is a path the fixture checks assert and no
+agent has yet walked.
+
+**A defect this run finds is fixed in the run, with a regression test**, as 6a
+did — not carried to the next slice as a finding, unless it is a design
+question rather than a fault.
+
+**This task is also where 7d is checked as built rather than as reported.**
+The run is the first to exercise the whole chain end to end, so it is the place
+each of these is either confirmed or found wanting: no output overwritten and
+every consumer naming the pass it read; one naming policy with no tool
+choosing its own path — **and five writers still do**, which the task either
+adopts or records as deliberate (`save-request`, `save-research-plan`,
+`save-worker-result`, `merge-research`, and `inspect-route`'s profile); the
+report versioned by `save-report` with every marker replaced; a foreign run
+document refused; and a published figure re-derived from the artifact its row
+names, which docs/plan/slice-7d.md demonstrated over a fixture run and this run
+demonstrates over a real one.
 
 ## Done when
 
@@ -245,7 +383,9 @@ The comparison is written once per reader, in that reader's file.
   a variant-based plan is worse than the one the rider's own boundaries
   produced. It closes `complete` with `validate-plan` at exit 0, and
   docs/plan/slice-7a.md's and docs/plan/slice-7d.md's criteria are read on the
-  same run (task 21).
+  same run (task 21). **A defect the run exposes is fixed inside it with a
+  regression test**, which is docs/plan/slice-6a.md's discipline and the reason
+  this slice ends in a run at all.
 
 ## Deliberately not in this slice
 

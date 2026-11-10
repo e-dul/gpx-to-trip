@@ -179,7 +179,7 @@ facts. Revisit them when evidence changes.
 |---|---|---|---|
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
 | A-02 | Attractions and logistics can be researched by separate workers. | **Held** — slice 6's run was its test: the topics shared no input, neither read the other's output, the two results merged without contradiction, and each spent its own quota (12 of 12, 4 of 5). | Repeated coordination problems reduce result quality. |
-| A-03 | Routes stay within one time zone; V1 declines a route that crosses a time-zone boundary rather than planning it (procedure §1). | Demo constraint | Cross-time-zone support is taken up as a later-version feature (docs/plan/future.md, V1.1). |
+| A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate, so a planner does not plan around the possibility (procedure §1). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future.md, V1.1). |
 | A-04 | Sequential worker execution is sufficient initially. | **Overtaken, not confirmed** — concurrent execution is what shipped: slice 6 issues both briefs in one step and the workers run at once because that is what delegating twice does. No scheduling was built. | — |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-05a | A speed the rider states is their average over their own terrain and already contains what their climbing costs them, so it replaces A-05's parameters rather than calibrating them: the riding time is the distance at that average and the ascent carries no penalty on top. | Provisional, decided 2026-11-09 | A rider's stated average turns out to be a flat-ground figure, or a day's climbing is so unlike the terrain behind the average that the estimate misleads. |
@@ -203,9 +203,10 @@ estimate therefore reports the parameters that produced it, and R-03's
 
 ## 6. Open questions
 
-- Which routing method will calculate detour costs? This is now the only
-  remaining blocker on `propose-stages`. `find-places-along-route` reports a
-  straight-line `offset_m`, which is not a detour.
+- Which routing method will calculate detour costs? **Answered on 2026-11-10,
+  in D-49: none.** A detour is twice the straight-line offset, out and back,
+  which is the figure `match-stops` already costs a stop's reach with. No
+  routing is introduced, so nothing blocks `propose-stages` any more.
 - What may a day's stop time contain? **Answered, in D-38, D-39, D-40 and
   D-41, and closed with docs/plan/slice-6a.md's run.** A derived budget takes a
   named addition beside it rather than being restated as stated (D-38); a stop
@@ -952,8 +953,8 @@ point inside the gap: a gap has no reference position, and what a rider can
 act on is how far off the route the closest of them is.
 
 **And the summary reaches the artifact, not only the response.** The slice-5
-run exposed this: `places/places.json` carried radius, status and found per
-category and no gap at all, while `events.jsonl` records an issue's code
+run exposed this: the pass's own places document carried radius, status and
+found per category and no gap at all, while `events.jsonl` records an issue's code
 without its detail — so a reader opening a closed run could see that
 `long_service_gap` had fired and not what covered the stretch. The artifact now
 carries the same per-category summary the response does, gaps included.
@@ -1401,7 +1402,8 @@ refused too: an unchecked reference is not a reference.
 
 `merge-research` joins the results. **One candidate per `(osm_type, osm_id)`**,
 carrying the sources of every finding about it, its name, categories and
-position taken from `places/places.json` rather than from either worker, and
+position taken from the discovery pass the response names rather than from
+either worker, and
 each worker's finding kept attributable to the claims its topic was given in
 the research plan (D-36). Two workers settling different claims about one place
 is the normal case and merges into one candidate citing both; the claim-level
@@ -1433,7 +1435,7 @@ researches — the boundary `rank-candidates` draws between ranking and
 selecting — and the call retrieves nothing.
 
 **A candidate is given as an OSM reference and named from discovery.** Its
-name, categories and position are read from the run's `places/places.json`,
+name, categories and position are read from the discovery pass the call read,
 and a value the caller states in those fields is replaced. A reference the run
 never discovered is refused rather than stored: nothing in the run holds it, so
 it is a fabrication or a transcription fault, and both are worse in a plan than
@@ -1611,7 +1613,8 @@ rather than quietly sending a single circle, which is not a corridor.
 
 ### D-23 — Terrain, candidate density and accrued stop time share one table
 
-`find-places-along-route` writes `places/route-bins-<track>.json`: one row per
+`find-places-along-route` writes `places/route-bins-<NNN>.json`, numbered by call
+with the track in its manifest row (D-22, D-43): one row per
 kilometre of route carrying the bin's terrain, a candidate count per category,
 and the stop time the rest rule accrues over it. `--route-bin-km` sets the
 width, `--ascent-threshold-m` the terrain threshold. The response keeps the
@@ -1690,12 +1693,13 @@ document, its number and the parameters it was written with, resolved by the
 run rather than by a path convention. *Newest* means the highest number of
 that kind, which is why it is now definable at all.
 
-The naming policy itself is one rule for every document a tool writes and is
-recorded with the manifest row it rests on.
+The naming policy itself is one rule for every document a tool writes: D-43
+names it, D-44 separates a call from a revision, and D-45 is the manifest row
+it rests on.
 
 The refusal as it stood:
 
-Reason: L-09. The command writes `places/raw-<category>-<chunk>.json`,
+Reason: L-09. The command wrote `places/raw-<category>-<chunk>.json`,
 `places/query-<category>-<chunk>.overpassql`, `places/places.json` and
 `places/sources.json` at fixed paths, and a second call replaced all four in
 place with nothing to show an earlier set had existed. That abandoned
@@ -1767,7 +1771,9 @@ This is that step, under the name the rest of the boundary tools use.
 ### D-41 — A citation resolves in the result or in the run's own discovery register
 
 `save-worker-result` resolves a cited source id against the result's own
-sources **and** against the run's `places/sources.json`. A record it finds
+sources **and** against the register the run's discovery pass wrote
+(`places/sources-<NNN>.json`, resolved by the run rather than by a sibling
+filename). A record it finds
 there is copied into the saved result verbatim, with
 `worker_citation_resolved_from_the_run` (info) naming the ids, so the stored
 artifact is self-contained while the worker was not asked to retype a register
@@ -1779,7 +1785,7 @@ A worker's own record of the same id wins and is never overwritten. Its
 `status` is a statement about its own research — `conflicting` where the mapped
 value lost to the operator — and replacing it with the register's `used` would
 destroy the one thing the worker established about it. Nothing is rewritten in
-`places/sources.json` either; this step reads it (L-09).
+that register either; this step reads it (L-09).
 
 Reason: procedure §5 requires a brief to hand a discovered opening time over
 *carrying the discovery query's source id*, so the worker does not spend a
@@ -2067,7 +2073,7 @@ command.
 Reason: every response that names a document names it by a path, and a path
 alone leaves a reader who did not make the call unable to say which run it
 belongs to. Two consequences are rules of their own: containment is checked for
-every command that reads a run document (D-25), and `close-run` refuses
+every command that reads a run document (D-30), and `close-run` refuses
 `complete` while a required call has no successful event.
 
 ### D-47 — A closed run is immutable at the write
@@ -2093,3 +2099,27 @@ Reason: the alternative is a compatibility branch in every reader, which every
 tool added later would inherit. It is also why the traceability demonstration
 is an isolated check over a fixture run built through the helper rather than a
 replay of an existing run.
+
+
+### D-49 — A detour is twice the straight-line offset, and no route is found
+
+A detour cost is `2 × offset_m`: the straight-line distance from the track to
+the place, ridden out and back. It is **derived, not unknown**, so procedure
+§4's invariant is satisfied by a figure rather than by a null — and it is not
+an `offset_m` reported as a cost, which is the thing that invariant forbids.
+`stops.reach_cost_m` already applies it as `OFFSET_COST_WEIGHT = 2.0`, so every
+stop a run places is costed this way; D-49 states the rule the rest of the
+project reads it by.
+
+**It is an estimate and says so.** A straight line is a lower bound on the road
+distance, so a detour cost under this rule understates a real one; what it
+never does is understate it as zero or omit it. The figure is a cost in metres
+and never a riding time, for the reason D-31 gives: a cost in minutes would
+move when the speed model moves.
+
+Reason: docs/vision.md specifies no route finding, and a router is the only
+thing that could do better. A cost every tool can derive from what a run
+already holds is worth more than a correct cost that needs a service, a key and
+a network call at the one step that must stay cheap. Revisiting it means
+introducing routing, which is a V1.1+ question and is noted as one in
+docs/plan/engineering.md.

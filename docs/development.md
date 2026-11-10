@@ -503,7 +503,7 @@ turns its rows into the envelope's `input_outside_the_run` (error, for a role
 that is only ever a tool-written document) and `input_not_in_the_run` (warning,
 for everything else, including an option that carries both kinds). The rows are
 data so that `runs` keeps no dependency on `Issue` and `cli_support` keeps its
-single dependency on `result`. D-25 and D-28 carry the severity rule.
+single dependency on `result`. D-30 and D-28 carry the severity rule.
 
 `SCHEDULE_ONLY_STOP_FIELDS` names the fields the schedule carries on a stop
 that a `PlannedStop` does not define -- `after_h`, the rule's own working.

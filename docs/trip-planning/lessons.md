@@ -189,10 +189,10 @@ granularity is the claim and not the page.
 
 ## L-09 — A step re-run inside a live run destroys the evidence of the first one
 
-`find-places-along-route` writes `places/raw-<category>-<chunk>.json`,
+`find-places-along-route` wrote `places/raw-<category>-<chunk>.json`,
 `places/query-<category>-<chunk>.overpassql`, `places/places.json` and
 `places/sources.json` at fixed paths. Calling it a second time in the same run
-replaces all four in place. Nothing warns, nothing versions them, and the run
+replaced all four in place. Nothing warns, nothing versions them, and the run
 afterwards shows one set of evidence with no sign that an earlier one existed.
 
 Observed in `runs/20261102T170721Z-single-day`, which had to be abandoned for

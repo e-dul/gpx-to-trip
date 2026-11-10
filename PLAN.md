@@ -1258,3 +1258,32 @@ is the argument for slices ending in a run. Two smaller things are open in
 docs/plan/slice-6a.md § *What the run exposed*: a draft left in `workers/` is
 counted as a research plan, and a brief asked both workers to run a command
 neither has a tool for.
+
+**Slice 7a** (tasks 1-7) and **slice 7d** are built and **end in no run of
+their own**: 7a's task 8 and 7d's traceability criteria are read on
+docs/plan/slice-7e.md's closing run, decided 2026-11-10. What 7a shipped is in
+§ Next action.
+
+**Slice 7d** (an artifact is addressable) made every document a tool writes
+named by the run rather than by the tool: `<kind>[-<discriminator>]-<NNN>` for
+a call, `-v<N>` for a revision, with the call's parameters and `derived_from`
+in a manifest row per document — D-43 to D-45, which also superseded D-22's
+refusal, since numbering removed the collision the refusal existed to prevent.
+Beside that: a closed run refuses every write (D-47), every response carries
+`run_id` (D-46), `evaluate-day` writes its own schedule and `export-days`
+writes inside the run taking its boundaries from the plan, `save-report`
+versions the report and writes the parts code owns, a run document taken from
+another run is refused and `close-run` will not close `complete` while a
+required call is missing, and no run is migrated (D-48). Three wrong figures
+went with it — a derived stop's arrival counting the decided stops before it, a
+stated-stops day `match-stops` refused, and the density rule reading an
+uncounted kilometre as a measured zero — along with the natural-feature
+categories that left pass 2's reservoir unpositionable, and the contract's own
+self-description: length bounds in the published schema, the published model
+set corrected to what a caller writes, and the manifest's shape published.
+Checked by an isolated demonstration over a fixture run, re-deriving a
+published distance and a published arrival from the artifacts their rows name.
+**Five writers still choose their own paths** — `save-request`,
+`save-research-plan`, `save-worker-result`, `merge-research` and
+`inspect-route`'s profile — which docs/plan/slice-7e.md task 21 either adopts
+or records as deliberate.

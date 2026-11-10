@@ -40,6 +40,52 @@ here is the proposal and the questions a design step has to answer. The detail
 is under *A settlement is a category, and may be the unit a decision is stated
 in* in docs/plan/engineering.md, which this file deliberately does not restate.
 
+## What 2026-11-10 settled about it, without moving it
+
+**Both halves stay here** (owner, 2026-11-10). The question was raised while
+reading docs/plan/slice-7e.md task 20, which asks for a decision or an explicit
+deferral: the category is a tag filter and could have been taken in 7e beside
+docs/plan/slice-7d.md task 13's natural features, and it was deliberately not.
+What the discussion established is that less is open than the task implied, so
+this slice starts from four answers rather than from the question.
+
+**Three of the four design points are already answered in
+docs/trip-planning/procedure.md § 6**, in its *time in the area* rule, and
+nothing here has to decide them again:
+
+- **The unit.** *"Where §3 found candidates packed close together, time in the
+  area is a better stop than a visit to one of them… Allow the time against the
+  area, name what is in it, and leave which of them the rider actually walks
+  into to the rider."* That is a decision stated over an area with its places
+  named beside it — D-26's alternatives in procedure form — and it is already
+  built as `propose-areas` (D-27). So *may a stop be stated over a settlement*
+  is not a new permission; it is the existing area rule with a name on the
+  area.
+- **The duration must not grow with the town.** It is an input,
+  `--allowance-min`, the rider's own wandering time, and the procedure frames
+  it as an hour rather than as a function of how much is in the area. Nothing
+  derives it from a count, and nothing here should start.
+- **An hours check over a settlement.** None is owed: *"an hour in a dense area
+  does not depend on any one of them being open"*, which is also the robustness
+  argument the procedure gives for the area rule in the first place.
+
+**What is left is one choice, and it decides the rest:** is a settlement a
+**label on the density window `propose-areas` already finds**, or a **spatial
+object of its own**?
+
+- *A label.* The window keeps its own span and `at_km`, D-31's reach cost is
+  unchanged, no membership rule is needed, and the plan reads *Srebrna Góra:
+  three mapped food options* instead of *km 41.2*. It needs no fitted constant,
+  which also means it does not depend on slice 8 having a second route.
+- *Its own object.* A `place=*` node with a radius, which needs the fitted
+  membership radius this file already names, a rule for what membership means
+  for a node with no extent, and a measured-to point for the reach cost.
+
+The membership radius stays this slice's own either way, because it is only
+needed under the second answer. **The recommendation on the table is the
+label**, on cost: it answers the reporting complaint — a kilometre mark where a
+town name belongs — without a constant anyone has to defend.
+
 ## What the slice is for
 
 **OpenStreetMap maps `place=city|town|village|hamlet` and nothing in this

@@ -1043,10 +1043,18 @@ this belongs to.
 
 ### The decision register, and why it is not a document
 
-**Status: deferred out of docs/plan/slice-7a.md on 2026-11-09, the day it was
-shaped, and waiting for the slice that needs it.** That slice's task 3 asked
-for a register of every judgement that changes the plan; the owner was not
-convinced it earns its place, and nothing downstream still claims it — 7a's two
+**Status: declined 2026-11-10 (owner), after being deferred out of
+docs/plan/slice-7a.md on 2026-11-09, the day it was shaped.** The decision it
+was raised against was docs/plan/slice-7e.md's precondition — whether its five
+register answers had anywhere to live — and the answer is the last landing in
+the table below: each is a `D-` row in docs/specification.md beside the rule it
+binds, with §6's question index pointing at it. D-49 is the worked example, at
+eight lines and no new format. What is below stands as the reasoning; what is
+settled is that no document is built.
+
+docs/plan/slice-7a.md's task 3 asked for a register of every judgement that
+changes the plan; the owner was not convinced it earns its place, and nothing
+downstream still claims it — 7a's two
 register Done-when items are dropped and docs/plan/slice-7b.md's precondition
 is lifted. This note is what the task turned out to be once its inputs were
 read, kept because the shape kept being rediscovered.
@@ -1267,9 +1275,22 @@ things this list reopens.
   detour, shown as uncosted rather than omitted. It also recorded, as
   provisional, that the magnitude of the understatement is acceptable for V1,
   to be revisited when a real route puts an overnight candidate kilometres off
-  the track. **Which of the two reads is right is the project owner's call**:
-  it decides whether `propose-stages` is blocked, and it is recorded here
-  rather than applied to §6.
+  the track. **Decided 2026-11-10 (owner): neither read is needed, because the
+  cost is derived.** A detour is twice the straight-line offset — the figure
+  `reach_cost_m` already applies — so `propose-stages` is not blocked and an
+  overnight candidate's detour is folded into the day it belongs to as a costed
+  figure rather than reported beside it uncosted. docs/specification.md § D-49
+  carries the rule and §6's question is closed.
+
+  **What a future version would change, and what it would cost.** The straight
+  line is a lower bound on the road distance, so every detour cost under D-49
+  understates a real one, by more in hilly or river-split terrain where the
+  road goes round. Correcting it means route finding: a routing service, a key,
+  a per-detour network call at the step the project keeps cheap (D-20), and a
+  cache with its own freshness rule. That is a V1.1+ question, not a defect of
+  D-49 — and the figure to watch is a candidate whose straight-line offset is
+  small while the only road to it is long, which is the case a second route is
+  most likely to produce.
 
 ### Two things a brief does not carry, and the sketch assumed it would
 
