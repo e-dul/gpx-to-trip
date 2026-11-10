@@ -32,7 +32,16 @@ from . import __version__
 from .geo import Point, cumulative_distances_m
 from .places import Category
 
-DEFAULT_ENDPOINT = "https://overpass-api.de/api/interpreter"
+# Measured 2026-11-10 against `overpass-api.de`, over two runs of three
+# interleaved rounds on `example/single-day.gpx`: this instance answered the
+# same objects -- equal digests of the sorted `(osm_type, osm_id)` set on
+# `water`, `attraction`, `food` and `overnight` -- in a fifth to a half of the
+# time, 38 s against 92 s on the budget-sized `water` chunk. It is not the
+# sturdier of the two (5 of 15 attempts refused, against 6 of 15), and its
+# `timestamp_osm_base` was two days behind and unchanging, which is the field
+# to re-read before anything depends on this instance being current.
+# docs/plan/engineering.md § Rotating Overpass instances holds the figures.
+DEFAULT_ENDPOINT = "https://ovp.dresel.systems/api/interpreter"
 
 # Declared inside each query. Well under the server's 180 s default, so a query
 # that is too broad fails as a query rather than occupying a slot for minutes.

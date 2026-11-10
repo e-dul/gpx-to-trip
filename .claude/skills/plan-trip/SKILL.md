@@ -181,9 +181,12 @@ the source record, and `events.jsonl` marks the query `cached` with it.
 - An empty answer deserves one check before it is believed. The public
   endpoint, when it is at capacity, returns HTTP 200 with no elements and no
   remark, which arrives as `found: 0` — a negative result — rather than as a
-  failure. If a category comes back empty, read
-  `https://overpass-api.de/api/status`; a server reporting itself busy means
-  the count is unknown, not zero, and the run has to say so.
+  failure. If a category comes back empty, read the status page of the endpoint
+  the pass used — `data.endpoint` with `/interpreter` replaced by `/status`; a
+  server reporting itself busy means the count is unknown, not zero, and the
+  run has to say so. A status page that times out or returns a 502 is itself
+  that answer: both happened while the interpreter beside it was answering
+  (docs/plan/engineering.md § Rotating Overpass instances).
 - A category given up on after HTTP 502, 503 or 504 is a **loaded server, not a
   bad query**. The status page says so in those words when it happens, and the
   only remedy is to wait and ask again — the single retry is five seconds,

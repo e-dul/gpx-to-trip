@@ -673,6 +673,135 @@ parser. Re-testing our own parsing against kept evidence is not replaying that
 evidence as current fact; only the second is unsafe. See the tooling-gaps item
 for re-deriving `places.json` offline.
 
+### An Overpass remark is a failure the pass records as a zero
+
+**Measured 2026-11-10**, by `scripts/bench_endpoints.py` (§ *Rotating Overpass
+instances*, third run). Not a design idea: a defect with a reproduction.
+
+A query the server could not finish does not fail. Overpass answers **HTTP 200
+with `"elements": []` and `remark: "runtime error: Query timed out"`** — the
+`natural` category's first chunk does it on both instances, every attempt,
+after 122-163 s. What the package does with that:
+
+- `_parse` raises only when `elements` is **absent**
+  ([overpass.py](../../src/gpx_to_trip/overpass.py)). A present-but-empty list
+  with a remark beside it is accepted as an answer.
+- `_confirm_empty` asks once more, which is the right instinct for the fault it
+  was written against — a server at capacity returning an empty list *with no
+  remark* — and the wrong one here: the second attempt times out identically,
+  so the empty answer stands by design.
+- The pass therefore records **`natural`: 0 places**, derives its gap figures
+  from that zero, and `fetch_cached` writes the empty answer into the cache,
+  where it persists across runs.
+
+A zero that means "the server gave up" is reported as "there is no lake within
+2.5 km of this route". That is the one direction this project states it must
+not be wrong in — unknown is unknown, never zero (AGENTS.md § Code boundaries,
+and `fetch`'s own docstring names the false negative it exists to prevent).
+
+**Where it lands:** `overpass._parse`, as a refusal. A remark with no elements
+is an `OverpassError` and the category is given up on — which `cli_places`
+already handles, reporting the category as failed rather than empty, exactly as
+it does for a 502. A remark *with* elements is a different case and worth its
+own treatment: that is a truncated answer, and it should not be cached or
+reported as complete. Both sides are data in the response, so the check needs
+no list of exceptions (D-28).
+
+**Checked, 2026-11-10:** `runs/.cache/overpass` holds 14 entries, none with a
+remark and none with an empty element list, so nothing in the cache is poisoned
+today.
+
+**Second question the measurement raises, open:** why the query is
+unanswerable at all. 54 statements is a fifth of what `water` answers at
+`DEFAULT_QUERY_BUDGET`, so the statement budget is not the bound —
+`natural=water` at a 2500 m radius pulls lake ways and relations whose geometry
+`out center` has to resolve. Candidates: a per-category budget, a narrower tag
+list, or `out ids center` for that category. The defect above is worth fixing
+whatever the answer here, because the next category to outgrow its budget will
+fail the same silent way.
+
+### Rotating Overpass instances: measured, and what is left of the idea
+
+**Owner's proposal, 2026-11-10:** rotate the discovery pass over several
+instances to optimise the calls, in three forms — distribute the calls, fall
+back when one fails, run queries in parallel. Benched with
+`scripts/bench_endpoints.py` (QuickStart.md § Benchmarks) before any of it was
+built, because only one of the three turns on latency.
+
+**Measured, three runs on `example/single-day.gpx`, query budget 304, the
+second and third interleaved round by round with `--repeats 3`:**
+
+| Query | overpass-api.de | ovp.dresel.systems | Same objects? |
+| --- | --- | --- | --- |
+| `water`, 304 statements | 92-98 s | **37-39 s** | yes, `fe61d2c60f91` |
+| `attraction`, 54 statements | 56-70 s | **15-30 s** | yes, `e75aa4d1098e` |
+| `food`, 56 statements | 41-43 s | **6-15 s** | yes, `a0713fde6c6e` |
+| `overnight`, 17 statements | 42-57 s | **6-9 s** | yes, `b99418c315c3` |
+| `natural`, 54 statements | 0 elements + remark | 0 elements + remark | neither answers |
+
+`overpass.private.coffee` answered nothing at all — six queries and its status
+page, every one a timeout — and is out.
+
+Four facts the runs establish, each of which decided something:
+
+- **The two instances return the same objects.** Equal digests of the sorted
+  `(osm_type, osm_id)` set on every query both answered, in two runs two hours
+  apart. Parity by identity, not by element count.
+- **`ovp.dresel.systems` is 2.2x to 6.8x faster**, consistently, across
+  categories and runs.
+- **It is not sturdier.** Third run: 5 of 15 attempts refused, against 6 of 15
+  on `overpass-api.de`. Its refusals are HTML error pages returned in
+  0.5-0.7 s; the other's are 502s and 504s. Neither host announced a `429`, and
+  both reported slots free at the start. The failures are **not correlated** —
+  each answered where the other refused in several rounds.
+- **Its snapshot is older and did not move.** `timestamp_osm_base` was
+  `2026-11-08T21:21:00Z` on every answer in both runs, unchanged to the second,
+  while `overpass-api.de` advanced minute by minute. Same objects today; an
+  instance whose base does not advance will drift.
+
+**Decided 2026-11-10: `DEFAULT_ENDPOINT` is `ovp.dresel.systems`.** One
+constant, one cache namespace, nothing new to test, and most of a discovery
+pass's wall time. The figures and the caveat live at the constant
+([overpass.py](../../src/gpx_to_trip/overpass.py)). Re-read
+`timestamp_osm_base` on the next bench run: still `2026-11-08T21:21:00Z` days
+later is a different fact about the instance, and the reason to go back.
+
+**Nothing rotates, and the remaining three forms wait on figures rather than on
+taste.** `overpass_cache.cache_key` hashes the endpoint, so any form that
+spreads one pass across instances either splits the cache — losing the free
+re-run D-20 bought — or takes the endpoint out of the key, which parity now
+permits but which also stops a cache entry recording who answered it.
+
+1. **Fallback on failure.** Try a second instance only where the first returned
+   one of `overpass.RETRYABLE_STATUSES` or timed out. It leaves the common path
+   and its cache untouched — a fallback writes under its own key — and it turns
+   a category given up on into a retry elsewhere, which matters because
+   `cli_places` abandons a whole category on its first failed chunk. **This is
+   the form the measurements now argue for:** uncorrelated failures on both
+   hosts, and a run would have lost two or three categories on either alone.
+   The honest caveat is that three repeats back to back may be what provoked
+   both hosts; a real pass sends each chunk once.
+2. **Distribute calls across instances.** The only form that reduces one pass's
+   exposure to a single instance's rate limit. **Waits on a rate limit
+   appearing in a run at all** — none of the three benches reached one, so this
+   is still machinery for a fault the runs do not show. Parity, its other
+   precondition, is now met.
+3. **Run queries in parallel.** The largest available win — seven categories
+   are queried in sequence, and the faster instance still spends 38 s on one
+   `water` chunk. Two different things hide under one word: *parallel against
+   one instance* spends several of the slots it grants one IP (four were
+   reported), which is the fair-use question and the likeliest way to earn a
+   block; *parallel across instances* is form 2 plus concurrency and inherits
+   its cache question. Either way it changes what a failure costs, because
+   `cli_places` decides to abandon a category while other requests are still in
+   flight — so the progress line, the per-chunk event log and the cache write
+   order all stop being sequential. **Waits on forms 1-2 and on a stated policy
+   for concurrent slots per instance.**
+
+The bench's own finding about this project rather than about an instance is
+§ *An Overpass remark is a failure the pass records as a zero*, and it is worth
+more than any of the three.
+
 ### Research is staged, and each stage has its own claim and its own bar
 
 Waiting on slice 7, and not before: stage 4 below is a rider answering

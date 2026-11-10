@@ -319,8 +319,9 @@ Three distinctions the response keeps, and you should not collapse:
   shape of a negative one. A zero that survives the second query is reported as
   a zero; if the second query fails, the first empty answer stands and the
   count is one nothing could confirm. Where a whole category comes back empty
-  and matters, <https://overpass-api.de/api/status> says whether the server is
-  busy.
+  and matters, the status page of the endpoint that was used — `data.endpoint`
+  with `/interpreter` replaced by `/status` — says whether the server is busy.
+  A status page that times out is itself that answer.
 - `offset_m` is a straight line to the nearest recorded track point, not a
   detour distance. Nothing yet costs detours.
 
@@ -728,7 +729,18 @@ distribution, before any research is done.
 ```bash
 uv run gpx-to-trip save-research-plan research-plan.json \
   --run runs/20261031T192249Z-multi-day
+
+# the small budget, for a development run that has to finish while watched
+uv run gpx-to-trip save-research-plan research-plan.json \
+  --run runs/20261031T192249Z-multi-day --budget test
 ```
+
+**Leave `retrieval_cap` and every `retrieval_quota` out of the document.**
+They come from the named research budget — `--budget default` (A-17's cap) or
+`--budget test` — and the response says which figure the budget supplied and
+which the document stated itself. A stated figure overrides the budget and is
+reported as an override; a topic whose worker the budget has no quota for is
+refused rather than allocated zero.
 
 Writes `workers/research-plan-<n>.json` inside the run: the day, the span, the
 cap with its reason, and one topic per purpose carrying the worker that owns
@@ -1112,6 +1124,23 @@ from gpx_to_trip.route import inspect_route
 summary = inspect_route(load_track("example/multi-day.gpx"))
 print(summary.distance_km, summary.ascent_m)
 ```
+
+## Benchmarks
+
+Not part of the suite, and not run by accident: these reach third-party
+services.
+
+```bash
+uv run python scripts/bench_endpoints.py --dry-run   # build the queries, send nothing
+uv run python scripts/bench_endpoints.py             # 6 requests, 2 s apart
+```
+
+Compares Overpass instances on what each says about itself (data timestamp,
+rate-limit slots), on latency for the same real query, and on parity — the set
+of `(osm_type, osm_id)` each returns. It prints the tables to paste into the
+note that holds the rotation decision in
+[docs/plan/engineering.md](docs/plan/engineering.md); `--json` keeps the raw
+figures. It asserts nothing: a difference is a measurement.
 
 ## What is not here yet
 
