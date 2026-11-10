@@ -29,6 +29,7 @@ from gpx_to_trip.models import (
 from gpx_to_trip.overpass import DEFAULT_ENDPOINT, OverpassError
 from gpx_to_trip.overpass_cache import FileCache
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.runs import open_run
 
 # --- find-places-along-route -------------------------------------------------
 
@@ -110,17 +111,17 @@ def test_find_places_writes_its_evidence_into_the_run(capsys, tmp_path, multi_da
 
     directory = Path(run) / "places"
     assert (
-        (directory / "query-water-1.overpassql")
+        (directory / "query-water-1-001.overpassql")
         .read_text(encoding="utf-8")
         .startswith("[out:json]")
     )
-    assert json.loads((directory / "raw-water-1.json").read_text(encoding="utf-8"))["elements"]
+    assert json.loads((directory / "raw-water-1-001.json").read_text(encoding="utf-8"))["elements"]
 
-    detail = json.loads((directory / "places.json").read_text(encoding="utf-8"))
+    detail = json.loads((directory / "places-001.json").read_text(encoding="utf-8"))
     assert detail["places"][0]["osm_id"] == 1001
     assert "not a detour distance" in detail["note"]
 
-    sources = json.loads((directory / "sources.json").read_text(encoding="utf-8"))
+    sources = json.loads((directory / "sources-001.json").read_text(encoding="utf-8"))
     assert sources
     for source in sources:
         record = Source.model_validate(source)
@@ -162,8 +163,8 @@ def test_each_category_is_queried_with_geometry_for_its_own_radius(
     assert categories["overnight"]["vertex_spacing_m"] == pytest.approx(3000.0)
 
     places = Path(run) / "places"
-    assert _query_vertices(places / "query-water-1.overpassql") > _query_vertices(
-        places / "query-overnight-1.overpassql"
+    assert _query_vertices(places / "query-water-1-001.overpassql") > _query_vertices(
+        places / "query-overnight-1-001.overpassql"
     )
 
 
@@ -199,8 +200,8 @@ def test_find_places_lists_its_artifacts_when_the_run_closes(
     )
 
     _, closed = _run(capsys, "close-run", "--run", run, "--status", "complete")
-    assert "places/places.json" in closed["data"]["artifacts"]
-    assert "places/sources.json" in closed["data"]["artifacts"]
+    assert "places/places-001.json" in closed["data"]["artifacts"]
+    assert "places/sources-001.json" in closed["data"]["artifacts"]
 
 
 def test_a_failed_category_is_unknown_and_the_rest_still_answer(
@@ -342,7 +343,7 @@ def test_a_source_row_reads_as_prose_rather_than_a_format_string(
         "food",
     )
 
-    sources = json.loads((Path(run) / "places" / "sources.json").read_text(encoding="utf-8"))
+    sources = json.loads((Path(run) / "places" / "sources-001.json").read_text(encoding="utf-8"))
     titles = [source["title"] for source in sources]
     assert titles == [
         "Restaurants, cafes, bars, pubs and takeaways, within 1.2 km of the route (OpenStreetMap)"
@@ -368,7 +369,7 @@ def test_radius_can_be_overridden_per_category(capsys, tmp_path, multi_day_gpx, 
     )
 
     assert envelope["data"]["categories"]["water"]["radius_m"] == 1500.0
-    query = (Path(run) / "places" / "query-water-1.overpassql").read_text(encoding="utf-8")
+    query = (Path(run) / "places" / "query-water-1-001.overpassql").read_text(encoding="utf-8")
     assert "around:1500" in query
 
 
@@ -477,41 +478,55 @@ def test_a_track_without_elevation_says_why_there_is_no_route_table(capsys, tmp_
     assert not list((Path(run) / "places").glob("route-bins-*.json"))
 
 
-def test_a_second_search_in_one_run_is_refused_before_it_queries(
+def test_a_second_search_is_its_own_pass_and_destroys_nothing(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
-    """L-09: the second answer must not take the place of the record of the first."""
-    calls = _fake_overpass(monkeypatch)
-    run = _new_run(capsys, tmp_path)
-    args = ("find-places-along-route", str(multi_day_gpx), "--run", run, "--categories", "water")
-    _run(capsys, *args)
-    queried_once = len(calls)
-    first = (Path(run) / "places" / "places.json").read_text(encoding="utf-8")
+    """D-22 lifted: a pass is a numbered call, so the refusal has nothing to prevent.
 
-    code, envelope = _run(capsys, *args)
-
-    assert code == EXIT_INPUT_ERROR
-    issue = _issue(envelope, "places_artifacts_exist")
-    assert "places/places.json" in issue["detail"]["artifacts"]
-    # Refused before the transport, not after: the caller is told it will not
-    # finish before the expensive part of the call is spent.
-    assert len(calls) == queried_once
-    assert (Path(run) / "places" / "places.json").read_text(encoding="utf-8") == first
-
-
-def test_replacing_places_is_available_when_it_is_asked_for(
-    capsys, tmp_path, multi_day_gpx, monkeypatch
-):
-    """Re-querying is legitimate; overwriting silently is not."""
+    L-09 was that the second search replaced the first one's query, raw answer
+    and positioned candidates in place. Numbering the pass removes the
+    collision instead of forbidding the call, and both answers stay readable
+    with the parameters that produced each in its row.
+    """
     _fake_overpass(monkeypatch)
     run = _new_run(capsys, tmp_path)
     args = ("find-places-along-route", str(multi_day_gpx), "--run", run, "--categories", "water")
     _run(capsys, *args)
+    first = (Path(run) / "places" / "places-001.json").read_text(encoding="utf-8")
 
-    code, envelope = _run(capsys, *args, "--replace-places")
+    code, envelope = _run(capsys, *args, "--gap-warning-km", "12")
 
     assert code == EXIT_OK
-    assert envelope["data"]["categories"]["water"]["found"] == 2
+    assert envelope["data"]["detail"]["pass"] == 2
+    assert envelope["data"]["detail"]["path"].endswith("places/places-002.json")
+    # The first pass is untouched, and each row carries what distinguished the
+    # call rather than leaving it in the filename.
+    assert (Path(run) / "places" / "places-001.json").read_text(encoding="utf-8") == first
+    rows = [
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
+            "documents"
+        ]
+        if row["kind"] == "places"
+    ]
+    assert [row["parameters"]["gap_warning_km"] for row in rows] == [30.0, 12.0]
+    assert [row["path"] for row in rows] == ["places/places-001.json", "places/places-002.json"]
+    # Every chunk's query and answer is numbered with its pass, so the first
+    # pass's evidence is still there beside the second's.
+    chunks = sorted(
+        {int(path.stem.split("-")[2]) for path in (Path(run) / "places").glob("raw-water-*.json")}
+    )
+    assert sorted(path.name for path in (Path(run) / "places").glob("raw-*")) == sorted(
+        f"raw-water-{chunk}-{number:03d}.json" for chunk in chunks for number in (1, 2)
+    )
+    assert rows[1]["derived_from"] == [
+        entry
+        for chunk in chunks
+        for entry in (
+            f"places/query-water-{chunk}-002.overpassql",
+            f"places/raw-water-{chunk}-002.json",
+        )
+    ]
 
 
 def test_long_routes_are_queried_in_chunks(capsys, tmp_path, multi_day_gpx, monkeypatch):
@@ -532,7 +547,7 @@ def test_long_routes_are_queried_in_chunks(capsys, tmp_path, multi_day_gpx, monk
 
     assert calls.count("water") == 4
     # The duplicate id across chunk corridors is counted once.
-    detail = json.loads((Path(run) / "places" / "places.json").read_text(encoding="utf-8"))
+    detail = json.loads((Path(run) / "places" / "places-001.json").read_text(encoding="utf-8"))
     assert len(detail["places"]) == 2
 
 
@@ -658,6 +673,14 @@ def _run_artifacts(capsys, run: str) -> list[str]:
     return envelope["data"]["artifacts"]
 
 
+def _without_pass_paths(data: dict) -> dict:
+    """The answer with the per-pass paths dropped, so two passes compare."""
+    stripped = {key: value for key, value in data.items() if key not in ("detail", "route_bins")}
+    stripped["detail_count"] = data["detail"]["count"]
+    stripped["bin_count"] = (data["route_bins"] or {}).get("bin_count")
+    return stripped
+
+
 def test_a_second_identical_call_is_served_from_the_cache(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
@@ -667,11 +690,15 @@ def test_a_second_identical_call_is_served_from_the_cache(
 
     first = _find_water(capsys, run, multi_day_gpx)
     sent = len(calls)
-    second = _find_water(capsys, run, multi_day_gpx, "--replace-places")
+    second = _find_water(capsys, run, multi_day_gpx)
 
     assert sent > 0
     assert len(calls) == sent, "the repeated call reached the endpoint again"
-    assert second["data"] == first["data"], "a hit and a miss must answer the same"
+    # Apart from which pass wrote them: a second call is its own pass (7d-1),
+    # so the paths differ by design while the answer must not.
+    assert _without_pass_paths(second["data"]) == _without_pass_paths(first["data"]), (
+        "a hit and a miss must answer the same"
+    )
 
     events = _places_events(run)
     assert [event["cached"] for event in events] == [False] * sent + [True] * sent
@@ -689,11 +716,11 @@ def test_a_cache_hit_is_logged_with_the_entrys_age(capsys, tmp_path, multi_day_g
 
     fetched_at = datetime.now(UTC) - timedelta(days=4)
     cache = FileCache(tmp_path / ".cache" / "overpass")
-    query = (Path(run) / "places" / "query-water-1.overpassql").read_text(encoding="utf-8")
-    body = (Path(run) / "places" / "raw-water-1.json").read_text(encoding="utf-8")
+    query = (Path(run) / "places" / "query-water-1-001.overpassql").read_text(encoding="utf-8")
+    body = (Path(run) / "places" / "raw-water-1-001.json").read_text(encoding="utf-8")
     cache.put(DEFAULT_ENDPOINT, query, body, empty=False, now=fetched_at)
 
-    _find_water(capsys, run, multi_day_gpx, "--replace-places")
+    _find_water(capsys, run, multi_day_gpx)
 
     # The seeded entry is chunk 1's; the later chunks were cached by the first
     # call moments ago and would report an age of nearly nothing.
@@ -716,13 +743,15 @@ def test_a_source_record_carries_the_age_of_what_it_served(
     # Inside the entry's usable life: an older one would correctly be a miss.
     fetched_at = datetime.now(UTC) - timedelta(days=11)
     cache = FileCache(tmp_path / ".cache" / "overpass")
-    query = (Path(run) / "places" / "query-water-1.overpassql").read_text(encoding="utf-8")
-    body = (Path(run) / "places" / "raw-water-1.json").read_text(encoding="utf-8")
+    query = (Path(run) / "places" / "query-water-1-001.overpassql").read_text(encoding="utf-8")
+    body = (Path(run) / "places" / "raw-water-1-001.json").read_text(encoding="utf-8")
     cache.put(DEFAULT_ENDPOINT, query, body, empty=False, now=fetched_at)
 
-    _find_water(capsys, run, multi_day_gpx, "--replace-places")
+    _find_water(capsys, run, multi_day_gpx)
 
-    sources = json.loads((Path(run) / "places" / "sources.json").read_text(encoding="utf-8"))
+    # The second call is its own pass, so its register is the newest one.
+    newest = max((Path(run) / "places").glob("sources-*.json"))
+    sources = json.loads(newest.read_text(encoding="utf-8"))
     retrieved = Source.model_validate(sources[0]).retrieved_at
     assert retrieved == fetched_at
 
@@ -735,7 +764,7 @@ def test_no_cache_queries_every_time_and_stores_nothing(
 
     _find_water(capsys, run, multi_day_gpx, "--no-cache")
     sent = len(calls)
-    _find_water(capsys, run, multi_day_gpx, "--no-cache", "--replace-places")
+    _find_water(capsys, run, multi_day_gpx, "--no-cache")
 
     assert len(calls) == sent * 2
     assert not (tmp_path / ".cache").exists()
@@ -748,7 +777,7 @@ def test_refresh_replaces_what_the_cache_held(capsys, tmp_path, multi_day_gpx, m
 
     _find_water(capsys, run, multi_day_gpx)
     sent = len(calls)
-    _find_water(capsys, run, multi_day_gpx, "--refresh", "--replace-places")
+    _find_water(capsys, run, multi_day_gpx, "--refresh")
 
     assert len(calls) == sent * 2
     assert all(event["cached"] is False for event in _places_events(run))
@@ -760,7 +789,7 @@ def test_a_failed_query_is_logged_and_not_cached(capsys, tmp_path, multi_day_gpx
 
     _find_water(capsys, run, multi_day_gpx)
     sent = len(calls)
-    _find_water(capsys, run, multi_day_gpx, "--replace-places")
+    _find_water(capsys, run, multi_day_gpx)
 
     assert len(calls) == sent * 2, "a stored failure would make an outage permanent"
     assert [event["status"] for event in _places_events(run)] == ["failed", "failed"]
@@ -790,22 +819,24 @@ def _day_response(capsys, gpx, run: str, tmp_path) -> Path:
     return path
 
 
-def _write_bins(path: Path) -> None:
-    """A table with one dense kilometre, so the rule has a window to find."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(
-            {
-                "categories": {"attraction": {"radius_m": 2500.0}},
-                "bins": [
-                    {"from_km": 0.0, "to_km": 1.0, "counts": {"attraction": 8}},
-                    {"from_km": 1.0, "to_km": 2.0, "counts": {"attraction": 1}},
-                    {"from_km": 2.0, "to_km": 3.0, "counts": {"attraction": 1}},
-                    {"from_km": 3.0, "to_km": 4.0, "counts": {"attraction": 1}},
-                ],
-            }
-        ),
-        encoding="utf-8",
+def _write_bins(run: str) -> None:
+    """A table with one dense kilometre, so the rule has a window to find.
+
+    Written through the run, so it is a numbered document with a manifest row
+    the way a real pass writes one (7d-1).
+    """
+    open_run(run).write_document(
+        "route-bins",
+        {
+            "categories": {"attraction": {"radius_m": 2500.0}},
+            "bins": [
+                {"from_km": 0.0, "to_km": 1.0, "counts": {"attraction": 8}},
+                {"from_km": 1.0, "to_km": 2.0, "counts": {"attraction": 1}},
+                {"from_km": 2.0, "to_km": 3.0, "counts": {"attraction": 1}},
+                {"from_km": 3.0, "to_km": 4.0, "counts": {"attraction": 1}},
+            ],
+        },
+        directory="places",
     )
 
 
@@ -1003,7 +1034,7 @@ def test_an_area_window_is_scored_by_what_is_in_it(capsys, tmp_path, single_day_
         ],
         {"attraction": 2500.0},
     )
-    _write_bins(Path(run) / "places" / "route-bins-single-day.json")
+    _write_bins(run)
 
     _, envelope = _run(capsys, "propose-areas", "--category", "attraction", "--run", run)
 
@@ -1033,7 +1064,7 @@ def test_an_area_window_weighs_research_too(capsys, tmp_path, single_day_gpx):
         ],
         {"attraction": 2500.0},
     )
-    _write_bins(Path(run) / "places" / "route-bins-single-day.json")
+    _write_bins(run)
     _merged_file(run, (3, "Monument 3"))
 
     _, envelope = _run(capsys, "propose-areas", "--category", "attraction", "--run", run)
@@ -1047,7 +1078,7 @@ def test_an_area_window_weighs_research_too(capsys, tmp_path, single_day_gpx):
 def test_an_area_window_says_when_its_score_is_only_a_count(capsys, tmp_path, single_day_gpx):
     """An unweighted score is not presented as a weighted one."""
     run = _new_run(capsys, tmp_path)
-    _write_bins(Path(run) / "places" / "route-bins-single-day.json")
+    _write_bins(run)
 
     _, envelope = _run(capsys, "propose-areas", "--category", "attraction", "--run", run)
 
@@ -1071,7 +1102,16 @@ def test_a_matched_stop_becomes_the_place_and_keeps_its_duration(capsys, tmp_pat
         {"food": 1200.0},
     )
     day = _day_response(capsys, single_day_gpx, run, tmp_path)
-    _, before = _run(capsys, "evaluate-day", "--start-time", "08:00", "--gpx", str(single_day_gpx))
+    _, before = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        run,
+    )
     meal = next(stop for stop in before["data"]["stops"] if stop["kind"] == "meal")
 
     code, envelope = _run(capsys, "match-stops", str(day), "--run", run)
@@ -1157,11 +1197,57 @@ def test_the_matched_day_is_written_beside_the_plan(capsys, tmp_path, single_day
 
     _, envelope = _run(capsys, "match-stops", str(day), "--run", run)
 
-    artifact = Path(run) / "plans" / "day-1-stops.json"
+    artifact = Path(run) / "plans" / "stops-day-1-001.json"
     assert artifact.exists()
+    assert envelope["data"]["artifact"] == str(artifact)
     written = json.loads(artifact.read_text(encoding="utf-8"))
     assert written["stops"] == envelope["data"]["stops"]
     assert written["matching"]["reach_budget_m"] == pytest.approx(1000.0)
+
+
+def test_a_rematch_keeps_the_evidence_of_the_first_match(capsys, tmp_path, single_day_gpx):
+    """Four parameters: in the document and the row, and the artifact is numbered."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Dom pod twierdza", 21.887, offset_m=170.0)],
+        {"food": 1200.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+
+    _run(capsys, "match-stops", str(day), "--run", run)
+    _, envelope = _run(
+        capsys,
+        "match-stops",
+        str(day),
+        "--run",
+        run,
+        "--reach-budget-m",
+        "200",
+        "--date",
+        "2026-11-12",
+        "--target",
+        "meal=food",
+    )
+
+    assert envelope["data"]["match"] == 2
+    assert envelope["data"]["artifact"].endswith("plans/stops-day-1-002.json")
+    first = json.loads((Path(run) / "plans" / "stops-day-1-001.json").read_text(encoding="utf-8"))
+    # The first match's own evidence: the place it took inside the wider budget.
+    assert first["matching"]["reach_budget_m"] == pytest.approx(1000.0)
+    assert first["matching"]["matched"] == 1
+    rows = [
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
+            "documents"
+        ]
+        if row["kind"] == "stops"
+    ]
+    assert [row["parameters"]["reach_budget_m"] for row in rows] == [1000.0, 200.0]
+    assert [row["parameters"]["date"] for row in rows] == [None, "2026-11-12"]
+    assert [row["parameters"]["target"] for row in rows] == [None, ["meal=food"]]
+    assert rows[1]["derived_from"] == ["places/places-001.json"]
 
 
 def test_matching_a_run_that_never_searched_is_refused(capsys, tmp_path, single_day_gpx):

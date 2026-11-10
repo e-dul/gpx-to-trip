@@ -7,15 +7,16 @@ import itertools
 import json
 import re
 import time as time_module
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .cli_support import add_command, add_run_option
+from .cli_support import add_command, add_run_option, call_parameters
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
 from .models import MergedCandidates, Plan, ResearchPlan, Source, WorkerResult
+from .report import SECTIONS, report_template
 from .research import (
     assign,
     merge_worker_results,
@@ -26,7 +27,7 @@ from .research import (
     unknown_references,
 )
 from .result import Issue, Result
-from .runs import open_run
+from .runs import Run, document_read, open_run
 from .schedule import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, SpeedModel
 from .stops import discovered_places
 from .validate import validate_plan
@@ -78,9 +79,12 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     run = open_run(args.run)
     submitted = ResearchPlan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
 
-    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    places_read = document_read(run, "places", args.places)
+    places_path = places_read.path
     try:
-        discovered = discovered_places(places_path).places
+        discovered = discovered_places(places_path).places if places_path else []
+        if not places_path:
+            raise ValueError("this run holds no discovery pass")
     except (OSError, ValueError) as exc:
         return Result.input_error(
             "save-research-plan",
@@ -138,6 +142,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         "allocated": plan.allocated(),
         "unallocated": plan.retrieval_cap - plan.allocated(),
         "places": str(places_path),
+        "places_read": places_read.to_dict(),
         "topics": topics,
         "note": (
             "Every candidate's name, categories and position were read from the places "
@@ -221,10 +226,13 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     run = open_run(args.run)
     result = WorkerResult.model_validate_json(Path(args.result).read_text(encoding="utf-8"))
 
-    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    places_document = document_read(run, "places", args.places)
+    places_path = places_document.path
     references: dict[tuple[str, int], list[Any]] = {}
     places_read = False
     try:
+        if places_path is None:
+            raise ValueError("this run holds no discovery pass")
         references = place_reference(discovered_places(places_path).places)
     except (OSError, ValueError):
         # A run that has not discovered anything yet can still save a result,
@@ -239,7 +247,10 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         None,
     )
 
-    recorded = _recorded_sources(places_path.parent / "sources.json")
+    # The register the same pass wrote, resolved by the run rather than
+    # guessed at from a sibling filename (7d-1).
+    sources_read = document_read(run, "sources")
+    recorded = _recorded_sources(sources_read.path) if sources_read.path else {}
     carried = _carried_sources(result, recorded)
     # The caller's measurement of the delegation, which the worker cannot make.
     # A figure already in the document is not overwritten silently: the two
@@ -288,7 +299,9 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
             result = result.model_copy(update={"elapsed_since_plan_s": elapsed})
 
     issues = [
-        *_worker_result_issues(result, references, places_read, places_path, recorded),
+        *_worker_result_issues(
+            result, references, places_read, places_path, recorded, sources_read.path
+        ),
         *spend_issues(result, topic),
         *timing,
     ]
@@ -336,6 +349,10 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         "carried_sources": [source.id for source in carried],
         "uncertainties": len(result.uncertainties),
         "failed_research": len(result.failed_research),
+        # Which discovery pass the candidates' references were resolved
+        # against, so a reference accepted here can be checked against the
+        # document that held it (7d-1).
+        "places_read": places_document.to_dict(),
         "retrievals_spent": result.retrievals_spent,
         "topic": topic.name if topic else None,
         "retrieval_quota": topic.retrieval_quota if topic else None,
@@ -428,8 +445,9 @@ def _worker_result_issues(
     result: WorkerResult,
     references: dict[tuple[str, int], list[Any]],
     places_read: bool,
-    places_path: Path,
+    places_path: Path | None,
     recorded: Mapping[str, Source] | None = None,
+    register_path: Path | None = None,
 ) -> list[Issue]:
     """What the saved result says about itself that a reader has to know."""
     issues: list[Issue] = []
@@ -459,7 +477,7 @@ def _worker_result_issues(
                 ),
                 detail={
                     "source_ids": carried,
-                    "register": str(places_path.parent / "sources.json"),
+                    "register": str(register_path),
                 },
             )
         )
@@ -690,8 +708,11 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
                 "merge-research", "result_unreadable", f"Could not read {path}: {exc}"
             )
 
-    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    places_read = document_read(run, "places", args.places)
+    places_path = places_read.path
     try:
+        if places_path is None:
+            raise ValueError("this run holds no discovery pass")
         discovered = discovered_places(places_path).places
     except (OSError, ValueError) as exc:
         return Result.input_error(
@@ -748,6 +769,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         "results": [str(result_path) for result_path in paths],
         "research_plan": str(plan_path) if plan_path is not None else None,
         "places": str(places_path),
+        "places_read": places_read.to_dict(),
         "candidates": len(merge.candidates),
         "findings": findings,
         "researched_by_two_topics": sum(
@@ -879,10 +901,20 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     previous = _plan_versions(run.path)
     version = (previous[-1] if previous else 0) + 1
     plan = submitted.model_copy(update={"version": version, "created_at": datetime.now(UTC)})
+    # The version in the document and the number the run assigns it are the
+    # same count, by the same rule over the same files.
 
-    relative = f"plans/plan-v{version}.json"
-    path = run.write_json(relative, plan.model_dump(mode="json"))
-    run.update_manifest()
+    # The plan version's row is what the manifest's mapping is read off: it
+    # names the day documents this version was built from, each of which names
+    # the documents behind it (7d-3).
+    document = run.write_revision(
+        "plan",
+        plan.model_dump(mode="json"),
+        directory="plans",
+        parameters=call_parameters(args, "plan", "day"),
+        derived_from=_inside_the_run(run, list(args.day or [])),
+    )
+    path = document.path
 
     issues: list[Issue] = []
     if submitted.version != version:
@@ -927,6 +959,19 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         ),
     }
     return Result.from_issues("save-plan", message, data, issues)
+
+
+def _inside_the_run(run: Run, given: Sequence[str | None]) -> list[str]:
+    """The paths among ``given`` that are documents of this run (7d-4)."""
+    inside = []
+    for name in given:
+        if not name:
+            continue
+        try:
+            inside.append(str(Path(name).resolve().relative_to(run.path.resolve())))
+        except ValueError:
+            continue
+    return inside
 
 
 def _plan_versions(run_path: Path) -> list[int]:
@@ -1031,6 +1076,92 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
     return Result.from_issues("validate-plan", message, data, report.issues())
 
 
+def _add_save_report(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "save-report",
+        "Write the next version of the run's report: the notice, the headings, and the "
+        "plan it is about.",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_save_report)
+
+
+def _handle_save_report(args: argparse.Namespace) -> Result:
+    """Assign the report a version and write the parts code owns (7d-5).
+
+    The report was the last unversioned document in the chain, and the only one
+    whose path and required contents lived in a skill's prose rather than in a
+    tool. The body stays the agent's: it edits the file in place. What this
+    buys beyond a version is run-to-run comparability, because the structure
+    is identical across runs.
+    """
+    run = open_run(args.run)
+    versions = _plan_versions(run.path)
+    plan_version = versions[-1] if versions else None
+    plan_relative = f"plans/plan-v{plan_version}.json" if plan_version is not None else None
+    plan_row = next(
+        (row for row in run.documents("plan") if row.get("path") == plan_relative),
+        None,
+    )
+    built_from = list((plan_row or {}).get("derived_from") or [])
+
+    issues: list[Issue] = []
+    if plan_version is None:
+        issues.append(
+            Issue(
+                code="report_names_no_plan",
+                severity="warning",
+                message=(
+                    "This run holds no saved plan, so the report's header names no plan "
+                    "version and no document any figure in it could be traced to. Save "
+                    "the plan first where there is one to save."
+                ),
+                detail={"run": str(run.path)},
+            )
+        )
+
+    version = len(run.documents("report")) + 1
+    document = run.write_revision(
+        "report",
+        text=report_template(
+            run.run_id,
+            version,
+            plan_relative,
+            plan_version,
+            built_from,
+        ),
+        directory="",
+        suffix=".md",
+        derived_from=[plan_relative] if plan_relative else [],
+    )
+    data = {
+        "path": str(document.path),
+        "version": document.number,
+        "plan": plan_relative,
+        "plan_version": plan_version,
+        "plan_derived_from": built_from,
+        "sections": [heading for heading, _ in SECTIONS],
+        "markers": len(SECTIONS),
+        "note": (
+            "The notice, the headings and the header are written. The prose is yours: "
+            "edit the file in place and replace each TO WRITE marker. Nothing here "
+            "establishes anything about the plan."
+        ),
+    }
+    message = (
+        f"Wrote version {document.number} of the report to {document.relative}, naming "
+        + (
+            f"plan version {plan_version} and the {len(built_from)} document(s) it was "
+            "built from"
+            if plan_version is not None
+            else "no plan version"
+        )
+        + f". {len(SECTIONS)} section(s) are left for the prose."
+    )
+    return Result.from_issues("save-report", message, data, issues)
+
+
 def _add_export_days(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
@@ -1040,21 +1171,43 @@ def _add_export_days(subparsers: Any) -> None:
     parser.add_argument("gpx", help="Path to the GPX file.")
     parser.add_argument(
         "--boundaries-km",
-        required=True,
+        default=None,
         help=(
             "Comma-separated cumulative distances where days end, excluding the start and "
-            "the end of the track. Example: 62,124"
+            "the end of the track. Example: 62,124. Omit it to take the boundaries from "
+            "the run's current plan version, which is where the days were decided: "
+            "retyping them at the last step of a run is how an export comes to disagree "
+            "with the plan it is supposed to export. State them only for a track the run "
+            "holds no plan for."
         ),
     )
-    parser.add_argument("--out-dir", required=True, help="Directory to write the day files into.")
     parser.add_argument("--name-prefix", default="day", help="Filename prefix (default: day).")
-    add_run_option(parser)
+    # Required, and the destination is the run's own exports/: an unchecked
+    # --out-dir could write a day's GPX anywhere while <run>/exports/ stayed
+    # empty, which is what that directory exists for (task 9).
+    add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_export_days)
 
 
 def _handle_export_days(args: argparse.Namespace) -> Result:
+    run = open_run(args.run)
     track = load_track(args.gpx)
-    boundaries = _parse_boundaries(args.boundaries_km)
+    plan_boundaries, plan_relative = _plan_boundaries(run)
+    if args.boundaries_km is not None:
+        boundaries = _parse_boundaries(args.boundaries_km)
+        boundaries_from = "the --boundaries-km given"
+    elif plan_boundaries is not None:
+        boundaries = plan_boundaries
+        boundaries_from = f"the run's current plan version, {plan_relative}"
+    else:
+        return Result.input_error(
+            "export-days",
+            "boundaries_unknown",
+            "This run holds no plan version, so there is nothing to read the day "
+            "boundaries from. Save the plan first, or state --boundaries-km for a track "
+            "this run never planned.",
+            detail={"run": str(run.path)},
+        )
 
     total_km = path_length_m(track.points) / 1000.0
     beyond = [km for km in boundaries if km >= total_km]
@@ -1064,14 +1217,17 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
         )
 
     cuts = [0.0, *boundaries, total_km]
-    out_dir = Path(args.out_dir)
+    # Numbered with the call, so a second export does not overwrite the files
+    # the plan was handed over with (7d-1).
+    export = len(list(run.exports_dir.glob(f"{args.name_prefix}-1-*.gpx"))) + 1
+    out_dir = run.exports_dir
 
     exports: list[dict[str, Any]] = []
     for index, (start_km, end_km) in enumerate(itertools.pairwise(cuts), start=1):
         points = slice_points(track.points, start_km * 1000.0, end_km * 1000.0)
         path = write_gpx(
             points,
-            out_dir / f"{args.name_prefix}-{index}.gpx",
+            out_dir / f"{args.name_prefix}-{index}-{export:03d}.gpx",
             name=f"{track.name or 'Route'} — day {index}",
             description=(
                 f"Day {index}: {start_km:.1f}–{end_km:.1f} km of {track.source_path}. "
@@ -1092,17 +1248,53 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
     data = {
         "source_path": track.source_path,
         "track_length_km": total_km,
+        # Which of the two the boundaries came from, said out loud: a silent
+        # override would reintroduce the retyping this change removes.
+        "boundaries_from": boundaries_from,
+        "boundaries_km": list(boundaries),
+        "plan": plan_relative,
+        "export": export,
         "boundary_note": (
             "Day boundaries snap to the nearest recorded track point, so exported "
             "distances differ slightly from the requested boundaries."
         ),
         "days": exports,
     }
+    record = run.write_document(
+        "exports",
+        data,
+        directory="exports",
+        parameters=call_parameters(args, "gpx", "boundaries_km", "name_prefix"),
+        derived_from=[plan_relative] if plan_relative is not None else [],
+    )
+    data["artifact"] = str(record.path)
     message = (
-        f"Wrote {len(exports)} day files to {out_dir} covering {total_km:.1f} km. "
+        f"Wrote {len(exports)} day files to {out_dir} covering {total_km:.1f} km, with "
+        f"boundaries from {boundaries_from}. "
         "Boundaries snap to the nearest recorded track point."
     )
     return Result.ok("export-days", message, data)
+
+
+def _plan_boundaries(run: Run) -> tuple[list[float] | None, str | None]:
+    """The day boundaries of the run's current plan version, and which version that is.
+
+    The boundaries the days were decided at, rather than the ones a caller
+    retypes at the last step of the run (D8). A day's ``end_km`` is the cut;
+    the last day's is the end of the track and is not a boundary.
+    """
+    versions = _plan_versions(run.path)
+    if not versions:
+        return None, None
+    relative = f"plans/plan-v{versions[-1]}.json"
+    try:
+        plan = Plan.model_validate_json((run.path / relative).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, None
+    days = sorted(plan.days, key=lambda day: day.day)
+    if len(days) < 2:
+        return [], relative
+    return [day.end_km for day in days[:-1]], relative
 
 
 def _parse_boundaries(value: str) -> list[float]:
@@ -1127,4 +1319,5 @@ def add_subcommands(subparsers: Any) -> None:
     _add_merge_research(subparsers)
     _add_save_plan(subparsers)
     _add_validate_plan(subparsers)
+    _add_save_report(subparsers)
     _add_export_days(subparsers)

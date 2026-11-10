@@ -218,14 +218,24 @@ uv run gpx-to-trip find-places-along-route example/multi-day.gpx \
 record the plan needs, and the run is where evidence is kept. The run gains
 
 ```text
-places/query-water-1.overpassql   the exact query sent
-places/raw-water-1.json           what came back, unmodified
-places/places.json                every place, with name, coordinates, at_km, and tags
-places/route-bins-water.json      one row per km: terrain, counts per category, accrued stop time
-places/sources.json               one source record per query
+places/query-water-1-001.overpassql  the exact query sent
+places/raw-water-1-001.json          what came back, unmodified
+places/places-001.json               every place, with name, coordinates, at_km, and tags
+places/route-bins-001.json           one row per km: terrain, counts per category, accrued stop time
+places/sources-001.json              one source record per query
 ```
 
-`route-bins-<track>.json` is the table a day is read from, at one kilometre per
+`-001` is the **pass**: every document a call writes is numbered, so searching
+the same run again writes `places-002` beside the first answer and overwrites
+nothing (D-22). The figures that distinguish one pass from another — the
+categories, the radii, the bin widths, the endpoint — are in the manifest row
+for each document rather than in its name, and the response's `detail.pass`,
+`detail.parameters` and `detail.derived_from` say the same. Every consumer
+returns a `places_read` or `bins_read` naming the document it used, its number
+and those parameters: a figure is re-derivable only against the pass it came
+from.
+
+`route-bins-<NNN>.json` is the table a day is read from, at one kilometre per
 row (`--route-bin-km`). Each row carries the bin's ascent and descent, a count
 per category — plus `rest_sheltered`, the rest places a tag establishes to be
 under a roof — and `riding_min`, `rest_min_accrued` and `rest_min_cumulative`,
@@ -236,11 +246,6 @@ answer at all. The accrual carries no day boundary and no final-hour exclusion �
 a schedule applies those once the day is known. `route/profile-*.json` is left
 exactly as `inspect-route` wrote it; the terrain here is recomputed from the
 same track, so pass the same `--ascent-threshold-m` if you changed it.
-
-A run that already holds `places/` artifacts refuses a second search, naming
-what is there, unless `--replace-places` says to overwrite them: the second
-answer would otherwise take the place of the record of the first with nothing to
-show it had existed.
 
 Each place carries the tags its category matched on, plus `heritage`,
 `ref:nid`, `wikidata`, `wikipedia`, `website` and `opening_hours` where the
@@ -279,7 +284,7 @@ Where nothing covers it the finding says that instead, and a category whose own
 query failed is listed as unknown inside the stretch rather than counted as
 empty.
 
-The same per-category summary is written into `places/places.json`, gaps and
+The same per-category summary is written into the pass's places document, gaps and
 their cover included, so a closed run can be read without recomputing it.
 
 Three distinctions the response keeps, and you should not collapse:
@@ -352,8 +357,17 @@ uv run gpx-to-trip evaluate-day \
   --day 1 --start-time 11:00 \
   --gpx example/multi-day.gpx --from-km 0 --to-km 60 \
   --stop-minutes 90 \
-  --preferred-distance-km 70 --max-distance-km 90 --max-duration-h 8
+  --preferred-distance-km 70 --max-distance-km 90 --max-duration-h 8 \
+  --run runs/<run>
 ```
+
+`--run` is required, because the call **writes its schedule**:
+`plans/schedule-day-<n>-<NNN>.json`, returned as `data.artifact` with its
+number as `data.evaluation`. Pass that path to `match-stops` and
+`assemble-day` rather than redirecting the response to a file of your own —
+the one document a day's arithmetic rests on used to exist only because the
+caller redirected stdout. Re-evaluating the same day, with a researched stop's
+time, writes `-002` beside it rather than over it.
 
 `--from-km` and `--to-km` default to the start and the end of the track. The
 response records the span it measured under `data.span`, including the file,
@@ -365,7 +379,8 @@ would catch it. For a day that does not come from a track, supply the figures
 instead:
 
 ```bash
-uv run gpx-to-trip evaluate-day --start-time 11:00 --distance-km 60 --ascent-m 300
+uv run gpx-to-trip evaluate-day --start-time 11:00 --distance-km 60 --ascent-m 300 \
+  --run runs/<run>
 ```
 
 The two forms cannot be combined, since that would give the same number two
@@ -573,10 +588,17 @@ the run never searched, and the nearest candidate of each with its distance
 along the route. That is what a rider can act on; "nothing has been looked up
 here" only warns them off.
 
-The rewritten day is written to `plans/day-<n>-stops.json` in the run, and
+The rewritten day is written to `plans/stops-day-<n>-<NNN>.json` in the run, and
 `data.matching` records the tolerance, the offset bound, the targets, the
 counts, and the stops a decision placed with the document each came from —
 counted apart from the matches, since nothing was ranked to produce them.
+
+`<NNN>` is the match. `--reach-budget-m`, `--target`, `--date` and `--research`
+are in the document's `parameters` and in its manifest row rather than in its
+name — four parameters is the case that policy was decided on — so a rematch at
+a different budget writes `-002` and the first match's evidence stays readable.
+The response's `match` is that number, and `matching.places_read` names the
+discovery pass it matched against.
 
 ### propose-areas
 
@@ -587,7 +609,7 @@ than to visit one place in.
 uv run gpx-to-trip propose-areas --run runs/20261103T120000Z-single-day
 ```
 
-Reads the `route-bins-<track>.json` the discovery pass wrote; nothing is
+Reads the `route-bins-<NNN>.json` the discovery pass wrote — the run's newest, or `--bins`; nothing is
 queried. A candidate stretch is a run of kilometres at or above
 `--core-factor` (default 2.0) times **the route's own mean count per occupied
 kilometre**, extended outward while kilometres stay at or above that mean. Two
@@ -635,7 +657,8 @@ near its limit.
 Finding nothing is an answer, not a gap: a route through open country has no
 centre to wander.
 
-The artifact at `plans/areas-<category>.json` carries the **whole derivation**,
+The artifact at `plans/areas-<category>-<NNN>.json` carries the **whole
+derivation**,
 not only what was selected: `rule` holds `background_per_km` and the
 `core_per_km` it implies; `scored_bins` holds every bin with its count,
 `per_km`, `per_km2`, `ratio_to_background`, its role (`core`, `shoulder`,
@@ -643,6 +666,12 @@ not only what was selected: `rule` holds `background_per_km` and the
 stretches that cleared the core and then failed the occupancy bound. The
 selection is a filter over `scored_bins`, and a reader given only the filter's
 output cannot check the filter without redoing its arithmetic.
+
+`<NNN>` is the call. `--core-factor`, `--allowance-min` and `--look-min` are in
+the document's `parameters` and in its manifest row rather than in its name, so
+a second call at a different core factor is proposal `-002` beside the first
+rather than a replacement of it; the response's `proposal` is that number and
+`bins_read` and `places_read` name the documents it rests on.
 
 One inconsistency to know about: `background_per_km` and `core_per_km` are a
 mean and a multiple of the **raw count per bin**, while the reported figures
@@ -654,13 +683,21 @@ count enters both comparisons as though it covered a full kilometre.
 Split a track into one GPX file per riding day.
 
 ```bash
-uv run gpx-to-trip export-days example/multi-day.gpx \
-  --boundaries-km 60,120 --out-dir ./exports
+uv run gpx-to-trip export-days example/multi-day.gpx --run runs/<run>
 ```
 
+The destination is always the run's own `exports/`, as `day-<n>-<NNN>.gpx`
+where `<NNN>` is the export call, beside an `exports-<NNN>.json` recording what
+that call did. `--run` is required: a day's GPX written anywhere else is a
+deliverable the run cannot show.
+
 Boundaries are cumulative distances where days end, excluding the start and the
-end of the track. They snap to the nearest recorded track point, so exported
-distances differ slightly from the requested figures; the output reports both.
+end of the track. **Omit `--boundaries-km`** and they come from the run's
+current plan version, which is where the days were decided; state them only for
+a track the run holds no plan for. The response's `boundaries_from` says which
+of the two it used — a silent override would reintroduce the retyping. They
+snap to the nearest recorded track point, so exported distances differ slightly
+from the requested figures; the output reports both.
 
 ### save-research-plan
 
@@ -680,7 +717,7 @@ retrieves nothing.
 
 Each candidate is given as an OSM reference — `{"osm_type": "node", "osm_id":
 11}` — and its name, categories and position are read from the run's
-`places/places.json`. A name or position the caller states is replaced by the
+the run's newest discovery pass. A name or position the caller states is replaced by the
 discovered one, so a candidate list is never retyped beside discovery. A
 reference the run never discovered is **refused**.
 
@@ -775,7 +812,7 @@ worker says the discovery pass did not have this place — that candidate comes
 back with `at_km` null too.
 
 A cited source id resolves in the result's own sources **or** in the run's own
-`places/sources.json`, and a record found there is copied into the saved result
+the pass's own `sources-<NNN>.json`, and a record found there is copied into the saved result
 verbatim, with `worker_citation_resolved_from_the_run` naming the ids. A brief
 hands a candidate's discovered opening time over carrying the discovery query's
 id, so the worker does not have to retype a register the run already holds
@@ -799,7 +836,7 @@ Build one day of a plan from the documents the run already holds.
 
 ```bash
 uv run gpx-to-trip assemble-day runs/.../plans/day-1-schedule.json \
-  --stops runs/.../plans/day-1-stops.json \
+  --stops runs/.../plans/stops-day-1-001.json \
   --judgement day-1-judgement.json \
   --run runs/20261103T120000Z-single-day
 ```
@@ -841,7 +878,7 @@ research plan. Without `--result` every worker result in the run is merged; the
 research plan defaults to the latest in the run.
 
 **A merged candidate's name, categories and position come from
-`places/places.json`, never from a worker** — the worker's own spelling stays
+the discovery pass, never from a worker** — the worker's own spelling stays
 on its finding as `name_as_returned`. That is what stops a retyped or folded
 name from reaching a plan. A candidate no worker could identify keeps the
 worker's name, says so in `name_from`, has no position, and is reported as a
@@ -876,6 +913,28 @@ a limit nobody applied.
 
 Saving checks the plan's structure, not its truth. A plan that saves cleanly
 has had nothing verified; run `validate-plan` for the checks.
+
+The version's manifest row names the day documents it was built from, and each
+of those names the schedule behind it. That chain is the mapping `save-report`
+reads: a figure in the report traces to the artifact it came from without the
+reader knowing the run's history.
+
+### save-report
+
+Write the next version of the run's report.
+
+```bash
+uv run gpx-to-trip save-report --run runs/20261031T192249Z-multi-day
+```
+
+Writes `report-v<N>.md` inside the run and **leaves the prose to you**: the
+tool owns the required notice, the section headings, and a header naming the
+plan version and the documents that version was built from; each section
+carries a `TO WRITE` marker to replace by editing the file in place. A body
+passed on the command line would be the stdout redirect this replaced, in
+another form. A run with no saved plan still gets a report, with
+`report_names_no_plan` saying its header names no plan version — and therefore
+no document a figure in it could be traced to.
 
 ### validate-plan
 

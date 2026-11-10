@@ -1663,13 +1663,28 @@ Krzyżowa) and km 63–65 (193, Świdnica). Procedure §6 needs that concentrati
 measured in order to allow time against an area rather than commit a day to one
 place inside it.
 
-### D-22 — A run that has been searched once refuses a second search
+### D-22 — A discovery pass is a numbered call, and a second search destroys nothing
 
-`find-places-along-route` refuses to run against a run that already holds
-`places/` artifacts, naming what is there, unless `--replace-places` says to
-overwrite them. The check runs before the first query, not before the first
-write, so a refusal does not first spend the corridor queries it is declining
-to finish.
+**Superseded 2026-11-10.** What D-22 refused, it refused because the documents
+collided: `find-places-along-route` wrote `places/query-<category>-<chunk>`,
+`places/raw-<category>-<chunk>`, `places/places.json` and
+`places/sources.json` at fixed paths, so a second call replaced all four in
+place. A pass is now a numbered call -- `places-<NNN>`, with the figures that
+distinguish it in the document's manifest row rather than in its name -- and
+its queries, answers and register are numbered with it. There is nothing left
+to refuse, so the refusal and `--replace-places` are gone and discovery may be
+run at several settings in one run.
+
+Every consumer names the pass it read: `match-stops`, `propose-areas`,
+`save-research-plan`, `save-worker-result` and `merge-research` each return the
+document, its number and the parameters it was written with, resolved by the
+run rather than by a path convention. *Newest* means the highest number of
+that kind, which is why it is now definable at all.
+
+The naming policy itself is one rule for every document a tool writes and is
+recorded with the manifest row it rests on.
+
+The refusal as it stood:
 
 Reason: L-09. The command writes `places/raw-<category>-<chunk>.json`,
 `places/query-<category>-<chunk>.overpassql`, `places/places.json` and
@@ -1679,17 +1694,20 @@ place with nothing to show an earlier set had existed. That abandoned
 expensive a re-query was; D-20 removed that bound, making the destructive call
 the cheapest thing in the run.
 
-Re-querying is legitimate and overwriting is not, which is why the flag exists
+Re-querying is legitimate and overwriting is not, which is why the flag existed
 rather than the call being forbidden: a rider's day can turn on something that
 may have changed since an entry was cached, which is what `--refresh` is for.
-What is stopped is the re-query silently taking the place of the record of the
-first one.
+What had to be stopped is the re-query silently taking the place of the record
+of the first one -- which numbering the pass stops without forbidding anything.
 
-It is a check in the tool rather than a step in the procedure because the
+It was a check in the tool rather than a step in the procedure because the
 failure is that nobody thought about it, so an instruction to think about it is
-the one remedy that cannot work. Versioning the artifacts instead — the shape
-`save-plan` uses for plans (R-06) — was rejected: it would make every reader of
-a run, and the static viewer, decide which set is current.
+the one remedy that cannot work. Versioning the artifacts — the shape
+`save-plan` uses for plans (R-06) — was rejected at the time because it would
+make every reader decide which set is current. The replacement is not a
+version: a number is another call and supersedes nothing, so a reader does not
+have to choose a current one, and a consumer that wants the latest asks the
+run for it.
 
 ### D-42 — A request is drafted from the rider's words, and every value says whose it is
 
@@ -1927,7 +1945,7 @@ earlier run enters a plan only when `manifest.json` names that run in
 `derived_from` and every reused claim keeps the retrieval time it originally
 had (R-05, D-12). There is no `derived_from` field yet, so today no run
 derives: the planning agent works from the run it opened, and does not read
-another run's `plans/`, `report.md`, `notes.md` or `workers/`.
+another run's `plans/`, `report-v<N>.md`, `notes.md` or `workers/`.
 
 What crosses between runs is promoted by a person — a lesson in
 docs/trip-planning/lessons.md, which procedure §7 reads by design, or a

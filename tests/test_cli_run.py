@@ -217,6 +217,18 @@ def test_closing_a_run_marks_the_manifest(capsys, tmp_path):
     assert manifest["closed_at"]
 
 
+def test_a_tool_writing_into_a_closed_run_is_refused_by_name(capsys, tmp_path, single_day_gpx):
+    """7d-7 in the envelope: the refusal names the rule, not a bad input."""
+    run_path = _new_run(capsys, tmp_path)
+    _run(capsys, "close-run", "--run", run_path, "--status", "complete")
+
+    code, envelope = _run(capsys, "inspect-route", str(single_day_gpx), "--run", run_path)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"run_closed"}
+    assert "complete" in envelope["issues"][0]["message"]
+
+
 # --- save-request: a request drafted from the rider's words (D-42) -----------
 
 

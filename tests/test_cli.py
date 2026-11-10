@@ -18,12 +18,19 @@ from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
 # --- The envelope itself -----------------------------------------------------
 
 
-def test_every_response_has_the_same_top_level_shape(capsys, single_day_gpx, tmp_path):
+def test_every_response_has_the_same_top_level_shape(capsys, single_day_gpx, tmp_path, scratch_run):
     """One shape whatever the command, so a caller reads the outcome one way."""
     calls = (
         ("inspect-route", str(single_day_gpx)),
-        ("evaluate-day", "--start-time", "09:00", "--distance-km", "60"),
-        ("export-days", str(single_day_gpx), "--boundaries-km", "10", "--out-dir", str(tmp_path)),
+        ("evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--run", scratch_run),
+        (
+            "export-days",
+            str(single_day_gpx),
+            "--boundaries-km",
+            "10",
+            "--run",
+            scratch_run,
+        ),
         ("new-run", "--slug", "x", "--runs-dir", str(tmp_path / "runs")),
     )
     for argv in calls:
@@ -84,10 +91,12 @@ def test_unknown_subcommand_is_reported_as_json(capsys):
     assert _issue_codes(envelope) == {"invalid_arguments"}
 
 
-def test_usage_errors_name_the_command_the_way_a_result_does(capsys):
+def test_usage_errors_name_the_command_the_way_a_result_does(capsys, scratch_run):
     """A caller reading `command` sees one vocabulary whatever the outcome."""
     _, failed = _run_exiting(capsys, "evaluate-day", "--distance-km", "60")
-    _, succeeded = _run(capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60")
+    _, succeeded = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--run", scratch_run
+    )
     assert failed["command"] == "evaluate-day"
     assert succeeded["command"] == "evaluate-day"
 
@@ -114,7 +123,7 @@ def test_version_flag_exits_cleanly():
 # --- the projection over a response ------------------------------------------
 
 
-def test_field_narrows_data_and_keeps_the_envelope(capsys, single_day_gpx):
+def test_field_narrows_data_and_keeps_the_envelope(capsys, single_day_gpx, scratch_run):
     """The five keys stay; only `data` is narrowed (D-02e)."""
     _, envelope = _run(
         capsys,
@@ -127,6 +136,8 @@ def test_field_narrows_data_and_keeps_the_envelope(capsys, single_day_gpx):
         "riding_time_h",
         "--field",
         "finish_time",
+        "--run",
+        scratch_run,
     )
     assert set(envelope) == {"status", "command", "message", "data", "issues"}
     assert set(envelope["data"]) == {"riding_time_h", "finish_time"}
@@ -151,7 +162,7 @@ def test_field_is_available_on_every_subcommand(capsys, single_day_gpx, tmp_path
     assert set(run["data"]) == {"path"}
 
 
-def test_field_reads_a_nested_path_and_a_list_index(capsys, single_day_gpx):
+def test_field_reads_a_nested_path_and_a_list_index(capsys, single_day_gpx, scratch_run):
     _, envelope = _run(
         capsys,
         "evaluate-day",
@@ -163,12 +174,14 @@ def test_field_reads_a_nested_path_and_a_list_index(capsys, single_day_gpx):
         "stops.0.at_km",
         "--field",
         "assumptions.stop_budget.counted_time_h",
+        "--run",
+        scratch_run,
     )
     assert isinstance(envelope["data"]["stops.0.at_km"], float)
     assert isinstance(envelope["data"]["assumptions.stop_budget.counted_time_h"], float)
 
 
-def test_an_unresolved_field_is_an_error_and_not_a_silent_null(capsys, single_day_gpx):
+def test_an_unresolved_field_is_an_error_and_not_a_silent_null(capsys, single_day_gpx, scratch_run):
     """A mistyped path must not read as a figure the response does not carry."""
     for path in ("riding_time_hours", "stops.99.at_km", "stops.x.at_km", "finish_time.hour"):
         code, envelope = _run(
@@ -180,6 +193,8 @@ def test_an_unresolved_field_is_an_error_and_not_a_silent_null(capsys, single_da
             "09:00",
             "--field",
             path,
+            "--run",
+            scratch_run,
         )
         assert code == EXIT_INPUT_ERROR, path
         assert _issue_codes(envelope) == {"field_unknown"}, path

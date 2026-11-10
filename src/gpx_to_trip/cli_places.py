@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from . import research
-from .cli_support import add_command, add_run_option, progress
+from .cli_support import add_command, add_run_option, call_parameters, progress
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
@@ -50,7 +50,7 @@ from .places import (
     within_radius,
 )
 from .result import Issue, Result
-from .runs import Run, open_run, slug_for_track
+from .runs import Document, Run, document_read, open_run
 from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_FLAT_SPEED_KMH,
@@ -171,35 +171,10 @@ def _add_find_places(subparsers: Any) -> None:
         action="store_true",
         help="Ignore any cached answer and replace it with a fresh one.",
     )
-    parser.add_argument(
-        "--replace-places",
-        action="store_true",
-        help=(
-            "Overwrite the places/ artifacts this run already holds. Without it a run "
-            "that has been searched once is refused, because the second answer would "
-            "take the place of the record of the first with nothing to show it had "
-            "existed (L-09)."
-        ),
-    )
     # Required here, unlike the calculation tools: every query is a source
     # record the plan needs (R-05), and the run is where evidence is kept.
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_find_places)
-
-
-def _existing_place_artifacts(run: Run) -> list[str]:
-    """The places/ files this run already holds, relative to the run directory.
-
-    Checked before the first query rather than before the first write: a refusal
-    that still spent four corridor queries would have cost the caller the
-    expensive part of the call to tell them it would not finish it.
-    """
-    places_dir = run.path / "places"
-    if not places_dir.is_dir():
-        return []
-    return sorted(
-        str(path.relative_to(run.path)) for path in places_dir.rglob("*") if path.is_file()
-    )
 
 
 def _handle_find_places(args: argparse.Namespace) -> Result:
@@ -207,23 +182,15 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     track = load_track(args.gpx)
     run = open_run(args.run)
 
-    existing = _existing_place_artifacts(run)
-    if existing and not args.replace_places:
-        return Result.input_error(
-            "find-places-along-route",
-            "places_artifacts_exist",
-            f"This run already holds {len(existing)} places/ artifact(s) from an earlier "
-            "search, which this call would replace in place. Pass --replace-places to "
-            "overwrite them deliberately, or search in a new run to keep both answers.",
-            detail={"run": str(run.path), "artifacts": existing},
-        )
-
     cache = _places_cache(args, run)
     route_distances_m = cumulative_distances_m(track.points)
 
     results: list[CategoryResult] = []
     sources: list[Source] = []
     discarded: dict[str, int] = {}
+    # What the pass's own document is derived from, in the order it was
+    # written: every query sent and every answer kept.
+    evidence: list[str] = []
     for name, category in categories.items():
         # Each category is thinned and chunked for its own radius: a four-
         # hundred-metre water search needs the track followed closely, while a
@@ -244,7 +211,19 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         failure: str | None = None
         for chunk in chunks:
             query = build_query(category, chunk.line)
-            run.write_text(f"places/query-{name}-{chunk.index}.overpassql", query)
+            # The query and the answer are the pass's evidence, numbered per
+            # call like everything else it writes: a second pass adds its own
+            # and the first one's stays readable (7d-1).
+            evidence.append(
+                run.write_document(
+                    "query",
+                    text=query,
+                    directory="places",
+                    discriminator=f"{name}-{chunk.index}",
+                    suffix=".overpassql",
+                    parameters={"category": name, "chunk": chunk.index},
+                ).relative
+            )
             progress(
                 f"{name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
                 f"({chunk.index}/{len(chunks)}), {len(chunk.line)} points "
@@ -280,7 +259,20 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
             )
             _log_query(run, args, name, category, chunk, query, elapsed, answer=answer)
-            run.write_text(f"places/raw-{name}-{chunk.index}.json", answer.body)
+            evidence.append(
+                run.write_document(
+                    "raw",
+                    text=answer.body,
+                    directory="places",
+                    discriminator=f"{name}-{chunk.index}",
+                    parameters={
+                        "category": name,
+                        "chunk": chunk.index,
+                        "endpoint": args.endpoint,
+                        "cached": answer.cached,
+                    },
+                ).relative
+            )
             sources.append(_overpass_source(args, name, chunk.index, answer))
             places.extend(
                 place
@@ -320,18 +312,45 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         gap_warning_km=args.gap_warning_km,
     )
 
-    detail_path = run.write_json("places/places.json", survey.detail_dict())
-    run.write_json(
-        "places/sources.json",
+    # The pass is a numbered call, and the figures that distinguish it are in
+    # the document's row rather than in its name (7d-1, 7d-3). A second search
+    # of the same run is another pass beside this one, not a replacement of it,
+    # which is what lifted D-22's refusal.
+    parameters = call_parameters(
+        args,
+        "gpx",
+        "categories",
+        "radius",
+        "bin_km",
+        "gap_warning_km",
+        "vertex_spacing_m",
+        "query_budget",
+        "endpoint",
+        "refresh",
+    )
+    places_doc = run.write_document(
+        "places",
+        survey.detail_dict(),
+        directory="places",
+        parameters=parameters,
+        derived_from=evidence,
+    )
+    sources_doc = run.write_document(
+        "sources",
         [source.model_dump(mode="json") for source in sources],
+        directory="places",
+        derived_from=[places_doc.relative],
     )
     data = survey.to_dict()
     data["detail"] = {
-        "path": str(detail_path),
+        "path": str(places_doc.path),
+        "pass": places_doc.number,
         "count": len(survey.places),
-        "sources": str(run.path / "places/sources.json"),
+        "sources": str(sources_doc.path),
+        "parameters": places_doc.row["parameters"],
+        "derived_from": places_doc.row["derived_from"],
     }
-    table, table_issue = _write_route_bins(args, run, track.points, results)
+    table, table_issue = _write_route_bins(args, run, track.points, results, places_doc)
     data["route_bins"] = table
 
     return Result.from_issues(
@@ -351,6 +370,7 @@ def _write_route_bins(
     run: Run,
     points: Sequence[Point],
     results: Sequence[CategoryResult],
+    places_doc: Document,
 ) -> tuple[dict[str, Any] | None, Issue | None]:
     """Write the joined per-bin table, and say where it went.
 
@@ -372,7 +392,8 @@ def _write_route_bins(
             message=(
                 "No point on this track carries an elevation, so the per-bin table would "
                 "hold candidate counts and no terrain or stop-time accrual. It was not "
-                "written; places/places.json has every candidate with its position."
+                "written; the pass's own places document has every candidate with its "
+                "position."
             ),
             detail={"bin_km": args.route_bin_km},
         )
@@ -407,10 +428,21 @@ def _write_route_bins(
         rest_minutes=rest_minutes,
         assumptions={**speed.assumptions(), **rest.assumptions()},
     )
-    relative = f"places/route-bins-{slug_for_track(args.gpx)}.json"
-    path = run.write_json(relative, table.to_dict())
+    # Numbered by call rather than keyed by the track: the track is one of the
+    # parameters in the row, and two passes over the same track differ by the
+    # figures beside it, not by its name (7d-1).
+    bins_doc = run.write_document(
+        "route-bins",
+        table.to_dict(),
+        directory="places",
+        parameters=call_parameters(args, "gpx", "route_bin_km", "ascent_threshold_m"),
+        derived_from=[places_doc.relative],
+    )
     return {
-        "path": str(path),
+        "path": str(bins_doc.path),
+        "pass": bins_doc.number,
+        "parameters": bins_doc.row["parameters"],
+        "derived_from": bins_doc.row["derived_from"],
         "bin_km": table.bin_km,
         "bin_count": len(table.bins),
         "counts": sorted({name for bin_ in table.bins for name in bin_.counts}),
@@ -839,14 +871,24 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
             "assemble-day --stops takes.",
         )
 
-    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    # The pass this call matched against, named in the response: a stop's
+    # position is only re-derivable against the document it was matched in
+    # (7d-1).
+    places_read = document_read(run, "places", args.places)
+    if places_read.path is None:
+        return Result.input_error(
+            "match-stops",
+            "places_unreadable",
+            "This run holds no discovery pass, so there is nothing to match against. Run "
+            "find-places-along-route first; matching cannot invent what was never searched.",
+        )
     try:
-        discovered = discovered_places(places_path)
+        discovered = discovered_places(places_read.path)
     except (OSError, ValueError) as exc:
         return Result.input_error(
             "match-stops",
             "places_unreadable",
-            f"Could not read discovered places from {places_path}: {exc}. Run "
+            f"Could not read discovered places from {places_read.path}: {exc}. Run "
             "find-places-along-route first; matching cannot invent what was never searched.",
         )
 
@@ -922,7 +964,8 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         "offset_cost_weight": OFFSET_COST_WEIGHT,
         "candidate_weights": dict(CANDIDATE_WEIGHTS),
         "targets": {kind: list(names) for kind, names in targets.items()},
-        "places": str(places_path),
+        "places": str(places_read.path),
+        "places_read": places_read.to_dict(),
         "matched": len(matched),
         "unmatched": len(matches) - len(matched),
         # What the run's own mapped hours said, and about which stops. A reader
@@ -959,9 +1002,27 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
             "weighed_matches": weighed_stops,
         },
     }
-    relative = f"plans/day-{data.get('day', 1)}-stops.json"
-    path = run.write_json(relative, out)
-    run.update_manifest()
+    # Four parameters is the case the naming policy was decided on: they go in
+    # the document and in its manifest row, and the artifact is numbered, so a
+    # rematch at a different reach budget does not destroy the evidence of the
+    # first match (7d-1).
+    parameters = call_parameters(
+        args, "reach_budget_m", "target", "date", "research", "places", "stop"
+    )
+    out["parameters"] = parameters
+    stops_doc = run.write_document(
+        "stops",
+        out,
+        directory="plans",
+        discriminator=f"day-{data.get('day', 1)}",
+        parameters=parameters,
+        derived_from=[
+            read.row["path"]
+            for read in (places_read,)
+            if read.row is not None and read.row.get("path")
+        ],
+    )
+    relative = stops_doc.relative
 
     decided_clause = (
         f"{len(placed.decided)} stop(s) a decision placed carry what reaching them "
@@ -988,7 +1049,7 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
     return Result.from_issues(
         "match-stops",
         message,
-        {**out, "artifact": str(path)},
+        {**out, "artifact": str(stops_doc.path), "match": stops_doc.number},
         placed.issues,
     )
 

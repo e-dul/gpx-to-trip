@@ -365,14 +365,18 @@ class Discovered:
     source_ids: dict[str, list[str]]
 
 
-def discovered_places(path: Path) -> Discovered:
-    """Read a ``places.json`` artifact back into places, radii and source ids.
+def discovered_places(path: Path, sources_path: Path | None = None) -> Discovered:
+    """Read a discovery pass back into places, radii and source ids.
 
     A matched stop's ``source_ids`` name every source of its category rather
     than the one chunk the place came from: a place carries no chunk index, and
     naming the category's whole discovery pass is accurate where guessing a
-    chunk would not be. The ids come from the ``sources.json`` written beside
-    the places, so a source this run never recorded is never claimed.
+    chunk would not be.
+
+    The ids come from the register the same pass wrote, which the caller names
+    because the run is what resolves a document's path (7d-1). Where it is not
+    given, the register beside this document with the same number is read, so a
+    pass's places and its sources cannot be read from different passes.
     """
     document = json.loads(path.read_text(encoding="utf-8"))
     found = [
@@ -396,7 +400,8 @@ def discovered_places(path: Path) -> Discovered:
     }
 
     ids: dict[str, list[str]] = {}
-    sources_path = path.parent / "sources.json"
+    if sources_path is None:
+        sources_path = path.with_name(path.name.replace("places-", "sources-", 1))
     try:
         recorded = json.loads(sources_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

@@ -22,6 +22,7 @@ from gpx_to_trip.models import (
     Source,
     TripRequest,
 )
+from gpx_to_trip.runs import open_run
 
 MINIMAL_GPX = (
     '<?xml version="1.0"?>'
@@ -115,35 +116,37 @@ def _day_schedule(**overrides) -> dict:
 def _searched_run(capsys, tmp_path, gpx, places: list[dict], radius: dict[str, float]) -> str:
     """A run holding a places artifact, without going near the network."""
     run = _new_run(capsys, tmp_path)
-    directory = Path(run) / "places"
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "places.json").write_text(
-        json.dumps(
-            {
-                "length_km": 64.65,
-                "categories": {name: {"radius_m": value} for name, value in radius.items()},
-                "places": places,
-            }
-        ),
-        encoding="utf-8",
+    opened = open_run(run)
+    # Written through the run's own helper, so the fixture holds the layout a
+    # real pass writes: a numbered document with a manifest row, which is what
+    # every consumer resolves against (7d-1).
+    pass_document = opened.write_document(
+        "places",
+        {
+            "length_km": 64.65,
+            "categories": {name: {"radius_m": value} for name, value in radius.items()},
+            "places": places,
+        },
+        directory="places",
+        parameters={"categories": ",".join(sorted(radius))},
     )
     # Full records, as find-places-along-route writes them: a citation handed
     # over by a brief resolves against this register (D-41), which an id on its
     # own could not support.
-    (directory / "sources.json").write_text(
-        json.dumps(
-            [
-                {
-                    "id": f"osm-{name}-1",
-                    "title": f"OpenStreetMap {name} data near the route",
-                    "publisher": "OpenStreetMap contributors, via the Overpass API",
-                    "claim": f"{name} places, as mapped within {value:.0f} m of the track.",
-                    "tier": "crowd_sourced",
-                }
-                for name, value in radius.items()
-            ]
-        ),
-        encoding="utf-8",
+    opened.write_document(
+        "sources",
+        [
+            {
+                "id": f"osm-{name}-1",
+                "title": f"OpenStreetMap {name} data near the route",
+                "publisher": "OpenStreetMap contributors, via the Overpass API",
+                "claim": f"{name} places, as mapped within {value:.0f} m of the track.",
+                "tier": "crowd_sourced",
+            }
+            for name, value in radius.items()
+        ],
+        directory="places",
+        derived_from=[pass_document.relative],
     )
     return run
 

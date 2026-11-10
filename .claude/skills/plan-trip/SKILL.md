@@ -50,7 +50,7 @@ this first: a call made before the run exists cannot be recorded into it.
 
 Everything the plan rests on goes into that directory, and comes from it.
 Procedure § Working notes states the rule and D-06d the reason; here it names
-paths: another run's `plans/`, `report.md`, `notes.md` and `workers/` are not
+paths: another run's `plans/`, `report-v<N>.md`, `notes.md` and `workers/` are not
 inputs, because no field in the manifest could record that they were.
 
 ### 1. Establish the request — §1
@@ -169,17 +169,15 @@ the source record, and `events.jsonl` marks the query `cached` with it.
 - The response makes §3's three distinctions as `found: 0` — a negative
   result inside the radius searched — `found: null`, a failed query, and
   `offset_m`, a straight line and never a detour cost.
-- The run gains `places/places.json`, the exact query sent, the raw response,
-  and one source record per query: evidence that the query ran and what it
+- The run gains `places/places-<NNN>.json`, the exact query sent, the raw
+  response, and one source record per query, each numbered with the pass: evidence that the query ran and what it
   returned, which is the standing §3 gives it and no more (D-11).
-- **One search per run, and the run enforces it.** A second call is refused by
-  name (D-22, L-09): the artifacts are named by chunk and category rather than
-  by call, so it would overwrite the first call's query, raw response and
-  positioned candidates while the event log still showed both. The refusal
-  names what is already there and runs before the first query, so it costs
-  nothing. `--replace-places` is the deliberate override — pass it only when
-  the earlier answer is meant to go, and say in a note which retrieval the plan
-  was built from.
+- **A second search is its own pass** (D-22, L-09). Every document a pass
+  writes is numbered, so searching again writes `places-002` beside the first
+  rather than over it, and each pass's parameters are in its manifest row. The
+  refusal that used to stand here is gone, and so is `--replace-places`. Say in
+  a note which pass the plan was built from where a run holds more than one;
+  every tool's response names the pass it read.
 - An empty answer deserves one check before it is believed. The public
   endpoint, when it is at capacity, returns HTTP 200 with no elements and no
   remark, which arrives as `found: 0` — a negative result — rather than as a
@@ -212,7 +210,7 @@ definition holds its own topic; do not restate either in a brief.
 
 #### 4a. Distribute the budget before any of it is spent
 
-Select the candidates from `<run>/places/places.json` and write the
+Select the candidates from the run's newest `<run>/places/places-<NNN>.json` and write the
 distribution:
 
 ```bash
@@ -241,7 +239,7 @@ settle, and its candidates.
   `food` and `attraction` raises two questions, and the merge joins them. Both
   buying the same claim is refused.
 - **The services topic usually has no candidates at all.** Read each category's
-  longest gap and its `longest_gap_covered_by` in `places/places.json` first: a
+  longest gap and its `longest_gap_covered_by` in the pass's places document first: a
   water gap holding 26 shops within 300 m of the track is not a dependency
   (D-35). Give the topic a candidate only where the day turns on one — a single
   shop across a long gap, a stretch whose only water is one tap. A topic with a
@@ -436,14 +434,15 @@ evaluated, because it needs that day's stops, and **before** the plan is
 drafted, because the plan carries the resolved stops rather than the raw ones.
 
 ```bash
-uv run gpx-to-trip evaluate-day ... > <run>/plans/day-1-schedule.json
-uv run gpx-to-trip match-stops <run>/plans/day-1-schedule.json --run <run>
+uv run gpx-to-trip evaluate-day ... --run <run>
+uv run gpx-to-trip match-stops <run>/plans/schedule-day-1-001.json --run <run>
 ```
 
-`evaluate-day` writes nothing itself, so the response goes where you redirect
-it. Put it in `plans/` beside what the tools write there, named for the day it
-belongs to. A day's documents at the run root belong to no step and read as
-plans.
+`evaluate-day` writes its own schedule into `plans/` and returns the path as
+`data.artifact`. Pass that path; do not redirect its response to a file of
+your own naming, and do not retype the path — a re-run with a visit's time is
+`schedule-day-1-002.json`, its own document, and matching the wrong one is how
+a day gets stops its schedule never budgeted.
 
 One call resolves the whole day. Do not do this a stop at a time and do not do
 it by hand: nothing downstream checks it. `validate-plan` sums stop durations
@@ -533,9 +532,10 @@ happens.
   was made on, the weight with its components, and how many candidates were in
   reach. Read those rather than recomputing them, and do not paraphrase them
   into a note that could drift from the block beside it.
-- Take the resolved stops from `plans/day-<n>-stops.json`, which is what the
-  call writes. Pass that file to `assemble-day` in step 7; do not retype or
-  copy them.
+- Take the resolved stops from the document the response's `artifact` names —
+  `plans/stops-day-<n>-<NNN>.json`, where `<NNN>` is the match. Pass that file
+  to `assemble-day` in step 7; do not retype or copy them, and where you
+  rematched, pass the match you mean rather than assuming the first.
 
 Then the dense stretches, which are the other §6 rule:
 
@@ -551,7 +551,7 @@ uv run gpx-to-trip propose-areas --run <run> --allowance-min 60
 - Each window also carries a `weight`, the sum of its candidates' own tag
   weights (D-32), so two equally busy stretches are not the same offer. It
   scores a window and never admits one: acceptance stays on the count. If the
-  response says `window_score_is_unweighted`, the run's `places.json` was not
+  response says `window_score_is_unweighted`, the run's discovery pass was not
   read and the score is a bare count — say so rather than reporting it as a
   weighted one.
 - Carry the `span` it returns onto the stop as given: the count, the span,
@@ -597,7 +597,7 @@ what is worth retrieving.
 
 ```bash
 uv run gpx-to-trip assemble-day <run>/plans/day-1-schedule.json \
-  --stops <run>/plans/day-1-stops.json \
+  --stops <run>/plans/stops-day-1-001.json \
   --judgement <run>/plans/day-1-judgement.json \
   --run <run>
 uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run <run>
@@ -609,9 +609,9 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
   evaluating, re-run `evaluate-day` with its time and assemble from that
   response.
 - **A stop decided on after matching gets its own `--stops` file.** The flag
-  repeats, and the stops are ordered along the route. Do not edit
-  `plans/day-<n>-stops.json`: a step that rewrites another step's artifact
-  destroys the evidence of the first. A stop you decided on *before* matching
+  repeats, and the stops are ordered along the route. Do not edit the match's
+  own document: a step that rewrites another step's artifact destroys the
+  evidence of the first. A stop you decided on *before* matching
   went in through `match-stops --stop` (D-40) and is already in that artifact;
   passing it here as well would place it in the day twice.
 - **Write the judgement and the visit file inside the run**, as
@@ -695,39 +695,35 @@ uv run gpx-to-trip append-note --run <run> --phase validation --text "..."
 ### 9. Export and report — §9
 
 ```bash
-uv run gpx-to-trip export-days <track.gpx> --boundaries-km "<interior cuts>" \
-  --out-dir <run>/exports --run <run>
+uv run gpx-to-trip export-days <track.gpx> --run <run>
+uv run gpx-to-trip save-report --run <run>
 ```
 
-`--boundaries-km` excludes the start and the end, so a one-day trip passes an
-empty string. Boundaries snap to recorded track points, so exported distances
-differ slightly from those requested (D-07).
+**Do not pass `--boundaries-km`.** The days were decided in the plan and
+`export-days` reads the boundaries from the run's current plan version; the
+response says which of the two it used. State them only for a track this run
+holds no plan for — retyping them at the last step is how an export comes to
+disagree with the plan it exports (D8). Boundaries snap to recorded track
+points, so exported distances differ slightly from those requested (D-07).
 
-Write `<run>/report.md`. It carries, and these are not yours to shorten or
-leave out:
+`save-report` assigns `report-v<N>.md`, writes the experimental-use notice
+verbatim, the sections §9 requires, and a header naming the plan version and
+the documents that version was built from. **Edit that file in place**: the
+prose is yours, the structure is not, and the notice is not yours to retype or
+reword.
 
-- The experimental-use notice, verbatim from procedure.md § Required notice.
-- The source register, carrying every source the run produced — the discovery
-  queries from `places/sources.json` as well as anything research established,
-  on procedure § Source records' terms: one record per retrieval whatever it
-  returned, and a worker's fruitless search in `failed_research` rather than
-  merged in here. Every record from §3 is `crowd_sourced` by construction, and
-  OpenStreetMap data carries its attribution (D-11).
-- The preparation and verification checklist. Anything research could not
-  settle is a verification task on it, named, not a caveat in prose.
-- Every assumption and open question, including the ones this slice created by
-  skipping §4 and §7, and anything the worker could not settle.
+**Each section's `TO WRITE` marker states what that section has to carry.**
+Read them in the file rather than from here; they are the requirement, and
+nothing about the report's contents is restated in this skill. Replace every
+marker — a section left with one is a part of the report that was expected and
+is missing.
 
-Label each statement by where its value came from — source-reported,
-calculated, estimated, model recommendation, unverified, or user-supplied —
-each assigned where its value arose rather than at report time (§9).
-
-**Every time you publish for a point inside the day is buffer-free, and the
-buffer is stated once** (§9). Each stop carries its own `arrival`, written by
-`match-stops` and carried into the plan: read it rather than re-running
-`evaluate-day` on a sub-span, and never estimate one by hand. `finish_time` and
-`day_end_time` include the buffer and belong beside the end of the day; the
-day's `buffer_h` is named once, as the thing that absorbs the difference. A
+Two of those requirements have cost a run a wrong figure, so they are worth
+knowing before you start writing rather than at the marker: a statement is
+labelled by where its value arose and not at report time, and **every time
+published for a point inside the day is buffer-free** (§9). Each stop's
+`arrival` is in the plan, written by `match-stops`: read it rather than
+re-running `evaluate-day` on a sub-span, and never estimate one by hand. A
 table mixing the two conventions published an arrival an hour early with every
 figure in it individually correct.
 
@@ -779,7 +775,8 @@ an inventory of it.
   A topic that returned nothing is named as such, not left to read as the
   other's answer.
 - `<run>/exports/` holds one GPX per riding day.
-- `<run>/report.md` carries the notice, the register, and the checklist.
+- `<run>/report-v<N>.md` carries the notice, the register, and the checklist,
+  with every TO WRITE marker replaced.
 - Anything a run taught about plan quality is a `lesson` note. It stays in the
   run until a person promotes it into docs/trip-planning/lessons.md.
 
@@ -787,7 +784,7 @@ And one thing to check in the plan rather than in the directory:
 
 - **No stop in the plan is named by a string a worker typed.** Every
   researched stop takes its name from the merged candidate list, which takes it
-  from `places/places.json`. Where both topics researched one place, the plan
+  from the discovery pass. Where both topics researched one place, the plan
   carries one candidate citing both and the run shows which claim each of them
   answered.
 - **No stop claims nothing is known where something is.** Every break either

@@ -569,6 +569,39 @@ a mistyped path fails instead of scattering logs across the filesystem.
 `close_run` sets the manifest `status` to `complete` or `abandoned`; a run is
 `in_progress` until then.
 
+#### A document is named by the run, not by the tool
+
+`Run.write_document` is the one path a tool's output takes: it names the
+document, writes it, records a manifest row saying what produced it, and
+returns a `Document` carrying the path to put in the response. No command
+composes a path of its own, so a second call cannot overwrite the first call's
+answer.
+
+- `<kind>[-<discriminator>]-<NNN><suffix>` for a call — `plans/areas-cafe-002`
+  answers a different question from `-001` rather than correcting it. The
+  number is counted off the files on disk, the way `_plan_versions` counts
+  plan versions, so a document the manifest never recorded still cannot be
+  overwritten.
+- `write_revision` assigns `-v<N>` instead, for a document that supersedes an
+  earlier one — a plan, a report. Two punctuations, two meanings; a reader
+  needs no per-tool convention to tell a correction from another call.
+- The call's **parameters go in the row, never in the name**: four of them,
+  which `match-stops` has, make a filename unreadable. `Run.documents` and
+  `latest_document` read the rows back, which is what makes *the newest
+  document of this kind* definable without a glob or a modification time.
+  `cli_support.call_parameters` turns a parser `Namespace` into that mapping,
+  so `runs` never depends on the command line's shape.
+- `derived_from` names documents **inside this run** and a path outside it is
+  refused (D-06d). The kinds are data in the rows, not a list in the code: a
+  new kind of document needs no change here.
+
+`Run.write_json` and `write_text` refuse every write into a run whose status
+is not `in_progress`, raising `RunClosedError`, which `cli` reports as
+`run_closed`. One guard on the two methods every document goes through, so a
+closed run's artifacts cannot change — enforced at the write rather than
+re-verified by an audit, which is also why `artifacts()` staying an `rglob` is
+harmless.
+
 #### The layout of a closed run
 
 Every path a run holds, with what writes it. Derived from a closed single-day
@@ -587,29 +620,30 @@ description.
 | `manifest.json` | `new-run`, refreshed by every tool that writes | Run id, times, `tool_version`, source commit and dirty flag, status, the two inputs, and the artifact listing |
 | `events.jsonl` | `cli`, automatically for every call | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk |
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
-| `report.md` | the agent | The §9 report: the experimental-use notice, the source register, and the preparation and verification checklist |
+| `report-v<N>.md` | `save-report`, then the agent in place | The §9 report. `save-report` assigns the version and writes what code owns — the required notice, the section headings, and a header naming the plan version and the documents that version was built from — leaving a marker per section for the prose (7d-5) |
 | `input/<request>.json` | `new-run`, copied | A request file the rider wrote, where there was one; most runs are opened with a track alone |
 | `input/request-record-<n>.json` | `save-request` | The request §1 established, with the rider's own words per field, the labelled assumptions, and what is still open — one version per correction (D-42) |
 | `input/<track>.gpx` | `new-run`, copied | The track, copied so the run survives an edit to the original |
 | `route/profile-<track>.json` | `inspect-route --run` | The per-kilometre elevation profile: ascent and descent per bin, coverage, and the unmeasured bins reported as unknown |
-| `places/query-<category>-<chunk>.overpassql` | `find-places-along-route` | The query as sent, so what was asked can be read without re-asking |
-| `places/raw-<category>-<chunk>.json` | `find-places-along-route` | The Overpass response body, unaltered |
-| `places/places.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
-| `places/sources.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
-| `places/route-bins-<track>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
-| `plans/day-<n>-stops.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) — including `arrival`, about when the rider reaches it, buffer-free and carried into the plan |
-| `plans/areas-<category>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27) |
-| `plans/day-<n>-schedule.json` | the agent, redirecting `evaluate-day` | The day's schedule response as the tool returned it, including the speed model's and the rest rule's parameters. `evaluate-day` writes nothing itself, so the path is a convention of the skill |
-| `plans/day-<n>-schedule-with-visit.json` | the agent, redirecting `evaluate-day` | A second schedule response for the same day, re-evaluated with a researched stop's time included. `evaluate-day` takes a derived budget or a stated one and not a derived budget plus an addition, so adding a visit means restating the whole stop budget — and both responses stay, because the first is where the derivation is |
+| `places/query-<category>-<chunk>-<NNN>.overpassql` | `find-places-along-route` | The query as sent, so what was asked can be read without re-asking |
+| `places/raw-<category>-<chunk>-<NNN>.json` | `find-places-along-route` | The Overpass response body, unaltered |
+| `places/places-<NNN>.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
+| `places/sources-<NNN>.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
+| `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
+| `plans/stops-day-<n>-<NNN>.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) — including `arrival`, about when the rider reaches it, buffer-free and carried into the plan. `<NNN>` is the match: `--reach-budget-m`, `--target`, `--date` and `--research` are in the document's `parameters` and in its manifest row, so a rematch keeps the first match's evidence |
+| `plans/areas-<category>-<NNN>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27). `<NNN>` is the call: `--core-factor`, `--allowance-min` and `--look-min` are in the document's `parameters` and in its manifest row, so two calls at different settings stand beside each other |
+| `plans/schedule-day-<n>-<NNN>.json` | `evaluate-day` | The day's schedule as the tool wrote it, including the speed model's and the rest rule's parameters and the call's own `parameters`. `<NNN>` is the evaluation: a re-run with a visit's time is its own document (task 4) |
+| ~~`plans/day-<n>-schedule-with-visit.json`~~ | nothing, any more | **Superseded** by the numbering above: a second evaluation of the same day — re-run with a researched stop's time, since `evaluate-day` takes a derived budget or a stated one and not a derived budget plus an addition — is `schedule-day-<n>-002.json`. Both stay, because the first is where the derivation is |
 | `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `assemble-day` records the path it was given |
-| `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to `day-<n>-stops.json`, which would overwrite a step's evidence (L-09) |
+| `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to the match's own document, which would overwrite a step's evidence (L-09) |
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13) |
-| `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from `places/places.json` rather than retyped (D-36) |
+| `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
 | `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |
-| `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from `places/places.json`, with each worker's finding against the claims its topic was given (D-37) |
-| `exports/day-<n>.gpx` | `export-days --out-dir <run>/exports` | One GPX per riding day, cut at recorded track points (D-07) |
-| `day-<n>.json`, `day-<n>-with-visit.json` | nothing, any more | **Superseded.** Intermediate `evaluate-day` payloads from walking a day by hand, left at the run root in runs up to slice 4 and carried in the manifest with the same standing as a saved plan. A day's schedule response now goes to `plans/day-<n>-schedule.json` and the day itself is built by `assemble-day` |
+| `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |
+| `exports/day-<n>-<NNN>.gpx` | `export-days` | One GPX per riding day, cut at recorded track points (D-07). `<NNN>` is the export call; the destination is always the run's own `exports/`, and the boundaries come from the run's current plan version unless `--boundaries-km` overrides them |
+| `exports/exports-<NNN>.json` | `export-days` | What that export call did: the boundaries, which of the two sources they came from, and the plan version it read them from |
+| `day-<n>.json`, `day-<n>-with-visit.json` | nothing, any more | **Superseded.** Intermediate `evaluate-day` payloads from walking a day by hand, left at the run root in runs up to slice 4 and carried in the manifest with the same standing as a saved plan. A day's schedule is now written by `evaluate-day` itself and the day is built by `assemble-day` |
 
 The table describes the layout as the tools write it today. One path predates
 it and appears only in the first run of all: a root-level `plan.json`, written

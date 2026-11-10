@@ -6,9 +6,12 @@ offline and repeatable.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
+
+from gpx_to_trip.cli import main
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE_DIR = REPO_ROOT / "example"
@@ -38,3 +41,18 @@ def example_request_path() -> Path:
 def full_request_path() -> Path:
     """The request example that populates every field, used as a template."""
     return EXAMPLE_DIR / "request.full.json"
+
+
+@pytest.fixture
+def scratch_run(capsys, tmp_path):
+    """A run for a call that must record into one, where the run is not the subject.
+
+    ``evaluate-day`` writes its schedule into a run (task 4), so a test of its
+    arithmetic still needs somewhere to write. The run is created through the
+    CLI like any other, and the response it prints is consumed here so a test
+    reading ``capsys`` afterwards sees only its own call.
+    """
+    code = main(["new-run", "--slug", "test", "--runs-dir", str(tmp_path)])
+    assert code == 0
+    envelope = json.loads(capsys.readouterr().out)
+    return envelope["data"]["path"]

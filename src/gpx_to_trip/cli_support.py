@@ -22,10 +22,25 @@ __all__ = [
     "add_command",
     "add_field_option",
     "add_run_option",
+    "call_parameters",
     "emit",
     "progress",
     "project",
 ]
+
+
+def call_parameters(args: argparse.Namespace, *names: str) -> dict[str, Any]:
+    """The options that distinguish this call, as a document's row records them.
+
+    The one line that turns a parser's ``Namespace`` into the parameter
+    mapping ``Run.write_document`` writes. It lives here rather than in
+    ``runs`` because the argparse shape is the command line's, and the helper
+    that writes the document must not depend on it.
+
+    An option the parser does not carry is ``None``: unset, which is what a
+    reader of the row needs to see rather than a key that is simply absent.
+    """
+    return {name: getattr(args, name, None) for name in names}
 
 
 def emit(data: Any) -> None:

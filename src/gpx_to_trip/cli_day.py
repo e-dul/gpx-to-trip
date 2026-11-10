@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Sequence
 from datetime import time
 from math import ceil
 from pathlib import Path
@@ -11,13 +12,13 @@ from typing import Any
 
 from . import places, research
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS, assemble_day, schedule_payload
-from .cli_support import add_command, add_run_option
+from .cli_support import add_command, add_run_option, call_parameters
 from .day import DaySpan, track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
 from .models import DailyLimits, DayJudgement, PlannedStop, StopSpan
 from .places import CANDIDATE_WEIGHTS, DEFAULT_DENSITY_CORE_FACTOR
 from .result import Issue, Result
-from .runs import Run, open_run
+from .runs import Run, document_read, open_run
 from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_BUFFER_H,
@@ -136,7 +137,10 @@ def _add_evaluate_day(subparsers: Any) -> None:
     parser.add_argument("--max-distance-km", type=float, default=None)
     parser.add_argument("--max-ascent-m", type=float, default=None)
     parser.add_argument("--max-duration-h", type=float, default=None)
-    add_run_option(parser)
+    # Required, unlike the other calculation tools: this call writes the
+    # schedule the rest of the day is built on, and a document has nowhere to
+    # go without a run (task 4; D-02d).
+    add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_evaluate_day)
 
 
@@ -212,6 +216,43 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
         f"{schedule.start_time}, finishing about {finish} on a "
         f"{schedule.riding_day_h:.1f} h budget.{added}"
     )
+    # The tool writes its own schedule. It used to exist only because the
+    # caller redirected stdout, which made the one document a day's arithmetic
+    # rests on the only one nothing in the run had written -- and a second
+    # evaluation, the visit re-run, a second redirect over the same path
+    # (D-02d). Each evaluation is now a numbered document of its own.
+    run = open_run(args.run)
+    parameters = call_parameters(
+        args,
+        "day",
+        "start_time",
+        "gpx",
+        "from_km",
+        "to_km",
+        "distance_km",
+        "ascent_m",
+        "stop_minutes",
+        "stop_addition",
+        "buffer_hours",
+        "avg_speed_kmh",
+        "flat_speed_kmh",
+        "ascent_penalty_h_per_1000m",
+        "preferred_distance_km",
+        "max_distance_km",
+        "max_ascent_m",
+        "max_duration_h",
+    )
+    data["parameters"] = parameters
+    document = run.write_document(
+        "schedule",
+        data,
+        directory="plans",
+        discriminator=f"day-{args.day}",
+        parameters=parameters,
+    )
+    data["artifact"] = str(document.path)
+    data["evaluation"] = document.number
+    message += f" Written to {document.relative}."
     return Result.from_issues("evaluate-day", message, data, [*span.findings, *schedule.violations])
 
 
@@ -417,10 +458,19 @@ def _handle_assemble_day(args: argparse.Namespace) -> Result:
     )
     issues = [*built.issues, *_outside_the_run_issues(run, args)]
 
-    version = _next_day_version(run.path, built.day.day)
-    relative = f"plans/day-{built.day.day}-v{version}.json"
-    path = run.write_json(relative, built.day.model_dump(mode="json"))
-    run.update_manifest()
+    # A revision, not another call: `day-<n>-v<N>` supersedes the day it
+    # revises, and the row says which documents it was assembled from, which is
+    # what lets the manifest map a plan version back to them (7d-2, 7d-3).
+    document = run.write_revision(
+        "day",
+        built.day.model_dump(mode="json"),
+        directory="plans",
+        discriminator=str(built.day.day),
+        parameters=call_parameters(args, "schedule", "stops", "judgement", "start_km", "end_km"),
+        derived_from=_inside_the_run(run, [args.schedule, *(args.stops or []), args.judgement]),
+    )
+    version = document.number
+    path = document.path
 
     data = built.to_dict()
     data["path"] = str(path)
@@ -586,7 +636,8 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             "propose-areas", "look_min_invalid", "--look-min must be positive."
         )
 
-    bins_path = Path(args.bins) if args.bins else _run_route_bins(run)
+    bins_read = document_read(run, "route-bins", args.bins)
+    bins_path = bins_read.path
     if bins_path is None:
         return Result.input_error(
             "propose-areas",
@@ -628,10 +679,13 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
     weights_from: str | None = None
     weight_issues: list[Issue] = []
     researched_in_score: dict[str, Any] | None = None
-    places_path = Path(args.places) if args.places else run.path / "places" / "places.json"
+    places_read = document_read(run, "places", args.places)
+    places_path = places_read.path
     try:
-        discovered = discovered_places(places_path)
+        discovered = discovered_places(places_path) if places_path is not None else None
     except (OSError, ValueError):
+        discovered = None
+    if discovered is None:
         weight_issues.append(
             Issue(
                 code="window_score_is_unweighted",
@@ -724,6 +778,11 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
     data = {
         "category": args.category,
         "bins": str(bins_path),
+        # Which documents this proposal rests on, as the run named them: a
+        # figure in it is re-derivable only against the pass it was read from
+        # (7d-1).
+        "bins_read": bins_read.to_dict(),
+        "places_read": places_read.to_dict(),
         "allowance_min": args.allowance_min,
         "rule": {
             "core_factor": args.core_factor,
@@ -789,9 +848,28 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             for window in scan.rejected
         ],
     }
-    relative = f"plans/areas-{args.category}.json"
-    data["artifact"] = str(run.write_json(relative, data))
-    run.update_manifest()
+    # The three figures that distinguish one call from another are in the
+    # document and in its manifest row, not in its name: a second call at a
+    # different core factor is another numbered proposal beside this one
+    # rather than a replacement of it (7d-1).
+    parameters = call_parameters(
+        args, "category", "core_factor", "allowance_min", "look_min", "bins", "places"
+    )
+    data["parameters"] = parameters
+    areas_doc = run.write_document(
+        "areas",
+        data,
+        directory="plans",
+        discriminator=args.category,
+        parameters=parameters,
+        derived_from=[
+            read.row["path"]
+            for read in (bins_read, places_read)
+            if read.row is not None and read.row.get("path")
+        ],
+    )
+    data["artifact"] = str(areas_doc.path)
+    data["proposal"] = areas_doc.number
 
     if not areas:
         message = (
@@ -846,10 +924,23 @@ def _density_per_km2(window: places.DensityWindow, radius_m: float | None) -> fl
     return None if value is None else round(value, 2)
 
 
-def _run_route_bins(run: Run) -> Path | None:
-    """The run's own route-bins artifact, whatever track it was written for."""
-    found = sorted((run.path / "places").glob("route-bins-*.json"))
-    return found[0] if found else None
+def _inside_the_run(run: Run, given: Sequence[str | None]) -> list[str]:
+    """The paths among ``given`` that are documents of this run.
+
+    A ``derived_from`` entry names a document of this run only (7d-4), and a
+    caller may legitimately pass one from outside it -- which the containment
+    check reports separately. What cannot happen is a provenance claim naming
+    a path no reader of this run can follow.
+    """
+    inside = []
+    for name in given:
+        if not name:
+            continue
+        try:
+            inside.append(str(Path(name).resolve().relative_to(run.path.resolve())))
+        except ValueError:
+            continue
+    return inside
 
 
 def _bin_source_ids(run: Run, category: str) -> list[str]:
@@ -858,8 +949,11 @@ def _bin_source_ids(run: Run, category: str) -> list[str]:
     An area's count has to be traceable to the pass that produced it, which is
     what ``area_stops_name_their_density`` fails a plan for omitting.
     """
+    register = document_read(run, "sources")
+    if register.path is None:
+        return []
     try:
-        recorded = json.loads((run.path / "places" / "sources.json").read_text(encoding="utf-8"))
+        recorded = json.loads(register.path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     return sorted(

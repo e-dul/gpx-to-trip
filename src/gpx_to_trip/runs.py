@@ -1,7 +1,16 @@
-"""Run directories.
+"""Run directories, and the naming every document a tool writes goes through.
 
 Each planning run gets its own directory so that inputs, intermediate results,
 and outputs stay inspectable after the conversation ends.
+
+No tool names its own output. ``Run.write_document`` names a call's document,
+writes it, records in the manifest what produced it, and hands back the path --
+so a second call cannot destroy the first one's answer and every consumer can
+say which document it read. ``Run.write_revision`` is the same for a document
+that supersedes an earlier one. The two punctuations mean different things and
+the distinction is the policy, not a convention per tool: ``-<NNN>`` is another
+call whose answer stands beside the earlier ones, ``-v<N>`` is a revision of
+one.
 
 A run holds two chronological records besides its artifacts. ``events.jsonl``
 is machine-written: every tool call, with its arguments, duration, and outcome,
@@ -16,7 +25,8 @@ from __future__ import annotations
 import json
 import re
 import shutil
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -45,6 +55,33 @@ deterministic checks can see it.
 """
 
 
+class RunClosedError(RuntimeError):
+    """A write was attempted into a run that is no longer in progress.
+
+    Refused at the write rather than found by an audit afterwards: a closed
+    run's artifacts are the record a report was built from, and a file that
+    changed after the run closed cannot be told from one that did not.
+    """
+
+
+@dataclass(frozen=True)
+class Document:
+    """A document a tool wrote, as the writer and the manifest both see it.
+
+    ``path`` is what a response hands back, ``relative`` is what the manifest
+    row and a ``derived_from`` elsewhere name it by, and ``row`` is the row as
+    written -- returned so a caller can put the same figures in its response
+    without reading the manifest again.
+    """
+
+    path: Path
+    relative: str
+    kind: str
+    number: int
+    numbering: Literal["call", "version"]
+    row: dict[str, Any] = field(default_factory=dict)
+
+
 @dataclass(frozen=True)
 class Run:
     """A created run directory and its standard subdirectories."""
@@ -69,6 +106,7 @@ class Run:
 
     def write_json(self, relative_path: str, data: Any) -> Path:
         """Write ``data`` as JSON inside the run directory."""
+        self._refuse_if_closed(relative_path)
         target = self.path / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
@@ -79,10 +117,233 @@ class Run:
 
     def write_text(self, relative_path: str, text: str) -> Path:
         """Write ``text`` inside the run directory."""
+        self._refuse_if_closed(relative_path)
         target = self.path / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
         return target
+
+    def _refuse_if_closed(self, relative_path: str) -> None:
+        """Refuse a write into a run whose status is not ``in_progress``.
+
+        One guard on the two methods every document goes through, so a writer
+        inherits the rule rather than restating it -- including the manifest
+        itself, which is why ``close_run`` records the status in the same write
+        that is still permitted.
+
+        A run with no manifest yet is being created: ``create_run`` writes the
+        manifest through this method, and there is nothing to be closed.
+        """
+        try:
+            status = json.loads(self.manifest_path.read_text(encoding="utf-8")).get("status")
+        except (OSError, ValueError):
+            return
+        if status in (None, "in_progress"):
+            return
+        raise RunClosedError(
+            f"This run is {status}, so {relative_path} was not written. A closed run's "
+            "artifacts are what a report was built from; a new answer belongs in a new run."
+        )
+
+    def write_document(
+        self,
+        kind: str,
+        data: Any = None,
+        *,
+        directory: str,
+        discriminator: str | None = None,
+        parameters: Mapping[str, Any] | None = None,
+        derived_from: Sequence[str | Path] = (),
+        text: str | None = None,
+        suffix: str = ".json",
+        now: datetime | None = None,
+    ) -> Document:
+        """Write one call's document under its own name and record what made it.
+
+        The name is ``<kind>[-<discriminator>]-<NNN><suffix>``, numbered by
+        counting the documents of that kind already in the run. The number is
+        a *call*, not a version: ``areas-cafe-002`` answers a different
+        question from ``-001`` rather than correcting it, so neither can
+        destroy the other and a reader needs no convention to tell which is
+        which.
+
+        The parameters go in the document's row rather than in its name. Four
+        of them -- which ``match-stops`` has -- make a filename unreadable,
+        and a name that cannot carry them is the reason the row exists: with
+        the figures out of the name, the row is the only thing that can answer
+        *which call produced this*.
+
+        ``derived_from`` names documents in **this** run. A path outside it is
+        refused rather than recorded, because a run reading another run's
+        output is already forbidden and a relation that recorded one would be
+        a provenance claim nothing could check.
+
+        ``discriminator`` is what separates two series of the same kind -- a
+        category, a day number -- and is slugified, since it lands in a
+        filename.
+        """
+        return self._write_document(
+            kind,
+            data,
+            directory=directory,
+            discriminator=discriminator,
+            parameters=parameters,
+            derived_from=derived_from,
+            text=text,
+            suffix=suffix,
+            numbering="call",
+            now=now,
+        )
+
+    def write_revision(
+        self,
+        kind: str,
+        data: Any = None,
+        *,
+        directory: str,
+        discriminator: str | None = None,
+        parameters: Mapping[str, Any] | None = None,
+        derived_from: Sequence[str | Path] = (),
+        text: str | None = None,
+        suffix: str = ".json",
+        now: datetime | None = None,
+    ) -> Document:
+        """Write a document that supersedes the last one of its kind.
+
+        ``<kind>[-<discriminator>]-v<N><suffix>``, the rule ``save-plan``
+        already applies to a plan: a revision is assigned its version here so
+        it cannot overwrite what it revises, and the row says which document
+        it supersedes.
+        """
+        return self._write_document(
+            kind,
+            data,
+            directory=directory,
+            discriminator=discriminator,
+            parameters=parameters,
+            derived_from=derived_from,
+            text=text,
+            suffix=suffix,
+            numbering="version",
+            now=now,
+        )
+
+    def documents(self, kind: str | None = None, discriminator: str | None = None) -> list[dict]:
+        """The manifest's rows, oldest first, optionally narrowed to one series.
+
+        What makes *the newest matching document* definable: the rows carry
+        the number the name was assigned, so a fallback can name the document
+        it took and the parameters it was written with, rather than resolving
+        a glob or a modification time.
+        """
+        try:
+            manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        rows = [row for row in manifest.get("documents") or [] if isinstance(row, dict)]
+        if kind is not None:
+            rows = [row for row in rows if row.get("kind") == kind]
+        if discriminator is not None:
+            rows = [row for row in rows if row.get("discriminator") == discriminator]
+        return rows
+
+    def latest_document(self, kind: str, discriminator: str | None = None) -> dict | None:
+        """The highest-numbered row of that kind, or None where the run has none."""
+        rows = self.documents(kind, discriminator)
+        return max(rows, key=lambda row: row.get("number") or 0) if rows else None
+
+    def _write_document(
+        self,
+        kind: str,
+        data: Any,
+        *,
+        directory: str,
+        discriminator: str | None,
+        parameters: Mapping[str, Any] | None,
+        derived_from: Sequence[str | Path],
+        text: str | None,
+        suffix: str,
+        numbering: Literal["call", "version"],
+        now: datetime | None,
+    ) -> Document:
+        """Name, write and record one document. The one path every writer takes."""
+        if (data is None) == (text is None):
+            raise ValueError("Pass exactly one of data or text to write a document")
+        stem = f"{_slugify(kind)}" + (f"-{_slugify(discriminator)}" if discriminator else "")
+        # The run's own root is the empty directory, so a document that belongs
+        # beside the manifest is not named "./x" in every row that cites it.
+        folder = "" if directory in ("", ".") else directory.strip("/")
+        number = self._next_number(folder, stem, suffix, numbering)
+        counter = f"v{number}" if numbering == "version" else f"{number:03d}"
+        relative = f"{folder}/{stem}-{counter}{suffix}" if folder else f"{stem}-{counter}{suffix}"
+
+        sources = [self._run_relative(source) for source in derived_from]
+        row = {
+            "path": relative,
+            "kind": kind,
+            "discriminator": discriminator,
+            "numbering": numbering,
+            "number": number,
+            "parameters": dict(parameters or {}),
+            "derived_from": sources,
+            "written_at": (now or datetime.now(UTC)).isoformat(),
+        }
+        if numbering == "version" and number > 1:
+            earlier = f"{stem}-v{number - 1}{suffix}"
+            row["supersedes"] = f"{folder}/{earlier}" if folder else earlier
+
+        path = (
+            self.write_text(relative, text) if text is not None else self.write_json(relative, data)
+        )
+        self.update_manifest(documents=[*self.documents(), row])
+        return Document(
+            path=path,
+            relative=relative,
+            kind=kind,
+            number=number,
+            numbering=numbering,
+            row=row,
+        )
+
+    def _next_number(
+        self,
+        directory: str,
+        stem: str,
+        suffix: str,
+        numbering: Literal["call", "version"],
+    ) -> int:
+        """One past the highest number this series already holds.
+
+        Counted over the files on disk, the way plan versions are counted, so
+        a document written by a run the manifest never recorded still cannot
+        be overwritten.
+        """
+        prefix = "v" if numbering == "version" else ""
+        found = []
+        for path in (self.path / directory if directory else self.path).glob(
+            f"{stem}-{prefix}*{suffix}"
+        ):
+            tail = path.name[len(stem) + 1 + len(prefix) : -len(suffix) or None]
+            if tail.isdigit():
+                found.append(int(tail))
+        return (max(found) if found else 0) + 1
+
+    def _run_relative(self, source: str | Path) -> str:
+        """``source`` as a path inside this run, or a refusal.
+
+        A ``derived_from`` entry is a document of this run and nothing else
+        (D-06d): a relation pointing outside it would claim a provenance no
+        reader of this run could follow.
+        """
+        candidate = Path(source)
+        absolute = candidate if candidate.is_absolute() else self.path / candidate
+        try:
+            return str(absolute.resolve().relative_to(self.path.resolve()))
+        except ValueError:
+            raise ValueError(
+                f"{source} is not inside this run, so it cannot be recorded as what a "
+                "document was derived from. A run names its own documents only."
+            ) from None
 
     def artifacts(self) -> list[str]:
         """Paths of every file in the run, relative to the run directory."""
@@ -150,6 +411,64 @@ class Run:
             return 1
         lines = self.events_path.read_text(encoding="utf-8").splitlines()
         return sum(1 for line in lines if line.strip()) + 1
+
+
+@dataclass(frozen=True)
+class DocumentRead:
+    """Which document a call read, and whether the caller or the run chose it.
+
+    Every consumer of a run document returns this, because a figure whose
+    document nobody named cannot be re-derived: the path alone does not say
+    which call wrote it, and the parameters are in the row rather than in the
+    name.
+    """
+
+    path: Path | None
+    row: dict[str, Any] | None
+    chosen: Literal["named", "newest", "none"]
+
+    def to_dict(self) -> dict[str, Any]:
+        """The read as a response states it."""
+        row = self.row or {}
+        return {
+            "path": str(self.path) if self.path is not None else None,
+            "chosen": self.chosen,
+            "kind": row.get("kind"),
+            "number": row.get("number"),
+            "parameters": row.get("parameters"),
+        }
+
+
+def document_read(
+    run: Run,
+    kind: str,
+    given: str | Path | None = None,
+    discriminator: str | None = None,
+) -> DocumentRead:
+    """The document this call reads: the one named, or the run's newest of ``kind``.
+
+    *Newest* is the highest number of that kind in the manifest -- a defined
+    thing now that a document's number is assigned by the run (7d-1), rather
+    than the first of a sorted glob or the latest modification time, neither of
+    which answers *which call*.
+
+    A path the caller named is returned as given and carries the row where the
+    run recorded one, so a response can still say what produced it.
+    """
+    if given is not None:
+        path = Path(given)
+        relative = None
+        try:
+            relative = str(path.resolve().relative_to(run.path.resolve()))
+        except ValueError:
+            relative = None
+        row = next((r for r in run.documents(kind) if r.get("path") == relative), None)
+        return DocumentRead(path=path, row=row, chosen="named")
+
+    row = run.latest_document(kind, discriminator)
+    if row is None:
+        return DocumentRead(path=None, row=None, chosen="none")
+    return DocumentRead(path=run.path / str(row["path"]), row=row, chosen="newest")
 
 
 def create_run(

@@ -31,42 +31,93 @@ from gpx_to_trip.models import (
     TripRequest,
     WorkerResult,
 )
+from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- export-days -------------------------------------------------------------
 
 
-def test_export_days_writes_one_file_per_day(capsys, tmp_path, multi_day_gpx):
-    out_dir = tmp_path / "exports"
+def test_export_days_writes_one_file_per_day_inside_the_run(capsys, tmp_path, multi_day_gpx):
+    """The destination is <run>/exports/, which is what that directory is for."""
+    run = _new_run(capsys, tmp_path)
     code, envelope = _run(
         capsys,
         "export-days",
         str(multi_day_gpx),
         "--boundaries-km",
         "60,120",
-        "--out-dir",
-        str(out_dir),
+        "--run",
+        run,
     )
     assert code == EXIT_OK
     assert envelope["status"] == "ok"
     assert len(envelope["data"]["days"]) == 3
-    assert sorted(p.name for p in out_dir.glob("*.gpx")) == [
-        "day-1.gpx",
-        "day-2.gpx",
-        "day-3.gpx",
+    assert sorted(p.name for p in (Path(run) / "exports").glob("*.gpx")) == [
+        "day-1-001.gpx",
+        "day-2-001.gpx",
+        "day-3-001.gpx",
     ]
     assert "3 day files" in envelope["message"]
+    # Which of the two sources the boundaries came from, said out loud.
+    assert envelope["data"]["boundaries_from"] == "the --boundaries-km given"
+    assert "boundaries from the --boundaries-km given" in envelope["message"]
+
+
+def test_export_days_takes_the_boundaries_from_the_runs_plan(capsys, tmp_path, multi_day_gpx):
+    """D8: the days were decided in the plan; retyping them is how the two disagree."""
+    run = _new_run(capsys, tmp_path)
+    plan = _write(
+        tmp_path / "plan.json",
+        Plan(
+            title="Three days",
+            request=TripRequest(title="Three days", track="t.gpx", default_start_time=time(9, 0)),
+            days=[
+                DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0, start_time=time(9, 0)),
+                DayPlan(
+                    day=2, start_km=60.0, end_km=120.0, distance_km=60.0, start_time=time(9, 0)
+                ),
+                DayPlan(
+                    day=3, start_km=120.0, end_km=168.0, distance_km=48.0, start_time=time(9, 0)
+                ),
+            ],
+        ).model_dump(mode="json"),
+    )
+    _run(capsys, "save-plan", plan, "--run", run)
+
+    _, envelope = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+
+    assert [day["requested_end_km"] for day in envelope["data"]["days"]][:2] == [60.0, 120.0]
+    assert envelope["data"]["boundaries_from"] == (
+        "the run's current plan version, plans/plan-v1.json"
+    )
+    assert envelope["data"]["plan"] == "plans/plan-v1.json"
+    # A second export does not overwrite the files the plan was handed over with.
+    _, again = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+    assert again["data"]["export"] == 2
+    assert (Path(run) / "exports" / "day-1-001.gpx").is_file()
+    assert (Path(run) / "exports" / "day-1-002.gpx").is_file()
+
+
+def test_export_days_without_a_plan_or_boundaries_is_refused(capsys, tmp_path, multi_day_gpx):
+    """Neither source: an export cannot invent where the days end."""
+    run = _new_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"boundaries_unknown"}
 
 
 def test_exported_days_sum_to_the_track_length(capsys, tmp_path, multi_day_gpx):
+    run = _new_run(capsys, tmp_path)
     _, envelope = _run(
         capsys,
         "export-days",
         str(multi_day_gpx),
         "--boundaries-km",
         "60,120",
-        "--out-dir",
-        str(tmp_path / "exports"),
+        "--run",
+        run,
     )
     data = envelope["data"]
     total = sum(day["exported_distance_km"] for day in data["days"])
@@ -80,8 +131,8 @@ def test_export_days_rejects_a_boundary_past_the_track(capsys, tmp_path, single_
         str(single_day_gpx),
         "--boundaries-km",
         "5000",
-        "--out-dir",
-        str(tmp_path / "exports"),
+        "--run",
+        _new_run(capsys, tmp_path),
     )
     assert code == EXIT_INPUT_ERROR
     assert "past the track length" in envelope["message"]
@@ -94,8 +145,8 @@ def test_export_days_rejects_unsorted_boundaries(capsys, tmp_path, multi_day_gpx
         str(multi_day_gpx),
         "--boundaries-km",
         "120,60",
-        "--out-dir",
-        str(tmp_path / "exports"),
+        "--run",
+        _new_run(capsys, tmp_path),
     )
     assert code == EXIT_INPUT_ERROR
     assert "strictly increasing" in envelope["message"]
@@ -108,8 +159,8 @@ def test_export_days_rejects_nonnumeric_boundaries(capsys, tmp_path, multi_day_g
         str(multi_day_gpx),
         "--boundaries-km",
         "sixty",
-        "--out-dir",
-        str(tmp_path / "exports"),
+        "--run",
+        _new_run(capsys, tmp_path),
     )
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_input"}
@@ -117,9 +168,9 @@ def test_export_days_rejects_nonnumeric_boundaries(capsys, tmp_path, multi_day_g
 
 def test_export_days_reports_an_unwritable_target_as_json(capsys, tmp_path, single_day_gpx):
     """An I/O failure must not escape as a traceback and print no JSON."""
-    read_only = tmp_path / "ro"
-    read_only.mkdir()
-    read_only.chmod(0o500)
+    run = _new_run(capsys, tmp_path)
+    exports = Path(run) / "exports"
+    exports.chmod(0o500)
     try:
         code, envelope = _run(
             capsys,
@@ -127,13 +178,134 @@ def test_export_days_reports_an_unwritable_target_as_json(capsys, tmp_path, sing
             str(single_day_gpx),
             "--boundaries-km",
             "10",
-            "--out-dir",
-            str(read_only / "sub"),
+            "--run",
+            run,
         )
         assert code == EXIT_INPUT_ERROR
         assert _issue_codes(envelope) == {"io_error"}
     finally:
-        read_only.chmod(0o700)
+        exports.chmod(0o700)
+
+
+# --- save-report and the manifest's mapping ----------------------------------
+
+
+def _three_day_plan(tmp_path) -> str:
+    return _write(
+        tmp_path / "plan.json",
+        Plan(
+            title="Two days",
+            request=TripRequest(title="Two days", track="t.gpx", default_start_time=time(9, 0)),
+            days=[
+                DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0, start_time=time(9, 0)),
+                DayPlan(
+                    day=2, start_km=60.0, end_km=120.0, distance_km=60.0, start_time=time(9, 0)
+                ),
+            ],
+        ).model_dump(mode="json"),
+    )
+
+
+def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path):
+    """7d-5: the tool writes the template and the structure, the agent the prose."""
+    run = _new_run(capsys, tmp_path)
+    _run(capsys, "save-plan", _three_day_plan(tmp_path), "--run", run)
+
+    code, envelope = _run(capsys, "save-report", "--run", run)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["version"] == 1
+    assert envelope["data"]["plan"] == "plans/plan-v1.json"
+    assert envelope["data"]["plan_version"] == 1
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    assert "Plan version: 1 (`plans/plan-v1.json`)" in written
+    assert REQUIRED_NOTICE.splitlines()[0] in written
+    assert written.count("TO WRITE") == envelope["data"]["markers"]
+    # Each marker states what that section has to carry, so the requirement is
+    # in the file rather than in the instructions the run was given (task 6).
+    assert "procedure § Source records" in written
+    assert "buffer-free" in written
+    assert "crowd_sourced by construction" in written
+    # A second report is a revision, and says what it supersedes.
+    _, second = _run(capsys, "save-report", "--run", run)
+    assert second["data"]["version"] == 2
+    assert (Path(run) / "report-v1.md").is_file()
+    rows = [
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
+            "documents"
+        ]
+        if row["kind"] == "report"
+    ]
+    assert rows[1]["supersedes"] == "report-v1.md"
+    assert rows[1]["derived_from"] == ["plans/plan-v1.json"]
+
+
+def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
+    capsys, tmp_path, single_day_gpx
+):
+    """Task 6: the mapping is read off the per-document rows, not held per tool."""
+    run = _new_run(capsys, tmp_path)
+    _, schedule = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        run,
+    )
+    _, assembled = _run(
+        capsys,
+        "assemble-day",
+        schedule["data"]["artifact"],
+        "--stops",
+        _write(tmp_path / "stops.json", {"stops": schedule["data"]["stops"]}),
+        "--run",
+        run,
+    )
+    plan = Plan(
+        title="One day",
+        request=TripRequest(title="One day", track="t.gpx", default_start_time=time(9, 0)),
+    ).model_dump(mode="json")
+    plan.pop("days")
+    _run(
+        capsys,
+        "save-plan",
+        _write(tmp_path / "plan.json", plan),
+        "--day",
+        assembled["data"]["path"],
+        "--run",
+        run,
+    )
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    rows = {
+        row["path"]: row
+        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
+            "documents"
+        ]
+    }
+    # report -> plan version -> day -> the schedule the day was assembled from.
+    assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
+    assert rows["plans/plan-v1.json"]["derived_from"] == ["plans/day-1-v1.json"]
+    assert rows["plans/day-1-v1.json"]["derived_from"] == ["plans/schedule-day-1-001.json"]
+    # And the chain is what the report's own header states.
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    assert "`plans/day-1-v1.json`" in written
+    assert report["data"]["plan_derived_from"] == ["plans/day-1-v1.json"]
+
+
+def test_the_notice_in_the_code_is_the_one_the_procedure_states():
+    """The text is decided in procedure.md § Required notice; this copy must match it."""
+    procedure = (
+        Path(__file__).resolve().parent.parent / "docs" / "trip-planning" / "procedure.md"
+    ).read_text(encoding="utf-8")
+    quoted = procedure.split("## Required notice", 1)[1]
+    block = [line[2:].strip() for line in quoted.splitlines() if line.startswith("> ")]
+    stated = " ".join(block)
+    assert stated == " ".join(REQUIRED_NOTICE.split("\n"))
 
 
 # --- validate-plan -----------------------------------------------------------

@@ -34,7 +34,7 @@ from . import __version__, cli_day, cli_places, cli_plan, cli_route, cli_run
 from .cli_support import FieldPathError, JsonArgumentParser, add_field_option, emit, project
 from .gpx_io import GpxError
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
-from .runs import open_run
+from .runs import RunClosedError, open_run
 
 __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]
 
@@ -60,6 +60,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = Result.input_error(command, "not_found", str(exc))
     except FileExistsError as exc:
         result = Result.input_error(command, "target_exists", str(exc))
+    except RunClosedError as exc:
+        # Refused at the write (7d-7), so the envelope says which rule stopped
+        # it rather than reporting a generic bad input.
+        result = Result.input_error(command, "run_closed", str(exc))
     except OSError as exc:
         # Unwritable directories, full disks, read-only filesystems. Without
         # this the process would exit on a traceback and print no JSON at all.

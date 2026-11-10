@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from gpx_to_trip.runs import close_run, create_run, open_run, slug_for_track
+from gpx_to_trip.runs import RunClosedError, close_run, create_run, open_run, slug_for_track
 
 
 def test_create_run_makes_the_standard_layout(tmp_path):
@@ -188,3 +188,112 @@ def test_update_manifest_lists_artifacts(tmp_path):
     assert manifest["status"] == "complete"
     assert "route-summary.json" in manifest["artifacts"]
     assert "manifest.json" in manifest["artifacts"]
+
+
+# --- a document is named by the run, not by the tool (7d-1 to 7d-3, 7d-7) ----
+
+
+def test_a_document_is_numbered_per_call_and_a_second_call_destroys_nothing(tmp_path):
+    """The naming policy: a number is another call, never a correction."""
+    run = create_run("naming", runs_dir=tmp_path)
+
+    first = run.write_document(
+        "areas",
+        {"windows": 2},
+        directory="plans",
+        discriminator="cafe",
+        parameters={"core_factor": 2.0},
+    )
+    second = run.write_document(
+        "areas",
+        {"windows": 5},
+        directory="plans",
+        discriminator="cafe",
+        parameters={"core_factor": 3.0},
+    )
+
+    assert first.relative == "plans/areas-cafe-001.json"
+    assert second.relative == "plans/areas-cafe-002.json"
+    assert json.loads(first.path.read_text(encoding="utf-8"))["windows"] == 2
+    # A different discriminator is its own series, not the next number.
+    other = run.write_document("areas", {"windows": 1}, directory="plans", discriminator="water")
+    assert other.relative == "plans/areas-water-001.json"
+
+
+def test_the_manifest_carries_a_row_per_document(tmp_path):
+    """With the parameters out of the name, the row is what answers which call."""
+    run = create_run("rows", runs_dir=tmp_path)
+    bins = run.write_document("route-bins", {"bins": []}, directory="places")
+
+    areas = run.write_document(
+        "areas",
+        {"windows": 2},
+        directory="plans",
+        discriminator="cafe",
+        parameters={"core_factor": 2.0, "allowance_min": 60.0, "look_min": 10.0},
+        derived_from=[bins.path],
+        now=datetime(2026, 11, 10, 9, 0, tzinfo=UTC),
+    )
+
+    row = run.latest_document("areas", "cafe")
+    assert row == areas.row
+    assert row["path"] == "plans/areas-cafe-001.json"
+    assert row["parameters"]["core_factor"] == 2.0
+    assert row["derived_from"] == ["places/route-bins-001.json"]
+    assert row["written_at"] == "2026-11-10T09:00:00+00:00"
+    assert row["numbering"] == "call"
+    # Both documents are listed, and the kinds are data in the rows.
+    assert [entry["kind"] for entry in run.documents()] == ["route-bins", "areas"]
+
+
+def test_a_revision_supersedes_and_a_number_does_not(tmp_path):
+    """7d-2: two punctuations, two meanings."""
+    run = create_run("revisions", runs_dir=tmp_path)
+
+    first = run.write_revision("report", text="draft", directory=".", suffix=".md")
+    second = run.write_revision("report", text="corrected", directory=".", suffix=".md")
+
+    assert (first.relative, second.relative) == ("report-v1.md", "report-v2.md")
+    assert second.row["supersedes"] == "report-v1.md"
+    assert "supersedes" not in first.row
+    assert (
+        run.write_document("schedule", {"day": 1}, directory="days").row.get("supersedes") is None
+    )
+
+
+def test_derived_from_outside_the_run_is_refused(tmp_path):
+    """7d-4: a run names its own documents only (D-06d)."""
+    run = create_run("provenance", runs_dir=tmp_path)
+    outside = tmp_path / "elsewhere.json"
+    outside.write_text("{}", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="not inside this run"):
+        run.write_document("areas", {"a": 1}, directory="plans", derived_from=[outside])
+
+
+def test_a_closed_run_refuses_a_write(tmp_path):
+    """7d-7: refused at the write, not found by an audit afterwards."""
+    run = create_run("immutable", runs_dir=tmp_path)
+    run.write_document("schedule", {"day": 1}, directory="days")
+    close_run(run, "complete")
+
+    with pytest.raises(RunClosedError, match="complete"):
+        run.write_document("schedule", {"day": 2}, directory="days")
+    with pytest.raises(RunClosedError):
+        run.write_text("notes/extra.md", "after the fact")
+    with pytest.raises(RunClosedError):
+        run.write_json("days/schedule-002.json", {"day": 2})
+    # And the first document is still as it was written.
+    assert json.loads((run.path / "days" / "schedule-001.json").read_text(encoding="utf-8")) == {
+        "day": 1
+    }
+
+
+def test_a_document_written_without_a_manifest_row_still_cannot_be_overwritten(tmp_path):
+    """The number is counted off the files, the way plan versions are."""
+    run = create_run("counting", runs_dir=tmp_path)
+    run.write_json("plans/areas-cafe-001.json", {"windows": 1})
+
+    assert run.write_document(
+        "areas", {"windows": 2}, directory="plans", discriminator="cafe"
+    ).relative == ("plans/areas-cafe-002.json")

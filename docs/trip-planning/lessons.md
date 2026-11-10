@@ -225,10 +225,12 @@ the shape `save-plan` uses for plans (R-06) — was considered and is worse here
 it would make every reader of a run, and the static viewer, decide which set is
 current.
 
-Built, as D-22: `find-places-along-route` refuses a run that already holds
-`places/` artifacts and names them, and `--replace-places` is how a deliberate
-re-query says so. The check runs before the first query, so a refusal costs
-nothing.
+Built as D-22, then **replaced on 2026-11-10**: the refusal and
+`--replace-places` are gone and a pass is a numbered call instead, so a second
+search writes `places-002` beside the first and overwrites nothing. The
+versioning this lesson rejected is not what landed -- a number is another call
+and supersedes nothing, so no reader has to decide which set is current. D-22
+carries the replacement.
 
 ## L-10 — A good plan is not always a specific plan
 

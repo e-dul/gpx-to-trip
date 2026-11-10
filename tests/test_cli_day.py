@@ -10,11 +10,12 @@ from cli_helpers import _day_schedule, _issue, _issue_codes, _new_run, _run, _ru
 
 from gpx_to_trip.cli_run import _source_provenance
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.runs import open_run
 
 # --- evaluate-day ------------------------------------------------------------
 
 
-def test_evaluate_day_emits_a_schedule(capsys):
+def test_evaluate_day_emits_a_schedule(capsys, scratch_run):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -32,6 +33,8 @@ def test_evaluate_day_emits_a_schedule(capsys):
         "0.5",
         "--stop-minutes",
         "0",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_OK
     assert envelope["status"] == "ok"
@@ -41,7 +44,68 @@ def test_evaluate_day_emits_a_schedule(capsys):
     assert "12:30" in envelope["message"]
 
 
-def test_evaluate_day_does_not_duplicate_violations_in_data(capsys):
+def test_evaluate_day_writes_its_own_schedule_and_returns_the_path(capsys, scratch_run):
+    """Task 4: the document a day's arithmetic rests on is one the tool wrote.
+
+    It used to exist only because the caller redirected stdout, which left the
+    one artifact every later step reads as the only one nothing in the run had
+    written -- and made a second evaluation a second redirect over the same
+    path.
+    """
+    _, first = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--distance-km",
+        "60",
+        "--ascent-m",
+        "0",
+        "--run",
+        scratch_run,
+    )
+    _, second = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--distance-km",
+        "60",
+        "--ascent-m",
+        "0",
+        "--stop-minutes",
+        "90",
+        "--run",
+        scratch_run,
+    )
+
+    written = Path(first["data"]["artifact"])
+    assert written.name == "schedule-day-1-001.json"
+    assert json.loads(written.read_text(encoding="utf-8"))["stops"] == first["data"]["stops"]
+    # The re-run is a second named document, not a second redirect over the
+    # first one's path.
+    assert second["data"]["evaluation"] == 2
+    assert second["data"]["artifact"].endswith("plans/schedule-day-1-002.json")
+    rows = [
+        row
+        for row in json.loads((Path(scratch_run) / "manifest.json").read_text(encoding="utf-8"))[
+            "documents"
+        ]
+        if row["kind"] == "schedule"
+    ]
+    assert [row["parameters"]["stop_minutes"] for row in rows] == [None, 90.0]
+
+
+def test_evaluate_day_needs_a_run_to_write_into(capsys):
+    """It writes now, so the run is not optional for it (task 10)."""
+    code, envelope = _run_exiting(
+        capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60"
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_arguments"}
+
+
+def test_evaluate_day_does_not_duplicate_violations_in_data(capsys, scratch_run):
     _, envelope = _run(
         capsys,
         "evaluate-day",
@@ -51,18 +115,22 @@ def test_evaluate_day_does_not_duplicate_violations_in_data(capsys):
         "120",
         "--max-distance-km",
         "90",
+        "--run",
+        scratch_run,
     )
     assert "violations" not in envelope["data"]
     assert envelope["issues"]
 
 
-def test_evaluate_day_without_ascent_reports_it_as_unknown(capsys):
-    _, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60")
+def test_evaluate_day_without_ascent_reports_it_as_unknown(capsys, scratch_run):
+    _, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--run", scratch_run
+    )
     assert envelope["data"]["ascent_known"] is False
     assert envelope["data"]["ascent_m"] is None
 
 
-def test_evaluate_day_exits_nonzero_on_a_hard_limit_breach(capsys):
+def test_evaluate_day_exits_nonzero_on_a_hard_limit_breach(capsys, scratch_run):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -72,6 +140,8 @@ def test_evaluate_day_exits_nonzero_on_a_hard_limit_breach(capsys):
         "120",
         "--max-distance-km",
         "90",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_CHECKS_FAILED
     assert envelope["status"] == "error"
@@ -80,7 +150,7 @@ def test_evaluate_day_exits_nonzero_on_a_hard_limit_breach(capsys):
     assert breach["detail"] == {"limit": 90.0, "actual": 120.0}
 
 
-def test_evaluate_day_warns_but_succeeds_on_a_preference_breach(capsys):
+def test_evaluate_day_warns_but_succeeds_on_a_preference_breach(capsys, scratch_run):
     """A preference is not a hard limit, so the command still succeeds."""
     code, envelope = _run(
         capsys,
@@ -91,13 +161,15 @@ def test_evaluate_day_warns_but_succeeds_on_a_preference_breach(capsys):
         "80",
         "--preferred-distance-km",
         "70",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_OK
     assert envelope["status"] == "warning"
     assert _issue(envelope, "preferred_distance_exceeded")["severity"] == "warning"
 
 
-def test_evaluate_day_reports_an_uncheckable_ascent_limit(capsys):
+def test_evaluate_day_reports_an_uncheckable_ascent_limit(capsys, scratch_run):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -107,29 +179,44 @@ def test_evaluate_day_reports_an_uncheckable_ascent_limit(capsys):
         "60",
         "--max-ascent-m",
         "1000",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_OK
     assert envelope["status"] == "warning"
     assert "max_ascent_unverifiable" in _issue_codes(envelope)
 
 
-def test_evaluate_day_rejects_a_bad_time(capsys):
-    code, envelope = _run(capsys, "evaluate-day", "--start-time", "9am", "--distance-km", "10")
+def test_evaluate_day_rejects_a_bad_time(capsys, scratch_run):
+    code, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "9am", "--distance-km", "10", "--run", scratch_run
+    )
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_input"}
     assert "expected HH:MM" in envelope["message"]
 
 
-def test_evaluate_day_requires_a_start_time(capsys):
+def test_evaluate_day_requires_a_start_time(capsys, scratch_run):
     """No default start time is assumed, and the refusal is still JSON."""
-    code, envelope = _run_exiting(capsys, "evaluate-day", "--distance-km", "60")
+    code, envelope = _run_exiting(
+        capsys, "evaluate-day", "--distance-km", "60", "--run", scratch_run
+    )
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_arguments"}
     assert "--start-time" in envelope["message"]
 
 
-def test_finish_past_midnight_is_flagged_in_the_message(capsys):
-    _, envelope = _run(capsys, "evaluate-day", "--start-time", "22:00", "--distance-km", "120")
+def test_finish_past_midnight_is_flagged_in_the_message(capsys, scratch_run):
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "22:00",
+        "--distance-km",
+        "120",
+        "--run",
+        scratch_run,
+    )
     assert envelope["data"]["finish_date_offset_days"] == 1
     assert "+1 day" in envelope["message"]
 
@@ -137,11 +224,20 @@ def test_finish_past_midnight_is_flagged_in_the_message(capsys):
 # --- evaluate-day from a track -----------------------------------------------
 
 
-def test_evaluate_day_derives_distance_and_ascent_from_the_track(capsys, single_day_gpx):
+def test_evaluate_day_derives_distance_and_ascent_from_the_track(
+    capsys, single_day_gpx, scratch_run
+):
     """The figures must match inspect-route's, so no caller has to copy them."""
     _, inspected = _run(capsys, "inspect-route", str(single_day_gpx))
     code, envelope = _run(
-        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(single_day_gpx)
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_OK
     assert envelope["data"]["distance_km"] == pytest.approx(inspected["data"]["distance_km"])
@@ -149,8 +245,17 @@ def test_evaluate_day_derives_distance_and_ascent_from_the_track(capsys, single_
     assert envelope["data"]["ascent_known"] is True
 
 
-def test_evaluate_day_measures_only_the_requested_span(capsys, multi_day_gpx):
-    _, whole = _run(capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(multi_day_gpx))
+def test_evaluate_day_measures_only_the_requested_span(capsys, multi_day_gpx, scratch_run):
+    _, whole = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(multi_day_gpx),
+        "--run",
+        scratch_run,
+    )
     _, part = _run(
         capsys,
         "evaluate-day",
@@ -162,13 +267,15 @@ def test_evaluate_day_measures_only_the_requested_span(capsys, multi_day_gpx):
         "0",
         "--to-km",
         "60",
+        "--run",
+        scratch_run,
     )
     assert part["data"]["distance_km"] == pytest.approx(60, rel=0.05)
     assert part["data"]["distance_km"] < whole["data"]["distance_km"]
     assert part["data"]["ascent_m"] < whole["data"]["ascent_m"]
 
 
-def test_evaluate_day_records_where_the_figures_came_from(capsys, multi_day_gpx):
+def test_evaluate_day_records_where_the_figures_came_from(capsys, multi_day_gpx, scratch_run):
     _, envelope = _run(
         capsys,
         "evaluate-day",
@@ -178,6 +285,8 @@ def test_evaluate_day_records_where_the_figures_came_from(capsys, multi_day_gpx)
         str(multi_day_gpx),
         "--to-km",
         "60",
+        "--run",
+        scratch_run,
     )
     span = envelope["data"]["span"]
     assert span["gpx"].endswith("multi-day.gpx")
@@ -187,12 +296,16 @@ def test_evaluate_day_records_where_the_figures_came_from(capsys, multi_day_gpx)
     assert "snaps to the nearest recorded track points" in span["note"]
 
 
-def test_evaluate_day_without_a_track_records_no_span(capsys):
-    _, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60")
+def test_evaluate_day_without_a_track_records_no_span(capsys, scratch_run):
+    _, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--run", scratch_run
+    )
     assert "span" not in envelope["data"]
 
 
-def test_evaluate_day_on_a_track_without_elevation_does_not_claim_zero_ascent(capsys, tmp_path):
+def test_evaluate_day_on_a_track_without_elevation_does_not_claim_zero_ascent(
+    capsys, tmp_path, scratch_run
+):
     gpx = tmp_path / "flat.gpx"
     points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(20))
     gpx.write_text(
@@ -201,7 +314,9 @@ def test_evaluate_day_on_a_track_without_elevation_does_not_claim_zero_ascent(ca
         f"<trk><name>No elevation</name><trkseg>{points}</trkseg></trk></gpx>",
         encoding="utf-8",
     )
-    code, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(gpx))
+    code, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(gpx), "--run", scratch_run
+    )
     assert code == EXIT_OK
     assert envelope["data"]["ascent_m"] is None
     assert envelope["data"]["ascent_known"] is False
@@ -209,7 +324,9 @@ def test_evaluate_day_on_a_track_without_elevation_does_not_claim_zero_ascent(ca
     assert envelope["status"] == "warning"
 
 
-def test_evaluate_day_rejects_a_track_combined_with_copied_figures(capsys, single_day_gpx):
+def test_evaluate_day_rejects_a_track_combined_with_copied_figures(
+    capsys, single_day_gpx, scratch_run
+):
     """Two sources of truth for the same number would be ambiguous."""
     code, envelope = _run(
         capsys,
@@ -220,28 +337,39 @@ def test_evaluate_day_rejects_a_track_combined_with_copied_figures(capsys, singl
         str(single_day_gpx),
         "--distance-km",
         "60",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_input"}
     assert "--distance-km" in envelope["message"]
 
 
-def test_evaluate_day_rejects_a_span_without_a_track(capsys):
+def test_evaluate_day_rejects_a_span_without_a_track(capsys, scratch_run):
     code, envelope = _run(
-        capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--to-km", "40"
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--distance-km",
+        "60",
+        "--to-km",
+        "40",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_INPUT_ERROR
     assert "requires --gpx" in envelope["message"]
 
 
-def test_evaluate_day_requires_a_track_or_a_distance(capsys):
-    code, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00")
+def test_evaluate_day_requires_a_track_or_a_distance(capsys, scratch_run):
+    code, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--run", scratch_run)
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_input"}
     assert "--gpx" in envelope["message"]
 
 
-def test_evaluate_day_rejects_a_span_past_the_track_length(capsys, single_day_gpx):
+def test_evaluate_day_rejects_a_span_past_the_track_length(capsys, single_day_gpx, scratch_run):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -251,12 +379,14 @@ def test_evaluate_day_rejects_a_span_past_the_track_length(capsys, single_day_gp
         str(single_day_gpx),
         "--to-km",
         "900",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_INPUT_ERROR
     assert "past the track length" in envelope["message"]
 
 
-def test_evaluate_day_rejects_an_inverted_span(capsys, single_day_gpx):
+def test_evaluate_day_rejects_an_inverted_span(capsys, single_day_gpx, scratch_run):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -268,12 +398,14 @@ def test_evaluate_day_rejects_an_inverted_span(capsys, single_day_gpx):
         "40",
         "--to-km",
         "10",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_INPUT_ERROR
     assert "must be greater than" in envelope["message"]
 
 
-def test_evaluate_day_checks_a_derived_span_against_limits(capsys, multi_day_gpx):
+def test_evaluate_day_checks_a_derived_span_against_limits(capsys, multi_day_gpx, scratch_run):
     """A hard limit must bite on derived figures exactly as on supplied ones."""
     code, envelope = _run(
         capsys,
@@ -284,6 +416,8 @@ def test_evaluate_day_checks_a_derived_span_against_limits(capsys, multi_day_gpx
         str(multi_day_gpx),
         "--max-distance-km",
         "90",
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_CHECKS_FAILED
     assert _issue(envelope, "max_distance_exceeded")["severity"] == "error"
@@ -292,10 +426,17 @@ def test_evaluate_day_checks_a_derived_span_against_limits(capsys, multi_day_gpx
 # --- evaluate-day derived rest and meal stops --------------------------------
 
 
-def test_evaluate_day_derives_stops_when_none_are_stated(capsys, single_day_gpx):
+def test_evaluate_day_derives_stops_when_none_are_stated(capsys, single_day_gpx, scratch_run):
     """A silence about stop time is filled from the rule, not left at zero."""
     _, envelope = _run(
-        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(single_day_gpx)
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        scratch_run,
     )
     data = envelope["data"]
 
@@ -308,9 +449,16 @@ def test_evaluate_day_derives_stops_when_none_are_stated(capsys, single_day_gpx)
     )
 
 
-def test_derived_stops_exclude_the_final_hour(capsys, single_day_gpx):
+def test_derived_stops_exclude_the_final_hour(capsys, single_day_gpx, scratch_run):
     _, envelope = _run(
-        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(single_day_gpx)
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "09:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        scratch_run,
     )
     budget = envelope["data"]["assumptions"]["stop_budget"]
 
@@ -321,7 +469,7 @@ def test_derived_stops_exclude_the_final_hour(capsys, single_day_gpx):
     assert budget["counted_ascent_m"] < envelope["data"]["ascent_m"]
 
 
-def test_stated_stop_minutes_suppresses_derivation(capsys, single_day_gpx):
+def test_stated_stop_minutes_suppresses_derivation(capsys, single_day_gpx, scratch_run):
     """A caller who states a budget has decided; nothing is added to it."""
     _, envelope = _run(
         capsys,
@@ -332,13 +480,15 @@ def test_stated_stop_minutes_suppresses_derivation(capsys, single_day_gpx):
         str(single_day_gpx),
         "--stop-minutes",
         "0",
+        "--run",
+        scratch_run,
     )
     assert envelope["data"]["stop_time_h"] == 0.0
     assert envelope["data"]["stops"] == []
     assert "stated by the caller" in envelope["data"]["assumptions"]["stops"]
 
 
-def test_derived_stops_report_unknown_climbing(capsys, tmp_path):
+def test_derived_stops_report_unknown_climbing(capsys, tmp_path, scratch_run):
     """Unmeasured climbing leaves the surcharge unknown, never zero (D-04)."""
     gpx = tmp_path / "no-elevation.gpx"
     points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(60))
@@ -349,7 +499,9 @@ def test_derived_stops_report_unknown_climbing(capsys, tmp_path):
         encoding="utf-8",
     )
 
-    _, envelope = _run(capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(gpx))
+    _, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "09:00", "--gpx", str(gpx), "--run", scratch_run
+    )
     assert "rest_time_ascent_unverifiable" in _issue_codes(envelope)
     assert envelope["data"]["assumptions"]["stop_budget"]["counted_ascent_m"] is None
 
@@ -370,7 +522,9 @@ def _visit_document(tmp_path: Path, **overrides) -> str:
     return _write(tmp_path / "day-1-visit.json", {"stops": [stop]})
 
 
-def test_a_stop_addition_sits_beside_the_derived_budget(capsys, single_day_gpx, tmp_path):
+def test_a_stop_addition_sits_beside_the_derived_budget(
+    capsys, single_day_gpx, tmp_path, scratch_run
+):
     """The defect the slice-5 run measured: the derivation survives the visit."""
     _, envelope = _run(
         capsys,
@@ -381,6 +535,8 @@ def test_a_stop_addition_sits_beside_the_derived_budget(capsys, single_day_gpx, 
         str(single_day_gpx),
         "--stop-addition",
         _visit_document(tmp_path),
+        "--run",
+        scratch_run,
     )
     data = envelope["data"]
     derived = sum(stop["duration_min"] for stop in data["stops"])
@@ -394,7 +550,7 @@ def test_a_stop_addition_sits_beside_the_derived_budget(capsys, single_day_gpx, 
     assert data["stop_additions_from"] == [str(tmp_path / "day-1-visit.json")]
 
 
-def test_a_stop_addition_without_a_note_is_refused(capsys, single_day_gpx, tmp_path):
+def test_a_stop_addition_without_a_note_is_refused(capsys, single_day_gpx, tmp_path, scratch_run):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -404,13 +560,17 @@ def test_a_stop_addition_without_a_note_is_refused(capsys, single_day_gpx, tmp_p
         str(single_day_gpx),
         "--stop-addition",
         _visit_document(tmp_path, notes=None),
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_INPUT_ERROR
     assert "stop_addition_unreadable" in _issue_codes(envelope)
     assert "what placed it" in _issue(envelope, "stop_addition_unreadable")["message"]
 
 
-def test_a_stop_addition_file_without_stops_is_refused(capsys, single_day_gpx, tmp_path):
+def test_a_stop_addition_file_without_stops_is_refused(
+    capsys, single_day_gpx, tmp_path, scratch_run
+):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -420,6 +580,8 @@ def test_a_stop_addition_file_without_stops_is_refused(capsys, single_day_gpx, t
         str(single_day_gpx),
         "--stop-addition",
         _write(tmp_path / "empty.json", {"stops": []}),
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_INPUT_ERROR
     assert "stop_addition_unreadable" in _issue_codes(envelope)
@@ -440,6 +602,8 @@ def test_an_assembled_day_covers_the_schedule_that_carries_an_addition(
         str(single_day_gpx),
         "--stop-addition",
         visit,
+        "--run",
+        run,
     )
     code, envelope = _run(
         capsys,
@@ -488,7 +652,9 @@ def test_a_day_missing_an_addition_s_stop_names_it(capsys, tmp_path):
 _TRACK_END_KM = 64.65071032188085
 
 
-def test_an_after_ride_visit_is_outside_the_riding_day(capsys, single_day_gpx, tmp_path):
+def test_an_after_ride_visit_is_outside_the_riding_day(
+    capsys, single_day_gpx, tmp_path, scratch_run
+):
     _, envelope = _run(
         capsys,
         "evaluate-day",
@@ -498,6 +664,8 @@ def test_an_after_ride_visit_is_outside_the_riding_day(capsys, single_day_gpx, t
         str(single_day_gpx),
         "--stop-addition",
         _visit_document(tmp_path, at_km=_TRACK_END_KM),
+        "--run",
+        scratch_run,
     )
     data = envelope["data"]
     breaks = sum(stop["duration_min"] for stop in data["stops"])
@@ -510,7 +678,9 @@ def test_an_after_ride_visit_is_outside_the_riding_day(capsys, single_day_gpx, t
     assert data["assumptions"]["off_ride"]["after_ride_minutes"] == pytest.approx(40.0)
 
 
-def test_an_after_ride_visit_does_not_spend_the_day_limit(capsys, single_day_gpx, tmp_path):
+def test_an_after_ride_visit_does_not_spend_the_day_limit(
+    capsys, single_day_gpx, tmp_path, scratch_run
+):
     """It competed for the 8 h limit against the stops inside the ride before."""
     code, envelope = _run(
         capsys,
@@ -523,6 +693,8 @@ def test_an_after_ride_visit_does_not_spend_the_day_limit(capsys, single_day_gpx
         "7",
         "--stop-addition",
         _visit_document(tmp_path, at_km=_TRACK_END_KM, duration_min=120.0),
+        "--run",
+        scratch_run,
     )
     assert code == EXIT_OK
     assert "max_duration_exceeded" not in _issue_codes(envelope)
@@ -543,6 +715,8 @@ def test_an_assembled_day_keeps_the_after_ride_activity_out_of_its_breaks(
         str(single_day_gpx),
         "--stop-addition",
         visit,
+        "--run",
+        run,
     )
     code, envelope = _run(
         capsys,
@@ -712,28 +886,32 @@ def _binned_run(capsys, tmp_path, counts: list[int | None], category: str = "att
     failed query reaches the artifact: unknown, not zero.
     """
     run = _new_run(capsys, tmp_path)
-    directory = Path(run) / "places"
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "route-bins-test.json").write_text(
-        json.dumps(
-            {
-                "bin_km": 1.0,
-                "length_km": float(len(counts)),
-                "categories": {category: {"radius_m": 2500.0, "status": "ok"}},
-                "bins": [
-                    {
-                        "from_km": float(index),
-                        "to_km": float(index + 1),
-                        "counts": {} if count is None else {category: count},
-                    }
-                    for index, count in enumerate(counts)
-                ],
-            }
-        ),
-        encoding="utf-8",
+    opened = open_run(run)
+    # Through the run's helper, like a real pass: a numbered document with a
+    # manifest row, which is what propose-areas resolves against (7d-1).
+    bins = opened.write_document(
+        "route-bins",
+        {
+            "bin_km": 1.0,
+            "length_km": float(len(counts)),
+            "categories": {category: {"radius_m": 2500.0, "status": "ok"}},
+            "bins": [
+                {
+                    "from_km": float(index),
+                    "to_km": float(index + 1),
+                    "counts": {} if count is None else {category: count},
+                }
+                for index, count in enumerate(counts)
+            ],
+        },
+        directory="places",
+        parameters={"route_bin_km": 1.0},
     )
-    (directory / "sources.json").write_text(
-        json.dumps([{"id": f"osm-{category}-1"}]), encoding="utf-8"
+    opened.write_document(
+        "sources",
+        [{"id": f"osm-{category}-1"}],
+        directory="places",
+        derived_from=[bins.relative],
     )
     return run
 
@@ -848,11 +1026,57 @@ def test_the_areas_are_written_into_the_run(capsys, tmp_path):
 
     _, envelope = _run(capsys, "propose-areas", "--run", run)
 
-    artifact = Path(run) / "plans" / "areas-attraction.json"
+    artifact = Path(run) / "plans" / "areas-attraction-001.json"
     assert artifact.exists()
+    assert envelope["data"]["artifact"] == str(artifact)
     written = json.loads(artifact.read_text(encoding="utf-8"))
     assert written["areas"] == envelope["data"]["areas"]
     assert written["rule"]["core_factor"] == pytest.approx(2.0)
+
+
+def test_a_second_proposal_does_not_destroy_the_first(capsys, tmp_path):
+    """P5: the three figures that distinguish the call are in the document and the row.
+
+    A second call at a different core factor used to overwrite
+    `plans/areas-<category>.json`, so the run held the answer to one question
+    and the record of two.
+    """
+    run = _binned_run(capsys, tmp_path, [1] * 60 + [15, 178])
+
+    _run(capsys, "propose-areas", "--run", run)
+    _, envelope = _run(
+        capsys,
+        "propose-areas",
+        "--run",
+        run,
+        "--core-factor",
+        "3.0",
+        "--allowance-min",
+        "90",
+        "--look-min",
+        "15",
+    )
+
+    assert envelope["data"]["proposal"] == 2
+    assert envelope["data"]["artifact"].endswith("plans/areas-attraction-002.json")
+    first = json.loads(
+        (Path(run) / "plans" / "areas-attraction-001.json").read_text(encoding="utf-8")
+    )
+    assert first["rule"]["core_factor"] == pytest.approx(2.0)
+    assert first["parameters"]["allowance_min"] == pytest.approx(60.0)
+    rows = [
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
+            "documents"
+        ]
+        if row["kind"] == "areas"
+    ]
+    assert [row["parameters"]["core_factor"] for row in rows] == [2.0, 3.0]
+    assert [row["parameters"]["allowance_min"] for row in rows] == [60.0, 90.0]
+    assert [row["parameters"]["look_min"] for row in rows] == [10.0, 15.0]
+    # And the proposal says which bins document it rests on.
+    assert rows[1]["derived_from"] == ["places/route-bins-001.json"]
+    assert envelope["data"]["parameters"]["category"] == "attraction"
 
 
 def test_a_run_records_the_commit_it_was_planned_from(capsys, tmp_path, monkeypatch):
@@ -943,7 +1167,9 @@ def test_a_stop_whose_arrival_is_not_a_time_is_refused(capsys, tmp_path):
     assert _issue_codes(envelope) == {"invalid_plan"}
 
 
-def test_a_stated_average_moves_the_days_figures_and_says_which_model(capsys, single_day_gpx):
+def test_a_stated_average_moves_the_days_figures_and_says_which_model(
+    capsys, single_day_gpx, scratch_run
+):
     """P4: the rider's figure has somewhere to go, and the day records it.
 
     The stops move with it, which is the consequence pass 1 measured and the
@@ -951,7 +1177,16 @@ def test_a_stated_average_moves_the_days_figures_and_says_which_model(capsys, si
     riding time puts the marks somewhere else. What the day must not do is
     produce the rider's hours and claim the project's model.
     """
-    _, default = _run(capsys, "evaluate-day", "--start-time", "08:00", "--gpx", str(single_day_gpx))
+    _, default = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        scratch_run,
+    )
     _, stated = _run(
         capsys,
         "evaluate-day",
@@ -961,6 +1196,8 @@ def test_a_stated_average_moves_the_days_figures_and_says_which_model(capsys, si
         str(single_day_gpx),
         "--avg-speed-kmh",
         "20",
+        "--run",
+        scratch_run,
     )
 
     assert default["data"]["assumptions"]["model"] == "flat-speed-with-ascent-penalty"
@@ -973,7 +1210,7 @@ def test_a_stated_average_moves_the_days_figures_and_says_which_model(capsys, si
     assert stated["data"]["stops"][0]["at_km"] != default["data"]["stops"][0]["at_km"]
 
 
-def test_a_stated_average_of_zero_is_a_usage_error(capsys, single_day_gpx):
+def test_a_stated_average_of_zero_is_a_usage_error(capsys, single_day_gpx, scratch_run):
     code, envelope = _run(
         capsys,
         "evaluate-day",
@@ -983,6 +1220,8 @@ def test_a_stated_average_of_zero_is_a_usage_error(capsys, single_day_gpx):
         str(single_day_gpx),
         "--avg-speed-kmh",
         "0",
+        "--run",
+        scratch_run,
     )
 
     assert code == EXIT_INPUT_ERROR
