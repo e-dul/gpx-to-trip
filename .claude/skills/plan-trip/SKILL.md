@@ -154,8 +154,12 @@ the source record, and `events.jsonl` marks the query `cached` with it.
   `food`, `water`, `supplies` and `rest` for any day being scheduled: a day's
   breaks and its meal rest on them, and §6 cannot resolve a break against a
   category nobody asked for. `attraction` where the request shows an interest
-  in sights. `overnight` only when a stage boundary is actually being chosen,
-  which does not happen in this slice.
+  in sights. **`natural` where the request names a feature as the stop** — a
+  lake, a summit, a beach: it is the only category that retrieves the feature
+  itself, and without it such a stop can be placed only on something mapped
+  beside it, which establishes nothing about the feature. `overnight` only when
+  a stage boundary is actually being chosen, which does not happen in this
+  slice.
 - A category left unsearched is **unknown, not empty**, and stays visible: a
   break that could have been answered by it names it (D-25). That is why the
   list above is keyed to the day rather than to completeness.

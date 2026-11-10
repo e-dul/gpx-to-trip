@@ -236,7 +236,9 @@ S1, S4.
 **11. Three defects.** P1 — `_decided_arrival` counts the decided stops before a
 derived one. P2 — `match-stops` places a day whose stops the rider stated
 instead of refusing it. F6 — the density rule reads an unknown bin count as a
-measured `0` ([places.py:714-728](../../src/gpx_to_trip/places.py#L714)), with
+measured `0` in the core and extension tests
+([places.py:714-728](../../src/gpx_to_trip/places.py#L714)), so a window's span
+stops at an uncounted kilometre as though the route had thinned out there, with
 the two narrower sites at [cli_day.py:688](../../src/gpx_to_trip/cli_day.py#L688)
 and [:765](../../src/gpx_to_trip/cli_day.py#L765). P1 and P2 are
 docs/plan/slice-7a.md § *The selected work*; F6 is docs/plan/slice-7c.md's

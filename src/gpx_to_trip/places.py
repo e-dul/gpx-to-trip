@@ -119,6 +119,26 @@ CATEGORIES: dict[str, Category] = {
         tags=[("amenity", ["toilets"])],
         description="Public toilets",
     ),
+    # A feature the rider names as the stop itself -- "next stop lake in
+    # Bielawa ~20min" -- which no other category can retrieve: pass 2 placed
+    # that stop on a campsite 15 m off the track, the only object near the
+    # reservoir anything here could find, and the day stayed provisional on it.
+    #
+    # Four tags in two filters, because the statement count per vertex is what
+    # the server is billed in (``overpass.DEFAULT_QUERY_BUDGET``). The radius
+    # is the attraction tolerance: a named feature is a thing to go and look
+    # at, not a service the day depends on passing.
+    #
+    # Most of these are mapped as ways or relations, so the position is the
+    # feature's centre (``out center``), not where the route meets it. For a
+    # long lake that centre can sit kilometres from the track and the
+    # candidate's reach cost says so -- which is the honest reading, and the
+    # reason this category cannot be matched by position alone.
+    "natural": Category(
+        radius_m=2500.0,
+        tags=[("natural", ["water", "peak", "beach"]), ("landuse", ["reservoir"])],
+        description="Lakes, reservoirs, summits and beaches",
+    ),
 }
 
 # A stretch without a given service longer than this is worth the caller's

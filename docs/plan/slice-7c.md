@@ -140,19 +140,23 @@ rather than pretending one premise covers both.
   decided — so whichever runs first, the other reads its result rather than
   repeating it, and this entry is the reporting rule, never a move (D-31).
   docs/plan/pass-1.md § *A change in the speed assumption relocates every stop*.
-- **A window's count says when it spans a bin whose count is unknown.** The
-  density rule reads an unknown bin count as `0`
-  ([places.py:714–728](../../src/gpx_to_trip/places.py#L714)): in the core
-  test, in the test that extends a window, and in the window's `total` and
-  `weighted` sums. So a `DensityWindow.count` can cover kilometres whose count
-  was never retrieved and is reported as a measured count — `propose-areas`
-  publishes it as `count` with `per_km` and `per_km2`, and
-  `area_stops_name_their_density` **fails** a plan whose area states no
+- **A window's count says when its span stops at a bin whose count is
+  unknown.** The density rule reads an unknown bin count as `0`
+  ([places.py:714–728](../../src/gpx_to_trip/places.py#L714)): in the core test
+  and in the test that extends a window. The window's `total` and `weighted`
+  sums carry the same coercion and are unreachable — an unknown bin fails both
+  tests, so it never lies *inside* a window, which was checked against the code
+  rather than assumed. What it does instead is **bound** one, and
+  indistinguishably from a measured kilometre below background: a stretch whose
+  middle kilometre was never counted comes back as two windows, each publishing
+  a span shorter than the cluster and a `count` that is a floor read as a
+  total. `propose-areas` publishes those as `count` with `per_km` and `per_km2`,
+  and `area_stops_name_their_density` **fails** a plan whose area states no
   measured count, which this one appears to satisfy. The scan already holds the
   evidence: `DensityBinScore.role` is `"unknown"` for exactly those bins. What
   is missing is that the window does not carry it, so a category that came back
-  `found: null` over part of a stretch is indistinguishable from one that
-  returned nothing there. Unknown is unknown, never zero — AGENTS.md and
+  `found: null` beside a stretch is indistinguishable from one that returned
+  nothing there. Unknown is unknown, never zero — AGENTS.md and
   `.claude/rules/self-review.md` both state it. Two narrower sites of the same
   coercion belong with it: [cli_day.py:688](../../src/gpx_to_trip/cli_day.py#L688)
   and [:765](../../src/gpx_to_trip/cli_day.py#L765) report `per_km` as `0.0`

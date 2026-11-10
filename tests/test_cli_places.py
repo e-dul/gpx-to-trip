@@ -1244,6 +1244,76 @@ def test_a_decided_stop_is_placed_in_the_same_call_as_the_derived_ones(
     assert envelope["data"]["matching"]["decided"][0]["document"] == visit
 
 
+def test_a_rider_named_natural_feature_is_placed_on_the_feature(capsys, tmp_path, single_day_gpx):
+    """Pass 2's reservoir: "next stop lake in Bielawa ~20min".
+
+    The run then held no water body at all, and the only object near the
+    reservoir that could be positioned was a campsite 15 m off the track, which
+    established nothing about it -- day 1 stayed provisional on exactly that.
+    What was missing is the category: with the reservoir in the run, the stop
+    the rider stated cites it and ``place_decided`` positions the stop on the
+    feature itself, with the reach cost the campsite's placement never had.
+    """
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found("Dom pod twierdza", 22.0, offset_m=100.0),
+            _found(
+                "Bielawa Camping Sudety",
+                39.744,
+                offset_m=15.0,
+                category="overnight",
+                osm_id=6119436832,
+                tags={"tourism": "camp_site"},
+            ),
+            # A way, as a water body is mapped: its position is the feature's
+            # centre, 300 m off the track here.
+            {
+                **_found(
+                    "Zbiornik Sudety",
+                    39.9,
+                    offset_m=300.0,
+                    category="natural",
+                    osm_id=5150,
+                    tags={"landuse": "reservoir", "name": "Zbiornik Sudety"},
+                ),
+                "osm_type": "way",
+            },
+        ],
+        {"food": 1200.0, "overnight": 4000.0, "natural": 2500.0},
+    )
+    day = _day_response(capsys, single_day_gpx, run, tmp_path)
+    stated = _write(
+        tmp_path / "lake.json",
+        {
+            "stops": [
+                {
+                    "kind": "attraction",
+                    "name": "lake in Bielawa",
+                    "duration_min": 20,
+                    "at_km": 39.744,
+                    "derived": False,
+                    "source_ids": ["osm-way-5150"],
+                    "notes": "The rider named it; the run holds the reservoir.",
+                }
+            ]
+        },
+    )
+
+    _, envelope = _run(capsys, "match-stops", str(day), "--run", run, "--stop", stated)
+
+    lake = next(stop for stop in envelope["data"]["stops"] if stop["duration_min"] == 20)
+    # The stop is now on the reservoir rather than on the campsite beside it,
+    # and it carries the arithmetic the decision was made without.
+    assert lake["at_km"] == pytest.approx(39.9)
+    assert lake["placement"]["placed_by"] == "decision"
+    assert lake["placement"]["reach_cost_m"] == pytest.approx(600.0 + 2 * 15.0, rel=0.2)
+    assert lake["placement"].get("unknown") is None
+    assert "osm-natural-1" in lake["source_ids"]
+
+
 def test_a_stop_document_with_no_stops_is_refused(capsys, tmp_path, single_day_gpx):
     """A document carrying nothing to place is an input error, not an empty pass."""
     run = _searched_run(

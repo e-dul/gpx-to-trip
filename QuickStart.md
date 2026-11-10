@@ -251,10 +251,16 @@ would otherwise pay a search each to rediscover. Nothing else is kept — an OSM
 object's remaining tags are not a plan's business.
 
 Categories are `overnight`, `water`, `food`, `supplies`, `attraction`, `rest`,
-and `toilets`; omit `--categories` for all of them. Each has its own search
-radius, since four kilometres is a reasonable detour to a town and four hundred
-metres is the limit for a water tap. Override one with
+`toilets` and `natural`; omit `--categories` for all of them. Each has its own
+search radius, since four kilometres is a reasonable detour to a town and four
+hundred metres is the limit for a water tap. Override one with
 `--radius overnight=6000`.
+
+`natural` is lakes, reservoirs, summits and beaches, at the attraction radius:
+the feature a rider names as the stop itself. Most are mapped as ways or
+relations, so the position is the feature's **centre**, not where the route
+meets it — for a long lake that centre can sit kilometres from the track, and
+the candidate's reach cost is what says so.
 
 The response carries the gaps first, then per-bin counts and the nearest named
 place in each. The gap is the figure that moves a stage boundary, and it names
@@ -506,7 +512,10 @@ answer rather than a failure.
 
 Which categories may answer which kind of stop is planning guidance, not
 arithmetic, so it is a parameter: `--target rest=rest,food,supplies,attraction`
-and `--target meal=food,supplies` are the defaults. Water is deliberately not a
+and `--target meal=food,supplies` are the defaults. `natural` is deliberately
+not a target: a rider-named feature is a *decided* stop, positioned from the
+OSM reference its `source_ids` carry, and a derived break placed on a lake's
+centre by the rule is not the same decision. Water is deliberately not a
 target — a tap found within 400 m and presented as a break is worse than the
 day-level service gap `find-places-along-route` already measures.
 

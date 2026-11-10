@@ -133,6 +133,42 @@ def test_a_value_free_filter_accepts_any_value():
     assert place.tags == {"historic": "ruins"}
 
 
+def test_a_reservoir_mapped_as_an_area_is_a_natural_candidate():
+    """The category pass 2 lacked: a water body is a way, read from its centre.
+
+    The centre is the feature's, not where the route meets it, which is why the
+    candidate's reach cost is the figure that says how far away it is.
+    """
+    element = {
+        "type": "way",
+        "id": 5150,
+        "center": {"lat": 49.4717, "lon": 20.0192},
+        "tags": {"landuse": "reservoir", "name": "Zbiornik Sudety"},
+    }
+    place = place_from_element(element, "natural", CATEGORIES["natural"].tags, _line())
+
+    assert place is not None
+    assert place.osm_type == "way"
+    assert place.name == "Zbiornik Sudety"
+    assert place.tags == {"landuse": "reservoir"}
+
+
+def test_every_natural_tag_the_pass_named_is_matched():
+    """`natural=water`, `landuse=reservoir`, `natural=peak`, `natural=beach`."""
+    wanted = [("natural", "water"), ("landuse", "reservoir"), ("natural", "peak")]
+    wanted.append(("natural", "beach"))
+    for index, (key, value) in enumerate(wanted):
+        element = {
+            "type": "node",
+            "id": 600 + index,
+            "lat": 49.4717,
+            "lon": 20.0192,
+            "tags": {key: value},
+        }
+        place = place_from_element(element, "natural", CATEGORIES["natural"].tags, _line())
+        assert place is not None and place.tags == {key: value}
+
+
 # --- deduplication -----------------------------------------------------------
 
 
