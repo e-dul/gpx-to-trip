@@ -705,8 +705,12 @@ def test_assemble_day_refuses_a_day_with_no_span(capsys, tmp_path):
 # --- propose-areas -----------------------------------------------------------
 
 
-def _binned_run(capsys, tmp_path, counts: list[int], category: str = "attraction") -> str:
-    """A run holding a route-bins artifact and the source that produced it."""
+def _binned_run(capsys, tmp_path, counts: list[int | None], category: str = "attraction") -> str:
+    """A run holding a route-bins artifact and the source that produced it.
+
+    A ``None`` in ``counts`` omits the category from that bin, which is how a
+    failed query reaches the artifact: unknown, not zero.
+    """
     run = _new_run(capsys, tmp_path)
     directory = Path(run) / "places"
     directory.mkdir(parents=True, exist_ok=True)
@@ -720,7 +724,7 @@ def _binned_run(capsys, tmp_path, counts: list[int], category: str = "attraction
                     {
                         "from_km": float(index),
                         "to_km": float(index + 1),
-                        "counts": {category: count},
+                        "counts": {} if count is None else {category: count},
                     }
                     for index, count in enumerate(counts)
                 ],
@@ -750,6 +754,46 @@ def test_an_area_carries_its_measured_density_and_its_source(capsys, tmp_path):
     assert area["span"]["source_ids"] == ["osm-attraction-1"]
     assert area["allowance_min"] == pytest.approx(60.0)
     assert "an estimate" in area["notes"].lower()
+
+
+def test_an_area_bounded_by_an_uncounted_kilometre_says_so(capsys, tmp_path):
+    """F6: a window stops where the search failed, and the area states it.
+
+    The kilometre next to the cluster carries no count for the category, so the
+    span ends there for want of a figure rather than because the route thinned
+    out. Without ``unknown_km`` the published count reads as a complete
+    measurement over a stretch that may run further.
+    """
+    run = _binned_run(capsys, tmp_path, [1] * 60 + [178, None, 15])
+
+    code, envelope = _run(capsys, "propose-areas", "--run", run)
+
+    assert code == EXIT_OK
+    area = envelope["data"]["areas"][0]
+    assert (area["span"]["from_km"], area["span"]["to_km"]) == (60.0, 61.0)
+    assert area["span"]["count"] == 178
+    assert area["span"]["unknown_km"] == [[61.0, 62.0]]
+    assert "never counted" in area["notes"]
+    assert "uncounted kilometre" in envelope["message"]
+    # The uncounted kilometre is not in the window, and the per-bin table says
+    # which one it was.
+    scored = envelope["data"]["scored_bins"]
+    assert (scored[61]["count"], scored[61]["role"], scored[61]["window"]) == (
+        None,
+        "unknown",
+        None,
+    )
+
+
+def test_an_area_whose_density_is_measured_carries_no_unknown_edge(capsys, tmp_path):
+    """The negative of the above: every boundary counted, so nothing to state."""
+    run = _binned_run(capsys, tmp_path, [1] * 60 + [15, 178])
+
+    code, envelope = _run(capsys, "propose-areas", "--run", run)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["areas"][0]["span"]["unknown_km"] == []
+    assert "never counted" not in envelope["data"]["areas"][0]["notes"]
 
 
 def test_the_occupancy_bound_comes_from_the_allowance(capsys, tmp_path):

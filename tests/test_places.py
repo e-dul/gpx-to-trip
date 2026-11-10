@@ -875,6 +875,51 @@ def test_a_bin_with_no_count_for_the_category_is_unknown_not_below():
     assert scan.bins[1].ratio_to_background is None
 
 
+def test_a_window_bounded_by_an_uncounted_kilometre_records_it():
+    """F6: unknown bounds the window, and the window says which kilometre.
+
+    The uncounted kilometre splits one stretch into two: it cannot seed a core
+    and cannot extend a window, because neither test can be answered about it.
+    What it must not do is pass silently, which would make each half's count
+    read as a measurement over the whole stretch.
+    """
+    bins = [
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 40})
+            for km in (0, 1)
+        ),
+        DensityBin(from_km=2.0, to_km=3.0, counts={}),
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 40})
+            for km in (3, 4)
+        ),
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 1})
+            for km in range(5, 20)
+        ),
+    ]
+    scan = density_scan(bins, "attraction")
+
+    assert scan is not None
+    first, second = scan.accepted
+    assert (first.from_km, first.to_km) == (0.0, 2.0)
+    assert (second.from_km, second.to_km) == (3.0, 5.0)
+    # Each is bounded by the one kilometre nobody counted, and says so.
+    assert first.unknown_km == ((2.0, 3.0),)
+    assert second.unknown_km == ((2.0, 3.0),)
+    assert not first.span_measured and not second.span_measured
+    # The count is over counted kilometres only: the unknown one adds no zero.
+    assert first.count == second.count == 80
+
+
+def test_a_window_whose_boundaries_were_counted_is_measured():
+    """The negative: a stretch the route itself thins out around states nothing."""
+    window = density_windows(_bins([1] * 10 + [60] + [1] * 5), "attraction")[0]
+
+    assert window.unknown_km == ()
+    assert window.span_measured
+
+
 def test_a_short_final_bin_reports_its_own_density():
     """per_km divides by the bin's own length, so a part-kilometre is not read as one."""
     bins = [

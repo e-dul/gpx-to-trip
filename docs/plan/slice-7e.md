@@ -4,10 +4,12 @@
 docs/trip-planning/procedure.md was revised to 1.2v.** The second of the two
 alignment slices: docs/plan/slice-7d.md is the alignment that is a rename and a
 path, this one is the two steps the revision added that have no tool behind
-them. It runs after 7d, whose closing run performs §3.1 and §4 by hand and
-records what that cost, and before slice 7's build half, which builds on the
-request contract this slice changes. PLAN.md § Slice order carries the
-sequence.
+them. It runs after 7d, whose naming mechanism its artifacts adopt, and before
+slice 7's build half, which builds on the request contract this slice changes.
+PLAN.md § Slice order carries the sequence. **It ends in the run that closes
+three slices** (task 21, decided 2026-11-10): 7d's closing run was dropped
+because the skill it would have run does not contain §3.1 or §4, and this slice
+is where it does.
 
 Its entries were gathered in docs/plan/slice-x.md (§1, §3.1, §4, §6) and are
 cited there rather than restated, which is docs/documentation.md's rule.
@@ -32,9 +34,17 @@ here.
 
 - **docs/plan/slice-7d.md has landed its naming mechanism**, so a variant
   artifact and a §3.1 artifact are named by what distinguishes them without this
-  slice deciding how.
-- **docs/plan/slice-7a.md's decision register exists**, because five entries
-  below are register answers — the §3.1 match rule, D-40's scope, D-25 against
+  slice deciding how. What it no longer hands over is a measurement of what
+  §3.1 and §4 cost an agent performing them by hand: that run was dropped on
+  2026-11-10, so the design input for whether §4 needs a tool at all is
+  docs/plan/pass-2.md's record of the coordinator doing it, not a fresh
+  figure.
+- **The five register answers have a source.** docs/plan/slice-7a.md task 3
+  deferred the decision register out of that slice (owner, 2026-11-09) and
+  nothing has built it since, so this precondition is not met by default: this
+  slice either names where each of the five answers comes from instead, or takes
+  the register as a task of its own with its own cost. Five entries below are
+  register answers — the §3.1 match rule, D-40's scope, D-25 against
   §6's three verbs, where a placeless preference lives, and detour costing — and
   the register either absorbs them as settled or contradicts them.
 - **Detour costing is resolved**, which docs/specification.md §6 still calls the
@@ -199,6 +209,17 @@ docs/plan/slice-8b.md's second half. An area-based variant with no settlement
 names produces kilometre marks for a whole trip, which is what makes this
 load-bearing here rather than a nicety behind docs/plan/slice-8.md. The
 membership radius it needs is a fitted constant and stays with slice 8.
+**21. The closing run, read by three slices.** It runs the skill task 19
+mapped, so §3.1 and §4 are executed by the tools this slice built rather than
+by hand. Three readings, none restating another: a request that states no day
+boundaries is planned over the same track and compared against
+`runs/20261105T200405Z-single-day` (this slice); every published figure traces
+to an artifact and no output was overwritten (docs/plan/slice-7d.md § Done
+when); and what the planner had to load, whether each decision traces to a
+recorded criterion, and whether a §9 obligation was lost in the cutting
+(docs/plan/slice-7a.md task 8 and its Done-when, which is not finished until
+this run is read). `validate-plan` exits `0` and the run closes `complete`.
+The comparison is written once per reader, in that reader's file.
 
 ## Done when
 
@@ -219,9 +240,12 @@ membership radius it needs is a fitted constant and stays with slice 8.
 - **procedure §6 and D-25 state the same ownership of a derived break.**
 - **An area-granularity ending reads as a proposition to refine.**
 - **The closing run plans a request that states no day boundaries**, over the
-  same track, and is compared against 7d's run and
-  `runs/20261105T200405Z-single-day` — including the honest outcome if a
-  variant-based plan is worse than the one the rider's own boundaries produced.
+  same track, through the mapped skill rather than by hand, and is compared
+  against `runs/20261105T200405Z-single-day` — including the honest outcome if
+  a variant-based plan is worse than the one the rider's own boundaries
+  produced. It closes `complete` with `validate-plan` at exit 0, and
+  docs/plan/slice-7a.md's and docs/plan/slice-7d.md's criteria are read on the
+  same run (task 21).
 
 ## Deliberately not in this slice
 

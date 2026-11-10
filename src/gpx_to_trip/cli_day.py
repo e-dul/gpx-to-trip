@@ -699,7 +699,8 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
                 to_km=window.to_km,
                 category=window.category,
                 count=window.count,
-                per_km=round(window.per_km or 0.0, 2),
+                per_km=None if window.per_km is None else round(window.per_km, 2),
+                unknown_km=[list(span) for span in window.unknown_km],
                 per_km2=_density_per_km2(window, radius_m),
                 source_ids=source_ids,
             ).model_dump(mode="json"),
@@ -714,7 +715,8 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
                 f"The {args.allowance_min:.0f} minutes is an allowance for wandering among "
                 "them, not time at any one of them, and no candidate here has been "
                 "established to be open or worth the stop."
-            ),
+            )
+            + _unknown_edge_note(window),
         }
         for window in windows
     ]
@@ -776,7 +778,8 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
                 "from_km": window.from_km,
                 "to_km": window.to_km,
                 "count": window.count,
-                "per_km": round(window.per_km or 0.0, 2),
+                "per_km": None if window.per_km is None else round(window.per_km, 2),
+                "unknown_km": [list(span) for span in window.unknown_km],
                 "reason": (
                     f"Reached the core of {scan.core_per_km:.1f}/km but holds {window.count} "
                     f"candidates, under the {min_candidates} that would fill "
@@ -805,11 +808,34 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
     else:
         message = "; ".join(
             f"km {area['span']['from_km']:.1f}-{area['span']['to_km']:.1f} holds "
-            f"{area['span']['count']} ({area['span']['per_km']:.0f}/km)"
+            f"{area['span']['count']} "
+            + (
+                "(per km unknown: the span has no length)"
+                if area["span"]["per_km"] is None
+                else f"({area['span']['per_km']:.0f}/km)"
+            )
+            + (", bounded by an uncounted kilometre" if area["span"]["unknown_km"] else "")
             for area in areas
         )
         message = f"{len(areas)} area(s) for a {args.allowance_min:.0f} min allowance: {message}."
     return Result.from_issues("propose-areas", message, data, weight_issues)
+
+
+def _unknown_edge_note(window: places.DensityWindow) -> str:
+    """What a window bounded by an uncounted kilometre has to say about its span.
+
+    The count is measured over the span it states; what is not measured is
+    where the stretch ends, because the search never returned a figure for the
+    kilometre next to it. Saying so is the difference between a route that
+    thins out and one nobody counted (D-04).
+    """
+    if window.span_measured:
+        return ""
+    edges = ", ".join(f"km {start:.1f}-{end:.1f}" for start, end in window.unknown_km)
+    return (
+        f" The span stops at {edges}, where {window.category} was never counted, so the "
+        "count is a floor over a stretch that may run further rather than a complete one."
+    )
 
 
 def _density_per_km2(window: places.DensityWindow, radius_m: float | None) -> float | None:

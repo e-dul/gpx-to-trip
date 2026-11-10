@@ -248,3 +248,33 @@ Landed as a procedure step: §4 produces one variant that is area-based
 throughout, and *Completion* lists an area-granularity recommendation among the
 ways planning may finish. See docs/trip-planning/procedure.md §4 and
 *Completion*.
+
+## L-11 — The derived stop budget is a minimum, not a total
+
+From the rider reading the rule rather than from a run, with one run behind
+part of it. A-12's budget is a reasonable minimum for an average person: it is
+normal for a rider to want longer off the bike than that, and normal for the
+times they state for their own stops — a few of them, or all — to come to
+more than the rule derived. Over the budget is the expected case, not a
+defect.
+
+Three things in what is built say otherwise. A-12 states the figure as the
+day's *whole* stop budget. The only override, `--stop-minutes`, replaces the
+derivation rather than being measured against it, so a rider who wants longer
+rests loses the rule, its parameters and its placed stops. And no check reports
+the relationship between a day's stop time and the figure the rule derived, so
+a day at the minimum and a day at twice it are indistinguishable to
+`validate`.
+
+Separately, and this is the part a run showed rather than the rider: over the
+budget can still be a bad day for a reason no budget can see.
+docs/plan/pass-1.md § *An addition does not displace the break next to it*
+records 75 minutes of stopping inside 79 minutes of clock — a defensible
+total, badly spaced. Spacing is not budget, and A-12 has no term for it.
+
+**Open.** Whether a stated figure is checked against the floor or replaces it,
+whether a stop the rider asked for satisfies the floor, and whether spacing is
+a rule of its own are all undecided. The design note is
+docs/plan/engineering.md § *A derived budget is a floor, and a rider's own
+times go above it*; the question it answers to is docs/specification.md §6's on
+A-12.

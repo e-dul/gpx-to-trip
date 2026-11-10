@@ -1,6 +1,8 @@
 # Slice 7a — the system is reviewed and its decisions are written down, before anything else is added
 
-**Status: started 2026-11-06.** It runs after docs/plan/slice-7.md's
+**Status: started 2026-11-06; tasks 1-7 done 2026-11-09, and task 8 is
+docs/plan/slice-7d.md's run, so the slice closes when that run is read.** It
+runs after docs/plan/slice-7.md's
 measurement half — the two human-driven passes, docs/plan/pass-1.md and
 docs/plan/pass-2.md — and before its build half. PLAN.md § Slice order carries
 the sequence; the letter is identity, not sequence, which is why a slice that runs
@@ -48,8 +50,8 @@ Three measurements already support it.
 
 The `places` split in docs/plan/engineering.md § *Code structure* is correctly
 not slice work because it ends in no run. This does — **in
-docs/plan/slice-7d.md's run, not one of its own** (task 8). **The run plans
-pass 2's request again, after the distillation, against the same track**, and
+docs/plan/slice-7e.md's closing run, not one of its own** (task 8). **The run
+plans the request again, after the distillation, against the same track**, and
 is compared with `runs/20261105T200405Z-single-day` on three things: what the
 planner had to load, whether each decision in the new run traces to a recorded
 criterion, and whether any §9 obligation was lost in the cutting. If the
@@ -375,14 +377,16 @@ anything that changes how a plan is decided rather than whether its figures are
 right and its evidence is kept. Those go to the slice that needs them, with the
 register entry this slice wrote as their input.
 
-**8. The closing run is docs/plan/slice-7d.md's run, read by two slices**
-(decided 2026-11-09). It runs after that slice's alignment and the three defect
-fixes, because a run that plans 1.2v through tools that overwrite each other
-cannot show where a figure came from — and because §3.1 and §4 have no tools, so
-the run performs them by hand and records what that costs as
-docs/plan/slice-7e.md's design input. **One run, two readers**: the three
-criteria of § *Why it is a slice* are read here, the traceability criteria
-there, neither file restating the other.
+**8. The closing run is docs/plan/slice-7e.md's closing run, read by three
+slices** (decided 2026-11-09, moved from 7d to 7e on 2026-11-10). It runs after
+7d's alignment and the three defect fixes, because a run that plans 1.2v
+through tools that overwrite each other cannot show where a figure came from,
+and after 7e, because §3.1 and §4 have no tools until that slice builds them
+and the skill does not contain the two steps until it maps them — so a 7d run
+would have measured an agent improvising from procedure prose. **One run, three
+readers**: the three criteria of § *Why it is a slice* are read here, 7d's
+traceability criteria in that file, 7e's variant comparison in its own, no file
+restating another. This slice is not finished until that run is read.
 
 ## The selected work
 
@@ -490,8 +494,8 @@ has already chosen its work.
   asserted as of 2026-11-09, the convention in procedure.md §9 and the figure
   by a day whose first break reads 09:00 against a 45-minute buffer and a
   14:35 finish.
-- **docs/plan/slice-7d.md's closing run plans pass 2's request and is compared
-  against `runs/20261105T200405Z-single-day`**, with this slice's half of the
+- **docs/plan/slice-7e.md's closing run plans the request again and is compared
+  against `runs/20261105T200405Z-single-day`**, with this slice's third of the
   comparison in this file — including the honest outcome if the distilled
   procedure planned it worse.
 - `validate-plan` exits `0` and the run closes `complete`.

@@ -191,6 +191,10 @@ def _check_area_stops_name_their_density(plan: Plan) -> CheckResult:
             missing = []
             if span.count <= 0:
                 missing.append("count")
+            # A span of no length reports no density, so the figure is absent
+            # rather than zero; either way the area states no measurement.
+            if span.per_km is None:
+                missing.append("per_km")
             if not span.source_ids:
                 missing.append("source_ids")
             if span.to_km <= span.from_km:

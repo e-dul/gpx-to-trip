@@ -603,7 +603,13 @@ density answers only whether the stretch can absorb it.
 Each area comes back as a `StopSpan` — the span, the count, `per_km`, and
 `per_km2` over the corridor that was searched, which is the span by twice the
 category's radius and is what makes two categories comparable — with the
-discovery sources that produced the count. Beside the count is a `weight`: the
+discovery sources that produced the count. `per_km` is `null` where the span
+has no length, because that figure is then unknown rather than zero. Beside
+them, `unknown_km` names the kilometres on the span's edge whose category was
+never counted: a bin omits a failed query, so such a kilometre cannot seed a
+core and cannot extend a window, and a window bounded by one holds a count
+over a stretch that may run further. Where it is empty, both boundaries were
+counted and the route itself thinned out. `notes` says the same in prose. Beside the count is a `weight`: the
 sum of the candidates' own tag weights, read from `--places` (default the
 run's own), so a busy stretch and a good one are not the same figure (D-32).
 Acceptance is still on the raw count; the weight scores a window and never

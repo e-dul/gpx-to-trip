@@ -607,6 +607,14 @@ class DensityWindow:
     count: int
     weight: float
     background_per_km: float
+    # The kilometres this window's measurement stops at for want of a figure:
+    # a bin on its edge whose category was never counted (``counts`` omits a
+    # failed query). Those kilometres are unknown, not below background, so a
+    # window bounded by one holds a count over a span that may fall short of
+    # the real stretch -- and nothing downstream could tell that from a window
+    # the route itself thinned out around. Empty where every boundary is a
+    # counted kilometre.
+    unknown_km: tuple[tuple[float, float], ...] = ()
 
     @property
     def span_km(self) -> float:
@@ -616,6 +624,11 @@ class DensityWindow:
     def per_km(self) -> float | None:
         """Weight per kilometre of route, or None for a span of zero length."""
         return None if self.span_km <= 0 else self.weight / self.span_km
+
+    @property
+    def span_measured(self) -> bool:
+        """Whether both boundaries are a counted kilometre rather than an unknown one."""
+        return not self.unknown_km
 
     def per_km2(self, radius_m: float) -> float | None:
         """Weight per square kilometre of the corridor that was searched.
@@ -676,6 +689,16 @@ class DensityScan:
     bins: list[DensityBinScore]
 
 
+def _at_least(count: int | None, threshold: float) -> bool:
+    """Whether a bin's count is known to reach ``threshold``.
+
+    An uncounted bin is False, which is not the same as being below the
+    threshold: the caller records the kilometre as unknown rather than
+    extending a window over a figure nobody retrieved.
+    """
+    return count is not None and count >= threshold
+
+
 def density_scan(
     bins: Sequence[DensityBin],
     category: str,
@@ -711,23 +734,33 @@ def density_scan(
 
     index = 0
     while index < len(bins):
-        if (counts[index] or 0) < core:
+        seed = counts[index]
+        # An uncounted kilometre cannot seed a core and cannot extend a window:
+        # neither test can be answered about it, and answering it as a zero
+        # would read an unknown as a measured negative (D-04). What it does
+        # instead is bound the window, recorded on the window below.
+        if seed is None or seed < core:
             index += 1
             continue
         start = end = index
-        while start > 0 and (counts[start - 1] or 0) >= background:
+        while start > 0 and _at_least(counts[start - 1], background):
             start -= 1
-        while end + 1 < len(bins) and (counts[end + 1] or 0) >= background:
+        while end + 1 < len(bins) and _at_least(counts[end + 1], background):
             end += 1
 
-        total = sum(counts[position] or 0 for position in range(start, end + 1))
+        # Every bin between start and end cleared a test, so each carries a
+        # count; the sums are over measured kilometres only.
+        inside = range(start, end + 1)
+        total = sum(counts[position] or 0 for position in inside)
         weighted = (
             total
             if weights is None
-            else sum(
-                (counts[position] or 0) * weights.get(position, 1.0)
-                for position in range(start, end + 1)
-            )
+            else sum((counts[position] or 0) * weights.get(position, 1.0) for position in inside)
+        )
+        unknown_km = tuple(
+            (bins[position].from_km, bins[position].to_km)
+            for position in (start - 1, end + 1)
+            if 0 <= position < len(bins) and counts[position] is None
         )
         window = DensityWindow(
             category=category,
@@ -736,6 +769,7 @@ def density_scan(
             count=total,
             weight=float(weighted),
             background_per_km=background,
+            unknown_km=unknown_km,
         )
         (accepted if total >= min_candidates else rejected).append(window)
         number = len(accepted) + len(rejected)

@@ -247,8 +247,15 @@ estimate therefore reports the parameters that produced it, and R-03's
   route to test a constant against.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A single scalar `--stop-minutes` is the only override today,
-  which cannot say "longer lunch, fewer breaks". No ride data supports or
-  contradicts the parameters.
+  which cannot say "longer lunch, fewer breaks", and it replaces the derivation
+  rather than being measured against it. No ride data supports or contradicts
+  the parameters. The rider's own framing is that the budget is a reasonable
+  minimum for an average person, which they would normally raise — so the
+  *direction* of an override is part of this question and not only its terms,
+  and a day's stop time exceeding what the rule derived is the expected case
+  rather than a finding. The note is under *A derived budget is a floor, and a
+  rider's own times go above it* in docs/plan/engineering.md, and L-11 in
+  docs/trip-planning/lessons.md is the observation behind it.
 - How does user input that arrives after the request reaches the request
   record? The deterministic checks read the request a plan was built from, so a
   constraint supplied mid-run — the position of a named stop, a confirmed
@@ -1539,7 +1546,8 @@ Four things it settles:
 Two checks hold the result to its claims: `derived_stops_report_their_search`
 warns when a rule-placed stop records no search, and
 `area_stops_name_their_density` fails when an area stop states no measured
-count over a span with its provenance. Neither reads a stop's `at_km` against
+count over a span with its provenance -- including a `per_km` that is unknown
+because the span has no length. Neither reads a stop's `at_km` against
 the place it names -- that arithmetic happens once, in `match-stops`.
 
 ### D-26 — A choice between stops is nested, so offering one cannot inflate a day

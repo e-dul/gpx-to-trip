@@ -88,8 +88,8 @@ neighbours and cites this list rather than restating the rest of it.
 
 ```
 7   measurement half — pass 1, pass 2                     done
-└── 7a  tasks 1-7: the review, the two registers, the cut  active
-    └── 7d  artifact identity, §3 collects, three defects
+└── 7a  tasks 1-7: the review, the cut, the fixes          done; task 8 is 7e's run
+    └── 7d  artifact identity, §3 collects, three defects     next
         └── 7e  §3.1 resolves, §4 proposes stages
             └── 7   build half — tasks 3-6: the rider drives the run
                 ├── 7b  the fused view, scored
@@ -100,8 +100,10 @@ neighbours and cites this list rather than restating the rest of it.
                             └── 9   the benchmark
 ```
 
-- **7a's closing run is 7d's run** (that file's task 8), so 7a is not finished
-  until 7d's run is read; its tasks 1–7 finish before 7d starts.
+- **7a's closing run is 7e's closing run** (that file's task 8, moved from 7d
+  on 2026-11-10 because the skill contains no §3.1 or §4 until 7e maps it), so
+  7a is not finished until 7e's run is read; its tasks 1–7 finish before 7d
+  starts.
 - **7's build half runs after 7e**, decided 2026-11-09: tasks 3 and 4 give a
   mid-run constraint somewhere to live and a check that reads one, and 7e
   changes the request contract under both — the place-kind field with
@@ -144,9 +146,10 @@ work reaches it.
   tasks, the decisions it settled, what its run established, and what it
   handed the next slice. The slice's tracked record. Slices 4, 5 and 6 are
   closed, and so is 6a; 7 is in progress — its measurement half is the two
-  human-driven passes and its build half waits; 7a is the active slice; 7d and
-  7e align the code with the procedure's 1.2v revision and are written and not
-  started; 7b is split, its reporting half now 7e's and its scoring half named
+  human-driven passes and its build half waits; 7a's tasks 1-7 are done and its
+  task 8 is 7e's closing run; **7d is next** and 7e follows it, both aligning
+  the code
+  with the procedure's 1.2v revision; 7b is split, its reporting half now 7e's and its scoring half named
   and not designed; 7c is dissolved, each of its findings naming the slice that
   owns it; 7f is a destination, not a design; 8 is designed and not started; 8a
   and 9 are named and not designed; 8b — the settlement slice, which was 6b
@@ -794,6 +797,31 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
+**docs/plan/slice-7d.md: align the code with the procedure's 1.2v revision —
+artifact identity, §3 collecting rather than matching, and the three defects
+its own list names.** It is next because docs/plan/slice-7a.md's tasks 1-7 are
+done and its **task 8 is 7e's closing run**, read by three slices: 7a's third
+asks what the planner had to load and whether any §9 obligation was lost; 7d's
+asks whether each figure can be traced to the call that produced it; 7e's
+compares a variant-based plan with the rider's own boundaries. A run that plans
+1.2v through tools that overwrite each other cannot answer the second, which is
+why the alignment comes first, and the skill contains no §3.1 or §4 until 7e
+maps it, which is why the run is 7e's and not 7d's (moved 2026-11-10). docs/plan/slice-7e.md (§3.1 and §4)
+follows it, and the distillation 7a measured is cut there.
+
+**What 7a shipped**, so 7d starts from it rather than re-finding it: `--field`
+on every subcommand (D-02e); a per-stop `arrival` in the plan, buffer-free, with
+§9's convention; arrivals that count the day's stop additions; `match-stops`
+placing a day whose stops the rider stated; `--avg-speed-kmh` replacing the
+speed model (A-05a); a worker's cost on three axes, each held by the party that
+can know it; a visit's minutes sourced or asked and never invented; D-04a on
+whose unknown an item is; and docs/development.md § The package corrected
+against the code. The two registers are gone — the decision one deferred into
+docs/plan/engineering.md, the constants one dropped into docs/plan/slice-8.md's
+own list — so no later slice should wait for either.
+
+### How the two human-driven passes got us here
+
 **docs/plan/slice-6a.md is closed, and the next action is not a slice: it is a
 human-driven test pass by the project owner.** Six agent-run slices have each
 ended in a closed run over the same track, and the last one produced a plan
@@ -1041,35 +1069,41 @@ the questions are in docs/plan/slice-8b.md and the detail under *A settlement
 is a category, and may be the unit a decision is stated in* in
 docs/plan/engineering.md, and docs/specification.md §6 carries it as open.
 
-**docs/plan/slice-7a.md is the active slice: the system is reviewed and its
-decisions are written down before anything else is added.** The project
+**docs/plan/slice-7a.md's tasks 1-7 are done, and its task 8 is slice 7d's
+run: the system was reviewed and what the review justified was implemented.** The project
 owner's judgement after the two passes, and the reason it comes before the
 rest: implementing forty-nine findings as features would add capability to a
 system whose decisions are recorded nowhere a reader can check, and the output
 improves more from making every decision's criteria explicit and from cutting
-what the planner has to read. It runs after slice 7's measurement half and
-before its build half. **Four review tasks are left of the six, and that is
-the slice's main news as of 2026-11-09**: the dependency and flow map is done
-and its import-direction test cancelled; what data each procedure step uses is
-done in docs/plan/slice-7a-map.md Part 6, as a pre-1.2v snapshot nothing
-replaces; the **decision register is deferred** to docs/plan/engineering.md
-§ *The decision register, and why it is not a document*, with no slice owning
-it and docs/plan/slice-7b.md's precondition lifted; and the **constants
-register dropped**, because docs/plan/slice-8.md § *What it tests* is that list
-already and 49 of the package's 71 module-level constants carry their
-provenance at the line.
-The distillation of what planning mode loads is **measured and not cut**:
-101,859 bytes, ≈ 25.5k tokens, by bytes with docs/specification.md excluded as a
-selective read — and the measurement is the result, because only 3.6 kB of it
-is duplication while 14.9 kB is procedure prose for steps the skill declares it
-does not run. The cut follows docs/plan/slice-7e.md, which maps the 1.2v
-procedure onto SKILL.md, and is re-measured there. What remains in this slice
-is a projection over tool responses that closes milestone 3.5, and the task that
-implements what the review justifies. The bound on that last one was widened
-once, deliberately: a new *rule* still goes to the slice that needs it, but a
-defect producing a wrong figure is in. **Task 8's closing run is slice 7d's run, read by two slices.**
-The brief is docs/plan/slice-7a.md; the pass 1 and pass 2 feature fixes run next
-to it, not inside it.
+what the planner has to read. It ran after slice 7's measurement half and
+before its build half. **What the six review tasks turned into, as of
+2026-11-09**: the dependency and flow map is done and its import-direction test
+cancelled, with the four places docs/development.md § The package disagreed
+with the code corrected; what data each step uses is done in
+docs/plan/slice-7a-map.md Part 6, as a pre-1.2v snapshot nothing replaces; the
+**decision register is deferred** to docs/plan/engineering.md § *The decision
+register, and why it is not a document*, with no slice owning it and
+docs/plan/slice-7b.md's precondition lifted; the **constants register is
+dropped**, because docs/plan/slice-8.md § *What it tests* is that list already
+and 49 of the package's 71 module-level constants carry their provenance at the
+line; what planning mode loads is **measured and not cut** — 101,859 bytes,
+≈ 25.5k tokens, of which only 3.6 kB is duplication while 14.9 kB is procedure
+prose for steps the skill declares it does not run, so the cut follows
+docs/plan/slice-7e.md's mapping and is re-measured there; and the projection
+over tool responses shipped as `--field` on every subcommand (D-02e), which
+closes one item of milestone 3.5.
+
+**Task 7 implemented eight of the nine propositions the two passes yielded**
+(P5 went to docs/plan/slice-7d.md): an arrival that counts the day's additions,
+`match-stops` placing a day whose stops the rider stated, a per-stop `arrival`
+in the plan with §9's buffer-free convention, `--avg-speed-kmh` replacing the
+speed model (A-05a), `--field`, the three axes of a worker's cost with each
+figure held by the party that can know it, a visit's minutes coming from a
+source or the rider and never from between them, and D-04a on whose unknown an
+item is. The bound was widened once, deliberately: a new *rule* still goes to
+the slice that needs it, and a defect producing a wrong figure is in.
+**Task 8's closing run is slice 7e's closing run, read by three slices**, so
+this slice closes when that run is read.
 
 **Then two slices align the code with the procedure's 1.2v revision, which is
 the owner's priority as of 2026-11-09.** procedure.md was revised that day —
@@ -1085,14 +1119,16 @@ divided the same day rather than ranked:
   a versioned report, a closed run immutable, a reported figure traceable to an
   artifact, and the defects P1, P2 and the density rule's unknown-as-zero. Its
   deliverable is the naming **mechanism** D-02d asks for, not fourteen per-tool
-  renames, because 7e decides the standing of the three tools involved. It
-  closes with the run slice 7a also reads, performing §3.1 and §4 by hand and
-  recording what that costs.
+  renames, because 7e decides the standing of the three tools involved. It ends
+  in tests and a replay rather than a planning run: the end-to-end run was
+  dropped on 2026-11-10 and is 7e's.
 - **docs/plan/slice-7e.md** — §3.1 resolves what the rider named, and §4
   proposes stages. `StopCandidate`, the matching tool and its artifact, the
   request's place-kind field, `propose-stages` with variants that carry their
   days' stops and one that is area-based throughout, D-40 restated wherever
   placement runs, the §4 / §6 division reorganised, and detour costing resolved.
+  It ends in the closing run that three slices read, through the skill its task
+  19 maps onto the 1.2v procedure.
 
 Three files were re-divided with them, on the same day and for the same reason:
 docs/plan/slice-7c.md is **dissolved** and each of its thirteen findings names

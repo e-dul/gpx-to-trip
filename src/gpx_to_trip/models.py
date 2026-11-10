@@ -577,7 +577,21 @@ class StopSpan(StrictModel):
     to_km: NonNegativeFloat
     category: str = Field(description="The category whose density defines the area.")
     count: int = Field(ge=0, description="Candidates of that category inside the span.")
-    per_km: float = Field(ge=0.0, description="count divided by the span, as reported.")
+    per_km: float | None = Field(
+        default=None,
+        description=(
+            "count divided by the span, as reported. None where the span has no length, "
+            "which makes the figure unknown rather than zero."
+        ),
+    )
+    unknown_km: list[tuple[float, float]] = Field(
+        default_factory=list,
+        description=(
+            "Kilometres on the span's edge whose category was never counted, as "
+            "(from_km, to_km). Present means the span stops where the search failed, so "
+            "the count is a floor over a stretch that may run further."
+        ),
+    )
     per_km2: float | None = Field(
         default=None,
         description=(

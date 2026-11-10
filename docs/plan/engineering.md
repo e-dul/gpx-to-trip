@@ -744,15 +744,16 @@ measured per run and copied into the slice file.
 
 ## What a day's stop time may contain
 
-Three things belong together here, and the third is not in this file: a
+Four things belong together here, and the first is not in this file: a
 derived stop budget could not take an addition without restating itself as
 stated, which is recorded under § *What the run exposed* in
 docs/plan/slice-5.md. That one is **built** — task 1 of docs/plan/slice-6a.md,
-now D-38 — and the two notes below are what is left. The two
-notes below came from the rider reading the same run's report. All three are
-the same question asked from different sides — what a day's stop time is for,
-and what may be counted inside it — so whichever slice takes one should read
-the other two before deciding.
+now D-38 — and the three notes below are what is left. The first two came from
+the rider reading the same run's report; the third arrived later, from the
+rider reading the rule itself and from pass 1's run. All four are the same
+question asked from different sides — what a day's stop time is for, and what
+may be counted inside it — so whichever slice takes one should read the others
+before deciding.
 
 ### A stop at the very start or end of a route is not a break in the day
 
@@ -863,6 +864,63 @@ pass that rests on the rider narrowing anything waits with it. Both halves are
 now docs/plan/slice-8a.md. What does not wait is the deterministic half — a cost threshold and a weight over what
 discovery already found, offered with no research behind it and labelled as
 such. That half could ship alone, and would be worth having.
+
+### A derived budget is a floor, and a rider's own times go above it
+
+From the rider reading A-12 itself rather than a report, and recorded as L-11
+in docs/trip-planning/lessons.md. The rule derives a reasonable minimum for an
+average person, so a rider wanting longer breaks is the normal case and the
+times they state for their own stops will commonly exceed what the rule
+derived. Nothing in what is built reads the figure that way: A-12 calls it the
+day's *whole* budget, `--stop-minutes` replaces the derivation rather than
+being measured against it, and no check reports the two figures against each
+other.
+
+What this would change, and why none of it is obvious yet:
+
+- **Which direction is a defect.** As a total, the budget is wrong in either
+  direction and a falsifying ride could come from either side. As a minimum it
+  is asymmetric: too high is a defect in the rule, too low is a floor the rider
+  raises. The asymmetry is D-04's own — a day that over-rests reads as a long
+  day, one that under-rests reads as a short one, and the second is the worse
+  failure — but nothing has established that it holds here, and no ride data
+  supports a floor any more than it supports the current parameters.
+- **What the override is.** Three modes exist: derived, a stated scalar that
+  suppresses the derivation, and a derived budget with named additions beside
+  it (D-38). The "a few stops" case is already the third and already works.
+  What has no mode is the enumerated one — these are the day's stops, here are
+  their times — because stating them as additions leaves the rule's own breaks
+  in place beside them and `--stop-minutes` discards the figure they would be
+  checked against. A fourth mode is the candidate shape; what it does to D-14's
+  *"a caller who states a budget has decided"* is the decision, not the
+  plumbing.
+- **Whether a stop the rider asked for satisfies the floor.** D-14 already
+  rules that *"eating is resting"* and takes the meal out of the budget instead
+  of adding to it, which is the same argument applied to a researched visit: it
+  is time off the bike too. That cuts toward a rider's own stop discharging the
+  floor at least in part, and it is the same question docs/plan/pass-1.md §
+  *An addition does not displace the break next to it* leaves open from the
+  other end. Deciding one decides the other.
+- **Whether spacing is a rule of its own.** pass 1's day stopped 75 minutes
+  inside 79 minutes of clock: the total was defensible and the day was not.
+  Marks are riding-time marks (A-12) and nothing holds a minimum of riding
+  between a derived break and a stop the rider committed to, so no floor on the
+  total would have caught it. Treating this as a budget question is the way to
+  get the wrong check.
+- **Where the rider's figure lives.** `DailyLimits` is `preferred_*` and
+  `max_*` — every bound a ceiling — and a floor is a third kind. The words
+  arrive in `stop_preferences`, which is deliberately barred from becoming a
+  figure, so the raise needs a structured field; a rider who states it mid-run
+  then needs §6's open question on post-request input answered as well.
+- **What it does to the unverifiable-ascent finding.** Where the counted
+  climbing is unmeasured the budget holds only its hourly part and
+  `rest_time_ascent_unverifiable` says it understates the day. An understated
+  total is a weak estimate; an understated minimum is not a minimum, which is
+  an argument for that finding's severity that only exists under this reading.
+- **What it does not change.** A floor is a reading of the figure, not evidence
+  about it. The parameters stay uncalibrated either way, and §6's first half —
+  whether ten minutes an hour and five per 200 m are right at all — is
+  untouched by deciding which side of them is a defect.
 
 ## Code structure
 
