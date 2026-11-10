@@ -15,7 +15,15 @@ from typing import Any
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
-from .models import MergedCandidates, Plan, ResearchPlan, Source, WorkerResult
+from .models import (
+    DEFAULT_BUDGET_NAME,
+    RESEARCH_BUDGETS,
+    MergedCandidates,
+    Plan,
+    ResearchPlan,
+    Source,
+    WorkerResult,
+)
 from .report import SECTIONS, report_template
 from .research import (
     assign,
@@ -61,6 +69,17 @@ def _add_save_research_plan(subparsers: Any) -> None:
             "it and the call is recorded in its event log."
         ),
     )
+    parser.add_argument(
+        "--budget",
+        choices=sorted(RESEARCH_BUDGETS),
+        default=DEFAULT_BUDGET_NAME,
+        help=(
+            "Which set of research figures to fill this plan's cap and quotas from "
+            "(default: %(default)s). This is the one place the research budget is set: "
+            "`test` is the small budget for a responsive development run, and the name is "
+            "saved with the plan so a run planned on it is never read as a full one."
+        ),
+    )
     parser.set_defaults(handler=_handle_save_research_plan)
 
 
@@ -94,15 +113,20 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
             "resolve it against.",
         )
 
-    review = review_research_plan(submitted, discovered)
+    budget = RESEARCH_BUDGETS[args.budget]
+    review = review_research_plan(submitted, discovered, budget=budget)
     if review.refused:
+        refused = review.plan
         return Result.from_issues(
             "save-research-plan",
             f"Refused to save the research plan for day {submitted.day}. Nothing was written.",
             {
                 "day": submitted.day,
-                "allocated": submitted.allocated(),
-                "cap": submitted.retrieval_cap,
+                "budget": budget.name,
+                # Unknown rather than zero when a quota is unfilled: the
+                # refusal may be the unbudgeted topic itself.
+                "allocated": refused.allocated() if refused.budgeted() else None,
+                "cap": refused.retrieval_cap,
                 "places": str(places_path),
             },
             review.issues,
@@ -126,7 +150,8 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         for topic in plan.topics
     ]
     message = (
-        f"Saved research plan {version} for day {plan.day}: {len(plan.topics)} topics, "
+        f"Saved research plan {version} for day {plan.day} on the {budget.name} budget: "
+        f"{len(plan.topics)} topics, "
         f"{plan.allocated()} of {plan.retrieval_cap} retrievals allocated, "
         f"{sum(len(topic.candidates) for topic in plan.topics)} candidates."
     )
@@ -137,6 +162,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         "day": plan.day,
         "from_km": plan.from_km,
         "to_km": plan.to_km,
+        "budget": budget.name,
         "cap": plan.retrieval_cap,
         "cap_reason": plan.cap_reason,
         "allocated": plan.allocated(),
@@ -1171,8 +1197,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     message = (
         f"Wrote version {document.number} of the report to {document.relative}, naming "
         + (
-            f"plan version {plan_version} and the {len(built_from)} document(s) it was "
-            "built from"
+            f"plan version {plan_version} and the {len(built_from)} document(s) it was built from"
             if plan_version is not None
             else "no plan version"
         )

@@ -193,7 +193,7 @@ facts. Revisit them when evidence changes.
 | A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Spent | Discovery can now place a break at somewhere that exists: D-25. A stop that stays a position records what was searched for there instead of claiming nothing is known. |
 | A-14 | A stop may take a discovered place within 1.0 km along the route of the position the rule gave it, and within 500 m of the track. | Spent | Replaced by one reach budget weighed against one cost (D-31). The run of slice 4 is the ride that showed the bound wrong in the second way: a place passed over that should have been taken. |
 | A-15 | Within reach, the place that answers a stop is a named one before an unnamed one, and then the one with the smallest `2 x offset_m + abs(delta_m)`. | Spent | Replaced by D-31. Both halves went: the weights changed, and the precedence for a named place turned out to decide more than it was written to once the gate that bounded it was gone. What a name is worth belongs in a weight beside what a candidate's tags say it is. |
-| A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
+| A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
@@ -1471,6 +1471,28 @@ lose the only record of what it cost, and A-17 is enforced where it can be — o
 the distribution, before anything is spent. A spend not reported is unknown and
 not zero, and it leaves the run's own cost unknown with it. Reaching the cap is
 reported as the declared limit D-29 requires it to be.
+
+**The cap and the quotas are the code's figures, not the planner's.** They
+were prose — A-17 here, and the per-topic shape in the skill — and a planner
+typed them into every plan it wrote, which is a figure a model states and
+therefore a figure nothing measured (D-04). They are now `RESEARCH_BUDGETS` in
+`src/gpx_to_trip/models.py`, keyed on the *worker* because that is the identity
+the plan already requires to be distinct across topics, and `retrieval_cap` and
+`retrieval_quota` are optional in the document: `save-research-plan` fills what
+the plan leaves out and reports which figure came from where. A figure the plan
+does state is kept and reported as an override, so raising a budget stays
+visible in the artifact rather than becoming indistinguishable from the
+default. A topic whose worker the budget has no quota for is **refused and not
+allocated zero**: a quota of zero is a topic permitted to spend nothing, which
+is a different plan from one whose budget forgot it.
+
+**And a second named budget, `test`, is what makes the step developable.**
+Lowering the figures for a development run meant editing prose a model may or
+may not follow, in two documents, which is why `--budget test` exists: one flag
+lowers the cap and every quota together, and the plan records which budget it
+was planned on, so a run planned on the test figures is never read as a run
+planned on A-17's.
+The test figures are not a measurement of anything and say so at the constant.
 
 **Three axes, known by three parties, and only one of them bounded.** A result
 also carries `runtime_s` and `tokens`, and `save-worker-result` returns the

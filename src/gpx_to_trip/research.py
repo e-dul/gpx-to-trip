@@ -34,9 +34,12 @@ from typing import Any
 
 from . import places
 from .models import (
+    DEFAULT_BUDGET_NAME,
+    RESEARCH_BUDGETS,
     CandidateFinding,
     MergedCandidate,
     MergedCandidates,
+    ResearchBudget,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
@@ -49,6 +52,7 @@ __all__ = [
     "Merge",
     "ResearchPlanReview",
     "Researched",
+    "apply_budget",
     "claim_key",
     "latest_merged_candidates",
     "merge_worker_results",
@@ -88,13 +92,110 @@ class ResearchPlanReview:
         return any(issue.severity == "error" for issue in self.issues)
 
 
+def apply_budget(
+    submitted: ResearchPlan, budget: ResearchBudget
+) -> tuple[ResearchPlan, list[Issue]]:
+    """Fill the plan's figures from ``budget``, and say where each one came from.
+
+    The cap and the quotas are the two numbers a planner would otherwise type,
+    and a figure a model states is a figure nothing measured (D-04). So the
+    budget is the source and the plan states nothing -- which is also what
+    makes one flag enough to lower the whole thing for a test run.
+
+    A figure the plan *does* state is kept rather than overwritten, and
+    reported as an override: a run that raises its own cap has to be visible in
+    the artifact. A worker the budget has no quota for is reported as an error
+    and left unfilled, because a quota of zero is a topic that may spend
+    nothing, which is a different plan from one whose budget forgot it.
+    """
+    issues: list[Issue] = []
+    filled: list[str] = []
+    stated: list[str] = []
+    unbudgeted: list[str] = []
+
+    update: dict[str, Any] = {}
+    if submitted.retrieval_cap is None:
+        update["retrieval_cap"] = budget.retrieval_cap
+        update["cap_reason"] = budget.cap_reason
+        filled.append("retrieval_cap")
+    else:
+        stated.append("retrieval_cap")
+        if submitted.cap_reason is None:
+            update["cap_reason"] = budget.cap_reason
+
+    topics: list[ResearchTopic] = []
+    for topic in submitted.topics:
+        if topic.retrieval_quota is not None:
+            stated.append(f"{topic.name}.retrieval_quota")
+            topics.append(topic)
+            continue
+        quota = budget.quota_for(topic.worker)
+        if quota is None:
+            unbudgeted.append(f"{topic.name} ({topic.worker})")
+            topics.append(topic)
+            continue
+        filled.append(f"{topic.name}.retrieval_quota")
+        topics.append(topic.model_copy(update={"retrieval_quota": quota}))
+    update["topics"] = topics
+
+    plan = submitted.model_copy(update=update)
+
+    if unbudgeted:
+        issues.append(
+            Issue(
+                code="research_quota_unbudgeted",
+                severity="error",
+                message=(
+                    f"The {budget.name} research budget has no quota for "
+                    f"{', '.join(unbudgeted)}, and the plan states none. An unbudgeted topic "
+                    "is a topic whose spend is unknown, not one allowed to spend nothing, so "
+                    "it is refused rather than allocated zero. Add the worker to the budget "
+                    "in models.py, or state the quota in the plan."
+                ),
+                detail={
+                    "budget": budget.name,
+                    "topics": unbudgeted,
+                    "workers_budgeted": sorted(budget.worker_quotas),
+                },
+            )
+        )
+
+    issues.append(
+        Issue(
+            code="research_budget_applied",
+            severity="info",
+            message=(
+                f"The {budget.name} research budget supplied {len(filled)} of this plan's "
+                f"figures: {', '.join(filled) or 'none'}. "
+                + (
+                    f"The plan stated {', '.join(stated)} itself, which overrides the budget."
+                    if stated
+                    else "The plan stated none of them itself."
+                )
+            ),
+            detail={
+                "budget": budget.name,
+                "cap": budget.retrieval_cap,
+                "worker_quotas": dict(budget.worker_quotas),
+                "filled": filled,
+                "stated_by_plan": stated,
+            },
+        )
+    )
+    return plan, issues
+
+
 def review_research_plan(
-    submitted: ResearchPlan, discovered: Sequence[places.Place]
+    submitted: ResearchPlan,
+    discovered: Sequence[places.Place],
+    budget: ResearchBudget | None = None,
 ) -> ResearchPlanReview:
-    """Resolve the plan against ``discovered`` and check it.
+    """Resolve the plan against ``discovered``, apply a budget, and check it.
 
     ``discovered`` is the run's own places artifact, read by the caller so this
-    module stays off the filesystem.
+    module stays off the filesystem. ``budget`` is the named set of figures the
+    plan's unstated cap and quotas are filled from; the default budget is used
+    when the caller names none.
     """
     by_reference: dict[tuple[str, int], list[places.Place]] = {}
     for place in discovered:
@@ -115,6 +216,10 @@ def review_research_plan(
         topics.append(topic.model_copy(update={"candidates": resolved}))
 
     plan = submitted.model_copy(update={"topics": topics})
+    plan, budget_issues = apply_budget(
+        plan, budget if budget is not None else RESEARCH_BUDGETS[DEFAULT_BUDGET_NAME]
+    )
+    issues.extend(budget_issues)
 
     if missing:
         issues.append(
@@ -174,7 +279,14 @@ def _label(found: Sequence[places.Place]) -> str:
 
 
 def _cap_issues(plan: ResearchPlan) -> list[Issue]:
-    """What the quotas say against the cap, whether or not they exceed it."""
+    """What the quotas say against the cap, whether or not they exceed it.
+
+    Silent when a figure is still unfilled: ``apply_budget`` has already
+    refused that plan, and an arithmetic report built on an unknown quota
+    would be the zero-default it refused.
+    """
+    if not plan.budgeted():
+        return []
     allocated = plan.allocated()
     quotas = {topic.name: topic.retrieval_quota for topic in plan.topics}
     if allocated > plan.retrieval_cap:
@@ -777,7 +889,7 @@ def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
                 detail={"worker": result.worker},
             ),
         ]
-    if topic is None:
+    if topic is None or topic.retrieval_quota is None:
         return issues
     if result.retrievals_spent > topic.retrieval_quota:
         return [
@@ -841,7 +953,12 @@ def spend_report(
                 detail={"workers": sorted(unreported), "reported": reported},
             )
         )
-    elif plan is not None and total is not None and total >= plan.retrieval_cap:
+    elif (
+        plan is not None
+        and plan.retrieval_cap is not None
+        and total is not None
+        and total >= plan.retrieval_cap
+    ):
         issues.append(
             Issue(
                 code="research_cap_reached",

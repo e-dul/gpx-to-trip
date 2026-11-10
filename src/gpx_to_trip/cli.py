@@ -114,9 +114,7 @@ def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any]
     try:
         data = project(result.data, list(paths))
     except FieldPathError as exc:
-        failed = Result.input_error(
-            result.command, "field_unknown", str(exc), run_id=result.run_id
-        )
+        failed = Result.input_error(result.command, "field_unknown", str(exc), run_id=result.run_id)
         return failed.to_dict(), failed.exit_code
 
     response = result.to_dict()

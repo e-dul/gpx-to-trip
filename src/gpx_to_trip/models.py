@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
 from pydantic import (
@@ -59,14 +60,83 @@ _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _ISO_MONTH = re.compile(r"\b(\d{4}-\d{2})(?!-)")
 _ISO_YEAR = re.compile(r"\b(\d{4})\b(?!-)")
 
-# A-17: a development-stage guard rather than a measured figure. It is the
-# default here and not a constant the planner has to restate, so a run that
-# raises it does so visibly in the artifact.
+# The research budget: A-17's cap and the per-worker quotas that fit inside it.
+# It is here, as figures, and not in the skill as prose, because it is the one
+# thing a planner must not type: a quota a model states is a number nothing
+# measured (D-04), and lowering the budget for a test run then means editing
+# prose a model may or may not follow. ``save-research-plan --budget`` names
+# which of these a run uses, and a plan that states a figure itself keeps it
+# and says so, so raising the budget stays visible in the artifact.
+#
+# A-17: a development-stage guard rather than a measured figure. The quotas are
+# the shape slice 4's spend supports -- it spent 18 on the sights and 3 on the
+# services -- and they deliberately leave the cap binding nothing.
 DEFAULT_RETRIEVAL_CAP = 40
 RETRIEVAL_CAP_REASON = (
-    "A-17: one run's research is capped at 40 retrievals across all workers, a "
-    "development-stage guard rather than a measured figure."
+    f"A-17: one run's research is capped at {DEFAULT_RETRIEVAL_CAP} retrievals across all "
+    "workers, a development-stage guard rather than a measured figure."
 )
+DEFAULT_WORKER_QUOTAS: dict[str, int] = {
+    "research-sights": 12,
+    "research-services": 5,
+}
+
+# The test budget. Not a measurement of anything: it is small enough that a
+# development run reaches the end of the research step while the owner watches,
+# which is what makes the step's own machinery testable. A plan saved under it
+# says so in ``budget``, so a run planned on the test cap is never mistaken for
+# one planned on A-17's.
+TEST_RETRIEVAL_CAP = 10
+TEST_RETRIEVAL_CAP_REASON = (
+    f"The test budget: {TEST_RETRIEVAL_CAP} retrievals across all workers, chosen for a "
+    "responsive development run rather than for plan quality. Not a measured figure and "
+    "not A-17."
+)
+TEST_WORKER_QUOTAS: dict[str, int] = {
+    "research-sights": 5,
+    "research-services": 2,
+}
+
+
+@dataclass(frozen=True)
+class ResearchBudget:
+    """One named set of research figures: the cap, its reason, and the quotas.
+
+    A budget is keyed by *worker* rather than by topic name: the worker is the
+    identity ``save-research-plan`` already requires to be distinct across
+    topics, while a topic's name is free text a planner chooses.
+    """
+
+    name: str
+    retrieval_cap: int
+    cap_reason: str
+    worker_quotas: dict[str, int]
+
+    def quota_for(self, worker: str) -> int | None:
+        """This budget's quota for ``worker``, or None when it has none.
+
+        None is unknown and not zero: a worker the budget says nothing about
+        gets no quota, and the plan is refused rather than silently allocated
+        nothing.
+        """
+        return self.worker_quotas.get(worker)
+
+
+RESEARCH_BUDGETS: dict[str, ResearchBudget] = {
+    "default": ResearchBudget(
+        name="default",
+        retrieval_cap=DEFAULT_RETRIEVAL_CAP,
+        cap_reason=RETRIEVAL_CAP_REASON,
+        worker_quotas=DEFAULT_WORKER_QUOTAS,
+    ),
+    "test": ResearchBudget(
+        name="test",
+        retrieval_cap=TEST_RETRIEVAL_CAP,
+        cap_reason=TEST_RETRIEVAL_CAP_REASON,
+        worker_quotas=TEST_WORKER_QUOTAS,
+    ),
+}
+DEFAULT_BUDGET_NAME = "default"
 
 
 # The same bounds as types, so that they travel with the field they bind and
@@ -1077,8 +1147,15 @@ class ResearchTopic(StrictModel):
         )
     )
     depth: ResearchDepth
-    retrieval_quota: int = Field(
-        ge=0, description="Retrievals this topic may spend, counted against the run's cap."
+    retrieval_quota: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Retrievals this topic may spend, counted against the run's cap. Leave it out: "
+            "save-research-plan fills it from the run's research budget, keyed on the worker, "
+            "and reports which figure came from where. A worker the budget says nothing about "
+            "gets no quota and the plan is refused -- unknown is not zero."
+        ),
     )
     claims: list[str] = Field(
         min_length=1,
@@ -1121,14 +1198,22 @@ class ResearchPlan(StrictModel):
     day: PositiveInt
     from_km: NonNegativeFloat
     to_km: NonNegativeFloat
-    retrieval_cap: int = Field(
-        default=DEFAULT_RETRIEVAL_CAP,
+    retrieval_cap: int | None = Field(
+        default=None,
         ge=0,
-        description="Retrievals this run's research may spend across all workers.",
+        description=(
+            "Retrievals this run's research may spend across all workers. Leave it out: "
+            "save-research-plan fills it from the run's research budget. A figure stated "
+            "here overrides the budget and is reported as an override, so raising the cap "
+            "stays visible in the artifact."
+        ),
     )
-    cap_reason: OneLine = Field(
-        default=RETRIEVAL_CAP_REASON,
-        description="Why the cap is this figure, so a reader need not go looking for A-17.",
+    cap_reason: OneLine | None = Field(
+        default=None,
+        description=(
+            "Why the cap is this figure, so a reader need not go looking for A-17. Filled "
+            "from the budget alongside the cap."
+        ),
     )
     topics: list[ResearchTopic] = Field(min_length=1)
     notes: BoundedText | None = Field(
@@ -1137,17 +1222,33 @@ class ResearchPlan(StrictModel):
 
     @field_validator("cap_reason")
     @classmethod
-    def _check_reason(cls, value: str, info: ValidationInfo) -> str:
-        return _one_line(value, str(info.field_name))
+    def _check_reason(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else _one_line(value, str(info.field_name))
 
     @field_validator("notes")
     @classmethod
     def _check_notes(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _bounded_text(value, str(info.field_name))
 
+    def budgeted(self) -> bool:
+        """Whether every figure the cap arithmetic needs is filled in."""
+        return self.retrieval_cap is not None and all(
+            topic.retrieval_quota is not None for topic in self.topics
+        )
+
     def allocated(self) -> int:
-        """Retrievals the topics have between them."""
-        return sum(topic.retrieval_quota for topic in self.topics)
+        """Retrievals the topics have between them.
+
+        Readable only once the budget has been applied: an unfilled quota is
+        unknown, and summing it as zero would report an allocation no topic
+        was given.
+        """
+        if not self.budgeted():
+            raise ValueError(
+                "a research plan's quotas are unfilled; apply a research budget before "
+                "reading its allocation"
+            )
+        return sum(topic.retrieval_quota or 0 for topic in self.topics)
 
 
 class WorkerResult(StrictModel):

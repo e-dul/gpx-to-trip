@@ -218,9 +218,10 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
 ```
 
 See `uv run gpx-to-trip schema --model research-plan`. The document carries the
-day, its span, the retrieval cap, and one topic per purpose: its name, the
-worker that owns it, its depth, its retrieval quota, the claims it is to
-settle, and its candidates.
+day, its span, and one topic per purpose: its name, the worker that owns it,
+its depth, the claims it is to settle, and its candidates. **Leave
+`retrieval_cap` and every `retrieval_quota` out**: the budget is the tool's,
+not yours, and the response reports which figure came from where.
 
 - **A candidate is an OSM reference, nothing more** — `{"osm_type": "node",
   "osm_id": 11}`, with an optional one-line `note` saying why it is in this
@@ -229,11 +230,21 @@ settle, and its candidates.
   the reference exists to remove, and a reference the run never discovered is
   refused.
 - **The quotas are pre-allocated, and that is what makes the cap hold.** Two
-  workers in flight cannot read a shared counter, so A-17's cap of 40 is
-  distributed here or not enforced at all. Quotas over the cap are refused. For
-  a single-day run, 12 for the sights and 5 for the services is the shape the
-  evidence supports — slice 4 spent 18 and 3 — and it leaves the cap binding
-  nothing, which the run says in a note rather than leaving a reader to infer.
+  workers in flight cannot read a shared counter, so A-17's cap is distributed
+  here or not enforced at all. The figures are the research budget in
+  `src/gpx_to_trip/models.py` — `RESEARCH_BUDGETS`, keyed on the worker, with
+  A-17 and the shape of slice 4's spend recorded at the constant — and
+  `save-research-plan` fills them in. Do not restate one here: a figure you
+  type is a figure nothing measured. A quota you do state is kept and reported
+  as an override, so raising one is deliberate and visible; a worker the budget
+  has no quota for is refused rather than given zero, and quotas over the cap
+  are refused.
+- **`--budget test` is the one knob for a development run**, lowering the cap
+  and every quota together so the research step finishes while it is being
+  watched. The plan records which budget it was planned on, so a run planned on
+  the test figures is never read as a run planned on A-17's. Use it only when
+  the owner asks for a test run; a plan a rider will ride is planned on the
+  default.
 - **The same place and claim may not be in two topics.** Two topics settling
   *different* claims about one place is the normal case: a node that is both
   `food` and `attraction` raises two questions, and the merge joins them. Both
@@ -255,6 +266,12 @@ settle, and its candidates.
 Delegate to `research-sights` and `research-services` **in the same step** —
 two delegations in one message, not one and then the other. That is all §5's
 "both briefs in one step" requires here; nothing schedules them.
+
+Both definitions pin `model: claude-sonnet-5-5`, by id rather than by the
+`sonnet` alias so a later Sonnet release cannot change what research runs on: the work is a fixed contract, four tools
+and a structured `WorkerResult`, and the coordinator's model is not what makes
+it correct. `save-worker-result` is where a worker that cannot hold the
+contract shows up, as a refusal rather than as a quiet degradation.
 
 Each brief carries, read back from the research plan rather than composed
 afresh:

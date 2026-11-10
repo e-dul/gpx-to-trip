@@ -24,6 +24,9 @@ from pydantic import ValidationError
 
 from gpx_to_trip import research
 from gpx_to_trip.models import (
+    DEFAULT_RETRIEVAL_CAP,
+    TEST_RETRIEVAL_CAP,
+    TEST_WORKER_QUOTAS,
     Candidate,
     DayPlan,
     Plan,
@@ -1021,6 +1024,92 @@ def test_quotas_over_the_cap_are_refused(capsys, tmp_path):
     assert code == EXIT_CHECKS_FAILED
     assert "research_quota_over_cap" in _issue_codes(envelope)
     assert "Nothing was written" in envelope["message"]
+    assert not list((Path(run) / "workers").glob("research-plan-*.json"))
+
+
+def test_the_budget_fills_the_quotas_the_plan_leaves_out(capsys, tmp_path):
+    """The planner states no figure: the budget is the source of both numbers."""
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    for topic in document["topics"]:
+        del topic["retrieval_quota"]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    assert data["budget"] == "default"
+    assert data["cap"] == 40
+    assert data["allocated"] == 17
+    saved = json.loads(Path(data["path"]).read_text(encoding="utf-8"))
+    assert [topic["retrieval_quota"] for topic in saved["topics"]] == [12, 5]
+    assert "A-17" in saved["cap_reason"]
+    issue = _issue(envelope, "research_budget_applied")
+    assert issue["severity"] == "info"
+    assert issue["detail"]["filled"] == [
+        "retrieval_cap",
+        "sights.retrieval_quota",
+        "services.retrieval_quota",
+    ]
+    assert issue["detail"]["stated_by_plan"] == []
+
+
+def test_the_test_budget_lowers_the_cap_and_every_quota_from_one_flag(capsys, tmp_path):
+    """One flag is the whole knob: a development run reaches the end of the step."""
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    for topic in document["topics"]:
+        del topic["retrieval_quota"]
+    path = _write(tmp_path / "research-plan.json", document)
+
+    code, envelope = _run(capsys, "save-research-plan", path, "--run", run, "--budget", "test")
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    assert data["budget"] == "test"
+    # The figures are the budget's, read from it rather than restated: what
+    # this test pins is that one flag replaces every one of them.
+    assert data["cap"] == TEST_RETRIEVAL_CAP
+    assert data["cap"] < DEFAULT_RETRIEVAL_CAP
+    assert data["allocated"] == sum(TEST_WORKER_QUOTAS.values())
+    assert data["cap_reason"].startswith("The test budget")
+    saved = json.loads(Path(data["path"]).read_text(encoding="utf-8"))
+    assert [topic["retrieval_quota"] for topic in saved["topics"]] == [
+        TEST_WORKER_QUOTAS["research-sights"],
+        TEST_WORKER_QUOTAS["research-services"],
+    ]
+    assert "test" in envelope["message"]
+
+
+def test_a_figure_the_plan_states_itself_overrides_the_budget_and_says_so(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan(retrieval_cap=30)
+    del document["topics"][1]["retrieval_quota"]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cap"] == 30
+    detail = _issue(envelope, "research_budget_applied")["detail"]
+    assert detail["stated_by_plan"] == ["retrieval_cap", "sights.retrieval_quota"]
+    assert detail["filled"] == ["services.retrieval_quota"]
+
+
+def test_a_topic_the_budget_has_no_quota_for_is_refused_rather_than_given_zero(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][0]["worker"] = "research-weather"
+    del document["topics"][0]["retrieval_quota"]
+    del document["topics"][1]["retrieval_quota"]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "research_quota_unbudgeted")
+    assert issue["severity"] == "error"
+    assert issue["detail"]["topics"] == ["sights (research-weather)"]
+    assert envelope["data"]["allocated"] is None
+    assert "research_cap_headroom" not in _issue_codes(envelope)
     assert not list((Path(run) / "workers").glob("research-plan-*.json"))
 
 
