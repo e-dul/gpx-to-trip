@@ -477,10 +477,13 @@ A missing span raises rather than defaulting: a day whose start and end are
 unknown has no position on the route, and zero is not a position the input
 supplied (D-04).
 
-The subcommand adds one issue of its own: `day_input_outside_the_run`, a
-warning naming every input whose path is not inside the run being written. A
-warning rather than a refusal, because whether a path outside the run is
-durable is not something the tool can tell (D-30).
+Containment is `runs.inputs_outside`, applied by every command that reads a run
+document rather than restated per tool, and `cli_support.outside_run_issues`
+turns its rows into the envelope's `input_outside_the_run` (error, for a role
+that is only ever a tool-written document) and `input_not_in_the_run` (warning,
+for everything else, including an option that carries both kinds). The rows are
+data so that `runs` keeps no dependency on `Issue` and `cli_support` keeps its
+single dependency on `result`. D-25 and D-28 carry the severity rule.
 
 `SCHEDULE_ONLY_STOP_FIELDS` names the fields the schedule carries on a stop
 that a `PlannedStop` does not define -- `after_h`, the rule's own working.
@@ -567,7 +570,12 @@ directories say which steps ran.
 `open_run` loads an existing run and refuses a directory without a manifest, so
 a mistyped path fails instead of scattering logs across the filesystem.
 `close_run` sets the manifest `status` to `complete` or `abandoned`; a run is
-`in_progress` until then.
+`in_progress` until then. `complete` is refused while
+`runs.missing_required_commands` finds a required call with no successful
+`tool_call` event — `REQUIRED_FOR_COMPLETE` names them, and a call the run does
+not record did not happen as far as a reader of the run is concerned. One check
+on the one call whose subject is the run, rather than a check per command in
+`validate-plan`.
 
 #### A document is named by the run, not by the tool
 

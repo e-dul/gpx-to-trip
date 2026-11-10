@@ -261,7 +261,7 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
         "assemble-day",
         schedule["data"]["artifact"],
         "--stops",
-        _write(tmp_path / "stops.json", {"stops": schedule["data"]["stops"]}),
+        _write(Path(run) / "plans" / "stops.json", {"stops": schedule["data"]["stops"]}),
         "--run",
         run,
     )
@@ -290,7 +290,10 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
     # report -> plan version -> day -> the schedule the day was assembled from.
     assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
     assert rows["plans/plan-v1.json"]["derived_from"] == ["plans/day-1-v1.json"]
-    assert rows["plans/day-1-v1.json"]["derived_from"] == ["plans/schedule-day-1-001.json"]
+    assert rows["plans/day-1-v1.json"]["derived_from"] == [
+        "plans/schedule-day-1-001.json",
+        "plans/stops.json",
+    ]
     # And the chain is what the report's own header states.
     written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
     assert "`plans/day-1-v1.json`" in written
@@ -789,7 +792,7 @@ def test_merge_research_records_the_call_in_the_run(capsys, tmp_path):
 def test_save_plan_takes_its_days_from_assemble_day(capsys, tmp_path):
     """The day reaches the plan without passing through anyone's hands."""
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
     _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
 
     plan = json.loads(_sound_plan().model_dump_json())
@@ -808,7 +811,7 @@ def test_save_plan_takes_its_days_from_assemble_day(capsys, tmp_path):
 
 def test_save_plan_refuses_days_from_two_sources(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
     _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")

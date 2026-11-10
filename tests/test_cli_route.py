@@ -151,7 +151,7 @@ def test_profile_detail_is_written_into_the_run(capsys, tmp_path, multi_day_gpx)
 
     # The manifest lists artifacts as of the last time it was rewritten, which
     # is when the run closes.
-    _, closed = _run(capsys, "close-run", "--run", run, "--status", "complete")
+    _, closed = _run(capsys, "close-run", "--run", run, "--status", "abandoned")
     assert any(a.startswith("route/profile-") for a in closed["data"]["artifacts"])
 
 

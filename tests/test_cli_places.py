@@ -199,7 +199,7 @@ def test_find_places_lists_its_artifacts_when_the_run_closes(
         capsys, "find-places-along-route", str(multi_day_gpx), "--run", run, "--categories", "water"
     )
 
-    _, closed = _run(capsys, "close-run", "--run", run, "--status", "complete")
+    _, closed = _run(capsys, "close-run", "--run", run, "--status", "abandoned")
     assert "places/places-001.json" in closed["data"]["artifacts"]
     assert "places/sources-001.json" in closed["data"]["artifacts"]
 
@@ -669,7 +669,7 @@ def test_the_cache_lives_beside_the_runs_not_inside_one(
 
 
 def _run_artifacts(capsys, run: str) -> list[str]:
-    _, envelope = _run(capsys, "close-run", "--run", run, "--status", "complete")
+    _, envelope = _run(capsys, "close-run", "--run", run, "--status", "abandoned")
     return envelope["data"]["artifacts"]
 
 

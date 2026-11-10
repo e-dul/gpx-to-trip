@@ -1243,20 +1243,29 @@ area and whether the day is provisional — what no tool can calculate and
 someone has to be accountable for. Its unknown fields are rejected rather than
 dropped, so a misspelling cannot silently lose an uncertainty.
 
-**A day's own documents belong in the run, and the tool says when they are
-not.** `day_input_outside_the_run` names every input — schedule, stops,
-judgement — whose path is not inside the run being written. The slice-5 run
-assembled a day from a judgement in a scratch directory, so the run recorded a
-path that would not exist the next day: the figures were all from tools and
-what the day's prose rested on was somewhere else, which is D-06d's rule about
-evidence one step in.
+**A run's own documents belong in the run, and the rule is one check for every
+command that reads one.** `runs.inputs_outside` names every input whose path is
+not inside the run being written, and it **splits by severity** (2026-11-10,
+generalised from `assemble-day`'s own check):
 
-A **warning and not a refusal**, deliberately. Whether a path outside the run
-is durable is not something the tool can tell — a judgement kept beside the
-code is fine and the same file in a temporary directory is not — and a rule
-that had to tell them apart would need a list of exceptions, which is the test
-D-28 sets for a check. So the fact is recorded at one fixed severity and the
-choice stays the caller's.
+- `input_outside_the_run`, an **error**, for a role that is only ever a
+  document a tool wrote — a schedule, a bins table, a places pass, a plan, a
+  day. Such a document is addressable in the run it was written into, so one
+  taken from elsewhere is a provenance break: the run would record figures read
+  from a document it cannot show. Nothing is written and the call is refused.
+  That also closes the case of a day assembled from a schedule that was not its
+  own.
+- `input_not_in_the_run`, a **warning**, for everything else. The slice-5 run
+  assembled a day from a judgement in a scratch directory, so the run recorded
+  a path that would not exist the next day: the figures were all from tools and
+  what the day's prose rested on was somewhere else, which is D-06d's rule about
+  evidence one step in. Whether such a path is durable is not something the tool
+  can tell — a judgement kept beside the code is fine and the same file in a
+  temporary directory is not — and the same holds for an option that carries
+  both kinds, as `assemble-day --stops` takes the match's own document and a
+  visit the agent wrote. A rule that had to tell those apart would need a list
+  of exceptions, which is the test D-28 sets for a check. So the fact is
+  recorded and the choice stays the caller's.
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 

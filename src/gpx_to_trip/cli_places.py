@@ -12,7 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from . import research
-from .cli_support import add_command, add_run_option, call_parameters, progress
+from .cli_support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    outside_run_issues,
+    progress,
+)
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
@@ -50,7 +56,7 @@ from .places import (
     within_radius,
 )
 from .result import Issue, Result
-from .runs import Document, Run, document_read, open_run
+from .runs import Document, Run, document_read, inputs_outside, open_run
 from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_FLAT_SPEED_KMH,
@@ -907,6 +913,20 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
                 "without it would weigh the candidates as if nothing had been researched.",
             )
 
+    # The places document and the run's research are tool-written and
+    # addressable; a stop document the agent wrote may live elsewhere (D-28).
+    outside = inputs_outside(
+        run,
+        [
+            ("places", args.places),
+            ("research", args.research),
+            *(("stops", name) for name in args.stop or []),
+        ],
+    )
+    containment = outside_run_issues("match-stops", outside, str(run.path))
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues("match-stops", "Nothing was matched.", None, containment)
+
     documents: list[tuple[str, dict[str, Any]]] = []
     for given in args.stop or []:
         try:
@@ -1050,7 +1070,7 @@ def _handle_match_stops(args: argparse.Namespace) -> Result:
         "match-stops",
         message,
         {**out, "artifact": str(stops_doc.path), "match": stops_doc.number},
-        placed.issues,
+        [*placed.issues, *containment],
     )
 
 

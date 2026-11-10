@@ -733,9 +733,16 @@ figure in it individually correct.
 uv run gpx-to-trip close-run --run <run> --status complete
 ```
 
-`complete` means the spine ran end to end. Use `abandoned` otherwise, and say
-in a note where it stopped. A run that stopped halfway and one that finished
-both leave artifacts; only you know which happened.
+`complete` means the spine ran end to end, and **the tool now checks it**: a
+run with no successful `inspect-route`, `find-places-along-route`,
+`evaluate-day`, `match-stops`, `assemble-day`, `save-plan`, `validate-plan`,
+`save-report` or `export-days` in its event log is refused with
+`required_calls_missing` naming what is absent. That is the rule that a call
+made without `--run` did not happen, made checkable. Use `abandoned` otherwise,
+and say in a note where it stopped.
+
+After closing, every write into the run is refused (`run_closed`), so make the
+last note before this call rather than after it.
 
 ## Done when
 

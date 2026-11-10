@@ -1043,6 +1043,34 @@ until then, which is what tells work in progress from a previous attempt. One
 trip is assumed to be planned at a time, so runs are not grouped above the run
 directory.
 
+**`complete` is refused while a required call is missing** from the event log —
+`inspect-route`, `find-places-along-route`, `evaluate-day`, `match-stops`,
+`assemble-day`, `save-plan`, `validate-plan`, `save-report` and `export-days`,
+each with a successful call — and `required_calls_missing` names the ones that
+are. A call the run does not record did not happen as far as a reader of the
+run is concerned, and this is the one place that is checkable. Research and
+`propose-areas` are not required: a day may turn on nothing that needs them.
+`abandoned` is always available and is the honest word for a run that stopped
+short.
+
+Once a run is closed, **every write into it is refused** — `run_closed` — so a
+closed run's artifacts are what the report was built from and cannot change
+afterwards. A new answer belongs in a new run.
+
+### Inputs taken from outside the run
+
+Every command that reads a run document reports one that came from elsewhere:
+
+- `input_outside_the_run`, an **error** that writes nothing, for a document
+  only a tool writes — a schedule, a bins table, a places pass, a plan, a day.
+  Such a document is addressable in the run it was written into, so one from
+  elsewhere would leave this run recording figures read from a document it
+  cannot show.
+- `input_not_in_the_run`, a **warning**, for everything else — a judgement or a
+  visit you wrote by hand, and anything passed through an option that takes
+  both kinds, as `assemble-day --stops` does. Whether such a path is durable is
+  yours to judge; the run records that it is not its own.
+
 ## Example input
 
 `example/request.json` holds the request from the README: the Velo Dunajec

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from cli_helpers import (
     _events,
+    _issue,
     _issue_codes,
     _new_run,
     _run,
@@ -208,25 +209,61 @@ def test_a_note_needs_a_real_run(capsys, tmp_path):
 
 def test_closing_a_run_marks_the_manifest(capsys, tmp_path):
     run_path = _new_run(capsys, tmp_path)
-    code, envelope = _run(capsys, "close-run", "--run", run_path, "--status", "complete")
+    code, envelope = _run(capsys, "close-run", "--run", run_path, "--status", "abandoned")
     assert code == EXIT_OK
-    assert envelope["data"]["status"] == "complete"
+    assert envelope["data"]["status"] == "abandoned"
 
     manifest = json.loads((Path(run_path) / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["status"] == "complete"
+    assert manifest["status"] == "abandoned"
     assert manifest["closed_at"]
+
+
+def test_a_run_missing_a_required_call_does_not_close_complete(capsys, tmp_path, single_day_gpx):
+    """Task 10: the rule that a call without --run did not happen, made checkable.
+
+    One check on the one call whose subject is the run, rather than a check per
+    command in `validate-plan` — which is where every lesson would otherwise
+    land.
+    """
+    run_path = _new_run(capsys, tmp_path)
+    _run(capsys, "inspect-route", str(single_day_gpx), "--run", run_path)
+
+    code, envelope = _run(capsys, "close-run", "--run", run_path, "--status", "complete")
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"required_calls_missing"}
+    missing = _issue(envelope, "required_calls_missing")["detail"]["missing"]
+    # The call it did make is not listed; the ones it did not are.
+    assert "inspect-route" not in missing
+    assert {"save-plan", "validate-plan", "save-report", "export-days"} <= set(missing)
+    # Nothing was closed: the run is still open for the calls it is missing.
+    manifest = json.loads((Path(run_path) / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["status"] == "in_progress"
+    # And `abandoned` is always available, which is the honest word for it.
+    code, _ = _run(capsys, "close-run", "--run", run_path, "--status", "abandoned")
+    assert code == EXIT_OK
+
+
+def test_a_failed_call_does_not_count_as_having_happened(capsys, tmp_path, single_day_gpx):
+    """A recorded call that exited non-zero is not the call having been made."""
+    run_path = _new_run(capsys, tmp_path)
+    _run(capsys, "evaluate-day", "--start-time", "09:00", "--run", run_path)
+
+    _, envelope = _run(capsys, "close-run", "--run", run_path, "--status", "complete")
+
+    assert "evaluate-day" in _issue(envelope, "required_calls_missing")["detail"]["missing"]
 
 
 def test_a_tool_writing_into_a_closed_run_is_refused_by_name(capsys, tmp_path, single_day_gpx):
     """7d-7 in the envelope: the refusal names the rule, not a bad input."""
     run_path = _new_run(capsys, tmp_path)
-    _run(capsys, "close-run", "--run", run_path, "--status", "complete")
+    _run(capsys, "close-run", "--run", run_path, "--status", "abandoned")
 
     code, envelope = _run(capsys, "inspect-route", str(single_day_gpx), "--run", run_path)
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"run_closed"}
-    assert "complete" in envelope["issues"][0]["message"]
+    assert "abandoned" in envelope["issues"][0]["message"]
 
 
 # --- save-request: a request drafted from the rider's words (D-42) -----------

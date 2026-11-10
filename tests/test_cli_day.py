@@ -608,9 +608,9 @@ def test_an_assembled_day_covers_the_schedule_that_carries_an_addition(
     code, envelope = _run(
         capsys,
         "assemble-day",
-        _write(tmp_path / "schedule.json", schedule),
+        _write(Path(run) / "plans" / "schedule.json", schedule),
         "--stops",
-        _write(tmp_path / "stops.json", {"stops": schedule["data"]["stops"]}),
+        _write(Path(run) / "plans" / "stops.json", {"stops": schedule["data"]["stops"]}),
         "--stops",
         visit,
         "--run",
@@ -635,7 +635,7 @@ def test_a_day_missing_an_addition_s_stop_names_it(capsys, tmp_path):
     code, envelope = _run(
         capsys,
         "assemble-day",
-        _write(tmp_path / "schedule.json", schedule),
+        _write(Path(run) / "plans" / "schedule.json", schedule),
         "--run",
         run,
     )
@@ -721,9 +721,9 @@ def test_an_assembled_day_keeps_the_after_ride_activity_out_of_its_breaks(
     code, envelope = _run(
         capsys,
         "assemble-day",
-        _write(tmp_path / "schedule.json", schedule),
+        _write(Path(run) / "plans" / "schedule.json", schedule),
         "--stops",
-        _write(tmp_path / "stops.json", {"stops": schedule["data"]["stops"]}),
+        _write(Path(run) / "plans" / "stops.json", {"stops": schedule["data"]["stops"]}),
         "--stops",
         visit,
         "--run",
@@ -748,7 +748,7 @@ def test_an_after_ride_stop_the_schedule_budgeted_as_a_break_is_refused(capsys, 
     code, envelope = _run(
         capsys,
         "assemble-day",
-        _write(tmp_path / "schedule.json", schedule),
+        _write(Path(run) / "plans" / "schedule.json", schedule),
         "--run",
         run,
     )
@@ -763,7 +763,7 @@ def test_an_after_ride_stop_the_schedule_budgeted_as_a_break_is_refused(capsys, 
 
 def test_assemble_day_writes_the_day_into_the_run(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
 
     code, envelope = _run(capsys, "assemble-day", schedule, "--run", run)
 
@@ -777,10 +777,16 @@ def test_assemble_day_writes_the_day_into_the_run(capsys, tmp_path):
     assert day["schedule"]["finish_time"] == "14:00"
 
 
-def test_assemble_day_warns_when_an_input_is_not_in_the_run(capsys, tmp_path):
-    """A day built from a path the run does not hold records a dead pointer."""
+def test_assemble_day_warns_when_a_hand_written_input_is_not_in_the_run(capsys, tmp_path):
+    """A judgement kept outside the run records a dead pointer, and is not refused.
+
+    Whether that path is durable is not something the tool can tell: a
+    judgement beside the code is fine, the same file in a temporary directory
+    is not, and a rule that had to tell them apart would need a list of
+    exceptions (D-28). So it is a warning and the choice stays the caller's.
+    """
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
     judgement = _write(tmp_path / "judgement.json", {"provisional": False})
 
     code, envelope = _run(capsys, "assemble-day", schedule, "--judgement", judgement, "--run", run)
@@ -788,9 +794,30 @@ def test_assemble_day_warns_when_an_input_is_not_in_the_run(capsys, tmp_path):
     # The day is still built and saved: this is a warning, not a refusal.
     assert code == EXIT_OK
     assert Path(envelope["data"]["path"]).is_file()
-    issue = _issue(envelope, "day_input_outside_the_run")
+    issue = _issue(envelope, "input_not_in_the_run")
     assert issue["severity"] == "warning"
-    assert {entry["role"] for entry in issue["detail"]["inputs"]} == {"schedule", "judgement"}
+    assert {entry["role"] for entry in issue["detail"]["inputs"]} == {"judgement"}
+
+
+def test_assemble_day_refuses_a_schedule_from_outside_the_run(capsys, tmp_path):
+    """S4: a schedule from elsewhere is a provenance break, not a choice.
+
+    The schedule is a document `evaluate-day` writes into a run, so one taken
+    from another run would leave this run recording figures read from a
+    document it cannot show — which is how a day came to be assembled from a
+    schedule that was not its own.
+    """
+    run = _new_run(capsys, tmp_path)
+    schedule = _write(tmp_path / "elsewhere" / "schedule.json", _day_schedule())
+
+    code, envelope = _run(capsys, "assemble-day", schedule, "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert envelope["data"] is None
+    issue = _issue(envelope, "input_outside_the_run")
+    assert issue["severity"] == "error"
+    assert [entry["role"] for entry in issue["detail"]["inputs"]] == ["schedule"]
+    assert not list((Path(run) / "plans").glob("day-*-v*.json"))
 
 
 def test_assemble_day_is_quiet_when_its_inputs_are_in_the_run(capsys, tmp_path):
@@ -802,13 +829,14 @@ def test_assemble_day_is_quiet_when_its_inputs_are_in_the_run(capsys, tmp_path):
 
     _, envelope = _run(capsys, "assemble-day", schedule, "--judgement", judgement, "--run", run)
 
-    assert "day_input_outside_the_run" not in _issue_codes(envelope)
+    assert "input_not_in_the_run" not in _issue_codes(envelope)
+    assert "input_outside_the_run" not in _issue_codes(envelope)
 
 
 def test_assemble_day_versions_rather_than_overwriting(capsys, tmp_path):
     """A day that was adjusted and the day it replaced are both what happened."""
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
 
     _run(capsys, "assemble-day", schedule, "--run", run)
     _, second = _run(capsys, "assemble-day", schedule, "--run", run)
@@ -821,9 +849,9 @@ def test_assemble_day_versions_rather_than_overwriting(capsys, tmp_path):
 def test_assemble_day_fails_when_the_stops_and_the_schedule_disagree(capsys, tmp_path):
     """The one fault hand-assembly let through every later check."""
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
     stops = _write(
-        tmp_path / "stops.json",
+        Path(run) / "plans" / "stops.json",
         {"stops": [{"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "at_km": 20.0}]},
     )
 
@@ -835,7 +863,7 @@ def test_assemble_day_fails_when_the_stops_and_the_schedule_disagree(capsys, tmp
 
 def test_assemble_day_carries_the_judgement_from_its_own_file(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
     judgement = _write(
         tmp_path / "judgement.json",
         {
@@ -855,7 +883,7 @@ def test_assemble_day_carries_the_judgement_from_its_own_file(capsys, tmp_path):
 
 def test_assemble_day_rejects_an_unknown_judgement_field(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
     judgement = _write(tmp_path / "judgement.json", {"provisonal": True})
 
     code, envelope = _run(capsys, "assemble-day", schedule, "--judgement", judgement, "--run", run)
@@ -868,7 +896,7 @@ def test_assemble_day_refuses_a_day_with_no_span(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
     payload = _day_schedule()
     del payload["data"]["span"]
-    schedule = _write(tmp_path / "schedule.json", payload)
+    schedule = _write(Path(run) / "plans" / "schedule.json", payload)
 
     code, envelope = _run(capsys, "assemble-day", schedule, "--run", run)
 
@@ -1110,7 +1138,7 @@ def test_the_arrival_a_stop_carries_reaches_the_plan(capsys, tmp_path):
     """P3: the report reads a figure the plan holds, instead of estimating one."""
     run = _new_run(capsys, tmp_path)
     stops = _write(
-        tmp_path / "stops.json",
+        Path(run) / "plans" / "stops.json",
         {
             "stops": [
                 {
@@ -1132,7 +1160,7 @@ def test_the_arrival_a_stop_carries_reaches_the_plan(capsys, tmp_path):
             ]
         },
     )
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
 
     code, envelope = _run(capsys, "assemble-day", schedule, "--stops", stops, "--run", run)
 
@@ -1145,7 +1173,7 @@ def test_a_stop_whose_arrival_is_not_a_time_is_refused(capsys, tmp_path):
     """An arrival is a clock time or it is absent; prose would read as a figure."""
     run = _new_run(capsys, tmp_path)
     stops = _write(
-        tmp_path / "stops.json",
+        Path(run) / "plans" / "stops.json",
         {
             "stops": [
                 {
@@ -1159,7 +1187,7 @@ def test_a_stop_whose_arrival_is_not_a_time_is_refused(capsys, tmp_path):
             ]
         },
     )
-    schedule = _write(tmp_path / "schedule.json", _day_schedule())
+    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
 
     code, envelope = _run(capsys, "assemble-day", schedule, "--stops", stops, "--run", run)
 

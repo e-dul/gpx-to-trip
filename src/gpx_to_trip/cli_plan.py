@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .cli_support import add_command, add_run_option, call_parameters
+from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
 from .models import MergedCandidates, Plan, ResearchPlan, Source, WorkerResult
@@ -27,7 +27,7 @@ from .research import (
     unknown_references,
 )
 from .result import Issue, Result
-from .runs import Run, document_read, open_run
+from .runs import Run, document_read, inputs_outside, open_run
 from .schedule import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, SpeedModel
 from .stops import discovered_places
 from .validate import validate_plan
@@ -708,6 +708,14 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
                 "merge-research", "result_unreadable", f"Could not read {path}: {exc}"
             )
 
+    outside = inputs_outside(
+        run,
+        [("places", args.places), *(("result", str(path)) for path in paths)],
+    )
+    merge_containment = outside_run_issues("merge-research", outside, str(run.path))
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues("merge-research", "Nothing was merged.", None, merge_containment)
+
     places_read = document_read(run, "places", args.places)
     places_path = places_read.path
     try:
@@ -897,6 +905,17 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         document["days"] = days
 
     submitted = Plan.model_validate(document)
+
+    # A day is a document `assemble-day` wrote into a run, so one from
+    # elsewhere would put figures in the plan this run cannot show (task 10).
+    outside = inputs_outside(run, [("day", name) for name in args.day or []])
+    if outside:
+        return Result.from_issues(
+            "save-plan",
+            "Nothing was saved.",
+            None,
+            outside_run_issues("save-plan", outside, str(run.path)),
+        )
 
     previous = _plan_versions(run.path)
     version = (previous[-1] if previous else 0) + 1

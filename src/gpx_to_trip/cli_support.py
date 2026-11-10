@@ -14,7 +14,7 @@ import json
 import sys
 from typing import Any, NoReturn
 
-from .result import EXIT_INPUT_ERROR, Result
+from .result import EXIT_INPUT_ERROR, Issue, Result
 
 __all__ = [
     "FieldPathError",
@@ -24,9 +24,57 @@ __all__ = [
     "add_run_option",
     "call_parameters",
     "emit",
+    "outside_run_issues",
     "progress",
     "project",
 ]
+
+
+def outside_run_issues(
+    command: str,
+    rows: list[dict[str, Any]],
+    run_path: str,
+) -> list[Issue]:
+    """The envelope's statement about inputs taken from outside the named run.
+
+    One issue per severity, so a call that mixes a foreign schedule with a
+    judgement kept beside the code reports the break and the note separately
+    rather than averaging them.
+
+    ``rows`` are ``runs.inputs_outside``'s, passed as data: this module's one
+    dependency is ``result``, and the helper that produces them writes through
+    a run.
+    """
+    issues: list[Issue] = []
+    for severity, codes in (
+        ("error", "input_outside_the_run"),
+        ("warning", "input_not_in_the_run"),
+    ):
+        named = [row for row in rows if row["severity"] == severity]
+        if not named:
+            continue
+        listed = ", ".join(f"{row['role']} ({row['path']})" for row in named)
+        issues.append(
+            Issue(
+                code=codes,
+                severity=severity,  # type: ignore[arg-type]
+                message=(
+                    f"{len(named)} input(s) of this call are not in the run: {listed}. "
+                    + (
+                        "A document a tool writes is addressable in the run it was "
+                        "written into, so one taken from elsewhere is a provenance break: "
+                        "the run would record a figure read from a document it cannot "
+                        "show. Pass the run's own."
+                        if severity == "error"
+                        else "The call was carried out, and the run now records a path a "
+                        "later reader may not be able to open. Whether that path is "
+                        "durable is yours to judge; a document of this run's own is not."
+                    )
+                ),
+                detail={"inputs": named, "run": run_path},
+            )
+        )
+    return issues
 
 
 def call_parameters(args: argparse.Namespace, *names: str) -> dict[str, Any]:

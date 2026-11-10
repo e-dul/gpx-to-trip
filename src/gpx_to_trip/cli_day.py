@@ -12,13 +12,13 @@ from typing import Any
 
 from . import places, research
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS, assemble_day, schedule_payload
-from .cli_support import add_command, add_run_option, call_parameters
+from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .day import DaySpan, track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
 from .models import DailyLimits, DayJudgement, PlannedStop, StopSpan
 from .places import CANDIDATE_WEIGHTS, DEFAULT_DENSITY_CORE_FACTOR
 from .result import Issue, Result
-from .runs import Run, document_read, open_run
+from .runs import Run, document_read, inputs_outside, open_run
 from .schedule import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_BUFFER_H,
@@ -456,7 +456,23 @@ def _handle_assemble_day(args: argparse.Namespace) -> Result:
         start_km=args.start_km,
         end_km=args.end_km,
     )
-    issues = [*built.issues, *_outside_the_run_issues(run, args)]
+    # The schedule and the stops are documents this run writes, so one taken
+    # from another run is a provenance break rather than a choice; a judgement
+    # the agent wrote by hand may legitimately live elsewhere (task 10, D-28).
+    outside = inputs_outside(
+        run,
+        [
+            ("schedule", args.schedule),
+            ("judgement", args.judgement),
+            *(("stops", name) for name in args.stops or []),
+        ],
+    )
+    issues = [
+        *built.issues,
+        *outside_run_issues("assemble-day", outside, str(run.path)),
+    ]
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues("assemble-day", "Nothing was assembled.", None, issues)
 
     # A revision, not another call: `day-<n>-v<N>` supersedes the day it
     # revises, and the row says which documents it was assembled from, which is
@@ -489,53 +505,6 @@ def _handle_assemble_day(args: argparse.Namespace) -> Result:
         f"{len(built.day.stops)} stops, {data['stop_minutes']:.0f} stop minutes, to {path}."
     )
     return Result.from_issues("assemble-day", message, data, issues)
-
-
-def _outside_the_run_issues(run: Run, args: argparse.Namespace) -> list[Issue]:
-    """Say when a day was built from a document the run does not hold.
-
-    The run directory is the deliverable, and a day assembled from a path
-    outside it leaves the run recording a location that may not exist tomorrow
-    -- which is D-06d's rule about evidence, one step in: the figures are all
-    from tools, but what the day's prose rested on is somewhere else.
-
-    A warning and not a refusal. Whether a path outside the run is durable is
-    not something this tool can tell: a judgement kept beside the code is
-    fine, the same file in a temporary directory is not, and a rule that had
-    to tell them apart would need a list of exceptions (D-28). So the fact is
-    recorded, with one fixed severity, and the choice stays the caller's.
-    """
-    inputs = [("schedule", args.schedule), ("judgement", args.judgement)]
-    inputs += [("stops", name) for name in args.stops or []]
-    try:
-        root = run.path.resolve()
-    except OSError:  # pragma: no cover - a run that cannot be resolved cannot be written
-        return []
-
-    outside = []
-    for role, name in inputs:
-        if name is None:
-            continue
-        if not Path(name).resolve().is_relative_to(root):
-            outside.append({"role": role, "path": str(name)})
-    if not outside:
-        return []
-    return [
-        Issue(
-            code="day_input_outside_the_run",
-            severity="warning",
-            message=(
-                f"{len(outside)} of this day's inputs are not in the run: "
-                + ", ".join(f"{entry['role']} ({entry['path']})" for entry in outside)
-                + ". The day was built and saved, and the run now records a path a later "
-                "reader may not be able to open. Put a day's own documents in the run — "
-                "plans/day-<n>-schedule.json, plans/day-<n>-stops.json, "
-                "plans/day-<n>-judgement.json, plans/day-<n>-visit.json — and assemble "
-                "from there."
-            ),
-            detail={"inputs": outside, "run": str(run.path)},
-        )
-    ]
 
 
 def _next_day_version(run_path: Path, day: int) -> int:
@@ -726,6 +695,15 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
         weights_from = str(places_path)
         researched_in_score = weighed.to_dict(research_path)
 
+    outside = inputs_outside(run, [("bins", args.bins), ("places", args.places)])
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues(
+            "propose-areas",
+            "Nothing was proposed.",
+            None,
+            outside_run_issues("propose-areas", outside, str(run.path)),
+        )
+
     scan = places.density_scan(
         bins,
         args.category,
@@ -896,7 +874,12 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             for area in areas
         )
         message = f"{len(areas)} area(s) for a {args.allowance_min:.0f} min allowance: {message}."
-    return Result.from_issues("propose-areas", message, data, weight_issues)
+    return Result.from_issues(
+        "propose-areas",
+        message,
+        data,
+        [*weight_issues, *outside_run_issues("propose-areas", outside, str(run.path))],
+    )
 
 
 def _unknown_edge_note(window: places.DensityWindow) -> str:

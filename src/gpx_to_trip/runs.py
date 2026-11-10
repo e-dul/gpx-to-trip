@@ -413,6 +413,110 @@ class Run:
         return sum(1 for line in lines if line.strip()) + 1
 
 
+# The roles that are *only* ever a document a tool wrote into a run. Such a
+# document is addressable (7d-1), so one taken from outside the named run is a
+# provenance break: the run would record figures read from a schedule or a bins
+# table it cannot show.
+#
+# Everything else is a warning. A document the agent writes by hand -- a
+# judgement, a visit -- may legitimately live elsewhere, and nothing here can
+# tell a durable path from a temporary one. So can a role whose option carries
+# both kinds: ``assemble-day --stops`` takes the match's own document *and* a
+# visit the agent wrote, and a severity that had to tell those apart from the
+# path alone would need the list of exceptions D-28 names as the diagnostic of
+# a judgement wearing a check's clothes.
+TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
+    {
+        "bins",
+        "day",
+        "places",
+        "plan",
+        "research",
+        "schedule",
+        "sources",
+    }
+)
+
+
+# The calls a run cannot be `complete` without, each because the run would
+# otherwise be missing something a reader of it needs: the route it was planned
+# from, the places it was planned against, the arithmetic of a day, the stops
+# resolved against what was found, a plan, the checks over that plan, the
+# report the plan is delivered as, and the GPX the rider rides.
+#
+# Deliberately not every call the procedure walks. Research is bounded and a
+# day may legitimately turn on nothing that needs it; `propose-areas` answers
+# nothing on a route with no centre; a run opened with a track alone has no
+# request to save. A run that stopped short of any of the above is `abandoned`,
+# which is always available and is the honest word for it.
+REQUIRED_FOR_COMPLETE: tuple[str, ...] = (
+    "inspect-route",
+    "find-places-along-route",
+    "evaluate-day",
+    "match-stops",
+    "assemble-day",
+    "save-plan",
+    "validate-plan",
+    "save-report",
+    "export-days",
+)
+
+
+def missing_required_commands(run: Run) -> list[str]:
+    """The required commands this run's event log holds no ``tool_call`` for.
+
+    The rule that a call without ``--run`` did not happen, made checkable. It
+    is one check on the one call whose subject is the run, rather than a check
+    per command in ``validate-plan``: a plan is not where a run's own
+    completeness belongs, and `validate` is not the place every lesson lands.
+    """
+    called = {
+        event.get("command")
+        for event in run.events()
+        if event.get("kind") == "tool_call" and event.get("exit_code") == 0
+    }
+    return [command for command in REQUIRED_FOR_COMPLETE if command not in called]
+
+
+def inputs_outside(
+    run: Run,
+    inputs: Sequence[tuple[str, str | Path | None]],
+) -> list[dict[str, Any]]:
+    """The named inputs that are not inside ``run``, each with its severity.
+
+    One check for every command that reads a run document, rather than one per
+    command: the rule is the same wherever it applies, and a rule restated per
+    tool is one each new tool can word differently or forget.
+
+    Each row carries the role, the path as the caller gave it, and the severity
+    ``TOOL_WRITTEN_ROLES`` implies. The rows are data: the response envelope is
+    built from them by the caller, because this module knows nothing of
+    ``Issue``.
+    """
+    try:
+        root = run.path.resolve()
+    except OSError:  # pragma: no cover - a run that cannot be resolved cannot be written
+        return []
+
+    outside: list[dict[str, Any]] = []
+    for role, name in inputs:
+        if name is None:
+            continue
+        try:
+            inside = Path(name).resolve().is_relative_to(root)
+        except OSError:  # pragma: no cover - an unresolvable path is reported as outside
+            inside = False
+        if not inside:
+            outside.append(
+                {
+                    "role": role,
+                    "path": str(name),
+                    "severity": "error" if role in TOOL_WRITTEN_ROLES else "warning",
+                }
+            )
+    return outside
+
+
 @dataclass(frozen=True)
 class DocumentRead:
     """Which document a call read, and whether the caller or the run chose it.

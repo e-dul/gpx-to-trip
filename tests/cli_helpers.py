@@ -166,5 +166,12 @@ def _found(name, at_km, offset_m=100.0, category="food", osm_id=1, tags=None) ->
 
 
 def _write(path: Path, document: dict) -> str:
+    """Write a document and return its path, creating the directory it names.
+
+    Tests put a call's inputs inside the run, since a document a tool writes is
+    addressable there and one taken from outside it is refused (task 10), and a
+    run's `plans/` exists only once a step has written into it.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(document), encoding="utf-8")
     return str(path)

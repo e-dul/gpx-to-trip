@@ -12,7 +12,15 @@ from .cli_support import add_command, add_run_option
 from .models import RequestRecord
 from .request import review_request, set_fields
 from .result import Issue, Result
-from .runs import DEFAULT_RUNS_DIR, close_run, create_run, open_run, slug_for_track
+from .runs import (
+    DEFAULT_RUNS_DIR,
+    REQUIRED_FOR_COMPLETE,
+    close_run,
+    create_run,
+    missing_required_commands,
+    open_run,
+    slug_for_track,
+)
 
 __all__ = ["add_subcommands"]
 
@@ -193,6 +201,18 @@ def _add_close_run(subparsers: Any) -> None:
 
 def _handle_close_run(args: argparse.Namespace) -> Result:
     run = open_run(args.run)
+    missing = missing_required_commands(run) if args.status == "complete" else []
+    if missing:
+        return Result.input_error(
+            "close-run",
+            "required_calls_missing",
+            f"This run has no successful {', '.join(missing)} call, so it cannot close as "
+            "complete: a call the run does not record did not happen as far as any reader "
+            "of the run is concerned. Make the call with --run, or close the run as "
+            "abandoned and say in a note where it stopped.",
+            detail={"missing": missing, "required": list(REQUIRED_FOR_COMPLETE)},
+        )
+
     manifest = close_run(run, status=args.status)
 
     data = {
