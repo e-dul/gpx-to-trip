@@ -19,6 +19,7 @@ from .geo import (
     bounding_box,
     elevation_profile,
     elevation_stats,
+    haversine_m,
     path_length_m,
     segment_lengths_m,
 )
@@ -67,6 +68,11 @@ class RouteSummary:
     has_point_times: bool
     start: dict[str, float] | None
     end: dict[str, float] | None
+    # Straight-line metres from the first point to the last: whether the track
+    # returns to where it started, as a figure (procedure §2, *Code owns*).
+    # Whether that matches the trip the rider described is the agent's reading,
+    # so no threshold turns it into a verdict here.
+    start_end_distance_m: float | None
     bbox: dict[str, float] | None
     findings: list[Issue]
     # Full resolution, as calculated. The response carries a coarsened form of
@@ -136,6 +142,7 @@ def inspect_route(
         has_point_times=track.has_point_times,
         start=_coords(points[0]) if points else None,
         end=_coords(points[-1]) if points else None,
+        start_end_distance_m=round(haversine_m(points[0], points[-1]), 1) if points else None,
         bbox=_bbox_dict(box),
         findings=_findings(track, elevation.coverage, gap_threshold_m),
         profile=elevation_profile(

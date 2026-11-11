@@ -19,6 +19,21 @@ rather than building them all in advance.
 - [ ] Improve dependency tracking for local plan corrections.
 - [ ] Add restart/resume support where session continuity is insufficient.
 
+### A loop track gives a place two positions
+
+**For the slice that plans multi-day, before it builds on discovery.** Noted
+2026-11-11, unverified. On a track that returns to its start
+(`inspect-route`'s `start_end_distance_m` near zero), a place near the start is
+also near the end, so it has two valid positions along the route: km 0 and the
+last kilometre. Nothing has checked what projection keeps, whether a service
+gap or a density window across the start counts the place once, twice or at
+the wrong end, or whether a day ending at the start can reach it. Both example
+tracks are one-way (41 km and 86 km start to end), so no run could have
+shown it.
+
+Done when a loop track in a test fixture shows each of those three, and each
+is either correct or fixed with a regression test.
+
 ## Observability and reuse
 
 The run event log exists (D-06a) and is the evidence these items need. Build

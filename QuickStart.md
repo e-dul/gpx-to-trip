@@ -190,8 +190,11 @@ Summarise a GPX track and report problems with the input data.
 uv run gpx-to-trip inspect-route example/multi-day.gpx
 ```
 
-Reports distance, ascent and descent, elevation coverage, the bounding box, and
-findings such as missing elevation, recording gaps, and absent timestamps.
+Reports distance, ascent and descent, elevation coverage, the bounding box,
+`start_end_distance_m` — the straight line from the first point to the last,
+which says whether the track returns to its start without deciding whether
+that matches the trip described — and findings such as missing elevation,
+recording gaps, and absent timestamps.
 
 Total ascent depends on how much elevation noise is filtered out, so the
 threshold is a flag and the value used is always reported back:

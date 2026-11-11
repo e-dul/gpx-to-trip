@@ -121,7 +121,9 @@ the slice's entire output.
 - **A third route, or any suite.** Milestone 5's instruction against designing
   a large evaluation suite before the workflow works still stands; the suite
   is slice 9's question.
-- Multi-day, still blocked on detour costing.
+- Multi-day beyond what docs/plan/slice-7e.md's variants state. Detour costing
+  no longer blocks it (D-49); docs/plan/engineering.md § *A loop track gives a
+  place two positions* is to be read before it starts.
 - A formal statement of what a good plan contains — that is slice 9.
 
 ## What it hands slice 9

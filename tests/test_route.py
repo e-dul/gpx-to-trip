@@ -5,7 +5,7 @@ from __future__ import annotations
 import gpxpy
 import pytest
 
-from gpx_to_trip.geo import Point
+from gpx_to_trip.geo import Point, haversine_m
 from gpx_to_trip.gpx_io import Track, load_track
 from gpx_to_trip.route import MAX_REPORTED_ITEMS, SUMMARY_PROFILE_BINS, inspect_route
 
@@ -211,3 +211,20 @@ def test_profile_uses_the_ascent_threshold_given(multi_day_gpx):
 
     assert summary.profile.threshold_m == 10.0
     assert summary.profile.ascent_m == pytest.approx(summary.ascent_m, abs=0.1)
+
+
+def test_the_start_to_end_distance_is_reported_as_a_figure(single_day_gpx):
+    """Procedure §2: whether the track returns to its start is code's, as a figure."""
+    track = load_track(single_day_gpx)
+    summary = inspect_route(track)
+
+    expected = haversine_m(track.points[0], track.points[-1])
+    assert summary.start_end_distance_m == pytest.approx(expected, abs=0.1)
+    assert summary.start_end_distance_m > 1000.0  # Bardo to Swidnica is one-way
+
+
+def test_a_track_that_closes_on_itself_reports_a_small_gap():
+    points = [Point(50.0, 16.0), Point(50.01, 16.01), Point(50.0, 16.0)]
+    summary = inspect_route(_track(points))
+
+    assert summary.start_end_distance_m == 0.0

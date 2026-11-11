@@ -286,9 +286,10 @@ Without it, §6's adjustment is a second placement contradicting the decision.
 **13. An infeasible request is reported with the figures that show it**, which
 is also §2's route-level contradiction check — the same day-count derivation
 answers both (docs/plan/engineering.md § *Two gaps between the procedure and the
-code*). §2's **loop detection** is decided here too: built, or dropped from the
-*Code owns* line it sits on with no code
-(docs/plan/slice-7a-map.md D1).
+code*). §2's **loop detection is built** (2026-11-11): `inspect-route` reports
+`start_end_distance_m`, a figure with no threshold, and the agent reads it
+against the request (owner: cheap, low value, and nothing in code depends on
+it). What is left of this task is the day-count check.
 
 **14. The terrain-and-density view `propose-stages` reads.**
 docs/plan/slice-7b.md's reporting half, moved here on 2026-11-09: §4's
@@ -487,6 +488,8 @@ demonstrates over a real one.
 - **Multi-day beyond what a variant states.** What is shared between days
   (places, research, route bins) and what the per-day loop costs is undrawn
   (docs/plan/slice-7a-map.md R8), and a second route is docs/plan/slice-8.md.
+  A loop track's double positions go with it: docs/plan/engineering.md
+  § *A loop track gives a place two positions*.
 - **The subtraction checkpoint and the end-of-day activity** —
   docs/plan/slice-7f.md.
 
