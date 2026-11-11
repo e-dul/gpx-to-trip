@@ -30,7 +30,7 @@ from typing import Any, Protocol
 
 from . import __version__
 from .geo import Point, cumulative_distances_m
-from .places import Category
+from .places import Category, query_radius_for
 
 # Measured 2026-11-10 against `overpass-api.de`, over two runs of three
 # interleaved rounds on `example/single-day.gpx`: this instance answered the
@@ -55,18 +55,19 @@ DEFAULT_HTTP_TIMEOUT_S = 180.0
 # so a route is split until each request fits under this budget.
 #
 # The server's work is bound by the number of statements it runs, which is one
-# ``around`` per tag filter per vertex -- so the budget is stated in the unit
-# the limit is actually in, and the route length per request is derived from it
-# rather than configured. A route kilometre is the wrong unit for the same
-# limit: vertex spacing is derived from each category's radius, so one width
-# spanned 18 statements for ``overnight`` and 560 for ``rest`` at 50 km.
+# ``around`` per exact tag filter per vertex -- so the budget is stated in the
+# unit the limit is actually in, and the route length per request is derived
+# from it rather than configured. A route kilometre is the wrong unit for the
+# same limit: vertex spacing is derived from each category's radius, so one
+# width spanned 18 statements for ``overnight`` and 560 for ``rest`` at 50 km.
 #
-# 304 is the largest request this project has measured answering: ``water``
-# over 152 vertices at two filters, in 99 s. Per-statement cost rises with the
-# radius, so a wide-radius category can be dearer than its statement count
-# suggests; that is a reason to watch a new category's first run, not to lower
-# a budget that is proven.
-DEFAULT_QUERY_BUDGET = 304
+# Counted in exact-match statements (D-51), which cost 0.05-0.075 s each on the
+# default endpoint whatever the radius; the regex statements this budget was
+# first set in cost 0.1 s to 1 s, which is what made the old figure a poor
+# predictor. 420 is the largest exact request measured: ``rest`` over 60
+# vertices at seven filters, in 28 s -- a quarter of the declared timeout.
+# docs/plan/engineering.md § *Query cost* holds the figures.
+DEFAULT_QUERY_BUDGET = 420
 
 # How long to wait before the single retry when no Retry-After is given.
 DEFAULT_RETRY_AFTER_S = 5.0
@@ -96,6 +97,34 @@ class OverpassRateLimited(OverpassError):
 
 class OverpassUnavailable(OverpassError):
     """The server did not answer, twice: overloaded, or unreachable from here."""
+
+
+class OverpassIncomplete(OverpassError):
+    """The server answered, and said in a ``remark`` that it did not finish (D-50).
+
+    Overpass reports a query it gave up on as HTTP 200 with a ``remark`` beside
+    the element list -- ``runtime error: Query timed out`` with ``elements: []``
+    is the measured case. Accepted as an answer, that is a zero meaning "the
+    server stopped", recorded and cached as "nothing here". A remark *with*
+    elements is a list cut short at an unknown point, which is the same false
+    negative made partial and harder to see.
+
+    Both are refused. ``partial_elements`` is how many elements came back
+    anyway and were discarded: never observed so far, and kept so the run log
+    can say whether it ever happens -- the evidence a softer rule would need.
+    """
+
+    def __init__(self, remark: str, partial_elements: int) -> None:
+        self.remark = remark
+        self.partial_elements = partial_elements
+        if partial_elements:
+            message = (
+                f"Overpass did not finish the query and its partial answer of "
+                f"{partial_elements} elements was rejected: {remark}"
+            )
+        else:
+            message = f"Overpass did not finish the query: {remark}"
+        super().__init__(message)
 
 
 @dataclass(frozen=True)
@@ -172,12 +201,12 @@ class Chunk:
 def max_vertices_for(category: Category, query_budget: int = DEFAULT_QUERY_BUDGET) -> int:
     """How many vertices of ``category``'s corridor fit in one request.
 
-    ``build_query`` emits one ``around`` per tag filter per vertex, so a
-    category with five filters reaches the budget on a fifth of the vertices a
-    single-filter one does. The budget is per request and global, because the
+    ``build_query`` emits one ``around`` per exact filter per vertex, so a
+    category with ten values reaches the budget on a tenth of the vertices a
+    single-value one does. The budget is per request and global, because the
     limit it stands for is the server's rather than the category's.
     """
-    filters = len(category.tags)
+    filters = filter_count(category)
     if query_budget < filters * 2:
         raise ValueError(
             f"A query budget of {query_budget} cannot hold two vertices of "
@@ -237,21 +266,36 @@ def chunk_track(
     return chunks
 
 
+def filter_count(category: Category) -> int:
+    """Exact-match filters per vertex: one per value, one for a key-only filter."""
+    return sum(len(values) if values else 1 for _, values in category.tags)
+
+
 def build_query(
     category: Category,
     line: Sequence[Point],
     timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
+    radius_m: float | None = None,
 ) -> str:
-    """An Overpass QL query for ``category`` within its radius of ``line``.
+    """An Overpass QL query for ``category`` within ``radius_m`` of ``line``.
+
+    ``radius_m`` defaults to ``places.query_radius_for`` of the category's
+    radius, which is wider than it for a category under the query floor
+    (D-52); the caller filters the answer back to the category's own radius.
+
+    One exact-match statement per value, never a value regex (D-51). The two
+    select the same objects, and the regex was the dominant cost measured:
+    ``natural`` took 52 s as a regex and 3 s as exact matches over the same ten
+    vertices.
 
     One ``around`` per vertex, unioned, rather than one ``around`` carrying the
     whole line. The linestring form is documented and accepted, and against
     this server it matched nothing: 27 correct vertices at a 2500 m radius
     returned no elements while a single one of those same vertices returned 36.
-    A union of circles is the form that answers, and the geometry is sound
-    because the vertices are thinned against the radius rather than to a fixed
-    spacing -- see ``places.VERTEX_SPACING_FRACTION``, which keeps the corridor
-    at roughly 93% of the radius at its narrowest, midway between two vertices.
+    A union of circles is the form that answers. The vertices are thinned
+    against the radius rather than to a fixed spacing -- see
+    ``places.vertex_spacing_for``, which guarantees the category's radius under
+    the query floor and holds roughly 93% of it on a straight track elsewhere.
 
     ``nwr`` and ``out center`` rather than ``node`` and ``out``: campsites and
     many guest houses are mapped as ways or relations, and a node-only query
@@ -261,24 +305,27 @@ def build_query(
     if not line:
         raise ValueError("Cannot build a query for an empty line")
 
+    radius = query_radius_for(category.radius_m) if radius_m is None else radius_m
     statements = "\n".join(
-        f"  nwr{_tag_filter(key, values)}"
-        f"(around:{category.radius_m:.0f},{point.lat:.6f},{point.lon:.6f});"
-        for key, values in category.tags
+        f"  nwr{tag_filter}(around:{radius:.0f},{point.lat:.6f},{point.lon:.6f});"
+        for tag_filter in _tag_filters(category)
         for point in line
     )
     return f"[out:json][timeout:{timeout_s}];\n(\n{statements}\n);\nout center tags;"
 
 
-def _tag_filter(key: str, values: Sequence[str] | None) -> str:
-    """One tag filter in Overpass QL.
+def _tag_filters(category: Category) -> list[str]:
+    """The category's filters in Overpass QL, one exact match per value.
 
-    A category with no value list accepts any value for the key, which is how
-    ``historic=*`` covers the many kinds of historic site without listing them.
+    A key with no value list accepts any value, which is how ``historic=*``
+    covers the many kinds of historic site without listing them; it is a
+    key lookup, not a regex, so it stays one filter.
     """
-    if values is None:
-        return f'["{key}"]'
-    return f'["{key}"~"^({"|".join(values)})$"]'
+    return [
+        f'["{key}"]' if values is None else f'["{key}"="{value}"]'
+        for key, values in category.tags
+        for value in (values or [None])
+    ]
 
 
 def http_transport(
@@ -328,6 +375,12 @@ def fetch(
     survives being asked twice; a dropped result usually does not. If the
     second answer is also empty the empty answer stands, so a route that really
     has no water still reports none.
+
+    An answer carrying a ``remark`` is ``OverpassIncomplete`` and is not
+    retried: the measured timeouts repeated identically on every attempt, so a
+    second try only holds a slot for another two minutes. That also keeps it
+    out of ``_confirm_empty``, whose second question is for an empty list with
+    no remark, and out of the cache, since nothing is written for a failure.
 
     Anything else -- a rejected query, a bad endpoint -- fails immediately.
     Retrying a request the server understood and declined only doubles the load.
@@ -420,9 +473,15 @@ def _parse(body: str) -> dict[str, Any]:
     except ValueError as exc:
         raise OverpassError(f"Overpass returned a response that is not JSON: {exc}") from exc
 
+    remark = parsed.get("remark")
     if "elements" not in parsed:
-        remark = parsed.get("remark", "no elements and no remark")
-        raise OverpassError(f"Overpass returned no elements: {remark}")
+        if remark:
+            raise OverpassIncomplete(str(remark), 0)
+        raise OverpassError("Overpass returned no elements: no elements and no remark")
+    if remark:
+        # Refused with or without elements: a remark says the answer is not the
+        # whole answer, and nothing downstream can tell how much is missing.
+        raise OverpassIncomplete(str(remark), len(parsed["elements"]))
 
     return parsed
 

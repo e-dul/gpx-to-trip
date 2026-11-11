@@ -22,11 +22,13 @@ from gpx_to_trip.overpass import (
     DEFAULT_QUERY_BUDGET,
     DEFAULT_RETRY_AFTER_S,
     OverpassError,
+    OverpassIncomplete,
     OverpassRateLimited,
     OverpassUnavailable,
     build_query,
     chunk_track,
     fetch,
+    filter_count,
     max_vertices_for,
 )
 from gpx_to_trip.places import CATEGORIES, vertex_spacing_for
@@ -57,13 +59,33 @@ def test_query_searches_a_circle_around_every_vertex():
     The linestring form of ``around`` is accepted and matches nothing against
     this server, so the corridor is built as a union of circles instead.
     """
-    query = build_query(CATEGORIES["water"], _line(4))
+    query = build_query(CATEGORIES["toilets"], _line(4))
 
     assert "[out:json][timeout:120];" in query
-    assert "(around:400,49.471700,20.019200);" in query
-    assert "(around:400,49.473500,20.019200);" in query
-    # One statement per vertex per tag filter, not one per tag filter.
-    assert query.count("around:") == 4 * len(CATEGORIES["water"].tags)
+    assert "(around:1200,49.471700,20.019200);" in query
+    assert "(around:1200,49.473500,20.019200);" in query
+    # One statement per vertex per exact filter, not one per tag filter.
+    assert query.count("around:") == 4 * filter_count(CATEGORIES["toilets"])
+
+
+def test_every_value_is_matched_exactly_never_by_regex():
+    """A regex selected the same objects at up to 17 times the cost (D-51)."""
+    for name, category in CATEGORIES.items():
+        query = build_query(category, _line(2))
+        assert "~" not in query, name
+        assert query.count("around:") == 2 * filter_count(category), name
+
+    water = build_query(CATEGORIES["water"], _line(1))
+    assert '["amenity"="drinking_water"]' in water
+    assert '["amenity"="water_point"]' in water
+    assert '["man_made"="water_tap"]' in water
+
+
+def test_a_small_radius_is_queried_at_the_floor_and_a_given_radius_as_given():
+    """The floor is the default; a caller stating the radius gets that radius (D-52)."""
+    assert "(around:1200," in build_query(CATEGORIES["water"], _line(1))
+    assert "(around:2500," in build_query(CATEGORIES["attraction"], _line(1))
+    assert "(around:400," in build_query(CATEGORIES["water"], _line(1), radius_m=400.0)
 
 
 def test_a_vertex_is_never_folded_into_a_linestring():
@@ -89,8 +111,8 @@ def test_query_asks_for_ways_and_relations_by_their_centre():
 
 def test_a_value_free_filter_matches_any_value():
     query = build_query(CATEGORIES["attraction"], _line(2))
-    assert '["historic"]' in query
-    assert '["tourism"~"^(attraction|viewpoint|museum|artwork)$"]' in query
+    assert 'nwr["historic"](around:' in query
+    assert '["tourism"="viewpoint"]' in query
 
 
 def test_query_needs_a_line():
@@ -190,7 +212,7 @@ def test_a_chunk_holds_no_more_statements_than_the_budget_allows():
     the same arithmetic the split used.
     """
     track = _wiggly_track(2000)
-    budget = 304
+    budget = DEFAULT_QUERY_BUDGET
 
     for name, category in CATEGORIES.items():
         kept = decimate_indices(track, min_spacing_m=vertex_spacing_for(category.radius_m))
@@ -213,18 +235,25 @@ def test_a_budget_too_small_for_a_corridor_is_refused():
         max_vertices_for(CATEGORIES["rest"], query_budget=len(CATEGORIES["rest"].tags))
 
 
-def test_the_chunks_the_warm_cache_holds_are_still_the_chunks_asked_for():
+def test_the_split_of_the_example_track_is_the_one_the_cache_was_built_for():
     """The cache is keyed on the query text, so a split change strands entries.
 
-    These three categories' cached answers over ``example/single-day.gpx`` cost
-    live querying against a free public service, and the budget was chosen at
-    304 to keep them reachable: their splits under it are the ones the width of
-    50 km produced. Vertex counts rather than digests, so the test says what
-    changed when it fails.
+    D-51 and D-52 stranded every entry once, deliberately. These are the splits
+    of ``example/single-day.gpx`` under them, so a later change that moves one
+    -- and silently re-queries a free public service -- fails here first and
+    says which category moved. Vertex counts rather than digests, so the test
+    says what changed when it fails.
     """
     track = load_track("example/single-day.gpx").points
     route_m = cumulative_distances_m(track)
-    expected = {"attraction": [27], "supplies": [44], "water": [152, 25]}
+    expected = {
+        "attraction": [27],
+        "supplies": [44],
+        "water": [66],
+        "rest": [60, 30],
+        "toilets": [89],
+        "natural": [27],
+    }
 
     for name, counts in expected.items():
         category = CATEGORIES[name]
@@ -444,6 +473,63 @@ def test_a_response_without_elements_is_an_error_not_an_empty_result():
 
     with pytest.raises(OverpassError, match="timed out"):
         fetch("https://example.invalid/api", "query", transport=lambda *_: remark)
+
+
+def test_a_remark_beside_an_empty_list_is_refused_not_a_zero():
+    """The measured case: `natural` timing out answers 200, `elements: []` and a remark.
+
+    Accepted, that is "no lake within 2.5 km", cached. Refused, the category is
+    reported as failed (D-50).
+    """
+    body = json.dumps({"version": 0.6, "elements": [], "remark": "runtime error: Query timed out"})
+    attempts = []
+
+    def transport(endpoint: str, query: str) -> str:
+        attempts.append(query)
+        return body
+
+    with pytest.raises(OverpassIncomplete, match="timed out") as caught:
+        fetch("https://example.invalid/api", "query", transport=transport, sleep=lambda _: None)
+
+    assert caught.value.partial_elements == 0
+    assert len(attempts) == 1, "a remark is not an empty answer to confirm"
+
+
+def test_a_partial_answer_is_rejected_and_says_how_much_was_discarded():
+    """A remark with elements is a list cut short at an unknown point."""
+    full = json.loads((FIXTURES / "water-1.json").read_text(encoding="utf-8"))
+    full["remark"] = "runtime error: Query run out of memory"
+    body = json.dumps(full)
+
+    with pytest.raises(OverpassIncomplete, match="2 elements was rejected") as caught:
+        fetch("https://example.invalid/api", "query", transport=lambda *_: body)
+
+    assert caught.value.partial_elements == 2
+    assert caught.value.remark == "runtime error: Query run out of memory"
+
+
+def test_a_cached_body_with_a_remark_is_a_miss_not_a_zero():
+    """An entry written before the refusal existed must not be served as an answer."""
+    from datetime import UTC, datetime
+
+    from gpx_to_trip.overpass import CachedResponse, fetch_cached
+
+    poisoned = json.dumps({"elements": [], "remark": "runtime error: Query timed out"})
+    full = (FIXTURES / "water-1.json").read_text(encoding="utf-8")
+
+    class Stale:
+        def get(self, endpoint, query, now=None):
+            return CachedResponse(body=poisoned, fetched_at=datetime.now(UTC))
+
+        def put(self, *args, **kwargs):
+            return "key"
+
+    result = fetch_cached(
+        "https://example.invalid/api", "query", cache=Stale(), transport=lambda *_: full
+    )
+
+    assert result.cached is False
+    assert result.elements == 2
 
 
 @pytest.mark.network

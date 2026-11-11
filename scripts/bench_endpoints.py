@@ -6,6 +6,8 @@ third-party service without a run directory behind it.
 
     uv run python scripts/bench_endpoints.py
     uv run python scripts/bench_endpoints.py --json bench.json --repeats 2
+    uv run python scripts/bench_endpoints.py --endpoint URL --category water \
+        --radius water=400 --radius water=1000 --repeats 3
 
 What it measures, and why each figure is here:
 
@@ -20,6 +22,23 @@ What it measures, and why each figure is here:
   only where the sets agree.
 - **Latency**, per query, over ``--repeats`` attempts, reported as the median
   and the spread rather than one reading.
+- **Radius against cost**, with ``--radius CATEGORY=METRES``: each override is
+  its own query, sent as given with vertices at ``VERTEX_SPACING_FRACTION`` of
+  it (no query floor), so a wider corridor's fewer
+  vertices and larger area are measured together. Give the category's own
+  radius as one of the overrides to keep it as the baseline. The first chunk
+  is filled to the same statement budget at every radius, so a wider one
+  reaches further along the route: compare seconds per route kilometre, which
+  the label's span gives, not seconds per query.
+- **Filter form against cost**, with ``--filter-form regex --filter-form
+  exact``: the same chunk queried with one exact-match statement per value, as
+  the package sends (``["amenity"="cafe"]``, D-51), and with the value-list
+  regex it sent before (``["amenity"~"^(cafe|pub)$"]``). The geometry is the
+  same chunk in both, so only the filter differs.
+
+The radius given is the radius sent, with vertices at ``VERTEX_SPACING_FRACTION``
+of it: the bench measures a query as stated, so the package's query floor and
+its spacing (D-52) are not applied here.
 
 It is not a test and asserts nothing: a difference is a measurement to record,
 not a failure. Paste the table into the note in docs/plan/engineering.md that
@@ -41,22 +60,23 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.geo import cumulative_distances_m, decimate_indices
+from gpx_to_trip.geo import Point, cumulative_distances_m, decimate_indices
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
     DEFAULT_ENDPOINT,
     DEFAULT_QUERY_BUDGET,
+    DEFAULT_QUERY_TIMEOUT_S,
     USER_AGENT,
     build_query,
     chunk_track,
     http_transport,
     max_vertices_for,
 )
-from gpx_to_trip.places import CATEGORIES, vertex_spacing_for
+from gpx_to_trip.places import CATEGORIES, VERTEX_SPACING_FRACTION, Category
 
 # The instances under comparison. The first is what the CLI defaults to; the
 # other two are community instances the owner proposed rotating to. This list
@@ -81,7 +101,7 @@ DEFAULT_PAUSE_S = 2.0
 
 # Statuses an instance returns instead of an answer. Reported rather than
 # retried: a bench that retries measures the retry.
-HTTP_TIMEOUT_S = 180.0
+HTTP_TIMEOUT_S = 220.0
 
 
 @dataclass
@@ -158,29 +178,97 @@ class Status:
         }
 
 
-def build_queries(gpx: str, names: list[str], query_budget: int) -> list[tuple[str, str]]:
-    """One query per category, built exactly as `find-places-along-route` builds it.
+def parse_radius_overrides(overrides: list[str], names: list[str]) -> dict[str, list[float]]:
+    """``CATEGORY=METRES`` pairs, grouped by category in the order given.
 
-    The first chunk of each category, which is the same geometry the CLI would
-    send first: a query composed for the bench would measure a query no run
-    makes.
+    A category may be named more than once, because comparing radii is the
+    point: each value becomes its own query. The checks are the ones
+    ``find-places-along-route --radius`` makes, so a value the CLI would refuse
+    is not benched.
+    """
+    radii: dict[str, list[float]] = {}
+    for override in overrides:
+        name, _, value = override.partition("=")
+        if name not in names:
+            raise ValueError(f"--radius {override} names a category that is not being queried.")
+        try:
+            radius_m = float(value)
+        except ValueError:
+            raise ValueError(f"--radius {override} is not a number of metres.") from None
+        if radius_m <= 0:
+            raise ValueError(f"--radius {override} must be positive.")
+        if radius_m in radii.get(name, []):
+            raise ValueError(f"--radius {override} is given twice.")
+        radii.setdefault(name, []).append(radius_m)
+    return radii
+
+
+FILTER_FORMS = ("regex", "exact")
+
+
+def build_regex_query(category: Category, line: list[Point]) -> str:
+    """``overpass.build_query`` with each value list as one regex, as before D-51.
+
+    Bench-only: kept so the measurement that retired it can be repeated.
+    Everything but the filter -- the header, ``nwr``, the ``around`` per
+    vertex, ``out center tags`` -- is identical, so a difference in time is the
+    filter's.
+    """
+    filters = [
+        f'["{key}"]' if values is None else f'["{key}"~"^({"|".join(values)})$"]'
+        for key, values in category.tags
+    ]
+    statements = "\n".join(
+        f"  nwr{tag_filter}(around:{category.radius_m:.0f},{point.lat:.6f},{point.lon:.6f});"
+        for tag_filter in filters
+        for point in line
+    )
+    return f"[out:json][timeout:{DEFAULT_QUERY_TIMEOUT_S}];\n(\n{statements}\n);\nout center tags;"
+
+
+def build_queries(
+    gpx: str,
+    names: list[str],
+    query_budget: int,
+    radii: dict[str, list[float]] | None = None,
+    forms: list[str] | None = None,
+) -> list[tuple[str, str]]:
+    """One query per category, radius and filter form, built as `find-places-along-route` builds it.
+
+    The first chunk of each, which is the same geometry the CLI would send
+    first: a query composed for the bench would measure a query no run makes.
+    A category without an override is queried at its own radius only, and in
+    the exact form only unless ``forms`` asks for more.
     """
     track = load_track(gpx)
     distances_m = cumulative_distances_m(track.points)
     queries: list[tuple[str, str]] = []
     for name in names:
-        category = CATEGORIES[name]
-        spacing_m = vertex_spacing_for(category.radius_m)
-        kept = decimate_indices(track.points, min_spacing_m=spacing_m)
-        chunks = chunk_track(
-            [track.points[index] for index in kept],
-            max_vertices=max_vertices_for(category, query_budget),
-            positions_m=[distances_m[index] for index in kept],
-        )
-        chunk = chunks[0]
-        statements = len(category.tags) * len(chunk.line)
-        label = f"{name} ({len(chunk.line)} vertices, {statements} statements)"
-        queries.append((label, build_query(category, chunk.line)))
+        for radius_m in (radii or {}).get(name) or [CATEGORIES[name].radius_m]:
+            category = replace(CATEGORIES[name], radius_m=radius_m)
+            spacing_m = radius_m * VERTEX_SPACING_FRACTION
+            kept = decimate_indices(track.points, min_spacing_m=spacing_m)
+            chunks = chunk_track(
+                [track.points[index] for index in kept],
+                max_vertices=max_vertices_for(category, query_budget),
+                positions_m=[distances_m[index] for index in kept],
+            )
+            chunk = chunks[0]
+            # The span is part of the label because a wider spacing reaches
+            # further along the route inside one budget: two radii whose first
+            # chunks cover different lengths are not the same question.
+            span_km = chunk.to_km - chunk.from_km
+            for form in forms or ["exact"]:
+                if form == "regex":
+                    query = build_regex_query(category, chunk.line)
+                else:
+                    query = build_query(category, chunk.line, radius_m=radius_m)
+                statements = query.count("(around:")
+                label = (
+                    f"{name} @ {radius_m:.0f} m {form} ({len(chunk.line)} vertices, "
+                    f"{statements} statements, {span_km:.1f} km)"
+                )
+                queries.append((label, query))
     return queries
 
 
@@ -259,13 +347,13 @@ def run_bench(
 ) -> tuple[list[Status], list[Attempt]]:
     """Every endpoint against every query, with a pause between calls.
 
-    **Round by round, not endpoint by endpoint**: each round sends one query to
-    each instance before any instance sees that query a second time, so a
-    repeat of n puts n x ``pause_s`` x (endpoints - 1) between two requests to
-    the same host instead of ``pause_s``. That is the lighter order for the
-    instances, and it also stops ``--repeats`` from measuring one instance at
-    one moment and the next at another: a server that slows down mid-bench
-    now slows down for every endpoint's round alike.
+    **Round by round, not endpoint by endpoint**: each round sends every query
+    to each instance before any instance sees a query a second time. That is
+    the lighter order for the instances, and it also stops ``--repeats`` from
+    measuring one instance or one query at one moment and the next at another:
+    a server that slows down mid-bench slows down for every endpoint's round
+    and for every radius of a category alike, which is what makes two radii
+    comparable at all.
     """
     statuses = []
     for endpoint in endpoints:
@@ -275,8 +363,8 @@ def run_bench(
     attempts: list[Attempt] = []
     total = len(endpoints) * len(queries) * repeats
     sent = 0
-    for query_name, query in queries:
-        for round_index in range(repeats):
+    for round_index in range(repeats):
+        for query_name, query in queries:
             for endpoint in endpoints:
                 sent += 1
                 print(
@@ -334,9 +422,10 @@ def report(statuses: list[Status], attempts: list[Attempt], queries: list[tuple[
 
     lines.append("\n### Parity, against the first endpoint\n")
     lines.append(
-        "| Query | Endpoint | Elements | Digest | Missing here | Extra here | Data until | Error |"
+        "| Query | Endpoint | Elements | Digest | Missing here | Extra here | Data until "
+        "| Remark | Error |"
     )
-    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for query_name, _ in queries:
         baseline_endpoint = endpoints[0] if endpoints else None
         baseline = next(
@@ -414,6 +503,26 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_QUERY_BUDGET,
         help=f"Statements per request (default: {DEFAULT_QUERY_BUDGET}).",
     )
+    parser.add_argument(
+        "--radius",
+        action="append",
+        default=[],
+        metavar="CATEGORY=METRES",
+        help=(
+            "Query CATEGORY at this radius instead of its own, repeatable; each value "
+            "is a separate query, so name the category's own radius too to keep a baseline."
+        ),
+    )
+    parser.add_argument(
+        "--filter-form",
+        action="append",
+        dest="forms",
+        choices=FILTER_FORMS,
+        help=(
+            "Tag filter form, repeatable (default: exact, as the package sends). "
+            "regex joins each value list into one regex, the form D-51 retired."
+        ),
+    )
     parser.add_argument("--json", default=None, help="Also write the raw figures to this path.")
     parser.add_argument(
         "--dry-run",
@@ -424,7 +533,12 @@ def main(argv: list[str] | None = None) -> int:
 
     endpoints = args.endpoints or list(ENDPOINTS)
     categories = args.categories or list(DEFAULT_CATEGORIES)
-    queries = build_queries(args.gpx, categories, args.query_budget)
+    try:
+        radii = parse_radius_overrides(args.radius, categories)
+    except ValueError as exc:
+        parser.error(str(exc))
+    forms = list(dict.fromkeys(args.forms or ["exact"]))
+    queries = build_queries(args.gpx, categories, args.query_budget, radii, forms)
 
     print(
         f"{len(endpoints)} endpoints x {len(queries)} queries x {args.repeats} "
@@ -447,6 +561,8 @@ def main(argv: list[str] | None = None) -> int:
                 {
                     "gpx": args.gpx,
                     "query_budget": args.query_budget,
+                    "radius_overrides": radii,
+                    "filter_forms": forms,
                     "repeats": args.repeats,
                     "queries": [name for name, _ in queries],
                     "status": [s.to_dict() for s in statuses],

@@ -312,7 +312,9 @@ Three distinctions the response keeps, and you should not collapse:
 
 - `found: 0` means nothing with the matched tags is in OpenStreetMap within the
   radius searched. It is not evidence that nothing is there.
-- `found: null` means that category's query failed. Unknown, not absent.
+- `found: null` means that category's query failed. Unknown, not absent. An
+  answer the server marked as unfinished — a `remark` beside the elements — is
+  a failure too, even with elements in it (D-50).
 - **A `found: 0` has already been asked twice.** An empty answer is re-queried
   once before it is believed, because the public endpoint at capacity answers
   HTTP 200 with no elements and no remark — a dropped result arriving in the
@@ -326,24 +328,29 @@ Three distinctions the response keeps, and you should not collapse:
   detour distance. Nothing yet costs detours.
 
 Long routes are split into chunks of at most `--query-budget` Overpass
-statements (default 304) and queried once per category per chunk, so one
+statements (default 420) and queried once per category per chunk, so one
 timeout costs one stretch rather than the route. A rate-limited or unavailable
 request is retried once and then given up on. The budget counts what the
-server's run time is bound by — one `around` per tag filter per vertex — so how
-much route a request covers is derived rather than configured: `food` at one
-filter and 900 m spacing takes 273 km of thinned line, `rest` at five filters
-and 450 m takes 27 km. The span a chunk reports is route kilometres, the same
+server's run time is bound by — one `around` per exact tag value per vertex,
+since values are matched exactly rather than by regex (D-51) — so how much
+route a request covers is derived rather than configured: `food` at five values
+and 900 m spacing takes about 76 km of thinned line, `rest` at seven values and
+600 m about 36 km. The span a chunk reports is route kilometres, the same
 measure as a place's `at_km`, and is longer than the thinned geometry it sent
 wherever the thinning cut corners.
 Each query names one circle per track vertex rather than one corridor around
 the whole line: the linestring form of Overpass's `around` is valid and matched
 nothing against the public endpoint, while a union of circles answers.
 
-How closely the track is followed is derived per category from its own radius,
-at `0.75` of it — about 1875 m for `attraction`, 300 m for `water` — so a wide
-search sends a fraction of the vertices a narrow one does. `--vertex-spacing-m`
-overrides it for every category at once. The spacing each category used is
-reported beside its radius in the response.
+A category with a small radius — `water`, `rest`, `toilets` — is queried at
+1200 m and filtered back to its own radius (D-52). The wider circle costs
+almost nothing, and its margin lets the vertices sit `1200 − radius` apart
+while still covering the radius on any track shape: 800 m for `water`, 600 m
+for `rest`. Every other category is followed at `0.75` of its radius — about
+1875 m for `attraction` — which covers roughly 93% of it on a straight track
+and can miss a place where the track winds. `--vertex-spacing-m` overrides the
+spacing for every category at once. The response reports each category's
+`radius_m`, the `query_radius_m` actually sent, and the spacing used.
 
 A long call prints its progress to stderr — which category, which chunk, how
 many elements, how long each query took — while the JSON envelope goes to
@@ -351,8 +358,9 @@ stdout as usual. The same figures land in the run's `events.jsonl` as one
 `overpass_query` event per query, which is where they can be read after the
 fact.
 
-**Answers are cached locally.** A category over a 65 km route takes about 54
-seconds, so a repeated or replanned call is served from
+**Answers are cached locally.** A cold pass over a 65 km route takes about
+1.5–2 minutes — from a few seconds per category up to about 45 s for `rest` —
+so a repeated or replanned call is served from
 `.cache/overpass/` beside the run directories rather than from the public
 endpoint. Three things to know:
 
@@ -1141,6 +1149,25 @@ of `(osm_type, osm_id)` each returns. It prints the tables to paste into the
 note that holds the rotation decision in
 [docs/plan/engineering.md](docs/plan/engineering.md); `--json` keeps the raw
 figures. It asserts nothing: a difference is a measurement.
+
+`--radius CATEGORY=METRES`, repeatable, queries a category at another radius,
+each value as its own query, sent as given with vertices at 0.75 of it: the
+bench does not apply the package's 1200 m query floor (D-52).
+Name the category's own radius too to keep a baseline:
+
+```bash
+uv run python scripts/bench_endpoints.py --endpoint https://ovp.dresel.systems/api/interpreter \
+    --category water --radius water=400 --radius water=1000 --repeats 3
+```
+
+Each first chunk is filled to the same statement budget, so a wider radius
+reaches further along the route; the label states the span, and the figure to
+compare is seconds per route kilometre.
+
+`--filter-form regex --filter-form exact` queries the same chunk twice: with
+one exact-match statement per value, as the package sends (D-51, the
+default), and with the value-list regex it sent before. Only the filter
+differs.
 
 ## What is not here yet
 

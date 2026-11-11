@@ -164,7 +164,7 @@ the source record, and `events.jsonl` marks the query `cached` with it.
   break that could have been answered by it names it (D-25). That is why the
   list above is keyed to the day rather than to completeness.
 - How much route a request covers is derived, not chosen: a chunk holds at most
-  `--query-budget` Overpass statements, one per tag filter per vertex, and the
+  `--query-budget` Overpass statements, one per exact tag value per vertex, and the
   default is proven. There is no chunk width to name (D-24). Pass nothing.
 - The response makes §3's three distinctions as `found: 0` — a negative
   result inside the radius searched — `found: null`, a failed query, and

@@ -36,9 +36,11 @@ from .overpass import (
     Chunk,
     FetchResult,
     OverpassError,
+    OverpassIncomplete,
     build_query,
     chunk_track,
     fetch_cached,
+    filter_count,
     max_vertices_for,
 )
 from .overpass_cache import FileCache, cache_key
@@ -46,11 +48,14 @@ from .places import (
     CANDIDATE_WEIGHTS,
     CATEGORIES,
     DEFAULT_GAP_WARNING_KM,
+    QUERY_RADIUS_FLOOR_M,
     VERTEX_SPACING_FRACTION,
     CategoryResult,
     PlaceSurvey,
+    centre_tolerance_for,
     dedupe,
     place_from_element,
+    query_radius_for,
     route_bins,
     vertex_spacing_for,
     within_radius,
@@ -141,9 +146,10 @@ def _add_find_places(subparsers: Any) -> None:
         default=None,
         help=(
             "Track points closer together than this are dropped from the query geometry. "
-            f"Derived per category as {VERTEX_SPACING_FRACTION} of its search radius when "
-            "not given, so a wide search sends fewer vertices than a narrow one. One value "
-            "here applies to every category searched."
+            "Derived per category when not given: the margin of the "
+            f"{QUERY_RADIUS_FLOOR_M:.0f} m query floor for a small radius, which covers the "
+            f"radius on any track shape, and {VERTEX_SPACING_FRACTION} of the radius "
+            "otherwise. One value here applies to every category searched."
         ),
     )
     parser.add_argument(
@@ -151,7 +157,7 @@ def _add_find_places(subparsers: Any) -> None:
         type=int,
         default=DEFAULT_QUERY_BUDGET,
         help=(
-            "Overpass statements per request, one per tag filter per vertex "
+            "Overpass statements per request, one per exact tag filter per vertex "
             f"(default: {DEFAULT_QUERY_BUDGET}). How much route a request covers is "
             "derived from this and the category's own spacing, so a category with "
             "more filters is split into more chunks over the same track."
@@ -203,6 +209,9 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         # four-kilometre overnight search does not, and sending it the close
         # geometry anyway buys nothing and costs the server a great deal.
         spacing_m = args.vertex_spacing_m or vertex_spacing_for(category.radius_m)
+        # Wider than the category's radius under the floor (D-52); the answer is
+        # filtered back to the category's own radius below.
+        query_radius_m = query_radius_for(category.radius_m)
         kept = decimate_indices(track.points, min_spacing_m=spacing_m)
         # Each chunk reports where it is on the route, not how long the thinned
         # geometry it sent was: those differ by several kilometres, and by a
@@ -216,7 +225,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         places = []
         failure: str | None = None
         for chunk in chunks:
-            query = build_query(category, chunk.line)
+            query = build_query(category, chunk.line, radius_m=query_radius_m)
             # The query and the answer are the pass's evidence, numbered per
             # call like everything else it writes: a second pass adds its own
             # and the first one's stays readable (7d-1).
@@ -233,7 +242,12 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
             progress(
                 f"{name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
                 f"({chunk.index}/{len(chunks)}), {len(chunk.line)} points "
-                f"within {category.radius_m:.0f} m"
+                f"within {query_radius_m:.0f} m"
+                + (
+                    f", kept within {category.radius_m:.0f} m"
+                    if query_radius_m > category.radius_m
+                    else ""
+                )
             )
             started = time_module.perf_counter()
             try:
@@ -256,7 +270,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 # missing chunk rather than of the route.
                 elapsed = time_module.perf_counter() - started
                 progress(f"{name}: failed after {elapsed:.0f}s: {exc}")
-                _log_query(run, args, name, category, chunk, query, elapsed, error=str(exc))
+                _log_query(run, args, name, category, chunk, query, elapsed, error=exc)
                 failure = str(exc)
                 break
             elapsed = time_module.perf_counter() - started
@@ -287,9 +301,14 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 is not None
             )
 
-        inside, outside = within_radius(places, category.radius_m, spacing_m)
-        if outside:
-            discarded[name] = len(outside)
+        tolerance_m = centre_tolerance_for(category.radius_m)
+        inside, outside = within_radius(places, category.radius_m, tolerance_m)
+        # Past the category's radius but inside the query's is the floor working
+        # as designed. Only a place past what was asked for says the endpoint
+        # answered a different query.
+        unasked = [place for place in outside if place.offset_m > query_radius_m + tolerance_m]
+        if unasked:
+            discarded[name] = len(unasked)
 
         results.append(
             CategoryResult(
@@ -298,6 +317,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 places=None if failure else dedupe(inside),
                 error=failure,
                 vertex_spacing_m=spacing_m,
+                query_radius_m=query_radius_m,
             )
         )
 
@@ -470,7 +490,8 @@ def _discarded_issues(discarded: dict[str, int], categories: dict[str, Any]) -> 
             severity="warning",
             message=(
                 f"{count} {name} places were further from the track than the "
-                f"{categories[name].radius_m:.0f} m searched and were discarded. A way or "
+                f"{query_radius_for(categories[name].radius_m):.0f} m searched and were "
+                "discarded. A way or "
                 "relation reported by its centre can account for a few; more than that means "
                 "the endpoint is not answering the query as sent."
             ),
@@ -532,7 +553,7 @@ def _log_query(
     query: str,
     elapsed_s: float,
     answer: FetchResult | None = None,
-    error: str | None = None,
+    error: OverpassError | None = None,
 ) -> None:
     """Record one Overpass query in the run's event log.
 
@@ -545,6 +566,11 @@ def _log_query(
 
     ``age_s`` is the entry's age on a hit and zero on a miss, so the log
     distinguishes a cached answer from a fresh one and says how old it was.
+
+    A refused answer (D-50) also carries the server's ``remark`` and
+    ``rejected_elements``, the count that came back and was discarded. The
+    count is what says whether truncated answers happen at all, which is the
+    evidence any rule softer than refusal would have to rest on.
     """
     fields: dict[str, Any] = {
         "category": name,
@@ -554,13 +580,16 @@ def _log_query(
         "vertices": len(chunk.line),
         # What the server's run time is actually bound by, and what the chunk
         # count was chosen against: one ``around`` per tag filter per vertex.
-        "statements": len(chunk.line) * len(category.tags),
+        "statements": len(chunk.line) * filter_count(category),
         "radius_m": category.radius_m,
+        "query_radius_m": query_radius_for(category.radius_m),
         "digest": cache_key(args.endpoint, query)[:12],
         "duration_ms": round(elapsed_s * 1000.0, 1),
     }
     if answer is None:
-        fields.update(status="failed", error=error, cached=False, age_s=0.0)
+        fields.update(status="failed", error=str(error), cached=False, age_s=0.0)
+        if isinstance(error, OverpassIncomplete):
+            fields.update(remark=error.remark, rejected_elements=error.partial_elements)
     else:
         fields.update(
             status="empty" if answer.elements == 0 else "ok",

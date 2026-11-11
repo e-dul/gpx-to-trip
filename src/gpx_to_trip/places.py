@@ -124,9 +124,10 @@ CATEGORIES: dict[str, Category] = {
     # that stop on a campsite 15 m off the track, the only object near the
     # reservoir anything here could find, and the day stayed provisional on it.
     #
-    # Four tags in two filters, because the statement count per vertex is what
-    # the server is billed in (``overpass.DEFAULT_QUERY_BUDGET``). The radius
-    # is the attraction tolerance: a named feature is a thing to go and look
+    # Four values, so four exact statements per vertex (D-51) against
+    # ``overpass.DEFAULT_QUERY_BUDGET``. As a regex this category timed out at
+    # 120 s; matched exactly, ten vertices answered in 3 s. The radius is the
+    # attraction tolerance: a named feature is a thing to go and look
     # at, not a service the day depends on passing.
     #
     # Most of these are mapped as ways or relations, so the position is the
@@ -148,11 +149,21 @@ DEFAULT_GAP_WARNING_KM = 30.0
 # Query geometry is thinned to this fraction of the category's search radius.
 # A corridor is a buffer around the thinned line, so spacing has to be read
 # against the radius and not in metres: between two vertices this far apart the
-# corridor's half-width still holds about 93% of the radius, which is ample for
-# a pass that only locates candidates. A fixed spacing instead makes a wide
-# search pay for vertices it does not need -- and a query carrying hundreds of
-# them is the one the server is most likely to answer with nothing at all.
+# corridor's half-width still holds about 93% of the radius on a straight
+# track. That is not a guarantee: a winding track leaves the line between two
+# vertices, and a place within the radius of the track can fall outside every
+# circle (measured: 5 `attraction` objects, docs/plan/engineering.md § *Query
+# cost*). It is the rule wherever the query floor below does not apply.
 VERTEX_SPACING_FRACTION = 0.75
+
+# A category searched within less than this is queried at this radius and
+# filtered back to its own (D-52). Below about a kilometre an exact-match
+# statement costs the same whatever its radius, so the wider circle is nearly
+# free, and its margin over the category's radius buys sparse vertices with a
+# guarantee: spaced ``query - radius`` apart, every track point is within the
+# margin of a vertex, so every place within the radius of the track is within
+# the query radius of a vertex, however the track winds.
+QUERY_RADIUS_FLOOR_M = 1200.0
 
 # What makes a stretch dense enough to spend an allowance in, rather than to
 # visit one place in. Both figures are relative to something that means
@@ -306,10 +317,42 @@ def bin_candidate_weights(
     return {index: sum(values) / len(values) for index, values in totals.items()}
 
 
-def vertex_spacing_for(radius_m: float) -> float:
-    """How far apart query vertices may be when searching within ``radius_m``."""
+def query_radius_for(radius_m: float) -> float:
+    """The radius sent to the server when searching within ``radius_m`` (D-52).
+
+    The floor applies only where its guaranteed spacing, ``floor - radius``, is
+    no denser than the default ``VERTEX_SPACING_FRACTION`` of the radius,
+    which holds up to about 686 m. Just under the floor the margin would shrink towards zero
+    and the vertex count grow without bound, so a radius there, as from a
+    ``--radius`` override, is queried as it stands.
+    """
     if radius_m <= 0:
         raise ValueError("radius_m must be positive")
+    margin = QUERY_RADIUS_FLOOR_M - radius_m
+    return QUERY_RADIUS_FLOOR_M if margin >= radius_m * VERTEX_SPACING_FRACTION else radius_m
+
+
+def vertex_spacing_for(radius_m: float) -> float:
+    """How far apart query vertices may be when searching within ``radius_m``.
+
+    The query floor's margin where the floor applies, which guarantees the
+    radius is covered (D-52); ``VERTEX_SPACING_FRACTION`` of the radius
+    elsewhere, which does not.
+    """
+    query_m = query_radius_for(radius_m)
+    if query_m > radius_m:
+        return query_m - radius_m
+    return radius_m * VERTEX_SPACING_FRACTION
+
+
+def centre_tolerance_for(radius_m: float) -> float:
+    """How far past ``radius_m`` a way's reported centre may lie and still be kept.
+
+    ``within_radius``'s allowance for an object reported by its centre. It was
+    the vertex spacing until D-52 separated the two; it stays at the fraction
+    of the radius it always was, so a wider query does not widen what a
+    category accepts.
+    """
     return radius_m * VERTEX_SPACING_FRACTION
 
 
@@ -444,9 +487,11 @@ class CategoryResult:
     places: list[Place] | None
     error: str | None = None
     # The spacing of the geometry this category was queried with, derived from
-    # its own radius. Recorded because it is what the corridor's shape and the
-    # tolerance on ``offset_m`` both rest on.
+    # its own radius. Recorded because it is what the corridor's shape rests on.
     vertex_spacing_m: float | None = None
+    # The radius actually sent, wider than ``radius_m`` under the query floor
+    # (D-52); places beyond ``radius_m`` were filtered out locally.
+    query_radius_m: float | None = None
 
     @property
     def status(self) -> str:
@@ -1156,6 +1201,7 @@ class PlaceSurvey:
                 "found": result.found,
                 "radius_m": result.radius_m,
                 "vertex_spacing_m": result.vertex_spacing_m,
+                "query_radius_m": result.query_radius_m,
                 "status": result.status,
             }
             if result.places is None:

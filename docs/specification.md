@@ -457,9 +457,12 @@ How it queries, and why:
   category to a single timeout. The linestring form of `around` is valid
   Overpass, is accepted by this endpoint, and matches nothing (L-05), so the
   union of circles is the form that answers.
-- Vertex spacing is derived per category at a fraction of its own radius, so a
-  query's size scales with how narrow the search is rather than with a fixed
-  step.
+- Vertex spacing is derived per category from its own radius, so a query's
+  size scales with how narrow the search is rather than with a fixed step: the
+  query floor's margin for a small radius, which covers it on any track shape,
+  and 0.75 of the radius otherwise (D-52).
+- Tag values are matched exactly, one statement per value, never by regex
+  (D-51); a request holds at most the statement budget (D-24).
 - `nwr` with `out center`, because campsites and many guest houses are mapped as
   ways or relations and a node-only query misses most of them.
 - A radius per category: four kilometres is a reasonable detour to an overnight
@@ -838,7 +841,10 @@ is pruned or expires.
 
 Reason: L-03 held caching back until a run measured the need, and slice 3
 measured it — about 54 seconds per category over a 65 km route, reproduced
-across two runs, with a planning run now querying several categories. It also
+across two runs, with a planning run now querying several categories. After the
+endpoint change and D-51/D-52 the estimate is 3–45 s per category and about
+90 s for a typical five-category pass (docs/plan/engineering.md § *Query
+cost*): smaller, still once per track, and still worth not repeating. It also
 reduces load on a free public service, which Overpass's usage policy asks for
 independently of speed. What makes it acceptable at all is that a cached answer
 is distinguishable from a fresh one; that is sufficient for OSM facts and
@@ -851,7 +857,8 @@ is why §5 retrievals are not cached.
 alongside the `tool_call` event for the subcommand: the category, the chunk and
 its span, the vertex count, the statement count, the radius, a short digest of
 the query, the duration, the outcome, and — for a cache hit — `cached: true`
-with the entry's age in seconds.
+with the entry's age in seconds. A query refused under D-50 also carries the server's `remark`
+and `rejected_elements`, the count it returned and the pass discarded.
 
 Reason: one call to `find-places-along-route` sends a query per category per
 chunk, so a single `tool_call` record cannot say what any one of them cost.
@@ -1606,10 +1613,10 @@ forbid all three by a check.
 ### D-24 — A request is bounded by its statement count, not by a route length
 
 `find-places-along-route` splits a category's thinned corridor into chunks of
-at most `--query-budget` Overpass statements, default **304**. A query holds one
-`around` per tag filter per vertex, so the vertices a chunk may carry are
-`budget // len(category.tags)` and the route length per request is derived from
-that and the category's own spacing. There is no per-category setting: the cap
+at most `--query-budget` Overpass statements, default **420**. A query holds one
+`around` per exact tag filter per vertex (D-51), so the vertices a chunk may
+carry are `budget // filter_count(category)` and the route length per request is
+derived from that and the category's own spacing. There is no per-category setting: the cap
 belongs to the server, so one global budget expresses it.
 
 Reason: a chunk length in kilometres is the same limit in the wrong unit. Vertex
@@ -1620,11 +1627,13 @@ number nothing could justify. Worse, the width is part of the cache key (D-20),
 so a run naming categories cached at different widths re-queried the mismatched
 ones live; that cost one abandoned run.
 
-304 is the largest request measured answering: `water` over 152 vertices at two
-filters, in 99 s. The figure is calibrated, not derived — per-statement cost
-rises with the radius, so `attraction` took 68 s for 54 statements where `water`
-took 41 s for 50. Statement count is still the best single predictor available
-from the measurements, and it is the only one the server documents a cap on.
+420 is the largest exact request measured: `rest` over 60 vertices at seven
+values, in 28 s on the default endpoint, a quarter of the declared timeout. It
+replaced 304, which was counted in regex statements; the regex, not the radius,
+was what made per-statement cost vary tenfold (docs/plan/engineering.md
+§ *Query cost*). An exact statement cost 0.05–0.075 s from 600 to 2000 m, so the
+statement count is now a fair predictor. A slower endpoint is not covered:
+`overpass-api.de` was about 12× slower on one exact query.
 
 Chunks are filled in order rather than equalised in size. Both take
 `ceil((n - 1) / (max_vertices - 1))` requests, so equalising saves nothing and
@@ -2145,3 +2154,60 @@ already holds is worth more than a correct cost that needs a service, a key and
 a network call at the one step that must stay cheap. Revisiting it means
 introducing routing, which is a V1.1+ question and is noted as one in
 docs/plan/engineering.md.
+
+### D-50 — An Overpass answer carrying a remark is refused
+
+A response with a `remark` is `OverpassIncomplete`, an `OverpassError`, whether
+or not it also holds elements. The category is reported as failed through the
+path a 502 already takes; nothing is cached; a cached body with a remark is a
+miss. It is not retried: the measured timeouts repeated on every attempt.
+
+Reason: Overpass reports a query it gave up on as HTTP 200 with
+`"elements": []` and `remark: "runtime error: Query timed out"` (measured
+2026-11-10, `natural`, both instances). Accepted, that is a zero meaning "the
+server stopped", reported as "no lake within 2.5 km" and cached across runs —
+the false negative D-04 forbids. A remark with elements is the same answer cut
+short at an unknown point, so its gap figures would be wrong while looking
+complete.
+
+**Revisit on evidence, not on taste.** No answer with both a remark and
+elements has been observed. `rejected_elements` in the `overpass_query` event
+(D-21) is what would show one; keeping a truncated answer, marked incomplete
+and uncached, is the softer rule that evidence could justify.
+
+### D-51 — Tag values are matched exactly, one statement per value
+
+`build_query` emits `["amenity"="cafe"]`, `["amenity"="pub"]`, … rather than
+`["amenity"~"^(cafe|pub)$"]`. A key with no value list (`historic`) stays a
+key-only filter.
+
+Reason: measured on the same vertices, the two forms returned identical objects
+and the regex was the dominant cost — `natural` 52 s against 3 s, `supplies` at
+2000 m 64.5 s against 7.5 s, and even single-value `toilets` 13 s against 5.7 s
+(docs/plan/engineering.md § *Query cost*). Exact loses only where many values
+meet few vertices (`overnight` 5.6 s against 7.2 s); one rule is kept over a
+per-category choice worth about 12 s a pass, paid once per track.
+
+The query text changes, so every cache entry (D-20) is stranded once.
+
+### D-52 — A small radius is queried at 1200 m and filtered back
+
+A category whose radius is at most about 686 m — `water`, `rest`, `toilets` —
+is queried at `QUERY_RADIUS_FLOOR_M` (1200 m), with vertices spaced
+`1200 − radius` apart, and its answer filtered to its own radius with the
+centre tolerance it had before (0.75 × radius). Above that the radius is sent
+as it stands, at 0.75 × radius spacing. The response reports `query_radius_m`
+beside `radius_m`; `places_outside_radius` fires only for a place past the
+query radius.
+
+Reason: an exact statement costs the same at 600 m and 1200 m, so the wider
+circle is nearly free and buys sparser vertices — measured per km, `water` 2.4×
+and `rest` 1.8× faster at 0.75 × R spacing. Spaced by the margin, every track
+point is within it of a vertex, so every place within the radius of the track
+is inside a circle however the track winds; the 0.75 × r rule only covers ~93%
+of the radius on a straight track, and missed 5 `attraction` objects on a
+winding one. The ~686 m limit is where the margin stops being wider than the
+default spacing, so the floor never adds vertices.
+
+**Known limitation:** categories at or above the limit keep the uncovered
+0.75 × r spacing. Closing it needs R > r for them too, unmeasured in exact form.

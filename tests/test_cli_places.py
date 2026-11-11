@@ -23,6 +23,7 @@ from cli_helpers import (
     _write,
 )
 
+from gpx_to_trip.geo import Point
 from gpx_to_trip.models import (
     Source,
 )
@@ -159,8 +160,12 @@ def test_each_category_is_queried_with_geometry_for_its_own_radius(
     )
 
     categories = envelope["data"]["categories"]
-    assert categories["water"]["vertex_spacing_m"] == pytest.approx(300.0)
+    # water is under the query floor: 1200 m sent, spaced by the 800 m margin (D-52).
+    assert categories["water"]["vertex_spacing_m"] == pytest.approx(800.0)
+    assert categories["water"]["query_radius_m"] == pytest.approx(1200.0)
+    assert categories["water"]["radius_m"] == pytest.approx(400.0)
     assert categories["overnight"]["vertex_spacing_m"] == pytest.approx(3000.0)
+    assert categories["overnight"]["query_radius_m"] == pytest.approx(4000.0)
 
     places = Path(run) / "places"
     assert _query_vertices(places / "query-water-1-001.overpassql") > _query_vertices(
@@ -344,10 +349,10 @@ def test_a_source_row_reads_as_prose_rather_than_a_format_string(
     )
 
     sources = json.loads((Path(run) / "places" / "sources-001.json").read_text(encoding="utf-8"))
-    titles = [source["title"] for source in sources]
-    assert titles == [
+    titles = {source["title"] for source in sources}
+    assert titles == {
         "Restaurants, cafes, bars, pubs and takeaways, within 1.2 km of the route (OpenStreetMap)"
-    ]
+    }
     assert "OpenStreetMap food data" not in " ".join(titles)
     assert sources[0]["claim"].startswith("Restaurants, cafes, bars, pubs and takeaways")
 
@@ -545,7 +550,7 @@ def test_long_routes_are_queried_in_chunks(capsys, tmp_path, multi_day_gpx, monk
         "304",
     )
 
-    assert calls.count("water") == 4
+    assert calls.count("water") == 2
     # The duplicate id across chunk corridors is counted once.
     detail = json.loads((Path(run) / "places" / "places-001.json").read_text(encoding="utf-8"))
     assert len(detail["places"]) == 2
@@ -581,6 +586,55 @@ def test_places_from_outside_the_radius_are_discarded_and_reported(
     assert issue["severity"] == "warning"
     assert issue["detail"]["category"] == "water"
     assert envelope["data"]["categories"]["water"]["found"] == 0
+
+
+def test_a_place_past_the_radius_but_inside_the_query_is_dropped_without_a_warning(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """Under the floor, the server returns places out to 1200 m by design (D-52).
+
+    They are filtered back to the category's 400 m, and that is not the endpoint
+    answering a different query: only a place past the query radius is.
+    """
+    from gpx_to_trip.geo import haversine_m
+    from gpx_to_trip.gpx_io import load_track
+
+    track = load_track(multi_day_gpx).points
+    # Somewhere 750-1150 m from the nearest track point: past 400 m plus the
+    # 300 m centre tolerance, inside the 1200 m query.
+    place = next(
+        candidate
+        for anchor in track[:: max(1, len(track) // 40)]
+        for dlat, dlon in ((0.009, 0.0), (-0.009, 0.0), (0.0, 0.0135), (0.0, -0.0135))
+        if 750.0
+        < min(
+            haversine_m(candidate := Point(anchor.lat + dlat, anchor.lon + dlon), p) for p in track
+        )
+        < 1150.0
+    )
+    body = json.dumps(
+        {
+            "version": 0.6,
+            "elements": [
+                {
+                    "type": "node",
+                    "id": 5002,
+                    "lat": place.lat,
+                    "lon": place.lon,
+                    "tags": {"amenity": "drinking_water"},
+                }
+            ],
+        }
+    )
+    _fake_overpass(monkeypatch, bodies={"water": body})
+    run = _new_run(capsys, tmp_path)
+
+    _, envelope = _run(
+        capsys, "find-places-along-route", str(multi_day_gpx), "--run", run, "--categories", "water"
+    )
+
+    assert envelope["data"]["categories"]["water"]["found"] == 0
+    assert not any(i["code"] == "places_outside_radius" for i in envelope["issues"])
 
 
 def test_places_response_stays_small(capsys, tmp_path, multi_day_gpx, monkeypatch):
@@ -794,6 +848,37 @@ def test_a_failed_query_is_logged_and_not_cached(capsys, tmp_path, multi_day_gpx
     assert len(calls) == sent * 2, "a stored failure would make an outage permanent"
     assert [event["status"] for event in _places_events(run)] == ["failed", "failed"]
     assert _places_events(run)[0]["error"]
+
+
+def test_a_rejected_partial_answer_is_logged_with_what_was_discarded(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """The log is what says whether truncated answers happen, and how large they are."""
+    from gpx_to_trip.overpass import OverpassIncomplete
+
+    def truncated(endpoint, query, **kwargs):
+        raise OverpassIncomplete("runtime error: Query run out of memory", 7)
+
+    monkeypatch.setattr("gpx_to_trip.overpass.fetch", truncated)
+    run = _new_run(capsys, tmp_path)
+
+    _find_water(capsys, run, multi_day_gpx)
+
+    event = _places_events(run)[0]
+    assert event["status"] == "failed"
+    assert event["remark"] == "runtime error: Query run out of memory"
+    assert event["rejected_elements"] == 7
+    assert "7 elements was rejected" in event["error"]
+
+
+def test_an_ordinary_failure_carries_no_remark_fields(capsys, tmp_path, multi_day_gpx, monkeypatch):
+    _fake_overpass(monkeypatch, fail={"water"})
+    run = _new_run(capsys, tmp_path)
+
+    _find_water(capsys, run, multi_day_gpx)
+
+    event = _places_events(run)[0]
+    assert "remark" not in event and "rejected_elements" not in event
 
 
 def test_a_cache_dir_can_be_given(capsys, tmp_path, multi_day_gpx, monkeypatch):

@@ -199,22 +199,37 @@ The plan assembly below was the former, which is why it comes first.
       probably more than one retry, since the cost of waiting is far below the
       cost of re-querying a category from scratch.
 
-### The first run on a track waits five minutes, and the wait is usable
+### The first run on a track waits about two minutes, and the wait is usable
 
-A cold cache costs five categories at 60–90 s each, about five minutes before
-the agent has anything to plan with. The cache makes that a once-per-track
-cost, which is why this is a sequencing item and not a performance one. Nothing
-here is an argument for parallel queries: Overpass's usage policy asks for
-minimal concurrency against the public endpoint, this repository commits to
-respecting third-party service terms, and the saving would be about two minutes
-once per track.
+What a cold cache costs before the agent has anything to plan with, over the
+65 km `example/single-day.gpx`:
+
+| When | Setup | Typical five (`water`, `food`, `supplies`, `rest`, `attraction`) | All eight |
+| --- | --- | --- | --- |
+| 2026-11-03, measured | `overpass-api.de`, regex filters | ~5 min (60–90 s per category) | `natural` never answered |
+| 2026-11-11, estimated | `ovp.dresel.systems`, regex | ~2 min | ~4.5 min, `natural` fails at 120 s |
+| 2026-11-11, estimated | `ovp.dresel.systems`, exact filters, query floor (D-51, D-52) | **~1.5 min** | **~2 min**, `natural` ~8 s |
+
+The estimates add per-category first-chunk bench medians (§ *Query cost*), not
+a run; the first cold run's `overpass_query` durations replace them. Of the
+~90 s, `rest` is ~45 s (two chunks of seven values) and `food` ~17 s; the
+other three are under 10 s each. A fallback to `overpass-api.de` would cost
+several times as much.
+
+The cache makes this a once-per-track cost, which is why this is a sequencing
+item and not a performance one. Nothing here is an argument for parallel
+queries: Overpass's usage policy asks for minimal concurrency against the
+public endpoint, this repository commits to respecting third-party service
+terms, and the saving would now be under a minute once per track.
 
 - [ ] **Start discovery before §1 finishes, and spend the wait on the
       request.** Discovery needs the track, which §0 has. It needs the category
       list, which depends on the rider's interests — but only for `attraction`.
       A riding day turns on `food`, `water`, `supplies` and `rest` whatever the
       rider is interested in, so those four can be sent on the track alone
-      while §1 establishes the interests that decide the fifth. The wait is
+      while §1 establishes the interests that decide the fifth. At current
+      figures the four take ~80 s and `attraction` ~10 s, so the data would
+      usually be in before §1's questions are answered. The wait is
       spent on the conversation that was going to happen anyway, no query is
       wasted, and the ordering is forced by the data rather than chosen for the
       interface. The mechanism is a background call; no new infrastructure.
@@ -711,7 +726,16 @@ no list of exceptions (D-28).
 remark and none with an empty element list, so nothing in the cache is poisoned
 today.
 
-**Second question the measurement raises, open:** why the query is
+**Landed 2026-11-11 as D-50**, stricter than proposed above: a remark *with*
+elements is refused too, not kept. `OverpassIncomplete` carries the remark and
+the count discarded, and the `overpass_query` event logs both as `remark` and
+`rejected_elements`, so a run shows whether truncated answers occur before any
+softer rule is considered. A cached body with a remark is now a miss.
+
+**Second question the measurement raises — answered 2026-11-11:** the regex tag filter, not the geometry. On the same 10 vertices
+`natural` took 52 s as a regex and 3 s as exact matches, with identical
+objects. The guesses below are superseded; see § *Query cost: the regex, the
+radius, the budget*. The original question was why the query is
 unanswerable at all. 54 statements is a fifth of what `water` answers at
 `DEFAULT_QUERY_BUDGET`, so the statement budget is not the bound —
 `natural=water` at a 2500 m radius pulls lake ways and relations whose geometry
@@ -801,6 +825,45 @@ permits but which also stops a cache entry recording who answered it.
 The bench's own finding about this project rather than about an instance is
 § *An Overpass remark is a failure the pass records as a zero*, and it is worth
 more than any of the three.
+
+### Query cost: the regex, the radius, the budget — measured 2026-11-11
+
+Owner's idea: query a rounded-up radius and filter locally. Seven benches with
+`scripts/bench_endpoints.py` (`--radius`, `--filter-form`), `ovp.dresel.systems`,
+`example/single-day.gpx`, first chunk, 3 rounds interleaved, medians. Every
+pair compared returned the same `(osm_type, osm_id)` set unless stated.
+
+| Finding | Evidence |
+| --- | --- |
+| A regex tag filter is the dominant cost | `natural` 52 s → 3.0 s exact (same 10 vertices); `supplies` @ 2000 64.5 → 7.5 s; `food` @ 2000 30.8 → 9.4 s |
+| Even a one-value regex costs | `toilets`, same 116 statements: 13.0 s regex, 5.7 s exact |
+| Regex cost jumps with radius, exact does not | regex 0.11 → 0.95 s/statement from 1200 to 2000 m; exact 0.05–0.075 s/statement from 600 to 2000 m |
+| Exact loses only with many values on few vertices | `overnight` 5.6 → 7.2 s, `food` @ 1200 6.3 → 16.9 s |
+| A wider radius pays once cost per statement is flat | exact, floor 1200 m: `water` 0.30 → 0.13 s/km, `rest` 0.80 → 0.44, `toilets` 0.09 → 0.05 |
+| The 0.75 × r spacing can miss places inside r | `attraction` @ 3000 missed 5 objects `attraction` @ 2500 found (winding track) |
+| `overpass-api.de` shows the same direction, smaller | `natural` regex ~100 s, exact 36 s (one reading; 3 of 6 requests 502) |
+
+Superseded: "`natural` is geometry-bound", and D-24's "per-statement cost rises
+with the radius" — both were the regex. Rounding every radius up to whole
+kilometres, as first proposed, is rejected: under the regex it made `food` and
+`supplies` 4–5× slower, and above 1200 m exact filters gain little from it.
+
+**Decided 2026-11-11:** exact filters everywhere (D-51); the budget counted in
+exact statements, 420, `rest`'s proven request at 28 s (D-24); a 1200 m query
+floor with R − r spacing for categories it does not make denser — `water`,
+`rest`, `toilets` (D-52). Every cache entry is stranded once by the new query
+text.
+
+**Effect on a cold pass** (estimated, typical five categories): ~5 min on
+`overpass-api.de` with regex filters → ~2 min from the endpoint change alone
+→ ~1.5 min with these three; `natural` goes from failing to ~8 s. Per category
+and per setup in § *The first run on a track waits about two minutes*.
+
+**Left open:** the categories at or above 1200 m keep 0.75 × r spacing and so
+the coverage gap; closing it needs R > r for them too (e.g. R = 1.5 r), which is
+unmeasured in exact form. `overpass-api.de` was ~12× slower than
+`ovp.dresel.systems` on exact `natural`, so a fallback endpoint would need its
+own budget margin.
 
 ### Research is staged, and each stage has its own claim and its own bar
 
