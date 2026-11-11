@@ -58,7 +58,12 @@ invoke a subcommand is [QuickStart.md](../QuickStart.md).
 
 ## The package
 
-Each module depends only on those above it. Nothing imports `cli`.
+Each module depends only on those above it. Nothing imports `cli`. The rules
+the table follows — no cycle, the core never imports the CLI, a `cli_<group>`
+imports no other group, only `overpass` touches the network, `geo` stands
+alone, and nothing calls a model — are asserted by `tests/test_architecture.py`.
+The column below is today's graph, which a new import may change without
+breaking a rule.
 
 | Module | Responsibility | Depends on |
 |---|---|---|
@@ -79,6 +84,7 @@ Each module depends only on those above it. Nothing imports `cli`.
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
 | `runs` | Run directories and manifests | nothing |
+| `report` | The §9 report's template: the notice, the section headings, the header naming the plan version | nothing |
 | `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `result` |
 | `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose | `cli_support`, and the modules its commands call |
 | `cli` | `main`, the exception mapping, the event log, parser assembly | the `cli_<group>` modules, `cli_support`, `gpx_io` (`GpxError`, in the exception mapping), `result`, `runs` |
@@ -661,7 +667,6 @@ description.
 | `plans/stops-day-<n>-<NNN>.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) — including `arrival`, about when the rider reaches it, buffer-free and carried into the plan. `<NNN>` is the match: `--reach-budget-m`, `--target`, `--date` and `--research` are in the document's `parameters` and in its manifest row, so a rematch keeps the first match's evidence |
 | `plans/areas-<category>-<NNN>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27). `<NNN>` is the call: `--core-factor`, `--allowance-min` and `--look-min` are in the document's `parameters` and in its manifest row, so two calls at different settings stand beside each other |
 | `plans/schedule-day-<n>-<NNN>.json` | `evaluate-day` | The day's schedule as the tool wrote it, including the speed model's and the rest rule's parameters and the call's own `parameters`. `<NNN>` is the evaluation: a re-run with a visit's time is its own document (task 4) |
-| ~~`plans/day-<n>-schedule-with-visit.json`~~ | nothing, any more | **Superseded** by the numbering above: a second evaluation of the same day — re-run with a researched stop's time, since `evaluate-day` takes a derived budget or a stated one and not a derived budget plus an addition — is `schedule-day-<n>-002.json`. Both stay, because the first is where the derivation is |
 | `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `assemble-day` records the path it was given |
 | `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to the match's own document, which would overwrite a step's evidence (L-09) |
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
@@ -671,11 +676,8 @@ description.
 | `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |
 | `exports/day-<n>-<NNN>.gpx` | `export-days` | One GPX per riding day, cut at recorded track points (D-07). `<NNN>` is the export call; the destination is always the run's own `exports/`, and the boundaries come from the run's current plan version unless `--boundaries-km` overrides them |
 | `exports/exports-<NNN>.json` | `export-days` | What that export call did: the boundaries, which of the two sources they came from, and the plan version it read them from |
-| `day-<n>.json`, `day-<n>-with-visit.json` | nothing, any more | **Superseded.** Intermediate `evaluate-day` payloads from walking a day by hand, left at the run root in runs up to slice 4 and carried in the manifest with the same standing as a saved plan. A day's schedule is now written by `evaluate-day` itself and the day is built by `assemble-day` |
 
-The table describes the layout as the tools write it today. One path predates
-it and appears only in the first run of all: a root-level `plan.json`, written
-by hand before `save-plan` and its versioning existed (D-13).
+The table describes the layout as the tools write it today.
 
 `append_event` gives every event the same outer shape — `seq`, `ts`, `kind` —
 with the kind's own fields alongside, so one parse handles all of them. The
@@ -704,11 +706,15 @@ its responses; `cli_support` holds what every group needs -- `emit`,
 projection (`add_field_option`, `project`) -- and is separate so a group can use
 them without importing the module that imports it.
 
-What is *not* in a group module is the arithmetic. A handler reads arguments,
-reads and writes files, and calls the module that owns the concern: `day` for a
-span, its legs and a stop matched to a place, `places` for what is along the
-route, `schedule` for a budget. A figure derived at the command line is a figure
-no test can reach except through argparse.
+What is *not* in a group module is any rule. A handler parses its arguments,
+resolves its inputs through `runs`, calls the one core function that owns the
+command's concern, and wraps what comes back in the envelope. The core function
+takes values rather than paths or argument namespaces, and returns a value
+whose `to_dict` is the response's data. So these belong in the core, not in the
+handler: arithmetic, a policy derived from arguments (a threshold, a count), a
+check that produces an `Issue`, and the rounding and ratios a decision is made
+on (D-34). A figure or a verdict produced at the command line is one no test
+can reach except through argparse, and one a second command has to copy.
 
 `schema` is the one subcommand that answers a question about the interface
 rather than about a trip. It takes no `--run`, for the same reason `--help` and
@@ -734,8 +740,8 @@ Order matters in that `except` chain. `GpxError` and pydantic's
 `OSError`, so the specific cases must come first.
 
 Catching `OSError` rather than only the two file errors keeps D-02's envelope
-intact for a caller parsing stdout: an unwritable export directory used to
-escape as a traceback, printing no JSON.
+intact for a caller parsing stdout: an unwritable export directory would
+otherwise escape as a traceback, printing no JSON.
 
 `_JsonArgumentParser` overrides `error()` so a usage error also comes back in
 the envelope. Argparse would otherwise print plain text to stderr and exit 2,

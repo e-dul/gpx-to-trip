@@ -19,4 +19,12 @@ the pass that catches where they were missed.
 - [ ] A rule is stated at one layer and cited from the others, not restated
       (docs/documentation.md). A new acceptance
       criterion is a step's *Done when*, not prose somewhere downstream.
+- [ ] A new *must* in the procedure, the skill or AGENTS.md names the check or
+      test that fails when it is skipped, or the `D-` entry that makes it
+      judgement.
+- [ ] A correction deletes what it corrects: `git diff --stat` on the document
+      it governs shows removed lines, not only added ones.
+- [ ] A new model type, or a function converting one type into another, names
+      in its docstring the closest existing type and the invariant that type
+      cannot hold. A conversion that only copies fields is not added.
 - [ ] Report what was run, what it returned, and what is left unverified.

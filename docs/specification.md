@@ -137,7 +137,7 @@ Initial workers:
 1. Attractions research.
 2. Overnight-area and resupply research.
 
-Workers run concurrently because delegating twice does that; nothing schedules them (A-04).
+Workers run concurrently because delegating twice does that; nothing schedules them.
 
 ### 4.5 Implementation boundaries
 
@@ -180,7 +180,6 @@ facts. Revisit them when evidence changes.
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
 | A-02 | Attractions and logistics can be researched by separate workers. | **Held** — slice 6's run was its test: the topics shared no input, neither read the other's output, the two results merged without contradiction, and each spent its own quota (12 of 12, 4 of 5). | Repeated coordination problems reduce result quality. |
 | A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate, so a planner does not plan around the possibility (procedure §1). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future.md, V1.1). |
-| A-04 | Sequential worker execution is sufficient initially. | **Overtaken, not confirmed** — concurrent execution is what shipped: slice 6 issues both briefs in one step and the workers run at once because that is what delegating twice does. No scheduling was built. | — |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-05a | A speed the rider states is their average over their own terrain and already contains what their climbing costs them, so it replaces A-05's parameters rather than calibrating them: the riding time is the distance at that average and the ascent carries no penalty on top. | Provisional, decided 2026-11-09 | A rider's stated average turns out to be a flat-ground figure, or a day's climbing is so unlike the terrain behind the average that the estimate misleads. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
@@ -190,9 +189,6 @@ facts. Revisit them when evidence changes.
 | A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies, 2.5 km attractions and natural features, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 | A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
-| A-13 | A derived rest stop is placed by riding time at a kilometre along the track, which is a position and not a place. | Spent | Discovery can now place a break at somewhere that exists: D-25. A stop that stays a position records what was searched for there instead of claiming nothing is known. |
-| A-14 | A stop may take a discovered place within 1.0 km along the route of the position the rule gave it, and within 500 m of the track. | Spent | Replaced by one reach budget weighed against one cost (D-31). The run of slice 4 is the ride that showed the bound wrong in the second way: a place passed over that should have been taken. |
-| A-15 | Within reach, the place that answers a stop is a named one before an unnamed one, and then the one with the smallest `2 x offset_m + abs(delta_m)`. | Spent | Replaced by D-31. Both halves went: the weights changed, and the precedence for a named place turned out to decide more than it was written to once the gate that bounded it was gone. What a name is worth belongs in a weight beside what a candidate's tags say it is. |
 | A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
@@ -546,10 +542,9 @@ each stop along the track; `--stop-minutes` states the budget and suppresses
 the derivation. The parameters travel with the result, as a speed-model
 estimate does (D-05).
 
-Reason: R-03 requires meals and other stops in the day budget. A silence
-previously left the budget at zero, which made a day of riding look like a day
-of touring and put the error in the one figure a reader acts on — the finish
-time. A derived figure that reports its rule is a stated assumption; a zero is
+Reason: R-03 requires meals and other stops in the day budget. Left silent,
+the budget is zero, which makes a day of riding look like a day of touring and
+puts the error in the one figure a reader acts on — the finish time. A derived figure that reports its rule is a stated assumption; a zero is
 a wrong measurement.
 
 The exclusion of the final hour is applied along the track, not to the day's
@@ -1391,10 +1386,10 @@ did not reach, which is D-04's rule applied to effort instead of to figures.
 
 ### D-37 — A candidate carries its OSM identity, and results merge on it
 
-A worker's finding used to join back to the discovery pass by name string. That
-is how an ASCII-folded `Katedra sw.` became a fault in the slice-5 run rather
-than a typo, and it is how two workers could research one place twice with
-nothing noticing.
+Joined back to the discovery pass by name string, a worker's finding turns an
+ASCII-folded spelling into a fault rather than a typo -- `Katedra sw.` in the
+slice-5 run -- and lets two workers research one place twice with nothing
+noticing.
 
 `Candidate` therefore carries `osm_type` and `osm_id`, given together or not at
 all. **Null is the documented way to say the discovery pass did not have this
@@ -1432,7 +1427,7 @@ carry (docs/plan/slice-8a.md).
 
 ### D-36 — A research plan is an artifact, and the cap is pre-allocated across topics
 
-The brief used to exist only in the transcript, so nothing in a run recorded
+A brief that exists only in the transcript leaves nothing in a run recording
 what a worker was asked, what it was allowed to spend, or what was left out.
 `save-research-plan` writes `workers/research-plan-<n>.json`: the run, the day,
 the span, the cap with its reason, and one topic per purpose carrying the
@@ -1708,50 +1703,32 @@ place inside it.
 
 ### D-22 — A discovery pass is a numbered call, and a second search destroys nothing
 
-**Superseded 2026-11-10.** What D-22 refused, it refused because the documents
-collided: `find-places-along-route` wrote `places/query-<category>-<chunk>`,
-`places/raw-<category>-<chunk>`, `places/places.json` and
-`places/sources.json` at fixed paths, so a second call replaced all four in
-place. A pass is now a numbered call -- `places-<NNN>`, with the figures that
-distinguish it in the document's manifest row rather than in its name -- and
-its queries, answers and register are numbered with it. There is nothing left
-to refuse, so the refusal and `--replace-places` are gone and discovery may be
-run at several settings in one run.
+A pass is a numbered call -- `places-<NNN>`, with the figures that distinguish
+it in the document's manifest row rather than in its name -- and its queries,
+answers and register are numbered with it, so discovery may be run at several
+settings in one run.
 
 Every consumer names the pass it read: `match-stops`, `propose-areas`,
 `save-research-plan`, `save-worker-result` and `merge-research` each return the
 document, its number and the parameters it was written with, resolved by the
 run rather than by a path convention. *Newest* means the highest number of
-that kind, which is why it is now definable at all.
+that kind.
 
 The naming policy itself is one rule for every document a tool writes: D-43
 names it, D-44 separates a call from a revision, and D-45 is the manifest row
 it rests on.
 
-The refusal as it stood:
+Reason: L-09. Re-querying is legitimate -- a rider's day can turn on something
+that may have changed since an entry was cached, which is what `--refresh` is
+for -- and what has to be stopped is a re-query silently taking the place of
+the record of the first one. It is held by the tool rather than by the
+procedure because the failure is that nobody thought about it, so an
+instruction to think about it is the one remedy that cannot work.
 
-Reason: L-09. The command wrote `places/raw-<category>-<chunk>.json`,
-`places/query-<category>-<chunk>.overpassql`, `places/places.json` and
-`places/sources.json` at fixed paths, and a second call replaced all four in
-place with nothing to show an earlier set had existed. That abandoned
-`runs/20261102T170721Z-single-day`. The risk used to be bounded by how
-expensive a re-query was; D-20 removed that bound, making the destructive call
-the cheapest thing in the run.
-
-Re-querying is legitimate and overwriting is not, which is why the flag existed
-rather than the call being forbidden: a rider's day can turn on something that
-may have changed since an entry was cached, which is what `--refresh` is for.
-What had to be stopped is the re-query silently taking the place of the record
-of the first one -- which numbering the pass stops without forbidding anything.
-
-It was a check in the tool rather than a step in the procedure because the
-failure is that nobody thought about it, so an instruction to think about it is
-the one remedy that cannot work. Versioning the artifacts — the shape
-`save-plan` uses for plans (R-06) — was rejected at the time because it would
-make every reader decide which set is current. The replacement is not a
-version: a number is another call and supersedes nothing, so a reader does not
-have to choose a current one, and a consumer that wants the latest asks the
-run for it.
+Rejected: refusing a second search, which forbade a legitimate re-query to
+protect documents written at fixed paths; and versioning the pass, which would
+make every reader decide which set is current. A number is another call and
+supersedes nothing, and a consumer that wants the latest asks the run for it.
 
 ### D-42 — A request is drafted from the rider's words, and every value says whose it is
 
@@ -1890,9 +1867,10 @@ communicates. Splitting them this way keeps the mechanical half enforceable and
 names the other half as judgement rather than leaving it to whoever writes the
 report.
 
-Status: the template and `render-report` are PLAN.md 4.1; the audit pass is a
-later slice. Until both exist, every obligation rests on the agent following
-procedure §9, and nothing detects a report that drops one.
+Status: `save-report` writes the template -- the notice, the section headings
+and a header naming the plan version -- and the agent fills the prose; the
+audit pass is a later slice. Until it exists, whether the report communicates
+rests on the agent following procedure §9.
 
 ### D-03 — Preferences and hard limits produce different severities
 
@@ -2211,3 +2189,17 @@ default spacing, so the floor never adds vertices.
 
 **Known limitation:** categories at or above the limit keep the uncovered
 0.75 × r spacing. Closing it needs R > r for them too, unmeasured in exact form.
+
+## 10. Retired ids
+
+An id is never reused. A retired entry is deleted from the section that held
+it, and its row here is what a citation in an older slice file, a test or a
+code comment resolves to. Why it was retired is in git history and in the
+entry that replaced it, not here.
+
+| Id | Retired | Replaced by |
+|---|---|---|
+| A-04 | 2026-11-11 | Workers run concurrently (§4.4); nothing schedules them |
+| A-13 | 2026-11-11 | D-25 |
+| A-14 | 2026-11-11 | D-31 |
+| A-15 | 2026-11-11 | D-31, D-32 |

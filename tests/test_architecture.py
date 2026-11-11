@@ -1,0 +1,123 @@
+"""The package's import rules, asserted rather than described.
+
+docs/development.md § The package lists today's edges; this file holds the
+rules those edges follow, each for a reason the edge list cannot state. A new
+import that keeps to them needs no change here. One that breaks one is a
+design change, and is argued in a `D-` entry before the rule is edited.
+"""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+PACKAGE = Path(__file__).resolve().parents[1] / "src" / "gpx_to_trip"
+NAME = "gpx_to_trip"
+
+NETWORK = {"urllib", "http", "socket", "ssl", "requests", "httpx", "aiohttp", "urllib3"}
+MODEL_OR_HARNESS = {"anthropic", "claude_agent_sdk", "claude_code_sdk", "openai", "langchain"}
+
+
+def _imports(path: Path) -> tuple[set[str], set[str]]:
+    """The package modules and the top-level external modules ``path`` imports."""
+    internal: set[str] = set()
+    external: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                top, _, rest = alias.name.partition(".")
+                if top == NAME:
+                    internal.add(rest.partition(".")[0] or "__init__")
+                else:
+                    external.add(top)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                if node.module:
+                    internal.add(node.module.partition(".")[0])
+                else:
+                    internal.update(alias.name for alias in node.names)
+            elif node.module:
+                top, _, rest = node.module.partition(".")
+                if top != NAME:
+                    external.add(top)
+                elif rest:
+                    internal.add(rest.partition(".")[0])
+                else:
+                    # `from gpx_to_trip import places` names the module in the alias.
+                    internal.update(alias.name for alias in node.names)
+    return internal, external
+
+
+def _graph() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    internal: dict[str, set[str]] = {}
+    external: dict[str, set[str]] = {}
+    for path in sorted(PACKAGE.glob("*.py")):
+        internal[path.stem], external[path.stem] = _imports(path)
+    modules = set(internal)
+    return {module: deps & modules for module, deps in internal.items()}, external
+
+
+GRAPH, EXTERNAL = _graph()
+GROUPS = {module for module in GRAPH if module.startswith("cli_") and module != "cli_support"}
+CORE = {module for module in GRAPH if not module.startswith("cli")}
+
+
+def test_the_graph_is_read():
+    """The parser sees the package, so an empty graph cannot pass the rest."""
+    assert {"geo", "models", "runs", "cli", "cli_support"} <= set(GRAPH)
+    assert GROUPS
+    assert "geo" in GRAPH["places"]
+
+
+def test_no_import_cycle():
+    """Each module depends only on those below it (development.md § The package)."""
+    state: dict[str, str] = {}
+
+    def visit(module: str, trail: list[str]) -> None:
+        state[module] = "open"
+        for dependency in sorted(GRAPH[module]):
+            if state.get(dependency) == "open":
+                cycle = trail[trail.index(dependency) :] + [dependency]
+                raise AssertionError(f"import cycle: {' -> '.join(cycle)}")
+            if dependency not in state:
+                visit(dependency, trail + [dependency])
+        state[module] = "done"
+
+    for module in sorted(GRAPH):
+        if module not in state:
+            visit(module, [module])
+
+
+def test_the_deterministic_layer_does_not_import_the_cli():
+    """The core runs without the command line (specification.md § 4.1)."""
+    leaks = {module: GRAPH[module] - CORE for module in CORE if GRAPH[module] - CORE}
+    assert not leaks
+
+
+def test_the_cli_is_a_layer_and_not_a_level():
+    """A group imports `cli_support` and the core, never another group or `cli`."""
+    assert GRAPH["cli_support"] <= CORE
+    for group in GROUPS:
+        assert not GRAPH[group] & (GROUPS | {"cli"}), group
+    importers_of_cli = {module for module, deps in GRAPH.items() if "cli" in deps}
+    assert not importers_of_cli
+
+
+def test_only_overpass_touches_the_network():
+    """The rest of the package, and the test suite, run without a connection."""
+    users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
+    assert users == {"overpass"}
+    importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
+    assert importers <= {"cli_places", "overpass_cache"}
+
+
+def test_geo_stands_alone():
+    """The arithmetic stays cross-checkable against an independent implementation."""
+    assert not GRAPH["geo"]
+    assert not EXTERNAL["geo"] & {"gpxpy", "pydantic"}
+
+
+def test_nothing_in_the_package_calls_a_model_or_depends_on_a_harness():
+    """AGENTS.md § Code boundaries: core logic is usable without an LLM."""
+    users = {module: deps & MODEL_OR_HARNESS for module, deps in EXTERNAL.items()}
+    assert not {module: deps for module, deps in users.items() if deps}

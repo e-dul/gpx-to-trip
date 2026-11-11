@@ -496,7 +496,7 @@ def _check_claims_have_sources(plan: Plan) -> CheckResult:
     A stop a rule placed is exempt: it is a calculated position, not a claim
     about the world, and it has no source because none exists. Requiring one
     would make inventing a source record the easiest way to pass, which is the
-    failure the source rules exist to prevent (D-12, A-13).
+    failure the source rules exist to prevent (D-12, D-14).
     """
     unsourced: list[dict[str, Any]] = []
     for day in plan.days:

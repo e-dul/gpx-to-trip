@@ -18,7 +18,8 @@ executing trip planning.
 - The working detail is under docs/plan/: slice-<n>.md per slice, engineering.md
   for design notes awaiting the slice that needs them, future.md for V1.1 and
   beyond. A slice file is tracked and a run directory is not, so a measurement
-  a decision rests on belongs in the slice file, not only in the run.
+  a decision rests on belongs in the slice file until the slice closes, then in
+  the decision (docs/documentation.md § How a document stays current).
 - See docs/development.md for the code structure and conventions.
 - See docs/documentation.md for which document a rule belongs in; a rule
   stated in the wrong layer is inert or contradicted.

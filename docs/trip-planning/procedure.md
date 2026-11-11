@@ -751,8 +751,8 @@ from which pass. The duration is the agent's estimate and is labelled as one
 And the allowance never displaces research the day could have used: where a
 single place in the area *was* established and the day can afford it, the plan
 says both, so a rider is choosing between an hour's wandering and a known
-visit rather than being handed the vaguer of the two. An area allowance used to
-paper over a research gap is a worse failure than an empty day, because it
+visit rather than being handed the vaguer of the two. An area allowance that
+papers over a research gap is a worse failure than an empty day, because it
 reads as a plan.
 
 Nothing unresolved is dropped here. A mandatory stop or locked decision §3.1

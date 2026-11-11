@@ -83,4 +83,34 @@ Two documents sit outside the layers. [trip-planning/lessons.md](trip-planning/l
 is observation, and takes effect only where the lesson says it must land — a
 check in `validate`, a step in the procedure, or open. [plan/](plan/) is the
 working record: a slice file, an engineering note, a future version. Both are
-deleted or promoted rather than maintained in parallel.
+deleted or promoted rather than maintained in parallel, by the steps below.
+
+## How a document stays current
+
+**A layer document states the rule as it stands.** A correction rewrites the
+entry in place and deletes what it corrects; git is the history. No layer
+carries a superseded rule, a spent assumption, or a sentence about what used to
+be true. A rejected alternative is different and stays, in a line: it is part
+of why the rule is this one. An id is never reused: a retired entry is deleted
+and leaves one row in specification.md § 10, which
+`tests/test_documentation.py` resolves every citation against.
+
+**A finding lives in one place.** A review or pass finding is recorded once,
+as a task in the slice that fixes it, or in plan/future.md, carrying its
+source's id. The review or pass document is input: it is deleted once each
+finding has a home, and nothing cites it onward. A finding is closed by the
+test or `validate` check that would have caught it, or by the `D-` entry that
+makes it judgement.
+
+**A slice closes by emptying its file.** The measurements a decision rests on
+move into that `D-` entry's Reason, in a few lines; an observation goes to
+lessons.md as a lesson, where it lands; what is left goes to the next slice or
+to plan/future.md; then the slice file is deleted. Until then the slice file is
+where a measurement lives, because a run directory is not tracked.
+
+**A rule is added only if it earns its place.** It answers an observed failure
+and cites it; it states a criterion, not an intent ("a new type names the
+invariant", not "check for duplicates first"); its result is visible in a
+diff, a test or a document, so a reviewer can reject a change without it; and
+it replaces text rather than sitting beside it. A rule that fails these is
+noise in every session that loads it.

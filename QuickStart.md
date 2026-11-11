@@ -174,8 +174,7 @@ exists to do.
 
 **Length bounds are in the schema**, as `maxLength` and `maxItems` on the field
 they bind: 300 characters for a single line, 4000 for prose, 50 items for a
-list. They used to be enforced by a validator and stated nowhere, which is one
-constraint the published contract omitted.
+list.
 
 Every model rejects unknown fields, which the schema states as
 `additionalProperties: false`. A misspelled field name is an error rather than
@@ -394,9 +393,8 @@ uv run gpx-to-trip evaluate-day \
 `--run` is required, because the call **writes its schedule**:
 `plans/schedule-day-<n>-<NNN>.json`, returned as `data.artifact` with its
 number as `data.evaluation`. Pass that path to `match-stops` and
-`assemble-day` rather than redirecting the response to a file of your own —
-the one document a day's arithmetic rests on used to exist only because the
-caller redirected stdout. Re-evaluating the same day, with a researched stop's
+`assemble-day` rather than redirecting the response to a file of your own:
+the run records only what a tool wrote. Re-evaluating the same day, with a researched stop's
 time, writes `-002` beside it rather than over it.
 
 `--from-km` and `--to-km` default to the start and the end of the track. The
@@ -898,8 +896,8 @@ and the run would otherwise record a location a later reader cannot open. A
 day's own documents belong in `plans/`.
 
 It fails, exit `3`, when the stops do not add up to the schedule's own stop
-time: that is two evaluations stitched together, and it is the one fault that
-used to pass every later check, since a hand-assembled day agrees with itself
+time: that is two evaluations stitched together, and it is the one fault no
+later check would catch, since a hand-assembled day agrees with itself
 once it is written. Re-run `evaluate-day` for the stops the day actually holds
 and assemble from that response.
 
@@ -1011,7 +1009,7 @@ uv run gpx-to-trip validate-plan <run>/plans/plan-v1.json --run <run>
 ```
 
 A stop flagged `derived` is exempt from the source checks: a break a rule
-placed has no source because none exists (A-13).
+placed has no source because none exists (D-14).
 
 These checks confirm a plan is consistent with what it records. They do not
 confirm that it agrees with reality: nothing here establishes that a route is

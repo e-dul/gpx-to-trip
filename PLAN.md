@@ -66,7 +66,10 @@ slice needs to read:
   agent design), not only in prose.
 
 A candidate becomes the next slice by being one thin path through the whole
-procedure that ends in a closed run directory. Prefer the one that removes a
+procedure that ends in a closed run directory. **Its *Done when* holds at least
+one outcome about the request**, observable in the closed run — what the rider
+asked for is in the plan, or named as not served — and never only
+`validate-plan` at exit 0, which checks the plan against itself. Prefer the one that removes a
 *fault class* over the one that removes an inconvenience, and the one whose
 premise some run has already demonstrated over the one that sounds necessary.
 
@@ -75,7 +78,7 @@ rather than a number — `6a` runs after 6 and before 7. The numbers are cited
 from docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and
 the slice files themselves, so renumbering to keep the digits in order would
 rewrite twenty references and buy nothing. **A letter is not always after the
-whole of its number**: 7a to 7f run between slice 7's two halves, which the
+whole of its number**: 7a to 7g run between slice 7's two halves, which the
 convention alone does not say. § Slice order is the sequence; § Next action is
 the state of the active one.
 
@@ -91,6 +94,7 @@ neighbours and cites this list rather than restating the rest of it.
 └── 7a  tasks 1-7: the review, the cut, the fixes          done; task 8 is 7e's run
     └── 7d  artifact identity, §3 collects, three defects     done
         └── 7e  §3.1 resolves, §4 proposes stages            next
+            ├── 7g  development checks, budgets, consolidation
             └── 7   build half — tasks 3-6: the rider drives the run
                 ├── 7b  the fused view, scored
                 ├── 7f  the decided rules, and the triage
@@ -113,6 +117,9 @@ neighbours and cites this list rather than restating the rest of it.
 - **7b and 7f run after that half and are both deferrable.** 7b needs 7e only
   (its reporting half is 7e task 14); 7f needs 7d and 7e. Either may be
   overtaken by 8 if a second route's verdict makes a constant urgent.
+- **7g runs after 7e and beside 7's build half.** Its tasks change no product
+  behaviour, so any of them may be taken between 7e's tracks; the
+  consolidation half waits for 7e to close.
 - **8b's two halves are split**: the natural-feature categories are 7d task 13
   and the settlement as a decision's unit is 7e task 20, because an area-based
   variant rests on it. What is left in 8b is the settlement category and its
@@ -134,31 +141,22 @@ work reaches it.
 - **§ Next action** — the active slice in one paragraph, and where its
   detail is. § Planning the next slice above is what to read when there is no
   active slice yet.
-- **§ Where the slices got to** — one paragraph per finished slice. With
-  `runs/` untracked, this and the slice files are the only history there is.
 - **Milestones 1–7** — the checklists. 1 and 2 are complete; 3's runtime
   skeleton is complete and its §3.5 tool-interface pass is not; 4 onward is
   not started.
 
 ### Where the rest of the plan lives
 
-- **`docs/plan/slice-<n>.md`** — one file per slice: what it was for, the
-  tasks, the decisions it settled, what its run established, and what it
-  handed the next slice. The slice's tracked record. Slices 4, 5 and 6 are
-  closed, and so is 6a; 7 is in progress — its measurement half is the two
-  human-driven passes and its build half waits; 7a's tasks 1-7 are done and its
-  task 8 is 7e's closing run; **7d is next** and 7e follows it, both aligning
-  the code
-  with the procedure's 1.2v revision; 7b is split, its reporting half now 7e's and its scoring half named
-  and not designed; 7c is dissolved, each of its findings naming the slice that
-  owns it; 7f is a destination, not a design; 8 is designed and not started; 8a
-  and 9 are named and not designed; 8b — the settlement slice, which was 6b
-  until it was deferred — is a premise and a set of questions, halved on
-  2026-11-09. **The sequence is § Working approach § Slice order**, which this
-  list does not restate. A letter means a slice that runs after that number —
-  before the next one, or between that number's own halves, as 7a to 7f do —
-  the numbers are identity, not sequence, which is why deferring a slice
-  renames its letter and nothing else.
+- **`docs/plan/slice-<n>.md`** — one file per slice: what it is for, the
+  tasks, the decisions it settled, and what it hands the next one. Each
+  slice's status is § Working approach § Slice order, which this list does not
+  restate; a closed slice's file is emptied and deleted
+  (docs/documentation.md § How a document stays current), and the files of
+  slices closed before that rule are docs/plan/slice-7g.md's question. A
+  letter means a slice that runs after that number — before the next one, or
+  between that number's own halves, as 7a to 7g do — the numbers are
+  identity, not sequence, which is why deferring a slice renames its letter
+  and nothing else.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -194,8 +192,8 @@ is docs/specification.md §4.3–§4.6, with accepted decisions under Key
 decisions. Every subcommand takes `--run`, and a call made without it is absent
 from the record.
 
-What a session reading older notes will get wrong. The evidence for each is in
-the slice file that measured it.
+What a session will not guess from the code, or will read wrongly in an older
+slice file. The evidence for each is in the decision or lesson it cites.
 
 - **A run normally starts from a track alone.** `new-run --track <gpx>` and
   then `save-request`, which writes the request §1 established into
@@ -203,13 +201,13 @@ the slice file that measured it.
   who wrote their own file and is not the usual path; a session reading an
   older note will see every slice-1-to-6a run opened with one, because every
   one of them was handed the same example request.
-- **`cli.py` is no longer one module.** `main`, the exception mapping and the
+- **The subcommands are not in `cli.py`.** `main`, the exception mapping and the
   event log are in `cli`; the subcommands are in `cli_route`, `cli_places`,
   `cli_day`, `cli_plan` and `cli_run`, each registering its own parsers through
   `add_subcommands`; the envelope and `--run` are in `cli_support`. A day's
   span and its legs are in the `day` module, not at the command line, and
-  where its stops go is the `stops` module -- one step and one concern since
-  D-40, holding what was split between `places` and `day` before it. A note
+  where its stops go is the `stops` module -- one step and one concern
+  (D-40). A note
   that names a function in `cli.py`, or stop matching in `places` or `day`,
   means whichever of these now holds it; docs/development.md § The package has
   the table.
@@ -221,7 +219,7 @@ the slice file that measured it.
   category at once.
 - **A request is bounded by `--query-budget` statements, default 304** (D-24),
   and the route length per request is derived from that and the category's own
-  spacing. `--chunk-km` is gone; it was the same limit in the wrong unit.
+  spacing.
 - **An empty answer is re-queried once** before it is believed (L-04). A
   confirmed empty answer still reports as a zero. A category that will not
   answer at all is `found: null`, not `0`.
@@ -237,9 +235,10 @@ the slice file that measured it.
 - **`events.jsonl` carries an `overpass_query` event per query** (D-21), and a
   chunk's `from_km`/`to_km` are route kilometres from `geo.decimate_indices`,
   not distances along the thinned line.
-- **A run searched once refuses a second search** (D-22). `--replace-places` is
-  the deliberate override, and the check runs before the first query.
-- **`places/route-bins-<track>.json` is the table a day is read from** (D-23).
+- **A second discovery search is its own numbered pass** (D-22, D-43):
+  `places-<NNN>`, nothing overwritten, and every consumer names the pass it
+  read.
+- **`places/route-bins-<NNN>.json` is the table a day is read from** (D-23).
   Its terrain is **recomputed** by the same `elevation_profile` call the route
   step uses — not read from `route/profile-*.json` and not written into it,
   which would be L-09 one step out.
@@ -253,13 +252,9 @@ the slice file that measured it.
 - **The `discovery` note phase exists**, between `route` and `stages`.
 - **L-06 and L-07 have to be read together:** a day's `finish_time` includes
   stops at the route's end, so it is **not** when the rider stops riding.
-- **§6 has tools now**: `match-stops` (D-25), `propose-areas` (D-27) and
+- **§6's tools** are `match-stops` (D-25), `propose-areas` (D-27) and
   nested `alternatives` (D-26). `validate` never reads a stop's `at_km`, which
   is why the matching arithmetic happens once, in `match-stops`.
-- **A-14 and A-15 are superseded but not yet replaced.** Slice 4's run showed
-  the along-track tolerance is a gate where it should be a cost, and threw away
-  a town to prove it. The replacement rule is measured and written up in
-  docs/plan/slice-4.md § What slice 4's run exposed; no code implements it yet.
 
 Stage boundary proposals remain blocked on detour costing alone
 (docs/specification.md §6), which no slice so far has needed.
@@ -797,493 +792,19 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7e.md: §3.1 resolves and §4 proposes stages — and its closing
-run, read by three slices.** docs/plan/slice-7d.md is **built (2026-11-10)**:
-every document a tool writes is named by the run, per call, with its parameters
-in a manifest row (D-43 to D-45); a closed run refuses every write (D-47); the
-response carries `run_id` (D-46); `evaluate-day` writes its own schedule and
-`export-days` writes inside the run, taking its boundaries from the plan;
-`save-report` versions the report and writes what code owns; a run document
-taken from another run is refused and `close-run` will not close `complete`
-while a required call is missing; the three wrong figures and the
-natural-feature categories are fixed; and a published distance and arrival are
-re-derived from the artifacts their rows name. D-22's refusal is superseded by
-the numbering that removed the collision.
+**docs/plan/slice-7e.md** — §3.1 resolves what the rider named, and §4 proposes
+stages. Pick up at the first unticked line of its § Order. It starts from what
+docs/plan/slice-7d.md built (§ What it hands the slices after it) and ends in
+the closing run, its task 21, which three slices read: 7a's task 8 (what the
+planner had to load, and whether a §9 obligation was lost), 7d's traceability
+criteria (each published figure traced to the call that produced it), and 7e's
+own comparison of a variant-based plan with the rider's own boundaries. 7a and
+7d close when that run is read.
 
-**Why 7d came first.** It aligned the code with the procedure's 1.2v
-revision — artifact identity, §3 collecting rather than matching, and the three
-defects its own list names — because docs/plan/slice-7a.md's tasks 1-7 are
-done and its **task 8 is 7e's closing run**, read by three slices: 7a's third
-asks what the planner had to load and whether any §9 obligation was lost; 7d's
-asks whether each figure can be traced to the call that produced it; 7e's
-compares a variant-based plan with the rider's own boundaries. A run that plans
-1.2v through tools that overwrite each other cannot answer the second, which is
-why the alignment comes first, and the skill contains no §3.1 or §4 until 7e
-maps it, which is why the run is 7e's and not 7d's (moved 2026-11-10). docs/plan/slice-7e.md (§3.1 and §4)
-follows it, and the distillation 7a measured is cut there.
+**Then** § Slice order: slice 7's build half, with docs/plan/slice-7g.md
+(development checks, document budgets, consolidation) beside it.
 
-**What 7a shipped**, so 7d starts from it rather than re-finding it: `--field`
-on every subcommand (D-02e); a per-stop `arrival` in the plan, buffer-free, with
-§9's convention; arrivals that count the day's stop additions; `match-stops`
-placing a day whose stops the rider stated; `--avg-speed-kmh` replacing the
-speed model (A-05a); a worker's cost on three axes, each held by the party that
-can know it; a visit's minutes sourced or asked and never invented; D-04a on
-whose unknown an item is; and docs/development.md § The package corrected
-against the code. The two registers are gone — the decision one deferred into
-docs/plan/engineering.md, the constants one dropped into docs/plan/slice-8.md's
-own list — so no later slice should wait for either.
-
-### How the two human-driven passes got us here
-
-**docs/plan/slice-6a.md is closed, and the next action is not a slice: it is a
-human-driven test pass by the project owner.** Six agent-run slices have each
-ended in a closed run over the same track, and the last one produced a plan
-whose quality is much like the one before it — the machinery around it got
-better and what a rider would actually do with the output did not. What a
-seventh agent run would measure is not clear; what a person riding the
-procedure by hand would find is. So the next planning input is that pass, and
-the scenarios it suggests become the regression set under § Planning the next
-slice's sixth register.
-
-**The pass has started, and its findings are in docs/plan/pass-1.md.** Run
-`runs/20261105T155642Z-single-day`, closed `complete` with `validate-plan` at
-exit 0 — and judged "overall experience is poor" by the owner reading it as a
-rider. Twenty-one findings, each naming where it lands, and four sections of
-guidance the owner gave while reading the output.
-
-**The findings.** Two are defects in code, one of them the mirror of a defect
-slice 6a fixed. A stated average speed has nowhere to go — and worse, the speed
-assumption relocates every stop, so honouring the rider's 20 km/h slid the meal
-mark from km 23.26 to km 27.08, out of the only restaurant cluster on the
-route and into a convenience shop. A shop and a restaurant are worth the same
-to a meal stop, because the candidate weight has no term for the kind of place.
-Nothing may move a break toward the food although §6 says the planner may. An
-unsourced visit duration. Water manufacturing a dependency D-35 then
-neutralises. An area proposed twice and taken neither time, while slice 6a's
-run covered Świdnica and this one left it empty. And the rider was never asked
-to accept the plan.
-
-**The four sections of guidance and reference**, which is what the next slice
-reads:
-§ *The plan opens as a recommendation and is specified by the rider* — the
-stance the findings sit inside, and closer to docs/vision.md § Success's real
-target than a plan that arrives finished; § *A checkpoint between the cheap
-pass and the dear one* — the rider sees what is on the route and says what is
-worth going deeper on before the expensive pass runs, which procedure
-§ *Reading user input* already licenses at §3 and no skill has ever used, and
-which this run prices at 4 of 12 retrievals spent on a candidate research then
-discarded while the stated interest in viewpoints got none; and § *What a
-controlled brief has to answer*. The last is the owner's own
-priority: the brief is the only part of the research chain that is neither an
-artifact nor checked at a boundary, so the run cannot show what either worker
-was asked; and § *Where a stop comes from, and on what data*, which records the
-derivation three of the findings turn on and which existed only in the code.
-
-**A second pass has run, and its findings are in docs/plan/pass-2.md.** Run
-`runs/20261105T200405Z-single-day`, closed `complete`, 42 artifacts,
-`validate-plan` exit 0 with one carried warning, day 1 `provisional` — the same
-track as pass 1, planned from prose with three follow-up answers. The owner's
-verdict was that this plan is better **because the request carried more
-constraints**, which is the pass's headline and an uncomfortable one: a planner
-that is good when told everything and poor when told a little is inverted,
-because the work the project exists to do is the part the rider has not
-specified.
-
-**It resolves three of pass 1's open findings.** An area is takeable and both
-were taken; an end-of-route area with slack in front of it is schedulable and
-D-39 is the reason; and the density rule's refusal at Srebrna Góra — its best
-kilometre reaching 1.55 against the required 2.0, because a fortress is one
-object and not a cluster — is informative rather than merely strict.
-
-**It adds twenty-eight of its own.** The ones producing a wrong figure today:
-`match-stops` refuses a day whose stops the rider stated, so a rider who
-arrives having decided his whole day gets none of D-40's arithmetic — no reach
-cost, no candidate weight, and no reading of mapped hours against the hour of
-arrival, which is the check slice 6a added; and the report published an arrival
-time estimated by hand, because no artifact in the run carries a per-stop
-arrival at all. The stated-average speed finding recurs and pass 2 took the
-other branch pass 1 had already named wrong, so two runs now demonstrate that
-neither is acceptable. Discovery holds no category for a lake, a summit or a
-settlement — the first left a day `provisional`, the last leaves every brief
-unable to say which town the rider is in. A research worker reports
-`retrievals_spent` and neither its runtime nor its tokens, which are the two
-axes that actually bound a run. And the schema output the skill calls the
-contract omits the 300-character bound both passes were refused by.
-
-**The two runs are also the project's first uncontaminated comparison** —
-§ *What the two runs measure against each other*: the same track, with
-byte-identical discovery served from cache in both, so every difference is
-downstream of the same evidence. Worth reading before any claim about speed.
-Pass 1's three hours against pass 2's twenty-two minutes is a single
-160-minute pause and not throughput; excluding it the two runs did comparable
-agent-time, and tool compute is 0.2% of either.
-
-**That is the reason slice 7 was waiting for.** docs/plan/slice-7.md is the
-designed candidate and its premise — a constraint that arrives mid-run is
-honoured by the agent and verified by nobody — is two of the pass's findings
-verbatim; docs/plan/slice-6b.md became docs/plan/slice-8b.md on the owner's
-decision, because nothing makes it critical.
-
-**And the two passes named one new slice, docs/plan/slice-7b.md.** The owner's
-reading after pass 2: the planner should be given data supporting the decision,
-and the option of several readings to reason about. The gap is narrower than it
-sounds, because the data exists — `places/route-bins-<track>.json` has carried
-terrain and candidate density per kilometre since slice 4, by D-23, and the
-step that decides where a stop goes reads none of it. On this route that is
-worth a measured 6 food candidates against none: the 2.0 h meal mark sits in
-km 22–24 at the 16 km/h default and in the empty km 24–28 stretch at the
-rider's stated 20 km/h, which is three of pass 1's findings in one figure.
-`suggest-stops` is the tool, it reports rather than moves a stop (D-31), and
-7b runs after 7a and before 7's build half — 7a first has to record which
-judgements a tool may hold, which is the line this tool sits on.
-
-**The two passes' findings were sorted into slices on 2026-11-06, and that
-added one more.** docs/plan/slice-7a.md § *The selected work* takes the seven
-that produce a wrong figure or lose evidence in every run — which widened that
-slice's own bound, because the earlier bound put two of them outside it and was
-therefore selecting for what was easy to fit rather than for what a rider gets.
-**docs/plan/slice-7c.md was new**, and held what the contract states about
-itself and what a closed run can show (**dissolved 2026-11-09 — see below**;
-its entries stay stated there and name their new owners): the 300-character bound absent from the
-published schema, the `--to-km` trap both passes hit on first use, a reported
-figure coming from a saved artifact, a closed run being immutable, §3's local
-match of a rider-named place, and `selected_by` on a research candidate. Not
-folded into docs/plan/slice-8.md, whose job is route-fitted constants and none
-of these is a constant. docs/plan/slice-8b.md took the categories discovery
-does not query — a natural feature first, since that is the cheapest finding in
-either pass and the only one that made a day `provisional` — and
-docs/plan/slice-8a.md's funnel took the research findings, with the two passes'
-own files now naming it as their owner. The rules went where the slice that
-holds them is: a density term with 7b, an addition displacing the break next to
-it and **the kind component in `candidate_weight`** with 8, the latter because
-7b refuses it as belonging with the placement weights.
-
-**Every finding both passes produced now has a destination.** The last was the
-**controlled brief** — pass 1 § *What a controlled brief has to answer* and
-pass 2 § *A worker's starting context*, the same question from two sides, and
-the owner's own priority out of pass 1: nothing produces a brief, validates one
-or stores it, so a run cannot show what either worker was asked. It joined
-docs/plan/slice-8a.md, which may split it out again at the design stage, and it
-belongs with the funnel because a brief is per stage — emitting stage 3's is
-nearly the same work as emitting stage 5's, and a stage-3 pass over hundreds of
-cheap candidates is what makes a hand-typed brief impossible. Two findings were deferred rather than
-assigned: the plan opening as a recommendation, because a run's own data and a
-bumped version carry a plan's state well enough for now, and whether project
-`CLAUDE.md`/`AGENTS.md` reach a planning worker's context, now in
-docs/plan/future.md. Three decided rules joined 7c on 2026-11-06 — the
-subtraction half of the §3 checkpoint, the handling of an activity at a day's
-end, and reading what a relocated stop is near — and two small §6 rules joined
-7a as P8 and P9.
-
-**The pass has already paid for itself once, before it started.** Asked how to
-begin, the owner's first observation was that a rider should not have to hand
-over a request in JSON — which is what SKILL.md §1 demanded and what
-procedure §1 never asked for: *Takes: the user's own words*. Six slices had
-each been handed the same hand-written `example/request.single-day.json`, so no
-run ever exercised §1 from prose, and the runtime sketch had predicted exactly
-this gap and carried `read-request` as **not built**. It is
-built now, as `save-request` (D-42): the agent drafts the request from what the
-rider said, the record says which values are theirs and which are labelled
-assumptions, and the tool refuses a request carrying a value nothing accounts
-for — or a track that does not resolve, which is a failure caught before a
-query is spent rather than at §2. The skill's §1 is rewritten to draft, show,
-ask, then save. One finding, one defect in the entry point, before a single
-test run.
-
-**What 6a left behind, in one paragraph.** Its run is
-`runs/20261105T150133Z-single-day`, closed `complete`, 37 artifacts,
-`validate-plan` exit 0, three warnings all carried in the plan, day 1
-`provisional` because the day's only meal candidate publishes nothing. What it
-established and the four things it exposed are in **docs/plan/slice-6a.md**
-§ *What the run established* and § *What the run exposed* — including two
-defects in this slice's own code that the run found and the whole test suite
-did not. A day's stop time is now one budget plus the additions named beside
-it (D-38), so a researched visit no longer restates the derivation as stated —
-the defect slice 5's run measured and slice 6's run met again. And a stop with
-no riding on one side of it is time off the bike at one end of the day rather
-than a break in it (D-39): `off_ride_time_h` sits outside the riding day
-`max_day_duration_h` bounds and inside the time the rider spends, one rule
-classifies it in `evaluate-day`, `assemble-day` and `validate-plan`, and A-12's
-excluded final hour was decided with it. And research is now a weight
-component rather than reach: `researched` +0.5 under D-32, joined on the OSM
-reference, read by both `match-stops` and `propose-areas`, ordering what is in
-reach and buying none of it. And every stop of a day is now placed in one call
-against all three criteria (D-40): `match-stops` takes the stops a decision
-placed as well as the positions the rule derived, and each stop carries the
-position, the cost, the budget, the weighted cost and the weight's components
-it was chosen on — so the researched visit the skill used to have the
-coordinator weigh by hand is weighed by the same arithmetic as the breaks
-around it, reported rather than re-ranked. Where a stop lives was settled with
-it: placement is the `stops` module, `day` is the span module, and candidate
-weighting and what a place is called stay in `places`. And that step now reads
-the hours the run already holds: a candidate mapped shut at the hour the day
-reaches it carries `shut_on_arrival`, the one weight component that subtracts,
-so an open place orders ahead of it inside the same budget — the fault slice
-6's run measured, where a midday meal went to a restaurant whose own tags said
-`Mo-Th off`. Unknown stays unknown: an absent value, syntax the `hours` reader
-does not implement, a missing `--date` and a stop with no derived arrival are
-all reported rather than read as either open or shut. A mapped closure is a
-lead — `stop_place_mapped_shut_on_arrival`, and
-`stop_hours_allow_the_arrival` on the finished plan — because this run's own
-`Apr-Oct` was wrong about November. And the citation rule a §5 brief and the
-save boundary disagreed about is settled as D-41: a cited source id resolves in
-the result **or** in the run's own discovery register, and the record is copied
-into the saved result, so a brief can hand over the discovery query's id
-without the worker retyping it or amending its own result to get past the
-check. The rejected option — requiring the worker to carry that record — is
-recorded beside D-17 so it is not re-proposed.
-
-**One behaviour change a reader of an older run should know about:** a plan
-whose end-of-route visit sat in the day's stop budget — the slice-5 and slice-6
-runs — now fails `assemble-day` with `off_ride_time_disagrees_with_schedule`
-until the visit is passed as a `--stop-addition`. That is the fix working, not
-a regression.
-
-**Slice 6 is closed, and milestone 3's runtime skeleton
-is complete: entry point, two real workers, a combined saved result.** What is
-left of milestone 3 is §3.5, the tool-interface pass, which is a sweep rather
-than a slice — the named items are in its own checklist.
-`runs/20261105T093110Z-single-day`, 38 artifacts, `validate-plan` exit 0, run
-closed `complete`. Two workers owned one topic each, both briefs went out in
-one step, both results came back attributable with 12 of 12 and 4 of 5
-retrievals spent against pre-allocated quotas, and `merge-research` joined them
-on the OSM reference — which is where every ASCII-folded name a worker returned
-stopped, discovery's spelling winning. Research changed the plan rather than
-decorating it: the mapped `Apr-Oct` hours of the route's headline sight are
-wrong about November, and one fort turned out unschedulable as a walk-up stop.
-What the run established, the verdicts on A-02 and A-04, and the five things it
-exposed are in **docs/plan/slice-6.md** § *What the run established* and
-§ *What the run exposed*.
-
-**docs/plan/slice-6a.md is where all five things slice 6's run exposed
-landed.** Three were already its subject — the restated stop budget, now built
-as D-38, the before- and after-ride activity, and research as a weight rather
-than reach — and the two new fault classes were added as tasks 6 and 7: a stop
-checked against the opening hours the run already holds, and the citation rule
-that a §5 brief and `save-worker-result` disagree about. Both live in the five
-hundred lines that slice rewrites anyway, which is why they are there rather
-than in a slice of their own. Its premise is now measured over three runs.
-
-**docs/plan/slice-8b.md — the settlement slice, which was 6b — is proposed and
-now sits after slice 8 and slice 8a.** It was moved on the project owner's
-decision because nothing makes it critical: the one thing that put it before
-slice 7 was that the placement step and the hours weight would otherwise be
-written twice, and both are built as D-40. Its membership radius is also better
-chosen after docs/plan/slice-8.md, which is where a constant fitted to one
-track meets a second one. The premise is the project owner's reading rather
-than a run's measurement: OpenStreetMap maps
-`place=city|town|village|hamlet`, nothing here queries it, and two documents
-already say the discovery pass locates settlements. With it a stop could be
-stated over a settlement and its places offered as D-26 alternatives — *three
-mapped food options in Srebrna Góra* — rather than committed to one place
-inside it, and a research topic could be scoped to a settlement rather than to
-eight separate cafés. It is a premise and a list of questions, not a design:
-the questions are in docs/plan/slice-8b.md and the detail under *A settlement
-is a category, and may be the unit a decision is stated in* in
-docs/plan/engineering.md, and docs/specification.md §6 carries it as open.
-
-**docs/plan/slice-7a.md's tasks 1-7 are done, and its task 8 is slice 7d's
-run: the system was reviewed and what the review justified was implemented.** The project
-owner's judgement after the two passes, and the reason it comes before the
-rest: implementing forty-nine findings as features would add capability to a
-system whose decisions are recorded nowhere a reader can check, and the output
-improves more from making every decision's criteria explicit and from cutting
-what the planner has to read. It ran after slice 7's measurement half and
-before its build half. **What the six review tasks turned into, as of
-2026-11-09**: the dependency and flow map is done and its import-direction test
-cancelled, with the four places docs/development.md § The package disagreed
-with the code corrected; what data each step uses is done in
-docs/plan/slice-7a-map.md Part 6, as a pre-1.2v snapshot nothing replaces; the
-**decision register is deferred** to docs/plan/engineering.md § *The decision
-register, and why it is not a document*, with no slice owning it and
-docs/plan/slice-7b.md's precondition lifted; the **constants register is
-dropped**, because docs/plan/slice-8.md § *What it tests* is that list already
-and 49 of the package's 71 module-level constants carry their provenance at the
-line; what planning mode loads is **measured and not cut** — 101,859 bytes,
-≈ 25.5k tokens, of which only 3.6 kB is duplication while 14.9 kB is procedure
-prose for steps the skill declares it does not run, so the cut follows
-docs/plan/slice-7e.md's mapping and is re-measured there; and the projection
-over tool responses shipped as `--field` on every subcommand (D-02e), which
-closes one item of milestone 3.5.
-
-**Task 7 implemented eight of the nine propositions the two passes yielded**
-(P5 went to docs/plan/slice-7d.md): an arrival that counts the day's additions,
-`match-stops` placing a day whose stops the rider stated, a per-stop `arrival`
-in the plan with §9's buffer-free convention, `--avg-speed-kmh` replacing the
-speed model (A-05a), `--field`, the three axes of a worker's cost with each
-figure held by the party that can know it, a visit's minutes coming from a
-source or the rider and never from between them, and D-04a on whose unknown an
-item is. The bound was widened once, deliberately: a new *rule* still goes to
-the slice that needs it, and a defect producing a wrong figure is in.
-**Task 8's closing run is slice 7e's closing run, read by three slices**, so
-this slice closes when that run is read.
-
-**Then two slices align the code with the procedure's 1.2v revision, which is
-the owner's priority as of 2026-11-09.** procedure.md was revised that day —
-§3 collects and no longer matches, §3.1 resolves what the rider named, §4
-proposes variants that carry their days' stops, and no tool output is
-overwritten — and two of those steps have no tool behind them.
-docs/plan/slice-x.md is the statement of what the revision implies and was
-divided the same day rather than ranked:
-
-- **docs/plan/slice-7d.md** — an artifact is addressable, §3 collects, and three
-  wrong figures go. Per-pass discovery identity (D-22 lifted), `evaluate-day`
-  writing its own artifact instead of a shell redirect, the manifest mapping and
-  a versioned report, a closed run immutable, a reported figure traceable to an
-  artifact, and the defects P1, P2 and the density rule's unknown-as-zero. Its
-  deliverable is the naming **mechanism** D-02d asks for, not fourteen per-tool
-  renames, because 7e decides the standing of the three tools involved. It ends
-  in tests and a replay rather than a planning run: the end-to-end run was
-  dropped on 2026-11-10 and is 7e's.
-- **docs/plan/slice-7e.md** — §3.1 resolves what the rider named, and §4
-  proposes stages. `StopCandidate`, the matching tool and its artifact, the
-  request's place-kind field, `propose-stages` with variants that carry their
-  days' stops and one that is area-based throughout, D-40 restated wherever
-  placement runs, the §4 / §6 division reorganised, and detour costing resolved.
-  It ends in the closing run that three slices read, through the skill its task
-  19 maps onto the 1.2v procedure.
-
-Three files were re-divided with them, on the same day and for the same reason:
-docs/plan/slice-7c.md is **dissolved** and each of its thirteen findings names
-the slice that owns it; docs/plan/slice-7b.md is **split**, its reporting half
-becoming 7e's input because an area-based variant rests on it; and
-docs/plan/slice-8b.md's natural-feature categories moved to 7d while the
-settlement as a decision's unit became 7e's question. docs/plan/slice-7f.md is
-the destination for the three decided rules that only need a home and the map
-findings no register disposed of.
-
-## Where the slices got to
-
-One paragraph each, and where it became a rule the detail is in
-docs/trip-planning/lessons.md and docs/specification.md; restating it here
-would be the duplication docs/vision.md forbids.
-
-Slices 4 onward also have a file of their own under docs/plan/. Slices 1–3 do
-not: they predate the convention, and apart from these paragraphs and what was
-promoted into the specification and lessons, their detail exists only in run
-directories that are not tracked. The paragraphs below are therefore the whole
-of what survives them.
-
-**Slice 1** (3.2) built `.claude/skills/plan-trip/SKILL.md` and walked
-procedure §1, §2, §6, §8, §9 on `example/request.single-day.json`. It produced
-`save-plan` (D-13) once the run showed the plan was hand-written, and the
-derived stop budget (A-12, D-14) once it showed a day of riding being reported
-as a day of touring.
-
-**Slice 2** (3.3) added §5: one delegated brief to
-`.claude/agents/research-places.md` — the single-brief worker, since replaced
-by the two topic workers — with `save-worker-result` (D-17) as the
-only way its output enters a run. It ran deliberately with no candidate list,
-to exercise the path where research establishes nothing before adding a live
-dependency. The day went provisional (D-15) and the report said nothing was
-looked for rather than that nothing is there.
-
-**Slice 3** (3.4, discovery) is done in `runs/20261102T183155Z-single-day`,
-closed `complete`, `validate-plan` at exit 0, two researched stops citing five
-of eleven source records, and day 1 provisional naming seven unresolved items.
-`runs/20261102T175438Z-single-day` is an earlier walk, superseded;
-`runs/20261102T170721Z-single-day` is `abandoned` after a re-query overwrote
-its own discovery evidence, now L-09.
-
-What it cost and what it bought: **the discovery query was wrong in three ways
-and nothing in the project could tell.** All three reported a false negative as
-`found: 0`, and a rider who knew the area caught what no check could — the
-route went from 221 candidates to 406, and its first 50 km from none to dozens.
-The fixes are in `overpass.build_query`, `places.vertex_spacing_for` and
-`places.bins`; the reasoning is L-04 and L-05; the state they left the code in
-is under § The state of the code a session will not guess. L-03's figure,
-which unblocks the cache: **54 s** per category over a 65 km route, reproduced
-across two runs, against 77–116 s while the query was wrongly split in two.
-
-Lessons L-04 to L-08 are promoted and carry their landing places. The
-tag-retention finding landed as `places.KEPT_TAGS` and as *Systematic candidate
-selection* in docs/plan/engineering.md, not as a lesson. Smaller fixes: the
-missing `discovery` note phase, span errors that rounded a track length until
-the message contradicted itself, and a worker told to run a command it had no
-shell for.
-
-**Slice 4** (3.4, matching and areas) and **slice 5** (3.4, scheduling) are in
-docs/plan/slice-4.md and docs/plan/slice-5.md. Slice 5 closed as
-`runs/20261104T165920Z-single-day`, 36 artifacts, `validate-plan` exit 0: no
-figure in the plan was typed by hand, all three derived breaks took a place
-where slice 4 left one a bare position, every stop said what placed it, and the
-gap warning named what covers the stretch it reports — which is what decided
-that no service needed researching. Two of the three defects it exposed are
-fixed; the one left is the load-bearing one, and docs/plan/slice-6a.md owns it.
-
-**Slice 6** (3.4, the second research worker) completed milestone 3's runtime
-skeleton in
-`runs/20261105T093110Z-single-day`: 38 artifacts, `validate-plan` exit 0, run
-`complete`. Two topics with a worker each, both briefs issued in one step, the
-retrieval cap pre-allocated as 12 and 5 of 40 in a research plan that is now an
-artifact (D-36), and both results joined on the OSM reference (D-37). The
-spends — 12 of 12 and 4 of 5 — are what make "neither worker borrowed from the
-other" a measurement; the services result's 4 retrievals against 0 source
-records are why `retrievals_spent` is not derived from `len(sources)`.
-
-What it cost and what it bought: **the merge is what stopped a worker's
-spelling reaching the plan.** Every name the sights worker returned was
-ASCII-folded, and every merged candidate carries discovery's own. Research
-changed the plan rather than decorating it — the route's headline sight is
-mapped `Apr-Oct` and the parish publishes November hours, so the mapped value
-would have called it closed — and the run found two new fault classes: a brief
-asking a worker for a citation `save-worker-result` refuses, and a matched meal
-stop naming a restaurant the run's own tags say opens four hours after the
-rider passes. Both are in docs/plan/slice-6.md § *What the run exposed* with
-where they have to land. A-02 held; A-04 was overtaken by concurrent execution
-nobody had to build.
-
-**Slice 6a** (what a day's stop time may contain) is closed in
-`runs/20261105T150133Z-single-day`: 37 artifacts, `validate-plan` exit 0, run
-`complete`, day 1 `provisional`. It answered docs/specification.md §6's *What
-may a day's stop time contain?* with four decisions — one budget plus named
-additions (D-38), a stop with no riding on one side of it as time off the bike
-at one end of the day (D-39), one step placing every stop against the position,
-the reach cost and the candidate weight (D-40), and a citation resolving in the
-result or in the run's own discovery register (D-41) — and settled where a stop
-lives with them: placement is the `stops` module and `day` is the span module.
-
-What the run bought: **the two faults slice 6 measured are both gone, and the
-run found two more in this slice's own code.** A brief handed over the
-discovery query's source id and all three citations saved on first submission;
-the hours the run already holds are read at the hour the rider arrives, and the
-cathedral the plan takes carries the disagreement between its mapped midday
-closure and the parish's own page rather than hiding it. The new two are a
-decided stop's join sitting in `source_ids`, which failed
-`source_ids_resolve` on a place reference that is not a source record, and an
-arrival computed from the riding time alone, which read a stop at the end of a
-64 km day at 13:52 instead of 14:50. Both were fixed in the run with a
-regression test each, and both passed the whole suite before and after — which
-is the argument for slices ending in a run. Two smaller things are open in
-docs/plan/slice-6a.md § *What the run exposed*: a draft left in `workers/` is
-counted as a research plan, and a brief asked both workers to run a command
-neither has a tool for.
-
-**Slice 7a** (tasks 1-7) and **slice 7d** are built and **end in no run of
-their own**: 7a's task 8 and 7d's traceability criteria are read on
-docs/plan/slice-7e.md's closing run, decided 2026-11-10. What 7a shipped is in
-§ Next action.
-
-**Slice 7d** (an artifact is addressable) made every document a tool writes
-named by the run rather than by the tool: `<kind>[-<discriminator>]-<NNN>` for
-a call, `-v<N>` for a revision, with the call's parameters and `derived_from`
-in a manifest row per document — D-43 to D-45, which also superseded D-22's
-refusal, since numbering removed the collision the refusal existed to prevent.
-Beside that: a closed run refuses every write (D-47), every response carries
-`run_id` (D-46), `evaluate-day` writes its own schedule and `export-days`
-writes inside the run taking its boundaries from the plan, `save-report`
-versions the report and writes the parts code owns, a run document taken from
-another run is refused and `close-run` will not close `complete` while a
-required call is missing, and no run is migrated (D-48). Three wrong figures
-went with it — a derived stop's arrival counting the decided stops before it, a
-stated-stops day `match-stops` refused, and the density rule reading an
-uncounted kilometre as a measured zero — along with the natural-feature
-categories that left pass 2's reservoir unpositionable, and the contract's own
-self-description: length bounds in the published schema, the published model
-set corrected to what a caller writes, and the manifest's shape published.
-Checked by an isolated demonstration over a fixture run, re-deriving a
-published distance and a published arrival from the artifacts their rows name.
-**Five writers still choose their own paths** — `save-request`,
-`save-research-plan`, `save-worker-result`, `merge-research` and
-`inspect-route`'s profile — which docs/plan/slice-7e.md task 21 either adopts
-or records as deliberate.
+**Where findings live.** Every finding of docs/plan/pass-1.md and
+docs/plan/pass-2.md names the slice that owns it, and the two deferred ones are
+in docs/plan/slice-7a.md § *The selected work*. A new finding goes to the slice
+that fixes it (docs/documentation.md § How a document stays current), not here.

@@ -241,6 +241,21 @@ the request that makes a handful of cheap stops the right output, which is what
   one. That is offline-testable; wall-clock is not, and a latency assertion
   would encode one afternoon's Overpass load as a requirement.
 
+## Carried in
+
+- **The funnel's results are found through the run, not a glob.**
+  `research.latest_merged_candidates`
+  ([research.py:527](../../src/gpx_to_trip/research.py#L527)) picks the newest
+  `workers/merged-candidates-*.json` by its file name, so a file the manifest
+  does not record can be read, and *newest* has a second definition beside
+  `runs.latest_document` (D-22, D-45). Its callers are `match-stops --research`'s
+  fallback ([cli_places.py:931](../../src/gpx_to_trip/cli_places.py#L931)) and
+  [cli_day.py:674](../../src/gpx_to_trip/cli_day.py#L674). Here because a
+  staged funnel changes what a stage's result is and how a consumer names it.
+  Done when the fallback resolves through the run and
+  `tests/test_architecture.py` gains the rule that a core module does not list
+  a run directory. Found 2026-11-11 (docs/plan/slice-7g.md task 2).
+
 ## What it must not become
 
 A list. Scores of two-minute suggestions is a list of places, which is what the

@@ -58,6 +58,14 @@ not carry*, from which these were moved on 2026-11-09.
       test cancelled it is the open guard question.
 - [ ] **`R10` — 23 run directories exist and the map cites two.** What the rest
       can still be compared on is unstated.
+- [ ] **`FLW-08/09` — a validation verdict is bound to nothing.**
+      `validate-plan` writes no artifact and records no plan version
+      ([cli_plan.py:1113](../../src/gpx_to_trip/cli_plan.py#L1113)), and
+      `save-report` takes the run's newest plan without asking whether that
+      version was validated ([cli_plan.py:1145](../../src/gpx_to_trip/cli_plan.py#L1145)).
+      So a report can name a plan whose checks were never run, or ran on an
+      earlier version. From the external review of 2026-11-08, the one item
+      of it no slice held when it was triaged on 2026-11-11.
 
 ## Deliberately not here
 

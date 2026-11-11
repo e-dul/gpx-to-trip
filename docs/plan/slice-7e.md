@@ -78,6 +78,40 @@ here.
   a V1.1+ note in docs/plan/engineering.md § *Two gaps between the procedure
   and the code*; this slice may not spend on it.
 
+## Order
+
+Decided 2026-11-11. Two tracks meet at task 9: §3.1 feeds §4 its candidates,
+and §6 needs both. Pick up at the first unticked line.
+
+**A new or rewritten command takes the shape docs/development.md § cli
+states**: a handler that parses, resolves through `runs`, calls one core
+function taking values, and wraps the result. That covers §3.1's tool,
+`propose-stages`, and whatever task 11 makes of `evaluate-day`, `match-stops`
+and `propose-areas`. The commands this slice does not touch are thinned in
+docs/plan/slice-7g.md task 10, after it.
+
+**A decision lands with the task that implements it**, as its `D-` row (task
+19's half), not ahead of it: a rule fixed before its tool exists gets
+rewritten when the tool does. Attached below as *+ n*.
+
+- [ ] **1. §3.1** — 1 → 3 → 4a → 4 (+ 5's four sub-decisions) → 6, with 7
+      settled alongside 1. Task 4 adds its role to `TOOL_WRITTEN_ROLES`
+      (error) and itself to `REQUIRED_FOR_COMPLETE`.
+- [ ] **2. §4 groundwork** — 8a (split or decline), 11's extraction
+      (+ 11's where-the-arithmetic-lives), 13 (+ loop detection), 14.
+      Independent of track 1; may interleave with it.
+- [ ] **3. §4** — 8 → 9 (+ 12) → 10. 9 needs 14 and track 1's candidates; 10
+      adds the variant role and `propose-stages` to the same two lists.
+- [ ] **4. §6** — 15 (with the *a visit contributes once* pass), then 11's
+      standing half, 16, 17, 18.
+- [ ] **5. Close** — 19's remainder (development.md, SKILL.md mapping, then
+      the re-measured cut), then 21.
+- 2 done; 20 deferred to docs/plan/slice-8b.md.
+
+**For task 21:** `runs/20261105T200405Z-single-day` was discovered with regex
+filters and 0.75 × r spacing; this run uses D-51 and D-52, so diff the two
+place sets before reading a stop difference as `propose-stages`'.
+
 ## The tasks
 
 ### §1 and §3.1 — what the rider named
@@ -377,6 +411,12 @@ demonstrates over a real one.
   a cost.
 - **procedure §6 and D-25 state the same ownership of a derived break.**
 - **An area-granularity ending reads as a proposition to refine.**
+- **The closing plan answers its request**, read off the run and not off
+  `validate-plan`'s exit code: every mandatory stop and locked decision in the
+  request record is in the plan exactly once or reported unresolved by name,
+  and every stated interest is either reflected in a day or named as not
+  served. Pass 1 closed `complete` at exit 0 and was judged poor by the rider,
+  which is the gap this criterion exists for (docs/plan/slice-7g.md task 6).
 - **The closing run plans a request that states no day boundaries**, over the
   same track, through the mapped skill rather than by hand, and is compared
   against `runs/20261105T200405Z-single-day` — including the honest outcome if
