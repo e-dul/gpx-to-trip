@@ -14,6 +14,9 @@
     "max_ascent_m": 900.0,
     "max_day_duration_h": 7.5
   },
+  "rider": {
+    "avg_speed_kmh": 18.0
+  },
   "interests": [
     "historic sites",
     "river views",

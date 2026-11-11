@@ -1466,13 +1466,12 @@ things this list reopens.
 
 ### Two gaps between the procedure and the code, recorded nowhere else
 
-- **§2's contradiction check is not in code.** Procedure §2 puts the
-  route-total-against-recorded-limits check there, so an infeasible request is
-  found before the research budget is spent, and §2's *Done when* now requires
-  it. `schedule.check_limits` checks one day, not a route against a permitted
-  day count. Until `propose-stages` derives the permitted counts, the conflict
-  surfaces at §4 instead — later than the procedure intends, though still
-  before any research, which is the part that matters.
+- **The request-against-route contradiction check is not in code.** Procedure
+  §4 makes it its first act (moved from §2 on 2026-11-11), so an infeasible
+  request is found before the research budget is spent.
+  `schedule.check_limits` checks one day, not a route against a permitted day
+  count. docs/plan/slice-7e.md task 13 builds it as `propose-stages`'
+  preflight, and this bullet goes with it.
 - **The sketch recorded an amendment to the detour-costing open question that
   was never applied, and docs/specification.md §6 still reads the other way.**
   §6 calls detour costing "the only remaining blocker on `propose-stages`". The

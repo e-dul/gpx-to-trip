@@ -316,3 +316,56 @@ def test_no_category_priority_needs_no_provenance():
     assert not review.refused
     assert review.record.request.interest_categories == []
     assert "interest_categories" not in set_fields(review.record.request)
+
+
+def _rider_request(avg_speed_kmh: float) -> dict:
+    return {
+        "title": "T",
+        "track": "example/single-day.gpx",
+        "default_start_time": "09:00",
+        "rider": {"avg_speed_kmh": avg_speed_kmh},
+    }
+
+
+def test_a_stated_rider_fact_is_recorded_as_given():
+    """The rider's own figure, with their words beside it (D-54)."""
+    review = review_request(
+        _record(
+            request=_rider_request(20.0),
+            stated={"default_start_time": "nine", "rider": "I ride about 20 on average"},
+        )
+    )
+
+    assert not review.refused
+    assert review.record.request.rider.avg_speed_kmh == 20.0
+
+
+def test_a_rider_fact_is_never_assumed():
+    """An assumed average is a figure nobody gave; the project's model is the default."""
+    review = review_request(
+        _record(
+            request=_rider_request(18.0),
+            stated={"default_start_time": "nine"},
+            assumed={"rider": "a typical touring pace"},
+        )
+    )
+
+    assert review.refused
+    assert "request_decision_assumed" in _codes(review)
+
+
+def test_no_rider_fact_needs_no_provenance():
+    review = review_request(_record())
+
+    assert not review.refused
+    assert review.record.request.rider.avg_speed_kmh is None
+    assert "rider" not in set_fields(review.record.request)
+
+
+def test_a_rider_fact_without_provenance_is_refused():
+    review = review_request(
+        _record(request=_rider_request(20.0), stated={"default_start_time": "nine"})
+    )
+
+    assert review.refused
+    assert "request_field_without_provenance" in _codes(review)

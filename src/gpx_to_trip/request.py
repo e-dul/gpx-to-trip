@@ -28,7 +28,9 @@ __all__ = ["RequestReview", "review_request", "set_fields"]
 # decision is the rider's statement of what this trip is for; assuming one
 # would be inventing the request rather than reading it (§1). A priority among
 # categories is the same: one the rider never stated ranks the trip by a
-# preference nobody gave (D-53). A stop
+# preference nobody gave (D-53). A rider fact is the rider's by definition: an
+# assumed average speed is a figure nobody gave, and the project's own model is
+# already the default (D-54). A stop
 # preference is the same: a rider who said nothing about what stops are for has
 # no preference, and supposing one would plan a trip they did not ask for.
 RIDER_ONLY_FIELDS: tuple[str, ...] = (
@@ -36,6 +38,7 @@ RIDER_ONLY_FIELDS: tuple[str, ...] = (
     "locked_decisions",
     "interests",
     "interest_categories",
+    "rider",
     "stop_preferences",
     "notes",
 )

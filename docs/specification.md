@@ -1753,7 +1753,7 @@ instruction is not to plan around a silence — so without the record the
 distinction does not exist, and "the agent did not invent a limit" is a promise
 rather than a check. Also refused: a field recorded as both stated and assumed;
 a decision only the rider can make recorded as an assumption — `interests`,
-`interest_categories`, `stop_preferences`, `mandatory_stops`,
+`interest_categories`, `rider`, `stop_preferences`, `mandatory_stops`,
 `locked_decisions`, `notes`, because an
 invented interest is a request the rider never made and a supposed preference
 plans a trip nobody asked for; a preferred limit past its own maximum, which
@@ -2221,6 +2221,37 @@ does not.
 Rejected: a field in the rider's own words, which is what `interests` already
 is; and a priority that also narrows discovery, which procedure §3's order
 forbids.
+
+### D-54 — Rider facts that a tool reads are typed, and grouped
+
+`TripRequest.rider` is a typed group, as `limits` is, of what the rider says
+about themselves that a tool computes with. A field joins it when **the rider
+states it, a tool reads it, and neither the route nor the run can derive it**.
+The first is `avg_speed_kmh`, the rider's own average (A-05a). Every field is
+the rider's: `save-request` refuses one recorded as assumed, because an assumed
+rider fact is a figure nobody gave and the project's own model is already the
+default. Provenance is keyed by the group, as it is for `limits`.
+
+**What stays out.** A tool's own settings — a reach budget, a core factor, a
+query budget — are the agent's choices, recorded per call in the manifest
+(D-45); repeating them here would give one value two homes. A default the
+rider never states is an assumption in § 5, not request data.
+
+**How a tool uses it.** It reads the field from the run's request record
+rather than having the value retyped as a flag; a flag stays as an explicit
+override, and the response says which of the two it used. No tool reads the
+group yet: `evaluate-day` still takes `--avg-speed-kmh`.
+
+Reason: the rider's average reached a run only as prose in `stated`, retyped
+into every call that needed it, so nothing could check it and a call that
+forgot it planned at the wrong speed without saying so. A field per fact at
+the top of the request would grow it without bound; a free-form map of
+parameters would lose what a typed model buys — an unknown key refused, the
+accepted fields published by `schema`, provenance per field.
+
+Rejected: `custom_params`, a free-form map, for those reasons; and mirroring
+every tool flag in the request, which makes it a second home for the agent's
+settings.
 
 ## 10. Retired ids
 

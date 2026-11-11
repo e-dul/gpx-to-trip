@@ -353,3 +353,17 @@ def test_the_schema_publishes_the_category_vocabulary():
     schema = TripRequest.model_json_schema()
     items = schema["properties"]["interest_categories"]["items"]
     assert items["enum"] == list(CATEGORIES)
+
+
+@pytest.mark.parametrize("speed", [0.0, -5.0])
+def test_a_rider_average_speed_is_positive(speed):
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    with pytest.raises(ValidationError):
+        TripRequest.model_validate({**base, "rider": {"avg_speed_kmh": speed}})
+
+
+def test_a_rider_fact_the_model_does_not_know_is_refused():
+    """A typed group, not a bag of parameters: an unknown key fails loudly (D-54)."""
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    with pytest.raises(ValidationError):
+        TripRequest.model_validate({**base, "rider": {"avg_sped_kmh": 20}})

@@ -22,6 +22,7 @@ from pydantic import (
     Field,
     NonNegativeFloat,
     NonNegativeInt,
+    PositiveFloat,
     PositiveInt,
     ValidationInfo,
     field_validator,
@@ -197,6 +198,24 @@ class DailyLimits(StrictModel):
     max_day_duration_h: NonNegativeFloat | None = None
 
 
+class RiderFacts(StrictModel):
+    """What the rider says about themselves that a tool computes with (D-54).
+
+    A field belongs here when the rider states it, a tool reads it, and neither
+    the route nor the run can derive it. A tool's own settings do not: they are
+    the agent's choice and are recorded per call in the manifest (D-45).
+    """
+
+    avg_speed_kmh: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "The rider's own average speed over their own terrain, where they state one. "
+            "It replaces the speed model's parameters rather than tuning them (A-05a); "
+            "None means the project's model applies."
+        ),
+    )
+
+
 # A category as the discovery pass names it. The names are the vocabulary
 # `places` owns, so the schema publishes them as an enum and a caller can see
 # what is accepted rather than learning it from a refusal (D-53).
@@ -225,6 +244,12 @@ class TripRequest(StrictModel):
         description="Day number to start time, for days that differ from the default.",
     )
     limits: DailyLimits = Field(default_factory=DailyLimits)
+    rider: RiderFacts = Field(
+        default_factory=RiderFacts,
+        description=(
+            "Rider facts that a tool reads, each one stated by the rider and never assumed (D-54)."
+        ),
+    )
     interests: OneLineList = Field(default_factory=list)
     interest_categories: list[CategoryName] = Field(
         default_factory=list,

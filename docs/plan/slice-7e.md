@@ -246,6 +246,18 @@ load, the day's stops placed within a variant, and every variant checked against
 the recorded limits. It reuses `evaluate-day`'s arithmetic rather than
 duplicating it.
 
+**Design note: it reads the rider's facts from the request** (D-54), the first
+tool to do so, rather than taking them as flags: `rider.avg_speed_kmh` sets
+every variant's riding time and so every stop's position, and the preflight
+(task 13) needs it too. A flag stays as an override, the response says which
+it used, and the model is named (D-05). Two things to settle in the design:
+the request record has to be resolvable through `runs` first — `save-request`
+still names it by a glob count with no manifest row, which is task 21's
+adoption and D-44's `-v<N>`; and `evaluate-day` still takes
+`--avg-speed-kmh` (decided 2026-11-11 to leave it until task 11 settles its
+standing), so a variant and a re-evaluated day must not silently run at two
+speeds.
+
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.
 
@@ -283,13 +295,55 @@ and a day's stops are artifacts of their own once a variant carries both.
 **12. D-40 is restated as one rule wherever placement runs**, not one step.
 Without it, §6's adjustment is a second placement contradicting the decision.
 
-**13. An infeasible request is reported with the figures that show it**, which
-is also §2's route-level contradiction check — the same day-count derivation
-answers both (docs/plan/engineering.md § *Two gaps between the procedure and the
-code*). §2's **loop detection is built** (2026-11-11): `inspect-route` reports
-`start_end_distance_m`, a figure with no threshold, and the agent reads it
-against the request (owner: cheap, low value, and nothing in code depends on
-it). What is left of this task is the day-count check.
+**13. `propose-stages` starts with a preflight, and an infeasible request is
+reported with the figures that show it.** Scope decided 2026-11-11 (owner):
+
+- **The split.** `inspect-route` keeps what the GPX alone can say — the eight
+  data-quality findings, elevation coverage, and `start_end_distance_m`, the
+  loop figure, built 2026-11-11 with no threshold for the agent to read
+  against the request. Everything that needs the request is the preflight's.
+- **The preflight is `propose-stages`' first phase**, run on the complete
+  inputs — route totals and coverage, the request record, §3.1's resolved
+  constraints — before any variant is enumerated. It is a list of check
+  functions, each returning an `Issue`, so a factor is added as one function.
+  Findings come back in place of variants: a warning is reported and planning
+  continues, an error stops the proposal (exit 3) so the agent clarifies with
+  the rider, the answer lands as another request version (D-42), and the call
+  runs again.
+- **First two checks.** The day count: the minimum days each hard limit needs
+  and the permitted range — a fixed `days` outside it is an error, no `days`
+  is an info carrying the range task 8 enumerates over. An ascent limit over
+  elevation that is largely unmeasured: unverifiable, never passed (D-04).
+- **The duration limit counts riding time plus A-12's derived stop budget**,
+  which is a floor (L-11), so the figure is a lower bound and counts what
+  `check_limits` counts; evaluated per candidate day count, because A-12
+  excludes each day's final hour. The speed model used is named (D-05).
+- **Prerequisite: the request's `rider` group — built 2026-11-11 (D-54,
+  `TripRequest.rider.avg_speed_kmh`); no tool reads it yet.** A typed sub-model like
+  `limits`, holding rider facts a tool reads — first `avg_speed_kmh`, today
+  prose in `stated` and retyped as `evaluate-day --avg-speed-kmh`. Rider-only
+  provenance (an assumed average is an invented figure; A-05 is the default).
+  A field joins the group only when the rider states it, a tool reads it, and
+  neither the route nor the run can derive it; tool parameters stay the
+  agent's, recorded per call in the manifest (D-45). Tools read it from the
+  run's request record, a flag stays an override, and the response says which
+  was used. **Done when its three landings exist, each stating the category
+  rather than listing fields** (owner, 2026-11-11): procedure §1's *Takes*
+  ends with *what the rider says about themselves that a later step computes
+  with*; a `D-` entry, *Rider facts that a tool reads are typed, and grouped*,
+  holds the membership rule; and SKILL §1's general bullet gains the pace
+  example. SKILL §5's *pass `--avg-speed-kmh`* goes on task 19's list once
+  `evaluate-day` reads the request.
+- **Candidates, each added when its input exists:** start time plus the
+  minimum day duration against daylight (docs/plan/engineering.md § *Daylight*),
+  mandatory stops §3.1 left unresolved, locked decisions that conflict.
+- **Procedure amended 2026-11-11 (owner):** §2 measures the track alone; the
+  request-dependent contradiction check is §4's first act, in its *Code owns*
+  and its *Done when*, still before §5.
+
+Closes docs/plan/engineering.md § *Two gaps between the procedure and the
+code*'s first bullet, which is deleted with it. The day-count function lives in
+`schedule` and task 8 calls it rather than deriving its own.
 
 **14. The terrain-and-density view `propose-stages` reads.**
 docs/plan/slice-7b.md's reporting half, moved here on 2026-11-09: §4's
@@ -297,6 +351,17 @@ area-based variant rests on the density figure for a whole trip rather than for
 one stop, so the fused view is an input to this slice rather than an addition
 after it. The scoring half stays with docs/plan/slice-8.md, as that file already
 states, and a weight is handed there rather than fitted here.
+
+**The route-bins table does not name its speed model.** `find-places-along-route`
+accrues each bin's stop time at A-05's defaults, hard-coded
+([cli_places.py:427](../../src/gpx_to_trip/cli_places.py#L427)), with no flag
+and nothing in the artifact saying so. For a rider who states an average
+(D-54), the table's accrued stop time and every `evaluate-day` schedule are at
+different speeds, so a reader comparing the two mixes models without knowing.
+Discovery runs beside §1 and may precede the rider's pace, so a default there is
+expected; what this view owes is that the table **names the model it used**
+(D-05), and that a reader of it either recomputes at the rider's speed or
+states that it did not.
 
 ### §6, §9 and the documents
 
@@ -354,7 +419,10 @@ procedure §3 three times: the categories are keyed to the request's
 `interests` where §3 defaults to the whole vocabulary beside §1 and §2; the
 reason given, *keyed to the day rather than to completeness*, is the reverse
 of §3's default; and `overnight` is held back because nothing chooses a stage
-boundary, which `propose-stages` now does. Every other disagreement found
+boundary, which `propose-stages` now does. Its §2 treats a route total over a
+hard limit as a contradiction to report there: procedure §2 no longer owns
+that check (task 13 moved it to §4's preflight), and a multi-day route over a
+*daily* limit is not a conflict at all. Every other disagreement found
 while the slice is open is added here. **This slice maps the 1.2v procedure onto SKILL.md,
 and the distillation follows it rather than preceding it** (decided
 2026-11-09): docs/plan/slice-7a.md task 5 measured the baseline — 101,859

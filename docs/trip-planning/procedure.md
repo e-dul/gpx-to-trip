@@ -115,7 +115,8 @@ route is still open — see docs/specification.md §6.
 ### 1. Establish the request
 
 - **Takes:** the user's own words — the track, dates, daily limits,
-  preferences, interests, mandatory stops, and decisions already taken.
+  preferences, interests, mandatory stops, decisions already taken, and what
+  the rider says about themselves that a later step computes with.
 - **Gives:** a request fit to plan from: every limit marked preference or hard,
   a start time for every riding day, a date for every day, constraints recorded
   verbatim, labelled assumptions, and the questions that must be answered
@@ -184,10 +185,7 @@ and §4 reports it as a conflict rather than staging around it.
   resolutions, data-quality findings, and an explicit account of what is
   unmeasured.
 - **Code owns:** every figure, including which stretches have no elevation data
-  at all; whether the track returns to where it started; and the mechanical
-  contradiction check — the route's length and climbing against the recorded
-  hard limits, and the measured coverage against an ascent limit that cannot be
-  checked without it.
+  at all, and how far the track ends from where it started.
 - **Agent owns:** whether this track is usable as a route backbone at all —
   large gaps between recorded points, several tracks in one file, no elevation
   anywhere — and therefore whether to plan on it or take it back to the user.
@@ -201,8 +199,7 @@ and §4 reports it as a conflict rather than staging around it.
 - **Done when:** every figure a later step reads is either measured or named
   as unmeasured — no stretch of unknown elevation is counted as flat, and
   the stretches without elevation data are named. The track has a verdict as
-  a route backbone, and any contradiction between the track and the request
-  as given has been raised rather than carried forward.
+  a route backbone.
 
 This step starts as soon as the track exists and runs beside §1: it reads
 nothing the rider wrote. Its findings are saved as artifacts the later steps
@@ -215,12 +212,11 @@ profile holds every bin for the tools that need it.
 Keep missing elevation, surface, and access information explicitly unknown: a
 stretch whose elevation is unmeasured is unknown terrain, not flat terrain.
 
-A contradiction between the track and the request is found here, not deduced
-later: a route no permitted day count can cover within the limits, or an ascent
-limit over a route whose elevation is largely unmeasured, is a conflict to
-raise now rather than after the research budget has been spent. The arithmetic
-is the same as §4's day-count derivation; this step runs it on the request as
-given.
+What this step measures is the track alone. Whether the request can be met on
+it — a route no permitted day count covers within the limits, an ascent limit
+over elevation largely unmeasured — needs the request too, and is the first
+thing §4 does, before any variant and still before the research budget is
+spent.
 
 ### 3. Discover places along the route
 
@@ -396,8 +392,11 @@ drift apart.
 - **Done when:** more than one complete variant covers the whole route, each
   with its days' distance, ascent and riding time and each day's stops or areas,
   ordered with the reason for the order, and one of them area-based throughout.
-  The permitted day counts are derived from the route and the limits, or the
-  request is reported infeasible with the figures that show it. Every boundary
+  Before any variant was proposed, every contradiction between the request and
+  the measured route was raised with its figures, and an infeasible request
+  produced no variants. The permitted day counts are derived from the route and
+  the limits, or the request is reported infeasible with the figures that show
+  it. Every boundary
   that undershoots a preferred distance carries the terrain reason recorded with
   it. No variant assumes a position for a constraint §3.1 left unresolved, and
   the days that are provisional for that reason name the constraint. The
