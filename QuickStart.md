@@ -787,7 +787,8 @@ planner supplied and a limit the rider stated are the same field in a
 `TripRequest`, and §1's whole instruction is not to plan around a silence, so
 the distinction has to be recorded beside it (D-42). It also refuses a field
 recorded as both stated and assumed, a decision only the rider can make
-(`interests`, `mandatory_stops`, `locked_decisions`, `notes`) recorded as an
+(`interests`, `interest_categories`, `mandatory_stops`, `locked_decisions`,
+`notes`) recorded as an
 assumption, a preferred limit past its own maximum, and a `track` that does not
 resolve to a readable file — that last one is caught here rather than at §2,
 before the run has spent a query or a retrieval on a path that leads nowhere.

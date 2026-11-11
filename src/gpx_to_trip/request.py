@@ -26,13 +26,16 @@ __all__ = ["RequestReview", "review_request", "set_fields"]
 
 # Fields a rider decides and the agent may not. A mandatory stop or a locked
 # decision is the rider's statement of what this trip is for; assuming one
-# would be inventing the request rather than reading it (§1). A stop
+# would be inventing the request rather than reading it (§1). A priority among
+# categories is the same: one the rider never stated ranks the trip by a
+# preference nobody gave (D-53). A stop
 # preference is the same: a rider who said nothing about what stops are for has
 # no preference, and supposing one would plan a trip they did not ask for.
 RIDER_ONLY_FIELDS: tuple[str, ...] = (
     "mandatory_stops",
     "locked_decisions",
     "interests",
+    "interest_categories",
     "stop_preferences",
     "notes",
 )

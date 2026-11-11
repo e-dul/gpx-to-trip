@@ -97,9 +97,15 @@ version they corrected and the one it replaced.
   field. §1 records a constraint as given; a paraphrase is your reading of it.
 - **An assumption says why.** `assumed` is field to reason, and it has to reach
   the plan's `assumptions` as well — a record is not the plan.
-- **A decision is never assumed.** `interests`, `stop_preferences`,
-  `mandatory_stops`, `locked_decisions` and `notes` are the rider saying what
-  the trip is for. Ask, or leave the field empty and record the question.
+- **A decision is never assumed.** `interests`, `interest_categories`,
+  `stop_preferences`, `mandatory_stops`, `locked_decisions` and `notes` are the
+  rider saying what the trip is for. Ask, or leave the field empty and record
+  the question.
+- **`interest_categories` is the rider's priority among place categories**,
+  mapped by you onto the names `schema --model trip-request` lists (*lakes* is
+  `natural`), with their words in `stated`. A priority, not an exclusion, and
+  it does not change what discovery searches (D-53). Nothing reads it until
+  §3.1 does; leave it empty where the rider named no kind of place.
 - **`stop_preferences` is what the rider wants out of the stops**, in their own
   words — long visits, or mostly riding along. Record it and plan nothing
   around it: nothing reads it yet, and a silence is a rider with no

@@ -25,6 +25,7 @@ from gpx_to_trip.models import (
     TripRequest,
     WorkerResult,
 )
+from gpx_to_trip.places import CATEGORIES
 
 
 def test_example_request_parses(example_request_path):
@@ -331,3 +332,24 @@ def test_what_the_agent_writes_is_published_and_what_a_tool_writes_is_not():
     # carry them, not as something a caller constructs.
     for name in ("nearest-candidate", "stop-search", "stop-weight", "merged-candidate"):
         assert name not in MODELS
+
+
+def test_an_interest_category_is_a_discovery_category_name():
+    """The vocabulary is the one `places` owns; a name outside it is refused (D-53)."""
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    assert TripRequest.model_validate({**base, "interest_categories": ["natural"]})
+    with pytest.raises(ValidationError):
+        TripRequest.model_validate({**base, "interest_categories": ["lakes"]})
+
+
+def test_an_interest_category_is_named_once():
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    with pytest.raises(ValidationError, match="more than once"):
+        TripRequest.model_validate({**base, "interest_categories": ["food", "food"]})
+
+
+def test_the_schema_publishes_the_category_vocabulary():
+    """A caller reads the accepted names from `schema` rather than from a refusal."""
+    schema = TripRequest.model_json_schema()
+    items = schema["properties"]["interest_categories"]["items"]
+    assert items["enum"] == list(CATEGORIES)

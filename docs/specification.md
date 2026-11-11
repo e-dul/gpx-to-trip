@@ -253,20 +253,15 @@ estimate therefore reports the parameters that produced it, and R-03's
   rather than a finding. The note is under *A derived budget is a floor, and a
   rider's own times go above it* in docs/plan/engineering.md, and L-11 in
   docs/trip-planning/lessons.md is the observation behind it.
-- How does user input that arrives after the request reaches the request
-  record? The deterministic checks read the request a plan was built from, so a
-  constraint supplied mid-run — the position of a named stop, a confirmed
-  assumption, a limit stated in answer to a question — has to reach it or it is
-  honoured by the agent and verified by nobody. `TripRequest` is a flat
-  snapshot of the file: it has nowhere to record that a value arrived later,
-  nowhere to put a constraint's position, and no history. Either constraints
-  gain structure of their own, or the request is rebuilt from a separate record
-  of clarifications. Procedure, *Reading user input*, states what the behaviour
-  must be; this is how it would be represented. A second thing waits on the
-  same answer: a rider who wants only one category researched has nowhere to
-  say so in a form a check can read, `interests` being free text with no
-  relation to the category names, so a deliberately narrow run and a run that
-  skipped the work are the same record (D-28).
+- Where does a constraint's position live? How later input reaches the
+  request record is D-42's: another version. What a version cannot carry is
+  where a constraint applies — the position §3.1 establishes for a named stop,
+  the stretch a mid-run limit covers — because `TripRequest` holds values, not
+  positions along the track.
+- How does a rider narrow a run in a form a check can read? A rider who wants
+  only one category researched has nowhere to say so: `interests` is free text
+  with no relation to the category names, so a deliberately narrow run and a
+  run that skipped the work are the same record (D-28).
 
 Settled since this list was written: which place data source backs the
 discovery pass (D-11); what a check may say about what a plan left out, which
@@ -1741,6 +1736,15 @@ anything else was supplied, and `open_questions` — and writes
 `input/request-record-<n>.json`, one version per correction so the version the
 rider corrected and the one it replaced both survive.
 
+**Input after §1 is another version too** (procedure, *Reading user input*). An
+answer that completes the request is quoted into `stated`; a confirmed
+assumption moves from `assumed` to `stated`; a change is a correction. **The
+version is the mark of having arrived later**: a value first present in a
+later version arrived after §1, and nothing else records it. Rejected for now:
+a per-value field naming the step a value arrived at, because nothing reads
+it — a report or a check that needs it can compare versions, and the field is
+added when one does.
+
 **What it refuses, and why that is the point.** A request field carrying a
 value that neither `stated` nor `assumed` accounts for
 (`request_field_without_provenance`). A limit the planner supplied and a limit
@@ -1749,7 +1753,8 @@ instruction is not to plan around a silence — so without the record the
 distinction does not exist, and "the agent did not invent a limit" is a promise
 rather than a check. Also refused: a field recorded as both stated and assumed;
 a decision only the rider can make recorded as an assumption — `interests`,
-`stop_preferences`, `mandatory_stops`, `locked_decisions`, `notes`, because an
+`interest_categories`, `stop_preferences`, `mandatory_stops`,
+`locked_decisions`, `notes`, because an
 invented interest is a request the rider never made and a supposed preference
 plans a trip nobody asked for; a preferred limit past its own maximum, which
 is one of the two read as the other (D-03); and a `track` that does not resolve
@@ -2189,6 +2194,33 @@ default spacing, so the floor never adds vertices.
 
 **Known limitation:** categories at or above the limit keep the uncovered
 0.75 × r spacing. Closing it needs R > r for them too, unmeasured in exact form.
+
+### D-53 — The categories a rider prioritises are a request field of discovery's own names
+
+`TripRequest.interest_categories` lists the place categories the rider
+prioritises, as `places.CATEGORIES` names them. The agent maps the rider's
+words onto the vocabulary — *lakes* is `natural` — and the words stay in
+`stated`; code holds the vocabulary and the schema publishes it as an enum. A
+name outside it, or one named twice, is refused by the model; an assumed value
+is refused by `save-request` with the other rider-only fields (D-42). Empty is
+the default and means no priority.
+
+**A priority, not an exclusion.** A category the rider named counts for more
+where candidates are matched (§3.1) and where research is spent (§5); one left
+out is still searched and still eligible. **It does not steer discovery**:
+procedure §3 searches the whole vocabulary beside §1 and sends nothing that
+came from the rider (D-19).
+
+Reason: `interests` is free text with no relation to the categories, so what
+the rider cares about reached matching and research only through the agent
+reading it, and nothing could check either. An exclusion would answer a
+different question — whether a run was deliberately narrow (§6) — and would
+make a category the rider did not think to name unreachable, which a priority
+does not.
+
+Rejected: a field in the rider's own words, which is what `interests` already
+is; and a priority that also narrows discovery, which procedure §3's order
+forbids.
 
 ## 10. Retired ids
 

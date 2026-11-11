@@ -191,9 +191,9 @@ the request that makes a handful of cheap stops the right output, which is what
 
 ## What has to be true before it starts
 
-- **docs/plan/slice-7.md has run.** Stage 4 is a rider answering mid-run, which
-  `TripRequest` cannot record today (docs/specification.md §6). Without it the
-  funnel's narrowing is driven by something only the agent knows.
+- **docs/plan/slice-7e.md's §3.1 has run.** Stage 4 is a rider answering
+  mid-run, which reaches the record as another request version (D-42). Without
+  it the funnel's narrowing is driven by something only the agent knows.
 - **docs/plan/slice-7e.md has run**, for § *Where a visit's minutes come
   from*: row 1 is §3.1's `StopCandidate` and that slice's. Row 2 and the
   §1 preference landed earlier, with docs/plan/slice-7a.md's P8, so what is
@@ -216,7 +216,7 @@ the request that makes a handful of cheap stops the right output, which is what
   "exists: confirmed, hours: unknown" is the state nearly everything is in
   after a shallow pass. Named in docs/plan/engineering.md § *Research is
   staged* as one of two model changes the funnel needs; the other is the
-  rider's narrowing, which slice 7 supplies.
+  rider's narrowing, which D-42 records.
 - **The addition half of the rider's checkpoint.** docs/plan/pass-1.md
   § *A checkpoint between the cheap pass and the dear one* is stage 4 seen from
   the run that needed it, and its two directions are not symmetric: "not the
@@ -243,6 +243,10 @@ the request that makes a handful of cheap stops the right output, which is what
 
 ## Carried in
 
+- **Research spends first on the categories the rider prioritises.**
+  `TripRequest.interest_categories` (D-53) is a priority, not an exclusion;
+  here it orders what a stage spends on, so a named category is not starved by
+  one the rider did not name, and one left out is still eligible.
 - **The funnel's results are found through the run, not a glob.**
   `research.latest_merged_candidates`
   ([research.py:527](../../src/gpx_to_trip/research.py#L527)) picks the newest

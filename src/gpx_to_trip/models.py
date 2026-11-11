@@ -28,6 +28,8 @@ from pydantic import (
     model_validator,
 )
 
+from .places import CATEGORIES
+
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 OsmType = Literal["node", "way", "relation"]
 ResearchDepth = Literal["deep", "shallow"]
@@ -195,6 +197,12 @@ class DailyLimits(StrictModel):
     max_day_duration_h: NonNegativeFloat | None = None
 
 
+# A category as the discovery pass names it. The names are the vocabulary
+# `places` owns, so the schema publishes them as an enum and a caller can see
+# what is accepted rather than learning it from a refusal (D-53).
+CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
+
+
 class TripRequest(StrictModel):
     """The user's request: route, dates, limits, and fixed decisions.
 
@@ -218,6 +226,16 @@ class TripRequest(StrictModel):
     )
     limits: DailyLimits = Field(default_factory=DailyLimits)
     interests: OneLineList = Field(default_factory=list)
+    interest_categories: list[CategoryName] = Field(
+        default_factory=list,
+        description=(
+            "The place categories the rider prioritises, as the discovery vocabulary names "
+            "them: the agent maps the rider's words onto them ('lakes' is natural) and the "
+            "words stay in 'stated'. A priority, not an exclusion -- a category left out is "
+            "still searched and still eligible -- and it does not steer discovery, which "
+            "searches the whole vocabulary (D-53). Empty means no priority."
+        ),
+    )
     stop_preferences: OneLineList = Field(
         default_factory=list,
         description=(
@@ -249,6 +267,14 @@ class TripRequest(StrictModel):
     @classmethod
     def _check_text(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _bounded_text(value, str(info.field_name))
+
+    @field_validator("interest_categories")
+    @classmethod
+    def _check_categories(cls, value: list[str]) -> list[str]:
+        repeated = sorted({name for name in value if value.count(name) > 1})
+        if repeated:
+            raise ValueError(f"interest_categories names {', '.join(repeated)} more than once")
+        return value
 
     def start_time_for(self, day: int) -> dt.time:
         """Start time for ``day``, falling back to the default."""

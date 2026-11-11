@@ -86,7 +86,8 @@ interchangeable:
 - It **completes** the request. Where the old mill bridge is, which of two
   places of the same name was meant. The user wanted this all along; it merely
   could not be established. The request record is extended with it, and the
-  addition is marked as user-provided and as having arrived later.
+  addition is marked as user-provided; the version it first appears in is the
+  mark of having arrived later.
 - It **confirms** a labelled assumption. The item stops being an assumption and
   becomes user-provided, which is a change of provenance, not of plan: a report
   must no longer present it as something the agent supposed.
@@ -105,8 +106,9 @@ inferred from what happens to be on disk. See *Working notes*.
 Whichever it is, a constraint the plan has to respect reaches the request
 record, not only the conversation. The deterministic checks read the request
 the plan was built from; a hard limit or a locked decision that exists only in
-the chat is honoured by the agent and verified by nobody. How later input
-reaches that record is open — see docs/specification.md §6.
+the chat is honoured by the agent and verified by nobody. It reaches it as
+another version of the record (D-42); where a constraint applies along the
+route is still open — see docs/specification.md §6.
 
 ## Procedure
 

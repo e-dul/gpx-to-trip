@@ -1,8 +1,8 @@
 # Slice 8 — a second route, and the constants fitted to one
 
 **Status: designed, not started. Needs one input only this project's owner can
-supply.** Split out of the former slice 7, whose other half — the rider
-driving a run — is now docs/plan/slice-7.md and comes first.
+supply.** Split out of the former slice 7, whose other half was closed
+on 2026-11-11 into docs/plan/slice-7e.md and D-42.
 
 Every figure in this project was fitted to one 64.7 km track.
 
@@ -83,8 +83,12 @@ differs.
 commands, same procedure, nothing new built. The discovery pass runs live,
 because the cache holds only the first track.
 
-**3. The rider drives it**, using what slice 7 built: an incomplete request,
-a constraint supplied mid-run, a scope the rider narrows. On an unfamiliar
+**3. The rider drives it**, using what docs/plan/slice-7e.md and D-42 built:
+an incomplete request, a constraint supplied mid-run, a scope the rider
+narrows — and **one correction after the plan exists** (procedure §10, R-06),
+which no run has exercised: a new plan version against an amended request,
+with every accepted decision preserved, including the ones that arrived
+mid-run. On an unfamiliar
 route this is no longer only an exercise of the input path — it is how the
 rider's knowledge of the area reaches a run whose figures nothing else
 validates.

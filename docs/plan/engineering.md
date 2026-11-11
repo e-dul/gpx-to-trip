@@ -867,11 +867,12 @@ own budget margin.
 
 ### Research is staged, and each stage has its own claim and its own bar
 
-Waiting on slice 7, and not before: stage 4 below is a rider answering
-mid-run, which `TripRequest` cannot record (docs/specification.md §6). The
+Waiting on docs/plan/slice-7e.md's §3.1, and not before: stage 4 below is a
+rider answering mid-run, which reaches the record as another request version
+(D-42). The
 rest of the staging has no value without it — the narrowing is what makes the
 deep pass affordable. Owned by **docs/plan/slice-8a.md**, which runs after
-slice 8 rather than straight after 7, because both of its thresholds are
+slice 8, because both of its thresholds are
 figures fitted to one route.
 
 D-10 already separates cheap discovery from deep research, and D-29 sets what
@@ -1051,7 +1052,7 @@ at all, and how many survive it decides whether the output is a handful or the
 list this note refuses to become. Both are figures fitted to one route, so
 docs/plan/slice-8.md has to run before either is worth tuning.
 
-**The dependency this inherits:** stage 4 waits on slice 7, so a cheap-stop
+**The dependency this inherits:** stage 4 waits on docs/plan/slice-7e.md's §3.1, so a cheap-stop
 pass that rests on the rider narrowing anything waits with it. Both halves are
 now docs/plan/slice-8a.md. What does not wait is the deterministic half — a cost threshold and a weight over what
 discovery already found, offered with no research behind it and labelled as

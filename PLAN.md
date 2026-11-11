@@ -78,8 +78,9 @@ rather than a number — `6a` runs after 6 and before 7. The numbers are cited
 from docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and
 the slice files themselves, so renumbering to keep the digits in order would
 rewrite twenty references and buy nothing. **A letter is not always after the
-whole of its number**: 7a to 7g run between slice 7's two halves, which the
-convention alone does not say. § Slice order is the sequence; § Next action is
+whole of its number**: 7a to 7g ran inside slice 7, between its measurement
+half and the build half they replaced, which the convention alone does not
+say. § Slice order is the sequence; § Next action is
 the state of the active one.
 
 ### Slice order
@@ -90,34 +91,30 @@ cost docs/plan/slice-7a-map.md M1 describes. A slice file names its own
 neighbours and cites this list rather than restating the rest of it.
 
 ```
-7   measurement half — pass 1, pass 2                     done
+7   the rider in the run — passes 1 and 2               closed 2026-11-11
 └── 7a  tasks 1-7: the review, the cut, the fixes          done; task 8 is 7e's run
     └── 7d  artifact identity, §3 collects, three defects     done
         └── 7e  §3.1 resolves, §4 proposes stages            next
             ├── 7g  development checks, budgets, consolidation
-            └── 7   build half — tasks 3-6: the rider drives the run
-                ├── 7b  the fused view, scored
-                ├── 7f  the decided rules, and the triage
-                └── 8   the second route judges the constants
-                    └── 8a  the research funnel and the controlled brief
-                        └── 8b  the settlement as a category and a unit
-                            └── 9   the benchmark
+            ├── 7b  the fused view, scored
+            ├── 7f  the decided rules, and the triage
+            └── 8   the second route; the rider drives it, one correction
+                └── 8a  the research funnel and the controlled brief
+                    └── 8b  the settlement as a category and a unit
+                        └── 9   the benchmark
 ```
 
 - **7a's closing run is 7e's closing run** (that file's task 8, moved from 7d
   on 2026-11-10 because the skill contains no §3.1 or §4 until 7e maps it), so
   7a is not finished until 7e's run is read; its tasks 1–7 finish before 7d
   starts.
-- **7's build half runs after 7e**, decided 2026-11-09: tasks 3 and 4 give a
-  mid-run constraint somewhere to live and a check that reads one, and 7e
-  changes the request contract under both — the place-kind field with
-  provenance, and a clarification landing as a new request-record version.
-  Building the constraint store first means building it against a shape 7e
-  replaces.
-- **7b and 7f run after that half and are both deferrable.** 7b needs 7e only
+- **Slice 7 is closed** (2026-11-11): its build half landed in 7e and D-42, and
+  its correction run in 8; the table at the top of docs/plan/slice-7.md says
+  where each task went.
+- **7b and 7f run after 7e and are both deferrable.** 7b needs 7e only
   (its reporting half is 7e task 14); 7f needs 7d and 7e. Either may be
   overtaken by 8 if a second route's verdict makes a constant urgent.
-- **7g runs after 7e and beside 7's build half.** Its tasks change no product
+- **7g runs after 7e.** Its tasks change no product
   behaviour, so any of them may be taken between 7e's tracks; the
   consolidation half waits for 7e to close.
 - **8b's two halves are split**: the natural-feature categories are 7d task 13
@@ -664,9 +661,9 @@ before the basic workflow works.
 "One trip" bounds the suite, not the evidence. A second single-day route is
 slice 8's work (docs/plan/slice-8.md), because every constant in the project
 was fitted to one track and nothing yet distinguishes a rule from a property
-of that track. The correction clause below is exercised in slice 7
-(docs/plan/slice-7.md), the first run a rider drives rather than reviews, and
-again in slice 8 on a route the figures were not tuned for.
+of that track. The correction clause below is exercised in slice 8
+(docs/plan/slice-8.md task 3), the first run a rider drives on a route the
+figures were not tuned for.
 
 - [ ] Run a complete planning scenario using live research.
 - [ ] Inspect worker outputs and source references.
@@ -801,8 +798,8 @@ criteria (each published figure traced to the call that produced it), and 7e's
 own comparison of a variant-based plan with the rider's own boundaries. 7a and
 7d close when that run is read.
 
-**Then** § Slice order: slice 7's build half, with docs/plan/slice-7g.md
-(development checks, document budgets, consolidation) beside it.
+**Then** § Slice order: docs/plan/slice-7g.md (development checks, document
+budgets, consolidation), 7b and 7f, and slice 8's second route.
 
 **Where findings live.** Every finding of docs/plan/pass-1.md and
 docs/plan/pass-2.md names the slice that owns it, and the two deferred ones are

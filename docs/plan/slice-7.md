@@ -1,5 +1,18 @@
 # Slice 7 — the rider drives the run, and what they say reaches the record
 
+> **Closed 2026-11-11, for bookkeeping.** The body below is the slice as it
+> stood and is not maintained. Where each part went:
+>
+> | Task | Where it is answered |
+> |---|---|
+> | 1–2, run from an incomplete request and record where input went | docs/plan/pass-1.md, docs/plan/pass-2.md |
+> | 3, how input reaches the record; *arrived later*; a confirmed assumption | D-42: another version, the version is the mark, `assumed` → `stated` |
+> | 3, the position of a named stop | docs/plan/slice-7e.md tasks 3–4 |
+> | 3, the position of a stretch constraint | docs/specification.md §6, open |
+> | 4, a check reads a constraint from the conversation | docs/plan/slice-7e.md task 4b |
+> | 5, one correction after the plan exists | docs/plan/slice-8.md task 3 |
+> | 6, a rider's narrowing as data | the research plan (D-36), docs/plan/slice-7e.md tasks 1 and 7, docs/plan/slice-7f.md's subtraction checkpoint, docs/plan/slice-8a.md's addition half |
+
 **Status: in progress, and interrupted deliberately.** Split out of the former
 slice 7, whose second half is now docs/plan/slice-8.md. This half needs nothing
 nobody has: it runs on the track and the request the project already has.

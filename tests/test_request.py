@@ -268,3 +268,51 @@ def test_a_stated_stop_preference_is_recorded_as_given():
 
     assert not review.refused
     assert review.record.request.stop_preferences == ["Rather ride than stand in a museum."]
+
+
+def _categories_request(categories: list[str]) -> dict:
+    return {
+        "title": "T",
+        "track": "example/single-day.gpx",
+        "default_start_time": "09:00",
+        "interest_categories": categories,
+    }
+
+
+def test_a_stated_category_priority_is_recorded_as_given():
+    """The agent maps the rider's words onto the vocabulary; the words stay in `stated`."""
+    review = review_request(
+        _record(
+            request=_categories_request(["natural", "attraction"]),
+            stated={
+                "default_start_time": "nine",
+                "interest_categories": "lakes and old churches, mostly",
+            },
+        )
+    )
+
+    assert not review.refused
+    assert review.record.request.interest_categories == ["natural", "attraction"]
+
+
+def test_a_category_priority_is_never_assumed():
+    """A priority nobody stated ranks the trip by a preference nobody gave (D-53)."""
+    review = review_request(
+        _record(
+            request=_categories_request(["attraction"]),
+            stated={"default_start_time": "nine"},
+            assumed={"interest_categories": "riders usually like sights"},
+        )
+    )
+
+    assert review.refused
+    assert "request_decision_assumed" in _codes(review)
+
+
+def test_no_category_priority_needs_no_provenance():
+    """Empty is the default and means no priority, so there is nothing to account for."""
+    review = review_request(_record())
+
+    assert not review.refused
+    assert review.record.request.interest_categories == []
+    assert "interest_categories" not in set_fields(review.record.request)

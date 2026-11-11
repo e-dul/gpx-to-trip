@@ -71,10 +71,10 @@ breaking a rule.
 | `result` | The response envelope and the `Issue` wire format | nothing |
 | `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
-| `models` | Request, plan, source, worker-result contracts | pydantic |
+| `places` | Place categories, dedup, positions along the route, what a place is called, what its tags are worth, service gaps, the per-bin route table | `geo` |
+| `models` | Request, plan, source, worker-result contracts | `places` (the category names, D-53), pydantic |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment | nothing |
 | `request` | What §1 establishes: a drafted request checked against where its values came from | `models`, `result` |
-| `places` | Place categories, dedup, positions along the route, what a place is called, what its tags are worth, service gaps, the per-bin route table | `geo` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `schedule` | Speed model, day budgets, limit checks | `models`, `result` |

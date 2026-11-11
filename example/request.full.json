@@ -19,6 +19,10 @@
     "river views",
     "local food"
   ],
+  "interest_categories": [
+    "attraction",
+    "food"
+  ],
   "stop_preferences": [
     "Happy to stop properly at one or two places a day rather than briefly at many.",
     "No interest in a long museum visit."

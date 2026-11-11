@@ -4,8 +4,7 @@
 docs/trip-planning/procedure.md was revised to 1.2v.** The second of the two
 alignment slices: docs/plan/slice-7d.md is the alignment that is a rename and a
 path, this one is the two steps the revision added that have no tool behind
-them. It runs after 7d, whose naming mechanism its artifacts adopt, and before
-slice 7's build half, which builds on the request contract this slice changes.
+them. It runs after 7d, whose naming mechanism its artifacts adopt.
 PLAN.md § Slice order carries the sequence. **It ends in the run that closes
 three slices** (task 21, decided 2026-11-10): 7d's closing run was dropped
 because the skill it would have run does not contain §3.1 or §4, and this slice
@@ -13,6 +12,13 @@ is where it does.
 
 Its entries were gathered in docs/plan/slice-x.md (§1, §3.1, §4, §6) and are
 cited there rather than restated, which is docs/documentation.md's rule.
+
+**While this slice is open, check SKILL.md against the procedure before relying
+on it.** The skill predates procedure 1.2v and is migrated only by task 19, so
+a passage may describe the old step order or an obligation 1.2v replaced —
+§3's request-keyed category list is one, found on 2026-11-11. Where the two
+disagree the procedure wins (docs/documentation.md), and the disagreement is
+added to task 19's list rather than worked around in the task that met it.
 
 ## What it is for
 
@@ -116,12 +122,31 @@ place sets before reading a stop difference as `propose-stages`'.
 
 ### §1 and §3.1 — what the rider named
 
-**1. The request's place-kind field, with provenance.** D-42 moves the
-derivation from code to the agent and keeps code holding the vocabulary, so the
-request needs a field related to `places.CATEGORIES`; `interests` is free text
-with no relation to it today. Same field answers docs/specification.md §6's *a
-rider who wants only one category researched has nowhere to say so in a form a
-check can read*.
+**1. The request's place-kind field, with provenance — scope decided
+2026-11-11 (owner); the field is built (D-53, `TripRequest.interest_categories`),
+its reader is not.** The reader lands with task 5's category agreement, and
+the task is not done until it does. D-42 moves the derivation from code to the agent and
+keeps code holding the vocabulary, so the request needs a field of
+`places.CATEGORIES` names; `interests` is free text with no relation to it
+today. The agent maps the rider's words onto it (*lakes* → `natural`) and the
+rider's quote stays in `stated`.
+
+- **It says what the rider prioritises**, not what is excluded: a kind named
+  there counts for more when §3.1 matches and when research is spent, and a
+  kind left out is still searched and still eligible. So it does not answer
+  docs/specification.md §6's *How does a rider narrow a run in a form a check
+  can read?*, which stays with the research plan (D-36) and
+  docs/plan/slice-8a.md.
+- **Its first reader is §3.1**: the category agreement of task 5's fourth
+  sub-decision. Its use in research is docs/plan/slice-8a.md's, and it ships
+  with this reader rather than as a field nothing reads.
+- **Empty means no priority**, and every behaviour stays as it is today.
+- **It does not steer discovery.** Procedure §3 starts beside §1 with the whole
+  vocabulary and sends nothing that came from the rider. A further pass for a
+  kind the default left out stays the agent's call, as §3 allows.
+- **It is not `stop_preferences`**, which is how much the rider wants to stop
+  (D-42's list, docs/plan/slice-8a.md row 1's neighbour). One says which kinds
+  of place, the other how long; neither becomes the other.
 
 **2. The time-zone refusal goes — done 2026-11-10.** Nothing in `request`,
 `validate` or the skill ever refused or warned on it, and procedure §1 already
@@ -147,6 +172,15 @@ far each was from the position implied, why none was taken. It is what replaces
 the coordinator's eye, which is neither cheap nor reproducible
 (docs/plan/slice-7c.md, *§3 matches a rider-named mandatory stop locally*,
 whose step is now §3.1).
+
+**4b. A check reads the request.** `validate-plan` gains a check that every
+mandatory stop and locked decision in the run's request record reaches the
+plan or is reported unresolved by name, reading what task 4's artifact
+resolved. It is the deterministic half of *the closing plan answers its
+request* in § Done when, and it is the first check that reads a constraint
+given in conversation (closed docs/plan/slice-7.md, task 4). The request
+record is passed in by the caller, as worker results are, so `validate` stays
+off the filesystem.
 
 **4a. A `StopCandidate` carries the time the rider gave it**, where the rider
 gave one. Assigned 2026-11-09: it is row 1 of docs/plan/slice-8a.md
@@ -174,13 +208,19 @@ or the tool and §3.1 will each hold their own, which is what the rows are for
   objects answering *Bielawa* is the case that has to reach the rider instead
   of being settled by a tie-break;
 - whether a category has to agree, a rider's *lake* against `natural=water`,
-  which docs/plan/slice-7d.md task 13's vocabulary now makes answerable.
+  which docs/plan/slice-7d.md task 13's vocabulary now makes answerable — and
+  **how `TripRequest.interest_categories` (D-53) counts in it**, as a priority
+  and never an exclusion. This is task 1's reader: the match tool reads the
+  field and a test shows a prioritised category deciding a match it otherwise
+  would not, so task 1 closes with this sub-decision.
 
-**6. A clarification reaches the request record.** An answer given at §3.1
-completes the request and creates no plan version, so it lands as a new
-`input/request-record-<n>.json` — docs/specification.md §6's *How does user
-input that arrives after the request reach the request record?*, answered by the
-no-overwrite rule rather than by new structure on `TripRequest`.
+**6. A clarification reaches the request record — decided 2026-11-11**, as
+another `save-request` version (D-42; the version is the mark of having arrived
+later, and no field records it). The code already does it
+(`tests/test_cli_run.py:364`). What is left is the skill's §3.1 step — quote the
+answer into `stated`, move a confirmed assumption out of `assumed` — which
+lands with task 19's mapping. Where a constraint applies along the route stays
+docs/specification.md §6's, and is task 4's to answer for a named stop.
 
 **7. Where a preference that names no place lives**, and that it is carried
 through to §4 and the report as a hint rather than being matched. Half of
@@ -300,7 +340,7 @@ lives (task 7), D-25 against §6's three verbs (task 16), and the request's
 category field. These are the register answers, landing as rows because there
 is no register (precondition 2). **Three of the original six are already
 written** (2026-11-10): D-22 now states that a discovery pass is a numbered
-call and carries the superseded refusal as its own record, the manifest mapping
+call, with the refused alternative in a line, the manifest mapping
 is D-45 beside D-43, D-44, D-46, D-47 and D-48, and §6's detour entry is
 answered by D-49. A rule this slice adds cites those rather than restating
 them.
@@ -308,7 +348,13 @@ docs/development.md — the module table for
 whatever `propose-stages` adds, and `stops`'s standing once placement runs in
 two steps. `.claude/skills/plan-trip/SKILL.md` — §3.1 does not exist in it, its
 line 10 declares which steps it implements, and its §4 entry says nothing
-chooses stage boundaries. **This slice maps the 1.2v procedure onto SKILL.md,
+chooses stage boundaries. Its §3 is written for the old order and contradicts
+procedure §3 three times: the categories are keyed to the request's
+`interests` where §3 defaults to the whole vocabulary beside §1 and §2; the
+reason given, *keyed to the day rather than to completeness*, is the reverse
+of §3's default; and `overnight` is held back because nothing chooses a stage
+boundary, which `propose-stages` now does. Every other disagreement found
+while the slice is open is added here. **This slice maps the 1.2v procedure onto SKILL.md,
 and the distillation follows it rather than preceding it** (decided
 2026-11-09): docs/plan/slice-7a.md task 5 measured the baseline — 101,859
 bytes, ≈ 25.5k tokens — and found that only 3.6 kB of it is duplication, while
@@ -446,8 +492,8 @@ demonstrates over a real one.
 
 ## What it hands the slices after it
 
-docs/plan/slice-7.md's build half gets a request whose place kinds a check can
-read. docs/plan/slice-7b.md gets its scoring question separated from the
+docs/plan/slice-8.md gets a request whose place kinds a check can read, for
+the run its rider drives. docs/plan/slice-7b.md gets its scoring question separated from the
 reporting view this slice consumes. docs/plan/slice-8.md gets `propose-stages`'
 own constants, which belong in that slice's § *What it tests* — the register
 docs/plan/slice-7a.md task 4 would have cut them from is dropped with it. docs/plan/slice-8a.md gets the stage boundaries stated rather than
