@@ -108,7 +108,7 @@ figure outranks a source's, a source's outranks none, and none is zero.
 
 | | Origin | Where it comes from | §9's label | Owned by |
 | --- | --- | --- | --- | --- |
-| 1 | the rider gave the figure | a locked decision or a mandatory stop at §1, resolved at §3.1 into a `StopCandidate` carrying the minutes | user-supplied | docs/plan/slice-7e.md task 4a |
+| 1 | the rider gave the figure | a locked decision or a mandatory stop at §1, resolved at §3.1 into a `StopCandidate` whose reading carries the minutes (`StopReading.minutes`) | user-supplied | docs/plan/slice-7e.md task 4a — **built 2026-11-12** |
 | 2 | a source gave it | `visit_minutes` with its source id on a researched candidate | source-reported | docs/plan/slice-7a.md P8 — **built 2026-11-09** |
 | 3 | nobody gave one | **zero minutes: the stop is ridden past** | — | **this slice** |
 

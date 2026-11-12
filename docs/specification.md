@@ -2297,6 +2297,11 @@ agent's or the rider's choice afterwards.
   `mandatory_stops` line has a reading, every place is in the pass by OSM
   reference, and two lines on one place is a warning. A revision changes
   outcomes, not readings; a better reading is a new `resolve-stops` call.
+- **The rider's minutes travel in the reading** (`StopReading.minutes`), read
+  from that line's own words. They outrank every other origin of a visit's
+  length, and since a revision cannot change a reading nothing adjusts them; a
+  corrected figure is a new request version. None where the line gives none,
+  and a range is not read: the agent asks the rider for one figure.
 
 The document is `stops/stop-candidates-v<N>.json`, a revision (D-44), naming
 the request version and the pass in itself, its row's `derived_from` and the

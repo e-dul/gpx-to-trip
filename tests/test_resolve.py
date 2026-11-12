@@ -404,3 +404,49 @@ def test_a_revision_refuses_what_it_is_not_for():
     # Another request version or pass named in the draft.
     other = _edited(previous, 0, data["candidates"][0]["outcome"], places="places/places-002.json")
     assert _codes_of(other) == {"stop_candidates_draft_mismatch"}
+
+
+# --- the rider's minutes (slice 7e task 4a) -------------------------------------
+
+
+def test_the_riders_minutes_travel_with_the_candidate_and_an_absent_figure_stays_absent():
+    places = [_place("Twierdza Srebrna Góra", 20.0, osm_id=1)]
+    line = "two hours at the fortress"
+    request = _request(mandatory=["Twierdza Srebrna Góra"], locked=[line])
+    readings = [
+        _reading("Twierdza Srebrna Góra", name="Twierdza Srebrna Góra"),
+        _reading(line, field="locked_decisions", name="Twierdza Srebrna Góra", minutes=120),
+    ]
+    resolution = _one(readings, places, request=request)
+
+    unstated, stated = resolution.candidates
+    assert stated.reading.minutes == 120
+    # Unknown is not zero: a line with no figure carries none.
+    assert unstated.reading.minutes is None
+    dumped = unstated.model_dump(mode="json")
+    assert dumped["reading"]["minutes"] is None
+
+
+def test_a_revision_cannot_adjust_the_riders_minutes():
+    """Row 1 of slice 8a's origins: nothing may adjust the rider's figure."""
+    places = [_place("Twierdza", 20.0, osm_id=1)]
+    line = "two hours at the fortress"
+    request = _request(locked=[line])
+    previous = StopCandidates(
+        request_record="input/request-record-v1.json",
+        places="places/places-001.json",
+        reach_budget_m=1000.0,
+        candidates=resolve_stops(
+            [_reading(line, field="locked_decisions", name="Twierdza", minutes=120)],
+            request,
+            places,
+        ).candidates,
+    )
+    unchanged = revise_candidates(previous, previous, request, places)
+    assert unchanged.candidates[0].reading.minutes == 120
+
+    data = previous.model_dump(mode="json")
+    data["candidates"][0]["reading"]["minutes"] = 45
+    adjusted = revise_candidates(previous, StopCandidates.model_validate(data), request, places)
+    assert _codes(adjusted) == {"stop_reading_changed"}
+    assert adjusted.candidates == []

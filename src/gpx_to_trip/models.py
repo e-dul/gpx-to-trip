@@ -1583,6 +1583,17 @@ class StopReading(StrictModel):
         ),
     )
     kind: StopKind = Field(description="What the stop is for.")
+    minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "How long the rider said the stop takes, read from this line's own words "
+            "('two hours at the fortress' is 120). The rider's figure outranks every other "
+            "and nothing adjusts it: a revision cannot change it, and a corrected figure is "
+            "a new request version. None where the line gives none, never 0 -- 0 is a "
+            "rider saying they ride past. A range ('an hour or two') is not read: ask the "
+            "rider for one figure; any tolerance they add stays in the line's words."
+        ),
+    )
 
     @field_validator("line", "name")
     @classmethod

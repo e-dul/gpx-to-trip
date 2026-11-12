@@ -112,7 +112,7 @@ rewritten when the tool does. Attached below as *+ n*.
 
 Revised 2026-11-11.
 
-- [ ] **1. §3.1** — 4a → 4b.
+- [ ] **1. §3.1** — 4b.
 - [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight. May
       interleave with track 1.
 - [ ] **3. §4** — 8's design → 14's view, discovery's pacing columns moving
@@ -120,7 +120,7 @@ Revised 2026-11-11.
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -343,6 +343,17 @@ or a position; what is new is the minutes travelling with it, and R-06 then
 preserves the figure across a correction. The other origins are elsewhere: the
 sourced figure and the §1 `stop_preferences` landed with docs/plan/slice-7a.md's
 P8 on 2026-11-09, and the zero-minute floor is 8a's own.
+
+**Decided and built 2026-11-12 (owner).** `StopReading.minutes`: the agent's
+reading of the figure in the line's own words, beside `name` and `at_km`, so it
+travels into every candidate version and a revision changing it is refused
+(`stop_reading_changed`). `NonNegativeFloat | None`, as `Candidate.visit_minutes`
+is: None is no figure, 0 only the rider's *ride past*. A figure said elsewhere
+reaches the request as words first. **A range is not read** — the agent asks
+for one figure, and a tolerance the rider adds (*about two hours, flexible*)
+stays in the line's words. Whether such a tolerance is a span or a visit length
+with slack is §6's to read when it consumes the figure (task 15), not a field
+here.
 
 **5. The rule for a match that needs no judgement**, stated in
 docs/specification.md rather than in the procedure, so the tool and the step
