@@ -81,11 +81,12 @@ breaking a rule.
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places`, `survey` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from | `models` |
-| `schedule` | Day budgets, stop derivation, limit checks | `models`, `pacing`, `result` |
+| `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic, which `evaluate_day` and `stages` share | `models`, `pacing`, `result` |
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result`, `schedule` |
 | `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `pacing`, `places`, `result`, `schedule`, `survey`, `weights` |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) | `models`, `places`, `result`, `stops` |
+| `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures (slice 7e task 8) | `models`, `pacing`, `route_table`, `schedule` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result`, `survey`, `weights` |
 | `runs` | Run directories and manifests | nothing |

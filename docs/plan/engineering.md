@@ -41,6 +41,14 @@ unverified; none blocks single-day planning.
   needs the day boundaries. What resolves it after §4 — the agent re-reading
   it against the chosen variant, or a tool converting it — is undecided, and
   converting it must never put a guessed position into a boundary.
+- **A locked boundary** — *day 2 ends in Nowy Sacz* (example/request.full.json).
+  §3.1 reads a locked line only as a stop, and a boundary is not one; and a town
+  is unresolved until docs/plan/slice-8b.md gives discovery a settlement. The
+  owner's idea (2026-11-12): read it as a stop candidate of category
+  `overnight` that stands for an *area*, and let `propose-stages` treat a
+  resolved one as a fixed day end. Until this is settled, `propose-stages`
+  carries such a line as an unplaced constraint with a warning
+  (docs/plan/slice-7e.md task 8).
 
 ## Observability and reuse
 

@@ -660,39 +660,26 @@ def evaluate_day(
     quietly lost. Without the bounds an addition cannot be placed and stays in
     the stop budget, reported as unplaced rather than assumed to be a break.
     """
-    if distance_km < 0:
-        raise ValueError("distance_km must not be negative")
-    if stop_minutes < 0:
-        raise ValueError("stop_minutes must not be negative")
-
-    pacing = pacing or TripPacing()
+    load = day_load(
+        distance_km,
+        ascent_m,
+        pacing=pacing,
+        limits=limits,
+        stop_plan=stop_plan,
+        stop_minutes=stop_minutes,
+        stop_additions=stop_additions,
+        ride_from_km=ride_from_km,
+        ride_to_km=ride_to_km,
+    )
+    pacing = load.pacing
     model = pacing.speed
-    buffer_h = pacing.buffer_h
-    limits = limits or DailyLimits()
-
-    riding_h = model.riding_time_h(distance_km, ascent_m)
-    budget_minutes = stop_plan.total_minutes if stop_plan else stop_minutes
     additions = list(stop_additions)
-    placed = [
-        (addition, ride_position(addition.at_km, ride_from_km, ride_to_km))
-        for addition in additions
-    ]
-    addition_minutes = sum(addition.minutes for addition in additions)
-
-    def _minutes(*positions: str) -> float:
-        return sum(a.minutes for a, position in placed if position in positions)
-
-    before_minutes = _minutes("before_ride")
-    after_minutes = _minutes("after_ride")
+    placed = load.placed
+    riding_h, stop_h, buffer_h = load.riding_h, load.stop_h, load.buffer_h
+    riding_day_h, off_ride_h, total_h = load.riding_day_h, load.off_ride_h, load.total_h
+    budget_minutes, addition_minutes = load.stop_budget_minutes, load.stop_addition_minutes
+    before_minutes, after_minutes = load.before_ride_minutes, load.after_ride_minutes
     off_ride_minutes = before_minutes + after_minutes
-
-    # A break is time off the bike during the ride, so the off-ride activities
-    # leave it. What stays is the budget plus the additions that do break up
-    # riding, and the unplaced ones, which are not moved out on a guess.
-    stop_h = (budget_minutes + addition_minutes - off_ride_minutes) / 60.0
-    off_ride_h = off_ride_minutes / 60.0
-    riding_day_h = riding_h + stop_h + buffer_h
-    total_h = riding_day_h + off_ride_h
 
     # Three clock times from one start: what is done first pushes the ride
     # back, the riding day ends when the riding and its breaks are done, and
@@ -789,6 +776,100 @@ def evaluate_day(
         stop_additions=[
             {**addition.to_dict(), "position": position} for addition, position in placed
         ],
+        violations=list(load.violations),
+    )
+
+
+@dataclass(frozen=True)
+class DayLoad:
+    """What one riding day weighs, and its verdict against the limits.
+
+    The arithmetic every day rests on, in one place: ``evaluate_day`` adds the
+    clock times and the account of its assumptions to it, and stage proposal
+    runs it for every candidate day without either (slice 7e task 8). The
+    closest existing type is :class:`DaySchedule`, and it cannot hold the
+    invariant this exists for: **a day's load with no start time**, so a day
+    can be weighed before anyone knows when it begins.
+    """
+
+    pacing: TripPacing
+    distance_km: float
+    ascent_m: float | None
+    riding_h: float
+    stop_budget_minutes: float
+    stop_addition_minutes: float
+    before_ride_minutes: float
+    after_ride_minutes: float
+    stop_h: float
+    buffer_h: float
+    riding_day_h: float
+    off_ride_h: float
+    total_h: float
+    placed: list[tuple[StopAddition, str]]
+    violations: list[Issue]
+
+
+def day_load(
+    distance_km: float,
+    ascent_m: float | None = None,
+    *,
+    pacing: TripPacing | None = None,
+    limits: DailyLimits | None = None,
+    stop_plan: StopPlan | None = None,
+    stop_minutes: float = 0.0,
+    stop_additions: Sequence[StopAddition] = (),
+    ride_from_km: float | None = None,
+    ride_to_km: float | None = None,
+) -> DayLoad:
+    """One day's riding, stops, buffer and limit verdict (D-38, D-39).
+
+    The stop time is one budget plus the additions beside it: the stop plan's
+    where one is given, ``stop_minutes`` otherwise. An addition with no riding
+    on one side of it is time off the bike at that end of the day, outside the
+    riding day a duration limit bounds; without the ride's bounds it cannot be
+    placed and stays in the budget, reported as unplaced.
+    """
+    if distance_km < 0:
+        raise ValueError("distance_km must not be negative")
+    if stop_minutes < 0:
+        raise ValueError("stop_minutes must not be negative")
+
+    pacing = pacing or TripPacing()
+    limits = limits or DailyLimits()
+
+    riding_h = pacing.speed.riding_time_h(distance_km, ascent_m)
+    budget_minutes = stop_plan.total_minutes if stop_plan else stop_minutes
+    placed = [
+        (addition, ride_position(addition.at_km, ride_from_km, ride_to_km))
+        for addition in stop_additions
+    ]
+    addition_minutes = sum(addition.minutes for addition, _ in placed)
+    before_minutes = sum(a.minutes for a, position in placed if position == "before_ride")
+    after_minutes = sum(a.minutes for a, position in placed if position == "after_ride")
+    off_ride_minutes = before_minutes + after_minutes
+
+    # A break is time off the bike during the ride, so the off-ride activities
+    # leave it. What stays is the budget plus the additions that do break up
+    # riding, and the unplaced ones, which are not moved out on a guess.
+    stop_h = (budget_minutes + addition_minutes - off_ride_minutes) / 60.0
+    off_ride_h = off_ride_minutes / 60.0
+    riding_day_h = riding_h + stop_h + pacing.buffer_h
+
+    return DayLoad(
+        pacing=pacing,
+        distance_km=distance_km,
+        ascent_m=ascent_m,
+        riding_h=riding_h,
+        stop_budget_minutes=budget_minutes,
+        stop_addition_minutes=addition_minutes,
+        before_ride_minutes=before_minutes,
+        after_ride_minutes=after_minutes,
+        stop_h=stop_h,
+        buffer_h=pacing.buffer_h,
+        riding_day_h=riding_day_h,
+        off_ride_h=off_ride_h,
+        total_h=riding_day_h + off_ride_h,
+        placed=placed,
         violations=[
             *(stop_plan.findings if stop_plan else []),
             *_unplaced_addition_findings(placed),

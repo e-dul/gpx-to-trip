@@ -370,8 +370,8 @@ drift apart.
   the day's stops, each one a place where a place is established and an area
   where none is. One variant is area-based throughout, so there is something to
   refine with the rider when no set of named places is worth committing to. The
-  reason is recorded with any boundary that undershoots a preferred distance for
-  terrain, and a day that is provisional because a constraint could not be
+  reason is recorded with any boundary that misses a preferred distance, short
+  for terrain or long for want of a nearer overnight area, and a day that is provisional because a constraint could not be
   placed names that constraint.
 - **Code owns:** the permitted day counts, derived from the route's length and
   climbing against the limits and the placed constraints; enumerating the variants those day counts and the distinct
@@ -402,8 +402,8 @@ drift apart.
   user with those variants as its figures, and no plan was built on a violating
   variant without the user's decision recorded as a new request version. The
   permitted day counts are derived from the route and the limits. Every boundary
-  that undershoots a preferred distance carries the terrain reason recorded with
-  it. No variant assumes a position for a constraint §3.1 left unresolved, and
+  that misses a preferred distance by more than the route table's bin, short or
+  long, carries its reason recorded with it. No variant assumes a position for a constraint §3.1 left unresolved, and
   the days that are provisional for that reason name the constraint. The
   variants not chosen survive the step.
 
@@ -459,8 +459,9 @@ this step.
 
 Consider distance, ascent, riding time, stops, and the total daily budget
 together. Distance alone does not set the day's load: undershoot a preferred
-distance where the profile shows the climbing to pay for it, and record that
-reason with the boundary (R-07). A hard limit binds either way.
+distance where the profile shows the climbing to pay for it, overshoot it where
+no overnight area sits nearer the target, and record the reason with the
+boundary either way (R-07). A hard limit binds either way.
 
 Include the effects of detours.
 

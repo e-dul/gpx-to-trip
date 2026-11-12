@@ -1820,6 +1820,117 @@ class StopCandidates(StrictModel):
     candidates: list[StopCandidate] = Field(default_factory=list)
 
 
+StageStrategy = Literal["preferred", "balanced", "long-first", "short-first"]
+
+
+class StageArea(StrictModel):
+    """An overnight area along the route: a run of bins holding overnight candidates.
+
+    The closest existing type is :class:`OvernightArea`, and it cannot hold the
+    invariant this exists for: **where along the route the area lies and what it
+    holds, as figures** -- an ``OvernightArea`` is the plan's suggestion, named
+    for the rider, and carries no extent, no count and no isolation.
+    """
+
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    candidates: NonNegativeInt = Field(description="Overnight candidates found in its bins.")
+    isolated: bool = Field(description="True where the area is a single bin.")
+    nearest_offset_m: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Straight-line offset of its nearest candidate from the track; what reaching it "
+            "costs is the stage's to derive (D-49)."
+        ),
+    )
+
+
+class DayCharacteristics(StrictModel):
+    """One day of a stage variant, as figures the code can establish.
+
+    The closest existing type is :class:`DayPlan`, and it cannot hold the
+    invariant this exists for: **how a day compares** -- to the preferred
+    distance, to the route's mean climbing, to the areas it could have ended in
+    -- which is the variant's to state and not the plan's. The reason a day
+    misses the preferred distance is the agent's sentence, written as the plan
+    day's ``boundary_reason`` (slice 7e task 8).
+    """
+
+    day: PositiveInt
+    preferred_delta_km: float | None = Field(
+        default=None,
+        description=(
+            "The day's distance less the preferred distance: negative short, positive long. "
+            "None where the request states no preferred distance."
+        ),
+    )
+    ascent_vs_mean_m: float | None = Field(
+        default=None,
+        description=(
+            "The day's ascent less the route's mean ascent per day. None where any of the "
+            "day's climbing is unmeasured."
+        ),
+    )
+    steepest_from_km: NonNegativeFloat | None = None
+    steepest_to_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="The bin of the day with the most climbing. None where none is measured.",
+    )
+    overnight: StageArea | None = Field(
+        default=None, description="The area the day ends in. None for the last day."
+    )
+    previous_area_to_km: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "For a day ending past its target, where the nearest area before the target "
+            "ends -- what a shorter day would have ended in. None where there is none."
+        ),
+    )
+
+
+class StageVariant(StrictModel):
+    """One complete split of the route into days, and what it costs.
+
+    The closest existing type is :class:`Plan`, and it cannot hold the
+    invariant this exists for: **a candidate split that may break a limit and
+    stands beside alternatives** -- a plan is the one the rider is given, and a
+    plan breaking a hard limit is refused. Its days are ``DayPlan`` so a chosen
+    variant's days become the plan's without conversion (slice 7e task 8).
+    """
+
+    variant_id: OneLine
+    day_count: PositiveInt
+    strategies: list[StageStrategy] = Field(
+        min_length=1, description="Every strategy that produced this same split."
+    )
+    days: list[DayPlan]
+    day_characteristics: list[DayCharacteristics]
+
+
+class StageProposal(StrictModel):
+    """The variants ``propose-stages`` produced, and everything they were computed from.
+
+    The closest existing type is :class:`StopCandidates`, and it cannot hold
+    the invariant this exists for: **the inputs and intermediate figures a set
+    of variants was computed from** -- the areas, the minimum days per limit, the
+    day counts tried -- so a reader can check a variant against what it rests on.
+    """
+
+    request_record: OneLine
+    places: OneLine
+    route_bins: OneLine
+    pacing: dict[str, Any] = Field(description="The trip's pacing, as its assumptions state it.")
+    minimum_days: dict[str, PositiveInt | None] = Field(
+        description=(
+            "Per hard limit, the fewest days an even split meets it with; None where it "
+            "cannot be known (an ascent limit over unmeasured climbing)."
+        )
+    )
+    day_counts: list[PositiveInt]
+    areas: list[StageArea]
+    variants: list[StageVariant]
+
+
 # Deliberately unpublished, and why: ``NearestCandidate``, ``StopSearch``,
 # ``StopWeight``, ``StopSpan``, ``StopPlacement``'s neighbours and
 # ``MergedCandidate`` are written by a tool and only read -- a caller that
@@ -1852,6 +1963,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "stop-readings": StopReadings,
     "stop-candidate": StopCandidate,
     "stop-candidates": StopCandidates,
+    "stage-proposal": StageProposal,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,

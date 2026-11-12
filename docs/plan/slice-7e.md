@@ -594,7 +594,7 @@ speeds: since task 0 `evaluate-day` paces from the same request through
   day carries a generated reason — *day 2 short: 650 m of the climbing in km
   40–55* — and the agent's own comments go into its recommendation.
 - **Day counts** run from the hard minimum to the natural count plus one,
-  about four at most; a fixed `days` is that count only.
+  about four at most; a fixed `days` is the base (build decisions below).
 - **A day's load**: distance and ascent from the view (task 14) plus the
   overnight detour; time from `evaluate_day` at `TripPacing`, the rider's
   resolved candidates in the day as stop additions with their minutes (4a),
@@ -649,6 +649,56 @@ revision when a pass replaces the last and a call when it adds a category; or
 *newest* meaning the newest pass covering every searched category; or passes
 cumulative. Next: build task 8 on task 14's view.
 
+**Build decisions — 2026-11-12 (owner).**
+
+- **The day's load is one function in `schedule`**, extracted from
+  `evaluate_day` — riding time, A-12's budget, the additions, the buffer, the
+  riding day and `check_limits` — which `evaluate_day` and `stages` both call;
+  `stages` never calls `evaluate_day` itself. The even split per limit goes
+  through it too.
+- **The natural day count is `ceil(total / preferred)`.** A request with no
+  limit at all tries 1 to 3 days, with a warning that nothing bounds the count.
+- **A fixed `days` is the base, not the only count**: *plan it for 2 days*
+  reaches the request as `days: 2` with the rider's words (D-42), its variants
+  come first, and where none of them meets the hard limits the smallest count
+  that does is added as the evidence the rider needs.
+- **An overnight area is a run of adjacent bins** each holding an `overnight`
+  candidate; a day ends in an area, at its bin nearest the day's target.
+  Between areas closeness decides, and a difference of one bin or less is a
+  tie the larger count wins — at 1 km bins, half a kilometre is noise. A
+  one-bin area stays an option, flagged *isolated* with its count.
+- **Reasons are figures the code can establish**, not prose, and a day can
+  miss the preferred distance either way — short where the climbing pays for
+  it, long where no overnight area sits nearer the target. **Where each lives**
+  (owner, 2026-11-12): `StageVariant.day_characteristics`, **one typed entry
+  for every day**, written by `propose-stages` into `stages-v<N>` — `day`,
+  `preferred_delta_km` (signed; None where no preferred distance is stated),
+  the day's ascent against the route's mean per day (None where unmeasured),
+  the km range of its steepest stretch, and its overnight area: count,
+  *isolated* or not, detour metres, and for a long day the nearest area before
+  the target. No threshold decides whether an entry exists, and the comparable
+  figures come from these. The variant's `DayPlan`s stay unchanged. The
+  sentence is the agent's, in a new `DayPlan.boundary_reason` written in the
+  day's judgement when a variant becomes the plan, which `assemble-day` already
+  reads (task 10). `validate-plan` warns on a day more than one bin off the
+  preferred distance, short or long, with no `boundary_reason`: procedure §4's
+  reason rule made a check, and the explanation `preferred_distance_exceeded`
+  already asks for, made checkable. The SKILL line is task 19's.
+- **A locked boundary is deferred** to docs/plan/engineering.md § *Multi-day:
+  what to settle before it is built*: carried as an unplaced constraint with a
+  warning.
+
+**Built so far (increment 1 of 3, 2026-11-12).** `schedule.day_load`, extracted
+from `evaluate_day` with no change in behaviour; the models `StageArea`,
+`DayCharacteristics`, `StageVariant` and `StageProposal` (`schema --model
+stage-proposal`) — `StageArea` beyond the two the design named, so an area is
+figures rather than a name; and `stages`: `overnight_areas`, `minimum_days`,
+`day_counts` and `propose_variants`, the four strategies' splits with each day's
+`DayPlan` and characteristics (tests/test_stages.py). **Next**: increment 2,
+each day's load and verdict through `day_load` with A-12's plan and the rider's
+candidates as additions, the comparable figures and the summary issue; then
+increment 3, `cli_stages`, `stages-v<N>`, the required call and the `D-` row.
+
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.
 
@@ -665,6 +715,9 @@ and only the second is new work beyond adoption:
   built on an earlier one. Its row carries the
   parameters that produced the enumeration and `derived_from` the route table
   and the places pass it read.
+- **A day's `boundary_reason` and its check land here** (task 8's build
+  decisions): the agent's sentence for a day more than a bin off the preferred
+  distance, short or long, and `validate-plan`'s warning where it is missing.
 - **The plan version names the variant the way the report names the plan**
   (owner, 2026-11-10). `save-report` takes no path: it resolves the run's
   current plan version itself and records it in `derived_from`, naming it in
