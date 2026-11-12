@@ -10,7 +10,7 @@ from math import ceil
 from pathlib import Path
 from typing import Any
 
-from . import places, research
+from . import research
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS, assemble_day, schedule_payload
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .day import DaySpan, track_span
@@ -23,8 +23,13 @@ from .pacing import (
     TripPacing,
     trip_pacing,
 )
-from .places import CANDIDATE_WEIGHTS, DEFAULT_DENSITY_CORE_FACTOR
 from .result import Issue, Result
+from .route_table import (
+    DEFAULT_DENSITY_CORE_FACTOR,
+    DensityWindow,
+    density_bins_from_rows,
+    density_scan,
+)
 from .runs import Run, document_read, inputs_outside, open_run
 from .schedule import (
     Leg,
@@ -34,6 +39,7 @@ from .schedule import (
     evaluate_day,
 )
 from .stops import discovered_places
+from .weights import CANDIDATE_WEIGHTS, bin_candidate_weights
 
 __all__ = ["add_subcommands"]
 
@@ -688,7 +694,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
         )
     try:
         table = json.loads(bins_path.read_text(encoding="utf-8"))
-        bins = places.density_bins_from_rows(table["bins"])
+        bins = density_bins_from_rows(table["bins"])
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return Result.input_error(
             "propose-areas",
@@ -760,7 +766,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
                         detail={"merged_candidates": str(research_path)},
                     )
                 )
-        weights = places.bin_candidate_weights(
+        weights = bin_candidate_weights(
             discovered.places, args.category, bins, researched=weighed.references
         )
         weights_from = str(places_path)
@@ -775,7 +781,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
             outside_run_issues("propose-areas", outside, str(run.path)),
         )
 
-    scan = places.density_scan(
+    scan = density_scan(
         bins,
         args.category,
         core_factor=args.core_factor,
@@ -953,7 +959,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
     )
 
 
-def _unknown_edge_note(window: places.DensityWindow) -> str:
+def _unknown_edge_note(window: DensityWindow) -> str:
     """What a window bounded by an uncounted kilometre has to say about its span.
 
     The count is measured over the span it states; what is not measured is
@@ -970,7 +976,7 @@ def _unknown_edge_note(window: places.DensityWindow) -> str:
     )
 
 
-def _density_per_km2(window: places.DensityWindow, radius_m: float | None) -> float | None:
+def _density_per_km2(window: DensityWindow, radius_m: float | None) -> float | None:
     """The area figure, or None where the radius this category was searched at is unknown."""
     if radius_m is None:
         return None

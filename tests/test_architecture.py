@@ -66,7 +66,7 @@ def test_the_graph_is_read():
     """The parser sees the package, so an empty graph cannot pass the rest."""
     assert {"geo", "models", "runs", "cli", "cli_support"} <= set(GRAPH)
     assert GROUPS
-    assert "geo" in GRAPH["places"]
+    assert "geo" in GRAPH["survey"]
 
 
 def test_no_import_cycle():

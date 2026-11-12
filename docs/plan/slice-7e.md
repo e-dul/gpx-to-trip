@@ -113,14 +113,13 @@ rewritten when the tool does. Attached below as *+ n*.
 Revised 2026-11-11.
 
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
-- [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight. May
-      interleave with track 1.
+- [ ] **2. §4 groundwork** — 13's preflight. (8a done 2026-11-12.)
 - [ ] **3. §4** — 8's design → 14's view, discovery's pacing columns moving
       into it → 8, reading `rider` and calling 13 → 9 (+ 12) → 10.
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -480,9 +479,32 @@ B and C of that measurement — so building it first means building against the
 shape the split moves. The letter says it runs **before** task 8, as PLAN.md
 § Slice order's convention allows. The measurement, the verdict (three modules
 over one leaf, acyclic without a compatibility shim) and the six names that move
-are in docs/plan/engineering.md § *Is `places` one module or three*; what is
-open is only whether the split lands before task 8 or is deliberately declined,
-and declining it is an answer this task records rather than a silence.
+were in docs/plan/engineering.md § *Is `places` one module or three*; what was
+open was only whether the split lands before task 8 or is deliberately declined.
+
+**Built 2026-11-12 (owner: split now — easier to reason about while §4 is still
+being designed).** Measured 2026-11-09: partitioning `places`' names by consumer
+gave three clusters with 14 cross-references, 11 of them to two value types, and
+moving those types into a leaf left one edge. As built:
+
+- **`places`** — the leaf: `Category`, `CATEGORIES`, `TagFilter`, `Place`,
+  `CategoryResult`, `SHELTER_TAGS`, `is_sheltered`; it imports nothing in the
+  package. Kept the name so `places.Place` and `places.CATEGORIES` stand.
+- **`survey`** — the discovery pass, `KEPT_TAGS`, radius and spacing, dedup,
+  what a place is called, gaps, `PlaceSurvey`.
+- **`weights`** — candidate weighting and research, with the one remaining
+  edge: `bin_candidate_weights` reads `route_table.DensityBin`.
+- **`route_table`** — the per-kilometre table and the density rule. Named for
+  what it builds rather than *bins*, the agreed name, because `bins` is a local
+  variable 42 times in the package, a JSON key and a run-document role.
+
+The code moved unchanged and without a re-export; `tests/test_places.py` was
+split the same way into `test_survey`, `test_weights` and `test_route_table`
+over a shared `place_helpers`, with every test unchanged (928 before and
+after). `density_windows`, called only from tests, moved with the rest and is
+**kept** (owner, 2026-11-09 and 2026-11-12): deleting it means moving its
+assertions onto `density_scan` first. No `D-` row — no architecture rule
+changed; the shape is docs/development.md § The package and PLAN.md.
 
 **8. `propose-stages` exists.** Permitted day counts from the route and the
 limits, the conflict when none is permitted, variant enumeration, each day's

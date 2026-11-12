@@ -31,7 +31,8 @@ from gpx_to_trip.overpass import (
     filter_count,
     max_vertices_for,
 )
-from gpx_to_trip.places import CATEGORIES, vertex_spacing_for
+from gpx_to_trip.places import CATEGORIES
+from gpx_to_trip.survey import vertex_spacing_for
 
 FIXTURES = Path(__file__).parent / "fixtures" / "overpass"
 
@@ -554,7 +555,8 @@ def _query_digest_script(gpx: Path) -> str:
         "from gpx_to_trip.geo import decimate\n"
         "from gpx_to_trip.gpx_io import load_track\n"
         "from gpx_to_trip.overpass import build_query, chunk_track, max_vertices_for\n"
-        "from gpx_to_trip.places import CATEGORIES, vertex_spacing_for\n"
+        "from gpx_to_trip.places import CATEGORIES\n"
+        "from gpx_to_trip.survey import vertex_spacing_for\n"
         "import hashlib\n"
         f"track = load_track({str(gpx)!r})\n"
         "category = CATEGORIES['water']\n"

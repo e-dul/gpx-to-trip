@@ -76,7 +76,8 @@ from gpx_to_trip.overpass import (
     http_transport,
     max_vertices_for,
 )
-from gpx_to_trip.places import CATEGORIES, VERTEX_SPACING_FRACTION, Category
+from gpx_to_trip.places import CATEGORIES, Category
+from gpx_to_trip.survey import VERTEX_SPACING_FRACTION
 
 # The instances under comparison. The first is what the CLI defaults to; the
 # other two are community instances the owner proposed rotating to. This list

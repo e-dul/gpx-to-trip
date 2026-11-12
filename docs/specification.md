@@ -226,7 +226,7 @@ estimate therefore reports the parameters that produced it, and R-03's
   the run exposed*.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
-  `places.CATEGORIES` does not query it, while §3 above and `places`'s own
+  `places.CATEGORIES` does not query it, while §3 above and `survey`'s own
   docstring both say the discovery pass locates settlements, and D-27 infers
   one from the density of other categories' candidates instead. Two questions
   arrive together and may not have the same answer: whether the category is
@@ -656,11 +656,11 @@ inspectable when the figures it was made on travel with it.
 module: the primitives that were in `places` and the prose and issue builders
 that were in `day`, which were split along the line the dependency order
 allowed rather than where the concern divides. `day` is the span module.
-Candidate weighting stays in `places`, which owns what a place's tags are
-worth and is read by the density rule (D-27) as well as by placement; a
-`stops` that owned it would be imported by `places`, which imports `Place`
-back. What a place is called — `place_label`, `identifying_tags` — stays in
-`places` too, because research reads it and naming a place is not placing a
+Candidate weighting stays out of `stops`, because it is what a place's tags
+are worth and is read by the density rule (D-27) as well as by placement; it is
+the `weights` module since docs/plan/slice-7e.md task 8a split `places`. What a
+place is called — `place_label`, `identifying_tags` — stays out of `stops` too,
+in `survey`, because research reads it and naming a place is not placing a
 stop.
 
 ### D-39 — A stop with no riding on one side of it is not a break in the day
@@ -1674,7 +1674,7 @@ Four rules the rows hold to:
 The accrual carries no day boundary and no final-hour exclusion (A-12), because
 neither exists at this step: it is the rule's output per kilometre of route, and
 a schedule applies the exclusion and the per-break resets once the day is known.
-The speed model and rest rule arrive in `places.route_bins` as callables rather
+The speed model and rest rule arrive in `route_table.route_bins` as callables rather
 than as models, so `places` keeps its single dependency on `geo` instead of
 reaching down into `schedule`.
 

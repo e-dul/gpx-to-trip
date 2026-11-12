@@ -55,7 +55,7 @@ _UNDECOMPOSED = str.maketrans(
 )
 
 # The alternative-name tags a match is compared with, in the order they are
-# tried after discovery's own label. `places.KEPT_TAGS` retains all three.
+# tried after discovery's own label. `survey.KEPT_TAGS` retains all three.
 _NAME_TAGS: tuple[NameTag, ...] = ("alt_name", "official_name", "short_name")
 
 # How many options an unresolved line carries; the total is reported beside

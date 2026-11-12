@@ -55,24 +55,10 @@ from .overpass import (
 )
 from .overpass_cache import FileCache, cache_key
 from .pacing import TripPacing
-from .places import (
-    CANDIDATE_WEIGHTS,
-    CATEGORIES,
-    DEFAULT_GAP_WARNING_KM,
-    QUERY_RADIUS_FLOOR_M,
-    VERTEX_SPACING_FRACTION,
-    CategoryResult,
-    PlaceSurvey,
-    centre_tolerance_for,
-    dedupe,
-    place_from_element,
-    query_radius_for,
-    route_bins,
-    vertex_spacing_for,
-    within_radius,
-)
+from .places import CATEGORIES, CategoryResult
 from .resolve import Resolution, resolve_stops, revise_candidates
 from .result import Issue, Result
+from .route_table import route_bins
 from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from .stops import (
     ALONG_ROUTE_COST_WEIGHT,
@@ -81,6 +67,19 @@ from .stops import (
     discovered_places,
     place_stops,
 )
+from .survey import (
+    DEFAULT_GAP_WARNING_KM,
+    QUERY_RADIUS_FLOOR_M,
+    VERTEX_SPACING_FRACTION,
+    PlaceSurvey,
+    centre_tolerance_for,
+    dedupe,
+    place_from_element,
+    query_radius_for,
+    vertex_spacing_for,
+    within_radius,
+)
+from .weights import CANDIDATE_WEIGHTS
 
 __all__ = ["add_subcommands"]
 

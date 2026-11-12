@@ -30,7 +30,8 @@ from typing import Any, Protocol
 
 from . import __version__
 from .geo import Point, cumulative_distances_m
-from .places import Category, query_radius_for
+from .places import Category
+from .survey import query_radius_for
 
 # Measured 2026-11-10 against `overpass-api.de`, over two runs of three
 # interleaved rounds on `example/single-day.gpx`: this instance answered the
@@ -279,7 +280,7 @@ def build_query(
 ) -> str:
     """An Overpass QL query for ``category`` within ``radius_m`` of ``line``.
 
-    ``radius_m`` defaults to ``places.query_radius_for`` of the category's
+    ``radius_m`` defaults to ``survey.query_radius_for`` of the category's
     radius, which is wider than it for a category under the query floor
     (D-52); the caller filters the answer back to the category's own radius.
 
@@ -294,7 +295,7 @@ def build_query(
     returned no elements while a single one of those same vertices returned 36.
     A union of circles is the form that answers. The vertices are thinned
     against the radius rather than to a fixed spacing -- see
-    ``places.vertex_spacing_for``, which guarantees the category's radius under
+    ``survey.vertex_spacing_for``, which guarantees the category's radius under
     the query floor and holds roughly 93% of it on a straight track elsewhere.
 
     ``nwr`` and ``out center`` rather than ``node`` and ``out``: campsites and

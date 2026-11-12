@@ -204,15 +204,19 @@ slice file. The evidence for each is in the decision or lesson it cites.
   `add_subcommands`; the envelope and `--run` are in `cli_support`. A day's
   span and its legs are in the `day` module, not at the command line, and
   where its stops go is the `stops` module -- one step and one concern
-  (D-40). A note
-  that names a function in `cli.py`, or stop matching in `places` or `day`,
+  (D-40). **`places` is four modules since 2026-11-12** (slice 7e task 8a):
+  `places` holds only the shared types (`Category`, `CATEGORIES`, `Place`,
+  `CategoryResult`, `is_sheltered`); the discovery pass, `KEPT_TAGS` and what a
+  place is called are `survey`; candidate weighting is `weights`; the route
+  table and the density rule are `route_table`. A note that names a function in
+  `cli.py`, or anything but those types in `places`, or stop matching in `day`,
   means whichever of these now holds it; docs/development.md § The package has
   the table.
 - A corridor query is a **union of one circle per vertex**, not one `around`
   over a linestring. The linestring form is valid Overpass, is accepted by
   `overpass-api.de`, and matches nothing (L-05). Do not "simplify" it back.
 - **Vertex spacing is derived per category** at 0.75 of its own radius
-  (`places.vertex_spacing_for`). `--vertex-spacing-m` overrides it for every
+  (`survey.vertex_spacing_for`). `--vertex-spacing-m` overrides it for every
   category at once.
 - **A request is bounded by `--query-budget` statements, default 304** (D-24),
   and the route length per request is derived from that and the category's own

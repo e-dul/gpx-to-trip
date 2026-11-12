@@ -34,19 +34,13 @@ from pathlib import Path
 from typing import Any
 
 from . import hours as hours_reader
-from . import places
+from . import survey
 from .day import track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
 from .gpx_io import GpxError
 from .models import NearestCandidate, StopHours, StopPlacement, StopSearch, StopWeight
 from .pacing import TripPacing
-from .places import (
-    CATEGORIES,
-    CandidateWeight,
-    Place,
-    candidate_weight,
-    is_researched,
-)
+from .places import CATEGORIES, Place
 from .result import Issue
 from .schedule import (
     Leg,
@@ -54,6 +48,7 @@ from .schedule import (
     criterion_sentence,
     riding_h_at_km,
 )
+from .weights import CandidateWeight, candidate_weight, is_researched
 
 __all__ = [
     "ALONG_ROUTE_COST_WEIGHT",
@@ -487,9 +482,9 @@ def apply_match(
 
     moved_from = match.stop.at_km
     category = CATEGORIES[place.category]
-    identifying = places.identifying_tags(place, category)
+    identifying = survey.identifying_tags(place, category)
     stop["derived"] = False
-    stop["name"] = places.place_label(place, category)
+    stop["name"] = survey.place_label(place, category)
     stop["at_km"] = place.at_km
     stop["source_ids"] = sorted(
         {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
@@ -612,7 +607,7 @@ def stop_search(
                 name=place.name,
                 what=", ".join(
                     f"{key}={value}"
-                    for key, value in places.identifying_tags(
+                    for key, value in survey.identifying_tags(
                         place, CATEGORIES[place.category]
                     ).items()
                 )

@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import places
+from . import places, survey
 from .models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -45,8 +45,8 @@ from .models import (
     ResearchTopic,
     WorkerResult,
 )
-from .places import CANDIDATE_WEIGHTS
 from .result import Issue
+from .weights import CANDIDATE_WEIGHTS
 
 __all__ = [
     "Merge",
@@ -272,7 +272,7 @@ def _label(found: Sequence[places.Place]) -> str:
     first = min(found, key=lambda place: place.category)
     category = places.CATEGORIES.get(first.category)
     if category is not None:
-        return places.place_label(first, category)
+        return survey.place_label(first, category)
     # A category this build no longer defines. The place is still what the run
     # found, so it keeps its own name rather than being dropped.
     return first.name or f"Unnamed {first.category} (OSM {first.osm_type}/{first.osm_id})"

@@ -71,20 +71,23 @@ breaking a rule.
 | `result` | The response envelope and the `Issue` wire format | nothing |
 | `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
-| `places` | Place categories, dedup, positions along the route, what a place is called, what its tags are worth, service gaps, the per-bin route table | `geo` |
+| `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered | nothing |
+| `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload | `geo`, `places` |
+| `route_table` | The per-kilometre route table and the density rule over it | `geo`, `places` |
+| `weights` | What a candidate is worth: tag weights, research, the per-bin mean the density rule reads | `places`, `route_table` |
 | `models` | Request, plan, source, worker-result contracts | `places` (the category names, D-53), pydantic |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment | nothing |
 | `request` | What §1 establishes: a drafted request checked against where its values came from | `models`, `result` |
-| `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
+| `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places`, `survey` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from | `models` |
 | `schedule` | Day budgets, stop derivation, limit checks | `models`, `pacing`, `result` |
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result`, `schedule` |
 | `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
-| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `pacing`, `places`, `result`, `schedule` |
+| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `pacing`, `places`, `result`, `schedule`, `survey`, `weights` |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) | `models`, `places`, `result`, `stops` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
-| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
+| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result`, `survey`, `weights` |
 | `runs` | Run directories and manifests | nothing |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version | nothing |
 | `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `result` |
@@ -145,16 +148,26 @@ they are applied in one pass (D-40). This was split between `places` (the
 primitives) and `day` (the prose and the issue builders) along the line the
 dependency order allowed, which is not where the concern divides.
 
-What stayed in `places`: candidate weighting, which the density rule reads as
-well as placement and which a `stops` that owned it would have `places`
-importing back, and what a place is called, which `research` reads. `day` is
-the span module it was the other half of.
+What stayed out of `stops`: candidate weighting (`weights`), which the density
+rule reads as well as placement, and what a place is called (`survey`), which
+`research` reads. `day` is the span module it was the other half of.
 
 `hours` reads one `opening_hours` value against one moment and depends on
 nothing, like `geo`: no clock, no filesystem, and no knowledge of stops. Unlike
 `geo` it has exactly one consumer, `stops`. It gives up on the parts of the
 syntax it does not implement, so what it cannot read it reports unknown rather
 than partly believing (D-40).
+
+`match_stops` resolves rule-placed stop positions against discovered places. It
+takes the kind-to-category mapping as a parameter rather than holding a table:
+which category may answer which kind of stop is planning guidance, the same
+boundary candidate ranking draws, and a table here would put it past every
+caller. Admissibility and the order are the same figure: `reach_cost_m`,
+`2 * offset_m + 0.2 * metres along the route`, against `reach_budget_m`
+(D-31). One gate, weighed, rather than a bound along the route and another off
+it running before any cost was computed -- which discarded exactly what the
+cost exists to weigh. In metres rather than minutes, so that re-running the
+speed model cannot change which places matched.
 
 ### result
 
@@ -293,9 +306,13 @@ control characters.
 
 ### places
 
-Categories, deduplication, positions along the route, and service gaps. Pure:
-no network and no filesystem, so the parsing and the gap arithmetic are testable
-against recorded responses.
+The types the three place modules share, and nothing else: the category
+vocabulary (`Category`, `CATEGORIES`), `Place`, a category's `CategoryResult`,
+and `is_sheltered`. It imports nothing from the package, so `models`, `overpass`
+and the three modules below can all read it without an edge among themselves.
+Measured and decided in docs/plan/slice-7e.md task 8a: `survey`, `weights` and
+`route_table` are what `places` was, split by the consumer that reads each, and
+the one edge among them is `weights` reading `route_table.DensityBin`.
 
 Three things it exists to keep straight. A failed category is `None` and an
 empty one is `[]`, because "no answer" and "nothing there" are different facts
@@ -303,6 +320,21 @@ empty one is `[]`, because "no answer" and "nothing there" are different facts
 with a restaurant -- so `Place.key` includes the category. And `offset_m` is a
 straight-line distance to the nearest recorded track point; detour costing is
 open, so nothing may present it as a riding cost.
+
+`Category.description` is what a source register's row reads as, so it names
+the kinds of place the category's tags select and stays an enumeration -- a
+caveat inside it would read as part of what was searched for, and the caveats
+belong to a `Source`'s `limitations`.
+
+`is_sheltered` is the one tag judgement the module makes, and it
+reads only tags that establish a roof.
+
+### survey
+
+The discovery pass: Overpass elements read into places, the query radius and
+vertex spacing per category, dedup, what a place is called, service gaps, and
+the `PlaceSurvey` payload. Pure: no network and no filesystem, so the parsing
+and the gap arithmetic are testable against recorded responses.
 
 `gaps` returns every stretch between consecutive places, including before the
 first and after the last. Counting them is not useful on its own, so the summary
@@ -315,39 +347,33 @@ off a stretch holding a supermarket 43 m from the track. The nearest covering
 candidate is the one nearest the track: a gap has no reference position inside
 it.
 
-`Category.description` is what a source register's row reads as, so it names
-the kinds of place the category's tags select and stays an enumeration -- a
-caveat inside it would read as part of what was searched for, and the caveats
-belong to a `Source`'s `limitations`.
-
-`match_stops` resolves rule-placed stop positions against discovered places. It
-takes the kind-to-category mapping as a parameter rather than holding a table:
-which category may answer which kind of stop is planning guidance, the same
-boundary candidate ranking draws, and a table here would put it past every
-caller. Admissibility and the order are the same figure: `reach_cost_m`,
-`2 * offset_m + 0.2 * metres along the route`, against `reach_budget_m`
-(D-31). One gate, weighed, rather than a bound along the route and another off
-it running before any cost was computed -- which discarded exactly what the
-cost exists to weigh. In metres rather than minutes, so that re-running the
-speed model cannot change which places matched.
+### weights
 
 `candidate_weight` turns a place's retained tags into one figure with the
 component names that produced it, and `match_cost_m` is the cost divided by it
 (D-32). The components travel with the value because a bare multiplier would
 be a score the project cannot justify. It is used at the two places a
-candidate is weighed: here, and in the density rule's window score through
+candidate is weighed: in `stops`' placement, and in the density rule's window score through
 `bin_candidate_weights`, which derives a mean weight per bin where an area is
 read rather than writing one into the shared bins table (D-23). A weight
 orders candidates; admissibility stays on the unweighted cost.
 
 `researched` is the one component that is not a tag, so the caller supplies it:
-`places` knows nothing about worker results, and both weighing sites take a
+`weights` knows nothing about worker results, and both weighing sites take a
 collection of OSM references with `is_researched` as the membership test.
 `research.researched` is what reads those references out of a
 merged-candidates file — a candidate counts when a worker's finding about it
 cites at least one source — and `research.latest_merged_candidates` finds the
 run's newest one, which is why both `cli_places` and `cli_day` can default to
 it without importing each other.
+
+### route_table
+
+`route_bins` joins the terrain, the per-category counts and the accrued stop
+time into one row per kilometre (D-23). The speed model and the rest rule arrive
+as callables, not as models: both live in `schedule`, which sits below this
+module, and importing them here would reverse the dependency for two pieces of
+arithmetic.
 
 `density_scan` is the density rule, and it returns everything it computed: the
 background, the core threshold, the accepted windows, the ones the occupancy
@@ -363,13 +389,6 @@ every caller rebuild a profile it never reads. The weight is carried beside the
 count even while every weight is one, so that ranking candidates later changes
 what the score says without changing its shape.
 
-`route_bins` joins the terrain, the per-category counts and the accrued stop
-time into one row per kilometre (D-23). The speed model and the rest rule arrive
-as callables, not as models: both live in `schedule`, which sits below this
-module, and importing them here would reverse the dependency for two pieces of
-arithmetic. `is_sheltered` is the one tag judgement the module makes, and it
-reads only tags that establish a roof.
-
 ### overpass
 
 Query building and HTTP, and the only module in the package that uses the
@@ -379,7 +398,7 @@ dependency on a remote service.
 One request covers a corridor as a union of one `around` per thinned vertex.
 The linestring form of `around` is valid Overpass and matches nothing against
 this server (L-05) — do not simplify it back. Vertex spacing is derived per
-category from its own radius (`places.vertex_spacing_for`), so a narrow search
+category from its own radius (`survey.vertex_spacing_for`), so a narrow search
 sends more geometry than a wide one. `nwr` with `out center` rather than `node`,
 because campsites and many guest houses are mapped as ways or relations. One
 query per category per chunk: a combined query would lose every category to one

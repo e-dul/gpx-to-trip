@@ -1,0 +1,436 @@
+"""Tests for the per-kilometre route table and the density rule over it."""
+
+from __future__ import annotations
+
+import pytest
+from place_helpers import _place
+
+from gpx_to_trip.geo import ProfileBin
+from gpx_to_trip.places import CategoryResult
+from gpx_to_trip.route_table import DensityBin, density_scan, density_windows, route_bins
+
+# --- the joined per-bin table ------------------------------------------------
+
+
+def _profile_bin(from_km: float, to_km: float, ascent_m: float | None, cumulative=None):
+    return ProfileBin(
+        from_km=from_km,
+        to_km=to_km,
+        point_count=10,
+        points_with_elevation=10 if ascent_m is not None else 0,
+        ascent_m=ascent_m,
+        descent_m=0.0 if ascent_m is not None else None,
+        min_elevation_m=None,
+        max_elevation_m=None,
+        cumulative_ascent_m=cumulative,
+    )
+
+
+def _flat_rules():
+    """Ten minutes a kilometre ridden, one minute of rest per ten ridden."""
+    return (
+        lambda distance_km, ascent_m: None if ascent_m is None else distance_km * 10.0,
+        lambda riding_min, ascent_m: None if riding_min is None else riding_min / 10.0,
+    )
+
+
+def _table(profile_bins, results, **overrides):
+    riding, rest = _flat_rules()
+    kwargs = {
+        "bin_km": 1.0,
+        "length_km": profile_bins[-1].to_km,
+        "ascent_threshold_m": 3.0,
+        "riding_minutes": riding,
+        "rest_minutes": rest,
+    }
+    return route_bins(profile_bins, results, **{**kwargs, **overrides})
+
+
+def test_the_table_carries_terrain_density_and_accrual_side_by_side():
+    """The reading a day is made from is all three at once, never one score."""
+    bins = [_profile_bin(0.0, 1.0, 10.0), _profile_bin(1.0, 2.0, 50.0)]
+    results = [
+        CategoryResult(
+            name="food", radius_m=1200.0, places=[_place(0.5, "food"), _place(1.5, "food", 2)]
+        )
+    ]
+
+    table = _table(bins, results)
+
+    first, second = table.bins
+    assert first.counts == {"food": 1}
+    assert first.profile.ascent_m == 10.0
+    assert first.riding_min == pytest.approx(10.0)
+    assert first.rest_min_accrued == pytest.approx(1.0)
+    assert second.rest_min_cumulative == pytest.approx(2.0)
+
+
+def test_per_bin_counts_sum_to_what_the_category_found():
+    """A cluster past the last track point must not fall out of the final bin."""
+    bins = [_profile_bin(0.0, 1.0, 5.0), _profile_bin(1.0, 2.0, 5.0)]
+    places = [_place(0.5, "water", 1), _place(1.5, "water", 2), _place(2.4, "water", 3)]
+    results = [CategoryResult(name="water", radius_m=400.0, places=places)]
+
+    table = _table(bins, results)
+
+    assert [bin_.counts["water"] for bin_ in table.bins] == [1, 2]
+    assert sum(bin_.counts["water"] for bin_ in table.bins) == table.categories["water"]["found"]
+
+
+def test_a_failed_category_is_absent_from_the_counts_rather_than_zero():
+    """A zero is a negative search result; a lost query is not one (D-04)."""
+    bins = [_profile_bin(0.0, 1.0, 5.0)]
+    results = [
+        CategoryResult(name="water", radius_m=400.0, places=[]),
+        CategoryResult(name="food", radius_m=1200.0, places=None, error="rate_limited"),
+    ]
+
+    table = _table(bins, results)
+
+    assert table.bins[0].counts == {"water": 0}
+    assert table.categories["food"]["status"] == "failed"
+    assert table.categories["food"]["found"] is None
+
+
+def test_an_unmeasured_bin_stops_the_running_total_instead_of_guessing_it():
+    bins = [
+        _profile_bin(0.0, 1.0, 10.0),
+        _profile_bin(1.0, 2.0, None),
+        _profile_bin(2.0, 3.0, 10.0),
+    ]
+
+    table = _table(bins, [])
+
+    accrued = [bin_.rest_min_accrued for bin_ in table.bins]
+    cumulative = [bin_.rest_min_cumulative for bin_ in table.bins]
+    assert accrued == [pytest.approx(1.0), None, pytest.approx(1.0)]
+    assert cumulative[0] == pytest.approx(1.0)
+    assert cumulative[1] is None and cumulative[2] is None, "an understated total is not reported"
+
+
+def test_a_sheltered_rest_place_is_counted_separately_from_a_bench():
+    """498 rest places on the example route hold 76 roofed ones; the flat count hides it."""
+    bins = [_profile_bin(0.0, 1.0, 5.0)]
+    places = [
+        _place(0.1, "rest", 1, tags={"amenity": "bench"}),
+        _place(0.2, "rest", 2, tags={"amenity": "shelter"}),
+        _place(0.3, "rest", 3, tags={"highway": "bus_stop", "shelter": "yes"}),
+        _place(0.4, "rest", 4, tags={"highway": "bus_stop", "shelter": "no"}),
+        _place(0.5, "rest", 5, tags={"highway": "bus_stop"}),
+        _place(0.6, "rest", 6, tags={"tourism": "picnic_site"}),
+    ]
+
+    table = _table(bins, [CategoryResult(name="rest", radius_m=600.0, places=places)])
+
+    counts = table.bins[0].counts
+    assert counts["rest"] == 6
+    # A bus stop silent about a roof is unknown, and a picnic site's tags do not
+    # establish one either: only shelter=yes, covered=yes and amenity=shelter do.
+    assert counts["rest_sheltered"] == 2
+
+
+def test_the_table_records_the_threshold_its_terrain_was_measured_with():
+    """Without it a reader cannot tell whether it matches the route step's profile."""
+    table = _table([_profile_bin(0.0, 1.0, 5.0)], [], ascent_threshold_m=8.0)
+
+    assert table.to_dict()["ascent_threshold_m"] == 8.0
+    assert "no day boundary" in table.to_dict()["note"]
+
+
+# --- density windows ---------------------------------------------------------
+
+
+def _bins(counts: list[int], category: str = "attraction") -> list[DensityBin]:
+    """One bin per kilometre, carrying only the count the rule reads."""
+    return [
+        DensityBin(from_km=float(index), to_km=float(index + 1), counts={category: count})
+        for index, count in enumerate(counts)
+    ]
+
+
+def test_a_window_is_a_run_of_route_not_a_single_bin():
+    """A cluster is a stretch a rider rides into, so the shoulder belongs to it.
+
+    The measured case: the route's last two kilometres hold 15 and 178. A bin
+    threshold keeps only the second; the window keeps both, which is the
+    stretch someone would say the town is.
+    """
+    counts = [1] * 60 + [15, 178]
+    windows = density_windows(_bins(counts), "attraction")
+
+    assert len(windows) == 1
+    assert (windows[0].from_km, windows[0].to_km) == (60.0, 62.0)
+    assert windows[0].count == 193
+
+
+# The attraction count per kilometre of ``example/single-day.gpx``, as the
+# route-bins artifact of runs/20261103T092105Z-bins-offline holds it. The empty
+# kilometres are load-bearing: they are two thirds of the route and they are
+# what puts the mean occupied kilometre at 9.7, which is what lets the 15 at
+# km 63 join the 178 at km 64 into one stretch.
+MEASURED_ATTRACTION_COUNTS = [
+    75,
+    4,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    2,
+    0,
+    1,
+    1,
+    2,
+    0,
+    5,
+    6,
+    0,
+    15,
+    7,
+    0,
+    7,
+    5,
+    3,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    2,
+    1,
+    1,
+    4,
+    3,
+    3,
+    2,
+    5,
+    0,
+    1,
+    11,
+    0,
+    1,
+    4,
+    2,
+    0,
+    1,
+    0,
+    0,
+    6,
+    1,
+    0,
+    0,
+    1,
+    0,
+    14,
+    0,
+    3,
+    1,
+    0,
+    0,
+    7,
+    15,
+    178,
+]
+
+
+def test_the_core_factor_is_not_load_bearing_over_the_measured_range():
+    """Two, three and four all select the same stretches on the measured route.
+
+    That indifference is the property an absolute count per kilometre cannot
+    have, and the reason the rule is relative to the route's own scale. The
+    two stretches are the two town centres a rider would name.
+    """
+    bins = _bins(MEASURED_ATTRACTION_COUNTS)
+    selected = {
+        factor: [
+            (window.from_km, window.to_km, window.count)
+            for window in density_windows(bins, "attraction", core_factor=factor)
+        ]
+        for factor in (2.0, 3.0, 4.0)
+    }
+
+    assert selected[2.0] == selected[3.0] == selected[4.0]
+    assert selected[2.0] == [(0.0, 1.0, 75), (63.0, 65.0, 193)]
+
+
+def test_a_route_with_no_cluster_promotes_nothing():
+    """The failure a purely relative rule would have: noise above a low mean.
+
+    Where the mean occupied kilometre holds 1.5, a kilometre of three clears
+    twice the mean. The occupancy bound is what rejects it, and it is stated in
+    the unit of the decision rather than picked.
+    """
+    counts = [1, 2, 1, 3, 1, 2, 1, 1, 2, 1]
+    assert density_windows(_bins(counts), "attraction") == []
+
+
+def test_a_category_never_searched_has_no_density_rather_than_zero():
+    """A bin omits a category whose query failed, so absent is unknown."""
+    assert density_windows(_bins([75, 1, 178]), "rest") == []
+
+
+def test_the_score_is_a_weight_per_kilometre_and_per_square_kilometre():
+    """Per km2 is what makes two categories comparable: the corridor is 2r wide."""
+    window = density_windows(_bins([1] * 10 + [60]), "attraction")[0]
+
+    assert window.span_km == pytest.approx(1.0)
+    assert window.per_km == pytest.approx(60.0)
+    assert window.per_km2(2500.0) == pytest.approx(12.0)
+    assert window.per_km2(0.0) is None
+
+
+def test_a_weight_changes_the_score_without_changing_its_shape():
+    """One museum against sixty wayside crosses, once ranking can tell them apart."""
+    bins = _bins([1] * 10 + [60])
+    plain = density_windows(bins, "attraction")[0]
+    weighted = density_windows(bins, "attraction", weights={10: 0.5})[0]
+
+    assert weighted.count == plain.count == 60
+    assert weighted.weight == pytest.approx(30.0)
+    assert weighted.per_km == pytest.approx(30.0)
+
+
+def test_a_non_positive_core_factor_is_refused():
+    with pytest.raises(ValueError, match="core_factor"):
+        density_windows(_bins([1, 2]), "attraction", core_factor=0.0)
+
+
+def test_a_scan_keeps_what_the_occupancy_bound_turned_down():
+    """A stretch that cleared the core and held too little is a measured result.
+
+    Kept for the reason an unmatched stop keeps its search: a reader who sees
+    only the accepted windows cannot tell a route with no centre from a rule
+    that came close and said no.
+    """
+    # Seven kilometres of one candidate each and one of three: the mean over
+    # occupied kilometres is 1.25, so the core is 2.5 and the three clears it,
+    # while three candidates cannot fill an hour at ten minutes each.
+    counts = [1, 1, 1, 1, 1, 1, 1, 3]
+    scan = density_scan(_bins(counts), "attraction")
+
+    assert scan is not None
+    assert scan.background_per_km == pytest.approx(1.25)
+    assert scan.core_per_km == pytest.approx(2.5)
+    assert scan.accepted == []
+    assert [(window.from_km, window.count) for window in scan.rejected] == [(7.0, 3)]
+    # The thin wrapper returns only what was accepted, which is why the scan
+    # exists for a caller that has to write down the whole answer.
+    assert density_windows(_bins(counts), "attraction") == []
+
+
+def test_a_scan_of_a_category_never_counted_is_none_not_empty():
+    """None says unknown; an empty accepted list says searched and nothing found."""
+    assert density_scan(_bins([75, 1, 178]), "rest") is None
+
+    searched = density_scan(_bins([1, 2, 1, 2]), "attraction")
+    assert searched is not None
+    assert searched.accepted == []
+
+
+def test_a_scan_scores_every_bin_not_only_the_selected_ones():
+    """The selection is a filter; the scan keeps the table it filtered.
+
+    A reader given only the chosen windows cannot check the choice without
+    redoing its arithmetic, which is not review.
+    """
+    counts = [1, 1, 1, 1, 1, 1, 1, 20, 1, 1]
+    scan = density_scan(_bins(counts), "attraction")
+
+    assert scan is not None
+    assert len(scan.bins) == len(counts)
+    roles = [b.role for b in scan.bins]
+    assert roles.count("core") == 1
+    assert roles[7] == "core"
+    assert scan.bins[7].window == 1
+    assert scan.bins[7].ratio_to_background == pytest.approx(20 / scan.background_per_km)
+    # A kilometre below the background belongs to no window and says so.
+    assert scan.bins[0].role == "below"
+    assert scan.bins[0].window is None
+
+
+def test_a_bin_with_no_count_for_the_category_is_unknown_not_below():
+    """A bin omits a category whose query failed, and absence is not a low score."""
+    # Enough quiet kilometres that the busy one clears twice the background:
+    # with only two counted bins the larger would dominate the mean it is
+    # compared against, and nothing could ever be a core.
+    bins = [
+        DensityBin(from_km=0.0, to_km=1.0, counts={"attraction": 40}),
+        DensityBin(from_km=1.0, to_km=2.0, counts={}),
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 1})
+            for km in range(2, 10)
+        ),
+    ]
+    scan = density_scan(bins, "attraction")
+
+    assert scan is not None
+    assert [b.role for b in scan.bins[:3]] == ["core", "unknown", "below"]
+    assert scan.bins[1].count is None
+    assert scan.bins[1].per_km is None
+    assert scan.bins[1].ratio_to_background is None
+
+
+def test_a_window_bounded_by_an_uncounted_kilometre_records_it():
+    """F6: unknown bounds the window, and the window says which kilometre.
+
+    The uncounted kilometre splits one stretch into two: it cannot seed a core
+    and cannot extend a window, because neither test can be answered about it.
+    What it must not do is pass silently, which would make each half's count
+    read as a measurement over the whole stretch.
+    """
+    bins = [
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 40})
+            for km in (0, 1)
+        ),
+        DensityBin(from_km=2.0, to_km=3.0, counts={}),
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 40})
+            for km in (3, 4)
+        ),
+        *(
+            DensityBin(from_km=float(km), to_km=float(km + 1), counts={"attraction": 1})
+            for km in range(5, 20)
+        ),
+    ]
+    scan = density_scan(bins, "attraction")
+
+    assert scan is not None
+    first, second = scan.accepted
+    assert (first.from_km, first.to_km) == (0.0, 2.0)
+    assert (second.from_km, second.to_km) == (3.0, 5.0)
+    # Each is bounded by the one kilometre nobody counted, and says so.
+    assert first.unknown_km == ((2.0, 3.0),)
+    assert second.unknown_km == ((2.0, 3.0),)
+    assert not first.span_measured and not second.span_measured
+    # The count is over counted kilometres only: the unknown one adds no zero.
+    assert first.count == second.count == 80
+
+
+def test_a_window_whose_boundaries_were_counted_is_measured():
+    """The negative: a stretch the route itself thins out around states nothing."""
+    window = density_windows(_bins([1] * 10 + [60] + [1] * 5), "attraction")[0]
+
+    assert window.unknown_km == ()
+    assert window.span_measured
+
+
+def test_a_short_final_bin_reports_its_own_density():
+    """per_km divides by the bin's own length, so a part-kilometre is not read as one."""
+    bins = [
+        DensityBin(from_km=0.0, to_km=1.0, counts={"attraction": 10}),
+        DensityBin(from_km=1.0, to_km=1.5, counts={"attraction": 10}),
+    ]
+    scan = density_scan(bins, "attraction")
+
+    assert scan is not None
+    assert scan.bins[0].per_km == pytest.approx(10.0)
+    assert scan.bins[1].per_km == pytest.approx(20.0)
+    # The threshold, however, is still compared against the raw count: both
+    # bins carry 10 and both score the same ratio. That is the inconsistency
+    # the per-bin table exposes, pinned here so a fix is a deliberate change.
+    assert scan.bins[0].ratio_to_background == scan.bins[1].ratio_to_background

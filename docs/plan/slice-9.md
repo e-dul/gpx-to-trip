@@ -70,12 +70,10 @@ tell a rule from a coincidence.
 One thing it rests on that is not a slice. A benchmark is the first thing in
 the project that depends on the code's shape not moving, and slice 8 is the
 last slice that changes what the constants mean — so the module boundaries
-should be settled in between, not after. docs/plan/engineering.md § *Code
-structure* holds the open question (is `places` one module or three, and where
-does a stop live) with the measurement behind it. This is a precondition on
-timing, not a task for this slice: if the window between 8 and 9 passes and
-nothing has gone wrong, that is evidence the restructuring was not needed, and
-this slice proceeds either way.
+should be settled in between, not after. Both of the questions this rested on
+are settled: where a stop lives is D-40, and `places` was split into four
+modules by docs/plan/slice-7e.md task 8a, ahead of `propose-stages`. What is left
+of the precondition is not to move a boundary between 8 and 9 without reason.
 
 Three items in docs/plan/engineering.md are this slice's own groundwork rather
 than slice 5's: *Re-derive `places.json` from a run's recorded raw responses,

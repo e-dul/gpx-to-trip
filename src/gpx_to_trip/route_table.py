@@ -1,0 +1,478 @@
+"""The per-kilometre route table and the density rule over it.
+
+``route_bins`` joins the discovery pass to the terrain profile, one row per
+bin (D-23); ``density_scan`` finds the stretches dense enough to stop in
+(D-27). A count of zero is a negative search result and a category that could
+not be searched is None, as in ``survey``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from .geo import ProfileBin
+from .places import CategoryResult, Place, is_sheltered
+
+# What makes a stretch dense enough to spend an allowance in, rather than to
+# visit one place in. Both figures are relative to something that means
+# something, because an absolute count per kilometre is a number nothing can
+# justify: a route's own candidates are the only scale it has.
+#
+# The core factor is against the route's mean count per kilometre that holds
+# any candidate at all. Measured over one 65 km route, 2, 3 and 4 all select
+# exactly the two town centres a rider would name, so the factor is not
+# load-bearing over that range -- which is the property an absolute threshold
+# cannot have.
+DEFAULT_DENSITY_CORE_FACTOR = 2.0
+
+
+# The occupancy an allowance needs, stated in the unit the decision is in: an
+# hour's wandering at roughly ten minutes a look. This is what keeps a route
+# with no cluster from promoting its own noise -- where the mean is 1.5, a
+# kilometre holding 3 clears twice the mean and fails this.
+DEFAULT_DENSITY_MIN_CANDIDATES = 6
+
+
+@dataclass(frozen=True)
+class DensityBin:
+    """One stretch of route and what was counted in it, for density alone.
+
+    Deliberately not a ``RouteBin``: density asks nothing of the terrain or the
+    accrued stop time, and taking the whole row would make every caller rebuild
+    a profile it does not read. ``counts`` omits a category whose query failed,
+    so a missing key is unknown and a zero is a negative result.
+    """
+
+    from_km: float
+    to_km: float
+    counts: Mapping[str, int]
+
+
+def density_bins_from_rows(rows: Iterable[Mapping[str, Any]]) -> list[DensityBin]:
+    """The density bins of a ``route-bins-<track>.json`` artifact, as written."""
+    return [
+        DensityBin(
+            from_km=row["from_km"],
+            to_km=row["to_km"],
+            counts=dict(row.get("counts") or {}),
+        )
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
+class DensityWindow:
+    """A stretch of route dense enough in one category to be spent time in.
+
+    A window rather than a bin: a cluster is a run of route, not a row in a
+    table, and a count over a stated span is the only form in which the density
+    can be read back. ``weight`` is the sum of the candidates' weights and
+    equals ``count`` while every weight is one; it is carried separately so
+    that ranking candidates later changes what the score says without changing
+    its shape -- a single museum and sixty wayside crosses are not the same
+    hour, and nothing here can tell them apart yet.
+    """
+
+    category: str
+    from_km: float
+    to_km: float
+    count: int
+    weight: float
+    background_per_km: float
+    # The kilometres this window's measurement stops at for want of a figure:
+    # a bin on its edge whose category was never counted (``counts`` omits a
+    # failed query). Those kilometres are unknown, not below background, so a
+    # window bounded by one holds a count over a span that may fall short of
+    # the real stretch -- and nothing downstream could tell that from a window
+    # the route itself thinned out around. Empty where every boundary is a
+    # counted kilometre.
+    unknown_km: tuple[tuple[float, float], ...] = ()
+
+    @property
+    def span_km(self) -> float:
+        return self.to_km - self.from_km
+
+    @property
+    def per_km(self) -> float | None:
+        """Weight per kilometre of route, or None for a span of zero length."""
+        return None if self.span_km <= 0 else self.weight / self.span_km
+
+    @property
+    def span_measured(self) -> bool:
+        """Whether both boundaries are a counted kilometre rather than an unknown one."""
+        return not self.unknown_km
+
+    def per_km2(self, radius_m: float) -> float | None:
+        """Weight per square kilometre of the corridor that was searched.
+
+        The corridor is the span by twice the radius, which is what makes two
+        categories comparable: a 400 m water search and a 2.5 km attraction
+        search cover areas six times apart over the same kilometre.
+        """
+        if self.span_km <= 0 or radius_m <= 0:
+            return None
+        return self.weight / (self.span_km * 2.0 * radius_m / 1000.0)
+
+
+@dataclass(frozen=True)
+class DensityBinScore:
+    """One kilometre of route with the density figures the rule computed for it.
+
+    Every bin, not only the ones that ended up in a window. A reader checking
+    why a stretch was or was not selected needs the figure the rule saw for
+    each kilometre and the threshold it was compared against; recomputing both
+    from the counts is not review, it is doing the work again.
+
+    ``count`` is None where the category was never counted in this bin, which
+    is unknown and not zero. ``per_km`` divides by the bin's own length, so the
+    short final bin of a route is not read as though it were a full kilometre.
+    """
+
+    from_km: float
+    to_km: float
+    count: int | None
+    per_km: float | None
+    ratio_to_background: float | None
+    role: str
+    window: int | None
+
+
+@dataclass(frozen=True)
+class DensityScan:
+    """Every window the density rule considered, and what it decided about each.
+
+    The rejected windows are carried, not dropped, for the reason an unmatched
+    stop carries its search: a stretch that reached the core and then held too
+    little to fill an allowance is a measured negative result, and a reader who
+    cannot see it cannot tell a route with no centre from a rule that was never
+    close. ``core_per_km`` is recorded rather than left to be recomputed from
+    the factor and the background.
+    """
+
+    category: str
+    background_per_km: float
+    core_per_km: float
+    min_candidates: int
+    accepted: list[DensityWindow]
+    rejected: list[DensityWindow]
+    # Every bin the rule looked at, in route order, with what it computed for
+    # each. The accepted windows are a filter over this; the scan keeps the
+    # input to that filter so the filtering can be checked.
+    bins: list[DensityBinScore]
+
+
+def _at_least(count: int | None, threshold: float) -> bool:
+    """Whether a bin's count is known to reach ``threshold``.
+
+    An uncounted bin is False, which is not the same as being below the
+    threshold: the caller records the kilometre as unknown rather than
+    extending a window over a figure nobody retrieved.
+    """
+    return count is not None and count >= threshold
+
+
+def density_scan(
+    bins: Sequence[DensityBin],
+    category: str,
+    core_factor: float = DEFAULT_DENSITY_CORE_FACTOR,
+    min_candidates: int = DEFAULT_DENSITY_MIN_CANDIDATES,
+    weights: Mapping[int, float] | None = None,
+) -> DensityScan | None:
+    """Run the density rule over ``bins`` and keep what it rejected as well.
+
+    None where the category was never searched, which is not the same as a
+    route with no dense stretch: a bin omits a category whose query failed, so
+    a count that is nowhere is unknown rather than zero.
+    """
+    if core_factor <= 0:
+        raise ValueError("core_factor must be positive")
+    counts = [bin_.counts.get(category) for bin_ in bins]
+    occupied = [count for count in counts if count]
+    if not occupied:
+        return None
+
+    background = sum(occupied) / len(occupied)
+    core = background * core_factor
+
+    accepted: list[DensityWindow] = []
+    rejected: list[DensityWindow] = []
+    # role and window index per bin, filled as the windows are walked, so the
+    # per-bin table says which window a kilometre ended up in rather than
+    # leaving that to be inferred from the spans.
+    roles: list[str] = [
+        "unknown" if count is None else "core" if count >= core else "below" for count in counts
+    ]
+    membership: list[int | None] = [None] * len(bins)
+
+    index = 0
+    while index < len(bins):
+        seed = counts[index]
+        # An uncounted kilometre cannot seed a core and cannot extend a window:
+        # neither test can be answered about it, and answering it as a zero
+        # would read an unknown as a measured negative (D-04). What it does
+        # instead is bound the window, recorded on the window below.
+        if seed is None or seed < core:
+            index += 1
+            continue
+        start = end = index
+        while start > 0 and _at_least(counts[start - 1], background):
+            start -= 1
+        while end + 1 < len(bins) and _at_least(counts[end + 1], background):
+            end += 1
+
+        # Every bin between start and end cleared a test, so each carries a
+        # count; the sums are over measured kilometres only.
+        inside = range(start, end + 1)
+        total = sum(counts[position] or 0 for position in inside)
+        weighted = (
+            total
+            if weights is None
+            else sum((counts[position] or 0) * weights.get(position, 1.0) for position in inside)
+        )
+        unknown_km = tuple(
+            (bins[position].from_km, bins[position].to_km)
+            for position in (start - 1, end + 1)
+            if 0 <= position < len(bins) and counts[position] is None
+        )
+        window = DensityWindow(
+            category=category,
+            from_km=bins[start].from_km,
+            to_km=bins[end].to_km,
+            count=total,
+            weight=float(weighted),
+            background_per_km=background,
+            unknown_km=unknown_km,
+        )
+        (accepted if total >= min_candidates else rejected).append(window)
+        number = len(accepted) + len(rejected)
+        for position in range(start, end + 1):
+            membership[position] = number
+            if roles[position] != "core":
+                roles[position] = "shoulder"
+        index = end + 1
+
+    scored = [
+        DensityBinScore(
+            from_km=bin_.from_km,
+            to_km=bin_.to_km,
+            count=count,
+            per_km=(
+                None
+                if count is None or bin_.to_km <= bin_.from_km
+                else count / (bin_.to_km - bin_.from_km)
+            ),
+            ratio_to_background=None if count is None else count / background,
+            role=roles[position],
+            window=membership[position],
+        )
+        for position, (bin_, count) in enumerate(zip(bins, counts, strict=True))
+    ]
+
+    return DensityScan(
+        category=category,
+        background_per_km=background,
+        core_per_km=core,
+        min_candidates=min_candidates,
+        accepted=accepted,
+        rejected=rejected,
+        bins=scored,
+    )
+
+
+def density_windows(
+    bins: Sequence[DensityBin],
+    category: str,
+    core_factor: float = DEFAULT_DENSITY_CORE_FACTOR,
+    min_candidates: int = DEFAULT_DENSITY_MIN_CANDIDATES,
+    weights: Mapping[int, float] | None = None,
+) -> list[DensityWindow]:
+    """The stretches of ``bins`` dense enough in ``category`` to be an allowance.
+
+    A core of kilometres at or above ``core_factor`` times the route's own mean
+    count per occupied kilometre, extended outward while kilometres stay at or
+    above that mean. Two levels of one background figure rather than two
+    constants: the core is where a rider would say the town is, and the shoulder
+    is the approach to it, which a bin threshold alone clips off.
+
+    Accepted only when the window holds at least ``min_candidates``. That bound
+    is the one stated in the unit of the decision -- enough to occupy an hour at
+    roughly ten minutes a look -- and it is what stops a route with no cluster
+    from promoting its own noise.
+
+    ``weights`` maps a bin's index to the weight of its candidates, for when
+    ranking can say that one place is worth more than sixty. Absent, every
+    candidate weighs one and the score is the count.
+
+    Only the accepted windows. ``density_scan`` is the same rule keeping what
+    it rejected, which is what a caller writing an artifact wants.
+    """
+    scan = density_scan(bins, category, core_factor, min_candidates, weights)
+    return [] if scan is None else scan.accepted
+
+
+@dataclass(frozen=True)
+class RouteBin:
+    """Terrain, candidate density, and accrued stop time over one stretch.
+
+    The three readings are kept side by side and never combined. Flat and dense
+    is a stop, steep and empty is not, and a climb whose top has a shelter is a
+    different day from one whose top has nothing; a single score would decide in
+    advance which of those questions is being asked.
+
+    ``counts`` omits a category whose query failed, which is why
+    ``RouteBinTable.categories`` carries each category's status: a missing key is
+    unknown and a zero is a negative search result.
+    """
+
+    profile: ProfileBin
+    counts: dict[str, int]
+    riding_min: float | None
+    rest_min_accrued: float | None
+    rest_min_cumulative: float | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            **self.profile.to_dict(),
+            "counts": dict(self.counts),
+            "riding_min": _round_or_none(self.riding_min, 1),
+            "rest_min_accrued": _round_or_none(self.rest_min_accrued, 1),
+            "rest_min_cumulative": _round_or_none(self.rest_min_cumulative, 1),
+        }
+
+
+def _round_or_none(value: float | None, places: int) -> float | None:
+    return None if value is None else round(value, places)
+
+
+@dataclass(frozen=True)
+class RouteBinTable:
+    """Every bin of a route, with what the discovery pass found in each.
+
+    One table rather than a density file beside the profile: the reading a day
+    is made from is terrain and density together, and two files would have to be
+    joined by whoever read them. ``route/profile-*.json`` is left exactly as the
+    route step wrote it -- this table recomputes the terrain from the same track
+    with the same function instead of editing another step's artifact (L-09),
+    so the two cannot drift apart while both remain regenerable.
+    """
+
+    bin_km: float
+    length_km: float
+    ascent_threshold_m: float
+    categories: dict[str, dict[str, Any]]
+    bins: list[RouteBin]
+    assumptions: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "bin_km": self.bin_km,
+            "bin_count": len(self.bins),
+            "length_km": round(self.length_km, 3),
+            "ascent_threshold_m": self.ascent_threshold_m,
+            "categories": self.categories,
+            "assumptions": self.assumptions,
+            "note": (
+                "counts are candidates found with the bin, per category: a zero is a "
+                "negative search result within that category's radius and a category "
+                "absent from counts had no answer at all. rest_min_accrued is the stop "
+                "time the rest rule accrues over this bin, measured from the route "
+                "start with no day boundary and no final-hour exclusion applied: a "
+                "schedule applies those when the day is known."
+            ),
+            "bins": [bin_.to_dict() for bin_ in self.bins],
+        }
+
+
+# Counts reported per bin beyond the categories searched, each derived from
+# places already found rather than from a query of its own.
+DERIVED_COUNTS: dict[str, tuple[str, Callable[[Place], bool]]] = {
+    "rest_sheltered": ("rest", is_sheltered),
+}
+
+
+def route_bins(
+    profile_bins: Sequence[ProfileBin],
+    results: Sequence[CategoryResult],
+    *,
+    bin_km: float,
+    length_km: float,
+    ascent_threshold_m: float,
+    riding_minutes: Callable[[float, float | None], float | None],
+    rest_minutes: Callable[[float | None, float | None], float | None],
+    assumptions: dict[str, Any] | None = None,
+) -> RouteBinTable:
+    """Join the terrain, the candidate counts, and the accrued stop time.
+
+    The two rules arrive as callables rather than as models so that this module
+    keeps its single dependency on ``geo``: the speed model and the rest rule
+    live in ``schedule``, which sits below it, and importing them here would
+    reverse the dependency for two pieces of arithmetic.
+    """
+    rows: list[RouteBin] = []
+    cumulative = 0.0
+    cumulative_known = True
+    last = len(profile_bins) - 1
+
+    for index, profile in enumerate(profile_bins):
+        counts: dict[str, int] = {}
+        for result in results:
+            if result.places is None:
+                continue
+            inside = _places_in_bin(result.places, profile, final=index == last)
+            counts[result.name] = len(inside)
+            for label, (category, predicate) in DERIVED_COUNTS.items():
+                if category == result.name:
+                    counts[label] = sum(1 for place in inside if predicate(place))
+
+        riding = riding_minutes(profile.to_km - profile.from_km, profile.ascent_m)
+        accrued = rest_minutes(riding, profile.ascent_m)
+        if accrued is None:
+            # One unmeasured bin makes every later cumulative figure a
+            # understatement, so the running total stops being reported rather
+            # than silently continuing without it (D-04).
+            cumulative_known = False
+        else:
+            cumulative += accrued
+        rows.append(
+            RouteBin(
+                profile=profile,
+                counts=counts,
+                riding_min=riding,
+                rest_min_accrued=accrued,
+                rest_min_cumulative=cumulative if cumulative_known else None,
+            )
+        )
+
+    return RouteBinTable(
+        bin_km=bin_km,
+        length_km=length_km,
+        ascent_threshold_m=ascent_threshold_m,
+        categories={
+            result.name: {
+                "radius_m": result.radius_m,
+                "status": result.status,
+                "found": result.found,
+            }
+            for result in results
+        },
+        bins=rows,
+        assumptions=assumptions or {},
+    )
+
+
+def _places_in_bin(places: Sequence[Place], profile: ProfileBin, *, final: bool) -> list[Place]:
+    """The places of one category inside one bin.
+
+    The final bin takes everything from its start onwards, as
+    :meth:`PlaceSurvey.bins` does and for the same reason: a place beyond the
+    last track point projects onto the end of the route, so a bounded final bin
+    would drop the busiest stretch and the per-bin counts would stop summing to
+    the number found.
+    """
+    return [
+        place
+        for place in places
+        if profile.from_km <= place.at_km and (final or place.at_km < profile.to_km)
+    ]
