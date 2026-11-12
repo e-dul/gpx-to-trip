@@ -112,7 +112,7 @@ rewritten when the tool does. Attached below as *+ n*.
 
 Revised 2026-11-11.
 
-- [ ] **1. §3.1** — 7 (decide) → 3, both contracts → 4, `resolve-stops` and
+- [ ] **1. §3.1** — 4, `resolve-stops` and
       `save-stop-candidates`, with 5's rules and 1's reader → 4a → 4b.
 - [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight. May
       interleave with track 1.
@@ -121,7 +121,7 @@ Revised 2026-11-11.
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -191,15 +191,54 @@ schema rather than from a refusal.
 - **A candidate id** is assigned by `resolve-stops` and never by the agent,
   and kept by every later version, so a plan stop, 4b's check and
   `propose-stages` can say which candidate they answer without matching names.
-  Recommended form: `stop-<slug>-<hash6>` — the slug from the first reading's
-  name or kilometre (`stop-bielawa-3f9a1c`, `stop-km30-8b2d07`), the hash over
-  the request field and its verbatim line. The hash rather than a random
-  string, so a re-run over an unchanged line keeps its id; a line the rider
-  edits is a new candidate, which it is. The slug is fixed once assigned, so a
-  refined reading does not move it. The broader cleanup of the
-seven Stop-shaped models stays a near-future item
-(docs/plan/slice-x.md § §3.1), and docs/plan/slice-7a-map.md C3 is why — five
-classes identify a place differently already and this adds a sixth.
+
+**Decided 2026-11-12 (owner):**
+
+- **The id is a function of the line alone**: `stop-<slug>-<hash6>`, the slug
+  from the verbatim line, cut to about 24 characters
+  (`stop-lunch-in-bielawa-3f9a1c`), the hash `hashlib`'s over the request field
+  and the line, so it is stable across processes and a test locks that down.
+  Replaces 2026-11-11's slug from the first reading, which needed the previous
+  version to keep it still: an unchanged line keeps its id with no lookup, an
+  edited line is a new candidate, and a line that names no place has one too.
+- **A line repeated within one field is refused by `RequestRecord`**, with the
+  fix to ask the rider. Two equal lines would otherwise share an id, and an
+  index in the hash would move every id when lines are reordered.
+- **A reading may carry neither a name nor a kilometre.** Since task 7 such a
+  line comes back unresolved and the agent decides what it is; refusing the
+  reading would make it invent one to get past the check.
+- **The outcome is a discriminated union on `resolution`** — `place`,
+  `position`, `unresolved` — each variant's fields required, so the schema
+  cannot describe a place without an `osm_id`. `kind` stays the purpose, as on
+  `PlannedStop`.
+- **`category` is a `places.CATEGORIES` name**, an enum as D-53's
+  `interest_categories` is. The kind-to-category map is not needed here: the
+  reading carries its category. Noted for task 11: `DEFAULT_STOP_TARGETS` maps
+  only `rest` and `meal`, and `StopKind`'s `resupply` is the category
+  `supplies`.
+- **An unresolved outcome lists what it considered**, in a type of its own:
+  the OSM reference, discovery's label, `at_km`, `offset_m`, the distance from
+  the position implied, and why it was not taken. `StopAlternative` is a
+  planned stop's substitute, with no reference and no distance.
+- **The input is a document, `StopReadings`** — the request version read, and
+  the readings — so `schema` publishes a top-level shape rather than a bare
+  list. The output document is task 4's.
+- **The place outcome uses `Place`'s field names** (`osm_type`, `osm_id`,
+  `category`, `name`, `at_km`, `offset_m`), so the `PlaceRef` extraction in
+  docs/plan/engineering.md § *Stop and place models — the outlook* is a move
+  and not a rename. The docstring names `ResearchCandidate` as the closest type
+  and the invariant it cannot hold: the rider's line verbatim, and an outcome
+  that may be no place at all.
+- **It is the compute-then-revise variant** of docs/development.md § cli,
+  *How a command takes the agent's judgement*: `resolve-stops` computes,
+  `save-stop-candidates` revises through the same check (task 4).
+
+**Built 2026-11-12:** `StopReading`, `StopReadings`, `StopCandidate` with
+`PlaceResolution`, `PositionResolution`, `UnresolvedResolution` and
+`ConsideredPlace` in `models`, published as `stop-reading`, `stop-readings` and
+`stop-candidate`; `models.candidate_id`, checked by `StopCandidate` and stable
+across processes (tests/test_stop_candidate.py); `TripRequest` refuses a line
+repeated within `mandatory_stops` or `locked_decisions`. No command.
 
 **4. The matching tool, `resolve-stops`, and the artifact §3.1 writes**
 (name decided 2026-11-11, owner). Named the way 7d names
@@ -318,10 +357,27 @@ answer into `stated`, move a confirmed assumption out of `assumed` — which
 lands with task 19's mapping. Where a constraint applies along the route stays
 docs/specification.md §6's, and is task 4's to answer for a named stop.
 
-**7. Where a preference that names no place lives**, and that it is carried
-through to §4 and the report as a hint rather than being matched. Half of
-docs/plan/slice-7a-map.md D2: a rider's `interests` reach the plan and no check
-reads them.
+**7. Where a preference that names no place lives — decided 2026-11-12
+(owner).** Half of docs/plan/slice-7a-map.md D2: a rider's `interests` reach
+the plan and no check reads them.
+
+- **It lives in `interests`**, the rider's words in `stated`, and where it
+  names kinds of place, in `interest_categories` as well (D-53). No new field.
+- **A tool reads only `interest_categories`**, as an order and never a
+  filter: `resolve-stops` orders the options it offers (task 5), and
+  `propose-stages` the options it considers. The free text is the agent's to
+  read along the way and to adjust by; no tool matches it.
+- **A line in `mandatory_stops` or `locked_decisions` that names no place**
+  comes back from `resolve-stops` as an unresolved candidate, like a name
+  nothing matched: the tool does not tell the two apart, and `StopCandidate`
+  keeps its three outcomes (task 3). The agent decides what the line is. A
+  preference moves to `interests` (and `interest_categories` where it maps)
+  in a new request version, the quote kept (D-42); a stop stays a named
+  unresolved constraint.
+- **Not in the report, and no check, for now.** An interest is not dropped
+  silently — it informs the agent's decisions — but it may be impossible to
+  serve on the route, so whether a plan served it is not yet a decision a
+  check or a report section can take. The `D-` row says so (task 19).
 
 ### §4 — propose stages
 
@@ -576,7 +632,9 @@ boundary, which `propose-stages` now does. It has no §3.1 section, so preparing
 the readings has nowhere to be told: one entry per `mandatory_stops` and
 `locked_decisions` line, the line quoted verbatim, the name extracted, a
 kilometre only where the rider gave one, a kind from the category names, and
-no position ever estimated, with one short worked example. Its §2 treats a route total over a
+no position ever estimated, with one short worked example; and what the agent
+does with an unresolved line that names no place — moved to `interests` in a
+new request version, or kept as a named unresolved stop (task 7). Its §2 treats a route total over a
 hard limit as a contradiction to report there: procedure §2 no longer owns
 that check (task 13 moved it to §4's preflight), and a multi-day route over a
 *daily* limit is not a conflict at all. Its §10 close step closes without
@@ -661,10 +719,11 @@ question rather than a fault.
 The run is the first to exercise the whole chain end to end, so it is the place
 each of these is either confirmed or found wanting: no output overwritten and
 every consumer naming the pass it read; one naming policy with no tool
-choosing its own path — **and four writers still do**, which the task either
-adopts or records as deliberate (`save-request` went in task 0;
-`save-research-plan`,
-`save-worker-result`, `merge-research`, and `inspect-route`'s profile); the
+choosing its own path — **and four writers still do** (`save-request` went
+in task 0): the three research writers, `save-research-plan`,
+`save-worker-result` and `merge-research`, are docs/plan/slice-8a.md
+§ *Carried in*'s (owner, 2026-11-12), and `inspect-route`'s profile this task
+adopts or records as deliberate; the
 report versioned by `save-report` with every marker replaced; a foreign run
 document refused; and a published figure re-derived from the artifact its row
 names, which docs/plan/slice-7d.md demonstrated over a fixture run and this run
@@ -690,9 +749,8 @@ demonstrates over a real one.
 - **An area-granularity ending reads as a proposition to refine.**
 - **The closing plan answers its request**, read off the run and not off
   `validate-plan`'s exit code: every mandatory stop and locked decision in the
-  request record is in the plan exactly once or reported unresolved by name,
-  and every stated interest is either reflected in a day or named as not
-  served. Pass 1 closed `complete` at exit 0 and was judged poor by the rider,
+  request record is in the plan exactly once or reported unresolved by name.
+  Whether a stated interest was served is not read here (task 7). Pass 1 closed `complete` at exit 0 and was judged poor by the rider,
   which is the gap this criterion exists for (docs/plan/slice-7g.md task 6).
 - **The closing run plans a request that states no day boundaries**, over the
   same track, through the mapped skill rather than by hand, and is compared
@@ -706,10 +764,10 @@ demonstrates over a real one.
 
 ## Deliberately not in this slice
 
-- **The seven Stop-shaped models' cleanup** (`StopSearch`, `StopWeight`,
-  `StopHours`, `StopPlacement`, `StopSpan`, `StopAlternative`, `PlannedStop`).
-  Named in docs/plan/slice-x.md § §3.1 as near-future; this slice adds
-  `StopCandidate` and does not pay for the consolidation.
+- **The stop and place models' consolidation**, beyond what task 11's
+  replacement removes: docs/plan/engineering.md § *Stop and place models — the
+  outlook*. This slice adds `StopCandidate` in a shape that extraction can
+  move.
 - **The `places` split** — three modules over one leaf, measured in
   docs/plan/slice-7a-map.md Part 2. `propose-stages` consumes two of the three
   clusters, so the ordering is a decision this slice records and

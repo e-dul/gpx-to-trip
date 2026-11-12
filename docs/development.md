@@ -269,6 +269,16 @@ models a tool writes and a caller only reads (`StopSearch`, `StopWeight`,
 reason recorded above `MODELS` itself, and are reachable nested inside the
 documents that carry them.
 
+**§3.1's two contracts** are `StopReadings` — the agent's `StopReading` of each
+`mandatory_stops` and `locked_decisions` line, the line verbatim, with the
+request version it was read from — and `StopCandidate`, that reading plus an
+`outcome` discriminated on `resolution` (`place`, `position`, `unresolved`).
+`candidate_id(field, line)` derives a candidate's id from the line alone and
+`StopCandidate` refuses any other, which is why `TripRequest` refuses a line
+repeated within either field. The place outcome and `ConsideredPlace` use
+`places.Place`'s field names (docs/plan/engineering.md § *Stop and place
+models — the outlook*).
+
 `RunManifest` and `ManifestDocument` describe the manifest. `runs` writes it as
 plain data and imports no model, because that module depends on nothing; a test
 validates a real run's manifest against `RunManifest`, which is the only thing
@@ -730,6 +740,27 @@ handler: arithmetic, a policy derived from arguments (a threshold, a count), a
 check that produces an `Issue`, and the rounding and ratios a decision is made
 on (D-34). A figure or a verdict produced at the command line is one no test
 can reach except through argparse, and one a second command has to copy.
+
+#### How a command takes the agent's judgement
+
+One pattern, in three variants. The agent writes judgement as a draft against a
+schema `schema --model` publishes; the command fills in what the run measured,
+refuses what it cannot account for, and writes a document the run names
+(D-43 to D-45); a consumer reads the newest through `runs` and records which it
+read. A new command takes one of the three and cites it rather than restating
+it.
+
+| Variant | The agent writes | The command | Writes | Today |
+|---|---|---|---|---|
+| **Save** | the whole draft | checks it and refuses a value nothing accounts for; fills nothing in | a revision, `-v<N>` | `save-request` |
+| **Save and fill** | a draft naming references | resolves each reference against the run — a name and a position come from the discovery pass, never from the draft — and refuses one the run never produced | a revision, or a numbered call where each answers a different question (D-44) | `save-plan --day`, `save-research-plan`, `save-worker-result` |
+| **Compute, then revise** | the readings the computation takes | computes the outcome; the agent changes it through a save command | `-v1`, then each revision `-v<N>` | `resolve-stops` → `save-stop-candidates` (docs/plan/slice-7e.md task 4) |
+
+**A revision runs the check its creation ran**, through the same core
+function: a save path with a weaker check is a way round the rule the compute
+path enforces. Where a writer does not yet follow this — the research writers
+name their files by a glob count — the gap is carried in the slice that owns
+it (docs/plan/slice-8a.md § *Carried in*).
 
 `schema` is the one subcommand that answers a question about the interface
 rather than about a trip. It takes no `--run`, for the same reason `--help` and

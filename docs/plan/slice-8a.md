@@ -259,6 +259,22 @@ the request that makes a handful of cheap stops the right output, which is what
   Done when the fallback resolves through the run and
   `tests/test_architecture.py` gains the rule that a core module does not list
   a run directory. Found 2026-11-11 (docs/plan/slice-7g.md task 2).
+- **The research writers take docs/development.md § cli's pattern.**
+  `save-research-plan`, `save-worker-result` and `merge-research` still name
+  their files by a glob count and write with `run.write_json`, so none has a
+  manifest row
+  ([cli_plan.py:137](../../src/gpx_to_trip/cli_plan.py#L137),
+  [:354](../../src/gpx_to_trip/cli_plan.py#L354),
+  [:791](../../src/gpx_to_trip/cli_plan.py#L791)) — three of the four writers
+  docs/plan/slice-7e.md task 21 found choosing their own path, moved here on
+  2026-11-12 (owner) because a staged funnel changes what each document is.
+  Each takes one of the three variants, and the choice D-44 asks for is made per
+  writer: a research plan for the same day that replaces the last is a
+  revision, `-v<N>`, not the numbered call `research-plan-<n>` it is today; a
+  worker's result answers its own topic, so it may stay a numbered call;
+  a merge is a revision over the results it read, with them in `derived_from`.
+  Done when all three write through `write_document` or `write_revision` and the
+  layout table in docs/development.md § runs names the new paths.
 
 ## What it must not become
 

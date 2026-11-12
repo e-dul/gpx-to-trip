@@ -160,8 +160,9 @@ uv run gpx-to-trip schema --model trip-request
 `day-judgement`, `day-plan`, `manifest`, `manifest-document`,
 `merged-candidates`, `overnight-area`, `plan`, `planned-stop`,
 `request-record`, `research-candidate`, `research-plan`, `research-topic`,
-`source`, `stop-alternative`, `stop-hours`, `stop-placement`, `trip-request`,
-or `worker-result`. The response carries the schema under `data.schema`, with
+`source`, `stop-alternative`, `stop-candidate`, `stop-hours`,
+`stop-placement`, `stop-reading`, `stop-readings`, `trip-request`, or
+`worker-result`. The response carries the schema under `data.schema`, with
 the class name and the model name it was asked for.
 
 **What is published is what you write or are handed.** `research-topic` and

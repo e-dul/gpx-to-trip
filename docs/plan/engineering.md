@@ -1203,6 +1203,83 @@ refusal. **Kept for now** (owner, 2026-11-09): deleting it drops those
 assertions unless they move to `density_scan`, which is the actual work and has
 no demand behind it yet.
 
+### Stop and place models — the outlook
+
+Counted 2026-11-12. **Twelve stop classes and six that identify a place**, each
+added by the slice that needed it:
+
+| Layer | Classes |
+|---|---|
+| `models`, on the wire | `PlannedStop`, `StopAlternative`, and its components `StopSearch`, `StopWeight`, `StopHours`, `StopPlacement`, `StopSpan` |
+| `schedule` and `stops`, internal | `StopPlan` (its stops are bare `dict`s), `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop` |
+| place identity | `Place`, `Candidate`, `CandidateFinding`, `MergedCandidate`, `ResearchCandidate`, `NearestCandidate` |
+
+docs/plan/slice-7e.md task 3 adds `StopReading`, `StopCandidate`, its three
+outcomes and the alternative it considered.
+
+**What is not the problem.** `StopSearch`, `StopWeight`, `StopHours`,
+`StopPlacement` and `StopSpan` are components of a `PlannedStop`; composition
+is the right shape.
+
+**What is.** Two tangles:
+
+- **One fact, six shapes.** The OSM reference is required in some place
+  classes, optional in others, absent from `NearestCandidate`; a position is
+  filled by code in some and accepted from the caller in others
+  (docs/plan/slice-7a-map.md C3).
+- **One stop's lifecycle, stage by stage, in parallel types.** A rule-derived
+  `dict`, then `StopPosition` / `StopMatch`, then `DecidedStop`, then
+  `PlannedStop` or `StopAddition` — a dataclass and a pydantic model for the
+  same stage beside each other.
+
+**The outlook, in the order it can land:**
+
+1. **The stop lifecycle collapses with docs/plan/slice-7e.md task 11.**
+   `StopMatch`, `DecidedStop`, `StopAddition` and the `dict` stops exist for
+   `evaluate-day` and `match-stops`, which that task replaces. What is left: a
+   `StopCandidate` on the request side, a `PlannedStop` with optional
+   components on the plan side, joined by `candidate_id`.
+2. **One place reference, as its own slice after 7e**, once every consumer
+   exists: a `PlaceRef` (`osm_type`, `osm_id`, `category`) and a resolved
+   `PlaceOnRoute` (label, `at_km`, `offset_m`, always filled by code from the
+   pass), carried by `Candidate`, `ResearchCandidate`, `MergedCandidate`,
+   `StopCandidate`'s place outcome and `PlannedStop`'s join fields. It removes
+   C3.
+3. **Until then, a new place-carrying model uses `Place`'s field names**, so
+   the extraction is a move and not a rename. `StopCandidate` is the first.
+
+### `models` is one file of 1,768 lines — split it into a package by topic
+
+Measured 2026-11-12: 36 classes, imported from 27 places. One file hides the
+coupling between them — any class uses any other without an import, so
+`Plan` → `PlannedStop` → `StopPlacement` is free and nowhere stated — and every
+slice edits the same file. Agreed (owner, 2026-11-12) as a split, not in
+docs/plan/slice-7e.md.
+
+| Module | Classes |
+|---|---|
+| `base` | `StrictModel`, the text bounds and their validators, `StopKind`, `OsmType`, `CategoryName` |
+| `request` | `DailyLimits`, `RiderFacts`, `TripRequest`, `RequestRecord` |
+| `sources` | `Source` |
+| `stops` | `NearestCandidate`, the `Stop*` components, `StopAlternative`, `PlannedStop`, §3.1's contracts |
+| `plan` | `OvernightArea`, `DayPlan`, `Plan`, `DayJudgement` |
+| `research` | `ResearchBudget`, `Candidate`, `CandidateFinding`, `MergedCandidate(s)`, `ResearchCandidate`, `ResearchTopic`, `ResearchPlan`, `WorkerResult` |
+| `manifest` | `ManifestDocument`, `RunManifest` |
+
+- **The direction is one-way**: `base` ← `request`, `sources`, `stops` ←
+  `plan`, `research`; `manifest` needs only `base`. Unverified field by field —
+  a cycle found while moving is resolved by moving the class, not by a
+  `TYPE_CHECKING` import.
+- **A pure move.** `models/__init__.py` re-exports the public names and holds
+  `MODELS`, so no import site changes and `schema` publishes the same set.
+- **Done when** `tests/test_architecture.py` asserts that `models.base`
+  imports no sibling and that the submodules form no cycle, and
+  docs/development.md § The package and § models name the submodules.
+- **When: after docs/plan/slice-7e.md task 11**, which removes the stop types
+  `evaluate-day` and `match-stops` exist for — so the `stops` group is moved
+  once, in its final shape — and with or before § *Stop and place models — the
+  outlook*'s place reference, which lands in it.
+
 ## Evaluation and agent design
 
 **Where the scenarios come from: a human-driven pass.** The project owner
@@ -1455,10 +1532,8 @@ things this list reopens.
   says which documents produced a plan version and a report*), and every
   consumer names the pass it read.
 - **`StopCandidate`.** §3.1 writes a file of them and the class is new; the
-  broader cleanup of the seven Stop-shaped models
-  (`StopSearch`, `StopWeight`, `StopHours`, `StopPlacement`, `StopSpan`,
-  `StopAlternative`, `PlannedStop`) is the owner's near-future item and not
-  this tool's.
+  broader cleanup is § *Stop and place models — the outlook* and not this
+  tool's.
 - **What makes the area-based variant honest.** It leans on D-27's measured
   density and therefore inherits the unknown-bin coercion fixed in
   docs/plan/slice-7d.md task 11 (stated in docs/plan/slice-7c.md): a window

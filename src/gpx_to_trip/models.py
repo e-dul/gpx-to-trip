@@ -12,7 +12,9 @@ example.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
@@ -287,6 +289,19 @@ class TripRequest(StrictModel):
     @classmethod
     def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
         return _bounded_lines(value, str(info.field_name))
+
+    @field_validator("mandatory_stops", "locked_decisions")
+    @classmethod
+    def _check_lines_distinct(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        """A line §3.1 resolves appears once: its candidate's id is derived from it."""
+        repeated = sorted({line for line in value if value.count(line) > 1})
+        if repeated:
+            raise ValueError(
+                f"{info.field_name} holds {', '.join(repr(line) for line in repeated)} more "
+                "than once. Ask the rider whether they meant one stop or two, and record "
+                "two in words that tell them apart."
+            )
+        return value
 
     @field_validator("notes")
     @classmethod
@@ -1502,6 +1517,220 @@ class RunManifest(StrictModel):
 # ``ResearchCandidate`` were both -- reachable only nested inside
 # ``research-plan``, while the agent writes them by hand.
 #
+# --- §3.1: what the rider named (slice 7e task 3) ------------------------------
+
+StopLineField = Literal["mandatory_stops", "locked_decisions"]
+STOP_LINE_FIELDS: tuple[str, ...] = ("mandatory_stops", "locked_decisions")
+
+# How much of the line the id's readable part keeps. The hash is what makes the
+# id unique; the slug is only there so a reader can tell two ids apart at a
+# glance.
+CANDIDATE_SLUG_CHARS = 24
+
+
+def candidate_id(field: str, line: str) -> str:
+    """The id of the stop candidate one request line becomes.
+
+    ``stop-<slug>-<hash6>``: the slug from the line, the hash over the field
+    and the line. A function of the line alone, so a re-run over an unchanged
+    line keeps its id with no earlier version to consult, an edited line is a
+    new candidate -- which it is -- and a line that names no place has one too.
+    ``hashlib`` rather than ``hash()``, whose value changes between processes.
+    """
+    folded = unicodedata.normalize("NFKD", line).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
+    slug = slug[:CANDIDATE_SLUG_CHARS].rstrip("-") or "line"
+    digest = hashlib.sha256(f"{field}\n{line}".encode()).hexdigest()[:6]
+    return f"stop-{slug}-{digest}"
+
+
+class StopReading(StrictModel):
+    """The agent's reading of one request line §3.1 resolves.
+
+    The closest existing type is the line itself, a ``OneLine`` in
+    ``TripRequest.mandatory_stops`` or ``locked_decisions``, and it cannot hold
+    the invariant this exists for: **the rider's words verbatim beside what the
+    agent read them as**, so a misreading can be traced to the interpretation
+    rather than disappearing into it (procedure, *Reading user input*).
+
+    Every part of the reading is optional but the purpose. A line that names
+    neither a place nor a kilometre is still read: it comes back unresolved and
+    the agent decides what it is (task 7), and a reading that had to carry a
+    name would make one up.
+    """
+
+    field: StopLineField = Field(description="The request field the line is in.")
+    line: OneLine = Field(description="The request line, verbatim, as save-request recorded it.")
+    name: OneLine | None = Field(
+        default=None,
+        description="The place the line names, as the agent read it. None where it names none.",
+    )
+    at_km: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "The kilometre the rider gave, where they gave one. Never estimated: a guessed "
+            "kilometre becomes a stage boundary (procedure §3.1)."
+        ),
+    )
+    category: CategoryName | None = Field(
+        default=None,
+        description=(
+            "The kind of place the line names, as the discovery vocabulary names it, where "
+            "it names one. It disqualifies a match only where it is stated."
+        ),
+    )
+    kind: StopKind = Field(description="What the stop is for.")
+
+    @field_validator("line", "name")
+    @classmethod
+    def _check_line(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else _one_line(value, str(info.field_name))
+
+
+class StopReadings(StrictModel):
+    """Every reading the agent hands ``resolve-stops`` for one request version.
+
+    The closest existing type is a bare list of :class:`StopReading`, and it
+    cannot hold the invariant this exists for: **which request version the
+    readings were made from**, so a set read against a request the rider has
+    since corrected is visibly stale (slice 7e, § Order). One reading per line:
+    two for the same line would be two answers to one question.
+    """
+
+    request_record: OneLine = Field(
+        description=(
+            "The request record the readings were made from, as its path in the run "
+            "(input/request-record-v<N>.json)."
+        )
+    )
+    readings: list[StopReading] = Field(
+        default_factory=list, max_length=len(STOP_LINE_FIELDS) * MAX_LIST_ITEMS
+    )
+
+    @field_validator("readings")
+    @classmethod
+    def _one_reading_per_line(cls, value: list[StopReading]) -> list[StopReading]:
+        seen: set[tuple[str, str]] = set()
+        for reading in value:
+            key = (reading.field, reading.line)
+            if key in seen:
+                raise ValueError(
+                    f"{reading.field} line {reading.line!r} is read more than once. One "
+                    "reading per line; a better reading replaces the first."
+                )
+            seen.add(key)
+        return value
+
+
+class ConsideredPlace(StrictModel):
+    """A place a match considered and did not take, and why.
+
+    The closest existing type is :class:`StopAlternative`, and it cannot hold
+    the invariant this exists for: **a place identified as discovery identified
+    it, measured against the position the reading implied** -- an alternative
+    is a planned stop's substitute, with no OSM reference and no distance.
+    Field names follow ``places.Place``, for the place reference the outlook in
+    docs/plan/engineering.md extracts.
+    """
+
+    osm_type: OsmType
+    osm_id: int
+    category: CategoryName
+    name: str | None = Field(default=None, description="Discovery's label for the place.")
+    at_km: NonNegativeFloat
+    offset_m: NonNegativeFloat
+    distance_from_implied_km: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "How far along the route this place is from the kilometre the reading gave. "
+            "None where the reading gave none."
+        ),
+    )
+    rejected_because: OneLine = Field(description="Why this place was not taken.")
+
+
+class PlaceResolution(StrictModel):
+    """The line names a place the discovery pass found.
+
+    The closest existing type is ``places.Place``, and it cannot hold the
+    invariant this exists for: **an outcome a reader tells apart from the other
+    two by its shape**, every field of the place required. It uses ``Place``'s
+    field names so the place reference can later be extracted by a move (D-37;
+    docs/plan/engineering.md § *Stop and place models — the outlook*).
+    """
+
+    resolution: Literal["place"] = "place"
+    osm_type: OsmType
+    osm_id: int
+    category: CategoryName
+    name: str | None = Field(default=None, description="Discovery's label for the place.")
+    at_km: NonNegativeFloat
+    offset_m: NonNegativeFloat
+
+
+class PositionResolution(StrictModel):
+    """The line names a position along the route and no place.
+
+    The closest existing type is :class:`PlaceResolution`, and it cannot hold
+    the invariant this exists for: **a position with no place behind it**.
+    Which place answers it, if any, is settled later (procedure §3.1).
+    """
+
+    resolution: Literal["position"] = "position"
+    at_km: NonNegativeFloat
+
+
+class UnresolvedResolution(StrictModel):
+    """Nothing the line names was found, reported as its own outcome.
+
+    The closest existing type is a missing candidate, and it cannot hold the
+    invariant this exists for: **a failure that names what it considered**, so
+    the agent can offer the options to the rider instead of the line vanishing.
+    A line that names no place at all is unresolved too, with nothing
+    considered; the agent decides what it is (task 7).
+    """
+
+    resolution: Literal["unresolved"] = "unresolved"
+    reason: OneLine
+    considered: list[ConsideredPlace] = Field(default_factory=list)
+
+
+StopResolution = Annotated[
+    PlaceResolution | PositionResolution | UnresolvedResolution,
+    Field(discriminator="resolution"),
+]
+
+
+class StopCandidate(StrictModel):
+    """One request line, the agent's reading of it, and what it resolved to.
+
+    The closest existing type is :class:`ResearchCandidate`, which requires an
+    OSM reference, and it cannot hold the invariant this exists for: **the
+    rider's line verbatim, and an outcome that may be no place at all**.
+
+    ``candidate_id`` is the tool's, never the agent's, and is checked against
+    :func:`candidate_id`: a plan stop, a check and ``propose-stages`` name the
+    candidate they answer by it rather than by matching names.
+    """
+
+    candidate_id: str = Field(
+        description="Assigned by resolve-stops from the request field and line; never written."
+    )
+    reading: StopReading
+    outcome: StopResolution
+
+    @model_validator(mode="after")
+    def _id_is_the_lines(self) -> StopCandidate:
+        expected = candidate_id(self.reading.field, self.reading.line)
+        if self.candidate_id != expected:
+            raise ValueError(
+                f"candidate_id {self.candidate_id!r} is not the one this line has "
+                f"({expected!r}). The id is derived from the request field and its line, "
+                "so a candidate cannot be renamed or moved to another line."
+            )
+        return self
+
+
 # Deliberately unpublished, and why: ``NearestCandidate``, ``StopSearch``,
 # ``StopWeight``, ``StopSpan``, ``StopPlacement``'s neighbours and
 # ``MergedCandidate`` are written by a tool and only read -- a caller that
@@ -1528,6 +1757,11 @@ MODELS: dict[str, type[StrictModel]] = {
     "stop-alternative": StopAlternative,
     "stop-hours": StopHours,
     "stop-placement": StopPlacement,
+    # §3.1's two contracts: the readings the agent writes, and the candidate
+    # resolve-stops writes and save-stop-candidates takes back (slice 7e task 3).
+    "stop-reading": StopReading,
+    "stop-readings": StopReadings,
+    "stop-candidate": StopCandidate,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,
