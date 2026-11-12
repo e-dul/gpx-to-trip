@@ -417,7 +417,7 @@ def test_find_places_requires_a_run(capsys, multi_day_gpx):
     assert _issue_codes(envelope) == {"invalid_arguments"}
 
 
-def test_the_route_table_joins_terrain_counts_and_accrued_stop_time(
+def test_the_route_table_joins_terrain_and_counts_without_a_pacing(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
     """One table, because a day is read from all three together."""
@@ -435,8 +435,9 @@ def test_the_route_table_joins_terrain_counts_and_accrued_stop_time(
     assert table["categories"]["water"]["found"] == 2
     assert sum(b["counts"]["water"] for b in table["bins"]) == 2
     first = table["bins"][0]
-    assert {"ascent_m", "counts", "riding_min", "rest_min_accrued"} <= set(first)
-    assert table["assumptions"]["flat_speed_kmh"] > 0
+    assert {"ascent_m", "counts"} <= set(first)
+    # Discovery runs before the request, so it times nothing (slice 7e task 14).
+    assert "riding_min" not in first and "assumptions" not in table
 
 
 def test_the_route_table_leaves_the_route_steps_profile_alone(

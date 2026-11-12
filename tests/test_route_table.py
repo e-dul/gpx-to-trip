@@ -6,8 +6,15 @@ import pytest
 from place_helpers import _place
 
 from gpx_to_trip.geo import ProfileBin
+from gpx_to_trip.pacing import SpeedModel
 from gpx_to_trip.places import CategoryResult
-from gpx_to_trip.route_table import DensityBin, density_scan, density_windows, route_bins
+from gpx_to_trip.route_table import (
+    DensityBin,
+    density_scan,
+    density_windows,
+    route_bins,
+    route_view,
+)
 
 # --- the joined per-bin table ------------------------------------------------
 
@@ -26,28 +33,17 @@ def _profile_bin(from_km: float, to_km: float, ascent_m: float | None, cumulativ
     )
 
 
-def _flat_rules():
-    """Ten minutes a kilometre ridden, one minute of rest per ten ridden."""
-    return (
-        lambda distance_km, ascent_m: None if ascent_m is None else distance_km * 10.0,
-        lambda riding_min, ascent_m: None if riding_min is None else riding_min / 10.0,
-    )
-
-
 def _table(profile_bins, results, **overrides):
-    riding, rest = _flat_rules()
     kwargs = {
         "bin_km": 1.0,
         "length_km": profile_bins[-1].to_km,
         "ascent_threshold_m": 3.0,
-        "riding_minutes": riding,
-        "rest_minutes": rest,
     }
     return route_bins(profile_bins, results, **{**kwargs, **overrides})
 
 
-def test_the_table_carries_terrain_density_and_accrual_side_by_side():
-    """The reading a day is made from is all three at once, never one score."""
+def test_the_table_carries_terrain_and_density_side_by_side_and_no_time():
+    """Two readings at once, never one score; time is the trip's, applied later."""
     bins = [_profile_bin(0.0, 1.0, 10.0), _profile_bin(1.0, 2.0, 50.0)]
     results = [
         CategoryResult(
@@ -60,9 +56,9 @@ def test_the_table_carries_terrain_density_and_accrual_side_by_side():
     first, second = table.bins
     assert first.counts == {"food": 1}
     assert first.profile.ascent_m == 10.0
-    assert first.riding_min == pytest.approx(10.0)
-    assert first.rest_min_accrued == pytest.approx(1.0)
-    assert second.rest_min_cumulative == pytest.approx(2.0)
+    assert second.counts == {"food": 1}
+    # Discovery has no pacing to time a bin at (slice 7e task 14).
+    assert not {"riding_min", "rest_min_accrued", "rest_min_cumulative"} & set(first.to_dict())
 
 
 def test_per_bin_counts_sum_to_what_the_category_found():
@@ -92,22 +88,6 @@ def test_a_failed_category_is_absent_from_the_counts_rather_than_zero():
     assert table.categories["food"]["found"] is None
 
 
-def test_an_unmeasured_bin_stops_the_running_total_instead_of_guessing_it():
-    bins = [
-        _profile_bin(0.0, 1.0, 10.0),
-        _profile_bin(1.0, 2.0, None),
-        _profile_bin(2.0, 3.0, 10.0),
-    ]
-
-    table = _table(bins, [])
-
-    accrued = [bin_.rest_min_accrued for bin_ in table.bins]
-    cumulative = [bin_.rest_min_cumulative for bin_ in table.bins]
-    assert accrued == [pytest.approx(1.0), None, pytest.approx(1.0)]
-    assert cumulative[0] == pytest.approx(1.0)
-    assert cumulative[1] is None and cumulative[2] is None, "an understated total is not reported"
-
-
 def test_a_sheltered_rest_place_is_counted_separately_from_a_bench():
     """498 rest places on the example route hold 76 roofed ones; the flat count hides it."""
     bins = [_profile_bin(0.0, 1.0, 5.0)]
@@ -134,7 +114,56 @@ def test_the_table_records_the_threshold_its_terrain_was_measured_with():
     table = _table([_profile_bin(0.0, 1.0, 5.0)], [], ascent_threshold_m=8.0)
 
     assert table.to_dict()["ascent_threshold_m"] == 8.0
-    assert "no day boundary" in table.to_dict()["note"]
+    assert "No time is carried" in table.to_dict()["note"]
+
+
+# --- the view stage proposal reads (slice 7e task 14) -------------------------
+
+
+def _rows(*ascents: float | None) -> list[dict]:
+    """A route-bins document's rows: one kilometre each, the given climbing."""
+    return [
+        {"from_km": float(i), "to_km": float(i + 1), "ascent_m": a, "counts": {"overnight": 1}}
+        for i, a in enumerate(ascents)
+    ]
+
+
+def test_the_view_times_each_bin_at_the_trips_own_pace():
+    stated = route_view(_rows(10.0, 0.0), SpeedModel(avg_speed_kmh=20.0))
+    default = route_view(
+        _rows(500.0), SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=1.0)
+    )
+
+    assert [b.riding_min for b in stated] == [pytest.approx(3.0), pytest.approx(3.0)]
+    # Under the default model the climbing costs time: 3 min flat + 30 min for 500 m.
+    assert default[0].riding_min == pytest.approx(33.0)
+
+
+def test_an_unmeasured_bin_is_unknown_only_where_the_model_reads_the_climbing():
+    """Replaces D-23's running total: one gap no longer blanks every later bin."""
+    rows = _rows(10.0, None, 10.0)
+
+    default = route_view(rows, SpeedModel())
+    stated = route_view(rows, SpeedModel(avg_speed_kmh=18.0))
+
+    assert [b.riding_min is None for b in default] == [False, True, False]
+    # A stated average does not read the climbing, so the gap does not hide time
+    # (A-05a) -- and its unknown ascent is still unknown, never zero.
+    assert all(b.riding_min is not None for b in stated)
+    assert stated[1].ascent_m is None
+
+
+def test_the_view_carries_each_bins_nearest_overnight_offset():
+    overnight = [
+        _place(0.4, "overnight", 1, offset_m=900.0),
+        _place(0.6, "overnight", 2, offset_m=300.0),
+        _place(2.7, "overnight", 3, offset_m=50.0),  # past the last point: final bin
+    ]
+    view = route_view(_rows(0.0, 0.0), SpeedModel(), overnight)
+
+    assert [b.overnight_offset_m for b in view] == [300.0, 50.0]
+    assert route_view(_rows(0.0), SpeedModel())[0].overnight_offset_m is None
+    assert view[0].to_dict()["counts"] == {"overnight": 1}
 
 
 # --- density windows ---------------------------------------------------------

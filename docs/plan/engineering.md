@@ -1138,6 +1138,40 @@ What this would change, and why none of it is obvious yet:
   whether ten minutes an hour and five per 200 m are right at all — is
   untouched by deciding which side of them is a defect.
 
+### The final hour's rules are to be reviewed together
+
+Raised 2026-11-12 (owner), while designing `propose-stages`, which applies them
+once per day. Today A-12 excludes each day's final hour of riding from the stop
+budget, excludes the climbing inside it with it, and places no break in it:
+breaks fall only at hour marks inside the counted stretch (`RestModel.
+unbroken_tail_h`, `derive_stop_plan`, D-14), and D-39 reads the same thought at
+the day's edges. The owner's reading: **a break near the end can be the one that
+matters.** A rider who has ridden three hours without a stop and has an hour to
+go is not safe to send on because the last hour is "unbroken" by rule —
+fatigue, light, weather and a long climb before the finish all make a late break
+necessary. So whether a break is placed should depend on how much riding and
+climbing has accrued since the last one, not on a fixed tail.
+
+What a review has to settle, together rather than one rule at a time:
+
+- **The condition for a late break.** Riding time or climbing accrued since the
+  previous break, against a threshold; or the hour marks kept and the tail
+  shortened; or the tail kept for the budget and dropped for placement.
+- **Whether the budget and the placement stay one rule.** Today the excluded
+  hour carries neither budget nor break; a late break with no budget behind it
+  would take time from earlier breaks or exceed the budget.
+- **What else bears on it**: a final climb (the excluded hour's climbing is
+  exactly what a late break would rest), the day's finish against daylight
+  (§ *Daylight*), and L-11 — the budget is a floor, so a late break the rider
+  wants is already allowed above it.
+- **What it changes**: every day's budget and finish time, and so every limit
+  verdict in `propose-stages` and `validate-plan`; D-14, D-39, A-12 and the
+  `derived_stop_outside_the_ride` warning move together.
+
+A-12 is provisional and this is a reason of the kind its trigger names. It is
+not decided here: the review needs a real ride's evidence or a rider's stated
+pattern, and until then the rule stands as built.
+
 ## Code structure
 
 ### Stop and place models — the outlook
@@ -1488,8 +1522,9 @@ things this list reopens.
   §4 makes it its first act (moved from §2 on 2026-11-11), so an infeasible
   request is found before the research budget is spent.
   `schedule.check_limits` checks one day, not a route against a permitted day
-  count. docs/plan/slice-7e.md task 13 builds it as `propose-stages`'
-  preflight, and this bullet goes with it.
+  count. docs/plan/slice-7e.md task 8 builds it as an outcome of the variants
+  (task 13, a preflight, was merged into it on 2026-11-12), and this bullet goes
+  with it.
 - **The sketch recorded an amendment to the detour-costing open question that
   was never applied, and docs/specification.md §6 still reads the other way.**
   §6 calls detour costing "the only remaining blocker on `propose-stages`". The

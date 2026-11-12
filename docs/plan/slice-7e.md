@@ -101,7 +101,7 @@ record through `runs.document_read` and lists it in its row's `derived_from`,
 so after a correction a document built on an earlier version can be seen to be
 stale instead of being treated as current. It does not refuse that document:
 noticing a newer version and re-running is the agent's judgement (task 4).
-Covers `resolve-stops`, `propose-stages`, its preflight, and every caller of
+Covers `resolve-stops`, `propose-stages`, and every caller of
 `trip_pacing`; each one's test asserts the row. The version comes by a
 `--request` flag, never inside the agent's draft (docs/development.md § *How a
 command takes the agent's judgement*).
@@ -113,13 +113,13 @@ rewritten when the tool does. Attached below as *+ n*.
 Revised 2026-11-11.
 
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
-- [ ] **2. §4 groundwork** — 13's preflight. (8a done 2026-11-12.)
-- [ ] **3. §4** — 8's design → 14's view, discovery's pacing columns moving
-      into it → 8, reading `rider` and calling 13 → 9 (+ 12) → 10.
+- [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
+- [ ] **3. §4** — 8, on 14's `route_view`, reading `rider`, with 13's
+      feasibility in it → 9 (+ 12) → 10. (8's design and 14 done 2026-11-12.)
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -507,20 +507,147 @@ assertions onto `density_scan` first. No `D-` row — no architecture rule
 changed; the shape is docs/development.md § The package and PLAN.md.
 
 **8. `propose-stages` exists.** Permitted day counts from the route and the
-limits, the conflict when none is permitted, variant enumeration, each day's
-load, the day's stops placed within a variant, and every variant checked against
-the recorded limits. It reuses `evaluate-day`'s arithmetic rather than
-duplicating it.
+limits, variant enumeration, each day's load, the day's stops placed within a
+variant, and every variant checked against the recorded limits. It reuses
+`evaluate-day`'s arithmetic rather than duplicating it.
+
+**Feasibility is an outcome of the variants, not a phase before them —
+decided 2026-11-12 (owner), merging task 13.** Every variant is returned,
+including one that breaks a limit: a violation is evidence for the agent and
+the rider, and the violations that recur across variants hint at the criteria
+worth a check. *800 m of climbing over two days at a 300 m limit* says three
+days or another limit; *82 km against an 80 km limit, with good stop placement*
+says the rider's limit may be looser than written — which a refusal hides.
+
+- **Inside each variant**, every day carries `check_limits`' issues with their
+  figures: a hard limit an error and a preference a warning (D-03), an unknown
+  ascent `max_ascent_unverifiable`, never a pass (D-04). Variants meeting
+  every hard limit are ordered first.
+- **One summary issue in the envelope**, so the status answers *can this
+  request be staged within its hard limits?* rather than averaging candidates:
+  none where every variant complies; a warning (*n of m variants break a hard
+  limit*, exit 0) where some do; an error (*no variant meets the hard limits*,
+  naming the closest miss and its figure, exit 3) where none does — every
+  variant still in `data`, the agent asks the rider, the answer is a new
+  request version (D-42), and the call runs again.
+- **A violating variant is a proposal, not a plan.** It becomes one only on the
+  rider's decision recorded as a request version; `validate-plan`'s
+  `hard_limits_respected` and `plan_inputs_are_current` (D-56) are the
+  backstop. Hard limits do not bend (docs/vision.md).
+- **What does not depend on a split** is a warning in the same response: first,
+  a mandatory stop §3.1 left unresolved. Later, each when its input exists:
+  start time plus the day's duration against daylight (docs/plan/engineering.md
+  § *Daylight*), and locked decisions that conflict. The minimum day count per
+  limit is reported as a figure where it falls out of the enumeration.
+- **What the arithmetic can and cannot say, stated in the response.** From an
+  even split, distance and ascent give true lower bounds; duration is an
+  estimate, since A-12 excludes each day's final hour and a meal has a floor;
+  and meeting each limit apart is necessary, not sufficient — a concentrated
+  climb can break the three together. **Refinement:** a greedy walk over the
+  route table, each day ended at the furthest bin that still fits every limit,
+  is the exact minimum at bin resolution and handles the joint case; the
+  duration counts riding, A-12's budget and the buffer, what `check_limits`
+  counts everywhere else.
+- **Tests come from the edge cases**: a route shorter than one day, a fixed
+  `days` too small, unmeasured elevation under an ascent limit, a limit no
+  single day can meet, and the near miss.
 
 **Design note: it reads the rider's facts from the request** (D-54), the first
 tool to do so, rather than taking them as flags: `rider.avg_speed_kmh` sets
-every variant's riding time and so every stop's position, and the preflight
-(task 13) needs it too. A flag stays as an override, the response says which
+every variant's riding time, so every stop's position and every limit verdict.
+A flag stays as an override, the response says which
 it used, and the model is named (D-05). It reads the record that task 0 made
 resolvable. A variant and a re-evaluated day cannot silently run at two
 speeds: since task 0 `evaluate-day` paces from the same request through
 `trip_pacing`, and a flag that replaces the stated average warns
 (`pacing_flag_overrides_request`).
+
+**Clarified 2026-11-12 (owner).**
+
+- **Time is `TripPacing`'s**, built by `pacing.trip_pacing` from the request:
+  the speed model (the rider's average where stated, D-54, else A-05), A-12's
+  rest model, and the buffer — the same call `evaluate-day` uses.
+- **A day's stops start from the rest model.** Task 8 counts
+  `derive_stop_plan`'s budget in each day's duration; task 9 matches its
+  derived positions to places (D-40) and adds the rider's resolved candidates.
+- **An unresolved candidate is carried, not placed**: a warning on the call,
+  and the days it could fall in provisional and naming it. A `place` or
+  `position` outcome is placed — a kilometre the rider gave is not an
+  assumption.
+- **Limits come from the request record only**, by `--request` (D-56). No
+  limit flags: a rider's limit changes through a new request version, never a
+  call parameter. The rule generalises — fewer hand-picked tool parameters,
+  more of the run's own data models. `evaluate-day`'s limit flags are task 11's.
+
+**Design — decided 2026-11-12 (owner).**
+
+- **A day ends at an overnight option**: a route-table bin holding at least one
+  `overnight` candidate, with its count and its nearest candidate's offset,
+  costed as a detour (D-49). Among options, closeness to the preferred distance
+  decides and density breaks a near tie — preferred 60 km and max 80 km, an
+  area at 58–62 km beats a denser one at 40 km; with no preferred distance the
+  target is the even split. An option that breaks a hard limit stays listed
+  with its violation.
+- **A few strategies per day count**, each tagged on the variant: `preferred`,
+  `balanced` (nearest the even split), `long-first` (furthest option that
+  fits), `short-first`. Identical splits are one variant with both tags. Each
+  day carries a generated reason — *day 2 short: 650 m of the climbing in km
+  40–55* — and the agent's own comments go into its recommendation.
+- **Day counts** run from the hard minimum to the natural count plus one,
+  about four at most; a fixed `days` is that count only.
+- **A day's load**: distance and ascent from the view (task 14) plus the
+  overnight detour; time from `evaluate_day` at `TripPacing`, the rider's
+  resolved candidates in the day as stop additions with their minutes (4a),
+  zero where none were given (slice 8a's floor) and saying so.
+- **Code supplies comparable figures** — longest day, spread from the
+  preferred distance, preference breaches, detour metres — and orders
+  compliant variants first; the order and the recommendation are the agent's.
+- **A single-day route has no overnight and no boundary choice**: one boundary
+  set over the whole route, `overnight` None; its variants differ by stops
+  (task 9), the area-based one among them.
+- **The document records what the variants were computed from**: the overnight
+  options per bin with the cumulative distance, ascent and riding time at each,
+  the minimum days per limit, and each strategy's choices — for the agent and
+  for debugging. `stages-v<N>`, **a revision** (D-44: a new proposal replaces
+  the current one; replaces task 10's 2026-11-10 numbered call), so D-56's
+  `plan_inputs_are_current` sees a plan built on an earlier one; `derived_from`
+  the request record, the stop candidates, the pass and the view.
+- **Models**: a variant's day **is a `DayPlan`** — boundaries, load,
+  `overnight` (`OvernightArea`), `schedule` (`DaySchedule.to_dict()`, with its
+  `violations`), `provisional` — so a variant's days become the plan's with no
+  conversion. New: `StageVariant` (closest: `Plan`; holds a candidate split
+  that may break a limit and stands beside alternatives) and `StageProposal`
+  (closest: `StopCandidates`; holds the inputs and intermediate figures a set
+  of variants was computed from).
+- **Code**: a core module `stages` (options, strategies, enumeration, day
+  evaluation through `schedule.evaluate_day`, figures, the summary issue),
+  pure, over `models`, `pacing`, `schedule`, `route_table`, `places`, `result`,
+  and `stops` with task 9; task 14's view in `route_table`; the command in a
+  new **`cli_stages`** group — `cli_day` holds one-day §6 tools
+  (`evaluate-day`, `assemble-day`, `propose-areas`), and the density logic both
+  read stays in `route_table`.
+- **`propose-stages` joins `runs.REQUIRED_FOR_COMPLETE`**, single-day runs
+  included.
+- **One variant is area-based throughout** (task 9): the boundaries of a
+  named-places variant, every stop an area (D-27, `StopSpan`), every overnight
+  an `OvernightArea`, tagged `area-based`.
+
+**Where task 8 stands, for resuming (2026-11-12).** Settled: feasibility as an
+outcome of the variants (task 13 merged), the clarifications, and the design
+above. **The view is merged into it** (owner, 2026-11-12): it is data —
+per-kilometre terrain, counts, riding time at the trip's pace, overnight
+offsets — and `propose-stages` is the decision made from it, so the view is its
+first internal step and its rows go into `stages-v<N>` as intermediate data,
+with no document of its own; a report that needs them reads the stage
+document. Task 14 keeps the discovery cleanup, which builds the view's
+function. **Open, deferred by the owner: which discovery pass is current.**
+Passes are numbered calls (D-22) while every consumer reads the newest by
+number, so a second pass of one category would become *the* pass for
+`resolve-stops`, `match-stops` and `propose-stages`, and a full re-run that
+replaces the first is invisible to D-56's supersession check. Options: a
+revision when a pass replaces the last and a call when it adds a category; or
+*newest* meaning the newest pass covering every searched category; or passes
+cumulative. Next: build task 8 on task 14's view.
 
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.
@@ -532,9 +659,10 @@ on its row, `Run.documents(kind)` filters by equality, and nothing enumerates
 the kinds — so a variant needs no change to the mapping. Two halves are left,
 and only the second is new work beyond adoption:
 
-- **The variant is written through the helper**, as a numbered call rather than
-  a version — enumerating variants again is another call whose answers stand
-  beside the first, which is what D-44 distinguishes. Its row carries the
+- **The variant is written through the helper**, as a revision,
+  `stages-v<N>` (owner, 2026-11-12, replacing 2026-11-10's numbered call): a new
+  proposal replaces the current one, and D-56's supersession check sees a plan
+  built on an earlier one. Its row carries the
   parameters that produced the enumeration and `derived_from` the route table
   and the places pass it read.
 - **The plan version names the variant the way the report names the plan**
@@ -549,7 +677,7 @@ and only the second is new work beyond adoption:
   ([cli_plan.py:897](../../src/gpx_to_trip/cli_plan.py#L897)), so this is the
   one line of new work in the task.
 
-**11. `evaluate-day`'s existence is justified or it is refactored.** Either it
+**11. `evaluate-day`'s existence is justified or it is refactored.** Its `--max-*` limit flags go with it: limits are read from the request record (task 8, 2026-11-12). **And a gap D-56 leaves** (2026-11-12): its supersession check follows revisions only, so a plan built on `stops-001` is not warned when `match-stops` writes `stops-002`; the replacements write revisions, or the check counts a newer numbered call of the same kind and series as superseding. Either it
 becomes the §6 adjust path over a variant, or the shared arithmetic moves into
 `schedule` and `stops` and both subcommands are thin callers. **Direction decided 2026-11-11 (owner): this slice replaces both
 `evaluate-day` and `match-stops`.** `propose-stages` evaluates and places each
@@ -592,55 +720,18 @@ and a day's stops are artifacts of their own once a variant carries both.
 **12. D-40 is restated as one rule wherever placement runs**, not one step.
 Without it, §6's adjustment is a second placement contradicting the decision.
 
-**13. `propose-stages` starts with a preflight, and an infeasible request is
-reported with the figures that show it.** Scope decided 2026-11-11 (owner):
-
-- **The split.** `inspect-route` keeps what the GPX alone can say — the eight
-  data-quality findings, elevation coverage, and `start_end_distance_m`, the
-  loop figure, built 2026-11-11 with no threshold for the agent to read
-  against the request. Everything that needs the request is the preflight's.
-- **The preflight is `propose-stages`' first phase**, run on the complete
-  inputs — route totals and coverage, the request record, §3.1's resolved
-  constraints — before any variant is enumerated. It is a list of check
-  functions, each returning an `Issue`, so a factor is added as one function.
-  Findings come back in place of variants: a warning is reported and planning
-  continues, an error stops the proposal (exit 3) so the agent clarifies with
-  the rider, the answer lands as another request version (D-42), and the call
-  runs again.
-- **First two checks.** The day count: the minimum days each hard limit needs
-  and the permitted range — a fixed `days` outside it is an error, no `days`
-  is an info carrying the range task 8 enumerates over. An ascent limit over
-  elevation that is largely unmeasured: unverifiable, never passed (D-04).
-- **The duration limit counts riding time plus A-12's derived stop budget**,
-  which is a floor (L-11), so the figure is a lower bound and counts what
-  `check_limits` counts; evaluated per candidate day count, because A-12
-  excludes each day's final hour. The speed model used is named (D-05).
-- **Prerequisite: the request's `rider` group — built 2026-11-11 (D-54,
-  `TripRequest.rider.avg_speed_kmh`); `evaluate-day` reads it since task 0.** A typed sub-model like
-  `limits`, holding rider facts a tool reads — first `avg_speed_kmh`, today
-  prose in `stated` and retyped as `evaluate-day --avg-speed-kmh`. Rider-only
-  provenance (an assumed average is an invented figure; A-05 is the default).
-  A field joins the group only when the rider states it, a tool reads it, and
-  neither the route nor the run can derive it; tool parameters stay the
-  agent's, recorded per call in the manifest (D-45). Tools read it from the
-  run's request record, a flag stays an override, and the response says which
-  was used. **Done when its three landings exist, each stating the category
-  rather than listing fields** (owner, 2026-11-11): procedure §1's *Takes*
-  ends with *what the rider says about themselves that a later step computes
-  with*; a `D-` entry, *Rider facts that a tool reads are typed, and grouped*,
-  holds the membership rule; and SKILL §1's general bullet gains the pace
-  example. SKILL §5's *pass `--avg-speed-kmh`* goes with `evaluate-day` (task 11),
-  on task 19's list.
-- **Candidates, each added when its input exists:** start time plus the
-  minimum day duration against daylight (docs/plan/engineering.md § *Daylight*),
-  mandatory stops §3.1 left unresolved, locked decisions that conflict.
-- **Procedure amended 2026-11-11 (owner):** §2 measures the track alone; the
-  request-dependent contradiction check is §4's first act, in its *Code owns*
-  and its *Done when*, still before §5.
-
-Closes docs/plan/engineering.md § *Two gaps between the procedure and the
-code*'s first bullet, which is deleted with it. The day-count function lives in
-`schedule` and task 8 calls it rather than deriving its own.
+**13. Merged into task 8 — decided 2026-11-12 (owner).** It was a preflight:
+a phase of `propose-stages` checking the request against the route totals
+before any variant was enumerated, and returning findings in place of
+variants. Dropped, because the same arithmetic run on the variants says more:
+a real split meets the real profile, which an even-split preflight can only
+approximate, and a variant that breaks a limit is evidence for the rider where
+a refusal is not. What it settled stays settled and is task 8's now: the
+boundary with `inspect-route` (the GPX alone; `start_end_distance_m`, built
+2026-11-11), the request's `rider` group (D-54, built 2026-11-11, with its
+three landings), the duration counted as `check_limits` counts it, and the
+checks that do not depend on a split. Procedure §4's *Done when* was amended
+with it.
 
 **14. The terrain-and-density view `propose-stages` reads.**
 docs/plan/slice-7b.md's reporting half, moved here on 2026-11-09: §4's
@@ -667,6 +758,25 @@ should not have a pacing at all. So:
 - D-23 is amended with the code, not before it: *terrain and candidate
   density share one table*, the accrual moving here; the route-bins tests that
   assert the columns, and QuickStart's and the skill's mentions, change with it.
+
+**Split and built 2026-11-12 (owner).** Task 14 is the discovery cleanup, and
+it builds the view's function; the view itself is task 8's first step, with no
+document of its own (see task 8). As built: the three columns, the callables
+and the table's pacing `assumptions` are gone from `route_bins`, `RouteBin` and
+`cli_places`, which imports no pacing — defect 4, **discovery paced at the
+project default**, gone with them. `route_table.route_view(rows, speed,
+overnight)` gives each bin its riding time at the trip's `SpeedModel` and its
+nearest overnight offset. Defect 1 (A-12 written twice) is gone because **the
+stop accrual is dropped, not moved** (owner's fewer-things rule, replacing
+2026-11-11's *this view adds the stop accrual*; confirmed 2026-11-12): no code read it, and a day's
+budget is `derive_stop_plan`'s over the day. Defect 2 is fixed by
+`SpeedModel.reads_ascent`: an unmeasured bin is unknown only under a model that
+reads the climbing. Defect 3: the running total went with the columns, so its
+test is retired and replaced by the view's unknown-bin tests — nothing
+accumulates, and one gap no longer blanks every later bin. D-23 amended.
+Noticed, not changed: `SpeedModel.riding_time_h` reads an unknown ascent as
+none (`if ascent_m:`) — task 8's day load has to pass `None` through
+`reads_ascent` rather than rely on it.
 
 **Done after task 8's design, not before it** (owner, 2026-11-12): the columns
 are removed and the accrual is placed in one change, once `propose-stages`
@@ -750,7 +860,8 @@ no position ever estimated, with one short worked example; and what the agent
 does with an unresolved line that names no place — moved to `interests` in a
 new request version, or kept as a named unresolved stop (task 7). Its §2 treats a route total over a
 hard limit as a contradiction to report there: procedure §2 no longer owns
-that check (task 13 moved it to §4's preflight), and a multi-day route over a
+that check (it is §4's, an outcome of the variants since task 8 took task 13),
+and a multi-day route over a
 *daily* limit is not a conflict at all. Its §10 close step closes without
 asking: it has to ask the rider whether they accept the plan first, and treat
 a change they ask for as §10 inside the run (procedure § Working notes,
@@ -854,7 +965,9 @@ demonstrates over a real one.
   boundaries**, each variant carrying its days' stops, one area-based
   throughout, every one checked against the recorded limits.
 - **A plan version names the variant it came from.**
-- **An infeasible request is refused with the day-count figures that show it.**
+- **A request no variant can stage within its hard limits is reported as such** —
+  every variant returned with its violations and figures, exit 3 — and no plan
+  is built on a violating variant without the rider's decision.
 - **§6 adjusts a variant** — a stop declined, a visit added, a different speed
   assumption — and no step places a stop twice.
 - **A detour cost is derived or reported unknown**, never an offset reported as

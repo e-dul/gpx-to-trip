@@ -262,12 +262,11 @@ from.
 `route-bins-<NNN>.json` is the table a day is read from, at one kilometre per
 row (`--route-bin-km`). Each row carries the bin's ascent and descent, a count
 per category — plus `rest_sheltered`, the rest places a tag establishes to be
-under a roof — and `riding_min`, `rest_min_accrued` and `rest_min_cumulative`,
-the stop time the rest rule accrues over that kilometre. The three readings stay
-separate: flat and dense is a stop, steep and empty is not. A zero count is a
-negative search result and a category missing from a row's `counts` had no
-answer at all. The accrual carries no day boundary and no final-hour exclusion —
-a schedule applies those once the day is known. `route/profile-*.json` is left
+under a roof. The two readings stay separate: flat and dense is a stop, steep
+and empty is not. A zero count is a negative search result and a category
+missing from a row's `counts` had no answer at all. The table times nothing:
+discovery runs before the request exists, so the trip's pace is applied by stage
+proposal, where it is known. `route/profile-*.json` is left
 exactly as `inspect-route` wrote it; the terrain here is recomputed from the
 same track, so pass the same `--ascent-threshold-m` if you changed it.
 

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .geo import ProfileBin
+from .pacing import SpeedModel
 from .places import CategoryResult, Place, is_sheltered
 
 # What makes a stretch dense enough to spend an allowance in, rather than to
@@ -314,12 +315,14 @@ def density_windows(
 
 @dataclass(frozen=True)
 class RouteBin:
-    """Terrain, candidate density, and accrued stop time over one stretch.
+    """Terrain and candidate density over one stretch.
 
-    The three readings are kept side by side and never combined. Flat and dense
+    The two readings are kept side by side and never combined. Flat and dense
     is a stop, steep and empty is not, and a climb whose top has a shelter is a
     different day from one whose top has nothing; a single score would decide in
-    advance which of those questions is being asked.
+    advance which of those questions is being asked. No time is here: discovery
+    runs before the request exists, so it has no pacing to time a bin at, and
+    :func:`route_view` adds the trip's (slice 7e task 14).
 
     ``counts`` omits a category whose query failed, which is why
     ``RouteBinTable.categories`` carries each category's status: a missing key is
@@ -328,18 +331,9 @@ class RouteBin:
 
     profile: ProfileBin
     counts: dict[str, int]
-    riding_min: float | None
-    rest_min_accrued: float | None
-    rest_min_cumulative: float | None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            **self.profile.to_dict(),
-            "counts": dict(self.counts),
-            "riding_min": _round_or_none(self.riding_min, 1),
-            "rest_min_accrued": _round_or_none(self.rest_min_accrued, 1),
-            "rest_min_cumulative": _round_or_none(self.rest_min_cumulative, 1),
-        }
+        return {**self.profile.to_dict(), "counts": dict(self.counts)}
 
 
 def _round_or_none(value: float | None, places: int) -> float | None:
@@ -363,7 +357,6 @@ class RouteBinTable:
     ascent_threshold_m: float
     categories: dict[str, dict[str, Any]]
     bins: list[RouteBin]
-    assumptions: dict[str, Any]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -372,14 +365,11 @@ class RouteBinTable:
             "length_km": round(self.length_km, 3),
             "ascent_threshold_m": self.ascent_threshold_m,
             "categories": self.categories,
-            "assumptions": self.assumptions,
             "note": (
                 "counts are candidates found with the bin, per category: a zero is a "
                 "negative search result within that category's radius and a category "
-                "absent from counts had no answer at all. rest_min_accrued is the stop "
-                "time the rest rule accrues over this bin, measured from the route "
-                "start with no day boundary and no final-hour exclusion applied: a "
-                "schedule applies those when the day is known."
+                "absent from counts had no answer at all. No time is carried: the trip's "
+                "pacing is applied where the request is known."
             ),
             "bins": [bin_.to_dict() for bin_ in self.bins],
         }
@@ -399,20 +389,9 @@ def route_bins(
     bin_km: float,
     length_km: float,
     ascent_threshold_m: float,
-    riding_minutes: Callable[[float, float | None], float | None],
-    rest_minutes: Callable[[float | None, float | None], float | None],
-    assumptions: dict[str, Any] | None = None,
 ) -> RouteBinTable:
-    """Join the terrain, the candidate counts, and the accrued stop time.
-
-    The two rules arrive as callables rather than as models so that this module
-    keeps its single dependency on ``geo``: the speed model and the rest rule
-    live in ``schedule``, which sits below it, and importing them here would
-    reverse the dependency for two pieces of arithmetic.
-    """
+    """Join the terrain and the candidate counts, one row per bin."""
     rows: list[RouteBin] = []
-    cumulative = 0.0
-    cumulative_known = True
     last = len(profile_bins) - 1
 
     for index, profile in enumerate(profile_bins):
@@ -426,24 +405,7 @@ def route_bins(
                 if category == result.name:
                     counts[label] = sum(1 for place in inside if predicate(place))
 
-        riding = riding_minutes(profile.to_km - profile.from_km, profile.ascent_m)
-        accrued = rest_minutes(riding, profile.ascent_m)
-        if accrued is None:
-            # One unmeasured bin makes every later cumulative figure a
-            # understatement, so the running total stops being reported rather
-            # than silently continuing without it (D-04).
-            cumulative_known = False
-        else:
-            cumulative += accrued
-        rows.append(
-            RouteBin(
-                profile=profile,
-                counts=counts,
-                riding_min=riding,
-                rest_min_accrued=accrued,
-                rest_min_cumulative=cumulative if cumulative_known else None,
-            )
-        )
+        rows.append(RouteBin(profile=profile, counts=counts))
 
     return RouteBinTable(
         bin_km=bin_km,
@@ -458,7 +420,6 @@ def route_bins(
             for result in results
         },
         bins=rows,
-        assumptions=assumptions or {},
     )
 
 
@@ -476,3 +437,74 @@ def _places_in_bin(places: Sequence[Place], profile: ProfileBin, *, final: bool)
         for place in places
         if profile.from_km <= place.at_km and (final or place.at_km < profile.to_km)
     ]
+
+
+@dataclass(frozen=True)
+class ViewBin:
+    """One bin as stage proposal reads it: discovery's row at the trip's pace.
+
+    The closest existing type is :class:`RouteBin`, and it cannot hold the
+    invariant this exists for: **time at the trip's own pacing**, which
+    discovery cannot know because it runs before the request does. It carries
+    no stop time: a day's stop budget depends on the day's last hour (A-12), so
+    it is computed over the day, not summed from bins (slice 7e task 14).
+    """
+
+    from_km: float
+    to_km: float
+    ascent_m: float | None
+    counts: dict[str, int]
+    riding_min: float | None
+    overnight_offset_m: float | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "from_km": self.from_km,
+            "to_km": self.to_km,
+            "ascent_m": self.ascent_m,
+            "counts": dict(self.counts),
+            "riding_min": _round_or_none(self.riding_min, 1),
+            "overnight_offset_m": _round_or_none(self.overnight_offset_m, 1),
+        }
+
+
+def route_view(
+    rows: Sequence[Mapping[str, Any]],
+    speed: SpeedModel,
+    overnight: Sequence[Place] = (),
+) -> list[ViewBin]:
+    """The route-bins table's rows at the trip's pace, with the nearest overnight.
+
+    ``rows`` are a route-bins document's ``bins`` as written. A bin's riding
+    time is unknown only where the speed model reads the climbing and the bin's
+    is unmeasured: a stated average times it regardless (A-05a), and nothing
+    accumulates from the route start, so one unmeasured bin leaves only the
+    days that span it unknown (D-04). ``overnight_offset_m`` is the straight-line
+    offset of the bin's nearest ``overnight`` candidate, None where the bin has
+    none; what reaching it costs is the stage's to derive (D-49).
+    """
+    view: list[ViewBin] = []
+    last = len(rows) - 1
+    for index, row in enumerate(rows):
+        from_km, to_km = float(row["from_km"]), float(row["to_km"])
+        ascent = row.get("ascent_m")
+        if ascent is None and speed.reads_ascent:
+            riding = None
+        else:
+            riding = speed.riding_time_h(to_km - from_km, ascent) * 60.0
+        inside = [
+            p.offset_m
+            for p in overnight
+            if p.at_km >= from_km and (index == last or p.at_km < to_km)
+        ]
+        view.append(
+            ViewBin(
+                from_km=from_km,
+                to_km=to_km,
+                ascent_m=ascent,
+                counts=dict(row.get("counts") or {}),
+                riding_min=riding,
+                overnight_offset_m=min(inside) if inside else None,
+            )
+        )
+    return view

@@ -54,7 +54,6 @@ from .overpass import (
     max_vertices_for,
 )
 from .overpass_cache import FileCache, cache_key
-from .pacing import TripPacing
 from .places import CATEGORIES, CategoryResult
 from .resolve import Resolution, resolve_stops, revise_candidates
 from .result import Issue, Result
@@ -422,42 +421,21 @@ def _write_route_bins(
             severity="info",
             message=(
                 "No point on this track carries an elevation, so the per-bin table would "
-                "hold candidate counts and no terrain or stop-time accrual. It was not "
+                "hold candidate counts and no terrain. It was not "
                 "written; the pass's own places document has every candidate with its "
                 "position."
             ),
             detail={"bin_km": args.route_bin_km},
         )
 
-    # The project's default pacing: discovery runs beside §1, often before the
-    # request exists, so it has no trip pacing to read (slice 7e task 14).
-    default = TripPacing()
-    speed = default.speed
-    rest = default.rest
-
-    def riding_minutes(distance_km: float, ascent_m: float | None) -> float | None:
-        if ascent_m is None:
-            # The bin's climbing is unmeasured, so its riding time is unknown
-            # rather than its flat-ground time (D-04).
-            return None
-        return speed.riding_time_h(distance_km, ascent_m) * 60.0
-
-    def rest_minutes(riding_min: float | None, ascent_m: float | None) -> float | None:
-        if riding_min is None or ascent_m is None:
-            return None
-        return (riding_min / 60.0) * rest.rest_minutes_per_hour + (
-            ascent_m / rest.ascent_step_m
-        ) * rest.rest_minutes_per_ascent_step
-
+    # No pacing: discovery runs beside §1, often before the request exists, so
+    # the trip's pace is applied where the request is known (slice 7e task 14).
     table = route_bins(
         profile.bins,
         results,
         bin_km=profile.bin_km,
         length_km=profile.length_km,
         ascent_threshold_m=profile.threshold_m,
-        riding_minutes=riding_minutes,
-        rest_minutes=rest_minutes,
-        assumptions={**speed.assumptions(), **rest.assumptions()},
     )
     # Numbered by call rather than keyed by the track: the track is one of the
     # parameters in the row, and two passes over the same track differ by the

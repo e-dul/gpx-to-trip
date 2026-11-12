@@ -73,7 +73,7 @@ breaking a rule.
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
 | `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered | nothing |
 | `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload | `geo`, `places` |
-| `route_table` | The per-kilometre route table and the density rule over it | `geo`, `places` |
+| `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it | `geo`, `pacing`, `places` |
 | `weights` | What a candidate is worth: tag weights, research, the per-bin mean the density rule reads | `places`, `route_table` |
 | `models` | Request, plan, source, worker-result contracts | `places` (the category names, D-53), pydantic |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment | nothing |
@@ -369,11 +369,14 @@ it without importing each other.
 
 ### route_table
 
-`route_bins` joins the terrain, the per-category counts and the accrued stop
-time into one row per kilometre (D-23). The speed model and the rest rule arrive
-as callables, not as models: both live in `schedule`, which sits below this
-module, and importing them here would reverse the dependency for two pieces of
-arithmetic.
+`route_bins` joins the terrain and the per-category counts into one row per
+kilometre (D-23), and times nothing: discovery runs before the request exists.
+`route_view` reads those rows at the trip's `SpeedModel` and adds each bin's
+nearest overnight offset, for stage proposal. A bin's riding time is unknown
+only where the model reads the climbing and the bin's is unmeasured
+(`SpeedModel.reads_ascent`), and nothing accumulates from the route start, so
+one gap leaves only the days that span it unknown. No stop time is carried: a
+day's budget depends on its final hour (A-12), so it is computed over the day.
 
 `density_scan` is the density rule, and it returns everything it computed: the
 background, the core threshold, the accepted windows, the ones the occupancy
@@ -709,7 +712,7 @@ description.
 | `places/raw-<category>-<chunk>-<NNN>.json` | `find-places-along-route` | The Overpass response body, unaltered |
 | `places/places-<NNN>.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources-<NNN>.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
-| `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
+| `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category and terrain, with no time: the trip's pace is applied by `route_view` where the request is known (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
 | `stops/stop-candidates-v<N>.json` | `resolve-stops`, then `save-stop-candidates` | One candidate per request line §3.1 read: the line verbatim, the agent's reading, the outcome (a place, a position, or unresolved with the options it considered), the request version and the pass it was resolved against (D-55). `-v1` is the tool's match; a later version is the agent's choice or a re-run against a newer request |
 | `plans/stops-day-<n>-<NNN>.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) — including `arrival`, about when the rider reaches it, buffer-free and carried into the plan. `<NNN>` is the match: `--reach-budget-m`, `--target`, `--date` and `--research` are in the document's `parameters` and in its manifest row, so a rematch keeps the first match's evidence |
 | `plans/areas-<category>-<NNN>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27). `<NNN>` is the call: `--core-factor`, `--allowance-min` and `--look-min` are in the document's `parameters` and in its manifest row, so two calls at different settings stand beside each other |

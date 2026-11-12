@@ -1632,12 +1632,12 @@ would change every query's text — and with it every cache key.
 A budget too small to hold two vertices of a category's filters is refused
 rather than quietly sending a single circle, which is not a corridor.
 
-### D-23 — Terrain, candidate density and accrued stop time share one table
+### D-23 — Terrain and candidate density share one table
 
 `find-places-along-route` writes `places/route-bins-<NNN>.json`, numbered by call
 with the track in its manifest row (D-22, D-43): one row per
-kilometre of route carrying the bin's terrain, a candidate count per category,
-and the stop time the rest rule accrues over it. `--route-bin-km` sets the
+kilometre of route carrying the bin's terrain and a candidate count per
+category. `--route-bin-km` sets the
 width, `--ascent-threshold-m` the terrain threshold. The response keeps the
 coarse per-bin summary at `PROFILE_PLACES_BIN_KM`; only the artifact is at one
 kilometre, which is the `inspect-route` precedent (D-02d).
@@ -1666,17 +1666,15 @@ Four rules the rows hold to:
   bins do, so a cluster projecting past the last track point is not dropped and
   the per-bin counts sum to the number found. On the example track 178 of 406
   attraction candidates are in that bin.
-- **An unmeasured bin stops the running total.** A bin with no elevation
-  reports `riding_min`, `rest_min_accrued` and every later
-  `rest_min_cumulative` as null rather than continuing a figure it would
-  understate.
-
-The accrual carries no day boundary and no final-hour exclusion (A-12), because
-neither exists at this step: it is the rule's output per kilometre of route, and
-a schedule applies the exclusion and the per-break resets once the day is known.
-The speed model and rest rule arrive in `route_table.route_bins` as callables rather
-than as models, so `places` keeps its single dependency on `geo` instead of
-reaching down into `schedule`.
+**No time is carried.** Discovery runs before the request exists, so it has no
+pacing to time a bin at. `route_table.route_view` reads the rows at the trip's
+`SpeedModel` where stage proposal knows it: a bin's riding time is unknown only
+where the model reads the climbing and the bin's is unmeasured, and nothing
+accumulates from the route start, so one gap leaves only the days that span it
+unknown. A day's stop budget is computed over the day, never summed from bins,
+because A-12 excludes each day's final hour. Rejected: per-bin riding and stop
+time at the project's default pacing, which is wrong for a rider with a stated
+pace (D-54) and restates A-12.
 
 Beyond the categories searched, `rest_sheltered` counts the rest places
 *established* to be under a roof: `amenity=shelter`, `shelter=yes` or

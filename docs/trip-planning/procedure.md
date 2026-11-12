@@ -174,9 +174,9 @@ trip starts tomorrow, label that as an assumption, and state that a different
 start date shifts every day's date and nothing else (A-11).
 
 Whether the request is satisfiable at all is not decided here. It falls out of
-deriving the day count in §4, from the same arithmetic: a route that no
-permitted number of days can cover within the limits is an infeasible request,
-and §4 reports it as a conflict rather than staging around it.
+§4's variants, from the same arithmetic: a request no variant can stage within
+its hard limits is a conflict §4 takes to the user, with the variants as the
+figures that show it, rather than a plan built around it.
 
 ### 2. Inspect the route
 
@@ -374,12 +374,12 @@ drift apart.
   terrain, and a day that is provisional because a constraint could not be
   placed names that constraint.
 - **Code owns:** the permitted day counts, derived from the route's length and
-  climbing against the limits and the placed constraints — and the conflict when
-  none is permitted; enumerating the variants those day counts and the distinct
+  climbing against the limits and the placed constraints; enumerating the variants those day counts and the distinct
   overnight options allow; each candidate day's load; placing the day's stops
   within a variant, against the position, the cost of reaching a place and what
   the candidate is worth; and checking every variant against the recorded
-  limits.
+  limits — every variant returned with its violations and their figures, those
+  meeting every hard limit first, and the conflict stated when none does.
 - **Agent owns:** the order and the recommendation, with the reason for both;
   the trade of distance against climbing on a particular boundary and the reason
   recorded with it; which candidate becomes the proposed overnight area; what
@@ -387,7 +387,8 @@ drift apart.
   stretches are flat, which day falls short of the preferred distance because of
   it; and whether a conflict has to go to the user rather than be planned
   around.
-- **Not settled here:** a hard limit is never relaxed to make a variant work;
+- **Not settled here:** a hard limit is never relaxed to make a variant work —
+  a variant that breaks one is returned flagged, not adjusted;
   the choice between variants is not put to the user at this point; no variant
   establishes that accommodation exists; and a straight-line offset is never
   reported as a detour cost — where the cost of reaching an off-route place is
@@ -396,11 +397,11 @@ drift apart.
 - **Done when:** more than one complete variant covers the whole route, each
   with its days' distance, ascent and riding time and each day's stops or areas,
   ordered with the reason for the order, and one of them area-based throughout.
-  Before any variant was proposed, every contradiction between the request and
-  the measured route was raised with its figures, and an infeasible request
-  produced no variants. The permitted day counts are derived from the route and
-  the limits, or the request is reported infeasible with the figures that show
-  it. Every boundary
+  Every variant that breaks a hard limit carries the limit and the figure that
+  breaks it. Where no variant meets every hard limit, the conflict went to the
+  user with those variants as its figures, and no plan was built on a violating
+  variant without the user's decision recorded as a new request version. The
+  permitted day counts are derived from the route and the limits. Every boundary
   that undershoots a preferred distance carries the terrain reason recorded with
   it. No variant assumes a position for a constraint §3.1 left unresolved, and
   the days that are provisional for that reason name the constraint. The
@@ -429,9 +430,11 @@ How many days the route needs is derived, not judged: the length and climbing
 against the hard limits give the permitted counts, the preferred distance gives
 the natural one, and a locked boundary or a placed mandatory stop can force a
 particular span. Where the request fixes the day count, that count is a
-constraint and the derivation says whether it is satisfiable. Where no count is
-satisfiable, the request is infeasible — report the conflict with the figures
-that show it, and do not stage around it.
+constraint and the variants say whether it is satisfiable. Where no variant
+meets every hard limit, take the conflict to the user with the variants that
+come closest — a two-kilometre miss and a three-hundred-metre one ask different
+questions — and do not build a plan around it: a variant that breaks a limit is
+evidence for the user's decision, not a plan.
 
 Produce more than one complete set of stage boundaries, not a single answer.
 How many follows from the same derivation — the permitted day counts and the
