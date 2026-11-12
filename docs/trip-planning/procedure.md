@@ -311,16 +311,20 @@ in the terrain.
   implied, and why none was taken. A match either holds by the rule
   docs/specification.md states or it does not; code never settles a doubtful
   one.
-- **Agent owns:** reviewing what the tool matched, and resolving what it could
-  not — by reading the request against the route, or by asking the rider,
-  offering the candidates as options where several are plausible. Deciding that
+- **Agent owns:** reading each constraint the rider stated into what it names —
+  a place, a position along the route, a kind of place, and what the stop is
+  for — with the rider's words kept beside the reading, and never a position
+  the words did not give; reviewing what the tool matched, and resolving what
+  it could not — by reading the request against the route, or by asking the
+  rider, offering the candidates as options where several are plausible. Deciding that
   a constraint is too uncertain to resolve, and recording it unresolved, is this
   step's judgement.
 - **Not settled here:** nothing is planned, nothing is scheduled, no candidate
   is assigned to a day, and no position is estimated for a place no source
   located.
-- **Done when:** every mandatory stop and locked decision is either a stop
-  candidate carrying a place or a position, or recorded as unresolved by name;
+- **Done when:** every mandatory stop, and every locked decision that names a
+  place or a position, is either a stop candidate carrying a place or a
+  position, or recorded as unresolved by name;
   none has an estimated position; and nothing resolved here still needs
   interpreting before §4 can plan around it. Where the rider answered a question
   in this step, the answer is in the record the checks read and not only in the

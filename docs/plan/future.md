@@ -34,6 +34,10 @@ what would replace that with something automatic.
 - [ ] Keep explicit requirements for the current trip above historical
       preferences.
 - [ ] Use feedback to improve time and effort estimates where appropriate.
+- [ ] A rider's own pacing remembered across trips, as a seed for each trip's
+      `TripPacing` that the rider confirms rather than an input it obeys. It
+      is personal data kept beyond a run, so it needs the privacy decision
+      AGENTS.md requires before it is built.
 
 ### Planner parameters are configured, not hardcoded
 

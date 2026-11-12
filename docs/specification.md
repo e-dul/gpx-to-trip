@@ -2205,9 +2205,10 @@ name outside it, or one named twice, is refused by the model; an assumed value
 is refused by `save-request` with the other rider-only fields (D-42). Empty is
 the default and means no priority.
 
-**A priority, not an exclusion.** A category the rider named counts for more
-where candidates are matched (§3.1) and where research is spent (§5); one left
-out is still searched and still eligible. **It does not steer discovery**:
+**A priority, not an exclusion.** A category the rider named orders the options
+§3.1 offers when a name is ambiguous — it never settles a match, which
+procedure §3.1 leaves to the rider — and what research spends on first (§5);
+one left out is still searched and still eligible. **It does not steer discovery**:
 procedure §3 searches the whole vocabulary beside §1 and sends nothing that
 came from the rider (D-19).
 

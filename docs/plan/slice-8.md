@@ -122,8 +122,8 @@ the slice's entire output.
   a large evaluation suite before the workflow works still stands; the suite
   is slice 9's question.
 - Multi-day beyond what docs/plan/slice-7e.md's variants state. Detour costing
-  no longer blocks it (D-49); docs/plan/engineering.md § *A loop track gives a
-  place two positions* is to be read before it starts.
+  no longer blocks it (D-49); docs/plan/engineering.md § *Multi-day: what to settle
+  before it is built* is to be read before it starts.
 - A formal statement of what a good plan contains — that is slice 9.
 
 ## What it hands slice 9

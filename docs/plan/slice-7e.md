@@ -100,19 +100,23 @@ docs/plan/slice-7g.md task 10, after it.
 19's half), not ahead of it: a rule fixed before its tool exists gets
 rewritten when the tool does. Attached below as *+ n*.
 
-- [ ] **1. §3.1** — 1 → 3 → 4a → 4 (+ 5's four sub-decisions) → 6, with 7
-      settled alongside 1. Task 4 adds its role to `TOOL_WRITTEN_ROLES`
-      (error) and itself to `REQUIRED_FOR_COMPLETE`.
-- [ ] **2. §4 groundwork** — 8a (split or decline), 11's extraction
-      (+ 11's where-the-arithmetic-lives), 13 (+ loop detection), 14.
-      Independent of track 1; may interleave with it.
-- [ ] **3. §4** — 8 → 9 (+ 12) → 10. 9 needs 14 and track 1's candidates; 10
-      adds the variant role and `propose-stages` to the same two lists.
-- [ ] **4. §6** — 15 (with the *a visit contributes once* pass), then 11's
-      standing half, 16, 17, 18.
-- [ ] **5. Close** — 19's remainder (development.md, SKILL.md mapping, then
-      the re-measured cut), then 21.
-- 2 done; 20 deferred to docs/plan/slice-8b.md.
+Revised 2026-11-11.
+
+- [ ] **0. Groundwork** — `save-request` through `write_revision` (task 21's
+      adoption; 4, 4b, 8 and 13 read the request through `runs`); `pacing`
+      with `TripPacing` (task 11's first half); discovery drops its pacing
+      columns (task 14, with D-23).
+- [ ] **1. §3.1** — 7 (decide) → 3, both contracts → 4, `resolve-stops` and
+      `save-stop-candidates`, with 5's rules and 1's reader → 4a → 4b.
+- [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight → 14's
+      view, stop accrual at the trip's pacing. May interleave with track 1.
+- [ ] **3. §4** — 8, reading `rider` and calling 13 → 9 (+ 12) → 10.
+- [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
+      `evaluate-day` and `match-stops` → 16, 17, 18.
+- [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
+- **Done:** 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
+  group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
+  docs/plan/slice-8b.md.
 
 **For task 21:** `runs/20261105T200405Z-single-day` was discovered with regex
 filters and 0.75 × r spacing; this run uses D-51 and D-52, so diff the two
@@ -132,13 +136,13 @@ today. The agent maps the rider's words onto it (*lakes* → `natural`) and the
 rider's quote stays in `stated`.
 
 - **It says what the rider prioritises**, not what is excluded: a kind named
-  there counts for more when §3.1 matches and when research is spent, and a
-  kind left out is still searched and still eligible. So it does not answer
+  there orders the options §3.1 offers the rider and what research spends on
+  first, and a kind left out is still searched and still eligible. So it does not answer
   docs/specification.md §6's *How does a rider narrow a run in a form a check
   can read?*, which stays with the research plan (D-36) and
   docs/plan/slice-8a.md.
 - **Its first reader is §3.1**: the category agreement of task 5's fourth
-  sub-decision. Its use in research is docs/plan/slice-8a.md's, and it ships
+  sub-decision, where it orders the options and never settles a match. Its use in research is docs/plan/slice-8a.md's, and it ships
   with this reader rather than as a field nothing reads.
 - **Empty means no priority**, and every behaviour stays as it is today.
 - **It does not steer discovery.** Procedure §3 starts beside §1 with the whole
@@ -155,17 +159,77 @@ saying V1 declines such a route, and it now states the assumption instead
 (owner's reading: the path is within one time zone). Nothing to build.
 
 **3. `StopCandidate`.** One model: a matched place or a position along the
-route, the words it came from, and what it is for. The broader cleanup of the
+route, the words it came from, and what it is for. **Shape decided 2026-11-11
+(owner):** the rider's words are the request line verbatim — `mandatory_stops`
+and `locked_decisions` are flat lists recorded as given (§1), and nothing
+reads them before this step — beside the agent's reading of that line: a
+name, an optional kilometre, an optional category, and the purpose. The
+outcome is one of three: a place (its OSM reference, with discovery's own
+label and position, D-37), a position, or unresolved with the alternatives
+considered. **Two contracts, both published by `schema`** (owner, 2026-11-11):
+the reading the agent writes as the tool's input — one per request line, the
+line quoted verbatim, no outcome — and the candidate the tool writes, which is
+that reading plus its outcome, so the agent learns what to write from the
+schema rather than from a refusal.
+
+- **The purpose is a `StopKind`** (`attraction`, `food`, `water`, `resupply`,
+  `rest`, `meal`, `other`), not a new list. It connects to the request's
+  `interest_categories` through the kind-to-category map that today is
+  `DEFAULT_STOP_TARGETS` in `cli_places` — a policy in the CLI layer, which
+  moves into the core when task 11 replaces `match-stops`.
+- **A kind with a position and no name** (*a café around km 30*) is the
+  agent's to resolve; the tool reports the position and never chooses a place.
+- **A candidate id** is assigned by `resolve-stops` and never by the agent,
+  and kept by every later version, so a plan stop, 4b's check and
+  `propose-stages` can say which candidate they answer without matching names.
+  Recommended form: `stop-<slug>-<hash6>` — the slug from the first reading's
+  name or kilometre (`stop-bielawa-3f9a1c`, `stop-km30-8b2d07`), the hash over
+  the request field and its verbatim line. The hash rather than a random
+  string, so a re-run over an unchanged line keeps its id; a line the rider
+  edits is a new candidate, which it is. The slug is fixed once assigned, so a
+  refined reading does not move it. The broader cleanup of the
 seven Stop-shaped models stays a near-future item
 (docs/plan/slice-x.md § §3.1), and docs/plan/slice-7a-map.md C3 is why — five
 classes identify a place differently already and this adds a sixth.
 
-**4. The matching tool, and the artifact §3.1 writes.** Named the way 7d names
-every document a tool writes (owner, 2026-11-10): written through
-`Run.write_document` as a **numbered call** — another match attempt stands
-beside the first rather than replacing it — with the call's parameters and
-`derived_from` in its manifest row, and `-v<N>` reserved for a document that
-actually supersedes one (D-43, D-44). It holds the candidates and the names
+**4. The matching tool, `resolve-stops`, and the artifact §3.1 writes**
+(name decided 2026-11-11, owner). Named the way 7d names
+every document a tool writes, with the call's parameters and `derived_from` in
+its manifest row (D-43, D-45). **A revision, not a numbered call** (owner,
+2026-11-11, replacing 2026-11-10's numbered call): the agent improves the
+matching — the option the rider chose, a better reading of a name the tool
+left unresolved — so a later document supersedes the earlier, which is D-44's
+`-v<N>`. **One batch per request version** (owner, 2026-11-11): the tool takes the
+agent's readings for every request line at once and writes the whole
+document, `-v1`, so it can report a `mandatory_stops` line with no reading —
+a `locked_decisions` line the agent did not read as a stop ("start at 8") is
+simply left out, and only the ones it read are checked (owner, 2026-11-11) —
+and two lines resolving to the same place — the early form of task
+15's *a visit contributes once*. The agent's refinement — the option the rider
+chose, a better reading — goes through `save-stop-candidates`, which edits entries,
+re-checks every place against the discovery pass by its OSM reference, keeps
+every line's words, and writes `stops/stop-candidates-v<N>.json` from `-v2` onward; a re-run of the tool after a new
+request version or another pass writes the next version too. The manifest row
+says which wrote each version and what it was derived from — the request
+record, the pass, the version it supersedes — so a tool match and an agent
+refinement stay distinguishable. Consumers read the latest version, through
+`runs`.
+
+- **The pass is the run's latest** unless `--places` names another, and the
+  response and the row say which (owner, 2026-11-11).
+- **Two lines on one place is a warning**, not an error: lunch and a visit in
+  the same town may both be meant, and task 15 decides the minutes.
+- **No discovery pass in the run is an input error** naming the step to run.
+- **Open, for the owner to reconsider: the agent ↔ `resolve-stops` flow when
+  the request changes, and where the agent's readings live.** A candidates
+  document read a request version, and a newer one can make it stale; whether
+  a consumer refuses stale candidates, and whether the readings survive only
+  inside the document they produced or as a run input of their own
+  (docs/plan/slice-7f.md S7, the hand-written documents with no prescribed
+  location), is one question. **Part of the answer is delegated to the agent**
+  — noticing a newer request version and re-running the step is its
+  judgement — so what the tool owes is only that the version each document
+  read is recorded, which makes the staleness visible rather than decided. It holds the candidates and the names
 that stayed unresolved. The
 tool reports a failure as its own outcome: which candidates were considered, how
 far each was from the position implied, why none was taken. It is what replaces
@@ -174,7 +238,8 @@ the coordinator's eye, which is neither cheap nor reproducible
 whose step is now §3.1).
 
 **4b. A check reads the request.** `validate-plan` gains a check that every
-mandatory stop and locked decision in the run's request record reaches the
+mandatory stop, and every locked decision §3.1 read as a stop, in the run's
+request record reaches the
 plan or is reported unresolved by name, reading what task 4's artifact
 resolved. It is the deterministic half of *the closing plan answers its
 request* in § Done when, and it is the first check that reads a constraint
@@ -198,21 +263,37 @@ P8 on 2026-11-09, and the zero-minute floor is 8a's own.
 docs/specification.md rather than in the procedure, so the tool and the step
 cannot drift. **It is not one sentence**: four sub-decisions have to be stated
 or the tool and §3.1 will each hold their own, which is what the rows are for
-(precondition 2) —
+(precondition 2). **Decided 2026-11-11 (owner)**, the agent extracting the name
+from the rider's line (task 3) and the tool matching only that —
 
-- what makes a name a match: exact, case- and diacritic-folded, or a
-  substring. An ASCII-folded name was already a fault in the slice-5 run;
-- how far from the position the rider's words imply a candidate may sit, which
-  the procedure's *a name nothing matches stays unresolved* does not bound;
-- how many plausible candidates make it a judgement rather than a match — two
-  objects answering *Bielawa* is the case that has to reach the rider instead
-  of being settled by a tie-break;
-- whether a category has to agree, a rider's *lake* against `natural=water`,
-  which docs/plan/slice-7d.md task 13's vocabulary now makes answerable — and
-  **how `TripRequest.interest_categories` (D-53) counts in it**, as a priority
-  and never an exclusion. This is task 1's reader: the match tool reads the
-  field and a test shows a prioritised category deciding a match it otherwise
-  would not, so task 1 closes with this sub-decision.
+- **a name matches when it is equal once case and diacritics are folded**
+  (NFKD), against discovery's own names — `name`, and `alt_name`,
+  `official_name` and `short_name`, which `KEPT_TAGS` gains: they are in the
+  Overpass answer already, so keeping them changes no query and no cache
+  entry, and the response says which one matched. Anything looser is the
+  agent's: it tries another reading, and the tool never matches a substring. An
+  ASCII-folded name was already a fault in the slice-5 run;
+- **a position the rider gives is bounded by the reach budget that already
+  exists** (D-31, `stops.DEFAULT_REACH_BUDGET_M`), and a name with no position
+  is searched along the whole route;
+- **one candidate is a match; more is a judgement**: the tool reports the
+  similar alternatives with what separates them, and the agent reasons about
+  them or asks the rider. An alternative is drawn from what the data offers —
+  a place within reach of a position the reading gives, a name that partly
+  matches — ordered by `interest_categories` and offered, never matched; the
+  definition is a first one, refined when runs show what it misses — two objects answering *Bielawa* reach the rider
+  instead of being settled by a tie-break;
+- **a town is unresolved until docs/plan/slice-8b.md** gives discovery a
+  settlement category, and is reported as such;
+- **a category disqualifies only where the agent's reading states one** — a
+  rider's *lake* read as `natural` does not match a restaurant of the same name,
+  which docs/plan/slice-7d.md task 13's vocabulary makes answerable — and
+  **`TripRequest.interest_categories` (D-53) only orders the alternatives**, as
+  a priority and never an exclusion. This is task 1's reader: `resolve-stops` reads the
+  field and a test shows a prioritised category **ordering the options a rider
+  is offered**, never turning several plausible candidates into a match —
+  procedure §3.1's *code never settles a doubtful one*. Task 1 closes with this
+  sub-decision.
 
 **6. A clarification reaches the request record — decided 2026-11-11**, as
 another `save-request` version (D-42; the version is the mark of having arrived
@@ -254,9 +335,8 @@ it used, and the model is named (D-05). Two things to settle in the design:
 the request record has to be resolvable through `runs` first — `save-request`
 still names it by a glob count with no manifest row, which is task 21's
 adoption and D-44's `-v<N>`; and `evaluate-day` still takes
-`--avg-speed-kmh` (decided 2026-11-11 to leave it until task 11 settles its
-standing), so a variant and a re-evaluated day must not silently run at two
-speeds.
+`--avg-speed-kmh` until task 11 replaces it, so until then a variant and a
+re-evaluated day must not silently run at two speeds.
 
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.
@@ -287,7 +367,36 @@ and only the second is new work beyond adoption:
 
 **11. `evaluate-day`'s existence is justified or it is refactored.** Either it
 becomes the §6 adjust path over a variant, or the shared arithmetic moves into
-`schedule` and `stops` and both subcommands are thin callers.
+`schedule` and `stops` and both subcommands are thin callers. **Direction decided 2026-11-11 (owner): this slice replaces both
+`evaluate-day` and `match-stops`.** `propose-stages` evaluates and places each
+variant's days, and §6's adjust re-evaluates a changed day, both through core
+functions in `schedule` and `stops` (task 12's one placement rule).
+`resolve-stops` does not replace `match-stops` — §3.1 says what a named thing
+is, and which place answers a break is "settled later" by the reach cost, the
+weight and the hours at arrival (D-25, D-31, D-32, D-40) — but it takes over
+`match-stops`' `--stop` input, the hand-written visit document. What goes with
+them: their places in `runs.REQUIRED_FOR_COMPLETE` (task 21's list), their
+SKILL steps (task 19), and the `--avg-speed-kmh` flag, the replacement reading
+`rider` from the request (D-54).
+
+**`TripPacing` is built with the replacement** (owner, 2026-11-11): one core
+value in `pacing.py` holding how this trip's time is paced — `speed`
+(`SpeedModel`, A-05/A-05a), `rest` (`RestModel`, A-12) and `buffer_h` — built
+by `trip_pacing(request_record)`, where a value stated in `request.rider`
+overrides the project's default and every parameter records which it is.
+It replaces the five places a `SpeedModel` is built today; `propose-stages`,
+§6's adjust and `validate` take it, discovery's route-bins table uses the
+default one and names it (task 14), and each day's `assumptions` records it in
+place of the two model records. Trip-scoped, not rider-scoped: the same rider
+paces a loaded tour differently from a day ride, and nothing persists across
+trips — a rider-level seed is docs/plan/future.md's preference memory.
+**Dependency direction** (owner, 2026-11-11): `SpeedModel` and `RestModel`
+move out of `schedule` into `pacing` with their `DEFAULT_*` constants — they
+use nothing else of `schedule` — so `pacing` imports `models` only and
+`schedule` imports `pacing`. Every pacing assumption (A-05, A-05a, A-12, the
+buffer) then lives in one module, and `schedule`'s functions take a
+`TripPacing` instead of three separate arguments. The reach budget is not in it until docs/plan/slice-8.md
+judges whether D-31's figure is the rider's or the planner's.
 docs/plan/engineering.md § *`propose-stages` — the open questions*. The standing
 of `propose-areas` and `match-stops` is the same decision: whether a day's areas
 and a day's stops are artifacts of their own once a variant carries both.
@@ -332,8 +441,8 @@ reported with the figures that show it.** Scope decided 2026-11-11 (owner):
   ends with *what the rider says about themselves that a later step computes
   with*; a `D-` entry, *Rider facts that a tool reads are typed, and grouped*,
   holds the membership rule; and SKILL §1's general bullet gains the pace
-  example. SKILL §5's *pass `--avg-speed-kmh`* goes on task 19's list once
-  `evaluate-day` reads the request.
+  example. SKILL §5's *pass `--avg-speed-kmh`* goes with `evaluate-day` (task 11),
+  on task 19's list.
 - **Candidates, each added when its input exists:** start time plus the
   minimum day duration against daylight (docs/plan/engineering.md § *Daylight*),
   mandatory stops §3.1 left unresolved, locked decisions that conflict.
@@ -352,16 +461,24 @@ one stop, so the fused view is an input to this slice rather than an addition
 after it. The scoring half stays with docs/plan/slice-8.md, as that file already
 states, and a weight is handed there rather than fitted here.
 
-**The route-bins table does not name its speed model.** `find-places-along-route`
-accrues each bin's stop time at A-05's defaults, hard-coded
-([cli_places.py:427](../../src/gpx_to_trip/cli_places.py#L427)), with no flag
-and nothing in the artifact saying so. For a rider who states an average
-(D-54), the table's accrued stop time and every `evaluate-day` schedule are at
-different speeds, so a reader comparing the two mixes models without knowing.
-Discovery runs beside §1 and may precede the rider's pace, so a default there is
-expected; what this view owes is that the table **names the model it used**
-(D-05), and that a reader of it either recomputes at the rider's speed or
-states that it did not.
+**Discovery's table drops its pacing columns — decided 2026-11-11 (owner).**
+`find-places-along-route` builds a `SpeedModel` and a `RestModel` only to fill
+`riding_min`, `rest_min_accrued` and `rest_min_cumulative` in the route-bins
+table (D-23), at A-05's defaults hard-coded
+([cli_places.py:427](../../src/gpx_to_trip/cli_places.py#L427)) — wrong for
+any rider with a stated pace (D-54), and read by no code. Discovery runs beside
+§1, often before the request exists, so it cannot have the trip's pacing; it
+should not have a pacing at all. So:
+
+- the three columns and the `riding_minutes` / `rest_minutes` callables
+  `places.route_bins` takes are removed, and discovery imports neither model;
+- the table keeps terrain and candidate counts, which is the join D-23 is
+  for — *flat and dense is a stop*;
+- **this view adds the stop accrual**, at the trip's `TripPacing` (task 11),
+  where `propose-stages` reads it;
+- D-23 is amended with the code, not before it: *terrain and candidate
+  density share one table*, the accrual moving here; the route-bins tests that
+  assert the columns, and QuickStart's and the skill's mentions, change with it.
 
 ### §6, §9 and the documents
 
@@ -419,7 +536,11 @@ procedure §3 three times: the categories are keyed to the request's
 `interests` where §3 defaults to the whole vocabulary beside §1 and §2; the
 reason given, *keyed to the day rather than to completeness*, is the reverse
 of §3's default; and `overnight` is held back because nothing chooses a stage
-boundary, which `propose-stages` now does. Its §2 treats a route total over a
+boundary, which `propose-stages` now does. It has no §3.1 section, so preparing
+the readings has nowhere to be told: one entry per `mandatory_stops` and
+`locked_decisions` line, the line quoted verbatim, the name extracted, a
+kilometre only where the rider gave one, a kind from the category names, and
+no position ever estimated, with one short worked example. Its §2 treats a route total over a
 hard limit as a contradiction to report there: procedure §2 no longer owns
 that check (task 13 moved it to §4's preflight), and a multi-day route over a
 *daily* limit is not a conflict at all. Every other disagreement found
@@ -468,7 +589,8 @@ The comparison is written once per reader, in that reader's file.
 `assemble-day`, `save-plan`, `validate-plan`, `save-report`, `export-days` —
 and `save-report` and `export-days` are two the old skill did not run at all.
 Research and `propose-areas` are deliberately not required. **`propose-stages`
-and the §3.1 matching tool both join that list** (owner, 2026-11-10): §4 and
+and `resolve-stops` both join that list, and `evaluate-day` and `match-stops`
+leave it with task 11** (owner, 2026-11-10 and 2026-11-11): §4 and
 §3.1 are steps of the spine, so a run that closes `complete` without them is a
 run that skipped a step while claiming it ran. Adding them is a line each in
 `runs.REQUIRED_FOR_COMPLETE`, and the closing run is the first that has to
@@ -557,7 +679,8 @@ demonstrates over a real one.
   (places, research, route bins) and what the per-day loop costs is undrawn
   (docs/plan/slice-7a-map.md R8), and a second route is docs/plan/slice-8.md.
   A loop track's double positions go with it: docs/plan/engineering.md
-  § *A loop track gives a place two positions*.
+  § *Multi-day: what to settle before it is built*, with a day-relative
+  position the rider gives.
 - **The subtraction checkpoint and the end-of-day activity** —
   docs/plan/slice-7f.md.
 
