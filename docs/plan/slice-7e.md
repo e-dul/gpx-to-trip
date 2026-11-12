@@ -112,7 +112,7 @@ rewritten when the tool does. Attached below as *+ n*.
 
 Revised 2026-11-11.
 
-- [ ] **1. §3.1** — 4b.
+- [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight. May
       interleave with track 1.
 - [ ] **3. §4** — 8's design → 14's view, discovery's pacing columns moving
@@ -120,7 +120,7 @@ Revised 2026-11-11.
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -331,6 +331,17 @@ the request record in its row's `derived_from`. It refuses a draft whose
 (SKILL §7). `validate-plan` checks against that version and warns when the
 run holds a newer one: the plan answers a request the rider has since
 changed, and only §10 can say whether that is a correction.
+
+**Decided and built 2026-11-12 (owner), as D-56.** `PlannedStop.candidate_id`
+(written by the agent in the stop document) and `Plan.unresolved_stops`
+(`{candidate_id, reason}`) are the join; `request_reaches_the_plan` and
+`plan_inputs_are_current` are the checks, reading what the plan's row names.
+`save-plan` takes `--request` and `--candidates` (default newest), refuses a
+run with no request record (the older `new-run --request` path goes through
+`save-request`, which accepts the rider's file), a request mismatch, and
+candidates from another request version. Deferred: filling the plan's request
+from the record instead of refusing a mismatch; the place-and-position check
+(task 15); and `close-run` refusing `complete` on a superseded plan.
 
 **4a. A `StopCandidate` carries the time the rider gave it**, where the rider
 gave one. Assigned 2026-11-09: it is row 1 of docs/plan/slice-8a.md

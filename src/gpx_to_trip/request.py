@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from .models import RequestRecord, TripRequest
 from .result import Issue
 
-__all__ = ["RequestReview", "review_request", "set_fields"]
+__all__ = ["RequestReview", "plan_input_issues", "review_request", "set_fields"]
 
 # Fields a rider decides and the agent may not. A mandatory stop or a locked
 # decision is the rider's statement of what this trip is for; assuming one
@@ -324,6 +324,48 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
                     "make a plan fit (R-02)."
                 ),
                 detail={"limits": set_limits},
+            )
+        )
+    return issues
+
+
+def plan_input_issues(
+    plan_request: TripRequest,
+    record: RequestRecord,
+    record_path: str,
+    candidates_request: str | None,
+) -> list[Issue]:
+    """Why a plan cannot be saved against this request version (D-56).
+
+    A plan's ``request`` is a copy of the record's, and a copy that differs is a
+    retyped figure (SKILL §7), so it is refused with the fields that differ.
+    The stop candidates the plan answers have to have been resolved against the
+    same version, or the plan's two inputs disagree about what was asked.
+    """
+    issues: list[Issue] = []
+    if plan_request != record.request:
+        given = plan_request.model_dump(mode="json")
+        recorded = record.request.model_dump(mode="json")
+        differ = sorted(key for key in recorded if given.get(key) != recorded.get(key))
+        issues.append(
+            Issue(
+                "plan_request_mismatch",
+                "error",
+                f"The plan's request differs from {record_path} in {', '.join(differ)}. "
+                "Copy the request from the record; a change the rider made is a new "
+                "save-request version, not an edit in the plan.",
+                {"request_record": record_path, "fields": differ},
+            )
+        )
+    if candidates_request is not None and candidates_request != record_path:
+        issues.append(
+            Issue(
+                "plan_inputs_disagree",
+                "error",
+                f"The stop candidates were resolved against {candidates_request} and the "
+                f"plan answers {record_path}. Run resolve-stops against the request the plan "
+                "answers, or name that version with --request.",
+                {"request_record": record_path, "candidates_request_record": candidates_request},
             )
         )
     return issues

@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 import pytest
-from cli_helpers import _found, _run, _searched_run, _write
+from cli_helpers import _found, _record_request, _run, _searched_run, _write
 
 from gpx_to_trip.models import Plan, RunManifest, TripRequest
 from gpx_to_trip.result import EXIT_OK
@@ -84,6 +84,7 @@ def planned_run(capsys, tmp_path, single_day_gpx) -> str:
         ),
     ).model_dump(mode="json")
     plan.pop("days")
+    _record_request(run, plan)
     code, _ = _run(
         capsys,
         "save-plan",
@@ -110,7 +111,7 @@ def test_the_report_names_the_plan_and_the_plan_names_what_it_was_built_from(pla
 
     # plan -> day -> the schedule and the match behind it.
     built_from = rows["plans/plan-v1.json"]["derived_from"]
-    assert built_from == ["plans/day-1-v1.json"]
+    assert built_from == ["input/request-record-v1.json", "plans/day-1-v1.json"]
     day_sources = rows["plans/day-1-v1.json"]["derived_from"]
     assert day_sources == ["plans/schedule-day-1-001.json", "plans/stops-day-1-001.json"]
     # and the match names the discovery pass it matched against.

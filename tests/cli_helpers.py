@@ -19,6 +19,7 @@ from gpx_to_trip.models import (
     DayPlan,
     OvernightArea,
     Plan,
+    RequestRecord,
     Source,
     TripRequest,
 )
@@ -175,3 +176,19 @@ def _write(path: Path, document: dict) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(document), encoding="utf-8")
     return str(path)
+
+
+def _record_request(run: str, plan: str | Path | dict) -> str:
+    """Record the plan's request as the run's request record, and return its path.
+
+    `save-plan` refuses a plan with no record to answer, or one whose request
+    differs from it (D-56). A test about something else writes the record
+    through the run's own helper, as `_searched_run` writes a pass, rather than
+    driving `save-request`, whose review a fixture's bare request would fail.
+    """
+    document = plan if isinstance(plan, dict) else json.loads(Path(plan).read_text("utf-8"))
+    record = RequestRecord(request=TripRequest.model_validate(document["request"]), source="test")
+    written = open_run(run).write_revision(
+        "request-record", record.model_dump(mode="json"), directory="input"
+    )
+    return str(written.path)

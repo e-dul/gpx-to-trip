@@ -2324,6 +2324,45 @@ place would be settled silently; and
 a tolerant, folded match of the request line itself, which would blur the one
 place a misreading can be traced to.
 
+### D-56 — A plan names what it answers, and validation reads it back
+
+A plan version's row names the request record it answers and the
+`stop-candidates` version its stops answer, ahead of the day documents. `save-plan`
+takes both by flag, defaulting to the run's newest, and refuses three things: a
+run with no request record, a draft whose `request` differs from the record — a
+copy that differs is a retyped figure — and candidates resolved against a
+different request version than the plan answers.
+
+- **A stop names the candidate it answers** (`PlannedStop.candidate_id`), and
+  a line no stop answers is in `Plan.unresolved_stops` with a reason. The join
+  is the id, never a name.
+- **`request_reaches_the_plan`** fails when a mandatory stop was never resolved,
+  when a resolved line is neither a stop nor unresolved, or when the plan names
+  an id the candidates do not hold; a candidate in both warns. A plan that names
+  no candidates version answered none. Whether a stop sits where its candidate
+  resolved is §6's (docs/plan/slice-7e.md task 15), not this check's.
+- **`plan_inputs_are_current`** walks the plan's `derived_from` transitively
+  and warns on every document a later revision supersedes, naming the newest:
+  a plan answering `request-record-v1` when the run holds `-v2` answers a
+  request the rider has since changed. It reads the rows' `supersedes`, so it
+  needs no clock and is not a freshness policy (D-45). Re-running the steps
+  from the earliest superseded document is the agent's call (§10).
+- **Both checks read the plan's own row**, not the run's newest documents, and
+  report themselves unverifiable when there is no run or the plan is not one
+  of its documents.
+
+Reason: nothing checked that a plan answered its request — three of pass 2's
+named places reached the plan because the coordinator recognised them — and a
+request the rider corrected left every plan built on the earlier version
+looking current. The derivation chain 7d built (D-43 to D-45) already holds
+both facts; this reads them.
+
+Rejected: matching plan stops to request lines by name; filling the plan's
+request from the record, kept open as a simplification for later; reading the
+newest candidates at validation, which checks a plan against a document it never
+claimed to answer; and a supersession that fails, since only §10 can say
+whether a revision changes the plan.
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

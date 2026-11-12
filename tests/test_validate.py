@@ -14,12 +14,17 @@ from gpx_to_trip.models import (
     PlannedStop,
     Source,
     StopAlternative,
+    StopCandidate,
     StopHours,
     StopPlacement,
+    StopReading,
     StopSearch,
     StopSpan,
     TripRequest,
+    UnresolvedResolution,
+    UnresolvedStop,
     WorkerResult,
+    candidate_id,
 )
 from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.validate import validate_plan
@@ -1005,3 +1010,99 @@ def test_a_day_recording_no_model_is_checked_with_the_callers():
     check = _check(report, "hard_limits_respected")
     assert check.status == "fail"
     assert check.detail["speed_models"] == {1: "flat-speed-with-ascent-penalty"}
+
+
+# --- the plan answers its request (D-56, slice 7e task 4b) ---------------------
+
+
+def _candidate(line: str, field: str = "mandatory_stops"):
+    return StopCandidate(
+        candidate_id=candidate_id(field, line),
+        reading=StopReading(field=field, line=line, kind="attraction"),
+        outcome=UnresolvedResolution(reason="nothing found"),
+    )
+
+
+def _named_request(mandatory: list[str]) -> TripRequest:
+    return _request().model_copy(update={"mandatory_stops": mandatory})
+
+
+def test_every_resolved_line_answered_by_a_stop_or_listed_unresolved_passes():
+    castle, lunch = _candidate("Zamek Grodno"), _candidate("lunch in Bielawa")
+    plan = _plan(
+        [_day(stops=[PlannedStop(name="Zamek Grodno", candidate_id=castle.candidate_id)])],
+        request=_named_request(["Zamek Grodno", "lunch in Bielawa"]),
+        unresolved_stops=[UnresolvedStop(candidate_id=lunch.candidate_id, reason="no town yet")],
+    )
+    report = validate_plan(plan, stop_candidates=[castle, lunch], superseded=[])
+    assert _checks(report)["request_reaches_the_plan"] == "pass"
+    assert _checks(report)["plan_inputs_are_current"] == "pass"
+
+
+def test_a_line_neither_a_stop_nor_unresolved_fails_by_the_riders_words():
+    castle = _candidate("Zamek Grodno")
+    plan = _plan([_day()], request=_named_request(["Zamek Grodno"]))
+    check = _check(validate_plan(plan, stop_candidates=[castle]), "request_reaches_the_plan")
+    assert check.status == "fail"
+    assert check.detail["candidates_dropped"][0]["line"] == "Zamek Grodno"
+    assert "'Zamek Grodno'" in check.message
+
+
+def test_a_mandatory_stop_never_resolved_fails_and_an_empty_request_passes():
+    """No candidates document is an empty list: §3.1 was skipped, not unverified."""
+    unread = _check(
+        validate_plan(
+            _plan([_day()], request=_named_request(["Zamek Grodno"])), stop_candidates=[]
+        ),
+        "request_reaches_the_plan",
+    )
+    assert unread.status == "fail"
+    assert unread.detail["mandatory_stops_not_resolved"] == ["Zamek Grodno"]
+
+    nothing_asked = validate_plan(_plan([_day()]), stop_candidates=[])
+    assert _checks(nothing_asked)["request_reaches_the_plan"] == "pass"
+
+
+def test_an_id_the_candidates_do_not_hold_fails_and_one_listed_twice_warns():
+    castle = _candidate("Zamek Grodno")
+    request = _named_request(["Zamek Grodno"])
+    invented = _plan(
+        [_day(stops=[PlannedStop(name="Somewhere", candidate_id="stop-somewhere-000000")])],
+        request=request,
+        unresolved_stops=[UnresolvedStop(candidate_id=castle.candidate_id, reason="none")],
+    )
+    check = _check(validate_plan(invented, stop_candidates=[castle]), "request_reaches_the_plan")
+    assert (check.status, check.detail["unknown_candidates"]) == (
+        "fail",
+        ["stop-somewhere-000000"],
+    )
+
+    twice = _plan(
+        [_day(stops=[PlannedStop(name="Zamek Grodno", candidate_id=castle.candidate_id)])],
+        request=request,
+        unresolved_stops=[UnresolvedStop(candidate_id=castle.candidate_id, reason="stale")],
+    )
+    assert _checks(validate_plan(twice, stop_candidates=[castle]))["request_reaches_the_plan"] == (
+        "warn"
+    )
+
+
+def test_unread_candidates_and_derivation_are_unverifiable_not_passing():
+    report = validate_plan(_plan([_day()]))
+    assert _checks(report)["request_reaches_the_plan"] == "warn"
+    assert _checks(report)["plan_inputs_are_current"] == "warn"
+
+
+def test_a_superseded_input_warns_and_names_its_replacement():
+    superseded = [
+        {
+            "document": "input/request-record-v1.json",
+            "superseded_by": "input/request-record-v2.json",
+        }
+    ]
+    check = _check(
+        validate_plan(_plan([_day()]), stop_candidates=[], superseded=superseded),
+        "plan_inputs_are_current",
+    )
+    assert check.status == "warn"
+    assert "now input/request-record-v2.json" in check.message

@@ -14,6 +14,7 @@ from cli_helpers import (
     _issue,
     _issue_codes,
     _new_run,
+    _record_request,
     _run,
     _run_exiting,
     _searched_run,
@@ -36,6 +37,7 @@ from gpx_to_trip.models import (
 )
 from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.runs import open_run
 
 # --- export-days -------------------------------------------------------------
 
@@ -85,6 +87,7 @@ def test_export_days_takes_the_boundaries_from_the_runs_plan(capsys, tmp_path, m
             ],
         ).model_dump(mode="json"),
     )
+    _record_request(run, plan)
     _run(capsys, "save-plan", plan, "--run", run)
 
     _, envelope = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
@@ -212,7 +215,9 @@ def _three_day_plan(tmp_path) -> str:
 def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path):
     """7d-5: the tool writes the template and the structure, the agent the prose."""
     run = _new_run(capsys, tmp_path)
-    _run(capsys, "save-plan", _three_day_plan(tmp_path), "--run", run)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
 
     code, envelope = _run(capsys, "save-report", "--run", run)
 
@@ -273,6 +278,7 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
         request=TripRequest(title="One day", track="t.gpx", default_start_time=time(9, 0)),
     ).model_dump(mode="json")
     plan.pop("days")
+    _record_request(run, plan)
     _run(
         capsys,
         "save-plan",
@@ -292,7 +298,11 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
     }
     # report -> plan version -> day -> the schedule the day was assembled from.
     assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
-    assert rows["plans/plan-v1.json"]["derived_from"] == ["plans/day-1-v1.json"]
+    # The request version it answers, then the days it was built from (D-56).
+    assert rows["plans/plan-v1.json"]["derived_from"] == [
+        "input/request-record-v1.json",
+        "plans/day-1-v1.json",
+    ]
     assert rows["plans/day-1-v1.json"]["derived_from"] == [
         "plans/schedule-day-1-001.json",
         "plans/stops.json",
@@ -300,7 +310,10 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
     # And the chain is what the report's own header states.
     written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
     assert "`plans/day-1-v1.json`" in written
-    assert report["data"]["plan_derived_from"] == ["plans/day-1-v1.json"]
+    assert report["data"]["plan_derived_from"] == [
+        "input/request-record-v1.json",
+        "plans/day-1-v1.json",
+    ]
 
 
 def test_the_notice_in_the_code_is_the_one_the_procedure_states():
@@ -802,6 +815,7 @@ def test_save_plan_takes_its_days_from_assemble_day(capsys, tmp_path):
     plan["days"] = []
     plan_path = _write(tmp_path / "plan.json", plan)
 
+    _record_request(run, plan_path)
     code, envelope = _run(
         capsys, "save-plan", plan_path, "--day", assembled["data"]["path"], "--run", run
     )
@@ -819,6 +833,7 @@ def test_save_plan_refuses_days_from_two_sources(capsys, tmp_path):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     code, envelope = _run(
         capsys, "save-plan", str(plan_path), "--day", assembled["data"]["path"], "--run", run
     )
@@ -832,6 +847,7 @@ def test_save_plan_writes_the_first_version(capsys, tmp_path):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
     assert code == EXIT_OK
     assert envelope["data"]["version"] == 1
@@ -846,6 +862,7 @@ def test_save_plan_assigns_the_next_version_rather_than_overwriting(capsys, tmp_
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     _run(capsys, "save-plan", str(plan_path), "--run", run)
     _, second = _run(capsys, "save-plan", str(plan_path), "--run", run)
 
@@ -861,6 +878,7 @@ def test_save_plan_says_when_it_assigned_a_different_version(capsys, tmp_path):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     _, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
     assert envelope["status"] == "ok"
     issue = _issue(envelope, "plan_version_assigned")
@@ -876,6 +894,7 @@ def test_save_plan_rejects_an_unknown_field(capsys, tmp_path):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_plan"}
@@ -888,6 +907,7 @@ def test_save_plan_warns_about_a_plan_with_no_days(capsys, tmp_path):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
     assert code == EXIT_OK
     assert envelope["status"] == "warning"
@@ -899,6 +919,7 @@ def test_save_plan_stamps_the_time_it_was_saved(capsys, tmp_path):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     _, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
     saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
     assert saved["created_at"] is not None
@@ -910,6 +931,7 @@ def test_save_plan_records_the_call_in_the_run(capsys, tmp_path):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
 
+    _record_request(run, str(plan_path))
     _run(capsys, "save-plan", str(plan_path), "--run", run)
     events = (Path(run) / "events.jsonl").read_text(encoding="utf-8")
     assert "save-plan" in events
@@ -1974,3 +1996,110 @@ def test_the_run_bounds_the_duration_from_its_own_artifacts(capsys, tmp_path):
     assert envelope["status"] == "ok"
     saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
     assert saved["elapsed_since_plan_s"] is not None
+
+
+# --- save-plan names what it answers; validate-plan reads it back (D-56) -------
+
+
+def test_save_plan_refuses_a_run_with_no_request_record(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan_path = _write(tmp_path / "plan.json", json.loads(_sound_plan().model_dump_json()))
+
+    code, envelope = _run(capsys, "save-plan", plan_path, "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"request_missing"}
+    assert "save-request" in envelope["message"]
+
+
+def test_save_plan_refuses_a_request_that_differs_from_the_record(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    _record_request(run, plan)
+    plan["request"]["title"] = "Retyped"
+
+    code, envelope = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue_codes(envelope) == {"plan_request_mismatch"}
+    assert _issue(envelope, "plan_request_mismatch")["detail"]["fields"] == ["title"]
+    assert not (Path(run) / "plans" / "plan-v1.json").exists()
+
+
+def _resolved_run(capsys, tmp_path, single_day_gpx) -> tuple[str, dict, str]:
+    """A run whose request names one stop, resolved by resolve-stops."""
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [_found("Zamek Grodno", 38.0, category="attraction", osm_id=1)],
+        {"attraction": 500.0},
+    )
+    plan = json.loads(_sound_plan().model_dump_json())
+    plan["request"]["mandatory_stops"] = ["Zamek Grodno"]
+    _record_request(run, plan)
+    readings = _write(
+        tmp_path / "readings.json",
+        {
+            "readings": [
+                {
+                    "field": "mandatory_stops",
+                    "line": "Zamek Grodno",
+                    "name": "Zamek Grodno",
+                    "kind": "attraction",
+                }
+            ]
+        },
+    )
+    _, resolved = _run(capsys, "resolve-stops", readings, "--run", run)
+    return run, plan, resolved["data"]["candidates"][0]["candidate_id"]
+
+
+def test_a_saved_plan_names_its_candidates_and_validate_reads_them_back(
+    capsys, tmp_path, single_day_gpx
+):
+    run, plan, castle = _resolved_run(capsys, tmp_path, single_day_gpx)
+    plan["days"][0]["stops"] = [{"name": "Zamek Grodno", "at_km": 38.0, "candidate_id": castle}]
+
+    code, saved = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
+    assert code == EXIT_OK
+    row = open_run(run).latest_document("plan")
+    assert row["derived_from"] == ["input/request-record-v1.json", "stops/stop-candidates-v1.json"]
+
+    _, envelope = _run(capsys, "validate-plan", saved["data"]["path"], "--run", run)
+    checks = {check["code"]: check["status"] for check in envelope["data"]["checks"]}
+    assert checks["request_reaches_the_plan"] == "pass"
+    assert checks["plan_inputs_are_current"] == "pass"
+
+
+def test_validate_plan_fails_a_dropped_stop_and_warns_on_a_newer_request(
+    capsys, tmp_path, single_day_gpx
+):
+    run, plan, _ = _resolved_run(capsys, tmp_path, single_day_gpx)
+    _, saved = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
+    _record_request(run, plan)  # the rider corrected the request since
+
+    _, envelope = _run(capsys, "validate-plan", saved["data"]["path"], "--run", run)
+
+    assert envelope["status"] == "error"
+    dropped = _issue(envelope, "request_reaches_the_plan")
+    assert dropped["detail"]["candidates_dropped"][0]["line"] == "Zamek Grodno"
+    current = _issue(envelope, "plan_inputs_are_current")
+    assert current["detail"]["superseded"] == [
+        {
+            "document": "input/request-record-v1.json",
+            "superseded_by": "input/request-record-v2.json",
+        }
+    ]
+
+
+def test_save_plan_refuses_candidates_resolved_against_another_request(
+    capsys, tmp_path, single_day_gpx
+):
+    run, plan, _ = _resolved_run(capsys, tmp_path, single_day_gpx)
+    _record_request(run, plan)  # v2; the candidates answer v1
+
+    code, envelope = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue_codes(envelope) == {"plan_inputs_disagree"}

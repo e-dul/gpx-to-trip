@@ -566,7 +566,8 @@ Checks: `has_days`, `explicit_start_times`, `distances_consistent`,
 `uncertainty_visible`, `provisional_days_name_their_blocker`,
 `derived_stops_report_their_search`, `area_stops_name_their_density`,
 `stop_hours_allow_the_arrival`, `claims_verified_or_leads`,
-`worker_findings_reach_the_plan`.
+`worker_findings_reach_the_plan`, `request_reaches_the_plan`,
+`plan_inputs_are_current` (D-56).
 
 `hard_limits_respected` recomputes each day's budget from the plan's own
 distances and stops rather than trusting a stored figure, so a plan cannot pass
@@ -697,7 +698,7 @@ description.
 | `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `assemble-day` records the path it was given |
 | `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to the match's own document, which would overwrite a step's evidence (L-09) |
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
-| `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13) |
+| `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then its days (D-56) |
 | `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
 | `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |
 | `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |

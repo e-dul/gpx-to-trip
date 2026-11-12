@@ -11,7 +11,7 @@ import itertools
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-from .models import Plan, WorkerResult
+from .models import Plan, StopCandidate, WorkerResult
 from .pacing import TripPacing
 from .result import Issue, Severity
 from .schedule import check_limits, ride_position
@@ -103,6 +103,8 @@ def validate_plan(
     plan: Plan,
     pacing: TripPacing | None = None,
     worker_results: list[WorkerResult] | None = None,
+    stop_candidates: list[StopCandidate] | None = None,
+    superseded: list[dict[str, str]] | None = None,
 ) -> ValidationReport:
     """Run every check against ``plan`` and combine the results.
 
@@ -112,6 +114,11 @@ def validate_plan(
     than going looking. Passing none is not the same as there being none --
     the check then reports itself unverifiable rather than passing (D-04's rule
     applied to a check).
+
+    ``stop_candidates`` and ``superseded`` follow the same rule (D-56): the
+    candidates version the plan's row names -- an empty list where it names
+    none -- and the documents in the plan's derivation that the run has since
+    revised. None means nobody looked, and each check then says so.
     """
     checks = [
         _check_has_days(plan),
@@ -130,6 +137,8 @@ def validate_plan(
         _check_claims_are_verified_or_leads(plan),
         _check_stop_hours_allow_the_arrival(plan),
         _check_worker_findings_reach_the_plan(plan, worker_results),
+        _check_request_reaches_the_plan(plan, stop_candidates),
+        _check_plan_inputs_are_current(superseded),
     ]
 
     if any(check.status == "fail" for check in checks):
@@ -898,3 +907,127 @@ def _check_worker_findings_reach_the_plan(
             "conflicting is still visible in the plan."
         ),
     )
+
+
+def _check_request_reaches_the_plan(
+    plan: Plan, candidates: list[StopCandidate] | None
+) -> CheckResult:
+    """Every line §3.1 resolved is a stop in the plan or reported unresolved (D-56).
+
+    The first check that reads a constraint the rider gave in conversation. It
+    joins on ``candidate_id`` and never on a name: a stop answers a candidate
+    because it says so, and a line no stop answers has to be in
+    ``unresolved_stops``. Whether the stop sits where the candidate resolved
+    is not checked here -- that is §6's (slice 7e task 15).
+    """
+    code = "request_reaches_the_plan"
+    if candidates is None:
+        return CheckResult(
+            code,
+            "warn",
+            (
+                "No stop candidates were read for this plan, so whether every stop the rider "
+                "named reached it is unverifiable. Validate a plan the run saved, with --run."
+            ),
+            {"candidates": None},
+        )
+
+    resolved = {(c.reading.field, c.reading.line) for c in candidates}
+    unread = [
+        line for line in plan.request.mandatory_stops if ("mandatory_stops", line) not in resolved
+    ]
+    known = {c.candidate_id: c for c in candidates}
+    answered = [
+        (day.day, stop.candidate_id) for day in plan.days for stop in day.stops if stop.candidate_id
+    ]
+    stop_ids = {candidate for _, candidate in answered}
+    unresolved_ids = {entry.candidate_id for entry in plan.unresolved_stops}
+    unknown = sorted((stop_ids | unresolved_ids) - set(known))
+    dropped = [
+        {"candidate_id": cid, "field": c.reading.field, "line": c.reading.line}
+        for cid, c in known.items()
+        if cid not in stop_ids and cid not in unresolved_ids
+    ]
+    both = sorted(stop_ids & unresolved_ids)
+
+    failures: dict[str, Any] = {}
+    if unread:
+        failures["mandatory_stops_not_resolved"] = unread
+    if dropped:
+        failures["candidates_dropped"] = dropped
+    if unknown:
+        failures["unknown_candidates"] = unknown
+    if failures:
+        parts = []
+        if unread:
+            parts.append(
+                f"{len(unread)} mandatory stop(s) were never resolved by resolve-stops: "
+                + ", ".join(repr(line) for line in unread)
+            )
+        if dropped:
+            parts.append(
+                f"{len(dropped)} line(s) are neither a stop nor in unresolved_stops: "
+                + ", ".join(repr(entry["line"]) for entry in dropped)
+            )
+        if unknown:
+            parts.append(
+                f"{len(unknown)} candidate id(s) the candidates version does not hold: "
+                + ", ".join(unknown)
+            )
+        return CheckResult(
+            code,
+            "fail",
+            "The plan does not answer its request: " + "; ".join(parts) + ".",
+            failures,
+        )
+    if both:
+        return CheckResult(
+            code,
+            "warn",
+            (
+                f"{len(both)} candidate(s) are answered by a stop and listed unresolved as "
+                f"well: {', '.join(both)}. One of the two is out of date."
+            ),
+            {"answered_and_unresolved": both},
+        )
+    return CheckResult(
+        code,
+        "pass",
+        (
+            f"Every one of {len(candidates)} line(s) §3.1 resolved reaches the plan: "
+            f"{len(stop_ids)} as a stop, {len(unresolved_ids)} reported unresolved."
+        ),
+    )
+
+
+def _check_plan_inputs_are_current(superseded: list[dict[str, str]] | None) -> CheckResult:
+    """No document the plan was built from has been revised since (D-56).
+
+    A plan answering ``request-record-v1`` when the run holds ``-v2`` answers a
+    request the rider has since changed; only §10 can say whether that matters,
+    so this warns rather than fails, and names what to re-run from.
+    """
+    code = "plan_inputs_are_current"
+    if superseded is None:
+        return CheckResult(
+            code,
+            "warn",
+            (
+                "The plan's derivation was not read, so whether any of its inputs has been "
+                "revised since is unverifiable. Validate a plan the run saved, with --run."
+            ),
+            {"superseded": None},
+        )
+    if superseded:
+        listed = ", ".join(f"{e['document']} (now {e['superseded_by']})" for e in superseded)
+        return CheckResult(
+            code,
+            "warn",
+            (
+                f"{len(superseded)} document(s) this plan was built from have been revised: "
+                f"{listed}. Re-run the steps from the earliest of them, or record why the "
+                "revision does not change this plan."
+            ),
+            {"superseded": superseded},
+        )
+    return CheckResult(code, "pass", "Every document the plan was built from is the newest.")

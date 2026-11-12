@@ -1003,8 +1003,17 @@ a limit nobody applied.
 Saving checks the plan's structure, not its truth. A plan that saves cleanly
 has had nothing verified; run `validate-plan` for the checks.
 
-The version's manifest row names the day documents it was built from, and each
-of those names the schedule behind it. That chain is the mapping `save-report`
+It answers a request version: `--request` and `--candidates` name the request
+record and the `stop-candidates` version, each defaulting to the run's newest.
+A run with no request record is refused (`request_missing`; `save-request`
+takes a rider's own file too), as are a draft whose `request` differs from the
+record (`plan_request_mismatch`) and candidates resolved against another request
+version (`plan_inputs_disagree`). A stop answering a rider-named line carries its
+`candidate_id`; a line no stop answers goes in `unresolved_stops` (D-56).
+
+The version's manifest row names the request record and the candidates it
+answers, then the day documents it was built from, and each of those names the
+schedule behind it. That chain is the mapping `save-report`
 reads: a figure in the report traces to the artifact it came from without the
 reader knowing the run's history.
 
@@ -1040,7 +1049,7 @@ that source references resolve, and that a day marked `provisional` says in its
 `uncertainties` what has to be settled (D-15). The full list, and what each
 check reads, is docs/development.md § validate.
 
-Two checks read more than the plan's own fields:
+Four checks read more than the plan's own fields:
 
 - **`claims_verified_or_leads`** — a researched stop is verified for the day it
   is planned for when it cites a source of tier `official`, with
@@ -1053,6 +1062,16 @@ Two checks read more than the plan's own fields:
   dropped fact (`warn`, D-28). The results come from `--run` or from
   `--worker-result FILE`, repeatable; with none passed the check reports itself
   **unverifiable** rather than passing.
+- **`request_reaches_the_plan`** — every line §3.1 resolved is a stop carrying
+  its `candidate_id` or in `unresolved_stops`; a line in neither, a mandatory
+  stop never resolved, or an id the candidates do not hold fails (D-56).
+- **`plan_inputs_are_current`** — a document the plan was built from that the
+  run has since revised, most often a newer request version, warns with the
+  newest of its series; the fix is to re-run from it (D-56).
+
+Both read the request record and candidates the plan's own row names, so they
+need `--run` and a plan the run saved; otherwise they report themselves
+unverifiable.
 
 ```bash
 uv run gpx-to-trip validate-plan <run>/plans/plan-v1.json --run <run>

@@ -490,6 +490,41 @@ def missing_required_commands(run: Run) -> list[str]:
     return [command for command in REQUIRED_FOR_COMPLETE if command not in called]
 
 
+def superseded_inputs(run: Run, relative: str) -> list[dict[str, str]]:
+    """Every document ``relative`` was built from that the run has since revised.
+
+    Walks ``derived_from`` transitively from the document's own row and reports
+    each document a later revision supersedes, with the newest of that series:
+    a plan built on ``request-record-v1`` when the run holds ``-v2`` answers a
+    request the rider has since changed. The relation is the rows'
+    ``supersedes``, so this needs no clock and no freshness policy (D-45) --
+    only what the manifest already says. Whether the newer version matters is
+    the agent's to judge (D-56); this says which ones exist.
+    """
+    rows = {row.get("path"): row for row in run.documents() if row.get("path")}
+    successor = {
+        row["supersedes"]: path for path, row in rows.items() if row.get("supersedes") is not None
+    }
+
+    def newest(path: str) -> str:
+        while path in successor:
+            path = successor[path]
+        return path
+
+    found: list[dict[str, str]] = []
+    seen: set[str] = set()
+    pending = list((rows.get(relative) or {}).get("derived_from") or [])
+    while pending:
+        path = pending.pop(0)
+        if path in seen:
+            continue
+        seen.add(path)
+        if path in successor:
+            found.append({"document": path, "superseded_by": newest(path)})
+        pending.extend((rows.get(path) or {}).get("derived_from") or [])
+    return found
+
+
 def inputs_outside(
     run: Run,
     inputs: Sequence[tuple[str, str | Path | None]],

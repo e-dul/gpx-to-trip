@@ -783,6 +783,15 @@ class PlannedStop(StrictModel):
     kind: StopKind = "other"
     duration_min: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None
+    candidate_id: str | None = Field(
+        default=None,
+        description=(
+            "The stop candidate this stop answers, as resolve-stops assigned it -- the join "
+            "between a rider-named line and the plan, so neither a check nor a reader has "
+            "to match names. Written by the agent in the stop document; None for a stop no "
+            "request line asked for."
+        ),
+    )
     arrival: str | None = Field(
         default=None,
         pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
@@ -889,6 +898,21 @@ class DayPlan(StrictModel):
     )
 
 
+class UnresolvedStop(StrictModel):
+    """A rider-named line the plan does not answer with a stop, and why.
+
+    The closest existing type is a plan's ``open_questions``, and it cannot
+    hold the invariant this exists for: **which candidate is unanswered, by
+    its id**, so a check can account for every line §3.1 resolved without
+    searching prose for the rider's words.
+    """
+
+    candidate_id: OneLine
+    reason: OneLine = Field(
+        description="Why no stop answers it -- what was found, and what the rider is asked."
+    )
+
+
 class Plan(StrictModel):
     """A versioned trip plan.
 
@@ -916,6 +940,14 @@ class Plan(StrictModel):
         ),
     )
     verification_tasks: list[str] = Field(default_factory=list)
+    unresolved_stops: list[UnresolvedStop] = Field(
+        default_factory=list,
+        description=(
+            "Every stop candidate the plan does not answer with a stop, by its id. Together "
+            "with the stops' candidate_id it accounts for every line §3.1 resolved; a line "
+            "in neither has been dropped (D-56)."
+        ),
+    )
 
     def source_ids(self) -> set[str]:
         """Identifiers of every recorded source."""

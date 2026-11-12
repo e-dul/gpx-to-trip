@@ -16,7 +16,9 @@ rather than building them all in advance.
 - [ ] Improve handling of failed, interrupted, and partially completed runs.
 - [ ] Add bounded retries and clearer recovery paths.
 - [ ] Reject stale worker results after requirements change.
-- [ ] Improve dependency tracking for local plan corrections.
+- [ ] Improve dependency tracking for local plan corrections. *Detection is
+      built (D-56, `runs.superseded_inputs`): a plan names which of its inputs
+      have been revised. Re-deriving only what a correction touches is not.*
 - [ ] Add restart/resume support where session continuity is insufficient.
 
 ### Multi-day: what to settle before it is built

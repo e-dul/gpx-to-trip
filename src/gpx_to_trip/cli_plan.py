@@ -20,12 +20,15 @@ from .models import (
     RESEARCH_BUDGETS,
     MergedCandidates,
     Plan,
+    RequestRecord,
     ResearchPlan,
     Source,
+    StopCandidates,
     WorkerResult,
 )
 from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
 from .report import SECTIONS, report_template
+from .request import plan_input_issues
 from .research import (
     assign,
     merge_worker_results,
@@ -36,7 +39,7 @@ from .research import (
     unknown_references,
 )
 from .result import Issue, Result
-from .runs import Run, document_read, inputs_outside, open_run
+from .runs import Run, document_read, inputs_outside, open_run, superseded_inputs
 from .stops import discovered_places
 from .validate import validate_plan
 
@@ -884,6 +887,19 @@ def _add_save_plan(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
+        "--request",
+        default=None,
+        help="The request record the plan answers, in the run (default: the run's newest).",
+    )
+    parser.add_argument(
+        "--candidates",
+        default=None,
+        help=(
+            "The stop candidates the plan's stops answer, in the run (default: the run's "
+            "newest). They must have been resolved against the same request version."
+        ),
+    )
+    parser.add_argument(
         "--run",
         required=True,
         help=(
@@ -934,7 +950,14 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
 
     # A day is a document `assemble-day` wrote into a run, so one from
     # elsewhere would put figures in the plan this run cannot show (task 10).
-    outside = inputs_outside(run, [("day", name) for name in args.day or []])
+    outside = inputs_outside(
+        run,
+        [
+            *(("day", name) for name in args.day or []),
+            ("request", args.request),
+            ("stop-candidates", args.candidates),
+        ],
+    )
     if outside:
         return Result.from_issues(
             "save-plan",
@@ -942,6 +965,48 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             None,
             outside_run_issues("save-plan", outside, str(run.path)),
         )
+
+    # The request version the plan answers and the candidates its stops answer,
+    # named in the version's row (D-56): a plan is checked against what it
+    # answered, and a later revision of either is visible as one.
+    request_read = document_read(run, "request-record", args.request)
+    if request_read.path is None or request_read.row is None:
+        return Result.input_error(
+            "save-plan",
+            "request_missing",
+            "This run holds no request record, so there is nothing the plan answers. Run "
+            "save-request first; it takes a rider's own request file as well as a drafted one.",
+        )
+    try:
+        record = RequestRecord.model_validate_json(request_read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "save-plan",
+            "request_unreadable",
+            f"Could not read the request record {request_read.path}: {exc}",
+        )
+    candidates_read = document_read(run, "stop-candidates", args.candidates)
+    candidates_request = None
+    if candidates_read.path is not None:
+        try:
+            candidates_request = StopCandidates.model_validate_json(
+                candidates_read.path.read_text(encoding="utf-8")
+            ).request_record
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                "save-plan",
+                "stop_candidates_unreadable",
+                f"Could not read the stop candidates {candidates_read.path}: {exc}",
+            )
+    request_relative = str(request_read.row["path"])
+    refused = plan_input_issues(submitted.request, record, request_relative, candidates_request)
+    if refused:
+        return Result.from_issues(
+            "save-plan", f"Refused: {refused[0].message} Nothing was saved.", None, refused
+        )
+    answered = [request_relative] + (
+        [str(candidates_read.row["path"])] if candidates_read.row is not None else []
+    )
 
     previous = _plan_versions(run.path)
     version = (previous[-1] if previous else 0) + 1
@@ -956,8 +1021,8 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "plan",
         plan.model_dump(mode="json"),
         directory="plans",
-        parameters=call_parameters(args, "plan", "day"),
-        derived_from=_inside_the_run(run, list(args.day or [])),
+        parameters=call_parameters(args, "plan", "day", "request", "candidates"),
+        derived_from=[*answered, *_inside_the_run(run, list(args.day or []))],
     )
     path = document.path
 
@@ -998,12 +1063,49 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "days": len(plan.days),
         "created_at": plan.created_at.isoformat() if plan.created_at else None,
         "day_files": list(args.day or []),
+        "request_record": request_read.to_dict(),
+        "stop_candidates": candidates_read.to_dict(),
         "note": (
             "Saving checks the plan's structure, not its truth. Run validate-plan for the "
             "constraint and consistency checks."
         ),
     }
     return Result.from_issues("save-plan", message, data, issues)
+
+
+def _plan_answers(args: argparse.Namespace) -> tuple[Any, list[dict[str, str]] | None]:
+    """The candidates and the superseded inputs of a plan the run saved.
+
+    Both are None where there is no run or the plan is not one of its
+    documents -- nobody can say what it answered. A saved plan that names no
+    candidates version answered none, which is an empty list, not None.
+    """
+    if not args.run:
+        return None, None
+    run = open_run(args.run)
+    relative = _inside_the_run(run, [args.plan])
+    rows = {row.get("path"): row for row in run.documents()}
+    row = rows.get(relative[0]) if relative else None
+    if row is None:
+        return None, None
+    answered = list(row.get("derived_from") or [])
+    named = [path for path in answered if (rows.get(path) or {}).get("kind") == "stop-candidates"]
+    candidates: list = []
+    for path in named:
+        try:
+            candidates = StopCandidates.model_validate_json(
+                (run.path / path).read_text(encoding="utf-8")
+            ).candidates
+        except (OSError, ValueError) as exc:
+            return (
+                Result.input_error(
+                    "validate-plan",
+                    "stop_candidates_unreadable",
+                    f"Could not read the stop candidates {path} the plan names: {exc}",
+                ),
+                None,
+            )
+    return candidates, superseded_inputs(run, relative[0])
 
 
 def _inside_the_run(run: Run, given: Sequence[str | None]) -> list[str]:
@@ -1110,6 +1212,13 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
                     f"Could not read the worker result from {path}: {exc}",
                 )
 
+    # What the plan answered, read off its own row rather than the run's newest
+    # (D-56): a plan is checked against the request version and candidates it
+    # names, and a revision of either since is reported as one.
+    stop_candidates, superseded = _plan_answers(args)
+    if isinstance(stop_candidates, Result):
+        return stop_candidates
+
     report = validate_plan(
         plan,
         pacing=trip_pacing(
@@ -1119,6 +1228,8 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
             ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
         ),
         worker_results=worker_results,
+        stop_candidates=stop_candidates,
+        superseded=superseded,
     )
 
     passed = sum(1 for check in report.checks if check.status == "pass")
