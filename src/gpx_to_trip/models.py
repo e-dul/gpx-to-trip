@@ -1520,6 +1520,9 @@ class RunManifest(StrictModel):
 # --- §3.1: what the rider named (slice 7e task 3) ------------------------------
 
 StopLineField = Literal["mandatory_stops", "locked_decisions"]
+# The names a match is compared with (D-55): discovery's label and the three
+# alternative-name tags `places.KEPT_TAGS` retains.
+NameTag = Literal["name", "alt_name", "official_name", "short_name"]
 STOP_LINE_FIELDS: tuple[str, ...] = ("mandatory_stops", "locked_decisions")
 
 # How much of the line the id's readable part keeps. The hash is what makes the
@@ -1591,18 +1594,13 @@ class StopReadings(StrictModel):
     """Every reading the agent hands ``resolve-stops`` for one request version.
 
     The closest existing type is a bare list of :class:`StopReading`, and it
-    cannot hold the invariant this exists for: **which request version the
-    readings were made from**, so a set read against a request the rider has
-    since corrected is visibly stale (slice 7e, § Order). One reading per line:
-    two for the same line would be two answers to one question.
+    cannot hold the invariant this exists for: **one reading per line** -- two
+    for the same line would be two answers to one question. The request
+    version the readings were made from is not in here: a draft carries
+    judgement, and the documents it was made from are named by flag
+    (docs/development.md § *How a command takes the agent's judgement*).
     """
 
-    request_record: OneLine = Field(
-        description=(
-            "The request record the readings were made from, as its path in the run "
-            "(input/request-record-v<N>.json)."
-        )
-    )
     readings: list[StopReading] = Field(
         default_factory=list, max_length=len(STOP_LINE_FIELDS) * MAX_LIST_ITEMS
     )
@@ -1666,6 +1664,13 @@ class PlaceResolution(StrictModel):
     name: str | None = Field(default=None, description="Discovery's label for the place.")
     at_km: NonNegativeFloat
     offset_m: NonNegativeFloat
+    matched_on: NameTag | None = Field(
+        default=None,
+        description=(
+            "Which of the place's names equalled the reading's (D-55). None where the "
+            "agent chose the place rather than the match rule."
+        ),
+    )
 
 
 class PositionResolution(StrictModel):
@@ -1678,6 +1683,13 @@ class PositionResolution(StrictModel):
 
     resolution: Literal["position"] = "position"
     at_km: NonNegativeFloat
+    considered: list[ConsideredPlace] = Field(
+        default_factory=list,
+        description=(
+            "Places of the reading's category within reach of the position, listed and "
+            "never chosen: which one answers it is the agent's to settle."
+        ),
+    )
 
 
 class UnresolvedResolution(StrictModel):
@@ -1693,6 +1705,13 @@ class UnresolvedResolution(StrictModel):
     resolution: Literal["unresolved"] = "unresolved"
     reason: OneLine
     considered: list[ConsideredPlace] = Field(default_factory=list)
+    considered_total: NonNegativeInt | None = Field(
+        default=None,
+        description=(
+            "How many places qualified as options before the list was cut to the first "
+            "few. None where the agent wrote the outcome."
+        ),
+    )
 
 
 StopResolution = Annotated[
@@ -1731,6 +1750,33 @@ class StopCandidate(StrictModel):
         return self
 
 
+class StopCandidates(StrictModel):
+    """Every candidate one ``resolve-stops`` call, or one revision, produced.
+
+    The closest existing type is :class:`StopReadings`, and it cannot hold the
+    invariant this exists for: **the request version and the discovery pass the
+    outcomes were resolved against**, which a reading has none of and which a
+    revision has to resolve its places against again.
+
+    It is also ``save-stop-candidates``' input: the agent edits the version it
+    was given and hands it back. The tool takes the request version and the
+    pass from the version revised, refuses a draft naming others, refuses a
+    changed reading, and refills a place's label and position from the pass by
+    its OSM reference -- so only the outcome is the agent's.
+    """
+
+    request_record: OneLine = Field(
+        description="The request record the lines were read from, as its path in the run."
+    )
+    places: OneLine = Field(
+        description="The discovery pass the outcomes were resolved against, as its path in the run."
+    )
+    reach_budget_m: PositiveFloat = Field(
+        description="D-31's budget a kilometre the rider gave was measured against."
+    )
+    candidates: list[StopCandidate] = Field(default_factory=list)
+
+
 # Deliberately unpublished, and why: ``NearestCandidate``, ``StopSearch``,
 # ``StopWeight``, ``StopSpan``, ``StopPlacement``'s neighbours and
 # ``MergedCandidate`` are written by a tool and only read -- a caller that
@@ -1762,6 +1808,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "stop-reading": StopReading,
     "stop-readings": StopReadings,
     "stop-candidate": StopCandidate,
+    "stop-candidates": StopCandidates,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,

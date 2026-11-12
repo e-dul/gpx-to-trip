@@ -439,6 +439,10 @@ TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
         "research",
         "schedule",
         "sources",
+        # Only resolve-stops and save-stop-candidates write one (D-55): a set
+        # from outside the run resolved another run's request against another
+        # run's pass.
+        "stop-candidates",
     }
 )
 
@@ -457,6 +461,9 @@ TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
 REQUIRED_FOR_COMPLETE: tuple[str, ...] = (
     "inspect-route",
     "find-places-along-route",
+    # Even with no stop line to resolve: *nothing to resolve* is then a
+    # recorded answer rather than a skipped step (D-55).
+    "resolve-stops",
     "evaluate-day",
     "match-stops",
     "assemble-day",

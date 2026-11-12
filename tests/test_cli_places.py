@@ -29,7 +29,7 @@ from gpx_to_trip.models import (
 )
 from gpx_to_trip.overpass import DEFAULT_ENDPOINT, OverpassError
 from gpx_to_trip.overpass_cache import FileCache
-from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
 
 # --- find-places-along-route -------------------------------------------------
@@ -1800,3 +1800,211 @@ def test_every_placed_stop_carries_a_buffer_free_arrival(capsys, tmp_path, singl
     assert first["arrival"] == "09:00"
     assert day["data"]["buffer_h"] == 0.75
     assert day["data"]["finish_time"] == "14:35"
+
+
+# --- resolve-stops and save-stop-candidates (D-55, slice 7e task 4) ------------
+
+
+def _save_request(capsys, tmp_path, run: str, mandatory: list[str], name: str = "record") -> str:
+    request = {
+        "title": "Bardo to Swidnica",
+        "track": "example/single-day.gpx",
+        "default_start_time": "08:00",
+        "mandatory_stops": mandatory,
+    }
+    stated = {"default_start_time": "eight in the morning"}
+    if mandatory:
+        stated["mandatory_stops"] = "I want to see " + " and ".join(mandatory)
+    path = _write(
+        tmp_path / f"{name}.json",
+        {"request": request, "stated": stated, "source": "conversation with the rider"},
+    )
+    code, envelope = _run(capsys, "save-request", path, "--run", run)
+    assert code == EXIT_OK, envelope
+    return envelope["data"]["path"]
+
+
+def _readings(tmp_path, readings: list[dict], name: str = "readings") -> str:
+    return _write(tmp_path / f"{name}.json", {"readings": readings})
+
+
+def _grodno_run(capsys, tmp_path, single_day_gpx) -> str:
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found("Zamek Grodno", 38.0, category="attraction", osm_id=1),
+            _found("Biedronka", 64.2, category="supplies", osm_id=2),
+            _found("Biedronka", 64.6, category="supplies", osm_id=3),
+        ],
+        {"attraction": 500.0, "supplies": 300.0},
+    )
+    _save_request(capsys, tmp_path, run, ["Zamek Grodno", "Biedronka"])
+    return run
+
+
+def _resolve(capsys, tmp_path, run: str, *extra: str) -> tuple[int, dict]:
+    readings = _readings(
+        tmp_path,
+        [
+            {
+                "field": "mandatory_stops",
+                "line": "Zamek Grodno",
+                "name": "Zamek Grodno",
+                "kind": "attraction",
+            },
+            {
+                "field": "mandatory_stops",
+                "line": "Biedronka",
+                "name": "Biedronka",
+                "kind": "resupply",
+            },
+        ],
+    )
+    return _run(capsys, "resolve-stops", readings, "--run", run, *extra)
+
+
+def test_resolve_stops_writes_the_first_version_naming_what_it_read(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+
+    code, envelope = _resolve(capsys, tmp_path, run)
+
+    # Biedronka is two objects, so the call warns and leaves it to the agent.
+    assert code == EXIT_OK
+    assert _issue_codes(envelope) == {"stop_unresolved"}
+    data = envelope["data"]
+    assert data["counts"] == {"place": 1, "position": 0, "unresolved": 1}
+    assert data["request_record"]["chosen"] == "newest"
+    assert data["places_read"]["chosen"] == "newest"
+    assert Path(data["path"]).relative_to(run).as_posix() == "stops/stop-candidates-v1.json"
+
+    written = json.loads(Path(data["path"]).read_text(encoding="utf-8"))
+    assert written["request_record"] == "input/request-record-v1.json"
+    assert written["places"].startswith("places/places-")
+    row = open_run(run).latest_document("stop-candidates")
+    assert row["derived_from"] == [written["request_record"], written["places"]]
+
+
+def test_resolve_stops_refuses_a_run_with_no_pass_or_no_request(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    readings = _readings(tmp_path, [])
+
+    code, envelope = _run(capsys, "resolve-stops", readings, "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"request_missing"}
+
+    _save_request(capsys, tmp_path, run, [])
+    code, envelope = _run(capsys, "resolve-stops", readings, "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"places_unreadable"}
+
+
+def test_resolve_stops_with_no_stop_lines_records_an_empty_answer(capsys, tmp_path, single_day_gpx):
+    run = _searched_run(capsys, tmp_path, single_day_gpx, [], {"food": 100.0})
+    _save_request(capsys, tmp_path, run, [])
+
+    code, envelope = _run(capsys, "resolve-stops", _readings(tmp_path, []), "--run", run)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["candidates"] == []
+    assert Path(envelope["data"]["path"]).is_file()
+
+
+def test_resolve_stops_refuses_a_misquoted_line_and_writes_nothing(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    readings = _readings(
+        tmp_path,
+        [
+            {"field": "mandatory_stops", "line": "Grodno castle", "kind": "attraction"},
+            {"field": "mandatory_stops", "line": "Biedronka", "kind": "resupply"},
+        ],
+    )
+
+    code, envelope = _run(capsys, "resolve-stops", readings, "--run", run)
+
+    # Refused by a check, as save-request refuses a record: nothing is written.
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue_codes(envelope) == {"stop_line_not_in_request", "mandatory_stop_unread"}
+    assert open_run(run).latest_document("stop-candidates") is None
+
+
+def test_resolve_stops_against_an_older_request_warns(capsys, tmp_path, single_day_gpx):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _save_request(capsys, tmp_path, run, ["Zamek Grodno", "Biedronka", "Bardo"], name="v2")
+
+    code, envelope = _resolve(
+        capsys, tmp_path, run, "--request", str(Path(run) / "input/request-record-v1.json")
+    )
+
+    assert code == EXIT_OK
+    assert "request_superseded" in _issue_codes(envelope)
+    assert envelope["data"]["request_record"]["chosen"] == "named"
+
+
+def test_resolve_stops_refuses_a_request_record_from_outside_the_run(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    foreign = _write(tmp_path / "elsewhere" / "request-record-v1.json", {"request": {}})
+
+    _, envelope = _resolve(capsys, tmp_path, run, "--request", foreign)
+
+    assert _issue_codes(envelope) == {"input_outside_the_run"}
+
+
+def _edited_draft(tmp_path, resolved: dict, osm_id: int) -> tuple[str, str]:
+    """The written v1, edited the way the agent does: one outcome replaced."""
+    document = json.loads(Path(resolved["data"]["path"]).read_text(encoding="utf-8"))
+    unresolved = next(
+        c for c in document["candidates"] if c["outcome"]["resolution"] == "unresolved"
+    )
+    unresolved["outcome"] = {
+        "resolution": "place",
+        "osm_type": "node",
+        "osm_id": osm_id,
+        "category": "supplies",
+        "at_km": 0.0,
+        "offset_m": 0.0,
+    }
+    return _write(tmp_path / "draft.json", document), unresolved["candidate_id"]
+
+
+def test_save_stop_candidates_records_the_choice_against_what_v1_read(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _, resolved = _resolve(capsys, tmp_path, run)
+    draft, chosen_id = _edited_draft(tmp_path, resolved, 3)
+
+    code, envelope = _run(capsys, "save-stop-candidates", draft, "--run", run)
+
+    assert code == EXIT_OK
+    assert envelope["status"] == "ok"
+    data = envelope["data"]
+    assert data["counts"] == {"place": 2, "position": 0, "unresolved": 0}
+    assert data["revised"] == [chosen_id]
+    chosen = next(c for c in data["candidates"] if c["candidate_id"] == chosen_id)
+    # Refilled from the pass, not the draft's zeros.
+    assert (chosen["outcome"]["at_km"], chosen["outcome"]["category"]) == (64.6, "supplies")
+    assert Path(data["path"]).name == "stop-candidates-v2.json"
+    row = open_run(run).latest_document("stop-candidates")
+    assert row["derived_from"][-1] == "stops/stop-candidates-v1.json"
+    assert data["supersedes"] == "stops/stop-candidates-v1.json"
+
+
+def test_save_stop_candidates_refuses_a_place_the_pass_does_not_hold(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _, resolved = _resolve(capsys, tmp_path, run)
+    draft, _ = _edited_draft(tmp_path, resolved, 999)
+
+    _, envelope = _run(capsys, "save-stop-candidates", draft, "--run", run)
+
+    assert _issue_codes(envelope) == {"stop_place_not_in_pass"}
+    assert open_run(run).latest_document("stop-candidates")["number"] == 1

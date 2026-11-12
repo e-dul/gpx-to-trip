@@ -556,6 +556,11 @@ KEPT_TAGS: tuple[str, ...] = (
     "wikipedia",
     "website",
     "opening_hours",
+    # The names §3.1 compares a rider's with (D-55). They are in the Overpass
+    # answer already, so keeping them changes no query and no cache entry.
+    "alt_name",
+    "official_name",
+    "short_name",
     # What separates a rest place from a roadside object of the same kind: a
     # roofed bus stop with a bench is a place to wait out a shower, a bare pole
     # is not, and only the tags tell them apart.

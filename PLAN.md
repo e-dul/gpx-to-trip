@@ -241,7 +241,9 @@ slice file. The evidence for each is in the decision or lesson it cites.
   which would be L-09 one step out.
 - **`rest` carries five tag filters** and `KEPT_TAGS` retains `shelter`,
   `covered`, `bench`, `heritage`, `ref:nid`, `wikidata`, `wikipedia`,
-  `website` and `opening_hours` beyond what a category matched on. Do not
+  `website`, `opening_hours`, and the three alternative names §3.1 matches
+  (`alt_name`, `official_name`, `short_name`, D-55) beyond what a category
+  matched on. Do not
   narrow `rest`: `shelter` and `bench` share one tag filter, so dropping
   benches saves no query cost. The discrimination a rider needs happens at
   match time, from the kept tags. A brief passes `website` as a starting point

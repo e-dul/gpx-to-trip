@@ -102,9 +102,9 @@ so after a correction a document built on an earlier version can be seen to be
 stale instead of being treated as current. It does not refuse that document:
 noticing a newer version and re-running is the agent's judgement (task 4).
 Covers `resolve-stops`, `propose-stages`, its preflight, and every caller of
-`trip_pacing`; each one's test asserts the row. A `--request` flag such a
-command adds names a version inside the run, and the default is the newest: a
-record from outside it is refused (`request` in `runs.TOOL_WRITTEN_ROLES`).
+`trip_pacing`; each one's test asserts the row. The version comes by a
+`--request` flag, never inside the agent's draft (docs/development.md § *How a
+command takes the agent's judgement*).
 
 **A decision lands with the task that implements it**, as its `D-` row (task
 19's half), not ahead of it: a rule fixed before its tool exists gets
@@ -112,8 +112,7 @@ rewritten when the tool does. Attached below as *+ n*.
 
 Revised 2026-11-11.
 
-- [ ] **1. §3.1** — 4, `resolve-stops` and
-      `save-stop-candidates`, with 5's rules and 1's reader → 4a → 4b.
+- [ ] **1. §3.1** — 4a → 4b.
 - [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight. May
       interleave with track 1.
 - [ ] **3. §4** — 8's design → 14's view, discovery's pacing columns moving
@@ -121,7 +120,7 @@ Revised 2026-11-11.
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -220,9 +219,10 @@ schema rather than from a refusal.
   the OSM reference, discovery's label, `at_km`, `offset_m`, the distance from
   the position implied, and why it was not taken. `StopAlternative` is a
   planned stop's substitute, with no reference and no distance.
-- **The input is a document, `StopReadings`** — the request version read, and
-  the readings — so `schema` publishes a top-level shape rather than a bare
-  list. The output document is task 4's.
+- **The input is a document, `StopReadings`**, so `schema` publishes a
+  top-level shape rather than a bare list. The output document is task 4's,
+  and so, since 2026-11-12, is the request version: it comes by flag, not
+  inside the readings (task 4).
 - **The place outcome uses `Place`'s field names** (`osm_type`, `osm_id`,
   `category`, `name`, `at_km`, `offset_m`), so the `PlaceRef` extraction in
   docs/plan/engineering.md § *Stop and place models — the outlook* is a move
@@ -268,21 +268,52 @@ refinement stay distinguishable. Consumers read the latest version, through
 - **Two lines on one place is a warning**, not an error: lunch and a visit in
   the same town may both be meant, and task 15 decides the minutes.
 - **No discovery pass in the run is an input error** naming the step to run.
-- **Open, for the owner to reconsider: the agent ↔ `resolve-stops` flow when
-  the request changes, and where the agent's readings live.** A candidates
-  document read a request version, and a newer one can make it stale; whether
-  a consumer refuses stale candidates, and whether the readings survive only
-  inside the document they produced or as a run input of their own
-  (docs/plan/slice-7f.md S7, the hand-written documents with no prescribed
-  location), is one question. **Part of the answer is delegated to the agent**
-  — noticing a newer request version and re-running the step is its
-  judgement — so what the tool owes is § Order's recorded version. It holds the candidates and the names
-that stayed unresolved. The
+The document holds the candidates and the names that stayed unresolved. The
 tool reports a failure as its own outcome: which candidates were considered, how
 far each was from the position implied, why none was taken. It is what replaces
 the coordinator's eye, which is neither cheap nor reproducible
 (docs/plan/slice-7c.md, *§3 matches a rider-named mandatory stop locally*,
 whose step is now §3.1).
+
+**Decided 2026-11-12 (owner)**, closing 2026-11-11's open question on the flow
+when the request changes and where the readings live:
+
+- **The request version comes by flag, not inside the draft.**
+  `resolve-stops --request`, default the run's newest record, one from outside
+  the run refused — the pattern every command follows, stated once in
+  docs/development.md § *How a command takes the agent's judgement*.
+  `StopReadings.request_record` is removed (task 3's 2026-11-12 shape, in
+  part); the version read is in the document, its row's `derived_from` and the
+  response. A stale set of readings is still caught: an edited line is no
+  longer in the record. A newer record than the one read is a warning.
+- **A newer request means `resolve-stops` again**, writing the next version
+  against it. Noticing is the agent's judgement; the readings live in the
+  candidates document they produced, and the draft stays outside the run as
+  `save-request`'s does.
+- **A reading's line is the rider's, verbatim**, and one not in the record's
+  field is an error listing the record's lines. A tolerant folded match of the
+  line, or a second paraphrased form of it beside the reading, is **not
+  adopted**: one source for the text, one id per line. Reconsidered if a run
+  shows the agent refused repeatedly for drift.
+- **A `mandatory_stops` line with no reading is an error**, and the message
+  names the fix: a reading with no name, which comes back unresolved (task 7).
+- **`save-stop-candidates` revises outcomes, not readings.** The draft is the
+  version revised, edited and handed back whole — one contract,
+  `stop-candidates`, for both directions (owner, 2026-11-12, over a separate
+  revision draft of three types). A changed reading, a candidate left out, or a
+  request version or pass other than the revised version's is refused; a place
+  is refilled from that pass by its OSM reference, whatever the draft retyped,
+  and one the pass does not hold is refused. The agent may discard any outcome the tool gave — a place
+  outside the alternatives listed, a position, or unresolved with its reason.
+  A better reading goes back through `resolve-stops`. It runs the structural
+  checks the creation runs (lines in the record, every mandatory line present,
+  every place in the pass, two lines on one place), not the match rule, whose
+  whole point is that it does not choose between alternatives.
+- **`resolve-stops` is a required call** (`runs.REQUIRED_FOR_COMPLETE`), and a
+  request with no stop lines writes an empty document: *nothing to resolve* is
+  then a recorded answer rather than a skipped step.
+- **A pass written before the alternative-name tags is read as it is.**
+  Discovery can be refreshed from the cache when a match needs them.
 
 **4b. A check reads the request.** `validate-plan` gains a check that every
 mandatory stop, and every locked decision §3.1 read as a stop, in the run's
@@ -348,6 +379,45 @@ from the rider's line (task 3) and the tool matching only that —
   is offered**, never turning several plausible candidates into a match —
   procedure §3.1's *code never settles a doubtful one*. Task 1 closes with this
   sub-decision.
+
+**Refined 2026-11-12 (owner)** — the rule as built, and the D-55 row it lands
+as:
+
+- **Folding is `casefold`, NFKD, combining marks stripped, and a table** for
+  the letters NFKD does not decompose (ł, ø, đ, ß, æ, œ, þ): NFKD alone turns
+  *Łódź* into *odz*, so on this project's routes it would never equal a rider's
+  *Lodz*.
+- **A match is counted by OSM object**, `(osm_type, osm_id)`. Discovery stores
+  one object once per category it matched (`way 257197366`, *Restauracja
+  Wieża*, is `attraction` and `food` in every 2026-11-05 pass), so one object
+  is one match: the reading's category picks the entry, and where the reading
+  states none and the object has several, the line is unresolved — the
+  outcome's category is the agent's call. Several objects (three *Biedronka*
+  nodes at km 64.2–64.6) are the judgement case.
+- **A kilometre settles a match, it never excludes one.** One object answering
+  the name is a match when the reading gives no kilometre, or when it is within
+  D-31's reach budget of it. Otherwise the line is unresolved and every option
+  is offered — the name's matches and the partial ones — sorted by
+  `distance_from_implied_km`: *Zamek Grodno at km 30* with Grodno at km 38
+  offers *Zamek ABC* at 31.2 before *Zamek Grodno* at 38, and the agent or the
+  rider decides. **Several objects of the name stay unresolved even when one
+  alone is within reach** (owner, 2026-11-12): the nearest is offered first,
+  with `stop_unresolved`, rather than code settling it — a misremembered
+  kilometre beside a same-named place would otherwise pick the wrong one
+  silently (a castle *Zamek Grodno* at km 38, a restaurant of that name at km
+  30.4, the rider saying km 30). A reading with a kilometre and no name is a `position`, with
+  the places of its category within reach listed and never chosen. **Known
+  refinement:** one score combining name similarity with distance, rather than
+  distance alone.
+- **An alternative**, first version: a place whose folded name shares a whole
+  word (three letters or more) with the reading's name, or a place of the
+  reading's category within reach of its kilometre. Ordered by distance from
+  the kilometre where one is given, then by `interest_categories`, then along
+  the route, then by name; at most five, with the total reported.
+- **A town**: the agent reads a facility in a town as the facility's category
+  with the town as `name` (*lunch in Bielawa* → `food`, *Bielawa*), so the
+  category disqualifies a shop of the town's name, and an unresolved line's
+  reason points at docs/plan/slice-8b.md, which carries this case.
 
 **6. A clarification reaches the request record — decided 2026-11-11**, as
 another `save-request` version (D-42; the version is the mark of having arrived
@@ -682,11 +752,11 @@ The comparison is written once per reader, in that reader's file.
 **What 7d changed about closing, which the mapped skill has to carry**
 (2026-11-10). The run cannot close `complete` until each of
 `runs.REQUIRED_FOR_COMPLETE` has a **successful** call recorded —
-`inspect-route`, `find-places-along-route`, `evaluate-day`, `match-stops`,
-`assemble-day`, `save-plan`, `validate-plan`, `save-report`, `export-days` —
-and `save-report` and `export-days` are two the old skill did not run at all.
-Research and `propose-areas` are deliberately not required. **`propose-stages`
-and `resolve-stops` both join that list, and `evaluate-day` and `match-stops`
+`inspect-route`, `find-places-along-route`, `resolve-stops` (since task 4),
+`evaluate-day`, `match-stops`, `assemble-day`, `save-plan`, `validate-plan`,
+`save-report`, `export-days` — and `save-report` and `export-days` are two the
+old skill did not run at all. Research and `propose-areas` are deliberately not
+required. **`propose-stages` joins that list, and `evaluate-day` and `match-stops`
 leave it with task 11** (owner, 2026-11-10 and 2026-11-11): §4 and
 §3.1 are steps of the spine, so a run that closes `complete` without them is a
 run that skipped a step while claiming it ran. Adding them is a line each in

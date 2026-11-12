@@ -1,0 +1,550 @@
+"""§3.1: what the rider named, resolved against one discovery pass (D-55).
+
+The agent reads each request line -- the name, the kilometre the rider gave,
+the category -- and this module matches only that reading. Equality once
+folded settles a match; anything that needs judgement comes back unresolved
+with the options it considered, because procedure §3.1 leaves a doubtful match
+to the rider. A revision records the choice afterwards and runs the same
+structural checks, never the match rule, whose point is that it does not
+choose.
+
+Pure: the request, the readings and the pass's places come in as values, and
+the command line resolves which documents they were.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from .models import (
+    STOP_LINE_FIELDS,
+    ConsideredPlace,
+    NameTag,
+    PlaceResolution,
+    PositionResolution,
+    StopCandidate,
+    StopCandidates,
+    StopReading,
+    StopResolution,
+    TripRequest,
+    UnresolvedResolution,
+    candidate_id,
+)
+from .places import Place
+from .result import Issue
+from .stops import DEFAULT_REACH_BUDGET_M, reach_cost_m
+
+__all__ = [
+    "MAX_ALTERNATIVES",
+    "Resolution",
+    "check_candidates",
+    "fold",
+    "resolve_stops",
+    "revise_candidates",
+]
+
+# The letters NFKD leaves whole, so stripping combining marks alone would drop
+# them: *Łódź* would fold to *odz* and never equal a rider's *Lodz* (D-55).
+# Applied after `casefold`, so only the lower-case forms are needed.
+_UNDECOMPOSED = str.maketrans(
+    {"ł": "l", "ø": "o", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th", "ı": "i"}
+)
+
+# The alternative-name tags a match is compared with, in the order they are
+# tried after discovery's own label. `places.KEPT_TAGS` retains all three.
+_NAME_TAGS: tuple[NameTag, ...] = ("alt_name", "official_name", "short_name")
+
+# How many options an unresolved line carries; the total is reported beside
+# them. A first figure (slice 7e task 5), refined when runs show what it cuts.
+MAX_ALTERNATIVES = 5
+
+# A word shorter than this is a preposition or an initial, and sharing one is
+# not a partial match (*w*, *na*, *St*).
+_MIN_WORD_CHARS = 3
+
+_SETTLEMENT_NOTE = (
+    "A town or village cannot be resolved until discovery has a settlement category "
+    "(docs/plan/slice-8b.md)."
+)
+
+
+def fold(text: str) -> str:
+    """``text`` as a name is compared: case, diacritics and spacing folded away."""
+    folded = unicodedata.normalize("NFKD", text.casefold().translate(_UNDECOMPOSED))
+    stripped = "".join(c for c in folded if not unicodedata.combining(c))
+    return " ".join(stripped.split())
+
+
+def _words(folded: str) -> set[str]:
+    return {word for word in re.findall(r"[^\W_]+", folded) if len(word) >= _MIN_WORD_CHARS}
+
+
+def _names(place: Place) -> Iterable[tuple[NameTag, str]]:
+    """Every name the place answers to, folded, with the tag it came from."""
+    if place.name:
+        yield "name", fold(place.name)
+    for tag in _NAME_TAGS:
+        # OpenStreetMap separates several values of one key with a semicolon.
+        for value in (place.tags.get(tag) or "").split(";"):
+            if value.strip():
+                yield tag, fold(value)
+
+
+def _key(place: Place) -> tuple[str, int]:
+    return (place.osm_type, place.osm_id)
+
+
+@dataclass(frozen=True)
+class Resolution:
+    """The candidates a call produced and what it found wrong with them.
+
+    Empty candidates with an error among the issues means the call is refused
+    and nothing should be written.
+    """
+
+    candidates: list[StopCandidate]
+    issues: list[Issue] = field(default_factory=list)
+
+    @property
+    def refused(self) -> bool:
+        return any(issue.severity == "error" for issue in self.issues)
+
+    def counts(self) -> dict[str, int]:
+        counts = {"place": 0, "position": 0, "unresolved": 0}
+        for candidate in self.candidates:
+            counts[candidate.outcome.resolution] += 1
+        return counts
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "counts": self.counts(),
+            "candidates": [c.model_dump(mode="json") for c in self.candidates],
+        }
+
+
+# --- the match ---------------------------------------------------------------
+
+
+def _considered(place: Place, at_km: float | None, rejected_because: str) -> ConsideredPlace:
+    return ConsideredPlace(
+        osm_type=place.osm_type,
+        osm_id=place.osm_id,
+        category=place.category,
+        name=place.name,
+        at_km=round(place.at_km, 3),
+        offset_m=round(place.offset_m, 1),
+        distance_from_implied_km=None if at_km is None else round(abs(place.at_km - at_km), 3),
+        rejected_because=rejected_because,
+    )
+
+
+def _ordered(
+    options: Sequence[tuple[Place, str]],
+    at_km: float | None,
+    priority: Sequence[str],
+) -> tuple[list[ConsideredPlace], int]:
+    """The options as offered: nearest the rider's kilometre first, then the
+    categories the rider prioritised (D-53), then along the route, then by name.
+
+    ``interest_categories`` only orders. Nothing here turns an option into a
+    match.
+    """
+    rank = {category: index for index, category in enumerate(priority)}
+    unique: dict[tuple[str, int, str], tuple[Place, str]] = {}
+    for place, why in options:
+        unique.setdefault(place.key, (place, why))
+    ordered = sorted(
+        unique.values(),
+        key=lambda item: (
+            0.0 if at_km is None else abs(item[0].at_km - at_km),
+            rank.get(item[0].category, len(rank)),
+            item[0].at_km,
+            item[0].name or "",
+        ),
+    )
+    return [_considered(p, at_km, why) for p, why in ordered[:MAX_ALTERNATIVES]], len(ordered)
+
+
+def _within_reach(places: Iterable[Place], at_km: float, reach_budget_m: float) -> list[Place]:
+    return [p for p in places if reach_cost_m(p, at_km) <= reach_budget_m]
+
+
+def _resolve_one(
+    reading: StopReading,
+    places: Sequence[Place],
+    priority: Sequence[str],
+    reach_budget_m: float,
+) -> StopResolution:
+    at_km = reading.at_km
+    pool = [p for p in places if reading.category is None or p.category == reading.category]
+
+    if reading.name is None:
+        if at_km is None:
+            return UnresolvedResolution(
+                reason=(
+                    "The line names no place and no kilometre. What it is -- a preference, "
+                    "a constraint, a stop -- is the agent's to decide."
+                ),
+                considered_total=0,
+            )
+        nearby = _within_reach(pool, at_km, reach_budget_m) if reading.category else []
+        considered, _ = _ordered(
+            [
+                (p, f"within reach of km {at_km:g}; which place answers it is not settled")
+                for p in nearby
+            ],
+            at_km,
+            priority,
+        )
+        return PositionResolution(at_km=at_km, considered=considered)
+
+    wanted = fold(reading.name)
+    exact: dict[tuple[str, int], list[tuple[Place, NameTag]]] = {}
+    for place in pool:
+        tag = next((tag for tag, name in _names(place) if name == wanted), None)
+        if tag is not None:
+            exact.setdefault(_key(place), []).append((place, tag))
+
+    if len(exact) == 1:
+        (entries,) = exact.values()
+        if len(entries) > 1:
+            categories = ", ".join(sorted(p.category for p, _ in entries))
+            considered, total = _ordered(
+                [(p, "the same object under another category") for p, _ in entries],
+                at_km,
+                priority,
+            )
+            return UnresolvedResolution(
+                reason=(
+                    f"{reading.name!r} is one OpenStreetMap object found as {categories}; "
+                    "the reading states no category, and which one the stop is for is the "
+                    "agent's call."
+                ),
+                considered=considered,
+                considered_total=total,
+            )
+        place, tag = entries[0]
+        if at_km is None or reach_cost_m(place, at_km) <= reach_budget_m:
+            return PlaceResolution(
+                osm_type=place.osm_type,
+                osm_id=place.osm_id,
+                category=place.category,
+                name=place.name,
+                at_km=round(place.at_km, 3),
+                offset_m=round(place.offset_m, 1),
+                matched_on=tag,
+            )
+
+    # Everything from here is a judgement: the options are offered, never matched.
+    options: list[tuple[Place, str]] = []
+    for entries in exact.values():
+        for place, _ in entries:
+            if at_km is not None and reach_cost_m(place, at_km) > reach_budget_m:
+                why = (
+                    f"the name, but {reach_cost_m(place, at_km):.0f} m of reach from km "
+                    f"{at_km:g}, past the {reach_budget_m:.0f} m budget"
+                )
+            else:
+                why = f"one of {len(exact)} places with this name"
+            options.append((place, why))
+    words = _words(wanted)
+    exact_keys = set(exact)
+    for place in pool:
+        if _key(place) in exact_keys:
+            continue
+        if words and any(words & _words(name) for _, name in _names(place)):
+            options.append((place, "shares a word of the name, not the name"))
+    if at_km is not None and reading.category is not None:
+        for place in _within_reach(pool, at_km, reach_budget_m):
+            if _key(place) not in exact_keys:
+                options.append((place, f"within reach of km {at_km:g}, under another name"))
+    considered, total = _ordered(options, at_km, priority)
+
+    category = f" as {reading.category}" if reading.category else ""
+    if not exact:
+        reason = f"No place in the pass is called {reading.name!r}{category}. {_SETTLEMENT_NOTE}"
+    elif len(exact) > 1:
+        reason = (
+            f"{len(exact)} places in the pass are called {reading.name!r}{category}; which one "
+            "is meant is the agent's or the rider's call."
+        )
+    else:
+        ((place, _),) = next(iter(exact.values()))
+        reason = (
+            f"The one place called {reading.name!r}{category} is at km {place.at_km:.1f}, "
+            f"beyond reach of km {at_km:g} the rider gave: either the kilometre or the name "
+            "is not the one meant."
+        )
+    return UnresolvedResolution(reason=reason, considered=considered, considered_total=total)
+
+
+# --- the checks both paths run ------------------------------------------------
+
+
+def _line_issues(readings: Sequence[StopReading], request: TripRequest) -> list[Issue]:
+    issues: list[Issue] = []
+    for reading in readings:
+        lines = list(getattr(request, reading.field))
+        if reading.line not in lines:
+            issues.append(
+                Issue(
+                    "stop_line_not_in_request",
+                    "error",
+                    f"{reading.field} line {reading.line!r} is not in the request version "
+                    "read. Quote the line verbatim; the record's lines are: "
+                    + (", ".join(repr(line) for line in lines) or "none")
+                    + ".",
+                    {"field": reading.field, "line": reading.line, "lines": lines},
+                )
+            )
+    read = {reading.line for reading in readings if reading.field == "mandatory_stops"}
+    for line in request.mandatory_stops:
+        if line not in read:
+            issues.append(
+                Issue(
+                    "mandatory_stop_unread",
+                    "error",
+                    f"mandatory_stops line {line!r} has no reading. Every mandatory stop is "
+                    "read; one that names no place is read with no name, and comes back "
+                    "unresolved for the agent to settle.",
+                    {"field": "mandatory_stops", "line": line},
+                )
+            )
+    return issues
+
+
+def check_candidates(
+    candidates: Sequence[StopCandidate],
+    request: TripRequest,
+    places: Sequence[Place],
+    *,
+    newer_request: str | None = None,
+) -> list[Issue]:
+    """The structural checks a creation and every revision run (D-55).
+
+    Every line verbatim in the request version read, every mandatory line
+    read, every place in the pass by its OSM reference; two lines on one place
+    and an unresolved line are warnings. Not the match rule: a revision is
+    where the choice the rule refuses to make is recorded.
+    """
+    issues = _line_issues([c.reading for c in candidates], request)
+    in_pass = {place.key for place in places}
+    on_place: dict[tuple[str, int], list[str]] = {}
+    for candidate in candidates:
+        outcome = candidate.outcome
+        if isinstance(outcome, PlaceResolution):
+            if (outcome.osm_type, outcome.osm_id, outcome.category) not in in_pass:
+                issues.append(
+                    Issue(
+                        "stop_place_not_in_pass",
+                        "error",
+                        f"{candidate.candidate_id} names {outcome.osm_type} {outcome.osm_id} "
+                        f"as {outcome.category}, which the discovery pass does not hold.",
+                        {"candidate_id": candidate.candidate_id},
+                    )
+                )
+            on_place.setdefault((outcome.osm_type, outcome.osm_id), []).append(
+                candidate.candidate_id
+            )
+        elif isinstance(outcome, UnresolvedResolution):
+            issues.append(
+                Issue(
+                    "stop_unresolved",
+                    "warning",
+                    f"{candidate.reading.field} line {candidate.reading.line!r} is unresolved: "
+                    f"{outcome.reason}",
+                    {
+                        "candidate_id": candidate.candidate_id,
+                        "considered": len(outcome.considered),
+                    },
+                )
+            )
+    for (osm_type, osm_id), ids in on_place.items():
+        if len(ids) > 1:
+            issues.append(
+                Issue(
+                    "stops_share_place",
+                    "warning",
+                    f"{len(ids)} lines resolve to {osm_type} {osm_id}. Lunch and a visit in one "
+                    "place may both be meant; the minutes are not added twice by this.",
+                    {"osm_type": osm_type, "osm_id": osm_id, "candidate_ids": ids},
+                )
+            )
+    if newer_request is not None:
+        issues.append(
+            Issue(
+                "request_superseded",
+                "warning",
+                f"The run holds a newer request version, {newer_request}. These candidates "
+                "answer an earlier one; run resolve-stops against the newer version if the "
+                "rider's correction touches a stop.",
+                {"newer": newer_request},
+            )
+        )
+    return issues
+
+
+# --- the two entry points -----------------------------------------------------
+
+
+def resolve_stops(
+    readings: Sequence[StopReading],
+    request: TripRequest,
+    places: Sequence[Place],
+    *,
+    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
+    newer_request: str | None = None,
+) -> Resolution:
+    """Resolve each reading against the pass, or refuse the batch.
+
+    The readings are refused, and nothing is resolved, when one quotes a line
+    the request version does not hold or a mandatory line has none: a
+    candidate for a line the rider never wrote, beside the real line reported
+    unresolved, is the confusion the id exists to prevent.
+    """
+    refused = [i for i in _line_issues(readings, request) if i.severity == "error"]
+    if refused:
+        return Resolution([], refused)
+    order = {name: index for index, name in enumerate(STOP_LINE_FIELDS)}
+    ordered = sorted(
+        readings,
+        key=lambda r: (order[r.field], list(getattr(request, r.field)).index(r.line)),
+    )
+    candidates = [
+        StopCandidate(
+            candidate_id=candidate_id(reading.field, reading.line),
+            reading=reading,
+            outcome=_resolve_one(
+                reading, places, list(request.interest_categories), reach_budget_m
+            ),
+        )
+        for reading in ordered
+    ]
+    return Resolution(
+        candidates, check_candidates(candidates, request, places, newer_request=newer_request)
+    )
+
+
+def _refilled(
+    outcome: PlaceResolution, places: Sequence[Place], candidate: str
+) -> PlaceResolution | Issue:
+    """The agent's place, with everything but its reference taken from the pass."""
+    key = (outcome.osm_type, outcome.osm_id, outcome.category)
+    place = next((p for p in places if p.key == key), None)
+    if place is None:
+        return Issue(
+            "stop_place_not_in_pass",
+            "error",
+            f"{candidate} names {outcome.osm_type} {outcome.osm_id} as {outcome.category}, "
+            "which the discovery pass does not hold. A place is chosen from what was found.",
+            {"candidate_id": candidate},
+        )
+    return PlaceResolution(
+        osm_type=place.osm_type,
+        osm_id=place.osm_id,
+        category=place.category,
+        name=place.name,
+        at_km=round(place.at_km, 3),
+        offset_m=round(place.offset_m, 1),
+    )
+
+
+def _same_place(a: StopResolution, b: StopResolution) -> bool:
+    return (
+        isinstance(a, PlaceResolution)
+        and isinstance(b, PlaceResolution)
+        and (a.osm_type, a.osm_id, a.category) == (b.osm_type, b.osm_id, b.category)
+    )
+
+
+def revise_candidates(
+    previous: StopCandidates,
+    draft: StopCandidates,
+    request: TripRequest,
+    places: Sequence[Place],
+    *,
+    newer_request: str | None = None,
+) -> Resolution:
+    """The version revised, with the outcomes the agent changed in the draft.
+
+    The draft is the whole document, edited. Every candidate of the version
+    revised has to be in it with its reading unchanged -- a better reading is
+    a new ``resolve-stops`` call -- and no other. A place is named by its OSM
+    reference and refilled from the pass; an outcome left as it was keeps the
+    tool's, including which name matched.
+    """
+    refused: list[Issue] = [
+        Issue(
+            "stop_candidates_draft_mismatch",
+            "error",
+            f"The draft's {name} is {getattr(draft, name)!r}, and the version revised read "
+            f"{getattr(previous, name)!r}. A revision is resolved against what the version "
+            "it supersedes read; a newer request or pass is a new resolve-stops call.",
+            {"field": name},
+        )
+        for name in ("request_record", "places", "reach_budget_m")
+        if getattr(draft, name) != getattr(previous, name)
+    ]
+    by_id: Mapping[str, StopCandidate] = {c.candidate_id: c for c in previous.candidates}
+    drafted = {c.candidate_id for c in draft.candidates}
+    refused += [
+        Issue(
+            "stop_candidate_missing",
+            "error",
+            f"{candidate_id_} is in the version revised and not in the draft. Hand back "
+            "every candidate; one that is not changed is left as it was.",
+            {"candidate_id": candidate_id_},
+        )
+        for candidate_id_ in by_id
+        if candidate_id_ not in drafted
+    ]
+    candidates: list[StopCandidate] = []
+    for candidate in draft.candidates:
+        before = by_id.get(candidate.candidate_id)
+        if before is None:
+            refused.append(
+                Issue(
+                    "stop_candidate_unknown",
+                    "error",
+                    f"{candidate.candidate_id} is not a candidate of the version revised. "
+                    "Candidates are made by resolve-stops, one per line it read.",
+                    {"candidate_id": candidate.candidate_id, "known": sorted(by_id)},
+                )
+            )
+            continue
+        if candidate.reading != before.reading:
+            refused.append(
+                Issue(
+                    "stop_reading_changed",
+                    "error",
+                    f"{candidate.candidate_id}'s reading differs from the version revised. "
+                    "A revision changes outcomes; a better reading is a new resolve-stops "
+                    "call.",
+                    {"candidate_id": candidate.candidate_id},
+                )
+            )
+            continue
+        outcome = candidate.outcome
+        if _same_place(outcome, before.outcome) or outcome == before.outcome:
+            candidates.append(before)
+            continue
+        if isinstance(outcome, PlaceResolution):
+            filled = _refilled(outcome, places, candidate.candidate_id)
+            if isinstance(filled, Issue):
+                refused.append(filled)
+                continue
+            outcome = filled
+        candidates.append(before.model_copy(update={"outcome": outcome}))
+    if refused:
+        return Resolution([], refused)
+    # In the version revised's order, which is the request's: a reordered
+    # draft is not a change.
+    position = {c.candidate_id: index for index, c in enumerate(previous.candidates)}
+    candidates.sort(key=lambda c: position[c.candidate_id])
+    return Resolution(
+        candidates, check_candidates(candidates, request, places, newer_request=newer_request)
+    )

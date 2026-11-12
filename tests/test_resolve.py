@@ -1,0 +1,406 @@
+"""Tests for §3.1's match rule and its structural checks (D-55, slice 7e tasks 4-5)."""
+
+from __future__ import annotations
+
+from gpx_to_trip.models import (
+    PlaceResolution,
+    PositionResolution,
+    StopCandidates,
+    StopReading,
+    TripRequest,
+    UnresolvedResolution,
+    candidate_id,
+)
+from gpx_to_trip.places import Place
+from gpx_to_trip.resolve import MAX_ALTERNATIVES, fold, resolve_stops, revise_candidates
+
+
+def _place(name, at_km, *, osm_id, category="attraction", offset_m=50.0, tags=None) -> Place:
+    return Place(
+        osm_type="node",
+        osm_id=osm_id,
+        category=category,
+        name=name,
+        lat=0.0,
+        lon=0.0,
+        at_km=at_km,
+        offset_m=offset_m,
+        tags=tags or {},
+    )
+
+
+def _request(mandatory=(), locked=(), interest_categories=()) -> TripRequest:
+    return TripRequest(
+        title="Bardo to Swidnica",
+        track="example/single-day.gpx",
+        default_start_time="08:00",
+        mandatory_stops=list(mandatory),
+        locked_decisions=list(locked),
+        interest_categories=list(interest_categories),
+    )
+
+
+def _reading(line, *, field="mandatory_stops", **parts) -> StopReading:
+    return StopReading(field=field, line=line, kind=parts.pop("kind", "attraction"), **parts)
+
+
+def _one(readings, places, request=None, **kwargs):
+    request = request or _request(mandatory=[r.line for r in readings])
+    resolution = resolve_stops(readings, request, places, **kwargs)
+    assert not resolution.refused, resolution.issues
+    return resolution
+
+
+def _codes(resolution) -> set[str]:
+    return {issue.code for issue in resolution.issues}
+
+
+# --- folding ------------------------------------------------------------------
+
+
+def test_folding_equals_a_riders_ascii_spelling_of_letters_nfkd_leaves_whole():
+    """NFKD alone turns *Łódź* into *odz*; the table is what makes it *lodz*."""
+    assert fold("Łódź") == fold("Lodz") == "lodz"
+    assert fold("Øresund") == "oresund"
+    assert fold("Straße") == fold("STRASSE")
+    assert fold("  Zamek   Grodno ") == "zamek grodno"
+
+
+# --- a match ------------------------------------------------------------------
+
+
+def test_one_place_of_the_name_is_a_match_and_says_which_name_matched():
+    places = [_place("Zamek Grodno", 38.0, osm_id=1)]
+    resolution = _one([_reading("Zamek Grodno", name="zamek grodno")], places)
+
+    (candidate,) = resolution.candidates
+    assert isinstance(candidate.outcome, PlaceResolution)
+    assert candidate.outcome.osm_id == 1
+    assert candidate.outcome.matched_on == "name"
+    assert candidate.candidate_id == candidate_id("mandatory_stops", "Zamek Grodno")
+    assert resolution.issues == []
+
+
+def test_an_alternative_name_tag_matches_and_a_substring_never_does():
+    places = [
+        _place("Burg Kynsburg", 38.0, osm_id=1, tags={"alt_name": "Zamek Grodno;Kynsburg"}),
+        _place("Restauracja Bielawa", 40.0, osm_id=2, category="food"),
+    ]
+    by_alt = _one([_reading("Zamek Grodno", name="Zamek Grodno")], places).candidates[0]
+    assert by_alt.outcome.resolution == "place"
+    assert by_alt.outcome.matched_on == "alt_name"
+
+    partial = _one([_reading("Bielawa", name="Bielawa")], places).candidates[0]
+    assert isinstance(partial.outcome, UnresolvedResolution)
+    assert [p.osm_id for p in partial.outcome.considered] == [2]
+    assert "not the name" in partial.outcome.considered[0].rejected_because
+
+
+def test_one_object_under_two_categories_is_one_match_and_the_reading_picks_the_entry():
+    """`way 257197366` is `attraction` and `food` in every 2026-11-05 pass."""
+    places = [
+        _place("Restauracja Wieża", 64.0, osm_id=7, category="attraction"),
+        _place("Restauracja Wieża", 64.0, osm_id=7, category="food"),
+    ]
+    stated = _one([_reading("Wieża", name="Restauracja Wieza", category="food")], places)
+    assert stated.candidates[0].outcome.resolution == "place"
+    assert stated.candidates[0].outcome.category == "food"
+
+    unstated = _one([_reading("Wieża", name="Restauracja Wieża")], places).candidates[0]
+    assert isinstance(unstated.outcome, UnresolvedResolution)
+    assert "attraction, food" in unstated.outcome.reason
+
+
+def test_two_objects_of_one_name_are_a_judgement_with_both_offered():
+    places = [
+        _place("Biedronka", 64.2, osm_id=1, category="supplies"),
+        _place("Biedronka", 64.6, osm_id=2, category="supplies"),
+    ]
+    resolution = _one([_reading("Biedronka", name="Biedronka", kind="resupply")], places)
+
+    outcome = resolution.candidates[0].outcome
+    assert isinstance(outcome, UnresolvedResolution)
+    assert {p.osm_id for p in outcome.considered} == {1, 2}
+    assert outcome.considered_total == 2
+    assert "stop_unresolved" in _codes(resolution)
+
+
+def test_a_category_the_reading_states_disqualifies_a_place_of_another():
+    """A rider's *lake* read as `natural` does not match a restaurant of that name."""
+    places = [_place("Jezioro Bystrzyckie", 20.0, osm_id=1, category="food")]
+    outcome = (
+        _one([_reading("Jezioro", name="Jezioro Bystrzyckie", category="natural")], places)
+        .candidates[0]
+        .outcome
+    )
+    assert isinstance(outcome, UnresolvedResolution)
+    assert outcome.considered == []
+
+
+def test_a_name_nothing_answers_points_a_town_at_the_settlement_slice():
+    outcome = (
+        _one([_reading("Lunch in Bielawa", name="Bielawa", category="food")], [])
+        .candidates[0]
+        .outcome
+    )
+    assert isinstance(outcome, UnresolvedResolution)
+    assert "slice-8b" in outcome.reason
+
+
+# --- the kilometre settles, never excludes -------------------------------------
+
+
+def test_a_name_within_reach_of_the_riders_kilometre_is_a_match():
+    places = [_place("Zamek Grodno", 31.0, osm_id=1, offset_m=100.0)]
+    outcome = _one([_reading("Zamek Grodno at km 30", name="Zamek Grodno", at_km=30.0)], places)
+    assert outcome.candidates[0].outcome.resolution == "place"
+
+
+def test_a_name_beyond_reach_is_offered_with_the_options_nearest_the_kilometre_first():
+    """*Zamek Grodno at km 30* with Grodno at 38: Zamek ABC at 31.2 is offered first."""
+    places = [
+        _place("Zamek Grodno", 38.0, osm_id=1),
+        _place("Zamek ABC", 31.2, osm_id=2),
+    ]
+    outcome = (
+        _one([_reading("Zamek Grodno at km 30", name="Zamek Grodno", at_km=30.0)], places)
+        .candidates[0]
+        .outcome
+    )
+
+    assert isinstance(outcome, UnresolvedResolution)
+    assert [p.name for p in outcome.considered] == ["Zamek ABC", "Zamek Grodno"]
+    assert [p.distance_from_implied_km for p in outcome.considered] == [1.2, 8.0]
+    assert "past the 1000 m budget" in outcome.considered[1].rejected_because
+    assert "beyond reach of km 30" in outcome.reason
+
+
+def test_several_objects_of_a_name_stay_unresolved_when_one_alone_is_within_reach():
+    """The kilometre orders, it does not settle a shared name (owner, 2026-11-12).
+
+    The rider meant the castle and misremembered the kilometre; code that let
+    the kilometre pick would settle on the restaurant of the same name.
+    """
+    places = [
+        _place("Zamek Grodno", 38.0, osm_id=1),
+        _place("Zamek Grodno", 30.4, osm_id=3, category="food"),
+    ]
+    resolution = _one([_reading("Zamek Grodno at 30km", name="Zamek Grodno", at_km=30.0)], places)
+    outcome = resolution.candidates[0].outcome
+    assert isinstance(outcome, UnresolvedResolution)
+    assert [p.osm_id for p in outcome.considered] == [3, 1]
+    assert "stop_unresolved" in _codes(resolution)
+
+
+def test_a_kilometre_without_a_name_is_a_position_listing_its_category_never_choosing():
+    places = [
+        _place("Kawiarnia", 30.4, osm_id=1, category="food"),
+        _place("Far away", 45.0, osm_id=2, category="food"),
+        _place("Bench", 30.1, osm_id=3, category="rest"),
+    ]
+    outcome = (
+        _one([_reading("a café around km 30", at_km=30.0, category="food", kind="food")], places)
+        .candidates[0]
+        .outcome
+    )
+    assert isinstance(outcome, PositionResolution)
+    assert outcome.at_km == 30.0
+    assert [p.osm_id for p in outcome.considered] == [1]
+
+
+def test_a_line_naming_neither_place_nor_kilometre_comes_back_unresolved():
+    outcome = _one([_reading("somewhere scenic", kind="other")], []).candidates[0].outcome
+    assert isinstance(outcome, UnresolvedResolution)
+    assert outcome.considered == []
+
+
+# --- interest_categories orders, never matches (task 1's reader) ---------------
+
+
+def test_a_prioritised_category_orders_the_options_and_never_makes_a_match():
+    places = [
+        _place("Bardo", 2.6, osm_id=1, category="rest"),
+        _place("Bardo", 2.4, osm_id=2, category="attraction"),
+    ]
+    readings = [_reading("Bardo", name="Bardo")]
+    plain = _one(readings, places).candidates[0].outcome
+    prioritised = (
+        _one(readings, places, request=_request(mandatory=["Bardo"], interest_categories=["rest"]))
+        .candidates[0]
+        .outcome
+    )
+
+    # Without a priority the options run along the route; with one, the
+    # rider's category comes first -- and both are still the rider's to settle.
+    assert [p.osm_id for p in plain.considered] == [2, 1]
+    assert [p.osm_id for p in prioritised.considered] == [1, 2]
+    assert isinstance(prioritised, UnresolvedResolution)
+
+
+def test_the_options_are_capped_and_the_total_reported():
+    places = [_place(f"Zamek {n}", float(n), osm_id=n) for n in range(1, 9)]
+    outcome = _one([_reading("Zamek", name="Zamek Nowy")], places).candidates[0].outcome
+    assert len(outcome.considered) == MAX_ALTERNATIVES
+    assert outcome.considered_total == 8
+
+
+# --- the structural checks ------------------------------------------------------
+
+
+def test_a_reading_of_a_line_the_request_does_not_hold_is_refused_and_lists_the_lines():
+    request = _request(mandatory=["Zamek Grodno"])
+    resolution = resolve_stops([_reading("Grodno castle", name="Zamek Grodno")], request, [])
+    assert resolution.refused
+    assert resolution.candidates == []
+    issue = next(i for i in resolution.issues if i.code == "stop_line_not_in_request")
+    assert issue.detail["lines"] == ["Zamek Grodno"]
+    assert "'Zamek Grodno'" in issue.message
+
+
+def test_a_mandatory_line_with_no_reading_is_refused_and_a_locked_one_is_not():
+    request = _request(
+        mandatory=["Zamek Grodno", "somewhere scenic for coffee"],
+        locked=["start at 8:00", "two hours at the fortress"],
+    )
+    readings = [
+        _reading("Zamek Grodno", name="Zamek Grodno"),
+        _reading("two hours at the fortress", field="locked_decisions", name="Twierdza"),
+    ]
+    resolution = resolve_stops(readings, request, [])
+    assert _codes(resolution) == {"mandatory_stop_unread"}
+    assert resolution.issues[0].detail["line"] == "somewhere scenic for coffee"
+
+    fixed = resolve_stops([*readings, _reading("somewhere scenic for coffee")], request, [])
+    assert not fixed.refused
+    # In the request's order, mandatory lines first.
+    assert [c.reading.line for c in fixed.candidates] == [
+        "Zamek Grodno",
+        "somewhere scenic for coffee",
+        "two hours at the fortress",
+    ]
+
+
+def test_two_lines_on_one_place_is_a_warning():
+    places = [_place("Bielawa Rynek", 40.0, osm_id=1)]
+    request = _request(mandatory=["lunch at Bielawa Rynek", "see Bielawa Rynek"])
+    resolution = _one(
+        [
+            _reading("lunch at Bielawa Rynek", name="Bielawa Rynek"),
+            _reading("see Bielawa Rynek", name="Bielawa Rynek"),
+        ],
+        places,
+        request=request,
+    )
+    assert _codes(resolution) == {"stops_share_place"}
+
+
+def test_a_request_with_no_stop_lines_resolves_to_nothing_without_refusing():
+    resolution = resolve_stops([], _request(), [])
+    assert not resolution.refused
+    assert resolution.candidates == []
+
+
+def test_a_newer_request_version_is_a_warning():
+    resolution = _one([], [], request=_request(), newer_request="input/request-record-v2.json")
+    assert _codes(resolution) == {"request_superseded"}
+
+
+# --- the revision -----------------------------------------------------------------
+
+
+def _resolved_biedronka():
+    places = [
+        _place("Biedronka", 64.2, osm_id=1, category="supplies"),
+        _place("Biedronka", 64.6, osm_id=2, category="supplies"),
+        _place("Wieża", 64.0, osm_id=7, category="attraction"),
+        _place("Wieża", 64.0, osm_id=7, category="food"),
+    ]
+    request = _request(mandatory=["Biedronka", "somewhere scenic"])
+    readings = [_reading("Biedronka", name="Biedronka"), _reading("somewhere scenic")]
+    previous = StopCandidates(
+        request_record="input/request-record-v1.json",
+        places="places/places-001.json",
+        reach_budget_m=1000.0,
+        candidates=resolve_stops(readings, request, places).candidates,
+    )
+    return request, places, previous
+
+
+def _edited(previous: StopCandidates, index: int, outcome: dict, **document) -> StopCandidates:
+    """The version as the agent hands it back: the whole document, one outcome edited."""
+    data = previous.model_dump(mode="json")
+    data["candidates"][index]["outcome"] = outcome
+    data.update(document)
+    return StopCandidates.model_validate(data)
+
+
+def _place_outcome(osm_id, category="supplies", **retyped) -> dict:
+    return {
+        "resolution": "place",
+        "osm_type": "node",
+        "osm_id": osm_id,
+        "category": category,
+        "at_km": retyped.get("at_km", 0.0),
+        "offset_m": retyped.get("offset_m", 0.0),
+        "name": retyped.get("name"),
+    }
+
+
+def test_a_revision_refills_the_chosen_place_from_the_pass_and_keeps_the_rest():
+    request, places, previous = _resolved_biedronka()
+    # A retyped position is not trusted: it is refilled from the pass.
+    draft = _edited(previous, 0, _place_outcome(2, at_km=99.0, name="typo"))
+
+    revised = revise_candidates(previous, draft, request, places)
+
+    assert not revised.refused
+    outcome = revised.candidates[0].outcome
+    assert isinstance(outcome, PlaceResolution)
+    assert (outcome.osm_id, outcome.at_km, outcome.name) == (2, 64.6, "Biedronka")
+    assert outcome.matched_on is None  # the agent chose it, not the rule
+    assert revised.candidates[1] == previous.candidates[1]
+    # The other line is still unresolved, and the structural checks still say so.
+    assert _codes(revised) == {"stop_unresolved"}
+
+
+def test_a_revision_may_choose_a_place_the_tool_never_offered():
+    request, places, previous = _resolved_biedronka()
+    draft = _edited(previous, 1, _place_outcome(7, category="attraction"))
+    revised = revise_candidates(previous, draft, request, places)
+    assert revised.candidates[1].outcome.osm_id == 7
+
+
+def test_an_unchanged_draft_keeps_every_outcome_and_a_reordered_one_keeps_the_order():
+    request, places, previous = _resolved_biedronka()
+    data = previous.model_dump(mode="json")
+    data["candidates"].reverse()
+
+    revised = revise_candidates(previous, StopCandidates.model_validate(data), request, places)
+
+    assert revised.candidates == previous.candidates
+
+
+def test_a_revision_refuses_what_it_is_not_for():
+    request, places, previous = _resolved_biedronka()
+    data = previous.model_dump(mode="json")
+
+    def _codes_of(draft):
+        refused = revise_candidates(previous, draft, request, places)
+        assert refused.refused and refused.candidates == []
+        return _codes(refused)
+
+    # A place the pass does not hold.
+    assert _codes_of(_edited(previous, 0, _place_outcome(99))) == {"stop_place_not_in_pass"}
+    # A changed reading: a better reading is a new resolve-stops call.
+    changed = {**data, "candidates": [dict(c) for c in data["candidates"]]}
+    changed["candidates"][0] = {
+        **changed["candidates"][0],
+        "reading": {**changed["candidates"][0]["reading"], "name": "Lidl"},
+    }
+    assert _codes_of(StopCandidates.model_validate(changed)) == {"stop_reading_changed"}
+    # A candidate left out.
+    dropped = {**data, "candidates": data["candidates"][:1]}
+    assert _codes_of(StopCandidates.model_validate(dropped)) == {"stop_candidate_missing"}
+    # Another request version or pass named in the draft.
+    other = _edited(previous, 0, data["candidates"][0]["outcome"], places="places/places-002.json")
+    assert _codes_of(other) == {"stop_candidates_draft_mismatch"}

@@ -147,6 +147,15 @@ reach cost is measured to, what an hours check means over a settlement that is
 never shut, why a settlement stop's duration must not grow with the town, the
 query cost against D-24, and the empty hamlet as a result in its own right.
 
+**A rider-named town, carried from docs/plan/slice-7e.md task 5 (2026-11-12).**
+`resolve-stops` cannot resolve *lunch in Bielawa* to the town: until there is a
+settlement category, the agent reads such a line as the facility's category
+with the town as `name`, so the category keeps a shop called *Bielawa* from
+matching, and an unresolved line's reason points here. Once a settlement is a
+place discovery finds, the questions are whether a reading names the town
+itself or a facility in it, and whether a town answers a mandatory stop on its
+own or only by a facility inside its membership.
+
 ## Deliberately not in this slice
 
 - **The day summary naming the towns along the way.** That is `render-report`,

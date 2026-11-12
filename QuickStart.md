@@ -810,6 +810,45 @@ Writes `input/request-record-v<N>.json`, one version per correction, and reports
 the rider's own spelling of the track beside the resolved path to pass to later
 calls.
 
+### resolve-stops
+
+Resolve the stops the rider named against a discovery pass (procedure §3.1).
+
+```bash
+uv run gpx-to-trip resolve-stops readings.json --run runs/20261105T150133Z-single-day
+```
+
+The agent writes a `stop-readings` document: one reading per
+`mandatory_stops` line, and per `locked_decisions` line it read as a stop, each
+quoting the line verbatim beside what the agent read it as — a name, the
+kilometre the rider gave, a category, the purpose. The tool matches only that,
+by the rule D-55 states: a name equal once folded is a match, a kilometre
+settles it, and anything needing judgement comes back `unresolved` with the
+options it considered, for the agent or the rider to settle. It never matches a
+substring and never breaks a tie.
+
+The request version is `--request`, the discovery pass `--places`, each
+defaulting to the run's newest; the response names both. A reading of a line
+the record does not hold, or a mandatory line with no reading, refuses the
+call and writes nothing. Writes `stops/stop-candidates-v<N>.json`, and a run
+with no stop lines writes an empty one: the call is required for `complete`.
+
+### save-stop-candidates
+
+Record the agent's or the rider's choice for candidates `resolve-stops` wrote.
+
+```bash
+uv run gpx-to-trip save-stop-candidates revisions.json --run runs/20261105T150133Z-single-day
+```
+
+The draft is the version revised (`--candidates`, default the newest), edited
+and handed back whole: each outcome as decided — a place by its OSM reference,
+refilled from the pass whatever else was typed; a position; or unresolved with
+a reason. Any place in that pass may be chosen, offered or not. A changed
+reading, a missing candidate, or another request version or pass is refused —
+a better reading or a newer request is a new `resolve-stops` call. The same structural checks run, and the next version is
+written with the one it supersedes in `derived_from`.
+
 ### save-worker-result
 
 Check a research worker's output against the `WorkerResult` model and save it
@@ -1086,9 +1125,9 @@ trip is assumed to be planned at a time, so runs are not grouped above the run
 directory.
 
 **`complete` is refused while a required call is missing** from the event log —
-`inspect-route`, `find-places-along-route`, `evaluate-day`, `match-stops`,
-`assemble-day`, `save-plan`, `validate-plan`, `save-report` and `export-days`,
-each with a successful call — and `required_calls_missing` names the ones that
+`inspect-route`, `find-places-along-route`, `resolve-stops`, `evaluate-day`,
+`match-stops`, `assemble-day`, `save-plan`, `validate-plan`, `save-report` and
+`export-days`, each with a successful call — and `required_calls_missing` names the ones that
 are. A call the run does not record did not happen as far as a reader of the
 run is concerned, and this is the one place that is checkable. Research and
 `propose-areas` are not required: a day may turn on nothing that needs them.

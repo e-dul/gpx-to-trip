@@ -2265,6 +2265,60 @@ Rejected: `custom_params`, a free-form map, for those reasons; and mirroring
 every tool flag in the request, which makes it a second home for the agent's
 settings.
 
+### D-55 — §3.1 matches a rider-named stop only where no judgement is needed
+
+`resolve-stops` takes the agent's reading of each `mandatory_stops` line, and
+of each `locked_decisions` line it read as a stop, and resolves it against one
+discovery pass. The agent extracts the name, the kilometre the rider gave and
+the category; the tool matches only that. `save-stop-candidates` records the
+agent's or the rider's choice afterwards.
+
+- **A name matches when it is equal once folded**: `casefold`, NFKD, combining
+  marks stripped, and a table for the letters NFKD leaves whole (ł, ø, đ, ß, æ,
+  œ, þ). It is compared with `name`, `alt_name`, `official_name` and
+  `short_name`, and the outcome says which matched. Never a substring.
+- **A match is one OSM object.** Discovery stores an object once per category
+  it matched; the reading's category picks the entry, and an object under
+  several categories with no category read is unresolved.
+- **A kilometre settles a match and never excludes a candidate.** One object
+  answering the name is a match when no kilometre was given, or when it is
+  within D-31's reach budget of it; otherwise every option is offered, sorted
+  by distance from the kilometre.
+- **A category disqualifies only where the reading states one.**
+  `interest_categories` (D-53) orders the options offered and never makes a
+  match.
+- **More than one object is a judgement**: the line is unresolved, with up to
+  five alternatives — the name's matches, places sharing a whole word of it,
+  places of the category within reach — and the total.
+- **A town is unresolved** until discovery has a settlement category
+  (docs/plan/slice-8b.md).
+- **Structural checks, run on creation and on every revision**: each reading's
+  line is verbatim in its field of the request version read, every
+  `mandatory_stops` line has a reading, every place is in the pass by OSM
+  reference, and two lines on one place is a warning. A revision changes
+  outcomes, not readings; a better reading is a new `resolve-stops` call.
+
+The document is `stops/stop-candidates-v<N>.json`, a revision (D-44), naming
+the request version and the pass in itself, its row's `derived_from` and the
+response; a newer request version than the one read is a warning. A run cannot
+close `complete` without the call, and a request with no stop lines writes an
+empty document.
+
+Reason: three of pass 2's five named places reached the plan because the
+coordinator recognised them in `places.json` (docs/plan/pass-2.md), which is
+neither cheap nor reproducible, and a match rule held separately by the tool
+and the procedure would drift. Code settles what equality settles and offers
+the rest, because procedure §3.1 leaves a doubtful match to the rider.
+
+Rejected: substring or fuzzy matching, which settles a doubtful match in code;
+a kilometre as a gate, which hides a name the rider gave behind a kilometre
+they may have misremembered; a tie-break between two objects of one name,
+including the kilometre settling it when only one is within reach — the
+nearest is offered first instead, since a wrong kilometre beside a same-named
+place would be settled silently; and
+a tolerant, folded match of the request line itself, which would blur the one
+place a misreading can be traced to.
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

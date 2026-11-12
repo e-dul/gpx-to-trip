@@ -1,4 +1,8 @@
-"""The subcommands that discover places along a route and match stops to them."""
+"""The subcommands that discover places along a route and match stops to them.
+
+That includes §3.1: the stops the rider named, resolved against a discovery
+pass (`resolve-stops`, `save-stop-candidates`, D-55).
+"""
 
 from __future__ import annotations
 
@@ -29,7 +33,13 @@ from .geo import (
     path_length_m,
 )
 from .gpx_io import load_track
-from .models import Source
+from .models import (
+    RequestRecord,
+    Source,
+    StopCandidates,
+    StopReadings,
+    TripRequest,
+)
 from .overpass import (
     DEFAULT_ENDPOINT,
     DEFAULT_QUERY_BUDGET,
@@ -61,8 +71,9 @@ from .places import (
     vertex_spacing_for,
     within_radius,
 )
+from .resolve import Resolution, resolve_stops, revise_candidates
 from .result import Issue, Result
-from .runs import Document, Run, document_read, inputs_outside, open_run
+from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from .stops import (
     ALONG_ROUTE_COST_WEIGHT,
     DEFAULT_REACH_BUDGET_M,
@@ -1118,7 +1129,306 @@ def _stop_targets(given: list[str] | None) -> dict[str, tuple[str, ...]]:
     return targets
 
 
+# --- §3.1: resolve-stops and save-stop-candidates (D-55) --------------------
+
+
+def _add_resolve_stops(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "resolve-stops",
+        "Resolve the stops the rider named against a discovery pass, from the agent's readings.",
+    )
+    parser.add_argument(
+        "readings",
+        help=(
+            "The agent's reading of every mandatory_stops line, and of each locked_decisions "
+            "line it read as a stop, each line quoted verbatim. See schema --model "
+            "stop-readings."
+        ),
+    )
+    parser.add_argument(
+        "--request",
+        default=None,
+        help="A request record in the run (default: the run's newest).",
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help="A discovery pass in the run (default: the run's newest).",
+    )
+    parser.add_argument(
+        "--reach-budget-m",
+        type=float,
+        default=DEFAULT_REACH_BUDGET_M,
+        help=(
+            "The budget a kilometre the rider gave is measured against, in metres of "
+            f"equivalent riding (D-31; default: {DEFAULT_REACH_BUDGET_M:.0f})."
+        ),
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_resolve_stops)
+
+
+def _add_save_stop_candidates(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "save-stop-candidates",
+        "Record the agent's or the rider's choice for stop candidates resolve-stops wrote.",
+    )
+    parser.add_argument(
+        "candidates_draft",
+        metavar="draft",
+        help=(
+            "The stop-candidates version revised, edited: every candidate handed back, "
+            "readings unchanged, outcomes as decided. A place is refilled from the pass by "
+            "its OSM reference. See schema --model stop-candidates."
+        ),
+    )
+    parser.add_argument(
+        "--candidates",
+        default=None,
+        help="The candidates version revised (default: the run's newest).",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_save_stop_candidates)
+
+
+def _read_draft(command: str, path: str, model: Any) -> Any:
+    """The agent's draft, or the input error that says why it is not one."""
+    try:
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(command, "draft_unreadable", f"Could not read {path}: {exc}")
+    payload = document.get("data", document) if isinstance(document, dict) else document
+    return model.model_validate(payload)
+
+
+def _read_request(
+    command: str, run: Run, given: str | None
+) -> tuple[DocumentRead, TripRequest] | Result:
+    read = document_read(run, "request-record", given)
+    if read.path is None:
+        return Result.input_error(
+            command,
+            "request_missing",
+            "This run holds no request record, so there is no line to resolve. Run "
+            "save-request first.",
+        )
+    try:
+        record = RequestRecord.model_validate_json(read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            command, "request_unreadable", f"Could not read the request record {read.path}: {exc}"
+        )
+    return read, record.request
+
+
+def _read_pass(
+    command: str, run: Run, given: str | Path | None
+) -> tuple[DocumentRead, list] | Result:
+    read = document_read(run, "places", given)
+    if read.path is None:
+        return Result.input_error(
+            command,
+            "places_unreadable",
+            "This run holds no discovery pass, so there is nothing to resolve a stop against. "
+            "Run find-places-along-route first.",
+        )
+    try:
+        return read, discovered_places(read.path).places
+    except (OSError, ValueError, KeyError) as exc:
+        return Result.input_error(
+            command,
+            "places_unreadable",
+            f"Could not read discovered places from {read.path}: {exc}",
+        )
+
+
+def _newer_request(run: Run, read: DocumentRead) -> str | None:
+    """The run's newest request record, where it is not the one read."""
+    newest = run.latest_document("request-record")
+    if newest is None or read.row is None or newest.get("path") == read.row.get("path"):
+        return None
+    return str(newest.get("path"))
+
+
+def _write_candidates(
+    command: str,
+    run: Run,
+    resolution: Resolution,
+    *,
+    request_read: DocumentRead,
+    places_read: DocumentRead,
+    reach_budget_m: float,
+    parameters: dict[str, Any],
+    derived_from: list[str],
+    lead: str,
+    extra: Mapping[str, Any],
+) -> Result:
+    if resolution.refused:
+        return Result.from_issues(
+            command,
+            f"Refused: {resolution.issues[0].message} Nothing was written.",
+            None,
+            resolution.issues,
+        )
+    document = StopCandidates(
+        request_record=str((request_read.row or {}).get("path")),
+        places=str((places_read.row or {}).get("path")),
+        reach_budget_m=reach_budget_m,
+        candidates=resolution.candidates,
+    )
+    written = run.write_revision(
+        "stop-candidates",
+        document.model_dump(mode="json"),
+        directory="stops",
+        parameters=parameters,
+        derived_from=derived_from,
+    )
+    counts = resolution.counts()
+    message = (
+        f"{lead} {len(resolution.candidates)} line(s): {counts['place']} matched a place, "
+        f"{counts['position']} a position, {counts['unresolved']} unresolved"
+        + (
+            " -- each with the options it considered, for the agent or the rider to settle"
+            if counts["unresolved"]
+            else ""
+        )
+        + f". Written to {written.relative}."
+    )
+    data = {
+        **resolution.to_dict(),
+        "path": str(written.path),
+        "version": written.number,
+        "request_record": request_read.to_dict(),
+        "places_read": places_read.to_dict(),
+        "reach_budget_m": reach_budget_m,
+        **extra,
+    }
+    return Result.from_issues(command, message, data, resolution.issues)
+
+
+def _handle_resolve_stops(args: argparse.Namespace) -> Result:
+    command = "resolve-stops"
+    run = open_run(args.run)
+    readings = _read_draft(command, args.readings, StopReadings)
+    if isinstance(readings, Result):
+        return readings
+
+    outside = inputs_outside(run, [("request", args.request), ("places", args.places)])
+    containment = outside_run_issues(command, outside, str(run.path))
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues(command, "Nothing was resolved.", None, containment)
+
+    request = _read_request(command, run, args.request)
+    if isinstance(request, Result):
+        return request
+    request_read, trip = request
+    found = _read_pass(command, run, args.places)
+    if isinstance(found, Result):
+        return found
+    places_read, places = found
+
+    resolution = resolve_stops(
+        readings.readings,
+        trip,
+        places,
+        reach_budget_m=args.reach_budget_m,
+        newer_request=_newer_request(run, request_read),
+    )
+    return _write_candidates(
+        command,
+        run,
+        resolution,
+        request_read=request_read,
+        places_read=places_read,
+        reach_budget_m=args.reach_budget_m,
+        # The readings live outside the run by design, as save-request's draft
+        # does, so they are a parameter of the call and not a `derived_from`.
+        parameters=call_parameters(args, "readings", "request", "places", "reach_budget_m"),
+        derived_from=[
+            str(read.row["path"]) for read in (request_read, places_read) if read.row is not None
+        ],
+        lead="Resolved",
+        extra={},
+    )
+
+
+def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
+    command = "save-stop-candidates"
+    run = open_run(args.run)
+    draft = _read_draft(command, args.candidates_draft, StopCandidates)
+    if isinstance(draft, Result):
+        return draft
+
+    outside = inputs_outside(run, [("stop-candidates", args.candidates)])
+    containment = outside_run_issues(command, outside, str(run.path))
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues(command, "Nothing was revised.", None, containment)
+
+    previous_read = document_read(run, "stop-candidates", args.candidates)
+    if previous_read.path is None or previous_read.row is None:
+        return Result.input_error(
+            command,
+            "stop_candidates_missing",
+            "This run holds no stop candidates to revise. Run resolve-stops first.",
+        )
+    try:
+        previous = StopCandidates.model_validate_json(
+            previous_read.path.read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            command,
+            "stop_candidates_unreadable",
+            f"Could not read the stop candidates {previous_read.path}: {exc}",
+        )
+
+    # A revision is resolved against what the version it supersedes read: a
+    # newer request or pass is a new resolve-stops call, not a revision.
+    request = _read_request(command, run, str(run.path / previous.request_record))
+    if isinstance(request, Result):
+        return request
+    request_read, trip = request
+    found = _read_pass(command, run, run.path / previous.places)
+    if isinstance(found, Result):
+        return found
+    places_read, places = found
+
+    resolution = revise_candidates(
+        previous,
+        draft,
+        trip,
+        places,
+        newer_request=_newer_request(run, request_read),
+    )
+    before = {c.candidate_id: c.outcome for c in previous.candidates}
+    return _write_candidates(
+        command,
+        run,
+        resolution,
+        request_read=request_read,
+        places_read=places_read,
+        reach_budget_m=previous.reach_budget_m,
+        parameters=call_parameters(args, "candidates_draft", "candidates"),
+        derived_from=[previous.request_record, previous.places, str(previous_read.row["path"])],
+        lead="Revised",
+        extra={
+            "supersedes": str(previous_read.row["path"]),
+            # Which outcomes the draft changed, read off the two versions rather
+            # than declared by the agent.
+            "revised": [
+                after.candidate_id
+                for after in resolution.candidates
+                if after.outcome != before[after.candidate_id]
+            ],
+        },
+    )
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_find_places(subparsers)
     _add_match_stops(subparsers)
+    _add_resolve_stops(subparsers)
+    _add_save_stop_candidates(subparsers)

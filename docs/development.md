@@ -82,6 +82,7 @@ breaking a rule.
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result`, `schedule` |
 | `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `pacing`, `places`, `result`, `schedule` |
+| `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) | `models`, `places`, `result`, `stops` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
 | `runs` | Run directories and manifests | nothing |
@@ -689,6 +690,7 @@ description.
 | `places/places-<NNN>.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources-<NNN>.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
 | `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category, terrain, and accrued stop time (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
+| `stops/stop-candidates-v<N>.json` | `resolve-stops`, then `save-stop-candidates` | One candidate per request line §3.1 read: the line verbatim, the agent's reading, the outcome (a place, a position, or unresolved with the options it considered), the request version and the pass it was resolved against (D-55). `-v1` is the tool's match; a later version is the agent's choice or a re-run against a newer request |
 | `plans/stops-day-<n>-<NNN>.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) — including `arrival`, about when the rider reaches it, buffer-free and carried into the plan. `<NNN>` is the match: `--reach-budget-m`, `--target`, `--date` and `--research` are in the document's `parameters` and in its manifest row, so a rematch keeps the first match's evidence |
 | `plans/areas-<category>-<NNN>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27). `<NNN>` is the call: `--core-factor`, `--allowance-min` and `--look-min` are in the document's `parameters` and in its manifest row, so two calls at different settings stand beside each other |
 | `plans/schedule-day-<n>-<NNN>.json` | `evaluate-day` | The day's schedule as the tool wrote it, including the speed model's and the rest rule's parameters and the call's own `parameters`. `<NNN>` is the evaluation: a re-run with a visit's time is its own document (task 4) |
@@ -754,11 +756,22 @@ it.
 |---|---|---|---|---|
 | **Save** | the whole draft | checks it and refuses a value nothing accounts for; fills nothing in | a revision, `-v<N>` | `save-request` |
 | **Save and fill** | a draft naming references | resolves each reference against the run — a name and a position come from the discovery pass, never from the draft — and refuses one the run never produced | a revision, or a numbered call where each answers a different question (D-44) | `save-plan --day`, `save-research-plan`, `save-worker-result` |
-| **Compute, then revise** | the readings the computation takes | computes the outcome; the agent changes it through a save command | `-v1`, then each revision `-v<N>` | `resolve-stops` → `save-stop-candidates` (docs/plan/slice-7e.md task 4) |
+| **Compute, then revise** | the readings the computation takes | computes the outcome; the agent changes it through a save command, which revises the outcome and fills a place from the pass | `-v1`, then each revision `-v<N>` | `resolve-stops` → `save-stop-candidates` (D-55) |
+
+**A draft carries the agent's judgement, never the documents it was made
+from.** A run document a command reads — the request record, a discovery
+pass, the version a revision supersedes — is named by a flag whose default is
+the run's newest of that kind, resolved through `runs.document_read`, refused
+when it comes from outside the run where `runs.TOOL_WRITTEN_ROLES` says so,
+and recorded in the row's `derived_from` and in the response. A path written
+inside the draft would be a second statement of which version was read, and
+the one nothing resolves.
 
 **A revision runs the check its creation ran**, through the same core
 function: a save path with a weaker check is a way round the rule the compute
-path enforces. Where a writer does not yet follow this — the research writers
+path enforces. In the compute-then-revise variant that is the structural check,
+not the computation: a revision records the choice the computation exists to
+refuse to make. Where a writer does not yet follow this — the research writers
 name their files by a glob count — the gap is carried in the slice that owns
 it (docs/plan/slice-8a.md § *Carried in*).
 

@@ -125,16 +125,17 @@ def test_a_reading_line_must_be_one_line():
         StopReading.model_validate(_reading(line="Lunch\nin Bielawa"))
 
 
-def test_the_readings_name_the_request_version_and_read_each_line_once():
-    readings = {
-        "request_record": "input/request-record-v1.json",
-        "readings": [_reading(), _reading(name="Bielawa town")],
-    }
+def test_the_readings_read_each_line_once_and_name_no_request_version():
+    """The version comes by `resolve-stops --request`, never inside the draft (task 4)."""
+    readings = {"readings": [_reading(), _reading(name="Bielawa town")]}
     with pytest.raises(ValidationError, match="read more than once"):
         StopReadings.model_validate(readings)
 
     readings["readings"] = [_reading(), _reading(field="locked_decisions")]
     assert len(StopReadings.model_validate(readings).readings) == 2
+
+    with pytest.raises(ValidationError, match="request_record"):
+        StopReadings.model_validate({**readings, "request_record": "input/request-record-v1.json"})
 
 
 # --- the candidate ------------------------------------------------------------

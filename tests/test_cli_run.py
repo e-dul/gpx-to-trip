@@ -261,6 +261,8 @@ def test_a_run_missing_a_required_call_does_not_close_complete(capsys, tmp_path,
     # The call it did make is not listed; the ones it did not are.
     assert "inspect-route" not in missing
     assert {"save-plan", "validate-plan", "save-report", "export-days"} <= set(missing)
+    # Required even for a request with no stop line to resolve (D-55).
+    assert "resolve-stops" in missing
     # Nothing was closed: the run is still open for the calls it is missing.
     manifest = json.loads((Path(run_path) / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "in_progress"
