@@ -808,6 +808,31 @@ class DayLoad:
     placed: list[tuple[StopAddition, str]]
     violations: list[Issue]
 
+    def to_dict(self) -> dict[str, Any]:
+        """The load as a day's ``schedule`` records it, with no clock times.
+
+        It carries what ``validate`` reads back -- ``buffer_h`` and the pacing
+        under ``assumptions`` -- so a day built from it is checked at the pace
+        it was built with.
+        """
+        return {
+            "distance_km": self.distance_km,
+            "ascent_m": self.ascent_m,
+            "riding_time_h": self.riding_h,
+            "stop_budget_minutes": self.stop_budget_minutes,
+            "stop_addition_minutes": self.stop_addition_minutes,
+            "stop_time_h": self.stop_h,
+            "buffer_h": self.buffer_h,
+            "riding_day_h": self.riding_day_h,
+            "off_ride_time_h": self.off_ride_h,
+            "total_time_h": self.total_h,
+            "stop_additions": [
+                {**addition.to_dict(), "position": position} for addition, position in self.placed
+            ],
+            "assumptions": {"pacing": self.pacing.assumptions()},
+            "violations": [v.to_dict() for v in self.violations],
+        }
+
 
 def day_load(
     distance_km: float,

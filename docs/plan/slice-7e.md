@@ -694,10 +694,18 @@ from `evaluate_day` with no change in behaviour; the models `StageArea`,
 stage-proposal`) — `StageArea` beyond the two the design named, so an area is
 figures rather than a name; and `stages`: `overnight_areas`, `minimum_days`,
 `day_counts` and `propose_variants`, the four strategies' splits with each day's
-`DayPlan` and characteristics (tests/test_stages.py). **Next**: increment 2,
-each day's load and verdict through `day_load` with A-12's plan and the rider's
-candidates as additions, the comparable figures and the summary issue; then
-increment 3, `cli_stages`, `stages-v<N>`, the required call and the `D-` row.
+`DayPlan` and characteristics (tests/test_stages.py). **Increment 2 built 2026-11-12**: each day through `day_load` with A-12's plan
+over its legs, the overnight detour folded in (D-49) and the rider's resolved
+candidates in the day as additions at their minutes, zero and said so where
+none were given; its `schedule` is `DayLoad.to_dict()` plus the stop plan,
+carrying the pacing `validate` reads. A variant's `meets_hard_limits` is False,
+None (a limit unverifiable — unmeasured climbing leaves A-12's surcharge
+unknown under any model, so a duration over it is never a pass) or True, with
+the comparable figures; variants are ordered by that verdict, then day count
+and strategy. `summary_issues`: `no_stage_variant`,
+`no_variant_meets_hard_limits` naming the closest miss, `variants_break_hard_limits`,
+`day_count_unbounded`, `stage_constraint_unplaced`. **Next**: increment 3,
+`cli_stages`, `stages-v<N>`, the required call and the `D-` row.
 
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.

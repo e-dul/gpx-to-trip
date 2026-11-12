@@ -6,7 +6,15 @@ from datetime import date, time
 
 import pytest
 
-from gpx_to_trip.models import DailyLimits, TripRequest
+from gpx_to_trip.models import (
+    DailyLimits,
+    PlaceResolution,
+    StopCandidate,
+    StopReading,
+    TripRequest,
+    UnresolvedResolution,
+    candidate_id,
+)
 from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.schedule import Leg, day_load, derive_stop_plan
@@ -16,7 +24,9 @@ from gpx_to_trip.stages import (
     minimum_days,
     overnight_areas,
     propose_variants,
+    summary_issues,
 )
+from gpx_to_trip.validate import _day_pacing
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 
@@ -205,3 +215,116 @@ def test_a_day_over_unmeasured_climbing_has_no_ascent_figures():
     assert variant.days[0].ascent_m is None
     assert variant.day_characteristics[0].ascent_vs_mean_m is None
     assert variant.days[1].ascent_m == pytest.approx(250.0)
+
+
+# --- each day's load and the verdict (increment 2) ---------------------------------
+
+
+def _candidate(line: str, at_km: float, minutes=None, resolved: bool = True):
+    outcome = (
+        PlaceResolution(
+            osm_type="node", osm_id=1, category="attraction", at_km=at_km, offset_m=50.0
+        )
+        if resolved
+        else UnresolvedResolution(reason="nothing found")
+    )
+    return StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops", line=line, name=line, kind="attraction", minutes=minutes
+        ),
+        outcome=outcome,
+    )
+
+
+def test_a_day_records_its_load_at_the_trips_pace_as_validate_reads_it():
+    (variant,) = propose_variants(_view(60), _request(), PACING, [1])
+    schedule = variant.days[0].schedule
+
+    assert schedule["riding_time_h"] == pytest.approx(3.0)  # 60 km at 20 km/h
+    assert schedule["stop_budget_minutes"] > 0  # A-12's budget, over the day's legs
+    assert schedule["riding_day_h"] == pytest.approx(
+        3.0 + schedule["stop_time_h"] + PACING.buffer_h
+    )
+    assert _day_pacing(schedule, TripPacing()).speed.avg_speed_kmh == 20.0
+    assert variant.meets_hard_limits is True
+    assert variant.longest_riding_day_h == pytest.approx(schedule["riding_day_h"], abs=1e-3)
+
+
+def test_the_overnight_detour_is_folded_into_its_day():
+    """D-49: twice the straight-line offset, out and back."""
+    (variant,) = propose_variants(_view(100, {49: 2}), _request(), PACING, [2])
+
+    first, last = variant.days
+    assert first.schedule["detour_m"] == pytest.approx(400.0)
+    assert first.schedule["distance_km"] == pytest.approx(50.4)
+    assert first.distance_km == pytest.approx(50.0)  # the track's own figure is untouched
+    assert last.schedule["detour_m"] == 0.0
+    assert variant.detour_m == pytest.approx(400.0)
+
+
+def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
+    visit = _candidate("Zamek Grodno", 20.0, minutes=120)
+    unknown = _candidate("Bardo", 70.0)
+    (variant,) = propose_variants(
+        _view(100, {49: 2}), _request(), PACING, [2], candidates=[visit, unknown]
+    )
+
+    first, second = variant.days
+    assert first.schedule["stop_addition_minutes"] == 120
+    assert second.schedule["stop_addition_minutes"] == 0
+    (addition,) = second.schedule["stop_additions"]
+    assert "counts as 0" in addition["placed_by"]
+
+
+def test_the_near_miss_is_reported_with_its_figure():
+    """82 km against an 80 km limit: the variant stands, the call says by how much."""
+    request = _request(max_distance_km=80.0, days=1)
+    variants = propose_variants(_view(82), request, PACING, [1])
+    (issue,) = summary_issues(variants, request, [1])
+
+    assert variants[0].meets_hard_limits is False
+    assert issue.code == "no_variant_meets_hard_limits" and issue.severity == "error"
+    assert issue.detail["closest"]["limit_name"] == "max_distance_km"
+    assert issue.detail["closest"]["actual"] == pytest.approx(82.0)
+    assert "82 against 80" in issue.message
+
+
+def test_compliant_variants_come_first_and_the_rest_warn():
+    view = _view(150, {59: 2, 99: 2})  # at 85: 60+90 and 100+50 break; 60+40+50 fits
+    request = _request(max_distance_km=85.0)
+    variants = propose_variants(view, request, PACING, [2, 3])
+    issues = summary_issues(variants, request, [2, 3])
+
+    verdicts = [v.meets_hard_limits for v in variants]
+    assert verdicts == sorted(verdicts, key=lambda v: {True: 0, None: 1, False: 2}[v])
+    assert verdicts[0] is True and False in verdicts
+    assert [i.code for i in issues] == ["variants_break_hard_limits"]
+
+
+def test_a_duration_over_unmeasured_climbing_is_unverifiable_not_passed():
+    view = _view(60, ascent=lambda km: None if km == 10 else 5.0)
+    request = _request(max_day_duration_h=12.0)
+
+    for pacing in (PACING, TripPacing()):
+        (variant,) = propose_variants(view, request, pacing, [1])
+        codes = {v["code"] for v in variant.days[0].schedule["violations"]}
+        assert "max_day_duration_unverifiable" in codes
+        assert variant.meets_hard_limits is None
+    # Under a stated average the riding time itself is still known (A-05a).
+    (stated,) = propose_variants(view, request, PACING, [1])
+    assert stated.days[0].schedule["riding_time_known"] is True
+
+
+def test_the_summary_names_what_nothing_can_place_or_bound():
+    lost = _candidate("lunch in Bielawa", 0.0, resolved=False)
+    request = _request()
+    variants = propose_variants(_view(60), request, PACING, [1], candidates=[lost])
+
+    codes = {i.code for i in summary_issues(variants, request, [1, 2, 3], [lost])}
+    assert codes == {"day_count_unbounded", "stage_constraint_unplaced"}
+
+
+def test_no_split_at_all_is_an_error_naming_the_day_counts():
+    (issue,) = summary_issues([], _request(preferred_distance_km=50.0), [3])
+    assert issue.code == "no_stage_variant" and issue.severity == "error"

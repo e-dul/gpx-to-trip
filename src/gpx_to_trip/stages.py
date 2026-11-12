@@ -28,14 +28,20 @@ from .models import (
     DayCharacteristics,
     DayPlan,
     OvernightArea,
+    PlaceResolution,
+    PositionResolution,
     StageArea,
     StageStrategy,
     StageVariant,
+    StopCandidate,
     TripRequest,
+    UnresolvedResolution,
 )
 from .pacing import TripPacing
+from .result import Issue
 from .route_table import ViewBin
-from .schedule import Leg, day_load, derive_stop_plan
+from .schedule import Leg, StopAddition, day_load, derive_stop_plan
+from .stops import OFFSET_COST_WEIGHT
 
 __all__ = [
     "MAX_DAY_COUNTS",
@@ -45,6 +51,7 @@ __all__ = [
     "minimum_days",
     "overnight_areas",
     "propose_variants",
+    "summary_issues",
 ]
 
 STRATEGIES: tuple[StageStrategy, ...] = ("preferred", "balanced", "long-first", "short-first")
@@ -174,7 +181,18 @@ def day_counts(total_km: float, request: TripRequest, minimum: dict[str, int | N
     if request.days is not None:
         return [request.days] + ([floor] if floor > request.days else [])
     limits = request.limits
-    bounded = any(
+    if not _bounded(limits):
+        return list(UNBOUNDED_DAY_COUNTS)
+    natural = (
+        max(floor, ceil(total_km / limits.preferred_distance_km))
+        if limits.preferred_distance_km
+        else floor
+    )
+    return list(range(floor, natural + 2))[:MAX_DAY_COUNTS]
+
+
+def _bounded(limits: DailyLimits) -> bool:
+    return any(
         value is not None
         for value in (
             limits.preferred_distance_km,
@@ -183,14 +201,6 @@ def day_counts(total_km: float, request: TripRequest, minimum: dict[str, int | N
             limits.max_day_duration_h,
         )
     )
-    if not bounded:
-        return list(UNBOUNDED_DAY_COUNTS)
-    natural = (
-        max(floor, ceil(total_km / limits.preferred_distance_km))
-        if limits.preferred_distance_km
-        else floor
-    )
-    return list(range(floor, natural + 2))[:MAX_DAY_COUNTS]
 
 
 # --- where each day ends -------------------------------------------------------
@@ -345,12 +355,108 @@ def _characteristics(
     )
 
 
+def _candidate_km(candidate: StopCandidate) -> float | None:
+    outcome = candidate.outcome
+    if isinstance(outcome, (PlaceResolution, PositionResolution)):
+        return outcome.at_km
+    return None
+
+
+def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[StopAddition]:
+    """The rider's resolved stops inside the day, with the minutes they gave.
+
+    A stop the rider named without a length is counted at zero -- slice 8a's
+    floor: nobody gave a figure, so none is invented -- and says so.
+    """
+    additions = []
+    for candidate in candidates:
+        at_km = _candidate_km(candidate)
+        if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
+            continue
+        minutes = candidate.reading.minutes
+        additions.append(
+            StopAddition(
+                name=candidate.reading.name or candidate.reading.line,
+                minutes=minutes or 0.0,
+                placed_by=(
+                    f"the rider's line, resolved as {candidate.candidate_id}"
+                    + ("" if minutes is not None else "; no length was given, so it counts as 0")
+                ),
+                at_km=at_km,
+            )
+        )
+    return additions
+
+
+def _assess(
+    span: Span,
+    area: StageArea | None,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+) -> tuple[dict, list[Issue], bool]:
+    """One day's load, its schedule as recorded and its violations, through ``day_load``.
+
+    The overnight's detour is folded into the day it belongs to as a costed
+    distance (D-49). A day whose climbing is unmeasured under a model that reads
+    it has an unknown riding time, so a duration limit over it is unverifiable,
+    never passed (D-04).
+    """
+    detour_m = (
+        OFFSET_COST_WEIGHT * area.nearest_offset_m
+        if area is not None and area.nearest_offset_m is not None
+        else 0.0
+    )
+    plan = derive_stop_plan(span.legs(), pacing)
+    load = day_load(
+        span.distance_km + detour_m / 1000.0,
+        span.ascent_m,
+        pacing=pacing,
+        limits=request.limits,
+        stop_plan=plan,
+        stop_additions=_additions(span, candidates, last),
+        ride_from_km=span.from_km,
+        ride_to_km=span.to_km,
+    )
+    violations = list(load.violations)
+    time_known = not (span.ascent_m is None and pacing.speed.reads_ascent)
+    passed_duration = not any(v.code == "max_duration_exceeded" for v in violations)
+    if span.ascent_m is None and request.limits.max_day_duration_h is not None and passed_duration:
+        # Unmeasured climbing leaves A-12's surcharge unknown under any speed
+        # model, and the riding time too under one that reads the climbing, so
+        # a duration that passed is an understatement, not a pass.
+        violations.append(
+            Issue(
+                code="max_day_duration_unverifiable",
+                severity="warning",
+                message=(
+                    "Part of this day's climbing is unmeasured, so its stop budget"
+                    + ("" if time_known else " and its riding time")
+                    + " are understated and the duration limit cannot be checked."
+                ),
+                detail={"limit": request.limits.max_day_duration_h, "actual": None},
+            )
+        )
+    schedule = {
+        **load.to_dict(),
+        "detour_m": round(detour_m, 1),
+        "riding_time_known": time_known,
+        "stops": list(plan.stops),
+        "assumptions": {"pacing": pacing.assumptions(), "stops": plan.assumptions},
+        "violations": [v.to_dict() for v in violations],
+    }
+    return schedule, violations, time_known
+
+
 def _variant(
     view: Sequence[ViewBin],
     ends: Sequence[tuple[int, StageArea]],
     split: tuple[int, ...],
     strategies: list[StageStrategy],
     request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
 ) -> StageVariant:
     area_at = dict(ends)
     bounds = [-1, *split, len(view) - 1]
@@ -361,13 +467,23 @@ def _variant(
 
     days: list[DayPlan] = []
     characteristics: list[DayCharacteristics] = []
+    errors = unverifiable = breaches = 0
+    riding_days: list[float | None] = []
+    detour_total = 0.0
     for number, (span, end_index) in enumerate(zip(spans, bounds[1:], strict=False), start=1):
-        area = area_at.get(end_index) if number < len(spans) else None
+        last = number == len(spans)
+        area = None if last else area_at.get(end_index)
         previous = None
         if area is not None and preferred and span.distance_km > preferred:
             target = span.from_km + preferred
             before = [a for _, a in ends if span.from_km < a.to_km <= target]
             previous = max(before, key=lambda a: a.to_km) if before else None
+        schedule, violations, time_known = _assess(span, area, request, pacing, candidates, last)
+        errors += sum(1 for v in violations if v.severity == "error")
+        unverifiable += sum(1 for v in violations if v.code in LIMIT_UNVERIFIABLE)
+        breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
+        riding_days.append(schedule["riding_day_h"] if time_known else None)
+        detour_total += schedule["detour_m"]
         days.append(
             DayPlan(
                 day=number,
@@ -381,6 +497,7 @@ def _variant(
                 end_km=round(span.to_km, 3),
                 distance_km=round(span.distance_km, 3),
                 ascent_m=span.ascent_m,
+                schedule=schedule,
                 overnight=(
                     OvernightArea(
                         area=f"km {area.from_km:g}-{area.to_km:g}",
@@ -398,13 +515,38 @@ def _variant(
         characteristics.append(
             _characteristics(number, span, mean_ascent, area, previous, request.limits)
         )
+    deltas = [
+        abs(c.preferred_delta_km) for c in characteristics if c.preferred_delta_km is not None
+    ]
     return StageVariant(
         variant_id=f"{len(spans)}d-{strategies[0]}",
         day_count=len(spans),
         strategies=strategies,
         days=days,
         day_characteristics=characteristics,
+        meets_hard_limits=False if errors else (None if unverifiable else True),
+        longest_day_km=max(d.distance_km for d in days),
+        longest_riding_day_h=(
+            None if any(h is None for h in riding_days) else round(max(riding_days), 3)
+        ),
+        max_preferred_delta_km=round(max(deltas), 3) if deltas else None,
+        preference_breaches=breaches,
+        detour_m=round(detour_total, 1),
     )
+
+
+_VERDICT_ORDER = {True: 0, None: 1, False: 2}
+
+# A hard limit that could not be checked on a day. An understated stop budget
+# on its own (`rest_time_ascent_unverifiable`) is not one of them.
+LIMIT_UNVERIFIABLE = frozenset({"max_ascent_unverifiable", "max_day_duration_unverifiable"})
+
+# The request field each hard-limit violation is about.
+_LIMIT_FIELDS = {
+    "max_distance_exceeded": "max_distance_km",
+    "max_ascent_exceeded": "max_ascent_m",
+    "max_duration_exceeded": "max_day_duration_h",
+}
 
 
 def propose_variants(
@@ -412,12 +554,16 @@ def propose_variants(
     request: TripRequest,
     pacing: TripPacing,
     counts: Sequence[int],
+    candidates: Sequence[StopCandidate] = (),
 ) -> list[StageVariant]:
-    """Every distinct split the strategies produce for each day count.
+    """Every distinct split the strategies produce for each day count, assessed.
 
     Two strategies that produce the same split are one variant carrying both
     tags. A day count no strategy can split -- too few overnight areas -- has
-    no variant, which the caller reports.
+    no variant, which the summary reports. Variants that meet every hard limit
+    come first, then those that could not be checked, then those that break
+    one; within each, by day count and strategy. The order between them past
+    that is the agent's.
     """
     areas = overnight_areas(view)
     ends = _ends(view, areas)
@@ -429,5 +575,128 @@ def propose_variants(
             if split is not None:
                 found.setdefault(split, []).append(strategy)
         for split, strategies in found.items():
-            variants.append(_variant(view, ends, split, strategies, request))
-    return variants
+            variants.append(_variant(view, ends, split, strategies, request, pacing, candidates))
+    return sorted(
+        variants,
+        key=lambda v: (
+            _VERDICT_ORDER[v.meets_hard_limits],
+            v.day_count,
+            STRATEGIES.index(v.strategies[0]),
+        ),
+    )
+
+
+def summary_issues(
+    variants: Sequence[StageVariant],
+    request: TripRequest,
+    counts: Sequence[int],
+    candidates: Sequence[StopCandidate] = (),
+) -> list[Issue]:
+    """What the call as a whole answers: can this request be staged within its limits?
+
+    One verdict for the set rather than one per variant, so the status says
+    whether a compliant variant exists: none where every variant meets the hard
+    limits, a warning where some break one, an error where none meets them --
+    naming the closest miss, so the rider is asked about the figure that
+    matters. Each variant's own violations stay in its days.
+    """
+    issues: list[Issue] = []
+    if not variants:
+        issues.append(
+            Issue(
+                code="no_stage_variant",
+                severity="error",
+                message=(
+                    f"No split was found for {', '.join(map(str, counts))} day(s): the route "
+                    "has too few overnight areas to end a day in. Widen the discovery pass's "
+                    "overnight radius, or ask the rider about a different day count."
+                ),
+                detail={"day_counts": list(counts)},
+            )
+        )
+    else:
+        breaking = [v for v in variants if v.meets_hard_limits is False]
+        if len(breaking) == len(variants):
+            miss = _closest_miss(breaking)
+            issues.append(
+                Issue(
+                    code="no_variant_meets_hard_limits",
+                    severity="error",
+                    message=(
+                        f"None of {len(variants)} variants meets the hard limits"
+                        + (
+                            f"; the closest, {miss['variant']}, breaks {miss['limit_name']} on "
+                            f"day {miss['day']} at {miss['actual']:g} against {miss['limit']:g}"
+                            if miss
+                            else ""
+                        )
+                        + ". Every variant is returned as the evidence: ask the rider whether "
+                        "the limit or the day count is the one to change."
+                    ),
+                    detail={"closest": miss, "variants": len(variants)},
+                )
+            )
+        elif breaking:
+            issues.append(
+                Issue(
+                    code="variants_break_hard_limits",
+                    severity="warning",
+                    message=(
+                        f"{len(breaking)} of {len(variants)} variants break a hard limit; they "
+                        "follow the ones that do not, and say on which day and by how much."
+                    ),
+                    detail={"breaking": [v.variant_id for v in breaking]},
+                )
+            )
+    if not _bounded(request.limits) and request.days is None:
+        issues.append(
+            Issue(
+                code="day_count_unbounded",
+                severity="warning",
+                message=(
+                    "The request states no distance, ascent or duration limit and no day "
+                    f"count, so nothing bounds how many days the route takes; {', '.join(map(str, counts))} "
+                    "were tried."
+                ),
+                detail={"day_counts": list(counts)},
+            )
+        )
+    for candidate in candidates:
+        if isinstance(candidate.outcome, UnresolvedResolution):
+            issues.append(
+                Issue(
+                    code="stage_constraint_unplaced",
+                    severity="warning",
+                    message=(
+                        f"{candidate.reading.field} line {candidate.reading.line!r} is "
+                        "unresolved, so no variant places it; a day it falls in is "
+                        "provisional until it is."
+                    ),
+                    detail={"candidate_id": candidate.candidate_id},
+                )
+            )
+    return issues
+
+
+def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:
+    """The smallest relative excess over a hard limit among the variants given."""
+    best: dict | None = None
+    for variant in variants:
+        for day in variant.days:
+            for violation in (day.schedule or {}).get("violations", []):
+                detail = violation.get("detail") or {}
+                limit, actual = detail.get("limit"), detail.get("actual")
+                field = _LIMIT_FIELDS.get(violation.get("code", ""))
+                if field is None or not limit or actual is None:
+                    continue
+                excess = (actual - limit) / limit
+                if best is None or excess < best["excess"]:
+                    best = {
+                        "variant": variant.variant_id,
+                        "day": day.day,
+                        "limit_name": field,
+                        "limit": limit,
+                        "actual": round(actual, 3),
+                        "excess": round(excess, 4),
+                    }
+    return best

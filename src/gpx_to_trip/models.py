@@ -1905,6 +1905,26 @@ class StageVariant(StrictModel):
     )
     days: list[DayPlan]
     day_characteristics: list[DayCharacteristics]
+    meets_hard_limits: bool | None = Field(
+        default=None,
+        description=(
+            "False where any day breaks a hard limit; None where none does but one could "
+            "not be checked -- an unmeasured climb under an ascent or duration limit; "
+            "True only where every day was checked and passed. Never a pass by default."
+        ),
+    )
+    longest_day_km: NonNegativeFloat | None = None
+    longest_riding_day_h: NonNegativeFloat | None = Field(
+        default=None, description="None where any day's riding time is unknown."
+    )
+    max_preferred_delta_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="The largest distance from the preferred distance, either way.",
+    )
+    preference_breaches: NonNegativeInt = 0
+    detour_m: NonNegativeFloat = Field(
+        default=0.0, description="Every overnight's detour, out and back (D-49), summed."
+    )
 
 
 class StageProposal(StrictModel):
