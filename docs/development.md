@@ -107,9 +107,11 @@ suite runnable, without a connection.
 and `cli_plan` all import it, so a change to the §5 funnel reaches three
 groups.
 
-The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_day`, `cli_plan`
-and `cli_run`. They are a layer, not a level: none imports another, each
-imports `cli_support`, and `cli` imports all five. A handler belongs to the
+The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_day`,
+`cli_stages`, `cli_plan` and `cli_run`. They are a layer, not a level: none
+imports another, each imports `cli_support`, and `cli` imports all six.
+`cli_stages` holds §4's whole-route command, `propose-stages`; `cli_day` holds
+§6's one-day tools. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
 
@@ -721,6 +723,7 @@ description.
 | `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `assemble-day` records the path it was given |
 | `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to the match's own document, which would overwrite a step's evidence (L-09) |
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
+| `stages/stages-v<N>.json` | `propose-stages` | Every stage variant for the whole route and what they were computed from: the request version, the pass and the route table read, the trip's pacing, the minimum days per hard limit, the day counts tried, the overnight areas and the route view at the trip's pace. Each variant's days are `DayPlan`s carrying their load and violations, with its `day_characteristics` and its verdict (D-57). A revision: a new proposal replaces the current one |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then its days (D-56) |
 | `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
 | `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |

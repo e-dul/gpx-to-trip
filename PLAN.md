@@ -199,7 +199,7 @@ slice file. The evidence for each is in the decision or lesson it cites.
   older note will see every slice-1-to-6a run opened with one, because every
   one of them was handed the same example request.
 - **The subcommands are not in `cli.py`.** `main`, the exception mapping and the
-  event log are in `cli`; the subcommands are in `cli_route`, `cli_places`,
+  event log are in `cli`; the subcommands are in `cli_route`, `cli_places`, `cli_stages`,
   `cli_day`, `cli_plan` and `cli_run`, each registering its own parsers through
   `add_subcommands`; the envelope and `--run` are in `cli_support`. A day's
   span and its legs are in the `day` module, not at the command line, and

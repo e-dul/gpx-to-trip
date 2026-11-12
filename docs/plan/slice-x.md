@@ -130,8 +130,8 @@ one that is area-based throughout, and no tool output is overwritten.
 - [ ] **Each variant is its own artifact**, and the plan version names the one
       it came from (manifest entry above).
 - [ ] **Detour costing.** To be resolved before implementation. The two
-      readings are docs/plan/engineering.md § *Two gaps between the procedure
-      and the code*, second bullet; docs/specification.md §6 still calls it the
+      readings are docs/plan/engineering.md § *A gap between the procedure
+      and the code*; docs/specification.md §6 still calls it the
       only blocker and has to be adapted either way. Procedure §4 now states
       the invariant that holds under both: an offset is never reported as a
       cost, and an underived cost is unknown rather than zero or omitted.

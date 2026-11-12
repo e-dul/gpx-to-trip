@@ -1,4 +1,4 @@
-"""§4: stage variants proposed from the route view (slice 7e task 8).
+"""§4: stage variants proposed from the route view (D-57, slice 7e task 8).
 
 Code owns the permitted day counts, the overnight areas a day may end in, the
 splits the strategies produce, and each day's figures; the order and the

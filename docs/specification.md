@@ -2361,6 +2361,55 @@ newest candidates at validation, which checks a plan against a document it never
 claimed to answer; and a supersession that fails, since only §10 can say
 whether a revision changes the plan.
 
+### D-57 — Stage variants are proposed whole, and every one is returned
+
+`propose-stages` splits the route into days for §4 and writes
+`stages/stages-v<N>.json`, a revision (D-44): a new proposal replaces the
+current one, so D-56's supersession check sees a plan built on an earlier one.
+It reads the request record, the route-bins table and the pass that table was
+built from, and the stop candidates, each by flag defaulting to the newest, and
+names each in `derived_from`. Limits come from the request record only.
+
+- **A day ends in an overnight area**: a run of adjacent route-table bins each
+  holding an `overnight` candidate. Closeness to the day's target decides —
+  the preferred distance, or the even split where none is stated — and a
+  difference of one bin or less is a tie the larger count wins.
+- **Day counts** run from the hard minimum to `ceil(total / preferred) + 1`, at
+  most four; a fixed `days` is the base, and the smallest count meeting the
+  hard limits is added where it falls short. A request bounding nothing tries 1
+  to 3 and says so. Distance and ascent minimums are the ceiling of an even
+  split and true lower bounds; duration's is an estimate.
+- **Four strategies** — `preferred`, `balanced`, `long-first`, `short-first` —
+  and identical splits are one variant carrying every tag.
+- **Each day is a `DayPlan`** loaded through `schedule.day_load`, the arithmetic
+  `evaluate_day` shares: riding at the trip's pace, A-12's budget over the day's
+  own legs, the rider's resolved stops at their minutes (zero, and saying so,
+  where none were given), the buffer, and the overnight detour folded in
+  (D-49). Its `schedule` carries the violations; `day_characteristics` carry
+  the figures a day is compared by. Unmeasured climbing leaves a duration limit
+  unverifiable, never passed (D-04).
+- **Every variant is returned**, a violating one included: `meets_hard_limits`
+  is True, None (a limit could not be checked) or False, compliant variants
+  first. One summary issue answers the call's question: a warning where some
+  variants break a hard limit, an error (exit 3) where none meets them, naming
+  the closest miss — every variant still in the document. A variant is a
+  proposal; a plan is built on a violating one only on the rider's decision,
+  recorded as a new request version, and `hard_limits_respected` is the
+  backstop.
+
+`propose-stages` is required for `complete` on every run.
+
+Reason: nothing chose a stage boundary — the rider stated them or the agent
+did — and a refusal with no variants hides the figure a rider would change:
+82 km against an 80 km limit asks a different question from 300 m of climbing
+too many. Code owns the arithmetic and the splits; the order and the
+recommendation are the agent's.
+
+Rejected: a preflight before any variant (task 13), whose even-split estimate a
+real split supersedes; withholding a variant that breaks a limit; limit flags on
+the command; and ending a day at any kilometre, which leaves the overnight area
+to be found afterwards.
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

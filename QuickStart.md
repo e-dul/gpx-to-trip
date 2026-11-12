@@ -637,6 +637,27 @@ a different budget writes `-002` and the first match's evidence stays readable.
 The response's `match` is that number, and `matching.places_read` names the
 discovery pass it matched against.
 
+### propose-stages
+
+Propose stage variants for the whole route (procedure §4).
+
+```bash
+uv run gpx-to-trip propose-stages --run runs/20261105T150133Z-single-day
+```
+
+Reads the request record, the route-bins table and the pass it was built from,
+and the stop candidates `resolve-stops` wrote, each defaulting to the run's
+newest (`--request`, `--bins`, `--places`, `--candidates`). Limits and pace come
+from the request; there are no limit flags. Writes `stages/stages-v<N>.json`:
+every variant, each day a `DayPlan` with its load, violations and figures, and
+what they were computed from (D-57). The response summarises each variant —
+its boundaries, whether it meets the hard limits, its longest day and detour.
+
+Every variant is returned, one that breaks a limit included, compliant ones
+first. Where none meets the hard limits the call exits `3`, names the closest
+miss, and still writes the document: ask the rider whether the limit or the
+day count changes. A single-day route has one split and no overnight.
+
 ### propose-areas
 
 Find the stretches of a route dense enough to spend an allowance *in*, rather

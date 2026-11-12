@@ -1524,15 +1524,8 @@ things this list reopens.
   overnight options; the artifact rule says each one is addressable and the
   plan version names the one it came from.
 
-### Two gaps between the procedure and the code, recorded nowhere else
+### A gap between the procedure and the code, recorded nowhere else
 
-- **The request-against-route contradiction check is not in code.** Procedure
-  §4 makes it its first act (moved from §2 on 2026-11-11), so an infeasible
-  request is found before the research budget is spent.
-  `schedule.check_limits` checks one day, not a route against a permitted day
-  count. docs/plan/slice-7e.md task 8 builds it as an outcome of the variants
-  (task 13, a preflight, was merged into it on 2026-11-12), and this bullet goes
-  with it.
 - **The sketch recorded an amendment to the detour-costing open question that
   was never applied, and docs/specification.md §6 still reads the other way.**
   §6 calls detour costing "the only remaining blocker on `propose-stages`". The

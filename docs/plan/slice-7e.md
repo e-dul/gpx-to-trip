@@ -81,7 +81,7 @@ here.
   `stops.reach_cost_m` already applies; no routing is introduced, so nothing
   here is blocked. Procedure §4's invariant is satisfied by a derived figure
   rather than by a null. What a router would change, and what it would cost, is
-  a V1.1+ note in docs/plan/engineering.md § *Two gaps between the procedure
+  a V1.1+ note in docs/plan/engineering.md § *A gap between the procedure
   and the code*; this slice may not spend on it.
 
 ## Order
@@ -114,12 +114,11 @@ Revised 2026-11-11.
 
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
-- [ ] **3. §4** — 8, on 14's `route_view`, reading `rider`, with 13's
-      feasibility in it → 9 (+ 12) → 10. (8's design and 14 done 2026-11-12.)
+- [ ] **3. §4** — 9 (+ 12) → 10. (8's design, 14 and 8 done 2026-11-12.)
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -704,8 +703,14 @@ unknown under any model, so a duration over it is never a pass) or True, with
 the comparable figures; variants are ordered by that verdict, then day count
 and strategy. `summary_issues`: `no_stage_variant`,
 `no_variant_meets_hard_limits` naming the closest miss, `variants_break_hard_limits`,
-`day_count_unbounded`, `stage_constraint_unplaced`. **Next**: increment 3,
-`cli_stages`, `stages-v<N>`, the required call and the `D-` row.
+`day_count_unbounded`, `stage_constraint_unplaced`. **Increment 3 built 2026-11-12, and task 8 with it (D-57)**: `propose-stages`
+in a new `cli_stages` group, reading `--request`, `--bins`, `--places` (default:
+the pass the route table was built from, so a later one-category pass cannot
+stand in for it) and `--candidates`; it writes `stages/stages-v<N>.json` with
+the view rows, joins `REQUIRED_FOR_COMPLETE`, and warns on missing or stale
+candidates. **Not done in task 8**: stops placed in a variant and the
+area-based variant (task 9), the variant as the plan's source with
+`boundary_reason` (task 10), the SKILL step (task 19).
 
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.

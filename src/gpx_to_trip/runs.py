@@ -464,6 +464,9 @@ REQUIRED_FOR_COMPLETE: tuple[str, ...] = (
     # Even with no stop line to resolve: *nothing to resolve* is then a
     # recorded answer rather than a skipped step (D-55).
     "resolve-stops",
+    # Every run, single-day included: a route of one day still has its days'
+    # load checked and its variants proposed (slice 7e task 8).
+    "propose-stages",
     "evaluate-day",
     "match-stops",
     "assemble-day",

@@ -1948,6 +1948,13 @@ class StageProposal(StrictModel):
     )
     day_counts: list[PositiveInt]
     areas: list[StageArea]
+    view: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description=(
+            "The route view the variants were computed over: one row per bin at the trip's "
+            "pace, with its nearest overnight offset (route_table.route_view)."
+        ),
+    )
     variants: list[StageVariant]
 
 

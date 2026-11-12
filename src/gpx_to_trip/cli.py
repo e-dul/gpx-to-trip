@@ -30,7 +30,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from . import __version__, cli_day, cli_places, cli_plan, cli_route, cli_run
+from . import __version__, cli_day, cli_places, cli_plan, cli_route, cli_run, cli_stages
 from .cli_support import FieldPathError, JsonArgumentParser, add_field_option, emit, project
 from .gpx_io import GpxError
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
@@ -141,6 +141,7 @@ def _build_parser() -> argparse.ArgumentParser:
     cli_route.add_subcommands(subparsers)
     cli_places.add_subcommands(subparsers)
     cli_day.add_subcommands(subparsers)
+    cli_stages.add_subcommands(subparsers)
     cli_plan.add_subcommands(subparsers)
     cli_run.add_subcommands(subparsers)
 
