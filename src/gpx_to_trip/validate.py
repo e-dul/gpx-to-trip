@@ -12,8 +12,9 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
 from .models import Plan, WorkerResult
+from .pacing import TripPacing
 from .result import Issue, Severity
-from .schedule import SpeedModel, check_limits, ride_position
+from .schedule import check_limits, ride_position
 
 CheckStatus = Literal["pass", "warn", "fail"]
 
@@ -100,7 +101,7 @@ class ValidationReport:
 
 def validate_plan(
     plan: Plan,
-    speed_model: SpeedModel | None = None,
+    pacing: TripPacing | None = None,
     worker_results: list[WorkerResult] | None = None,
 ) -> ValidationReport:
     """Run every check against ``plan`` and combine the results.
@@ -117,7 +118,7 @@ def validate_plan(
         _check_start_times(plan),
         _check_distances_consistent(plan),
         _check_trip_is_continuous(plan),
-        _check_hard_limits(plan, speed_model or SpeedModel()),
+        _check_hard_limits(plan, pacing or TripPacing()),
         _check_overnight_is_area(plan),
         _check_claims_have_sources(plan),
         _check_source_ids_resolve(plan),
@@ -354,7 +355,7 @@ def _check_trip_is_continuous(plan: Plan) -> CheckResult:
     )
 
 
-def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
+def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     """Re-check every day against the request's limits, independent of stored output.
 
     The day a limit bounds is the day the rider rides, so a stop with no riding
@@ -364,12 +365,12 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
     schedule that said otherwise would be the stored output this check exists
     not to trust.
 
-    The one thing read rather than recomputed is **which** speed model a day
-    was built with. Where a day records a speed the rider stated, that average
-    is the model (A-05a) and recomputing the day at the project's own
-    parameters would check it against a model it was never built with. The
-    rider's figure is an input like the limits themselves, not stored output,
-    and every day says which model it used.
+    The one thing read rather than recomputed is **how** a day was paced. A day
+    records its pacing whole, and recomputing it at another -- the project's
+    own parameters for a day the rider's average paced (A-05a) -- would check
+    it against a model it was never built with. The pacing is an input like the
+    limits themselves, not stored output. A day that recorded none is checked
+    at the caller's pacing, and the check says which model each day used.
     """
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
@@ -397,7 +398,7 @@ def _check_hard_limits(plan: Plan, speed_model: SpeedModel) -> CheckResult:
         stop_h = breaks / 60.0
         off_ride_h = off_ride_min / 60.0
         buffer_h = _stored_float(day.schedule, "buffer_h", default=0.0)
-        model = _day_speed_model(day.schedule, speed_model)
+        model = _day_pacing(day.schedule, pacing).speed
         models[day.day] = model.model_name
         riding_h = model.riding_time_h(day.distance_km, day.ascent_m)
         total_h = riding_h + stop_h + buffer_h
@@ -653,20 +654,10 @@ def _check_provisional_days_name_their_blocker(plan: Plan) -> CheckResult:
     )
 
 
-def _day_speed_model(schedule: dict[str, Any] | None, fallback: SpeedModel) -> SpeedModel:
-    """The model a day was built with, where the day recorded a stated average.
-
-    A rider's own average replaces the parameters rather than tuning them
-    (A-05a), so a day built on one is checked against it. Anything else falls
-    back to the model the caller gave, which is the project's own by default.
-    """
+def _day_pacing(schedule: dict[str, Any] | None, fallback: TripPacing) -> TripPacing:
+    """The pacing a day was built with, or the caller's where it recorded none."""
     assumptions = (schedule or {}).get("assumptions") or {}
-    stated = assumptions.get("avg_speed_kmh")
-    if assumptions.get("model") == SpeedModel.STATED_AVERAGE_NAME and isinstance(
-        stated, int | float
-    ):
-        return SpeedModel(avg_speed_kmh=float(stated))
-    return fallback
+    return TripPacing.from_assumptions(assumptions.get("pacing")) or fallback
 
 
 def _stored_float(schedule: dict[str, Any] | None, key: str, default: float) -> float:

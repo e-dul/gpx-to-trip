@@ -21,6 +21,7 @@ from gpx_to_trip.models import (
     TripRequest,
     WorkerResult,
 )
+from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.validate import validate_plan
 
 
@@ -974,7 +975,9 @@ def test_a_day_built_on_a_stated_average_is_checked_against_that_average():
         ascent_m=1200,
         schedule={
             "buffer_h": 1.0,
-            "assumptions": {"model": "stated-average-speed", "avg_speed_kmh": 20.0},
+            "assumptions": {
+                "pacing": TripPacing(speed=SpeedModel(avg_speed_kmh=20.0)).assumptions()
+            },
         },
     )
     plan = _plan([day], request=_request(max_day_duration_h=7.0))

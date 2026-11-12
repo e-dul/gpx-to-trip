@@ -431,6 +431,11 @@ TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
         "day",
         "places",
         "plan",
+        # Only `save-request` writes a request record, after reviewing it
+        # (D-42). One named from outside the run is another run's request or a
+        # draft nothing reviewed, and neither is what this run agreed with the
+        # rider.
+        "request",
         "research",
         "schedule",
         "sources",

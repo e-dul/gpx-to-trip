@@ -15,17 +15,19 @@ from .assemble import SCHEDULE_ONLY_STOP_FIELDS, assemble_day, schedule_payload
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .day import DaySpan, track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
-from .models import DailyLimits, DayJudgement, PlannedStop, StopSpan
+from .models import DailyLimits, DayJudgement, PlannedStop, RequestRecord, StopSpan
+from .pacing import (
+    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+    DEFAULT_BUFFER_H,
+    DEFAULT_FLAT_SPEED_KMH,
+    TripPacing,
+    trip_pacing,
+)
 from .places import CANDIDATE_WEIGHTS, DEFAULT_DENSITY_CORE_FACTOR
 from .result import Issue, Result
 from .runs import Run, document_read, inputs_outside, open_run
 from .schedule import (
-    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
-    DEFAULT_BUFFER_H,
-    DEFAULT_FLAT_SPEED_KMH,
     Leg,
-    RestModel,
-    SpeedModel,
     StopAddition,
     StopPlan,
     derive_stop_plan,
@@ -113,7 +115,12 @@ def _add_evaluate_day(subparsers: Any) -> None:
             "its minutes are stated once rather than retyped into a total."
         ),
     )
-    parser.add_argument("--buffer-hours", type=float, default=DEFAULT_BUFFER_H)
+    parser.add_argument(
+        "--buffer-hours",
+        type=float,
+        default=None,
+        help=f"Override the trip's buffer, in hours (default: {DEFAULT_BUFFER_H}).",
+    )
     parser.add_argument(
         "--avg-speed-kmh",
         type=float,
@@ -123,15 +130,26 @@ def _add_evaluate_day(subparsers: Any) -> None:
             "speed model rather than tuning it: the riding time is the distance at that "
             "average and the climbing carries no penalty on top, because a rider's own "
             "average over their own terrain already contains it. The day says which model "
-            "produced its figures. Omit it and distance and ascent are read against the "
-            "project's own uncalibrated parameters (A-05)."
+            "produced its figures. Omit it and the average the rider stated in the run's "
+            "request applies (D-54); where they stated none, distance and ascent are read "
+            "against the project's own uncalibrated parameters (A-05). Given while the "
+            "request states a different average, it is used and a warning says so."
         ),
     )
-    parser.add_argument("--flat-speed-kmh", type=float, default=DEFAULT_FLAT_SPEED_KMH)
+    parser.add_argument(
+        "--flat-speed-kmh",
+        type=float,
+        default=None,
+        help=f"Override the default model's flat speed (default: {DEFAULT_FLAT_SPEED_KMH}).",
+    )
     parser.add_argument(
         "--ascent-penalty-h-per-1000m",
         type=float,
-        default=DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+        default=None,
+        help=(
+            "Override the default model's climbing penalty "
+            f"(default: {DEFAULT_ASCENT_PENALTY_H_PER_1000M})."
+        ),
     )
     parser.add_argument("--preferred-distance-km", type=float, default=None)
     parser.add_argument("--max-distance-km", type=float, default=None)
@@ -146,16 +164,36 @@ def _add_evaluate_day(subparsers: Any) -> None:
 
 def _handle_evaluate_day(args: argparse.Namespace) -> Result:
     span = _day_span(args)
-    speed_model = SpeedModel(
+    run = open_run(args.run)
+
+    # The trip's pacing comes from the run's request, so a day is paced at the
+    # rider's own average without the agent retyping it (D-54). A flag is still
+    # an override, and the day's assumptions say which figure came from where.
+    request_read = document_read(run, "request-record")
+    try:
+        request = (
+            RequestRecord.model_validate_json(request_read.path.read_text(encoding="utf-8")).request
+            if request_read.path is not None
+            else None
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "evaluate-day",
+            "request_unreadable",
+            f"Could not read the run's request record {request_read.path}: {exc}",
+        )
+    pacing = trip_pacing(
+        request,
+        avg_speed_kmh=args.avg_speed_kmh,
         flat_speed_kmh=args.flat_speed_kmh,
         ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
-        avg_speed_kmh=args.avg_speed_kmh,
+        buffer_h=args.buffer_hours,
     )
 
     # A stated stop budget is a decision; only a silence is filled in.
     stop_plan: StopPlan | None = None
     if args.stop_minutes is None:
-        stop_plan = derive_stop_plan(span.legs, speed_model=speed_model, rest_model=RestModel())
+        stop_plan = derive_stop_plan(span.legs, pacing)
 
     try:
         additions = _stop_additions(args.stop_addition)
@@ -176,8 +214,7 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
         # activity at one end of the day rather than a break in it (D-39).
         ride_from_km=span.legs[0].from_km if span.legs else None,
         ride_to_km=span.legs[-1].to_km if span.legs else None,
-        buffer_h=args.buffer_hours,
-        speed_model=speed_model,
+        pacing=pacing,
         limits=DailyLimits(
             preferred_distance_km=args.preferred_distance_km,
             max_distance_km=args.max_distance_km,
@@ -221,7 +258,6 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
     # rests on the only one nothing in the run had written -- and a second
     # evaluation, the visit re-run, a second redirect over the same path
     # (D-02d). Each evaluation is now a numbered document of its own.
-    run = open_run(args.run)
     parameters = call_parameters(
         args,
         "day",
@@ -243,17 +279,52 @@ def _handle_evaluate_day(args: argparse.Namespace) -> Result:
         "max_duration_h",
     )
     data["parameters"] = parameters
+    data["request_record"] = request_read.to_dict()
     document = run.write_document(
         "schedule",
         data,
         directory="plans",
         discriminator=f"day-{args.day}",
         parameters=parameters,
+        # The request version this day was paced from, so a day built before a
+        # correction can be seen to be (slice 7e, § Order).
+        derived_from=[request_read.path] if request_read.path is not None else [],
     )
     data["artifact"] = str(document.path)
     data["evaluation"] = document.number
     message += f" Written to {document.relative}."
-    return Result.from_issues("evaluate-day", message, data, [*span.findings, *schedule.violations])
+    return Result.from_issues(
+        "evaluate-day",
+        message,
+        data,
+        [*_pacing_issues(pacing, request_read.path), *span.findings, *schedule.violations],
+    )
+
+
+def _pacing_issues(pacing: TripPacing, request_path: Path | None) -> list[Issue]:
+    """Say where a flag replaced a figure the rider stated.
+
+    The flag is honoured -- it is an override, and the agent may have a reason
+    -- but a day paced other than at the rider's own figure is one a variant
+    built from the request would disagree with, so it is never silent.
+    """
+    return [
+        Issue(
+            code="pacing_flag_overrides_request",
+            severity="warning",
+            message=(
+                f"--{parameter.replace('_', '-')} replaced the {stated:g} the rider stated in "
+                f"{request_path}. This day is paced at the flag's figure, and a day built from "
+                "the request alone would be paced at the rider's."
+            ),
+            detail={
+                "parameter": parameter,
+                "stated": stated,
+                "used": getattr(pacing.speed, parameter, None),
+            },
+        )
+        for parameter, stated in pacing.overridden.items()
+    ]
 
 
 def _stop_additions(paths: list[str] | None) -> list[StopAddition]:

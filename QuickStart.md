@@ -422,19 +422,25 @@ the day the rider rides, and the finish time belongs to it. Riding time is
 estimated, never measured: the example tracks carry no point timestamps, so
 every result includes the speed model's parameters.
 
-There are two models, and `assumptions.model` says which one ran. By default
-distance and ascent are read against the project's own uncalibrated figures
-(A-05). Pass `--avg-speed-kmh` — a speed the *rider* states — and that average
-**replaces** the model: the riding time is the distance at that average, the
-climbing carries no penalty on top of it, and the response reports
-`avg_speed_kmh` instead of the two parameters (A-05a).
+The day's pacing is recorded whole in `assumptions.pacing`: the speed model,
+the rest rule, the buffer, and `sources`, which says for each figure whether
+the rider stated it in the run's request, a flag set it, or it is the project's
+default. There are two speed models, and `assumptions.pacing.speed.model` says
+which one ran. By default distance and ascent are read against the project's
+own uncalibrated figures (A-05). Where the run's request states
+`rider.avg_speed_kmh` — a speed the *rider* gave — that average **replaces**
+the model: the riding time is the distance at that average, the climbing
+carries no penalty on top of it, and the response reports `avg_speed_kmh`
+instead of the two parameters (A-05a). `--avg-speed-kmh` overrides it; where
+it replaces a figure the rider stated, the call warns with
+`pacing_flag_overrides_request`. `data.request_record` names the request
+version read, and the schedule's manifest row lists it in `derived_from`.
 
 Expect the stops to move with it. A stop's position is a riding-time mark, so a
 day at 20 km/h puts its first break somewhere a day at 16 km/h does not — the
-figures are consistent, the day is simply a different day. Pass the same
-`--avg-speed-kmh` to `validate-plan`, or let it read the model the day
-recorded; what it will not do is recheck a stated-average day at the project's
-parameters.
+figures are consistent, the day is simply a different day. `validate-plan`
+rechecks each day at the pacing it recorded; what it will not do is recheck a
+stated-average day at the project's parameters.
 
 Omit `--stop-minutes` and the stops are derived instead of left at zero. The
 day's whole stop budget is ten minutes per hour ridden plus five per 200 m
@@ -799,7 +805,7 @@ before the run has spent a query or a retrieval on a path that leads nowhere.
 A bare `trip-request` file is accepted as the input too, and is then a request
 nothing accounts for — which the response says rather than passing over.
 
-Writes `input/request-record-<n>.json`, one version per correction, and reports
+Writes `input/request-record-v<N>.json`, one version per correction, and reports
 the rider's own spelling of the track beside the resolved path to pass to later
 calls.
 

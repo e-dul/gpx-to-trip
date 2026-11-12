@@ -1,0 +1,102 @@
+"""Tests for the trip's pacing: one value, each parameter saying where it came from."""
+
+from __future__ import annotations
+
+import pytest
+
+from gpx_to_trip.models import RiderFacts, TripRequest
+from gpx_to_trip.pacing import (
+    DEFAULT_BUFFER_H,
+    DEFAULT_FLAT_SPEED_KMH,
+    PACING_PARAMETERS,
+    SpeedModel,
+    TripPacing,
+    trip_pacing,
+)
+
+
+def _request(avg_speed_kmh: float | None = None) -> TripRequest:
+    return TripRequest(
+        title="Bardo to Swidnica",
+        track="example/single-day.gpx",
+        default_start_time="09:00",
+        rider=RiderFacts(avg_speed_kmh=avg_speed_kmh),
+    )
+
+
+def test_no_request_and_no_flag_is_the_projects_default_and_says_so():
+    pacing = trip_pacing(None)
+
+    assert pacing.speed.model_name == "flat-speed-with-ascent-penalty"
+    assert pacing.speed.flat_speed_kmh == DEFAULT_FLAT_SPEED_KMH
+    assert pacing.buffer_h == DEFAULT_BUFFER_H
+    assert {
+        parameter: pacing.source(parameter) for parameter in PACING_PARAMETERS
+    } == dict.fromkeys(PACING_PARAMETERS, "default")
+
+
+def test_a_stated_average_in_the_request_paces_the_trip():
+    """D-54: the rider's figure reaches the tool without being retyped as a flag."""
+    pacing = trip_pacing(_request(avg_speed_kmh=20.0))
+
+    assert pacing.speed.model_name == SpeedModel.STATED_AVERAGE_NAME
+    assert pacing.speed.avg_speed_kmh == 20.0
+    assert pacing.source("avg_speed_kmh") == "request"
+    assert pacing.overridden == {}
+
+
+def test_a_flag_overrides_the_request_and_keeps_what_it_replaced():
+    pacing = trip_pacing(_request(avg_speed_kmh=20.0), avg_speed_kmh=18.0)
+
+    assert pacing.speed.avg_speed_kmh == 18.0
+    assert pacing.source("avg_speed_kmh") == "flag"
+    assert pacing.overridden == {"avg_speed_kmh": 20.0}
+    assert pacing.assumptions()["overridden"] == {"avg_speed_kmh": 20.0}
+
+
+def test_a_flag_repeating_the_stated_figure_overrides_nothing():
+    pacing = trip_pacing(_request(avg_speed_kmh=20.0), avg_speed_kmh=20.0)
+
+    assert pacing.overridden == {}
+    assert "overridden" not in pacing.assumptions()
+
+
+def test_every_parameter_records_its_source():
+    pacing = trip_pacing(_request(), flat_speed_kmh=18.0, buffer_h=0.5)
+    sources = pacing.assumptions()["sources"]
+
+    assert sources["flat_speed_kmh"] == "flag"
+    assert sources["buffer_h"] == "flag"
+    assert sources["ascent_penalty_h_per_1000m"] == "default"
+    assert sources["avg_speed_kmh"] == "default"
+    assert sources["rest"] == "default"
+
+
+def test_a_recorded_pacing_reads_back_as_the_same_pacing():
+    """What re-derives a day -- a stop moved, a limit rechecked -- uses the pacing that built it."""
+    for pacing in (
+        trip_pacing(_request(avg_speed_kmh=20.0)),
+        trip_pacing(None, flat_speed_kmh=18.0, ascent_penalty_h_per_1000m=0.5, buffer_h=0.25),
+        trip_pacing(_request(avg_speed_kmh=20.0), avg_speed_kmh=17.0),
+    ):
+        assert TripPacing.from_assumptions(pacing.assumptions()) == pacing
+
+
+@pytest.mark.parametrize(
+    "recorded",
+    [
+        None,
+        {},
+        # The two separate model records a day carried before the pacing (D-48).
+        {"model": "stated-average-speed", "avg_speed_kmh": 20.0},
+        {"model": "trip-pacing", "speed": {"model": "stated-average-speed"}},
+    ],
+)
+def test_a_record_that_is_not_a_pacing_reads_as_none_rather_than_a_default(recorded):
+    """The caller then says which pacing it used; a default here would be a silent guess."""
+    assert TripPacing.from_assumptions(recorded) is None
+
+
+def test_a_negative_buffer_is_refused():
+    with pytest.raises(ValueError, match="buffer_h"):
+        TripPacing(buffer_h=-0.1)

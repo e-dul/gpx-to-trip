@@ -93,6 +93,9 @@ route this is no longer only an exercise of the input path — it is how the
 rider's knowledge of the area reaches a run whose figures nothing else
 validates.
 
+A check that a newer request version keeps every lock of the one before it,
+or names the lock the rider released, lands here (from docs/plan/slice-7e.md).
+
 **4. Record, per entry in the list above, whether the figure held.** In the
 run's notes as `lesson` notes, then promoted into this slice's own § *What the
 second route taught* — because the run directory is not tracked and this is

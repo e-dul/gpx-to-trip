@@ -1733,8 +1733,12 @@ track and a sentence and does not write JSON. `save-request` is the boundary
 that turns the draft into an input. It validates a `RequestRecord` — the
 `TripRequest` plus `stated`, the rider's own words per field, `assumed`, why
 anything else was supplied, and `open_questions` — and writes
-`input/request-record-<n>.json`, one version per correction so the version the
-rider corrected and the one it replaced both survive.
+`input/request-record-v<N>.json`, one version per correction so the version the
+rider corrected and the one it replaced both survive. Each is a revision with a
+manifest row naming the version it supersedes (D-44, D-45), and a consumer
+reads the newest through the run. Only `save-request` writes one, so a record
+named from outside the run — another run's, or a draft nothing reviewed — is
+refused (`request` in `runs.TOOL_WRITTEN_ROLES`, D-30's severity rule).
 
 **Input after §1 is another version too** (procedure, *Reading user input*). An
 answer that completes the request is quoted into `stated`; a confirmed
@@ -2103,6 +2107,11 @@ Enforced at the write rather than re-verified by an audit, which is also why
 `artifacts()` staying an `rglob` is harmless: the listing is derived, and what
 is prevented is the write.
 
+So a run closes only once the rider has accepted the plan (procedure § Working
+notes). A correction after the close would land in a new run, which D-06d bars
+from reading this one's plan, and every decision R-06 preserves would be lost.
+Whether the rider accepted is the agent's judgement: `close-run` cannot read it.
+
 ### D-48 — No run is migrated
 
 The helper writes the layout D-43 to D-45 describe and readers accept only it.
@@ -2240,8 +2249,10 @@ rider never states is an assumption in § 5, not request data.
 
 **How a tool uses it.** It reads the field from the run's request record
 rather than having the value retyped as a flag; a flag stays as an explicit
-override, and the response says which of the two it used. No tool reads the
-group yet: `evaluate-day` still takes `--avg-speed-kmh`.
+override, and the response says which of the two it used. `evaluate-day` reads
+it through `pacing.trip_pacing`, records the request version in the schedule's
+`derived_from`, and warns with `pacing_flag_overrides_request` where a flag
+replaced a stated figure.
 
 Reason: the rider's average reached a run only as prose in `stated`, retyped
 into every call that needed it, so nothing could check it and a call that

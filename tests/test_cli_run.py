@@ -18,6 +18,7 @@ from cli_helpers import (
 
 from gpx_to_trip.models import MODELS, RunManifest
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.runs import document_read, inputs_outside, open_run
 
 # --- new-run -----------------------------------------------------------------
 
@@ -319,7 +320,7 @@ def test_save_request_writes_the_request_into_the_run(capsys, tmp_path):
 
     assert code == EXIT_OK
     saved = Path(envelope["data"]["path"])
-    assert saved == Path(run) / "input" / "request-record-1.json"
+    assert saved == Path(run) / "input" / "request-record-v1.json"
     assert json.loads(saved.read_text(encoding="utf-8"))["request"]["title"] == "Bardo to Swidnica"
     assert envelope["data"]["stated"] == ["default_start_time", "limits"]
     assert envelope["data"]["source"] == "conversation with the rider"
@@ -339,7 +340,7 @@ def test_a_request_with_a_value_nothing_accounts_for_is_refused(capsys, tmp_path
     assert envelope["data"] is None
     assert "request_field_without_provenance" in _issue_codes(envelope)
     assert "ask the rider" in envelope["message"]
-    assert not (Path(run) / "input" / "request-record-1.json").exists()
+    assert not (Path(run) / "input" / "request-record-v1.json").exists()
 
 
 def test_a_bare_request_file_is_accepted_and_accounted_for_by_nothing(capsys, tmp_path):
@@ -361,7 +362,41 @@ def test_each_save_writes_the_next_version(capsys, tmp_path):
     _, envelope = _run(capsys, "save-request", path, "--run", run)
 
     assert envelope["data"]["version"] == 2
-    assert (Path(run) / "input" / "request-record-2.json").exists()
+    assert (Path(run) / "input" / "request-record-v1.json").exists()
+    assert (Path(run) / "input" / "request-record-v2.json").exists()
+
+
+def test_each_version_has_a_manifest_row_naming_what_it_supersedes(capsys, tmp_path):
+    """A consumer asks the run for the newest request instead of globbing (D-44, D-45)."""
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "record.json", _record_document())
+
+    _run(capsys, "save-request", path, "--run", run)
+    _run(capsys, "save-request", path, "--run", run)
+
+    manifest = json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))
+    rows = [row for row in manifest["documents"] if row["kind"] == "request-record"]
+    assert [row["path"] for row in rows] == [
+        "input/request-record-v1.json",
+        "input/request-record-v2.json",
+    ]
+    assert all(row["numbering"] == "version" for row in rows)
+    assert "supersedes" not in rows[0]
+    assert rows[1]["supersedes"] == "input/request-record-v1.json"
+    assert rows[1]["parameters"] == {"record": path}
+    newest = document_read(open_run(run), "request-record")
+    assert newest.chosen == "newest"
+    assert newest.path == Path(run) / "input" / "request-record-v2.json"
+
+
+def test_a_request_record_named_from_outside_the_run_is_an_error(capsys, tmp_path):
+    """Another run's request, or a draft nothing reviewed, is not this run's (D-42)."""
+    run = _new_run(capsys, tmp_path)
+    foreign = _write(tmp_path / "request-record-v1.json", _record_document())
+
+    rows = inputs_outside(open_run(run), [("request", foreign)])
+
+    assert rows == [{"role": "request", "path": foreign, "severity": "error"}]
 
 
 def test_the_call_is_recorded_in_the_event_log(capsys, tmp_path):

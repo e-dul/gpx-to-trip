@@ -39,6 +39,7 @@ from .day import track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
 from .gpx_io import GpxError
 from .models import NearestCandidate, StopHours, StopPlacement, StopSearch, StopWeight
+from .pacing import TripPacing
 from .places import (
     CATEGORIES,
     CandidateWeight,
@@ -48,10 +49,7 @@ from .places import (
 )
 from .result import Issue
 from .schedule import (
-    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
-    DEFAULT_FLAT_SPEED_KMH,
     Leg,
-    SpeedModel,
     add_hours,
     criterion_sentence,
     riding_h_at_km,
@@ -440,17 +438,11 @@ def day_legs(data: Mapping[str, Any]) -> tuple[list[Leg], list[float]]:
         return [], []
 
     assumptions = data.get("assumptions") or {}
-    # Whichever of the two models the day recorded, including a stated average
-    # that replaced the parameters: the figures that placed the stops are the
-    # figures that must move them, and an arrival computed with the other model
-    # would disagree with the day it belongs to.
-    model = SpeedModel(
-        flat_speed_kmh=assumptions.get("flat_speed_kmh", DEFAULT_FLAT_SPEED_KMH),
-        ascent_penalty_h_per_1000m=assumptions.get(
-            "ascent_penalty_h_per_1000m", DEFAULT_ASCENT_PENALTY_H_PER_1000M
-        ),
-        avg_speed_kmh=assumptions.get("avg_speed_kmh"),
-    )
+    # The pacing the day recorded, including a stated average that replaced the
+    # parameters: the figures that placed the stops are the figures that must
+    # move them, and an arrival computed with another model would disagree with
+    # the day it belongs to. A day that recorded none is the project's default.
+    model = (TripPacing.from_assumptions(assumptions.get("pacing")) or TripPacing()).speed
     return rebuilt.legs, [
         model.riding_time_h(leg.distance_km, leg.ascent_m) for leg in rebuilt.legs
     ]

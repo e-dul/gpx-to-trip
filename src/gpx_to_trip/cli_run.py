@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .cli_support import add_command, add_run_option
+from .cli_support import add_command, add_run_option, call_parameters
 from .models import RequestRecord
 from .request import review_request, set_fields
 from .result import Issue, Result
@@ -290,10 +290,17 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
             review.issues,
         )
 
-    previous = len(list(run.input_dir.glob("request-record-*.json")))
-    relative = f"input/request-record-{previous + 1}.json"
-    path = run.write_json(relative, record.model_dump(mode="json"))
-    run.update_manifest()
+    # A revision: each save supersedes the last, and both survive (D-42, D-44).
+    # The draft lives outside the run by design, so it is a parameter of the
+    # call rather than a `derived_from` -- that relation names run documents.
+    document = run.write_revision(
+        "request-record",
+        record.model_dump(mode="json"),
+        directory="input",
+        parameters=call_parameters(args, "record"),
+    )
+    path = document.path
+    relative = document.relative
 
     accounted = set_fields(record.request)
     message = (
@@ -304,7 +311,7 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
     )
     data = {
         "path": str(path),
-        "version": previous + 1,
+        "version": document.number,
         "request": record.request.model_dump(mode="json"),
         # The resolved path as well as the rider's own spelling of it: the
         # request records what they gave (§1), and a later call needs one that

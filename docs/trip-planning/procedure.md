@@ -1026,8 +1026,10 @@ docs/trip-planning/lessons.md, because a person put it there. Reusing a
 previous run's research is a thing this version does not do rather than a
 thing it does quietly.
 
-Close the run when planning ends, stating whether it completed or was
-abandoned.
+Close the run when the rider has accepted the plan, or when planning is
+abandoned, stating which. A correction is applied inside the run (§10): a
+closed run takes no further writes, and a new run cannot read its plan, so a
+correction after the close would keep no accepted decision (D-47).
 
 ## Source records
 

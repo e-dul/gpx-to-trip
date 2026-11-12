@@ -1,0 +1,363 @@
+"""How one trip's time is paced: riding speed, rest, and the buffer.
+
+Every pacing assumption lives here -- the speed model (A-05, A-05a), the rest
+rule (A-12) and the buffer -- so a tool that turns distance into time reads one
+value rather than three arguments it could assemble differently. Nothing here
+calculates a day: ``schedule`` does, given a :class:`TripPacing`.
+
+The example tracks carry no point timestamps, so riding time cannot be measured
+from a track and is always modelled. Each model therefore reports its
+parameters alongside every result: an estimated riding time is never a bare
+number whose origin is unclear.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any, ClassVar, Literal
+
+from .models import TripRequest
+
+# A moderately loaded touring cyclist on mixed surfaces.
+DEFAULT_FLAT_SPEED_KMH = 16.0
+
+# Extra riding time per 1000 m of ascent. A starting figure to be calibrated
+# against real rides, not a measured constant.
+DEFAULT_ASCENT_PENALTY_H_PER_1000M = 1.0
+
+# Unallocated time held back for navigation errors, mechanicals, and delays.
+DEFAULT_BUFFER_H = 0.75
+
+# The initial rest rule, in the same class as the speed model above: a starting
+# figure to be calibrated against real rides, not a measured constant. Ten
+# minutes off the bike for every hour ridden, and five more for every 200 m
+# climbed, because a climb costs more than the time it adds.
+DEFAULT_REST_MINUTES_PER_HOUR = 10.0
+DEFAULT_REST_MINUTES_PER_ASCENT_STEP = 5.0
+DEFAULT_REST_ASCENT_STEP_M = 200.0
+
+# Nothing is budgeted for the final hour of riding: a rider within an hour of
+# the finish rides on. The climbing inside that hour is excluded with it, which
+# is why this is applied along the track rather than to the day's totals.
+DEFAULT_UNBROKEN_TAIL_H = 1.0
+
+# A meal stop at every second hour of riding. Eating is resting, so a meal is
+# not extra time: it is the share of the rest budget reserved for the stop where
+# the rider eats, and the rest of the budget spreads over the other breaks.
+#
+# The meal has a floor as well as a ceiling. Below the floor it is not a meal,
+# and a day that cannot afford one is better planned with fewer meal stops than
+# with a stop too short to eat at.
+DEFAULT_MEAL_INTERVAL_H = 2.0
+DEFAULT_MEAL_MINUTES = 30.0
+DEFAULT_MIN_MEAL_MINUTES = 20.0
+
+
+@dataclass(frozen=True)
+class SpeedModel:
+    """Converts distance and ascent into an estimated riding time.
+
+    Two models, and the caller chooses by what the rider said. The default
+    reads distance and ascent against uncalibrated parameters (A-05). Where the
+    rider states an average they ride at, that average **replaces** the model:
+    the figure is theirs, over their own terrain, and it already contains
+    whatever the climbing costs them. Calibrating the flat speed against the
+    route's ascent instead was tried in both human-driven passes and produced
+    figures a rider did not recognise -- and worse, it moves every stop, because
+    a stop's position is a riding-time mark: pass 1's 20 km/h slid the meal mark
+    from km 23.26 to km 27.08, out of the only restaurant cluster on the route.
+
+    So a stated average is a different model rather than a tuned one, and a day
+    says which of the two produced its figures.
+    """
+
+    flat_speed_kmh: float = DEFAULT_FLAT_SPEED_KMH
+    ascent_penalty_h_per_1000m: float = DEFAULT_ASCENT_PENALTY_H_PER_1000M
+    avg_speed_kmh: float | None = None
+    name: str = "flat-speed-with-ascent-penalty"
+
+    STATED_AVERAGE_NAME: ClassVar[str] = "stated-average-speed"
+
+    def __post_init__(self) -> None:
+        if self.flat_speed_kmh <= 0:
+            raise ValueError("flat_speed_kmh must be greater than zero")
+        if self.ascent_penalty_h_per_1000m < 0:
+            raise ValueError("ascent_penalty_h_per_1000m must not be negative")
+        if self.avg_speed_kmh is not None and self.avg_speed_kmh <= 0:
+            raise ValueError("avg_speed_kmh must be greater than zero")
+
+    @property
+    def model_name(self) -> str:
+        """Which of the two models this is, named the same way everywhere."""
+        return self.STATED_AVERAGE_NAME if self.avg_speed_kmh is not None else self.name
+
+    def riding_time_h(self, distance_km: float, ascent_m: float | None) -> float:
+        """Estimated riding time in hours, excluding stops and buffer."""
+        if distance_km < 0:
+            raise ValueError("distance_km must not be negative")
+        if self.avg_speed_kmh is not None:
+            # The rider's own average over their own terrain. Adding a climbing
+            # penalty on top would charge them twice for the same hills.
+            return distance_km / self.avg_speed_kmh
+        hours = distance_km / self.flat_speed_kmh
+        if ascent_m:
+            hours += (ascent_m / 1000.0) * self.ascent_penalty_h_per_1000m
+        return hours
+
+    def assumptions(self) -> dict[str, Any]:
+        """The parameters behind an estimate, for inclusion in output."""
+        if self.avg_speed_kmh is not None:
+            return {
+                "model": self.model_name,
+                "avg_speed_kmh": self.avg_speed_kmh,
+                "basis": (
+                    "Estimated from distance at the average speed the rider stated. The "
+                    "climbing carries no penalty on top of it: a rider's own average over "
+                    "their own terrain already contains it, and charging the ascent again "
+                    "would count the same hills twice. Not calibrated against this route."
+                ),
+            }
+        return {
+            "model": self.model_name,
+            "flat_speed_kmh": self.flat_speed_kmh,
+            "ascent_penalty_h_per_1000m": self.ascent_penalty_h_per_1000m,
+            "basis": (
+                "Estimated from distance and ascent. Track point timestamps were not "
+                "used and may be absent. Not calibrated against this rider."
+            ),
+        }
+
+
+@dataclass(frozen=True)
+class RestModel:
+    """Turns a day's riding into rest and meal stops.
+
+    Every parameter is a starting figure. None of them is calibrated against a
+    rider, a bike, or a surface, and the model reports them with every result
+    for the same reason :class:`SpeedModel` does.
+    """
+
+    rest_minutes_per_hour: float = DEFAULT_REST_MINUTES_PER_HOUR
+    rest_minutes_per_ascent_step: float = DEFAULT_REST_MINUTES_PER_ASCENT_STEP
+    ascent_step_m: float = DEFAULT_REST_ASCENT_STEP_M
+    unbroken_tail_h: float = DEFAULT_UNBROKEN_TAIL_H
+    meal_interval_h: float = DEFAULT_MEAL_INTERVAL_H
+    meal_minutes: float = DEFAULT_MEAL_MINUTES
+    min_meal_minutes: float = DEFAULT_MIN_MEAL_MINUTES
+    name: str = "hourly-rest-with-ascent-surcharge"
+    """A meal takes between ``min_meal_minutes`` and ``meal_minutes`` out of the
+    budget, never on top of it. A budget that cannot give every meal stop its
+    floor loses meal stops rather than shortening them past it."""
+
+    def __post_init__(self) -> None:
+        for field_name in (
+            "rest_minutes_per_hour",
+            "rest_minutes_per_ascent_step",
+            "unbroken_tail_h",
+            "meal_minutes",
+            "min_meal_minutes",
+        ):
+            if getattr(self, field_name) < 0:
+                raise ValueError(f"{field_name} must not be negative")
+        if self.ascent_step_m <= 0:
+            raise ValueError("ascent_step_m must be greater than zero")
+        if self.meal_interval_h <= 0:
+            raise ValueError("meal_interval_h must be greater than zero")
+        if self.min_meal_minutes > self.meal_minutes:
+            raise ValueError("min_meal_minutes must not exceed meal_minutes")
+
+    def assumptions(self) -> dict[str, Any]:
+        """The parameters behind a derived stop budget."""
+        return {
+            "model": self.name,
+            "rest_minutes_per_hour": self.rest_minutes_per_hour,
+            "rest_minutes_per_ascent_step": self.rest_minutes_per_ascent_step,
+            "ascent_step_m": self.ascent_step_m,
+            "unbroken_tail_h": self.unbroken_tail_h,
+            "meal_interval_h": self.meal_interval_h,
+            "meal_minutes": self.meal_minutes,
+            "min_meal_minutes": self.min_meal_minutes,
+            "basis": (
+                "Derived from riding time and climbing, both themselves estimated. One "
+                "budget covers every stop: a meal is the share of it reserved for the stop "
+                "where the rider eats, not time added on top. The final hour of riding and "
+                "the climbing inside it carry no stop. These parameters are a starting "
+                "rule, not calibrated against this rider, and no stop is placed at a real "
+                "place: discovery and research do that."
+            ),
+        }
+
+
+PacingSource = Literal["request", "flag", "default"]
+
+# The parameters a pacing records the origin of. The rest rule has no override
+# today, so it is one entry rather than seven that can only say "default".
+PACING_PARAMETERS: tuple[str, ...] = (
+    "avg_speed_kmh",
+    "flat_speed_kmh",
+    "ascent_penalty_h_per_1000m",
+    "buffer_h",
+    "rest",
+)
+
+
+@dataclass(frozen=True)
+class TripPacing:
+    """How this trip's time is paced, and where each figure came from.
+
+    The closest existing types are :class:`SpeedModel` and :class:`RestModel`,
+    and neither can hold the invariant this one exists for: **one pacing per
+    trip, every parameter saying whether the rider stated it, a call's flag
+    overrode it, or it is the project's default.** Built separately, a speed
+    model and a rest model are two values a caller can take from different
+    places, and neither says why it holds the figures it does -- so a day paced
+    at the rider's stated average and a re-evaluation at the default would both
+    look like a day.
+
+    Trip-scoped, not rider-scoped: the same rider paces a loaded tour
+    differently from a day ride, and nothing persists across trips.
+    """
+
+    speed: SpeedModel = field(default_factory=SpeedModel)
+    rest: RestModel = field(default_factory=RestModel)
+    buffer_h: float = DEFAULT_BUFFER_H
+    sources: Mapping[str, PacingSource] = field(default_factory=dict)
+    # A figure the request stated that a flag replaced, by parameter. Kept so
+    # the call can say it ran at a pace other than the rider's.
+    overridden: Mapping[str, float] = field(default_factory=dict)
+
+    NAME: ClassVar[str] = "trip-pacing"
+
+    def __post_init__(self) -> None:
+        if self.buffer_h < 0:
+            raise ValueError("buffer_h must not be negative")
+        unknown = set(self.sources) - set(PACING_PARAMETERS)
+        if unknown:
+            raise ValueError(f"No such pacing parameter: {', '.join(sorted(unknown))}")
+
+    def source(self, parameter: str) -> PacingSource:
+        """Where ``parameter`` came from; unrecorded means the project's default."""
+        return self.sources.get(parameter, "default")
+
+    def assumptions(self) -> dict[str, Any]:
+        """The record a day carries in place of the two model records."""
+        record: dict[str, Any] = {
+            "model": self.NAME,
+            "speed": self.speed.assumptions(),
+            "rest": self.rest.assumptions(),
+            "buffer_h": self.buffer_h,
+            "sources": {parameter: self.source(parameter) for parameter in PACING_PARAMETERS},
+            "basis": (
+                "One pacing for the trip. Each parameter says whether the rider stated it in "
+                "the request, the call's own flag set it, or it is the project's default."
+            ),
+        }
+        if self.overridden:
+            record["overridden"] = dict(self.overridden)
+        return record
+
+    @classmethod
+    def from_assumptions(cls, recorded: Any) -> TripPacing | None:
+        """The pacing a day recorded, or None where it recorded none.
+
+        Read back by whatever must re-derive a day's figures -- a stop moved, a
+        limit rechecked -- so it uses the pacing that produced them rather than
+        one decided again. A record this cannot read is None, not a default:
+        the caller then says which pacing it used instead.
+        """
+        if not isinstance(recorded, Mapping) or recorded.get("model") != cls.NAME:
+            return None
+        speed = recorded.get("speed") or {}
+        rest = recorded.get("rest") or {}
+        try:
+            if speed.get("model") == SpeedModel.STATED_AVERAGE_NAME:
+                speed_model = SpeedModel(avg_speed_kmh=float(speed["avg_speed_kmh"]))
+            else:
+                speed_model = SpeedModel(
+                    flat_speed_kmh=float(speed["flat_speed_kmh"]),
+                    ascent_penalty_h_per_1000m=float(speed["ascent_penalty_h_per_1000m"]),
+                )
+            rest_model = RestModel(
+                **{
+                    name: float(rest[name])
+                    for name in (
+                        "rest_minutes_per_hour",
+                        "rest_minutes_per_ascent_step",
+                        "ascent_step_m",
+                        "unbroken_tail_h",
+                        "meal_interval_h",
+                        "meal_minutes",
+                        "min_meal_minutes",
+                    )
+                }
+            )
+            # Only what is not the default, which is how a pacing holds them:
+            # an unrecorded parameter already reads as the default.
+            sources = {
+                name: value
+                for name, value in (recorded.get("sources") or {}).items()
+                if name in PACING_PARAMETERS and value in ("request", "flag")
+            }
+            return cls(
+                speed=speed_model,
+                rest=rest_model,
+                buffer_h=float(recorded["buffer_h"]),
+                sources=sources,
+                overridden=dict(recorded.get("overridden") or {}),
+            )
+        except (KeyError, TypeError, ValueError):
+            return None
+
+
+def trip_pacing(
+    request: TripRequest | None,
+    *,
+    avg_speed_kmh: float | None = None,
+    flat_speed_kmh: float | None = None,
+    ascent_penalty_h_per_1000m: float | None = None,
+    buffer_h: float | None = None,
+) -> TripPacing:
+    """This trip's pacing: the request's figures, a call's flags, the defaults.
+
+    A value the rider stated in ``request.rider`` overrides the project's
+    default (D-54), and a flag overrides both -- it stays an override, and a
+    stated figure it replaced is kept in ``overridden`` so the call can say so.
+    ``request`` of None is a trip with no saved request: every figure is then
+    a flag's or the default, and says which.
+    """
+    sources: dict[str, PacingSource] = {}
+    overridden: dict[str, float] = {}
+
+    stated_avg = request.rider.avg_speed_kmh if request is not None else None
+    average = stated_avg
+    if avg_speed_kmh is not None:
+        sources["avg_speed_kmh"] = "flag"
+        if stated_avg is not None and stated_avg != avg_speed_kmh:
+            overridden["avg_speed_kmh"] = stated_avg
+        average = avg_speed_kmh
+    elif stated_avg is not None:
+        sources["avg_speed_kmh"] = "request"
+
+    if flat_speed_kmh is not None:
+        sources["flat_speed_kmh"] = "flag"
+    if ascent_penalty_h_per_1000m is not None:
+        sources["ascent_penalty_h_per_1000m"] = "flag"
+    if buffer_h is not None:
+        sources["buffer_h"] = "flag"
+
+    return TripPacing(
+        speed=SpeedModel(
+            flat_speed_kmh=DEFAULT_FLAT_SPEED_KMH if flat_speed_kmh is None else flat_speed_kmh,
+            ascent_penalty_h_per_1000m=(
+                DEFAULT_ASCENT_PENALTY_H_PER_1000M
+                if ascent_penalty_h_per_1000m is None
+                else ascent_penalty_h_per_1000m
+            ),
+            avg_speed_kmh=average,
+        ),
+        rest=RestModel(),
+        buffer_h=DEFAULT_BUFFER_H if buffer_h is None else buffer_h,
+        sources=sources,
+        overridden=overridden,
+    )

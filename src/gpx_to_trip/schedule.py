@@ -1,9 +1,8 @@
 """Daily schedule calculations.
 
-The example tracks carry no point timestamps, so riding time cannot be measured
-from a track and is always modelled. :class:`SpeedModel` therefore reports its
-parameters alongside every result: an estimated riding time is never a bare
-number whose origin is unclear.
+How the trip's time is paced -- the speed model, the rest rule, the buffer -- is
+``pacing``'s; this module turns a :class:`~gpx_to_trip.pacing.TripPacing` and a
+day's distance and climbing into a time budget, and checks it against limits.
 """
 
 from __future__ import annotations
@@ -11,33 +10,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Any, ClassVar
+from typing import Any
 
 from .models import DailyLimits
+from .pacing import TripPacing
 from .result import Issue
-
-# A moderately loaded touring cyclist on mixed surfaces.
-DEFAULT_FLAT_SPEED_KMH = 16.0
-
-# Extra riding time per 1000 m of ascent. A starting figure to be calibrated
-# against real rides, not a measured constant.
-DEFAULT_ASCENT_PENALTY_H_PER_1000M = 1.0
-
-# Unallocated time held back for navigation errors, mechanicals, and delays.
-DEFAULT_BUFFER_H = 0.75
-
-# The initial rest rule, in the same class as the speed model above: a starting
-# figure to be calibrated against real rides, not a measured constant. Ten
-# minutes off the bike for every hour ridden, and five more for every 200 m
-# climbed, because a climb costs more than the time it adds.
-DEFAULT_REST_MINUTES_PER_HOUR = 10.0
-DEFAULT_REST_MINUTES_PER_ASCENT_STEP = 5.0
-DEFAULT_REST_ASCENT_STEP_M = 200.0
-
-# Nothing is budgeted for the final hour of riding: a rider within an hour of
-# the finish rides on. The climbing inside that hour is excluded with it, which
-# is why this is applied along the track rather than to the day's totals.
-DEFAULT_UNBROKEN_TAIL_H = 1.0
 
 # How close to the ride's own end a stop may sit and still break up riding.
 # The boundary is whether any riding follows, not a distance; this is the
@@ -45,94 +22,8 @@ DEFAULT_UNBROKEN_TAIL_H = 1.0
 # figures, since day boundaries snap to recorded track points (D-07).
 OFF_RIDE_TOLERANCE_KM = 0.1
 
-# A meal stop at every second hour of riding. Eating is resting, so a meal is
-# not extra time: it is the share of the rest budget reserved for the stop where
-# the rider eats, and the rest of the budget spreads over the other breaks.
-#
-# The meal has a floor as well as a ceiling. Below the floor it is not a meal,
-# and a day that cannot afford one is better planned with fewer meal stops than
-# with a stop too short to eat at.
-DEFAULT_MEAL_INTERVAL_H = 2.0
-DEFAULT_MEAL_MINUTES = 30.0
-DEFAULT_MIN_MEAL_MINUTES = 20.0
-
 # Two time marks are the same mark within this tolerance, in hours.
 _MARK_TOLERANCE_H = 1e-9
-
-
-@dataclass(frozen=True)
-class SpeedModel:
-    """Converts distance and ascent into an estimated riding time.
-
-    Two models, and the caller chooses by what the rider said. The default
-    reads distance and ascent against uncalibrated parameters (A-05). Where the
-    rider states an average they ride at, that average **replaces** the model:
-    the figure is theirs, over their own terrain, and it already contains
-    whatever the climbing costs them. Calibrating the flat speed against the
-    route's ascent instead was tried in both human-driven passes and produced
-    figures a rider did not recognise -- and worse, it moves every stop, because
-    a stop's position is a riding-time mark: pass 1's 20 km/h slid the meal mark
-    from km 23.26 to km 27.08, out of the only restaurant cluster on the route.
-
-    So a stated average is a different model rather than a tuned one, and a day
-    says which of the two produced its figures.
-    """
-
-    flat_speed_kmh: float = DEFAULT_FLAT_SPEED_KMH
-    ascent_penalty_h_per_1000m: float = DEFAULT_ASCENT_PENALTY_H_PER_1000M
-    avg_speed_kmh: float | None = None
-    name: str = "flat-speed-with-ascent-penalty"
-
-    STATED_AVERAGE_NAME: ClassVar[str] = "stated-average-speed"
-
-    def __post_init__(self) -> None:
-        if self.flat_speed_kmh <= 0:
-            raise ValueError("flat_speed_kmh must be greater than zero")
-        if self.ascent_penalty_h_per_1000m < 0:
-            raise ValueError("ascent_penalty_h_per_1000m must not be negative")
-        if self.avg_speed_kmh is not None and self.avg_speed_kmh <= 0:
-            raise ValueError("avg_speed_kmh must be greater than zero")
-
-    @property
-    def model_name(self) -> str:
-        """Which of the two models this is, named the same way everywhere."""
-        return self.STATED_AVERAGE_NAME if self.avg_speed_kmh is not None else self.name
-
-    def riding_time_h(self, distance_km: float, ascent_m: float | None) -> float:
-        """Estimated riding time in hours, excluding stops and buffer."""
-        if distance_km < 0:
-            raise ValueError("distance_km must not be negative")
-        if self.avg_speed_kmh is not None:
-            # The rider's own average over their own terrain. Adding a climbing
-            # penalty on top would charge them twice for the same hills.
-            return distance_km / self.avg_speed_kmh
-        hours = distance_km / self.flat_speed_kmh
-        if ascent_m:
-            hours += (ascent_m / 1000.0) * self.ascent_penalty_h_per_1000m
-        return hours
-
-    def assumptions(self) -> dict[str, Any]:
-        """The parameters behind an estimate, for inclusion in output."""
-        if self.avg_speed_kmh is not None:
-            return {
-                "model": self.model_name,
-                "avg_speed_kmh": self.avg_speed_kmh,
-                "basis": (
-                    "Estimated from distance at the average speed the rider stated. The "
-                    "climbing carries no penalty on top of it: a rider's own average over "
-                    "their own terrain already contains it, and charging the ascent again "
-                    "would count the same hills twice. Not calibrated against this route."
-                ),
-            }
-        return {
-            "model": self.model_name,
-            "flat_speed_kmh": self.flat_speed_kmh,
-            "ascent_penalty_h_per_1000m": self.ascent_penalty_h_per_1000m,
-            "basis": (
-                "Estimated from distance and ascent. Track point timestamps were not "
-                "used and may be absent. Not calibrated against this rider."
-            ),
-        }
 
 
 @dataclass(frozen=True)
@@ -162,66 +53,6 @@ class Leg:
     @property
     def distance_km(self) -> float:
         return self.to_km - self.from_km
-
-
-@dataclass(frozen=True)
-class RestModel:
-    """Turns a day's riding into rest and meal stops.
-
-    Every parameter is a starting figure. None of them is calibrated against a
-    rider, a bike, or a surface, and the model reports them with every result
-    for the same reason :class:`SpeedModel` does.
-    """
-
-    rest_minutes_per_hour: float = DEFAULT_REST_MINUTES_PER_HOUR
-    rest_minutes_per_ascent_step: float = DEFAULT_REST_MINUTES_PER_ASCENT_STEP
-    ascent_step_m: float = DEFAULT_REST_ASCENT_STEP_M
-    unbroken_tail_h: float = DEFAULT_UNBROKEN_TAIL_H
-    meal_interval_h: float = DEFAULT_MEAL_INTERVAL_H
-    meal_minutes: float = DEFAULT_MEAL_MINUTES
-    min_meal_minutes: float = DEFAULT_MIN_MEAL_MINUTES
-    name: str = "hourly-rest-with-ascent-surcharge"
-    """A meal takes between ``min_meal_minutes`` and ``meal_minutes`` out of the
-    budget, never on top of it. A budget that cannot give every meal stop its
-    floor loses meal stops rather than shortening them past it."""
-
-    def __post_init__(self) -> None:
-        for field_name in (
-            "rest_minutes_per_hour",
-            "rest_minutes_per_ascent_step",
-            "unbroken_tail_h",
-            "meal_minutes",
-            "min_meal_minutes",
-        ):
-            if getattr(self, field_name) < 0:
-                raise ValueError(f"{field_name} must not be negative")
-        if self.ascent_step_m <= 0:
-            raise ValueError("ascent_step_m must be greater than zero")
-        if self.meal_interval_h <= 0:
-            raise ValueError("meal_interval_h must be greater than zero")
-        if self.min_meal_minutes > self.meal_minutes:
-            raise ValueError("min_meal_minutes must not exceed meal_minutes")
-
-    def assumptions(self) -> dict[str, Any]:
-        """The parameters behind a derived stop budget."""
-        return {
-            "model": self.name,
-            "rest_minutes_per_hour": self.rest_minutes_per_hour,
-            "rest_minutes_per_ascent_step": self.rest_minutes_per_ascent_step,
-            "ascent_step_m": self.ascent_step_m,
-            "unbroken_tail_h": self.unbroken_tail_h,
-            "meal_interval_h": self.meal_interval_h,
-            "meal_minutes": self.meal_minutes,
-            "min_meal_minutes": self.min_meal_minutes,
-            "basis": (
-                "Derived from riding time and climbing, both themselves estimated. One "
-                "budget covers every stop: a meal is the share of it reserved for the stop "
-                "where the rider eats, not time added on top. The final hour of riding and "
-                "the climbing inside it carry no stop. These parameters are a starting "
-                "rule, not calibrated against this rider, and no stop is placed at a real "
-                "place: discovery and research do that."
-            ),
-        }
 
 
 @dataclass(frozen=True)
@@ -258,8 +89,7 @@ class StopPlan:
 
 def derive_stop_plan(
     legs: Sequence[Leg],
-    speed_model: SpeedModel | None = None,
-    rest_model: RestModel | None = None,
+    pacing: TripPacing | None = None,
 ) -> StopPlan:
     """Place rest and meal stops along a day, and budget their time.
 
@@ -278,8 +108,9 @@ def derive_stop_plan(
     cannot be computed. It is reported as unknown and the budget holds only the
     hourly component, which understates the day (D-04).
     """
-    speed = speed_model or SpeedModel()
-    rest = rest_model or RestModel()
+    pacing = pacing or TripPacing()
+    speed = pacing.speed
+    rest = pacing.rest
 
     leg_times = [speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs]
     activity_h = sum(leg_times)
@@ -799,8 +630,7 @@ def evaluate_day(
     distance_km: float,
     ascent_m: float | None = None,
     stop_minutes: float = 0.0,
-    buffer_h: float = DEFAULT_BUFFER_H,
-    speed_model: SpeedModel | None = None,
+    pacing: TripPacing | None = None,
     limits: DailyLimits | None = None,
     stop_plan: StopPlan | None = None,
     stop_additions: Sequence[StopAddition] = (),
@@ -834,10 +664,10 @@ def evaluate_day(
         raise ValueError("distance_km must not be negative")
     if stop_minutes < 0:
         raise ValueError("stop_minutes must not be negative")
-    if buffer_h < 0:
-        raise ValueError("buffer_h must not be negative")
 
-    model = speed_model or SpeedModel()
+    pacing = pacing or TripPacing()
+    model = pacing.speed
+    buffer_h = pacing.buffer_h
     limits = limits or DailyLimits()
 
     riding_h = model.riding_time_h(distance_km, ascent_m)
@@ -871,8 +701,9 @@ def evaluate_day(
     finish, offset_days = add_hours(start_time, before_minutes / 60.0 + riding_day_h)
     day_end, day_end_offset = add_hours(start_time, total_h)
 
-    assumptions = model.assumptions()
-    assumptions["buffer_h"] = buffer_h
+    # One record of how the day was paced, in place of a speed model's and a
+    # rest model's: what re-derives this day reads it back whole.
+    assumptions: dict[str, Any] = {"pacing": pacing.assumptions()}
     if stop_plan is not None:
         assumptions["stops"] = stop_plan.assumptions
         assumptions["stop_budget"] = {

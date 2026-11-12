@@ -7,11 +7,15 @@ from datetime import time
 import pytest
 
 from gpx_to_trip.models import DailyLimits
-from gpx_to_trip.schedule import (
+from gpx_to_trip.pacing import (
+    DEFAULT_BUFFER_H,
     DEFAULT_FLAT_SPEED_KMH,
-    Leg,
     RestModel,
     SpeedModel,
+    TripPacing,
+)
+from gpx_to_trip.schedule import (
+    Leg,
     StopAddition,
     check_limits,
     derive_stop_plan,
@@ -58,12 +62,14 @@ def test_riding_time_rejects_negative_distance():
 def test_assumptions_are_reported_with_every_estimate():
     """An estimated riding time must never appear without its parameters."""
     schedule = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=300)
-    assumptions = schedule.assumptions
-    assert assumptions["model"] == "flat-speed-with-ascent-penalty"
-    assert "flat_speed_kmh" in assumptions
-    assert "ascent_penalty_h_per_1000m" in assumptions
-    assert "buffer_h" in assumptions
-    assert "not calibrated" in assumptions["basis"].lower()
+    pacing = schedule.assumptions["pacing"]
+    assert pacing["model"] == "trip-pacing"
+    assert pacing["speed"]["model"] == "flat-speed-with-ascent-penalty"
+    assert "flat_speed_kmh" in pacing["speed"]
+    assert "ascent_penalty_h_per_1000m" in pacing["speed"]
+    assert pacing["buffer_h"] == DEFAULT_BUFFER_H
+    assert pacing["rest"]["model"] == "hourly-rest-with-ascent-surcharge"
+    assert "not calibrated" in pacing["speed"]["basis"].lower()
 
 
 def test_day_budget_sums_riding_stops_and_buffer():
@@ -73,8 +79,9 @@ def test_day_budget_sums_riding_stops_and_buffer():
         distance_km=60.0,
         ascent_m=0,
         stop_minutes=90,
-        buffer_h=0.5,
-        speed_model=SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=0.0),
+        pacing=_pacing(
+            SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=0.0), buffer_h=0.5
+        ),
     )
     assert schedule.riding_time_h == pytest.approx(3.0)
     assert schedule.stop_time_h == pytest.approx(1.5)
@@ -90,8 +97,9 @@ def test_finish_time_rolls_over_past_midnight():
         start_time=time(22, 0),
         distance_km=60.0,
         ascent_m=0,
-        buffer_h=0.0,
-        speed_model=SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=0.0),
+        pacing=_pacing(
+            SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=0.0), buffer_h=0.0
+        ),
     )
     assert schedule.finish_time == "01:00"
     assert schedule.finish_date_offset_days == 1
@@ -113,10 +121,11 @@ def test_evaluate_day_rejects_negative_inputs():
     for kwargs in (
         {"distance_km": -1.0},
         {"distance_km": 10.0, "stop_minutes": -5},
-        {"distance_km": 10.0, "buffer_h": -1},
     ):
         with pytest.raises(ValueError):
             evaluate_day(day=1, start_time=time(9, 0), **kwargs)
+    with pytest.raises(ValueError):
+        TripPacing(buffer_h=-1)
 
 
 def test_schedule_is_json_serialisable():
@@ -196,9 +205,17 @@ def _flat_model() -> SpeedModel:
     return SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=0.0)
 
 
+def _pacing(
+    speed: SpeedModel | None = None,
+    rest: RestModel | None = None,
+    buffer_h: float = DEFAULT_BUFFER_H,
+) -> TripPacing:
+    return TripPacing(speed=speed or SpeedModel(), rest=rest or RestModel(), buffer_h=buffer_h)
+
+
 def test_the_budget_is_ten_minutes_per_counted_hour():
     """Four hours ridden, the last excluded, leaves three hours of breaks owed."""
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     assert plan.activity_h == pytest.approx(4.0)
     assert plan.counted_h == pytest.approx(3.0)
     assert plan.total_minutes == pytest.approx(30.0)
@@ -206,7 +223,7 @@ def test_the_budget_is_ten_minutes_per_counted_hour():
 
 def test_a_meal_is_taken_out_of_the_budget_not_added_to_it():
     """Eating is resting: the parts sum to the budget, which the rule alone sets."""
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     assert plan.total_minutes == pytest.approx(30.0)
     assert plan.rest_minutes + plan.meal_minutes == pytest.approx(plan.total_minutes)
     assert sum(stop["duration_min"] for stop in plan.stops) == pytest.approx(30.0)
@@ -214,7 +231,7 @@ def test_a_meal_is_taken_out_of_the_budget_not_added_to_it():
 
 def test_a_budget_smaller_than_a_meal_becomes_one_short_meal():
     """Three flat hours owe thirty minutes, and the meal needs all of it."""
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     assert [stop["kind"] for stop in plan.stops] == ["meal"]
     assert plan.stops[0]["duration_min"] == pytest.approx(30.0)
     assert plan.rest_minutes == pytest.approx(0.0)
@@ -222,13 +239,13 @@ def test_a_budget_smaller_than_a_meal_becomes_one_short_meal():
 
 def test_a_mark_the_budget_cannot_pay_for_is_not_a_stop():
     """A break of no length is not a break, so it is left out."""
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     assert all(stop["duration_min"] > 0 for stop in plan.stops)
 
 
 def test_the_final_hour_carries_no_stop():
     """A day of an hour or less is ridden straight through."""
-    plan = derive_stop_plan(_flat_legs(20), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(20), _pacing(_flat_model()))
     assert plan.counted_h == pytest.approx(0.0)
     assert plan.total_minutes == pytest.approx(0.0)
     assert plan.stops == []
@@ -237,7 +254,7 @@ def test_the_final_hour_carries_no_stop():
 def test_climbing_adds_five_minutes_per_two_hundred_metres():
     legs = _flat_legs(80, ascent_m=0.0)
     legs[0] = Leg(from_km=0.0, to_km=1.0, ascent_m=400.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     # Three counted hours at ten minutes, plus 400 m at five per 200 m.
     assert plan.counted_ascent_m == pytest.approx(400.0)
     assert plan.total_minutes == pytest.approx(30.0 + 10.0)
@@ -253,8 +270,8 @@ def test_climbing_inside_the_final_hour_is_excluded():
     late = _flat_legs(80, ascent_m=0.0)
     late[-1] = Leg(from_km=79.0, to_km=80.0, ascent_m=400.0)
 
-    climbs_early = derive_stop_plan(early, speed_model=_flat_model())
-    climbs_late = derive_stop_plan(late, speed_model=_flat_model())
+    climbs_early = derive_stop_plan(early, _pacing(_flat_model()))
+    climbs_late = derive_stop_plan(late, _pacing(_flat_model()))
 
     assert climbs_early.counted_ascent_m == pytest.approx(400.0)
     assert climbs_late.counted_ascent_m == pytest.approx(0.0)
@@ -262,7 +279,7 @@ def test_climbing_inside_the_final_hour_is_excluded():
 
 
 def test_a_meal_stop_falls_at_every_second_hour():
-    plan = derive_stop_plan(_flat_legs(120), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(120), _pacing(_flat_model()))
     assert plan.counted_h == pytest.approx(5.0)
     meals = [stop for stop in plan.stops if stop["kind"] == "meal"]
     assert [stop["after_h"] for stop in meals] == [2.0, 4.0]
@@ -270,7 +287,7 @@ def test_a_meal_stop_falls_at_every_second_hour():
 
 def test_two_meals_share_a_budget_that_cannot_cover_both_in_full():
     """Five flat hours owe fifty minutes; two full meals would be sixty."""
-    plan = derive_stop_plan(_flat_legs(120), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(120), _pacing(_flat_model()))
     assert plan.total_minutes == pytest.approx(50.0)
     assert plan.meal_minutes == pytest.approx(50.0)
     meals = [stop for stop in plan.stops if stop["kind"] == "meal"]
@@ -283,7 +300,7 @@ def test_two_meals_share_a_budget_that_cannot_cover_both_in_full():
 def test_a_meal_replaces_the_rest_stop_at_the_same_mark():
     """Two stops never land on the same mark; the meal is the longer one."""
     legs = _flat_legs(120, ascent_m=20.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     rests = [stop["after_h"] for stop in plan.stops if stop["kind"] == "rest"]
     meals = [stop["after_h"] for stop in plan.stops if stop["kind"] == "meal"]
     assert rests == [1.0, 3.0, 5.0]
@@ -295,14 +312,14 @@ def test_a_meal_replaces_the_rest_stop_at_the_same_mark():
 
 def test_a_meal_is_longer_than_the_breaks_around_it():
     legs = _flat_legs(120, ascent_m=20.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     by_kind = {stop["kind"]: stop["duration_min"] for stop in plan.stops}
     assert by_kind["meal"] > by_kind["rest"]
 
 
 def test_the_rest_budget_is_spread_across_the_rest_stops():
     legs = _flat_legs(120, ascent_m=20.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     rests = [stop for stop in plan.stops if stop["kind"] == "rest"]
     assert sum(stop["duration_min"] for stop in rests) == pytest.approx(plan.rest_minutes)
     assert sum(stop["duration_min"] for stop in plan.stops) == pytest.approx(plan.total_minutes)
@@ -310,7 +327,7 @@ def test_the_rest_budget_is_spread_across_the_rest_stops():
 
 def test_a_short_counted_stretch_still_gets_one_break():
     """Ninety minutes of riding owes a break even though no hour mark fits."""
-    plan = derive_stop_plan(_flat_legs(30), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(30), _pacing(_flat_model()))
     assert plan.counted_h == pytest.approx(0.5)
     assert [stop["kind"] for stop in plan.stops] == ["rest"]
     assert plan.stops[0]["duration_min"] == pytest.approx(plan.total_minutes)
@@ -318,7 +335,7 @@ def test_a_short_counted_stretch_still_gets_one_break():
 
 def test_stops_are_placed_along_the_track():
     legs = _flat_legs(80, ascent_m=20.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     # One hour at 20 km/h is 20 km in, measured from the track positions.
     first = plan.stops[0]
     assert first["after_h"] == pytest.approx(1.0)
@@ -329,7 +346,7 @@ def test_stops_are_placed_along_the_track():
 def test_legs_keep_their_absolute_positions():
     """A stop is placed against the track, not against the day."""
     legs = [Leg(from_km=100.0 + i, to_km=101.0 + i, ascent_m=20.0) for i in range(80)]
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     assert plan.stops[0]["after_h"] == pytest.approx(1.0)
     assert plan.stops[0]["at_km"] == pytest.approx(120.0)
 
@@ -337,7 +354,7 @@ def test_legs_keep_their_absolute_positions():
 def test_a_stop_duration_is_rounded_and_says_what_it_is():
     """13.785585942258145 minutes is a remainder, and it read as advice."""
     legs = _flat_legs(120, ascent_m=20.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
     rests = [stop for stop in plan.stops if stop["kind"] == "rest"]
     assert all(stop["duration_min"] == round(stop["duration_min"]) for stop in plan.stops)
@@ -348,7 +365,7 @@ def test_a_stop_duration_is_rounded_and_says_what_it_is():
 def test_the_days_stop_time_is_what_its_stops_take():
     """Two figures differing by seconds would put a day at odds with itself."""
     legs = _flat_legs(120, ascent_m=20.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
     assert plan.total_minutes == pytest.approx(sum(s["duration_min"] for s in plan.stops))
     assert plan.rest_minutes == pytest.approx(
@@ -360,7 +377,7 @@ def test_the_days_stop_time_is_what_its_stops_take():
 
 
 def test_a_meal_at_the_ceiling_says_so_rather_than_claiming_a_share():
-    plan = derive_stop_plan(_flat_legs(120, ascent_m=20.0), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(120, ascent_m=20.0), _pacing(_flat_model()))
 
     meal = next(stop for stop in plan.stops if stop["kind"] == "meal")
     assert meal["duration_min"] == pytest.approx(30.0)
@@ -370,7 +387,7 @@ def test_a_meal_at_the_ceiling_says_so_rather_than_claiming_a_share():
 def test_a_break_that_rounds_away_is_reported_rather_than_vanishing():
     """Dropping it silently would lose a break the budget did owe."""
     thin = RestModel(rest_minutes_per_hour=6.1, meal_minutes=30.0, min_meal_minutes=30.0)
-    plan = derive_stop_plan(_flat_legs(120), speed_model=_flat_model(), rest_model=thin)
+    plan = derive_stop_plan(_flat_legs(120), _pacing(_flat_model(), rest=thin))
 
     assert [stop["kind"] for stop in plan.stops] == ["meal"]
     assert "rest_stops_rounded_away" in _codes(plan.findings)
@@ -381,7 +398,7 @@ def test_a_break_that_rounds_away_is_reported_rather_than_vanishing():
 
 def test_a_derived_position_is_stated_to_the_metre():
     """A kilometre to the micrometre asserts a precision GPS does not have."""
-    plan = derive_stop_plan(_flat_legs(80, ascent_m=20.0), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80, ascent_m=20.0), _pacing(_flat_model()))
 
     for stop in plan.stops:
         assert stop["at_km"] == round(stop["at_km"], 3)
@@ -390,7 +407,7 @@ def test_a_derived_position_is_stated_to_the_metre():
 def test_every_derived_stop_says_what_placed_it():
     """A riding-time mark is the whole criterion, and the stop has to say so."""
     legs = _flat_legs(80, ascent_m=20.0)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
     first = plan.stops[0]
     criterion = first["criterion"]
@@ -409,7 +426,7 @@ def test_the_terrain_a_stop_follows_is_stated_at_leg_resolution():
     own and the figure matches them exactly.
     """
     legs = [Leg(from_km=float(i), to_km=float(i + 1), ascent_m=10.0 * (i + 1)) for i in range(40)]
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
     terrain = plan.stops[0]["criterion"]["terrain"]
     assert (terrain["from_km"], terrain["to_km"]) == (0.0, terrain["to_km"])
@@ -422,7 +439,7 @@ def test_the_terrain_a_stop_follows_is_stated_at_leg_resolution():
 
 def test_unmeasured_terrain_before_a_stop_is_unknown_and_not_flat():
     legs = _flat_legs(80, ascent_m=None)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
     terrain = plan.stops[0]["criterion"]["terrain"]
     assert terrain["ascent_m"] is None
@@ -432,9 +449,7 @@ def test_unmeasured_terrain_before_a_stop_is_unknown_and_not_flat():
 
 def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
     """One leg and no distribution: the stop cannot say what it follows."""
-    plan = derive_stop_plan(
-        [Leg(from_km=0.0, to_km=80.0, ascent_m=800.0)], speed_model=_flat_model()
-    )
+    plan = derive_stop_plan([Leg(from_km=0.0, to_km=80.0, ascent_m=800.0)], _pacing(_flat_model()))
 
     first = plan.stops[0]
     assert first["criterion"]["terrain"] is None
@@ -443,7 +458,7 @@ def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
 
 def test_unknown_climbing_is_reported_not_treated_as_flat():
     legs = _flat_legs(80, ascent_m=None)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     assert plan.counted_ascent_m is None
     assert _codes(plan.findings) == {"rest_time_ascent_unverifiable"}
     assert plan.findings[0].severity == "warning"
@@ -455,13 +470,13 @@ def test_unknown_climbing_outside_the_counted_stretch_is_not_a_finding():
     """An unmeasured final hour changes no figure the rule uses."""
     legs = _flat_legs(80, ascent_m=0.0)
     legs[-1] = Leg(from_km=79.0, to_km=80.0, ascent_m=None)
-    plan = derive_stop_plan(legs, speed_model=_flat_model())
+    plan = derive_stop_plan(legs, _pacing(_flat_model()))
     assert plan.findings == []
     assert plan.counted_ascent_m == pytest.approx(0.0)
 
 
 def test_rest_model_reports_its_parameters():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     assumptions = plan.assumptions
     assert assumptions["rest_minutes_per_hour"] == 10.0
     assert assumptions["rest_minutes_per_ascent_step"] == 5.0
@@ -484,7 +499,7 @@ def test_leg_rejects_a_backwards_span():
 
 
 def test_a_stop_plan_replaces_stated_stop_minutes_rather_than_adding():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
@@ -492,22 +507,21 @@ def test_a_stop_plan_replaces_stated_stop_minutes_rather_than_adding():
         ascent_m=0,
         stop_minutes=600.0,
         stop_plan=plan,
-        buffer_h=0.0,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model(), buffer_h=0.0),
     )
     assert schedule.stop_time_h == pytest.approx(plan.total_minutes / 60.0)
     assert schedule.stops == plan.stops
 
 
 def test_a_derived_stop_plan_reports_its_basis_in_the_schedule():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
     )
     budget = schedule.assumptions["stop_budget"]
     assert budget["counted_time_h"] == pytest.approx(3.0)
@@ -524,21 +538,21 @@ def test_stated_stop_time_says_it_was_not_derived():
 
 
 def test_stop_plan_findings_reach_the_schedule():
-    plan = derive_stop_plan(_flat_legs(80, ascent_m=None), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80, ascent_m=None), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=None,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
     )
     assert "rest_time_ascent_unverifiable" in _codes(schedule.violations)
 
 
 def test_a_meal_is_never_shorter_than_its_floor():
     """Two counted hours buy exactly one meal at the floor, and nothing else."""
-    plan = derive_stop_plan(_flat_legs(60), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(60), _pacing(_flat_model()))
     assert plan.counted_h == pytest.approx(2.0)
     assert plan.total_minutes == pytest.approx(20.0)
     assert [stop["kind"] for stop in plan.stops] == ["meal"]
@@ -548,7 +562,7 @@ def test_a_meal_is_never_shorter_than_its_floor():
 def test_meals_are_given_up_rather_than_cut_below_the_floor():
     """One proper meal beats two too short to eat at."""
     tight = RestModel(rest_minutes_per_hour=7.0)
-    plan = derive_stop_plan(_flat_legs(120), speed_model=_flat_model(), rest_model=tight)
+    plan = derive_stop_plan(_flat_legs(120), _pacing(_flat_model(), rest=tight))
 
     assert plan.counted_h == pytest.approx(5.0)
     # The rule derives 35 minutes; the four breaks that share the 5 left after
@@ -565,7 +579,7 @@ def test_meals_are_given_up_rather_than_cut_below_the_floor():
 def test_a_given_up_meal_mark_becomes_an_ordinary_break():
     """The rider still passes that point, so the mark is not discarded."""
     tight = RestModel(rest_minutes_per_hour=7.0)
-    plan = derive_stop_plan(_flat_legs(120), speed_model=_flat_model(), rest_model=tight)
+    plan = derive_stop_plan(_flat_legs(120), _pacing(_flat_model(), rest=tight))
 
     rests = [stop["after_h"] for stop in plan.stops if stop["kind"] == "rest"]
     assert 4.0 in rests
@@ -576,7 +590,7 @@ def test_every_derived_meal_respects_the_floor():
     """Across day lengths, no meal is ever served below the floor."""
     model = RestModel()
     for kilometres in range(40, 200, 10):
-        plan = derive_stop_plan(_flat_legs(kilometres), speed_model=_flat_model())
+        plan = derive_stop_plan(_flat_legs(kilometres), _pacing(_flat_model()))
         for stop in plan.stops:
             if stop["kind"] == "meal":
                 assert stop["duration_min"] >= model.min_meal_minutes - 1e-9
@@ -589,7 +603,7 @@ def test_rest_model_rejects_a_floor_above_the_ceiling():
 
 
 def test_the_meal_floor_is_reported_with_the_parameters():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     assert plan.assumptions["min_meal_minutes"] == 20.0
     assert plan.assumptions["meal_minutes"] == 30.0
 
@@ -610,14 +624,14 @@ def _visit(minutes: float = 40.0, **overrides) -> StopAddition:
 
 
 def test_an_addition_adds_to_the_derived_budget_without_restating_it():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
         stop_additions=[_visit()],
     )
     assert schedule.stop_budget_minutes == pytest.approx(plan.total_minutes)
@@ -632,14 +646,14 @@ def test_an_addition_adds_to_the_derived_budget_without_restating_it():
 
 
 def test_an_addition_says_what_placed_it_in_the_day():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
         stop_additions=[_visit()],
     )
     reported = schedule.assumptions["stop_additions"]
@@ -660,8 +674,7 @@ def test_additions_also_add_to_a_stated_budget():
         distance_km=80.0,
         ascent_m=0,
         stop_minutes=30.0,
-        buffer_h=0.0,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model(), buffer_h=0.0),
         stop_additions=[_visit()],
     )
     assert schedule.stop_time_h == pytest.approx(70.0 / 60.0)
@@ -669,14 +682,14 @@ def test_additions_also_add_to_a_stated_budget():
 
 
 def test_a_day_without_additions_reports_none():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
     )
     assert schedule.stop_additions == []
     assert schedule.stop_addition_minutes == 0.0
@@ -685,14 +698,14 @@ def test_a_day_without_additions_reports_none():
 
 
 def test_an_addition_counts_against_the_day_limit():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
         stop_additions=[_visit(minutes=90.0)],
         limits=DailyLimits(max_day_duration_h=6.0),
     )
@@ -722,15 +735,14 @@ def test_the_boundary_is_whether_riding_follows_not_a_distance():
 
 def test_an_after_ride_activity_leaves_the_riding_day_without_vanishing():
     """The slice-5 case: a 40-minute visit at the end of the track."""
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
-        buffer_h=0.0,
+        pacing=_pacing(_flat_model(), buffer_h=0.0),
         stop_additions=[_visit(at_km=80.0)],
         ride_from_km=0.0,
         ride_to_km=80.0,
@@ -750,15 +762,14 @@ def test_an_after_ride_activity_leaves_the_riding_day_without_vanishing():
 
 def test_a_before_ride_activity_pushes_the_whole_ride_back():
     """The arrival time an opening hour is checked against must not be lost."""
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
-        buffer_h=0.0,
+        pacing=_pacing(_flat_model(), buffer_h=0.0),
         stop_additions=[_visit(at_km=0.0, minutes=30.0)],
         ride_from_km=0.0,
         ride_to_km=80.0,
@@ -777,8 +788,7 @@ def test_an_off_ride_activity_is_outside_the_day_limit():
         distance_km=80.0,
         ascent_m=0,
         stop_minutes=0.0,
-        buffer_h=0.0,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model(), buffer_h=0.0),
         stop_additions=[_visit(at_km=80.0, minutes=90.0)],
         ride_from_km=0.0,
         ride_to_km=80.0,
@@ -797,8 +807,7 @@ def test_an_off_ride_activity_inside_the_limit_still_names_the_scope():
         distance_km=80.0,
         ascent_m=0,
         stop_minutes=0.0,
-        buffer_h=0.0,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model(), buffer_h=0.0),
         stop_additions=[_visit(at_km=80.0, minutes=20.0)],
         ride_from_km=0.0,
         ride_to_km=80.0,
@@ -808,14 +817,14 @@ def test_an_off_ride_activity_inside_the_limit_still_names_the_scope():
 
 
 def test_an_unplaceable_addition_stays_in_the_stop_budget_and_says_so():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
         stop_additions=[_visit(at_km=None)],
     )
     assert "stop_addition_position_unknown" in _codes(schedule.violations)
@@ -827,14 +836,14 @@ def test_an_unplaceable_addition_stays_in_the_stop_budget_and_says_so():
 def test_the_rest_rule_never_places_a_break_outside_the_ride():
     """A-12's excluded final hour and D-39 are one rule read at two scales."""
     for count in (30, 60, 80, 140, 200):
-        plan = derive_stop_plan(_flat_legs(count), speed_model=_flat_model())
+        plan = derive_stop_plan(_flat_legs(count), _pacing(_flat_model()))
         schedule = evaluate_day(
             day=1,
             start_time=time(9, 0),
             distance_km=float(count),
             ascent_m=0,
             stop_plan=plan,
-            speed_model=_flat_model(),
+            pacing=_pacing(_flat_model()),
             ride_from_km=0.0,
             ride_to_km=float(count),
         )
@@ -843,14 +852,14 @@ def test_the_rest_rule_never_places_a_break_outside_the_ride():
 
 
 def test_a_day_with_no_off_ride_time_reads_exactly_as_before():
-    plan = derive_stop_plan(_flat_legs(80), speed_model=_flat_model())
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
         ascent_m=0,
         stop_plan=plan,
-        speed_model=_flat_model(),
+        pacing=_pacing(_flat_model()),
         ride_from_km=0.0,
         ride_to_km=80.0,
     )
@@ -900,7 +909,7 @@ def test_an_unknown_ascent_does_not_make_a_stated_average_optimistic():
         distance_km=60.0,
         ascent_m=None,
         stop_minutes=30.0,
-        speed_model=SpeedModel(avg_speed_kmh=20.0),
+        pacing=_pacing(SpeedModel(avg_speed_kmh=20.0)),
     )
     default = evaluate_day(
         day=1,

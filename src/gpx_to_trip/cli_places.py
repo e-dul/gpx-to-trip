@@ -44,6 +44,7 @@ from .overpass import (
     max_vertices_for,
 )
 from .overpass_cache import FileCache, cache_key
+from .pacing import TripPacing
 from .places import (
     CANDIDATE_WEIGHTS,
     CATEGORIES,
@@ -62,12 +63,6 @@ from .places import (
 )
 from .result import Issue, Result
 from .runs import Document, Run, document_read, inputs_outside, open_run
-from .schedule import (
-    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
-    DEFAULT_FLAT_SPEED_KMH,
-    RestModel,
-    SpeedModel,
-)
 from .stops import (
     ALONG_ROUTE_COST_WEIGHT,
     DEFAULT_REACH_BUDGET_M,
@@ -424,11 +419,11 @@ def _write_route_bins(
             detail={"bin_km": args.route_bin_km},
         )
 
-    speed = SpeedModel(
-        flat_speed_kmh=DEFAULT_FLAT_SPEED_KMH,
-        ascent_penalty_h_per_1000m=DEFAULT_ASCENT_PENALTY_H_PER_1000M,
-    )
-    rest = RestModel()
+    # The project's default pacing: discovery runs beside §1, often before the
+    # request exists, so it has no trip pacing to read (slice 7e task 14).
+    default = TripPacing()
+    speed = default.speed
+    rest = default.rest
 
     def riding_minutes(distance_km: float, ascent_m: float | None) -> float | None:
         if ascent_m is None:

@@ -82,7 +82,7 @@ them to write JSON, and do not refuse to start without a file.
 uv run gpx-to-trip save-request <record.json> --run <run>
 ```
 
-It writes `input/request-record-<n>.json` and **refuses** a request carrying a
+It writes `input/request-record-v<N>.json` and **refuses** a request carrying a
 value nothing accounts for, because a limit you supplied and a limit the rider
 stated are the same field in a `TripRequest` otherwise (D-42). The fix for a
 refusal is to ask them, never to invent the quote. It also refuses a `track`
@@ -425,15 +425,17 @@ uv run gpx-to-trip evaluate-day --run <run> --day 1 --start-time 09:00 \
 - `--start-time` is required and has no default. A missing start time is
   clarified or carried as a labelled assumption (R-03).
 - Pass only the limits the request actually states. Omit the rest.
-- **Pass `--avg-speed-kmh` where the rider stated an average**, and nothing
-  where they did not. A stated average replaces the speed model rather than
-  tuning it: the day's riding time is the distance at that average and the
-  climbing carries no penalty on top, because the rider's own average over
-  their own terrain already contains it (A-05a). The day's `assumptions.model`
-  then reads `stated-average-speed`. **The stops move with it** — a stop's
-  position is a riding-time mark — so do not reconcile a stated-average day's
-  positions with a default-model day's, and pass the same average to
-  `validate-plan`.
+- **Do not pass `--avg-speed-kmh` for an average the rider stated**: the day
+  reads it from the saved request (`rider.avg_speed_kmh`, D-54), and a flag
+  that disagrees with it is used and warned about
+  (`pacing_flag_overrides_request`). A stated average replaces the speed model
+  rather than tuning it: the day's riding time is the distance at that average
+  and the climbing carries no penalty on top, because the rider's own average
+  over their own terrain already contains it (A-05a). The day's
+  `assumptions.pacing.speed.model` then reads `stated-average-speed`. **The
+  stops move with it** — a stop's position is a riding-time mark — so do not
+  reconcile a stated-average day's positions with a default-model day's.
+  `validate-plan` rechecks each day at the pacing it recorded.
 - Do not pass `--stop-minutes` unless the request states a stop budget.
   Omitted, one stop budget is derived from the day's riding and climbing and
   placed along the track, the meal taking its share of it rather than adding to
@@ -686,7 +688,8 @@ uv run gpx-to-trip save-plan <draft.json> --day <run>/plans/day-1-v1.json --run 
 - **The plan draft carries no `days`.** `save-plan` takes them from `--day`,
   one flag per day in riding order, and refuses a draft that lists days as
   well. `title` is yours to write; the draft's `request` is the one
-  `save-request` saved — copy it from `input/request-record-<n>.json` rather
+  `save-request` saved — copy it from the newest
+  `input/request-record-v<N>.json`, the `data.path` that call returned, rather
   than retyping it, so the plan carries the request the rider agreed to.
 
 Do not retype a figure anywhere in this step. A number typed from memory is a
@@ -801,7 +804,7 @@ an inventory of it.
 - `<run>/notes.md` says why the plan looks the way it does, and what is
   unresolved.
 - **`<run>/input/` holds the request the plan rests on, and where its values
-  came from** — one `request-record-<n>.json` per version the rider corrected.
+  came from** — one `request-record-v<N>.json` per version the rider corrected.
   A plan whose request nothing accounts for is a plan built on values the
   rider may never have given.
 - **No figure in the plan was typed by hand.** Every day came from

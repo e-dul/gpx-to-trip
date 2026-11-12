@@ -77,11 +77,12 @@ breaking a rule.
 | `request` | What §1 establishes: a drafted request checked against where its values came from | `models`, `result` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
-| `schedule` | Speed model, day budgets, limit checks | `models`, `result` |
+| `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from | `models` |
+| `schedule` | Day budgets, stop derivation, limit checks | `models`, `pacing`, `result` |
 | `assemble` | Building one day of a plan from a run's own documents | `models`, `result`, `schedule` |
 | `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
-| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `places`, `result`, `schedule` |
-| `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `schedule`, `result` |
+| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `pacing`, `places`, `result`, `schedule` |
+| `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result` |
 | `runs` | Run directories and manifests | nothing |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version | nothing |
@@ -418,7 +419,21 @@ rules are D-20; what matters when editing either module:
   spacing. `test_query_text_is_stable_across_processes` locks that down; if it
   ever fails the cache silently stops hitting and nothing else says so.
 
-### schedule
+### pacing
+
+`TripPacing` is how one trip's time is paced: a `SpeedModel`, a `RestModel`
+and the buffer, built by `trip_pacing(request, **flags)`. A figure the rider
+stated in `request.rider` overrides the default, a flag overrides both, and
+every parameter records which of the three it is (`sources`); a stated figure a
+flag replaced is kept in `overridden`. Every pacing assumption (A-05, A-05a,
+A-12, the buffer) lives here, and `pacing` imports `models` only.
+
+A day records its pacing whole as `assumptions.pacing`, and
+`TripPacing.from_assumptions` reads it back -- `None` for a record it cannot
+read, never a default. Two places do that rather than re-deciding it:
+`stops.day_legs`, so a stop is moved by the figures that placed it, and
+`validate._day_pacing`, so a day is not rechecked against a model it was never
+built with.
 
 `SpeedModel` converts distance and ascent into estimated riding time. Its
 `assumptions()` output accompanies every result and states that the parameters
@@ -430,18 +445,18 @@ shortcut, it is the only option, which is why the parameters travel with the
 number. See assumption A-05 in the specification.
 
 **It holds two models and `model_name` says which ran.** With `avg_speed_kmh`
-set -- `evaluate-day --avg-speed-kmh`, a speed the rider stated -- the riding
-time is the distance at that average and the ascent carries no penalty, because
-a rider's own average over their own terrain already contains it (A-05a). The
-`assumptions()` output then carries `avg_speed_kmh` and not the two parameters,
-so a reader cannot mistake one model's figures for the other's. Two places read
-that back rather than re-deciding it: `stops.day_legs`, so a stop is moved by
-the figures that placed it, and `validate._day_speed_model`, so a day is not
-rechecked against a model it was never built with. A stated average also
-changes what an unknown ascent means -- the day is no longer optimistic for
-want of a climbing figure, and `evaluate_day` says so.
+set -- a speed the rider stated -- the riding time is the distance at that
+average and the ascent carries no penalty, because a rider's own average over
+their own terrain already contains it (A-05a). The `assumptions()` output then
+carries `avg_speed_kmh` and not the two parameters, so a reader cannot mistake
+one model's figures for the other's. A stated average also changes what an
+unknown ascent means -- the day is no longer optimistic for want of a climbing
+figure, and `evaluate_day` says so.
 
-`evaluate_day` builds the day budget as riding time plus stops plus buffer, and
+### schedule
+
+`evaluate_day` and `derive_stop_plan` take a `TripPacing` rather than a speed
+model, a rest model and a buffer separately. `evaluate_day` builds the day budget as riding time plus stops plus buffer, and
 returns `finish_time` with a `finish_date_offset_days` for past-midnight
 finishes.
 
@@ -656,7 +671,7 @@ description.
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
 | `report-v<N>.md` | `save-report`, then the agent in place | The §9 report. `save-report` assigns the version and writes what code owns — the required notice, the section headings, and a header naming the plan version and the documents that version was built from — leaving a marker per section for the prose (7d-5) |
 | `input/<request>.json` | `new-run`, copied | A request file the rider wrote, where there was one; most runs are opened with a track alone |
-| `input/request-record-<n>.json` | `save-request` | The request §1 established, with the rider's own words per field, the labelled assumptions, and what is still open — one version per correction (D-42) |
+| `input/request-record-v<N>.json` | `save-request` | The request §1 established, with the rider's own words per field, the labelled assumptions, and what is still open — one version per correction (D-42) |
 | `input/<track>.gpx` | `new-run`, copied | The track, copied so the run survives an edit to the original |
 | `route/profile-<track>.json` | `inspect-route --run` | The per-kilometre elevation profile: ascent and descent per bin, coverage, and the unmeasured bins reported as unknown |
 | `places/query-<category>-<chunk>-<NNN>.overpassql` | `find-places-along-route` | The query as sent, so what was asked can be read without re-asking |

@@ -24,6 +24,7 @@ from .models import (
     Source,
     WorkerResult,
 )
+from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
 from .report import SECTIONS, report_template
 from .research import (
     assign,
@@ -36,7 +37,6 @@ from .research import (
 )
 from .result import Issue, Result
 from .runs import Run, document_read, inputs_outside, open_run
-from .schedule import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, SpeedModel
 from .stops import discovered_places
 from .validate import validate_plan
 
@@ -1043,16 +1043,25 @@ def _add_validate_plan(subparsers: Any) -> None:
         type=float,
         default=None,
         help=(
-            "The average speed the plan's days were built at, where the rider stated one. "
-            "Checking a stated-average day against the project's own parameters instead "
-            "would recompute its riding time with a model it was not built with."
+            "Only for a day that recorded no pacing: each day is rechecked at the pacing "
+            "it records. Without this, such a day is checked at the average the plan's "
+            "request states, else at the project's own parameters."
         ),
     )
-    parser.add_argument("--flat-speed-kmh", type=float, default=DEFAULT_FLAT_SPEED_KMH)
+    parser.add_argument(
+        "--flat-speed-kmh",
+        type=float,
+        default=None,
+        help=f"As --avg-speed-kmh, for the default model (default: {DEFAULT_FLAT_SPEED_KMH}).",
+    )
     parser.add_argument(
         "--ascent-penalty-h-per-1000m",
         type=float,
-        default=DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+        default=None,
+        help=(
+            "As --avg-speed-kmh, for the default model "
+            f"(default: {DEFAULT_ASCENT_PENALTY_H_PER_1000M})."
+        ),
     )
     parser.add_argument(
         "--worker-result",
@@ -1103,10 +1112,11 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
 
     report = validate_plan(
         plan,
-        speed_model=SpeedModel(
+        pacing=trip_pacing(
+            plan.request,
+            avg_speed_kmh=args.avg_speed_kmh,
             flat_speed_kmh=args.flat_speed_kmh,
             ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
-            avg_speed_kmh=args.avg_speed_kmh,
         ),
         worker_results=worker_results,
     )

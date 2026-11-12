@@ -40,7 +40,11 @@ def test_evaluate_day_emits_a_schedule(capsys, scratch_run):
     assert envelope["status"] == "ok"
     assert envelope["data"]["riding_time_h"] == pytest.approx(3.0)
     assert envelope["data"]["finish_time"] == "12:30"
-    assert envelope["data"]["assumptions"]["flat_speed_kmh"] == 20.0
+    pacing = envelope["data"]["assumptions"]["pacing"]
+    assert pacing["speed"]["flat_speed_kmh"] == 20.0
+    assert pacing["buffer_h"] == 0.5
+    assert pacing["sources"]["flat_speed_kmh"] == "flag"
+    assert pacing["sources"]["buffer_h"] == "flag"
     assert "12:30" in envelope["message"]
 
 
@@ -1272,10 +1276,12 @@ def test_a_stated_average_moves_the_days_figures_and_says_which_model(
         scratch_run,
     )
 
-    assert default["data"]["assumptions"]["model"] == "flat-speed-with-ascent-penalty"
-    assert stated["data"]["assumptions"]["model"] == "stated-average-speed"
-    assert stated["data"]["assumptions"]["avg_speed_kmh"] == 20.0
-    assert "flat_speed_kmh" not in stated["data"]["assumptions"]
+    default_speed = default["data"]["assumptions"]["pacing"]["speed"]
+    stated_speed = stated["data"]["assumptions"]["pacing"]["speed"]
+    assert default_speed["model"] == "flat-speed-with-ascent-penalty"
+    assert stated_speed["model"] == "stated-average-speed"
+    assert stated_speed["avg_speed_kmh"] == 20.0
+    assert "flat_speed_kmh" not in stated_speed
     # 64.65 km at 20 km/h, with no penalty for the day's 838 m of climbing.
     assert stated["data"]["riding_time_h"] == pytest.approx(64.65 / 20.0, abs=0.01)
     assert stated["data"]["riding_time_h"] < default["data"]["riding_time_h"]
@@ -1298,3 +1304,97 @@ def test_a_stated_average_of_zero_is_a_usage_error(capsys, single_day_gpx, scrat
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_input"}
+
+
+# --- evaluate-day reads the trip's pacing from the run's request (D-54) ------
+
+
+def _save_request_with_average(capsys, tmp_path, run: str, avg_speed_kmh: float) -> str:
+    record = {
+        "request": {
+            "title": "Bardo to Swidnica",
+            "track": "example/single-day.gpx",
+            "default_start_time": "08:00",
+            "rider": {"avg_speed_kmh": avg_speed_kmh},
+        },
+        "stated": {
+            "default_start_time": "eight in the morning",
+            "rider": f"I ride about {avg_speed_kmh:g}",
+        },
+        "source": "conversation with the rider",
+    }
+    path = _write(tmp_path / "record.json", record)
+    code, envelope = _run(capsys, "save-request", path, "--run", run)
+    assert code == EXIT_OK
+    return envelope["data"]["path"]
+
+
+def test_evaluate_day_paces_the_day_at_the_requests_stated_average(
+    capsys, tmp_path, single_day_gpx
+):
+    """No flag retyped: the rider's own figure reaches the day, and the day says so."""
+    run = _new_run(capsys, tmp_path)
+    saved = _save_request_with_average(capsys, tmp_path, run, 20.0)
+
+    code, envelope = _run(
+        capsys, "evaluate-day", "--start-time", "08:00", "--gpx", str(single_day_gpx), "--run", run
+    )
+
+    assert code == EXIT_OK
+    pacing = envelope["data"]["assumptions"]["pacing"]
+    assert pacing["speed"]["model"] == "stated-average-speed"
+    assert pacing["speed"]["avg_speed_kmh"] == 20.0
+    assert pacing["sources"]["avg_speed_kmh"] == "request"
+    assert envelope["data"]["riding_time_h"] == pytest.approx(64.65 / 20.0, abs=0.01)
+    assert envelope["data"]["request_record"]["chosen"] == "newest"
+    # The version it was paced from is in the schedule's row, so a day built
+    # before a correction can be seen to be (slice 7e, § Order).
+    row = open_run(run).latest_document("schedule", "day-1")
+    assert row["derived_from"] == [str(Path(saved).relative_to(run))]
+
+
+def test_a_flag_that_replaces_the_stated_average_is_used_and_warned_about(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _new_run(capsys, tmp_path)
+    _save_request_with_average(capsys, tmp_path, run, 20.0)
+
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--avg-speed-kmh",
+        "16",
+        "--run",
+        run,
+    )
+
+    pacing = envelope["data"]["assumptions"]["pacing"]
+    assert pacing["speed"]["avg_speed_kmh"] == 16.0
+    assert pacing["sources"]["avg_speed_kmh"] == "flag"
+    issue = _issue(envelope, "pacing_flag_overrides_request")
+    assert issue["severity"] == "warning"
+    assert issue["detail"] == {"parameter": "avg_speed_kmh", "stated": 20.0, "used": 16.0}
+
+
+def test_a_run_without_a_request_is_paced_at_the_default_and_derives_from_nothing(
+    capsys, single_day_gpx, scratch_run
+):
+    _, envelope = _run(
+        capsys,
+        "evaluate-day",
+        "--start-time",
+        "08:00",
+        "--gpx",
+        str(single_day_gpx),
+        "--run",
+        scratch_run,
+    )
+
+    pacing = envelope["data"]["assumptions"]["pacing"]
+    assert set(pacing["sources"].values()) == {"default"}
+    assert envelope["data"]["request_record"]["chosen"] == "none"
+    assert open_run(scratch_run).latest_document("schedule", "day-1")["derived_from"] == []

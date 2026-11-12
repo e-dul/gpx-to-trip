@@ -96,25 +96,34 @@ function taking values, and wraps the result. That covers §3.1's tool,
 and `propose-areas`. The commands this slice does not touch are thinned in
 docs/plan/slice-7g.md task 10, after it.
 
+**A tool that reads the request names the version it read.** It resolves the
+record through `runs.document_read` and lists it in its row's `derived_from`,
+so after a correction a document built on an earlier version can be seen to be
+stale instead of being treated as current. It does not refuse that document:
+noticing a newer version and re-running is the agent's judgement (task 4).
+Covers `resolve-stops`, `propose-stages`, its preflight, and every caller of
+`trip_pacing`; each one's test asserts the row. A `--request` flag such a
+command adds names a version inside the run, and the default is the newest: a
+record from outside it is refused (`request` in `runs.TOOL_WRITTEN_ROLES`).
+
 **A decision lands with the task that implements it**, as its `D-` row (task
 19's half), not ahead of it: a rule fixed before its tool exists gets
 rewritten when the tool does. Attached below as *+ n*.
 
 Revised 2026-11-11.
 
-- [ ] **0. Groundwork** — `save-request` through `write_revision` (task 21's
-      adoption; 4, 4b, 8 and 13 read the request through `runs`); `pacing`
-      with `TripPacing` (task 11's first half); discovery drops its pacing
-      columns (task 14, with D-23).
 - [ ] **1. §3.1** — 7 (decide) → 3, both contracts → 4, `resolve-stops` and
       `save-stop-candidates`, with 5's rules and 1's reader → 4a → 4b.
-- [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight → 14's
-      view, stop accrual at the trip's pacing. May interleave with track 1.
-- [ ] **3. §4** — 8, reading `rider` and calling 13 → 9 (+ 12) → 10.
+- [ ] **2. §4 groundwork** — 8a (split or decline) → 13's preflight. May
+      interleave with track 1.
+- [ ] **3. §4** — 8's design → 14's view, discovery's pacing columns moving
+      into it → 8, reading `rider` and calling 13 → 9 (+ 12) → 10.
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
+- **Done:** 0, 2026-11-12 — request versions through `write_revision` (task
+  21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
+  first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
   docs/plan/slice-8b.md.
 
@@ -228,8 +237,7 @@ refinement stay distinguishable. Consumers read the latest version, through
   (docs/plan/slice-7f.md S7, the hand-written documents with no prescribed
   location), is one question. **Part of the answer is delegated to the agent**
   — noticing a newer request version and re-running the step is its
-  judgement — so what the tool owes is only that the version each document
-  read is recorded, which makes the staleness visible rather than decided. It holds the candidates and the names
+  judgement — so what the tool owes is § Order's recorded version. It holds the candidates and the names
 that stayed unresolved. The
 tool reports a failure as its own outcome: which candidates were considered, how
 far each was from the position implied, why none was taken. It is what replaces
@@ -246,6 +254,13 @@ request* in § Done when, and it is the first check that reads a constraint
 given in conversation (closed docs/plan/slice-7.md, task 4). The request
 record is passed in by the caller, as worker results are, so `validate` stays
 off the filesystem.
+
+**A plan version names the request version it answers.** `save-plan` lists
+the request record in its row's `derived_from`. It refuses a draft whose
+`request` differs from that record, since a hand copy is a retyped figure
+(SKILL §7). `validate-plan` checks against that version and warns when the
+run holds a newer one: the plan answers a request the rider has since
+changed, and only §10 can say whether that is a correction.
 
 **4a. A `StopCandidate` carries the time the rider gave it**, where the rider
 gave one. Assigned 2026-11-09: it is row 1 of docs/plan/slice-8a.md
@@ -331,12 +346,11 @@ duplicating it.
 tool to do so, rather than taking them as flags: `rider.avg_speed_kmh` sets
 every variant's riding time and so every stop's position, and the preflight
 (task 13) needs it too. A flag stays as an override, the response says which
-it used, and the model is named (D-05). Two things to settle in the design:
-the request record has to be resolvable through `runs` first — `save-request`
-still names it by a glob count with no manifest row, which is task 21's
-adoption and D-44's `-v<N>`; and `evaluate-day` still takes
-`--avg-speed-kmh` until task 11 replaces it, so until then a variant and a
-re-evaluated day must not silently run at two speeds.
+it used, and the model is named (D-05). It reads the record that task 0 made
+resolvable. A variant and a re-evaluated day cannot silently run at two
+speeds: since task 0 `evaluate-day` paces from the same request through
+`trip_pacing`, and a flag that replaces the stated average warns
+(`pacing_flag_overrides_request`).
 
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.
@@ -395,7 +409,11 @@ move out of `schedule` into `pacing` with their `DEFAULT_*` constants — they
 use nothing else of `schedule` — so `pacing` imports `models` only and
 `schedule` imports `pacing`. Every pacing assumption (A-05, A-05a, A-12, the
 buffer) then lives in one module, and `schedule`'s functions take a
-`TripPacing` instead of three separate arguments. The reach budget is not in it until docs/plan/slice-8.md
+`TripPacing` instead of three separate arguments. **Built 2026-11-12**, with
+`evaluate-day` reading the run's request and a day recording
+`assumptions.pacing`. What the replacement still removes: a derived stop
+plan's own rest record under `assumptions.stops`, which duplicates
+`pacing.rest`. The reach budget is not in it until docs/plan/slice-8.md
 judges whether D-31's figure is the rider's or the planner's.
 docs/plan/engineering.md § *`propose-stages` — the open questions*. The standing
 of `propose-areas` and `match-stops` is the same decision: whether a day's areas
@@ -428,7 +446,7 @@ reported with the figures that show it.** Scope decided 2026-11-11 (owner):
   `check_limits` counts; evaluated per candidate day count, because A-12
   excludes each day's final hour. The speed model used is named (D-05).
 - **Prerequisite: the request's `rider` group — built 2026-11-11 (D-54,
-  `TripRequest.rider.avg_speed_kmh`); no tool reads it yet.** A typed sub-model like
+  `TripRequest.rider.avg_speed_kmh`); `evaluate-day` reads it since task 0.** A typed sub-model like
   `limits`, holding rider facts a tool reads — first `avg_speed_kmh`, today
   prose in `stated` and retyped as `evaluate-day --avg-speed-kmh`. Rider-only
   provenance (an assumed average is an invented figure; A-05 is the default).
@@ -479,6 +497,24 @@ should not have a pacing at all. So:
 - D-23 is amended with the code, not before it: *terrain and candidate
   density share one table*, the accrual moving here; the route-bins tests that
   assert the columns, and QuickStart's and the skill's mentions, change with it.
+
+**Done after task 8's design, not before it** (owner, 2026-11-12): the columns
+are removed and the accrual is placed in one change, once `propose-stages`
+says what it reads. Until then discovery fills them at `TripPacing()`, the
+project's default. Three findings that change should carry:
+
+- **The A-12 formula is written twice**: the rest closure in
+  `cli_places._write_route_bins` restates `derive_stop_plan`'s budget
+  arithmetic. The move leaves one copy, used by both.
+- **The riding closure is wrong for a stated average**: it reports an
+  unmeasured bin's riding time as `None` even where the model does not read the
+  ascent (A-05a). It is rebuilt, not moved.
+- **The running total that stops at the first unmeasured bin** is D-23's rule,
+  and `places.route_bins`' tests of it move with it rather than being dropped.
+
+A running total does not give a day's stop budget by subtraction: A-12
+excludes each day's final hour, so per-day figures stay `derive_stop_plan`'s
+and `evaluate_day`'s over the day's legs, which task 8 reuses.
 
 ### §6, §9 and the documents
 
@@ -543,7 +579,10 @@ kilometre only where the rider gave one, a kind from the category names, and
 no position ever estimated, with one short worked example. Its §2 treats a route total over a
 hard limit as a contradiction to report there: procedure §2 no longer owns
 that check (task 13 moved it to §4's preflight), and a multi-day route over a
-*daily* limit is not a conflict at all. Every other disagreement found
+*daily* limit is not a conflict at all. Its §10 close step closes without
+asking: it has to ask the rider whether they accept the plan first, and treat
+a change they ask for as §10 inside the run (procedure § Working notes,
+amended 2026-11-12). Every other disagreement found
 while the slice is open is added here. **This slice maps the 1.2v procedure onto SKILL.md,
 and the distillation follows it rather than preceding it** (decided
 2026-11-09): docs/plan/slice-7a.md task 5 measured the baseline — 101,859
@@ -622,8 +661,9 @@ question rather than a fault.
 The run is the first to exercise the whole chain end to end, so it is the place
 each of these is either confirmed or found wanting: no output overwritten and
 every consumer naming the pass it read; one naming policy with no tool
-choosing its own path — **and five writers still do**, which the task either
-adopts or records as deliberate (`save-request`, `save-research-plan`,
+choosing its own path — **and four writers still do**, which the task either
+adopts or records as deliberate (`save-request` went in task 0;
+`save-research-plan`,
 `save-worker-result`, `merge-research`, and `inspect-route`'s profile); the
 report versioned by `save-report` with every marker replaced; a foreign run
 document refused; and a published figure re-derived from the artifact its row
@@ -683,6 +723,10 @@ demonstrates over a real one.
   position the rider gives.
 - **The subtraction checkpoint and the end-of-day activity** —
   docs/plan/slice-7f.md.
+- **Locks across request versions.** A version that drops or edits a
+  `locked_decisions` line passes unchecked, against R-06. This is §10's work
+  and goes to docs/plan/slice-8.md task 3, the first correction a run
+  exercises.
 
 ## What it hands the slices after it
 
