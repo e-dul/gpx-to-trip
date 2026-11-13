@@ -18,8 +18,8 @@ from gpx_to_trip.stops import (
     StopPosition,
     arrival_times,
     match_stops,
+    place_day_stops,
     place_decided,
-    place_stops,
     reach_cost_m,
 )
 
@@ -349,6 +349,11 @@ def _discovered(*found: Place) -> Discovered:
     )
 
 
+def _place_stops(day: dict, *args, **kwargs):
+    """The one placement step over a day given no legs, so its stops keep their marks."""
+    return place_day_stops(day, [], [], *args, **kwargs)
+
+
 def _day(*stops: dict) -> dict:
     """A day response with no span, so the stops keep the marks they were given."""
     return {"day": 1, "stops": list(stops)}
@@ -371,7 +376,7 @@ def test_a_matched_stop_records_the_cost_the_weight_and_its_components():
     cafe = _candidate("Cafe Ratusz", 20.1, offset_m=100.0)
     cafe.tags["website"] = "http://x"
 
-    placed = place_stops(_day(_derived(20.0)), _discovered(cafe), {"meal": ["food"]})
+    placed = _place_stops(_day(_derived(20.0)), _discovered(cafe), {"meal": ["food"]})
 
     placement = StopPlacement.model_validate(placed.stops[0]["placement"])
     assert placement.placed_by == "rule"
@@ -391,7 +396,7 @@ def test_a_stop_that_stayed_a_position_carries_a_search_and_no_placement():
     """A placement there would report a cost against a place nothing took."""
     far = _candidate("Cafe", 26.0, offset_m=400.0)
 
-    placed = place_stops(_day(_derived(20.0)), _discovered(far), {"meal": ["food"]})
+    placed = _place_stops(_day(_derived(20.0)), _discovered(far), {"meal": ["food"]})
 
     assert "placement" not in placed.stops[0]
     assert placed.stops[0]["search"]["categories"] == ["food"]
@@ -403,7 +408,7 @@ def test_the_number_of_candidates_in_reach_is_recorded():
     middle = _candidate("Middle", 20.2, offset_m=60.0)
     far = _candidate("Far", 26.0, offset_m=400.0)
 
-    placed = place_stops(_day(_derived(20.0)), _discovered(near, middle, far), {"meal": ["food"]})
+    placed = _place_stops(_day(_derived(20.0)), _discovered(near, middle, far), {"meal": ["food"]})
 
     assert placed.stops[0]["placement"]["candidates_in_reach"] == 2
 
@@ -426,7 +431,7 @@ def test_a_decided_stop_is_placed_by_the_same_arithmetic_and_keeps_its_place():
     """The decision stands; the figures it was made without are now reported."""
     fort = _candidate("Fort Ostrog", 30.2, offset_m=180.0, category="attraction")
 
-    placed = place_stops(
+    placed = _place_stops(
         _day(_derived(20.0)),
         _discovered(fort),
         {"meal": ["food"]},
@@ -505,7 +510,7 @@ def test_every_stop_comes_out_of_one_call_ordered_along_the_route():
     cafe = _candidate("Cafe Ratusz", 20.1, offset_m=100.0)
     fort = _candidate("Fort Ostrog", 10.5, offset_m=120.0, category="attraction")
 
-    placed = place_stops(
+    placed = _place_stops(
         _day(_derived(20.0)),
         _discovered(cafe, fort),
         {"meal": ["food"]},
@@ -520,7 +525,7 @@ def test_a_decided_stop_does_not_claim_a_place_another_stop_took():
     """A decision is not ranked, so the claim rule cannot apply to it."""
     cafe = _candidate("Cafe Ratusz", 20.1, offset_m=100.0)
 
-    placed = place_stops(
+    placed = _place_stops(
         _day(_derived(20.0)),
         _discovered(cafe),
         {"meal": ["food"]},
@@ -563,7 +568,7 @@ def test_an_open_candidate_outranks_one_mapped_shut_at_the_arrival():
     )
     open_further = _candidate("Bar Mleczny", 20.0, offset_m=25.0)
 
-    placed = place_stops(
+    placed = _place_stops(
         _timed_day(),
         _discovered(shut, open_further),
         {"meal": ["food"]},
@@ -582,7 +587,7 @@ def test_a_mapped_closure_does_not_cost_a_candidate_its_reach():
     """Admissibility stays on the unweighted cost, as for every other weight."""
     only = _with_hours(_candidate("Restauracja", 20.0, offset_m=20.0), "Mo-Th off")
 
-    placed = place_stops(
+    placed = _place_stops(
         _timed_day(), _discovered(only), {"meal": ["food"]}, date=dt.date(2026, 11, 5)
     )
 
@@ -598,7 +603,7 @@ def test_a_place_with_no_mapped_hours_is_unknown_and_weighs_nothing_either_way()
     """The normal case, and never read as a closure (D-04)."""
     plain = _candidate("Bar Mleczny", 20.1, offset_m=60.0)
 
-    placed = place_stops(
+    placed = _place_stops(
         _timed_day(), _discovered(plain), {"meal": ["food"]}, date=dt.date(2026, 11, 5)
     )
 
@@ -612,7 +617,7 @@ def test_a_place_with_no_mapped_hours_is_unknown_and_weighs_nothing_either_way()
 def test_without_a_date_a_weekday_value_is_unknown_rather_than_guessed():
     only = _with_hours(_candidate("Restauracja", 20.0, offset_m=20.0), "Mo-Th off")
 
-    placed = place_stops(_timed_day(), _discovered(only), {"meal": ["food"]})
+    placed = _place_stops(_timed_day(), _discovered(only), {"meal": ["food"]})
 
     assert placed.stops[0]["placement"]["hours"]["reading"] == "unknown"
     assert placed.issues == []
@@ -625,7 +630,7 @@ def test_a_day_with_no_start_time_reads_every_candidate_s_hours_as_unknown():
     del day["start_time"]
     del day["riding_start_time"]
 
-    placed = place_stops(day, _discovered(only), {"meal": ["food"]}, date=dt.date(2026, 11, 5))
+    placed = _place_stops(day, _discovered(only), {"meal": ["food"]}, date=dt.date(2026, 11, 5))
 
     assert placed.stops[0]["placement"]["hours"]["reading"] == "unknown"
     assert placed.stops[0]["placement"]["hours"]["checked_at"] is None
@@ -748,7 +753,7 @@ def test_a_decided_stop_is_read_against_its_own_arrival_and_still_stands():
         "Apr-Oct 09:00-17:00",
     )
 
-    placed = place_stops(
+    placed = _place_stops(
         _timed_day(),
         _discovered(fort),
         {"meal": ["food"]},
@@ -806,7 +811,7 @@ def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():
     }
     stop = _decided(64.651, fort.osm_id, after_h=4.878)
 
-    placed = place_stops(
+    placed = _place_stops(
         day,
         _discovered(fort),
         {},

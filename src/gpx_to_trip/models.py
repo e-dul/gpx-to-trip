@@ -216,6 +216,14 @@ class RiderFacts(StrictModel):
             "None means the project's model applies."
         ),
     )
+    rest_minutes_per_hour: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Minutes the rider says they stop for each hour ridden, where they state a "
+            "pattern ('about ten minutes every hour'). It replaces A-12's hourly figure; the "
+            "climbing surcharge and the meal stay the project's. None means A-12 applies."
+        ),
+    )
 
 
 # A category as the discovery pass names it. The names are the vocabulary

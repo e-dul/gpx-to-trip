@@ -9,6 +9,7 @@ from gpx_to_trip.pacing import (
     DEFAULT_BUFFER_H,
     DEFAULT_FLAT_SPEED_KMH,
     PACING_PARAMETERS,
+    RestModel,
     SpeedModel,
     TripPacing,
     trip_pacing,
@@ -100,3 +101,17 @@ def test_a_record_that_is_not_a_pacing_reads_as_none_rather_than_a_default(recor
 def test_a_negative_buffer_is_refused():
     with pytest.raises(ValueError, match="buffer_h"):
         TripPacing(buffer_h=-0.1)
+
+
+def test_a_stated_rest_pattern_replaces_the_hourly_figure_and_keeps_the_rest_of_a12():
+    """The rider's 'about fifteen minutes every hour' (slice 7e task 11)."""
+    request = _request().model_copy(update={"rider": RiderFacts(rest_minutes_per_hour=15.0)})
+    pacing = trip_pacing(request)
+
+    assert pacing.rest.rest_minutes_per_hour == 15.0
+    assert pacing.rest.rest_minutes_per_ascent_step == RestModel().rest_minutes_per_ascent_step
+    assert pacing.rest.meal_minutes == RestModel().meal_minutes
+    assert pacing.source("rest_minutes_per_hour") == "request"
+    assert trip_pacing(_request()).source("rest_minutes_per_hour") == "default"
+    restored = TripPacing.from_assumptions(pacing.assumptions())
+    assert restored is not None and restored.rest.rest_minutes_per_hour == 15.0

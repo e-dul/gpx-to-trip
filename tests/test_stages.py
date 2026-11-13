@@ -591,3 +591,16 @@ def test_an_approved_visit_counts_once_through_proposal_and_adjustment():
         assert day.schedule["riding_day_h"] == pytest.approx(
             without.days[0].schedule["riding_day_h"] + 2.0
         )
+
+
+def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
+    """Slice 7e task 11: the report reads finish_time and day_end_time off the plan's day."""
+    (variant,) = propose_variants(_view(60), _request(), PACING, [1])
+    schedule = variant.days[0].schedule
+
+    assert schedule["start_time"] == "09:00"
+    assert schedule["riding_start_time"] == "09:00"
+    hours = schedule["riding_day_h"]
+    expected = f"{9 + int(hours):02d}:{round((hours % 1) * 60):02d}"
+    assert schedule["finish_time"] == expected
+    assert schedule["day_end_time"] == expected  # nothing is done off the bike after

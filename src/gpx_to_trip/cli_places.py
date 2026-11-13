@@ -11,11 +11,10 @@ import json
 import time as time_module
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import research
 from .cli_support import (
     add_command,
     add_run_option,
@@ -60,12 +59,8 @@ from .result import Issue, Result
 from .route_table import route_bins
 from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from .stops import (
-    ALONG_ROUTE_COST_WEIGHT,
     DEFAULT_REACH_BUDGET_M,
-    DEFAULT_STOP_TARGETS,
-    OFFSET_COST_WEIGHT,
     discovered_places,
-    place_stops,
 )
 from .survey import (
     DEFAULT_GAP_WARNING_KM,
@@ -79,7 +74,6 @@ from .survey import (
     vertex_spacing_for,
     within_radius,
 )
-from .weights import CANDIDATE_WEIGHTS
 
 __all__ = ["add_subcommands"]
 
@@ -762,343 +756,6 @@ def _gap_coverage_sentence(covering: Sequence[Mapping[str, Any]], unknown: Seque
     return " ".join(parts)
 
 
-def _add_match_stops(subparsers: Any) -> None:
-    parser = add_command(
-        subparsers,
-        "match-stops",
-        "Place every stop of a day: the position, the reach cost and the candidate weight.",
-    )
-    parser.add_argument(
-        "day",
-        help=(
-            "An evaluate-day response, as written to a file. Its stops are rewritten in "
-            "place: one call, one set of arithmetic, rather than a position at a time."
-        ),
-    )
-    parser.add_argument(
-        "--stop",
-        action="append",
-        default=None,
-        metavar="FILE",
-        help=(
-            "A document carrying a 'stops' list, repeatable: a stop a decision placed "
-            "rather than the rule -- a researched visit, something the rider asked for -- "
-            "in the same shape assemble-day --stops takes. It keeps the place the decision "
-            "named and is reported against the same reach budget and candidate weight as a "
-            "derived stop, so one call places every stop of the day (D-40). Pass this "
-            "call's artifact to assemble-day rather than the documents themselves."
-        ),
-    )
-    parser.add_argument(
-        "--places",
-        default=None,
-        help=(
-            "A places.json from find-places-along-route (default: the run's own). A run "
-            "that has not searched cannot match, and the refusal says so."
-        ),
-    )
-    parser.add_argument(
-        "--reach-budget-m",
-        type=float,
-        default=DEFAULT_REACH_BUDGET_M,
-        help=(
-            "What reaching a place may cost a stop, in metres of equivalent riding "
-            f"(default: {DEFAULT_REACH_BUDGET_M:.0f}). The cost is "
-            f"{OFFSET_COST_WEIGHT:g} x offset_m + {ALONG_ROUTE_COST_WEIGHT:g} x metres "
-            "along the route: one budget against one cost, so a candidate is admissible on "
-            "the same figure that ranks it. A stop is never moved to find one."
-        ),
-    )
-    parser.add_argument(
-        "--target",
-        action="append",
-        default=None,
-        metavar="KIND=CATEGORY[,CATEGORY]",
-        help=(
-            "Which categories may answer a kind of stop; repeatable. Default: "
-            + "; ".join(f"{kind}={','.join(names)}" for kind, names in DEFAULT_STOP_TARGETS.items())
-            + ". Water is not a target by default."
-        ),
-    )
-    parser.add_argument(
-        "--date",
-        default=None,
-        metavar="YYYY-MM-DD",
-        help=(
-            "The day the ride happens, used to read a candidate's own mapped opening_hours "
-            "against the hour the rider reaches it (D-40). A mapped closure then orders "
-            "that candidate behind an open one and is reported as a lead; without this, a "
-            "value selecting by weekday or month is unknown rather than guessed at."
-        ),
-    )
-    parser.add_argument(
-        "--research",
-        default=None,
-        metavar="FILE",
-        help=(
-            "A merged-candidates file from merge-research (default: the run's own newest, "
-            "if it holds one). A candidate the run settled something about carries one more "
-            "weight component, which orders the candidates inside the reach budget and buys "
-            "no reach. Without one the weight is the candidates' tags alone."
-        ),
-    )
-    add_run_option(parser, required=True)
-    parser.set_defaults(handler=_handle_match_stops)
-
-
-def _handle_match_stops(args: argparse.Namespace) -> Result:
-    run = open_run(args.run)
-    try:
-        targets = _stop_targets(args.target)
-    except ValueError as exc:
-        return Result.input_error("match-stops", "stop_target_invalid", str(exc))
-
-    try:
-        day = json.loads(Path(args.day).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "match-stops", "day_unreadable", f"Could not read the day response: {exc}"
-        )
-    # Either the whole envelope or the data it carries, because both are things
-    # a caller has in hand and neither is wrong to pass.
-    data = day.get("data", day)
-    stops = data.get("stops")
-    # A day given --stop-minutes derives no stops, and a rider who decided his
-    # whole day is exactly that case: the stops are in the --stop documents,
-    # and refusing the call cost that day every figure D-40 assigns to this
-    # step -- the reach cost, the candidate weight, and the mapped hours read
-    # against the hour of arrival. So what is refused is a call with nothing to
-    # place at all, in either list.
-    if not (isinstance(stops, list) and stops) and not (args.stop or []):
-        return Result.input_error(
-            "match-stops",
-            "day_has_no_stops",
-            "That response carries no stops to match, and no --stop document was given. "
-            "A day whose stop time was derived places stops along the track; a day given "
-            "--stop-minutes places none, so its stops arrive as the documents "
-            "assemble-day --stops takes.",
-        )
-
-    # The pass this call matched against, named in the response: a stop's
-    # position is only re-derivable against the document it was matched in
-    # (7d-1).
-    places_read = document_read(run, "places", args.places)
-    if places_read.path is None:
-        return Result.input_error(
-            "match-stops",
-            "places_unreadable",
-            "This run holds no discovery pass, so there is nothing to match against. Run "
-            "find-places-along-route first; matching cannot invent what was never searched.",
-        )
-    try:
-        discovered = discovered_places(places_read.path)
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "match-stops",
-            "places_unreadable",
-            f"Could not read discovered places from {places_read.path}: {exc}. Run "
-            "find-places-along-route first; matching cannot invent what was never searched.",
-        )
-
-    research_path = (
-        Path(args.research) if args.research else research.latest_merged_candidates(run.path)
-    )
-    weighed = research.Researched.empty()
-    if research_path is not None:
-        try:
-            weighed = research.researched_from(research_path)
-        except (OSError, ValueError) as exc:
-            return Result.input_error(
-                "match-stops",
-                "research_unreadable",
-                f"Could not read the run's research from {research_path}: {exc}. Matching "
-                "without it would weigh the candidates as if nothing had been researched.",
-            )
-
-    # The places document and the run's research are tool-written and
-    # addressable; a stop document the agent wrote may live elsewhere (D-28).
-    outside = inputs_outside(
-        run,
-        [
-            ("places", args.places),
-            ("research", args.research),
-            *(("stops", name) for name in args.stop or []),
-        ],
-    )
-    containment = outside_run_issues("match-stops", outside, str(run.path))
-    if any(row["severity"] == "error" for row in outside):
-        return Result.from_issues("match-stops", "Nothing was matched.", None, containment)
-
-    documents: list[tuple[str, dict[str, Any]]] = []
-    for given in args.stop or []:
-        try:
-            document = json.loads(Path(given).read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            return Result.input_error(
-                "match-stops",
-                "stop_document_unreadable",
-                f"Could not read the stop document {given}: {exc}",
-            )
-        payload = document.get("data", document)
-        if not isinstance(payload, dict) or not isinstance(payload.get("stops"), list):
-            return Result.input_error(
-                "match-stops",
-                "stop_document_has_no_stops",
-                f"{given} carries no 'stops' list. A decided stop arrives in the same "
-                "document assemble-day --stops takes.",
-            )
-        documents.append((given, payload))
-
-    try:
-        ride_date = date.fromisoformat(args.date) if args.date else None
-    except ValueError:
-        return Result.input_error(
-            "match-stops",
-            "date_invalid",
-            f"Could not read {args.date!r} as a date. Expected YYYY-MM-DD.",
-        )
-
-    placed = place_stops(
-        data,
-        discovered,
-        targets,
-        decided=documents,
-        reach_budget_m=args.reach_budget_m,
-        researched=weighed.references,
-        date=ride_date,
-    )
-    matches = placed.matches
-    matched = [m for m in matches if m.place is not None]
-    weighed_stops = [
-        {"stop": m.stop.index, "place": m.place.name if m.place else None}
-        for m in matched
-        if m.researched
-    ] + [
-        {"stop": None, "place": decided.stop.get("name")}
-        for decided in placed.decided
-        if (decided.stop.get("placement") or {}).get("researched")
-    ]
-    out = dict(data)
-    out["stops"] = placed.stops
-    out["matching"] = {
-        "reach_budget_m": args.reach_budget_m,
-        "along_route_cost_weight": ALONG_ROUTE_COST_WEIGHT,
-        "offset_cost_weight": OFFSET_COST_WEIGHT,
-        "candidate_weights": dict(CANDIDATE_WEIGHTS),
-        "targets": {kind: list(names) for kind, names in targets.items()},
-        "places": str(places_read.path),
-        "places_read": places_read.to_dict(),
-        "matched": len(matched),
-        "unmatched": len(matches) - len(matched),
-        # What the run's own mapped hours said, and about which stops. A reader
-        # has to be able to tell a route where every value was unknown from one
-        # where the rule was never applied for want of a date.
-        "hours": {
-            "date": args.date,
-            "readings": {
-                reading: sum(
-                    1
-                    for stop in placed.stops
-                    if ((stop.get("placement") or {}).get("hours") or {}).get("reading") == reading
-                )
-                for reading in ("open", "shut", "unknown")
-            },
-        },
-        # The stops the rule never placed, counted apart from the matches: they
-        # were not ranked against anything, and counting them as matches would
-        # read as the arithmetic having chosen them.
-        "decided": [
-            {
-                "name": decided.stop.get("name"),
-                "at_km": decided.stop.get("at_km"),
-                "document": decided.document,
-                "placement": decided.stop.get("placement"),
-            }
-            for decided in placed.decided
-        ],
-        # What research contributed to the ordering, and what it did not: a
-        # reader has to be able to tell a run where research changed a choice
-        # from one where the rule was never exercised.
-        "research": {
-            **weighed.to_dict(research_path),
-            "weighed_matches": weighed_stops,
-        },
-    }
-    # Four parameters is the case the naming policy was decided on: they go in
-    # the document and in its manifest row, and the artifact is numbered, so a
-    # rematch at a different reach budget does not destroy the evidence of the
-    # first match (7d-1).
-    parameters = call_parameters(
-        args, "reach_budget_m", "target", "date", "research", "places", "stop"
-    )
-    out["parameters"] = parameters
-    stops_doc = run.write_document(
-        "stops",
-        out,
-        directory="plans",
-        discriminator=f"day-{data.get('day', 1)}",
-        parameters=parameters,
-        derived_from=[
-            read.row["path"]
-            for read in (places_read,)
-            if read.row is not None and read.row.get("path")
-        ],
-    )
-    relative = stops_doc.relative
-
-    decided_clause = (
-        f"{len(placed.decided)} stop(s) a decision placed carry what reaching them "
-        "costs and what their tags are worth, reported rather than ranked"
-        if placed.decided
-        else ""
-    )
-    if matches:
-        message = (
-            f"{len(matched)} of {len(matches)} rule-placed stops took a discovered place "
-            f"within a reach budget of {args.reach_budget_m:.0f} m; "
-            f"{len(matches) - len(matched)} stayed a position and say, in cost terms, what "
-            f"was searched for" + (f"; {decided_clause}" if decided_clause else "")
-        )
-    else:
-        # A day the rider decided himself. Saying "0 of 0 rule-placed stops"
-        # would read as the arithmetic having found nothing, when the rule was
-        # never asked: this day's stop time was stated.
-        message = (
-            f"No stop was placed by the rule -- this day's stop time was stated, so it "
-            f"derives none -- and {decided_clause or 'nothing was decided either'}"
-        )
-    message += f". Written to {relative}."
-    return Result.from_issues(
-        "match-stops",
-        message,
-        {**out, "artifact": str(stops_doc.path), "match": stops_doc.number},
-        [*placed.issues, *containment],
-    )
-
-
-def _stop_targets(given: list[str] | None) -> dict[str, tuple[str, ...]]:
-    """Parse ``--target KIND=CATEGORY[,CATEGORY]``, or return the documented default."""
-    if not given:
-        return dict(DEFAULT_STOP_TARGETS)
-    targets: dict[str, tuple[str, ...]] = {}
-    for entry in given:
-        kind, _, names = entry.partition("=")
-        wanted = tuple(name.strip() for name in names.split(",") if name.strip())
-        if not kind.strip() or not wanted:
-            raise ValueError(f"Expected KIND=CATEGORY[,CATEGORY], got {entry!r}.")
-        unknown = [name for name in wanted if name not in CATEGORIES]
-        if unknown:
-            raise ValueError(
-                f"Unknown categor{'y' if len(unknown) == 1 else 'ies'} {', '.join(unknown)} "
-                f"in {entry!r}. Known: {', '.join(sorted(CATEGORIES))}."
-            )
-        targets[kind.strip()] = wanted
-    return targets
-
-
-# --- §3.1: resolve-stops and save-stop-candidates (D-55) --------------------
-
-
 def _add_resolve_stops(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
@@ -1396,6 +1053,5 @@ def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_find_places(subparsers)
-    _add_match_stops(subparsers)
     _add_resolve_stops(subparsers)
     _add_save_stop_candidates(subparsers)

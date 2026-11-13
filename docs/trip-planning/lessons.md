@@ -133,9 +133,10 @@ figures are fixed and this decides which figures are acceptable.
 
 ## L-07 — `finish_time` is not when the rider stops riding
 
-`evaluate-day` returns one `finish_time` covering riding, stops and buffer. A
-stop placed at the route's end — a museum or a church in the destination town —
-therefore pushes it past the moment the ride actually finished. On the slice-3
+A day's schedule records one `finish_time` covering riding, stops and buffer —
+every variant day `propose-stages` computes carries it since slice 7e. Before
+D-39, a stop placed at the route's end — a museum or a church in the
+destination town — pushed it past the moment the ride actually finished. On the slice-3
 day, riding ended about 15:38 and `finish_time` read 16:17, the difference being
 a 40-minute church visit on foot.
 
@@ -144,10 +145,13 @@ read `finish_time` as a riding time and warned the rider about riding in the
 dark. Nothing was wrong with the schedule, the plan or the checks. The fault
 was entirely in reading one number as answering a question it does not answer.
 
-Open. The options are under *Daylight* in docs/plan/engineering.md: a
-separate riding-end time
-in the schedule response, which would make the daylight question answerable
-against the right figure, or a documented rule that a report derives it. It
+Partly landed. D-39 moved an activity with no riding after it out of
+`finish_time` into `day_end_time`, so the church visit no longer moves the
+riding finish. What is still open is that `finish_time` includes the buffer, so
+it is still not the moment the rider stops riding. The options are under
+*Daylight* in docs/plan/engineering.md: a separate riding-end time in the day's
+schedule, which would make the daylight question answerable against the right
+figure, or a documented rule that a report derives it. It
 cannot be left to the report writer's care, because the writer who got it wrong
 is the one this lesson came from. Any check or field that reads a day's finish
 has to say which finish it means.
@@ -267,9 +271,10 @@ more than the rule derived. Over the budget is the expected case, not a
 defect.
 
 Three things in what is built say otherwise. A-12 states the figure as the
-day's *whole* stop budget. The only override, `--stop-minutes`, replaces the
-derivation rather than being measured against it, so a rider who wants longer
-rests loses the rule, its parameters and its placed stops. And no check reports
+day's *whole* stop budget. The only override, the rider's
+`rider.rest_minutes_per_hour` (slice 7e task 11), replaces A-12's hourly figure
+and keeps the rest of the rule and its placed stops, but it is not measured
+against the figure it replaced, and cannot say "longer lunch, fewer breaks". And no check reports
 the relationship between a day's stop time and the figure the rule derived, so
 a day at the minimum and a day at twice it are indistinguishable to
 `validate`.

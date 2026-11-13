@@ -74,17 +74,16 @@ breaking a rule.
 | `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered | nothing |
 | `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload | `geo`, `places` |
 | `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it | `geo`, `pacing`, `places` |
-| `weights` | What a candidate is worth: tag weights, research, the per-bin mean the density rule reads | `places`, `route_table` |
+| `weights` | What a candidate is worth: tag weights and research | `places` |
 | `models` | Request, plan, source, worker-result contracts | `places` (the category names, D-53), pydantic |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment | nothing |
 | `request` | What §1 establishes: a drafted request checked against where its values came from | `models`, `result` |
 | `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places`, `survey` |
 | `overpass_cache` | Local cache of Overpass responses | `overpass` |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from | `models` |
-| `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic, which `evaluate_day` and `stages` share | `models`, `pacing`, `result` |
-| `assemble` | Building one day of a plan from a run's own documents | `models`, `result`, `schedule` |
-| `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
-| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `pacing`, `places`, `result`, `schedule`, `survey`, `weights` |
+| `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through | `models`, `pacing`, `result` |
+| `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind | `models` |
+| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `hours`, `models`, `pacing`, `places`, `result`, `schedule`, `survey`, `weights` |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) | `models`, `places`, `result`, `stops` |
 | `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) | `assemble`, `models`, `pacing`, `result`, `route_table`, `schedule`, `stops` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
@@ -103,16 +102,15 @@ cross-checked against an independent implementation.
 imports it. That is what keeps the rest of the package runnable, and the test
 suite runnable, without a connection.
 
-`research` has the widest `cli_` fan-out of any module: `cli_day`, `cli_places`
-and `cli_plan` all import it, so a change to the §5 funnel reaches three
-groups.
+`research` has the widest `cli_` fan-out of any module: `cli_stages` and
+`cli_plan` both import it, so a change to the §5 funnel reaches two groups.
 
-The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_day`,
-`cli_stages`, `cli_plan` and `cli_run`. They are a layer, not a level: none
-imports another, each imports `cli_support`, and `cli` imports all six.
-`cli_stages` holds the whole-route commands, `propose-stages` and
-`select-variant` (§4) and `adjust-variant` (§6); `cli_day` holds
-§6's one-day tools. A handler belongs to the
+The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_stages`,
+`cli_plan` and `cli_run`. They are a layer, not a level: none imports another,
+each imports `cli_support`, and `cli` imports all five. `cli_stages` holds the
+whole-route commands, `propose-stages` and `select-variant` (§4) and
+`adjust-variant` (§6); the one-day tools of `cli_day` went with slice 7e
+task 11. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
 
@@ -148,13 +146,11 @@ checked is reported as unknown rather than assumed either way.
 One concern, one module. A stop is placed against three criteria -- the
 position, what reaching a candidate costs, what the candidate is worth -- and
 they are the same three whether the rule placed the stop or a decision did, so
-they are applied in one pass (D-40). This was split between `places` (the
-primitives) and `day` (the prose and the issue builders) along the line the
-dependency order allowed, which is not where the concern divides.
+they are applied in one pass (D-40), `place_day_stops`, taking the day's legs
+as values.
 
-What stayed out of `stops`: candidate weighting (`weights`), which the density
-rule reads as well as placement, and what a place is called (`survey`), which
-`research` reads. `day` is the span module it was the other half of.
+What stayed out of `stops`: candidate weighting (`weights`), and what a place
+is called (`survey`), which `research` reads.
 
 `hours` reads one `opening_hours` value against one moment and depends on
 nothing, like `geo`: no clock, no filesystem, and no knowledge of stops. Unlike
@@ -316,7 +312,8 @@ and `is_sheltered`. It imports nothing from the package, so `models`, `overpass`
 and the three modules below can all read it without an edge among themselves.
 Measured and decided in docs/plan/slice-7e.md task 8a: `survey`, `weights` and
 `route_table` are what `places` was, split by the consumer that reads each, and
-the one edge among them is `weights` reading `route_table.DensityBin`.
+there is no edge among them since the window score's weights went with
+`propose-areas` (slice 7e task 11).
 
 Three things it exists to keep straight. A failed category is `None` and an
 empty one is `[]`, because "no answer" and "nothing there" are different facts
@@ -368,8 +365,7 @@ collection of OSM references with `is_researched` as the membership test.
 `research.researched` is what reads those references out of a
 merged-candidates file — a candidate counts when a worker's finding about it
 cites at least one source — and `research.latest_merged_candidates` finds the
-run's newest one, which is why both `cli_places` and `cli_day` can default to
-it without importing each other.
+run's newest one, which `adjust-variant` reads (D-60).
 
 ### route_table
 
@@ -501,8 +497,8 @@ finishes.
 each stop it returns carries a `criterion`: the riding-time mark that placed
 it, the stretch since the previous stop, and the climbing over that stretch
 with its steepest leg (D-33). `criterion_sentence` is that criterion as prose,
-used both here and by `match-stops`, so a stop that took a place still says
-what placed it.
+used both here and by the placement step, so a stop that took a place still
+says what placed it.
 
 The terrain is stated and never used. `_ascent_between` counts only legs
 wholly inside the stretch -- a leg straddling the stop carries climbing from
@@ -526,34 +522,12 @@ preference, `error` for a hard limit. The limit and the actual value go in
 
 ### assemble
 
-`assemble_day` builds a `DayPlan` from the day's schedule response and the
-documents carrying its stops. It calculates nothing: every figure is read from
-those documents as they were written, which is the whole point of the module.
-Hand-assembly was the one step where a consistently wrong figure passed every
-later check, `save-plan` validating a structure and `validate-plan` checking a
-plan against itself.
-
-Four things it refuses or reports, each comparing two recorded figures rather
-than judging the day (D-28):
-
-- `stop_time_disagrees_with_schedule` (error) when the durations of the stops
-  *inside* the ride do not add up to the schedule's `stop_time_h`. That is two
-  evaluations stitched together — the fault hand-assembly had no equivalent of,
-  because the day agrees with itself once it is written.
-- `off_ride_time_disagrees_with_schedule` (error) when the stops with no riding
-  on one side of them do not add up to the schedule's `off_ride_time_h`. The
-  split is recomputed from the day's own span with `schedule.ride_position`, so
-  the same rule classifies a stop here, in `evaluate-day` and in `validate-plan`
-  (D-39).
-- `distance_disagrees_with_span` (warning) when the span and the distance
-  describe different stretches. Boundaries snap to recorded track points
-  (D-07), so metres are expected and a kilometre is not.
-- `stop_outside_the_day` (error) when a stop sits outside the stretch this day
-  rides.
-
-A missing span raises rather than defaulting: a day whose start and end are
-unknown has no position on the route, and zero is not a position the input
-supplied (D-04).
+`judge_variant_day` lays the agent's day judgement over a stage variant's day:
+the overnight area named for the rider, the boundary's reason, assumptions and
+uncertainties. The figures and stops are the variant's and are not touched; a
+provisional day stays provisional (D-15, D-59). `SCHEDULE_ONLY_STOP_FIELDS` is
+what a schedule's stop carries that a planned stop does not -- the rule's
+working and the OSM join -- and `stages` leaves it behind.
 
 Containment is `runs.inputs_outside`, applied by every command that reads a run
 document rather than restated per tool, and `cli_support.outside_run_issues`
@@ -623,8 +597,8 @@ unmapped value is unknown, never open.
 
 Neither check reads a stop's `at_km` against the places it claims, and
 `hard_limits_respected` sums durations only, so a stop naming a place eight
-kilometres away still passes. That arithmetic lives in `match-stops`, which is
-the one place it happens; nothing re-derives it here.
+kilometres away still passes. That arithmetic lives in the placement step,
+which is the one place it happens; nothing re-derives it here.
 
 A check should `fail` only when the plan contradicts its own recorded data or
 constraints. Missing information is `warn`: it needs to be visible, not
@@ -677,8 +651,8 @@ answer.
 - `write_revision` assigns `-v<N>` instead, for a document that supersedes an
   earlier one — a plan, a report. Two punctuations, two meanings; a reader
   needs no per-tool convention to tell a correction from another call.
-- The call's **parameters go in the row, never in the name**: four of them,
-  which `match-stops` has, make a filename unreadable. `Run.documents` and
+- The call's **parameters go in the row, never in the name**: four of them
+  make a filename unreadable. `Run.documents` and
   `latest_document` read the rows back, which is what makes *the newest
   document of this kind* definable without a glob or a modification time.
   `cli_support.call_parameters` turns a parser `Namespace` into that mapping,
@@ -723,12 +697,7 @@ description.
 | `places/sources-<NNN>.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
 | `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category and terrain, with no time: the trip's pace is applied by `route_view` where the request is known (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
 | `stops/stop-candidates-v<N>.json` | `resolve-stops`, then `save-stop-candidates` | One candidate per request line §3.1 read: the line verbatim, the agent's reading, the outcome (a place, a position, or unresolved with the options it considered), the request version and the pass it was resolved against (D-55). `-v1` is the tool's match; a later version is the agent's choice or a re-run against a newer request |
-| `plans/stops-day-<n>-<NNN>.json` | `match-stops` | Every stop of the day, placed in one call against its position, the reach cost and the candidate weight: a rule-placed stop either takes a place or carries the search that found none (D-25), a decided stop keeps the place it names, and each carries the figures the choice was made on (D-40) — including `arrival`, about when the rider reaches it, buffer-free and carried into the plan. `<NNN>` is the match: `--reach-budget-m`, `--target`, `--date` and `--research` are in the document's `parameters` and in its manifest row, so a rematch keeps the first match's evidence |
-| `plans/areas-<category>-<NNN>.json` | `propose-areas` | The dense stretches and the whole derivation behind them, including the ones that cleared the density and failed the occupancy bound (D-27). `<NNN>` is the call: `--core-factor`, `--allowance-min` and `--look-min` are in the document's `parameters` and in its manifest row, so two calls at different settings stand beside each other |
-| `plans/schedule-day-<n>-<NNN>.json` | `evaluate-day` | The day's schedule as the tool wrote it, including the speed model's and the rest rule's parameters and the call's own `parameters`. `<NNN>` is the evaluation: a re-run with a visit's time is its own document (task 4) |
-| `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area and provisional state: what assembly cannot calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `assemble-day` records the path it was given |
-| `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to the match's own document, which would overwrite a step's evidence (L-09) |
-| `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
+| `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area, `boundary_reason` and provisional state: what no tool can calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `save-plan --judgement` records the path it was given |
 | `stages/stages-v<N>.json` | `propose-stages` | Every stage variant for the whole route and what they were computed from: the request version, the pass and the route table read, the trip's pacing, the minimum days per hard limit, the day counts tried, the overnight areas and the route view at the trip's pace. Each variant's days are `DayPlan`s carrying their load, violations and placed stops, with its `day_characteristics` — the density windows each day passes among them — and its verdict; one variant is area-based (D-57, D-58). A revision: a new proposal replaces the current one |
 | `stages/selection-v<N>.json` | `select-variant` | The variant planning continues with, the agent's reason, and what each other variant gives up (`StageSelection`). Its row names the proposal chosen from (D-59). A revision: a new choice replaces the current one |
 | `stages/adjustment-v<N>.json` | `adjust-variant` | §6's adjustments to the selected variant — every decline and settle, the whole set — and the variant recomputed with them (`StageAdjustment`). Its row names the selection and the research merge read (D-60). A revision: a new draft replaces the last |

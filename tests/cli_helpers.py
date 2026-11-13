@@ -192,3 +192,53 @@ def _record_request(run: str, plan: str | Path | dict) -> str:
         "request-record", record.model_dump(mode="json"), directory="input"
     )
     return str(written.path)
+
+
+def _bins(length_km: int, overnight: dict[int, int]) -> list[dict]:
+    return [
+        {
+            "from_km": float(km),
+            "to_km": float(km + 1),
+            "ascent_m": 5.0,
+            "counts": {"overnight": overnight.get(km, 0)},
+        }
+        for km in range(length_km)
+    ]
+
+
+def _staged_run(
+    capsys, tmp_path, single_day_gpx, length_km: int, overnight=None, extra=(), **request
+):
+    """A run with a pass, the route-bins table built from it, and a request record.
+
+    What propose-stages reads, built through the run's helpers rather than a
+    planning run (slice 7e).
+    """
+    overnight = overnight or {}
+    places = [
+        _found(f"Hotel {km}", km + 0.5, offset_m=150.0, category="overnight", osm_id=km + 1)
+        for km in overnight
+    ] + list(extra)
+    radius = {"overnight": 4000.0, **{place["category"]: 400.0 for place in extra}}
+    run = _searched_run(capsys, tmp_path, single_day_gpx, places, radius)
+    opened = open_run(run)
+    pass_row = opened.latest_document("places")
+    opened.write_document(
+        "route-bins",
+        {"bin_km": 1.0, "bins": _bins(length_km, overnight)},
+        directory="places",
+        derived_from=[pass_row["path"]],
+    )
+    trip = TripRequest(
+        title="Test",
+        track="t.gpx",
+        default_start_time="09:00",
+        rider={"avg_speed_kmh": 20.0},
+        **request,
+    )
+    opened.write_revision(
+        "request-record",
+        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+    return run

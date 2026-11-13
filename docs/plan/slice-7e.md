@@ -115,10 +115,9 @@ Revised 2026-11-11.
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
 - [x] **3. §4** — done 2026-11-13: 9 (+ 12) → 10.
-- [ ] **4. §6** — 11's replacement of `evaluate-day` and `match-stops` → 16,
-      17, 18. (15 built 2026-11-13.)
+- [ ] **4. §6** — 16, 17, 18. (15 and 11 built 2026-11-13.)
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -865,7 +864,7 @@ request than the run's newest, and `alternative_not_in_proposal`. Whether
 **Landed as** D-59; QuickStart (`select-variant`, `save-plan`,
 `validate-plan`), docs/development.md's artifact table.
 
-**11. `evaluate-day`'s existence is justified or it is refactored.** Its `--max-*` limit flags go with it: limits are read from the request record (task 8, 2026-11-12). **And a gap D-56 leaves** (2026-11-12): its supersession check follows revisions only, so a plan built on `stops-001` is not warned when `match-stops` writes `stops-002`; the replacements write revisions, or the check counts a newer numbered call of the same kind and series as superseding. Either it
+**11. `evaluate-day`'s existence is justified or it is refactored.** Its `--max-*` limit flags go with it: limits are read from the request record (task 8, 2026-11-12). **A gap D-56 left** (2026-11-12) — a plan built on `stops-001` not warned when `match-stops` wrote `stops-002` — goes with `match-stops`: selection, adjustment and proposal are revisions, which the check follows (2026-11-13). Either it
 becomes the §6 adjust path over a variant, or the shared arithmetic moves into
 `schedule` and `stops` and both subcommands are thin callers. **Direction decided 2026-11-11 (owner): this slice replaces both
 `evaluate-day` and `match-stops`.** `propose-stages` evaluates and places each
@@ -926,6 +925,64 @@ goes with `match-stops`:
 
 So `propose-stages` proposes, and §6's adjust changes one proposal; no second
 tool proposes stops or areas beside it.
+
+**Built 2026-11-13** as designed below (D-61). Beside the design:
+variant days are built through `schedule.evaluate_day` itself rather than
+`day_load` plus clock times, so a plan's day keeps the whole schedule record
+(budget derivation, additions, off-ride time) and `evaluate_day` stays live
+core; `save-plan --day` went too, since only `assemble-day` wrote its input;
+and the `day` module went, `track_span` having no other caller.
+
+**Design — decided 2026-11-13 (owner).** Tasks 9, 10 and 15 built
+the chain that replaces these commands: propose → select → adjust →
+`save-plan`. What is left is removing the old one without losing what only it
+did.
+
+- **Clock times first — a prerequisite.** A variant day's schedule carries no
+  `riding_start_time`, `finish_time` or `day_end_time`; only `evaluate-day`
+  computes them, and the report template requires `finish_time` and
+  `day_end_time` ([report.py:52](../../src/gpx_to_trip/report.py#L52)).
+  `stages` computes them for every variant day from the day's load and the
+  request's start time for that day, through the existing `schedule` code, so a
+  variant-built plan is complete before anything is deleted.
+- **A stop pattern the rider states is a request fact**: `rider.rest_minutes_per_hour`,
+  overriding A-12's hourly figure in `trip_pacing` and recorded as stated, as
+  `avg_speed_kmh` is; the climbing component stays A-12's. It replaces
+  `evaluate-day --stop-minutes` and makes D-60's *speed and stop pattern are
+  rider facts* true — the `rider` group held only the speed (D-54).
+- **What goes**: `evaluate-day`, `match-stops`, `assemble-day`,
+  `propose-areas`, and the module `cli_day` with them; `assemble_day`,
+  `schedule_payload` and the stop collection only they used (`assemble` keeps
+  `judge_variant_day` and `SCHEDULE_ONLY_STOP_FIELDS`); `stops.place_stops`
+  and `day_legs`; the `day` module if `track_span` has no other caller;
+  `weights.bin_candidate_weights`. Their tests go with them; a rule that
+  survives in core code keeps a core test.
+- **What their flags did, and why it is not kept**: `--target` and
+  `--reach-budget-m` are project defaults slice 8 judges; `--date` is the
+  request's; `--allowance-min` is docs/plan/slice-8b.md's; `--core-factor`
+  became `peak_ratio` (D-58). Recorded in the D- row's *Rejected*.
+- **`runs.REQUIRED_FOR_COMPLETE`** loses `evaluate-day`, `match-stops` and
+  `assemble-day`, and gains `select-variant`; not `adjust-variant`, since a
+  plan may need none.
+- **test_traceability's fixture is rebuilt through the new chain**, its
+  assertions kept: report → plan → selection and adjustment → proposal → pass.
+  It is docs/plan/slice-7d.md's traceability criterion.
+- **SKILL.md's command lines** for §6 and §7 name the new chain here, since a
+  skill naming commands that do not exist is a defect; the full mapping and the
+  size measurement stay task 19's.
+- **The specification**: every `D-` row naming a removed command — D-25, D-27,
+  D-38, D-39, D-40 and any other — keeps its decision and has its mechanism
+  text replaced by what took its place, the replaced lines deleted.
+- **Lessons** (owner): a lesson naming a removed command is rewritten for the
+  new chain, or at least kept as a hint pointing at where the question now
+  lives — L-07's `finish_time` first, which the clock times above answer.
+- **The break is a version** (owner): the package goes to 0.2.0, so a run
+  written by 0.1 and one by 0.2 are told apart by the version. No run data is
+  removed or migrated (D-48); old runs stay readable as they are.
+
+**Order:** clock times → the rider field → removals and their tests, the
+traceability fixture rebuilt → required steps → SKILL lines → the
+specification, lessons and docs → the version.
 
 **12. D-40 is restated as one rule wherever placement runs**, not one step.
 Without it, §6's adjustment is a second placement contradicting the decision. **Done 2026-11-13 with task 9**: D-40 names

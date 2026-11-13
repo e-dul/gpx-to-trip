@@ -275,11 +275,11 @@ def test_a_run_missing_a_required_call_does_not_close_complete(capsys, tmp_path,
 def test_a_failed_call_does_not_count_as_having_happened(capsys, tmp_path, single_day_gpx):
     """A recorded call that exited non-zero is not the call having been made."""
     run_path = _new_run(capsys, tmp_path)
-    _run(capsys, "evaluate-day", "--start-time", "09:00", "--run", run_path)
+    _run(capsys, "propose-stages", "--run", run_path)  # no request: it fails
 
     _, envelope = _run(capsys, "close-run", "--run", run_path, "--status", "complete")
 
-    assert "evaluate-day" in _issue(envelope, "required_calls_missing")["detail"]["missing"]
+    assert "propose-stages" in _issue(envelope, "required_calls_missing")["detail"]["missing"]
 
 
 def test_a_tool_writing_into_a_closed_run_is_refused_by_name(capsys, tmp_path, single_day_gpx):

@@ -681,12 +681,7 @@ def evaluate_day(
     before_minutes, after_minutes = load.before_ride_minutes, load.after_ride_minutes
     off_ride_minutes = before_minutes + after_minutes
 
-    # Three clock times from one start: what is done first pushes the ride
-    # back, the riding day ends when the riding and its breaks are done, and
-    # the rider is free when the after-ride activities are.
-    riding_start, _ = add_hours(start_time, before_minutes / 60.0)
-    finish, offset_days = add_hours(start_time, before_minutes / 60.0 + riding_day_h)
-    day_end, day_end_offset = add_hours(start_time, total_h)
+    clock = load.clock(start_time)
 
     # One record of how the day was paced, in place of a speed model's and a
     # rest model's: what re-derives this day reads it back whole.
@@ -754,8 +749,8 @@ def evaluate_day(
 
     return DaySchedule(
         day=day,
-        start_time=start_time.isoformat(timespec="minutes"),
-        riding_start_time=riding_start.isoformat(timespec="minutes"),
+        start_time=clock["start_time"],
+        riding_start_time=clock["riding_start_time"],
         distance_km=distance_km,
         ascent_m=ascent_m,
         riding_time_h=riding_h,
@@ -766,10 +761,10 @@ def evaluate_day(
         riding_day_h=riding_day_h,
         off_ride_time_h=off_ride_h,
         total_time_h=total_h,
-        finish_time=finish.isoformat(timespec="minutes"),
-        finish_date_offset_days=offset_days,
-        day_end_time=day_end.isoformat(timespec="minutes"),
-        day_end_date_offset_days=day_end_offset,
+        finish_time=clock["finish_time"],
+        finish_date_offset_days=clock["finish_date_offset_days"],
+        day_end_time=clock["day_end_time"],
+        day_end_date_offset_days=clock["day_end_date_offset_days"],
         ascent_known=ascent_m is not None,
         assumptions=assumptions,
         stops=list(stop_plan.stops) if stop_plan else [],
@@ -807,6 +802,27 @@ class DayLoad:
     total_h: float
     placed: list[tuple[StopAddition, str]]
     violations: list[Issue]
+
+    def clock(self, start_time: time) -> dict[str, Any]:
+        """The day's clock times from its start, as a day's ``schedule`` records them.
+
+        Three times from one start: what is done first pushes the ride back,
+        the riding day ends when the riding and its breaks are done, and the
+        rider is free when the after-ride activities are (D-39).
+        """
+        riding_start, _ = add_hours(start_time, self.before_ride_minutes / 60.0)
+        finish, finish_offset = add_hours(
+            start_time, self.before_ride_minutes / 60.0 + self.riding_day_h
+        )
+        day_end, day_end_offset = add_hours(start_time, self.total_h)
+        return {
+            "start_time": start_time.isoformat(timespec="minutes"),
+            "riding_start_time": riding_start.isoformat(timespec="minutes"),
+            "finish_time": finish.isoformat(timespec="minutes"),
+            "finish_date_offset_days": finish_offset,
+            "day_end_time": day_end.isoformat(timespec="minutes"),
+            "day_end_date_offset_days": day_end_offset,
+        }
 
     def to_dict(self) -> dict[str, Any]:
         """The load as a day's ``schedule`` records it, with no clock times.

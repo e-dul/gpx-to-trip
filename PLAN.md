@@ -254,13 +254,12 @@ slice file. The evidence for each is in the decision or lesson it cites.
   and `opening_hours` only as a claim to verify (L-08, procedure §5).
 - **The `discovery` note phase exists**, between `route` and `stages`.
 - **L-06 and L-07 have to be read together:** a day's `finish_time` includes
-  stops at the route's end, so it is **not** when the rider stops riding.
-- **§6's tools** are `match-stops` (D-25), `propose-areas` (D-27) and
-  nested `alternatives` (D-26). `validate` never reads a stop's `at_km`, which
-  is why the matching arithmetic happens once, in `match-stops`.
-
-Stage boundary proposals remain blocked on detour costing alone
-(docs/specification.md §6), which no slice so far has needed.
+  the buffer, so it is **not** when the rider stops riding.
+- **One chain builds a plan** (D-61, package 0.2.0): `propose-stages` →
+  `select-variant` → `adjust-variant` where a day needs it → `save-plan`.
+  Stops are placed once, by `stops.place_day_stops` (D-40), with nested
+  `alternatives` (D-26); `validate` never reads a stop's `at_km`, which is why
+  that arithmetic happens only there.
 ## 1. Repository setup
 
 - [x] Add README.md, LICENSE, AGENTS.md, and this plan.

@@ -454,9 +454,9 @@ TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
 # report the plan is delivered as, and the GPX the rider rides.
 #
 # Deliberately not every call the procedure walks. Research is bounded and a
-# day may legitimately turn on nothing that needs it; `propose-areas` answers
-# nothing on a route with no centre; a run opened with a track alone has no
-# request to save. A run that stopped short of any of the above is `abandoned`,
+# day may legitimately turn on nothing that needs it; `adjust-variant` changes
+# nothing where the selected variant needs no change; a run opened with a track
+# alone has no request to save. A run that stopped short of any of the above is `abandoned`,
 # which is always available and is the honest word for it.
 REQUIRED_FOR_COMPLETE: tuple[str, ...] = (
     "inspect-route",
@@ -467,9 +467,9 @@ REQUIRED_FOR_COMPLETE: tuple[str, ...] = (
     # Every run, single-day included: a route of one day still has its days'
     # load checked and its variants proposed (slice 7e task 8).
     "propose-stages",
-    "evaluate-day",
-    "match-stops",
-    "assemble-day",
+    # The variant planning continues with is the agent's recorded choice
+    # (D-59); a plan built from none has no proposal behind it.
+    "select-variant",
     "save-plan",
     "validate-plan",
     "save-report",

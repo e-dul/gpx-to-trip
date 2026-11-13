@@ -5,57 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cli_helpers import _found, _issue, _issue_codes, _new_run, _run, _searched_run
+from cli_helpers import _found, _issue, _issue_codes, _new_run, _run, _staged_run
 
 from gpx_to_trip.models import RequestRecord, StageProposal, TripRequest
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
-
-
-def _bins(length_km: int, overnight: dict[int, int]) -> list[dict]:
-    return [
-        {
-            "from_km": float(km),
-            "to_km": float(km + 1),
-            "ascent_m": 5.0,
-            "counts": {"overnight": overnight.get(km, 0)},
-        }
-        for km in range(length_km)
-    ]
-
-
-def _staged_run(
-    capsys, tmp_path, single_day_gpx, length_km: int, overnight=None, extra=(), **request
-):
-    """A run with a pass, the route-bins table built from it, and a request record."""
-    overnight = overnight or {}
-    places = [
-        _found(f"Hotel {km}", km + 0.5, offset_m=150.0, category="overnight", osm_id=km + 1)
-        for km in overnight
-    ] + list(extra)
-    radius = {"overnight": 4000.0, **{place["category"]: 400.0 for place in extra}}
-    run = _searched_run(capsys, tmp_path, single_day_gpx, places, radius)
-    opened = open_run(run)
-    pass_row = opened.latest_document("places")
-    opened.write_document(
-        "route-bins",
-        {"bin_km": 1.0, "bins": _bins(length_km, overnight)},
-        directory="places",
-        derived_from=[pass_row["path"]],
-    )
-    trip = TripRequest(
-        title="Test",
-        track="t.gpx",
-        default_start_time="09:00",
-        rider={"avg_speed_kmh": 20.0},
-        **request,
-    )
-    opened.write_revision(
-        "request-record",
-        RequestRecord(request=trip, source="test").model_dump(mode="json"),
-        directory="input",
-    )
-    return run
 
 
 def test_propose_stages_writes_the_first_version_and_names_what_it_read(
@@ -350,3 +304,34 @@ def test_adjust_variant_applies_nothing_when_one_adjustment_is_wrong(
     assert code == EXIT_INPUT_ERROR
     assert "adjusted_place_not_discovered" in _issue_codes(envelope)
     assert open_run(run).latest_document("adjustment") is None
+
+
+def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
+    capsys, tmp_path, single_day_gpx
+):
+    """The mapping is read off the per-document rows, through the chain that builds a plan.
+
+    report -> plan version -> selection -> proposal -> pass and route table
+    (slice 7d task 6, rebuilt on slice 7e's chain in task 11).
+    """
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
+    _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    rows = {row["path"]: row for row in open_run(run).documents()}
+    assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
+    assert rows["plans/plan-v1.json"]["derived_from"] == [
+        "input/request-record-v1.json",
+        "stages/selection-v1.json",
+    ]
+    assert rows["stages/selection-v1.json"]["derived_from"] == ["stages/stages-v1.json"]
+    assert rows["stages/stages-v1.json"]["derived_from"] == [
+        "input/request-record-v1.json",
+        "places/places-001.json",
+        "places/route-bins-001.json",
+    ]
+    assert report["data"]["plan_derived_from"] == [
+        "input/request-record-v1.json",
+        "stages/selection-v1.json",
+    ]

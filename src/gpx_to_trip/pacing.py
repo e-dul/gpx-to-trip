@@ -201,13 +201,15 @@ class RestModel:
 
 PacingSource = Literal["request", "flag", "default"]
 
-# The parameters a pacing records the origin of. The rest rule has no override
-# today, so it is one entry rather than seven that can only say "default".
+# The parameters a pacing records the origin of. The rest rule's one figure a
+# rider can state has its own entry; the rest of the rule is one entry rather
+# than six that can only say "default".
 PACING_PARAMETERS: tuple[str, ...] = (
     "avg_speed_kmh",
     "flat_speed_kmh",
     "ascent_penalty_h_per_1000m",
     "buffer_h",
+    "rest_minutes_per_hour",
     "rest",
 )
 
@@ -349,6 +351,10 @@ def trip_pacing(
     elif stated_avg is not None:
         sources["avg_speed_kmh"] = "request"
 
+    stated_rest = request.rider.rest_minutes_per_hour if request is not None else None
+    if stated_rest is not None:
+        sources["rest_minutes_per_hour"] = "request"
+
     if flat_speed_kmh is not None:
         sources["flat_speed_kmh"] = "flag"
     if ascent_penalty_h_per_1000m is not None:
@@ -366,7 +372,11 @@ def trip_pacing(
             ),
             avg_speed_kmh=average,
         ),
-        rest=RestModel(),
+        rest=(
+            RestModel()
+            if stated_rest is None
+            else RestModel(rest_minutes_per_hour=stated_rest, name="rider-stated-hourly-rest")
+        ),
         buffer_h=DEFAULT_BUFFER_H if buffer_h is None else buffer_h,
         sources=sources,
         overridden=overridden,

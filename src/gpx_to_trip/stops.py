@@ -4,7 +4,7 @@ One concern, in one module. A stop is placed against three criteria and they
 are the same three wherever a stop comes from: the position the rule derived
 from riding time, what reaching a candidate costs in metres (D-31), and what
 the candidate is worth (D-32) -- the weight that now also carries what the
-run's research established about it. ``place_stops`` applies all three in one
+run's research established about it. ``place_day_stops`` applies all three in one
 pass, so the arithmetic happens once and the figures it chose on travel with
 the stop (D-40).
 
@@ -35,9 +35,6 @@ from typing import Any
 
 from . import hours as hours_reader
 from . import survey
-from .day import track_span
-from .geo import DEFAULT_ASCENT_THRESHOLD_M
-from .gpx_io import GpxError
 from .models import (
     NearestCandidate,
     StopAlternative,
@@ -47,7 +44,6 @@ from .models import (
     StopSpan,
     StopWeight,
 )
-from .pacing import TripPacing
 from .places import CATEGORIES, Place
 from .result import Issue
 from .schedule import (
@@ -74,14 +70,12 @@ __all__ = [
     "StopPosition",
     "apply_match",
     "arrival_times",
-    "day_legs",
     "discovered_places",
     "match_cost_m",
     "match_issues",
     "match_stops",
     "place_day_stops",
     "place_decided",
-    "place_stops",
     "reach_cost_m",
     "stop_search",
     "unmatched_note",
@@ -448,42 +442,6 @@ def discovered_places(path: Path, sources_path: Path | None = None) -> Discovere
     return Discovered(places=found, radius_m=radius, source_ids=ids)
 
 
-def day_legs(data: Mapping[str, Any]) -> tuple[list[Leg], list[float]]:
-    """The day's legs and their riding times, for repositioning a matched stop.
-
-    Rebuilt from the span the day recorded -- its track, its boundaries and its
-    ascent threshold -- rather than from arguments passed again here: the
-    figures that placed the stops are the figures that must move them, and a
-    second set could disagree with the first. A day given bare figures has no
-    span to rebuild from and keeps the hour marks it was placed on.
-    """
-    span = data.get("span") or {}
-    if not span.get("gpx"):
-        return [], []
-    try:
-        rebuilt = track_span(
-            gpx=span["gpx"],
-            from_km=span.get("requested_from_km"),
-            to_km=span.get("requested_to_km"),
-            ascent_threshold_m=span.get("ascent_threshold_m", DEFAULT_ASCENT_THRESHOLD_M),
-        )
-    except (GpxError, OSError, ValueError):
-        # The track has moved or become unreadable since the day was built.
-        # A stop then keeps the hour mark the rule gave it, which is stated in
-        # the artifact rather than silently corrected.
-        return [], []
-
-    assumptions = data.get("assumptions") or {}
-    # The pacing the day recorded, including a stated average that replaced the
-    # parameters: the figures that placed the stops are the figures that must
-    # move them, and an arrival computed with another model would disagree with
-    # the day it belongs to. A day that recorded none is the project's default.
-    model = (TripPacing.from_assumptions(assumptions.get("pacing")) or TripPacing()).speed
-    return rebuilt.legs, [
-        model.riding_time_h(leg.distance_km, leg.ascent_m) for leg in rebuilt.legs
-    ]
-
-
 def apply_match(
     stop: dict[str, Any],
     match: StopMatch,
@@ -745,35 +703,6 @@ class Placed:
     matches: list[StopMatch]
     decided: list[DecidedStop]
     issues: list[Issue] = field(default_factory=list)
-
-
-def place_stops(
-    day: Mapping[str, Any],
-    discovered: Discovered,
-    targets: Mapping[str, Sequence[str]],
-    decided: Sequence[tuple[str, Mapping[str, Any]]] = (),
-    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
-    researched: Collection[tuple[str, int]] = (),
-    date: dt.date | None = None,
-) -> Placed:
-    """``place_day_stops`` over a day saved by ``evaluate-day``, its legs rebuilt from its span.
-
-    The adapter ``match-stops`` reads through: a saved day names its track and
-    boundaries rather than carrying its legs, and the figures that placed the
-    stops are the figures that must move them (``day_legs``).
-    """
-    legs, leg_times = day_legs(day)
-    return place_day_stops(
-        day,
-        legs,
-        leg_times,
-        discovered,
-        targets,
-        decided=decided,
-        reach_budget_m=reach_budget_m,
-        researched=researched,
-        date=date,
-    )
 
 
 def place_day_stops(

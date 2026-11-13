@@ -12,14 +12,13 @@ run is built through the helper rather than taken from `runs/`).
 
 from __future__ import annotations
 
-import datetime as dt
 import json
 from pathlib import Path
 
 import pytest
-from cli_helpers import _found, _record_request, _run, _searched_run, _write
+from cli_helpers import _found, _run, _staged_run
 
-from gpx_to_trip.models import Plan, RunManifest, TripRequest
+from gpx_to_trip.models import RunManifest
 from gpx_to_trip.result import EXIT_OK
 from gpx_to_trip.stops import arrival_times
 
@@ -38,13 +37,18 @@ def _document(run: str, relative: str) -> dict:
 
 @pytest.fixture
 def planned_run(capsys, tmp_path, single_day_gpx) -> str:
-    """A fixture run carried as far as a report, every document written by a tool."""
-    run = _searched_run(
+    """A fixture run carried as far as a report, every document written by a tool.
+
+    Through the chain that builds a plan since slice 7e: propose-stages,
+    select-variant, save-plan from the selection, save-report.
+    """
+    run = _staged_run(
         capsys,
         tmp_path,
         single_day_gpx,
-        [
-            _found("Dom pod twierdza", 21.887, offset_m=170.0),
+        60,
+        extra=[
+            _found("Dom pod twierdza", 40.3, offset_m=170.0),
             _found(
                 "Fort Ostrog",
                 30.0,
@@ -54,50 +58,39 @@ def planned_run(capsys, tmp_path, single_day_gpx) -> str:
                 tags={"tourism": "attraction", "name": "Fort Ostrog"},
             ),
         ],
-        {"food": 1200.0, "attraction": 2500.0},
     )
-    _, schedule = _run(
-        capsys,
-        "evaluate-day",
-        "--start-time",
-        "09:00",
-        "--gpx",
-        str(single_day_gpx),
-        "--run",
-        run,
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
+    assert code == EXIT_OK, proposed
+    selection = tmp_path / "selection.json"
+    selection.write_text(
+        json.dumps(
+            {
+                "variant_id": proposed["data"]["variants"][0]["variant_id"],
+                "reason": "The one split a single day has.",
+            }
+        )
     )
-    assert schedule["status"] in ("ok", "warning")
-    _, matched = _run(capsys, "match-stops", schedule["data"]["artifact"], "--run", run)
-    _, assembled = _run(
-        capsys,
-        "assemble-day",
-        schedule["data"]["artifact"],
-        "--stops",
-        matched["data"]["artifact"],
-        "--run",
-        run,
-    )
-    plan = Plan(
-        title="One day",
-        request=TripRequest(
-            title="One day", track=str(single_day_gpx), default_start_time=dt.time(9, 0)
-        ),
-    ).model_dump(mode="json")
-    plan.pop("days")
-    _record_request(run, plan)
-    code, _ = _run(
-        capsys,
-        "save-plan",
-        _write(Path(run) / "plans" / "draft.json", plan),
-        "--day",
-        assembled["data"]["path"],
-        "--run",
-        run,
-    )
-    assert code == EXIT_OK
-    code, _ = _run(capsys, "save-report", "--run", run)
-    assert code == EXIT_OK
+    code, selected = _run(capsys, "select-variant", str(selection), "--run", run)
+    assert code == EXIT_OK, selected
+    record = _document(run, "input/request-record-v1.json")
+    draft = tmp_path / "plan.json"
+    draft.write_text(json.dumps({"title": "One day", "request": record["request"]}))
+    code, saved = _run(capsys, "save-plan", str(draft), "--run", run)
+    assert code == EXIT_OK, saved
+    code, reported = _run(capsys, "save-report", "--run", run)
+    assert code == EXIT_OK, reported
     return run
+
+
+def _variant_day(run: str) -> dict:
+    """The proposal's day the plan's first day came from, read through the rows."""
+    rows = _rows(run)
+    selection_path = rows["plans/plan-v1.json"]["derived_from"][1]
+    stages_path = rows[selection_path]["derived_from"][0]
+    chosen = _document(run, selection_path)["variant_id"]
+    proposal = _document(run, stages_path)
+    (variant,) = [v for v in proposal["variants"] if v["variant_id"] == chosen]
+    return variant["days"][0]
 
 
 def test_the_report_names_the_plan_and_the_plan_names_what_it_was_built_from(planned_run):
@@ -109,71 +102,62 @@ def test_the_report_names_the_plan_and_the_plan_names_what_it_was_built_from(pla
     assert "Plan version: 1 (`plans/plan-v1.json`)" in report
     assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
 
-    # plan -> day -> the schedule and the match behind it.
+    # plan -> selection -> proposal -> the pass and the table it was built on.
     built_from = rows["plans/plan-v1.json"]["derived_from"]
-    assert built_from == ["input/request-record-v1.json", "plans/day-1-v1.json"]
-    day_sources = rows["plans/day-1-v1.json"]["derived_from"]
-    assert day_sources == ["plans/schedule-day-1-001.json", "plans/stops-day-1-001.json"]
-    # and the match names the discovery pass it matched against.
-    assert rows["plans/stops-day-1-001.json"]["derived_from"] == ["places/places-001.json"]
+    assert built_from == ["input/request-record-v1.json", "stages/selection-v1.json"]
+    assert rows["stages/selection-v1.json"]["derived_from"] == ["stages/stages-v1.json"]
+    proposal_sources = rows["stages/stages-v1.json"]["derived_from"]
+    assert proposal_sources == [
+        "input/request-record-v1.json",
+        "places/places-001.json",
+        "places/route-bins-001.json",
+    ]
     # Every document in the chain exists where its row says it does.
-    for path in ["report-v1.md", *built_from, *day_sources, "places/places-001.json"]:
+    for path in ["report-v1.md", *built_from, "stages/stages-v1.json", *proposal_sources]:
         assert (Path(planned_run) / path).is_file(), path
 
 
 def test_a_published_distance_re_derives_from_the_artifact_its_row_names(planned_run):
-    """The day's distance in the plan is the schedule's own, not a retyped figure."""
-    rows = _rows(planned_run)
-    plan = _document(planned_run, "plans/plan-v1.json")
-    day = plan["days"][0]
+    """The day's distance in the plan is the proposal's own, not a retyped figure."""
+    day = _document(planned_run, "plans/plan-v1.json")["days"][0]
+    proposed = _variant_day(planned_run)
 
-    schedule_path = rows["plans/day-1-v1.json"]["derived_from"][0]
-    schedule = _document(planned_run, schedule_path)
-
-    assert day["distance_km"] == pytest.approx(schedule["distance_km"])
-    assert day["end_km"] == pytest.approx(schedule["span"]["track_length_km"], abs=0.05)
+    assert day["distance_km"] == pytest.approx(proposed["distance_km"])
+    assert day["end_km"] == pytest.approx(proposed["end_km"])
+    assert day["schedule"]["finish_time"] == proposed["schedule"]["finish_time"]
 
 
-def test_a_published_arrival_re_derives_from_the_match_its_row_names(planned_run):
-    """P3's figure, re-derived from the document the row names rather than by hand.
+def test_a_published_arrival_re_derives_from_the_schedule_its_row_names(planned_run):
+    """P3's figure, re-derived from the document the rows name rather than by hand.
 
-    Pass 2 published an arrival estimated by re-running `evaluate-day` on a
-    sub-span, and the run could not show where the figure came from. Here the
-    same arithmetic is run over the artifact the day's row names, and it
-    reproduces what the plan published.
+    Pass 2 published an arrival estimated by re-running a day on a sub-span, and
+    the run could not show where the figure came from. Here the same arithmetic
+    runs over the proposal's own schedule for the day, and it reproduces every
+    arrival the plan published for a rule-placed break.
     """
-    rows = _rows(planned_run)
     plan = _document(planned_run, "plans/plan-v1.json")
-    # By position, not by name: two breaks can legitimately share a name, and a
-    # figure matched by name would be the hand-reading this check replaces.
-    published = [stop.get("arrival") for stop in plan["days"][0]["stops"]]
-    assert any(published), "the plan published no arrival to re-derive"
+    published = sorted(
+        stop["arrival"]
+        for stop in plan["days"][0]["stops"]
+        if stop.get("arrival") and not stop.get("candidate_id")
+    )
+    assert published, "the plan published no arrival to re-derive"
 
-    match_path = rows["plans/day-1-v1.json"]["derived_from"][1]
-    matched = _document(planned_run, match_path)
-    re_derived = arrival_times(matched)
+    schedule = _variant_day(planned_run)["schedule"]
+    re_derived = sorted(t.strftime("%H:%M") for t in arrival_times(schedule).values())
 
-    assert [stop.get("name") for stop in matched["stops"]] == [
-        stop.get("name") for stop in plan["days"][0]["stops"]
-    ]
-    for index, arrival in enumerate(published):
-        if arrival is None:
-            continue
-        assert re_derived[index].strftime("%H:%M") == arrival
+    assert published == re_derived
 
 
 def test_every_row_in_the_chain_says_which_call_wrote_it(planned_run):
     """7d-1's price: with the parameters out of the name, the row carries them."""
     rows = _rows(planned_run)
 
-    schedule = rows["plans/schedule-day-1-001.json"]
-    assert schedule["numbering"] == "call"
-    assert schedule["parameters"]["start_time"] == "09:00"
-    match = rows["plans/stops-day-1-001.json"]
-    assert match["parameters"]["reach_budget_m"] == pytest.approx(1000.0)
-    plan = rows["plans/plan-v1.json"]
-    assert plan["numbering"] == "version"
-    assert plan["number"] == 1
+    for path in ("stages/stages-v1.json", "stages/selection-v1.json", "plans/plan-v1.json"):
+        assert rows[path]["numbering"] == "version", path
+        assert rows[path]["number"] == 1, path
+        assert "parameters" in rows[path], path
+    assert rows["stages/selection-v1.json"]["parameters"]["selection"].endswith("selection.json")
     # And each row says when it was written, so the order is readable without
     # trusting a filesystem timestamp.
     assert len({row["written_at"] for row in rows.values()}) >= 2

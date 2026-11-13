@@ -6,12 +6,11 @@ research, which is why it is its own module rather than part of either.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
 from .places import Place
-from .route_table import DensityBin
 
 # What a candidate's own tags are worth, as increments on a base of 1.0. Not a
 # score of how good a place is, which nothing here could justify: each entry
@@ -113,37 +112,6 @@ def is_researched(place: Place, researched: Collection[tuple[str, int]]) -> bool
     retyped, and a weight keyed on one would credit the wrong place.
     """
     return (place.osm_type, place.osm_id) in researched
-
-
-def bin_candidate_weights(
-    places: Sequence[Place],
-    category: str,
-    bins: Sequence[DensityBin],
-    researched: Collection[tuple[str, int]] = (),
-) -> dict[int, float]:
-    """The mean candidate weight per bin, for the density rule's window score.
-
-    Derived where an area is read rather than written into the bins table: that
-    table is per track and shared by every run over it (D-23, D-27). A bin with
-    no candidate of the category is absent rather than 1.0, so a caller cannot
-    read a missing weight as an average one.
-
-    ``researched`` is the OSM references the run's research settled something
-    about. It is threaded here as well as into the match because one weight is
-    used at both places a candidate is weighed, and a component that reached
-    only one of them would leave the other quietly reading a different figure
-    (D-32).
-    """
-    totals: dict[int, list[float]] = {}
-    for place in places:
-        if place.category != category:
-            continue
-        for index, bin_ in enumerate(bins):
-            if bin_.from_km <= place.at_km < bin_.to_km:
-                weighed = candidate_weight(place, is_researched(place, researched))
-                totals.setdefault(index, []).append(weighed.value)
-                break
-    return {index: sum(values) / len(values) for index, values in totals.items()}
 
 
 @dataclass(frozen=True)

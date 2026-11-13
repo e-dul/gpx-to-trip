@@ -881,18 +881,6 @@ def _add_save_plan(subparsers: Any) -> None:
     )
     parser.add_argument("plan", help="Path to the plan JSON to save.")
     parser.add_argument(
-        "--day",
-        action="append",
-        default=None,
-        metavar="FILE",
-        help=(
-            "A day built by assemble-day, repeatable, in riding order. The days are read "
-            "from these files rather than from the plan, so a day's figures reach the plan "
-            "without passing through anyone's hands. A plan that also lists days of its own "
-            "is refused: two sources for one field is how they come to disagree."
-        ),
-    )
-    parser.add_argument(
         "--judgement",
         action="append",
         default=None,
@@ -901,7 +889,7 @@ def _add_save_plan(subparsers: Any) -> None:
             "A day-judgement document laid over the selected variant's day, repeatable, one "
             "per day in riding order: the overnight area named for the rider, the boundary's "
             "reason, assumptions and uncertainties. Only where the plan is built from the "
-            "run's selection, which is when neither --day nor the plan lists days."
+            "run's selection, which is when the plan lists no days of its own."
         ),
     )
     parser.add_argument(
@@ -945,31 +933,12 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         # plan was parsed in two steps rather than one.
         return Result.input_error("save-plan", "invalid_plan", f"Could not read the plan: {exc}")
 
-    if args.day:
-        if document.get("days"):
-            return Result.input_error(
-                "save-plan",
-                "plan_days_given_twice",
-                "The plan file already lists days and --day was given as well. Remove the "
-                "days from the plan: a day belongs to the file assemble-day wrote, and two "
-                "sources for one field is how they come to disagree.",
-            )
-        days = []
-        for name in args.day:
-            try:
-                days.append(json.loads(Path(name).read_text(encoding="utf-8")))
-            except (OSError, ValueError) as exc:
-                return Result.input_error(
-                    "save-plan", "day_unreadable", f"Could not read the day from {name}: {exc}"
-                )
-        document["days"] = days
-
     # Built from the run's selection where nothing else gives the days: the
     # variant the agent chose at the end of §4 (slice 7e task 10).
     selection_read: DocumentRead | None = None
     variant_id: str | None = None
     adjustment_path: str | None = None
-    if not args.day and not document.get("days"):
+    if not document.get("days"):
         selection_read = document_read(run, "selection")
         if selection_read.path is not None:
             built = _selected_days(run, selection_read, list(args.judgement or []))
@@ -981,18 +950,17 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             "save-plan",
             "judgement_without_selection",
             "--judgement lays a judgement over a selected variant's day, and this call builds "
-            "no plan from a selection: --day or the plan's own days were given, or the run "
-            "holds no selection. A day built by assemble-day takes its judgement there.",
+            "no plan from a selection: the plan lists its own days, or the run holds no "
+            "selection. Run select-variant, and leave the days out of the plan.",
         )
 
     submitted = Plan.model_validate(document)
 
-    # A day is a document `assemble-day` wrote into a run, so one from
-    # elsewhere would put figures in the plan this run cannot show (task 10).
+    # A judgement and the request documents are the run's, so one from
+    # elsewhere would put text in the plan this run cannot show (task 10).
     outside = inputs_outside(
         run,
         [
-            *(("day", name) for name in args.day or []),
             *(("judgement", name) for name in args.judgement or []),
             ("request", args.request),
             ("stop-candidates", args.candidates),
@@ -1061,12 +1029,12 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "plan",
         plan.model_dump(mode="json"),
         directory="plans",
-        parameters=call_parameters(args, "plan", "day", "judgement", "request", "candidates"),
+        parameters=call_parameters(args, "plan", "judgement", "request", "candidates"),
         derived_from=[
             *answered,
             *([str(selection_read.row["path"])] if variant_id and selection_read.row else []),
             *([adjustment_path] if adjustment_path else []),
-            *_inside_the_run(run, [*(args.day or []), *(args.judgement or [])]),
+            *_inside_the_run(run, list(args.judgement or [])),
         ],
     )
     path = document.path
@@ -1109,7 +1077,6 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "title": plan.title,
         "days": len(plan.days),
         "created_at": plan.created_at.isoformat() if plan.created_at else None,
-        "day_files": list(args.day or []),
         "selection": selection_read.to_dict() if variant_id and selection_read else None,
         "variant_id": variant_id,
         "adjustment": adjustment_path,

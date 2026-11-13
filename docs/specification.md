@@ -202,7 +202,7 @@ estimate therefore reports the parameters that produced it, and R-03's
 
 - Which routing method will calculate detour costs? **Answered on 2026-11-10,
   in D-49: none.** A detour is twice the straight-line offset, out and back,
-  which is the figure `match-stops` already costs a stop's reach with. No
+  which is the figure the placement step already costs a stop's reach with. No
   routing is introduced, so nothing blocks `propose-stages` any more.
 - What may a day's stop time contain? **Answered, in D-38, D-39, D-40 and
   D-41, and closed with docs/plan/slice-6a.md's run.** A derived budget takes a
@@ -244,9 +244,9 @@ estimate therefore reports the parameters that produced it, and R-03's
   because its membership radius is better chosen after slice 8 has a second
   route to test a constant against.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
-  override it? A single scalar `--stop-minutes` is the only override today,
-  which cannot say "longer lunch, fewer breaks", and it replaces the derivation
-  rather than being measured against it. No ride data supports or contradicts
+  override it? A rider's stated minutes per hour (`rider.rest_minutes_per_hour`)
+  is the only override today, which cannot say "longer lunch, fewer breaks";
+  the climbing surcharge and the meal stay A-12's. No ride data supports or contradicts
   the parameters. The rider's own framing is that the budget is a reasonable
   minimum for an average person, which they would normally raise — so the
   *direction* of an override is part of this question and not only its terms,
@@ -533,9 +533,9 @@ cleanly has had nothing verified.
 
 ### D-14 — Rest and meal stops are derived when the user states no stop time
 
-`evaluate-day` with no `--stop-minutes` derives the budget from A-12 and places
-each stop along the track; `--stop-minutes` states the budget and suppresses
-the derivation. The parameters travel with the result, as a speed-model
+Every day's budget is derived from A-12 and each stop placed along the track;
+a rider's stated minutes per hour (`rider.rest_minutes_per_hour`) replaces
+A-12's hourly figure and leaves the rest of the derivation standing. The parameters travel with the result, as a speed-model
 estimate does (D-05).
 
 Reason: R-03 requires meals and other stops in the day budget. Left silent,
@@ -573,13 +573,11 @@ component included.
 
 `stops.place_day_stops` is that step, wherever placement runs: it takes the
 day's legs and their riding times as values, so every caller places by the
-figures that budgeted the day. `match-stops` calls it through `place_stops`,
-which rebuilds a saved day's legs from its span; `propose-stages` calls it for
-every variant day (D-58); §6's adjust is to call it too, never a second
-placement (slice 7e tasks 11 and 12). It resolves the day's rule-placed positions as
-D-25 already describes, and it also takes `--stop`, one document per stop a
-decision placed — a researched visit, something the rider asked for — in the
-same shape `assemble-day --stops` takes. Every stop it places carries a
+figures that budgeted the day. `propose-stages` calls it for every variant day
+(D-58) and `adjust-variant` for the adjusted one (D-60), never a second
+placement. It resolves the day's rule-placed positions as D-25 already
+describes, and it also places the stops a decision named — a rider's resolved
+stop, a place §6 settled a break to. Every stop it places carries a
 `StopPlacement`: the position it was placed from, the reach cost, the budget,
 whether the cost is inside it, the weighted cost the choice was made on, the
 weight with its components, and how many candidates were in reach. So the plan
@@ -676,9 +674,8 @@ route it is. A stop beyond the last metre of riding is an after-ride activity
 and one before the first metre is a before-ride activity; both are done off the
 bike with the bike parked, at one end of the day rather than during it.
 `schedule.ride_position` is the one rule, read from the day's own span with a
-100 m tolerance for D-07's snapping, and it is called in `evaluate-day`,
-`assemble-day` and `validate-plan` so that no two of them can classify a stop
-differently.
+100 m tolerance for D-07's snapping, and it is called by the day's load and by
+`validate-plan` so that no two of them can classify a stop differently.
 
 Where the time goes: `off_ride_time_h`, a figure of its own beside riding,
 stops and buffer. It does not vanish — an activity outside the ride is still
@@ -716,15 +713,12 @@ as a short one, which is the worse failure (D-04).
 
 ### D-38 — A day's stop time is one budget plus named additions beside it
 
-`evaluate-day` takes a third mode: a derived budget (D-14) and
-`--stop-addition`, one stop document per stop the rule does not derive. The
-budget's own assumptions are untouched — counted hours, counted ascent, the
-excluded tail, the rounding — and each addition sits beside them carrying its
-name, its minutes and what placed it. The response reports the three figures
-separately: `stop_budget_minutes`, `stop_addition_minutes`, and the
-`stop_time_h` they sum to. `--stop-minutes` still overrides the derivation,
-because a caller who states a budget has decided; additions add to whichever
-budget applies, and the response says which of the two it was.
+A day's stop time is a derived budget (D-14) and, beside it, one addition per
+stop the rule does not derive. The budget's own assumptions are untouched —
+counted hours, counted ascent, the excluded tail, the rounding — and each
+addition sits beside them carrying its name, its minutes and what placed it.
+The day's schedule reports the three figures separately: `stop_budget_minutes`,
+`stop_addition_minutes`, and the `stop_time_h` they sum to.
 
 Reason: D-05. Before this there were two modes and not three, so a day that
 gained a researched visit had to restate its whole stop time as stated — the
@@ -734,12 +728,12 @@ retyped and no arithmetic was wrong; what was lost was the derivation, and no
 check saw it because every check recomputes the budget from the plan's own
 stops.
 
-An addition is read from a stop document rather than stated as a number, and
-that is the same document `assemble-day --stops` takes. So the minutes are
-stated once and read twice (D-02c), and the day's stop time covers the stops it
-holds by construction — which is what `assemble-day` refuses a day for missing.
-A stop with no note is refused rather than added: minutes in a day with nothing
-behind them are the provenance this mode exists to keep.
+An addition is a request line the rider approved, with its minutes, resolved by
+§3.1 into a stop candidate (D-60). `propose-stages` reads that one candidate for
+both the addition and the decided stop it places, so the minutes are stated
+once and read twice (D-02c), and the day's stop time covers the stops it holds
+by construction. The addition says what placed it — the rider's line — and
+one given no length counts as zero and says so.
 
 What it does not decide: whether a stop with no riding after it belongs in the
 riding day's budget at all. That is the other half of §6's question and is open.
@@ -866,9 +860,10 @@ are for the person watching a fifty-second call, the log is for the closed run.
 
 ### D-27 — An area is measured against the route's own density, not a fixed count
 
-`propose-areas` reads the route-bins table and returns the stretches dense
+The density rule reads the route-bins table and finds the stretches dense
 enough in one category to spend an allowance *in* rather than to visit one
-place in. A candidate stretch is a run of kilometres at or above a factor
+place in; `propose-stages` lists them on each day it passes, with their
+`peak_ratio` (D-58). A candidate stretch is a run of kilometres at or above a factor
 (default 2.0) times the route's own mean count per **occupied** kilometre,
 extended outward while kilometres stay at or above that mean. It is accepted
 when it holds enough candidates to fill the allowance at an assumed ten minutes
@@ -1007,7 +1002,7 @@ rounding, so rounding can only move it up.
 
 **Only derived figures.** A measurement is not rounded for presentation: a
 distance, an ascent and a riding time carry the precision of the arithmetic
-that produced them, and `evaluate-day` still reports them in full. The
+that produced them, and a day's schedule still reports them in full. The
 rounding here is of figures the rule *chose*, where the digits claim a
 decision that was never made.
 
@@ -1050,20 +1045,20 @@ unresolved rather than reporting the whole day's climbing as what it follows.
 Where a leg inside the stretch has unmeasured climbing the total is unknown
 rather than smaller (D-04), and the note says "unknown rather than no".
 
-**A matched stop keeps its criterion.** `match-stops` rewrites a stop whole
+**A matched stop keeps its criterion.** The placement step rewrites a stop whole
 (D-25), and the note it writes now opens with what placed the stop before
 saying what was found there: "found at a café" does not say why the break is
 there at all. The `criterion` field stays on the schedule's own stop and is
-dropped at assembly like `after_h`, the plan carrying it as the opening of the
-note.
+dropped on the way into the plan like `after_h`, the plan carrying it as the
+opening of the note.
 
 ### D-32 — A candidate carries one weight from its own tags and the run's research, used at both places a candidate is weighed
 
 `candidate_weight` turns a discovered place's tags into one figure on a base of
 1.0: `roofed` +0.5, `named` +0.5, `seating` +0.25, `documented` +0.25,
 `contactable` +0.25. It is used twice — the match tie-break orders candidates
-by `reach_cost_m / weight` (D-31), and the density rule's window score becomes
-the sum of its candidates' weights instead of their count (D-27).
+by `reach_cost_m / weight` (D-31), and an area break's options are ranked by
+it (D-58).
 
 **`researched` +0.5 is the one component that is not a tag.** A candidate a
 worker settled something about, citing a source, carries it. Worth more than
@@ -1071,9 +1066,9 @@ worker settled something about, citing a source, carries it. Worth more than
 a record the run has read. The join is the OSM reference and nothing else, for
 the reason the merge joins on it (D-37): a name is the one field a worker can
 return folded or retyped, and a weight keyed on one would credit the wrong
-place. `match-stops --research` and `propose-areas` both read it from the run's
-newest `workers/merged-candidates-<n>.json`, so the component reaches both
-places a candidate is weighed rather than only one.
+place. `adjust-variant` reads it from the run's newest
+`workers/merged-candidates-<n>.json` when it places a day's stops again; §4
+runs before research, so a proposal's stops carry none.
 
 **It says research happened, never that research was favourable.** A worker's
 note that a fort is an unschedulable ruin and one that it opens at nine are
@@ -1208,38 +1203,28 @@ three cases on one route and are the first thing a second route has to test
 
 ### D-30 — A day is built by a tool from the run's own documents, and versioned
 
-`assemble-day` reads the day's schedule response and the documents carrying
-its stops, and writes a `DayPlan` to `plans/day-<n>-v<N>.json`. It calculates
-nothing. `save-plan` takes a plan's days from those files through `--day`
-rather than from the draft, and refuses a draft that lists days as well.
+A plan's days are computed by `propose-stages` — each variant day's load,
+clock times and placed stops in one pass (D-57, D-58) — recomputed by
+`adjust-variant` (D-60), and taken by `save-plan` from the run's selection and
+its adjustment rather than from the draft (D-59). Nothing between computes a
+figure, and a draft that lists days of its own is saved as given, not mixed
+with the selection's.
 
 Reason: hand-assembly was the single place in the workflow where a
 consistently wrong figure passed every check, because `save-plan` validates a
 structure and `validate-plan` checks a plan against itself — so a day whose
 figures were retyped agrees with itself and is still wrong. Both runs of slice
 3 and the run of slice 4 used a script of about 150 lines to copy values
-across, which mitigated the fault without removing it.
+across, which mitigated the fault without removing it. Until slice 7e a day was
+assembled from one call's schedule and another call's stops and had to be
+refused where the two disagreed — slice 4's day held a 40-minute visit its
+stops did not; a variant's day is one computation, so its stops and its budget
+cannot come from different evaluations.
 
-What the tool can check, and nothing else could: **the stops a day holds have
-to add up to the stop time its schedule budgets.** A day built from one
-evaluation's figures and another's stops is consistent by the time any later
-check reads it. Slice 4's run is the case — its stops came from `match-stops`
-and its figures from a second evaluation that included a 40-minute visit, and
-reassembling it from those same two documents without the visit is an error
-here and passed everything before.
-
-Two smaller ones, both comparing recorded figures rather than judging the day
-(D-28): a span and a distance describing different stretches, and a stop
-outside the stretch the day rides. A missing span is a refusal, not a zero
-(D-04): a day whose start and end are unknown has no position on the route.
-
-**Versioned for the reason a plan is (D-13).** A second call writes the next
-version rather than replacing the first, so a day that was adjusted and the
-day it replaced are both part of what the run did, a day can be moved back to
-an earlier version, and two versions side by side are what a reader actually
-needs when they ask why a day changed. It also settles where a day's
-intermediate documents live: `plans/`, named for the day, rather than loose at
-the run root as they were up to slice 4.
+**Versioned for the reason a plan is (D-13).** The proposal, the selection and
+the adjustment are each a revision, so a day that was adjusted and the day it
+replaced are both part of what the run did, and two versions side by side are
+what a reader needs when they ask why a day changed.
 
 **The judgement arrives separately from the figures.** A `DayJudgement`
 document carries the date, the assumptions, the uncertainties, the overnight
@@ -1253,21 +1238,17 @@ not inside the run being written, and it **splits by severity** (2026-11-10,
 generalised from `assemble-day`'s own check):
 
 - `input_outside_the_run`, an **error**, for a role that is only ever a
-  document a tool wrote — a schedule, a bins table, a places pass, a plan, a
-  day. Such a document is addressable in the run it was written into, so one
+  document a tool wrote — a bins table, a places pass, a proposal, a plan. Such a document is addressable in the run it was written into, so one
   taken from elsewhere is a provenance break: the run would record figures read
   from a document it cannot show. Nothing is written and the call is refused.
-  That also closes the case of a day assembled from a schedule that was not its
-  own.
 - `input_not_in_the_run`, a **warning**, for everything else. The slice-5 run
   assembled a day from a judgement in a scratch directory, so the run recorded
   a path that would not exist the next day: the figures were all from tools and
   what the day's prose rested on was somewhere else, which is D-06d's rule about
   evidence one step in. Whether such a path is durable is not something the tool
   can tell — a judgement kept beside the code is fine and the same file in a
-  temporary directory is not — and the same holds for an option that carries
-  both kinds, as `assemble-day --stops` takes the match's own document and a
-  visit the agent wrote. A rule that had to tell those apart would need a list
+  temporary directory is not — and the same holds for a draft or a judgement
+  the agent wrote. A rule that had to tell those apart would need a list
   of exceptions, which is the test D-28 sets for a check. So the fact is
   recorded and the choice stays the caller's.
 
@@ -1535,8 +1516,8 @@ and the span is the figure a planner typed, so the span is the one in doubt.
 
 ### D-25 — A stop takes a place in reach of its position, or records the search
 
-`match-stops` resolves a day's rule-placed stops against the places the run
-discovered, every stop in one call. A stop keeps the position the rule gave it
+The placement step (D-40) resolves a day's rule-placed stops against the places
+the run discovered, every stop in one call. A stop keeps the position the rule gave it
 and takes a place only if reaching it is within the stop's reach budget
 (D-31). It is never moved further to find one.
 
@@ -1584,7 +1565,7 @@ warns when a rule-placed stop records no search, and
 `area_stops_name_their_density` fails when an area stop states no measured
 count over a span with its provenance -- including a `per_km` that is unknown
 because the span has no length. Neither reads a stop's `at_km` against
-the place it names -- that arithmetic happens once, in `match-stops`.
+the place it names -- that arithmetic happens once, in the placement step.
 
 ### D-26 — A choice between stops is nested, so offering one cannot inflate a day
 
@@ -1707,7 +1688,7 @@ it in the document's manifest row rather than in its name -- and its queries,
 answers and register are numbered with it, so discovery may be run at several
 settings in one run.
 
-Every consumer names the pass it read: `match-stops`, `propose-areas`,
+Every consumer names the pass it read: `propose-stages`, `resolve-stops`,
 `save-research-plan`, `save-worker-result` and `merge-research` each return the
 document, its number and the parameters it was written with, resolved by the
 run rather than by a path convention. *Newest* means the highest number of
@@ -2241,7 +2222,10 @@ forbids.
 `TripRequest.rider` is a typed group, as `limits` is, of what the rider says
 about themselves that a tool computes with. A field joins it when **the rider
 states it, a tool reads it, and neither the route nor the run can derive it**.
-The first is `avg_speed_kmh`, the rider's own average (A-05a). Every field is
+The first is `avg_speed_kmh`, the rider's own average (A-05a); the second
+`rest_minutes_per_hour`, the minutes they say they stop for each hour ridden,
+which replaces A-12's hourly figure and keeps its climbing surcharge and meal
+(slice 7e task 11). Every field is
 the rider's: `save-request` refuses one recorded as assumed, because an assumed
 rider fact is a figure nobody gave and the project's own model is already the
 default. Provenance is keyed by the group, as it is for `limits`.
@@ -2253,10 +2237,9 @@ rider never states is an assumption in § 5, not request data.
 
 **How a tool uses it.** It reads the field from the run's request record
 rather than having the value retyped as a flag; a flag stays as an explicit
-override, and the response says which of the two it used. `evaluate-day` reads
-it through `pacing.trip_pacing`, records the request version in the schedule's
-`derived_from`, and warns with `pacing_flag_overrides_request` where a flag
-replaced a stated figure.
+override, and the response says which of the two it used. `propose-stages` reads
+it through `pacing.trip_pacing` and records the request version in its row's
+`derived_from`; the day's `assumptions.pacing` says which figures were stated.
 
 Reason: the rider's average reached a run only as prose in `stated`, retyped
 into every call that needed it, so nothing could check it and a call that
@@ -2538,6 +2521,39 @@ Rejected: an *add a visit* operation, which would let the agent add time the
 rider never approved; a speed or stop-time override on the command; a
 duplicate-stop check in `validate-plan`, against a mechanism this removes;
 moving a boundary here.
+
+### D-61 — One chain builds a plan, and the day-level commands are retired
+
+A plan is built by one chain: `propose-stages` → `select-variant` →
+`adjust-variant` where a day needs it → `save-plan` (D-57 to D-60).
+`evaluate-day`, `match-stops`, `assemble-day` and `propose-areas` are removed,
+with `save-plan --day`, which only ever took `assemble-day`'s output. What only
+they did moved:
+
+- **A variant day is the full schedule record** — clock times
+  (`riding_start_time`, `finish_time`, `day_end_time`), the stop budget's
+  derivation, the additions and what placed them, time off the bike at either
+  end — because `stages` builds every day through `schedule.evaluate_day`. The
+  report reads `finish_time` and `day_end_time` off the plan's day.
+- **A rider's stated stop pattern** is `rider.rest_minutes_per_hour` (D-54),
+  in place of `--stop-minutes`.
+- **`runs.REQUIRED_FOR_COMPLETE`** names `resolve-stops`, `propose-stages` and
+  `select-variant`; not `adjust-variant`, since a selected variant may need no
+  change.
+- **The package is 0.2.0.** Runs written by 0.1 are kept and read as they are
+  (D-48); a run's `tool_version` tells the two apart.
+
+Reason: two chains building a day — one per day by hand-chosen spans, one per
+trip from the variants — would each need the other's checks, and the older one
+counted a visit twice (D-60). Everything a rider sees now comes from a variant
+the agent chose and recorded.
+
+Rejected: keeping the flags those commands took. `--target` and
+`--reach-budget-m` are project defaults docs/plan/slice-8.md judges; `--date`
+is the request's; `--allowance-min` is docs/plan/slice-8b.md's *time in the
+area*; `--core-factor` became `peak_ratio` (D-58); a speed or stop-time flag is
+a rider fact (D-54). Rejected too: migrating old runs, and a duplicate-stop
+check in `validate-plan` against a mechanism that no longer exists.
 
 ## 10. Retired ids
 

@@ -24,7 +24,7 @@ def test_every_response_has_the_same_top_level_shape(capsys, single_day_gpx, tmp
     """One shape whatever the command, so a caller reads the outcome one way."""
     calls = (
         ("inspect-route", str(single_day_gpx)),
-        ("evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--run", scratch_run),
+        ("propose-stages", "--run", scratch_run),
         (
             "export-days",
             str(single_day_gpx),
@@ -95,12 +95,10 @@ def test_unknown_subcommand_is_reported_as_json(capsys):
 
 def test_usage_errors_name_the_command_the_way_a_result_does(capsys, scratch_run):
     """A caller reading `command` sees one vocabulary whatever the outcome."""
-    _, failed = _run_exiting(capsys, "evaluate-day", "--distance-km", "60")
-    _, succeeded = _run(
-        capsys, "evaluate-day", "--start-time", "09:00", "--distance-km", "60", "--run", scratch_run
-    )
-    assert failed["command"] == "evaluate-day"
-    assert succeeded["command"] == "evaluate-day"
+    _, failed = _run_exiting(capsys, "propose-stages", "--bins")
+    _, answered = _run(capsys, "propose-stages", "--run", scratch_run)
+    assert failed["command"] == "propose-stages"
+    assert answered["command"] == "propose-stages"
 
 
 def test_a_response_names_the_run_the_call_was_recorded_in(capsys, tmp_path, single_day_gpx):
@@ -129,7 +127,7 @@ def test_a_failed_call_still_names_its_run(capsys, tmp_path):
     """The failures are the responses most worth placing in a run."""
     run = _new_run(capsys, tmp_path)
 
-    code, envelope = _run(capsys, "propose-areas", "--run", run)
+    code, envelope = _run(capsys, "propose-stages", "--run", run)
 
     assert code == EXIT_INPUT_ERROR
     assert envelope["data"] is None
@@ -170,20 +168,17 @@ def test_field_narrows_data_and_keeps_the_envelope(capsys, single_day_gpx, scrat
     """The five keys stay; only `data` is narrowed (D-02e)."""
     _, envelope = _run(
         capsys,
-        "evaluate-day",
-        "--gpx",
+        "inspect-route",
         str(single_day_gpx),
-        "--start-time",
-        "09:00",
         "--field",
-        "riding_time_h",
+        "distance_km",
         "--field",
-        "finish_time",
+        "ascent_m",
         "--run",
         scratch_run,
     )
     assert set(envelope) == {"status", "command", "run_id", "message", "data", "issues"}
-    assert set(envelope["data"]) == {"riding_time_h", "finish_time"}
+    assert set(envelope["data"]) == {"distance_km", "ascent_m"}
     assert envelope["status"] == "ok"
     assert envelope["message"]
 
@@ -208,36 +203,29 @@ def test_field_is_available_on_every_subcommand(capsys, single_day_gpx, tmp_path
 def test_field_reads_a_nested_path_and_a_list_index(capsys, single_day_gpx, scratch_run):
     _, envelope = _run(
         capsys,
-        "evaluate-day",
-        "--gpx",
+        "inspect-route",
         str(single_day_gpx),
-        "--start-time",
-        "09:00",
         "--field",
-        "stops.0.at_km",
+        "segment_point_counts.0",
         "--field",
-        "assumptions.stop_budget.counted_time_h",
+        "start.lat",
         "--run",
         scratch_run,
     )
-    assert isinstance(envelope["data"]["stops.0.at_km"], float)
-    assert isinstance(envelope["data"]["assumptions.stop_budget.counted_time_h"], float)
+    assert isinstance(envelope["data"]["segment_point_counts.0"], int)
+    assert isinstance(envelope["data"]["start.lat"], float)
 
 
 def test_an_unresolved_field_is_an_error_and_not_a_silent_null(capsys, single_day_gpx, scratch_run):
     """A mistyped path must not read as a figure the response does not carry."""
-    for path in ("riding_time_hours", "stops.99.at_km", "stops.x.at_km", "finish_time.hour"):
+    for path in (
+        "distance_kilometres",
+        "segment_point_counts.99",
+        "segment_point_counts.x",
+        "name.first",
+    ):
         code, envelope = _run(
-            capsys,
-            "evaluate-day",
-            "--gpx",
-            str(single_day_gpx),
-            "--start-time",
-            "09:00",
-            "--field",
-            path,
-            "--run",
-            scratch_run,
+            capsys, "inspect-route", str(single_day_gpx), "--field", path, "--run", scratch_run
         )
         assert code == EXIT_INPUT_ERROR, path
         assert _issue_codes(envelope) == {"field_unknown"}, path
@@ -255,12 +243,12 @@ def test_a_field_on_a_dataless_response_is_an_error(capsys, tmp_path):
 def test_the_projection_does_not_change_what_the_run_records(capsys, tmp_path, single_day_gpx):
     """A view is read-only: the run holds the call, not one reader's choice."""
     run = _new_run(capsys, tmp_path)
-    call = ("evaluate-day", "--gpx", str(single_day_gpx), "--start-time", "09:00", "--run", run)
+    call = ("inspect-route", str(single_day_gpx), "--run", run)
     _run(capsys, *call)
-    _run(capsys, *call, "--field", "finish_time")
+    _run(capsys, *call, "--field", "distance_km")
 
     full, projected = _events(run)[-2:]
-    assert projected["command"] == full["command"] == "evaluate-day"
+    assert projected["command"] == full["command"] == "inspect-route"
     assert projected["status"] == full["status"]
     assert projected["issue_codes"] == full["issue_codes"]
     assert projected["response_bytes"] == full["response_bytes"]

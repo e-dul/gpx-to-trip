@@ -45,7 +45,7 @@ from .models import (
 from .pacing import TripPacing
 from .result import Issue
 from .route_table import DensityBin, ViewBin, density_scan
-from .schedule import Leg, StopAddition, day_load, derive_stop_plan
+from .schedule import Leg, StopAddition, day_load, derive_stop_plan, evaluate_day
 from .stops import (
     AREA_STRETCH_H,
     DEFAULT_REACH_BUDGET_M,
@@ -454,8 +454,14 @@ def _assess(
     pacing: TripPacing,
     candidates: Sequence[StopCandidate],
     last: bool,
+    number: int = 1,
 ) -> tuple[dict, list[Issue], bool]:
-    """One day's load, its schedule as recorded and its violations, through ``day_load``.
+    """One day's schedule, as ``evaluate_day`` records it, and its violations.
+
+    The same record a plan day has always carried -- the clock times the report
+    reads, the stop budget's derivation, the additions and what placed them,
+    time off the bike at either end (D-38, D-39) -- so a variant's day becomes
+    the plan's with nothing left to compute (slice 7e task 11).
 
     The overnight's detour is folded into the day it belongs to as a costed
     distance (D-49). A day whose climbing is unmeasured under a model that reads
@@ -468,7 +474,9 @@ def _assess(
         else 0.0
     )
     plan = derive_stop_plan(span.legs(), pacing)
-    load = day_load(
+    day = evaluate_day(
+        number,
+        request.start_time_for(number),
         span.distance_km + detour_m / 1000.0,
         span.ascent_m,
         pacing=pacing,
@@ -478,7 +486,7 @@ def _assess(
         ride_from_km=span.from_km,
         ride_to_km=span.to_km,
     )
-    violations = list(load.violations)
+    violations = list(day.violations)
     time_known = not (span.ascent_m is None and pacing.speed.reads_ascent)
     passed_duration = not any(v.code == "max_duration_exceeded" for v in violations)
     if span.ascent_m is None and request.limits.max_day_duration_h is not None and passed_duration:
@@ -498,11 +506,9 @@ def _assess(
             )
         )
     schedule = {
-        **load.to_dict(),
+        **day.to_dict(),
         "detour_m": round(detour_m, 1),
         "riding_time_known": time_known,
-        "stops": list(plan.stops),
-        "assumptions": {"pacing": pacing.assumptions(), "stops": plan.assumptions},
         "violations": [v.to_dict() for v in violations],
     }
     return schedule, violations, time_known
@@ -580,7 +586,8 @@ def _place(
     leg_times = [pacing.speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs]
     date = request.start_date + dt.timedelta(days=number - 1) if request.start_date else None
     day = {
-        "start_time": request.start_time_for(number).strftime("%H:%M"),
+        "start_time": schedule["start_time"],
+        "riding_start_time": schedule["riding_start_time"],
         "stops": schedule["stops"],
         "stop_additions": schedule["stop_additions"],
     }
@@ -673,7 +680,9 @@ def _variant(
             target = span.from_km + preferred
             before = [a for _, a in ends if span.from_km < a.to_km <= target]
             previous = max(before, key=lambda a: a.to_km) if before else None
-        schedule, violations, time_known = _assess(span, area, request, pacing, candidates, last)
+        schedule, violations, time_known = _assess(
+            span, area, request, pacing, candidates, last, number
+        )
         errors += sum(1 for v in violations if v.severity == "error")
         unverifiable += sum(1 for v in violations if v.code in LIMIT_UNVERIFIABLE)
         breaches += sum(1 for v in violations if v.code.startswith("preferred_"))

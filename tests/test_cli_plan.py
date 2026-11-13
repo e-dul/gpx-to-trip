@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 from cli_helpers import (
-    _day_schedule,
     _events,
     _found,
     _issue,
@@ -247,73 +246,6 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     ]
     assert rows[1]["supersedes"] == "report-v1.md"
     assert rows[1]["derived_from"] == ["plans/plan-v1.json"]
-
-
-def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
-    capsys, tmp_path, single_day_gpx
-):
-    """Task 6: the mapping is read off the per-document rows, not held per tool."""
-    run = _new_run(capsys, tmp_path)
-    _, schedule = _run(
-        capsys,
-        "evaluate-day",
-        "--start-time",
-        "09:00",
-        "--gpx",
-        str(single_day_gpx),
-        "--run",
-        run,
-    )
-    _, assembled = _run(
-        capsys,
-        "assemble-day",
-        schedule["data"]["artifact"],
-        "--stops",
-        _write(Path(run) / "plans" / "stops.json", {"stops": schedule["data"]["stops"]}),
-        "--run",
-        run,
-    )
-    plan = Plan(
-        title="One day",
-        request=TripRequest(title="One day", track="t.gpx", default_start_time=time(9, 0)),
-    ).model_dump(mode="json")
-    plan.pop("days")
-    _record_request(run, plan)
-    _run(
-        capsys,
-        "save-plan",
-        _write(tmp_path / "plan.json", plan),
-        "--day",
-        assembled["data"]["path"],
-        "--run",
-        run,
-    )
-    _, report = _run(capsys, "save-report", "--run", run)
-
-    rows = {
-        row["path"]: row
-        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
-            "documents"
-        ]
-    }
-    # report -> plan version -> day -> the schedule the day was assembled from.
-    assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
-    # The request version it answers, then the days it was built from (D-56).
-    assert rows["plans/plan-v1.json"]["derived_from"] == [
-        "input/request-record-v1.json",
-        "plans/day-1-v1.json",
-    ]
-    assert rows["plans/day-1-v1.json"]["derived_from"] == [
-        "plans/schedule-day-1-001.json",
-        "plans/stops.json",
-    ]
-    # And the chain is what the report's own header states.
-    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
-    assert "`plans/day-1-v1.json`" in written
-    assert report["data"]["plan_derived_from"] == [
-        "input/request-record-v1.json",
-        "plans/day-1-v1.json",
-    ]
 
 
 def test_the_notice_in_the_code_is_the_one_the_procedure_states():
@@ -803,43 +735,6 @@ def test_merge_research_records_the_call_in_the_run(capsys, tmp_path):
 
 
 # --- save-plan ---------------------------------------------------------------
-
-
-def test_save_plan_takes_its_days_from_assemble_day(capsys, tmp_path):
-    """The day reaches the plan without passing through anyone's hands."""
-    run = _new_run(capsys, tmp_path)
-    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
-    _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
-
-    plan = json.loads(_sound_plan().model_dump_json())
-    plan["days"] = []
-    plan_path = _write(tmp_path / "plan.json", plan)
-
-    _record_request(run, plan_path)
-    code, envelope = _run(
-        capsys, "save-plan", plan_path, "--day", assembled["data"]["path"], "--run", run
-    )
-
-    assert code == EXIT_OK
-    assert envelope["data"]["days"] == 1
-    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
-    assert saved["days"][0]["distance_km"] == 60.0
-
-
-def test_save_plan_refuses_days_from_two_sources(capsys, tmp_path):
-    run = _new_run(capsys, tmp_path)
-    schedule = _write(Path(run) / "plans" / "schedule.json", _day_schedule())
-    _, assembled = _run(capsys, "assemble-day", schedule, "--run", run)
-    plan_path = tmp_path / "plan.json"
-    plan_path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
-
-    _record_request(run, str(plan_path))
-    code, envelope = _run(
-        capsys, "save-plan", str(plan_path), "--day", assembled["data"]["path"], "--run", run
-    )
-
-    assert code == EXIT_INPUT_ERROR
-    assert _issue_codes(envelope) == {"plan_days_given_twice"}
 
 
 def test_save_plan_writes_the_first_version(capsys, tmp_path):

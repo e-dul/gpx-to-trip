@@ -124,22 +124,23 @@ paths you name and changes nothing else — `status`, `command`, `message` and
 `run_id` still says which run the call was in:
 
 ```bash
-uv run gpx-to-trip evaluate-day --gpx example/single-day.gpx --start-time 09:00 \
-  --field riding_time_h --field finish_time
+uv run gpx-to-trip inspect-route example/single-day.gpx \
+  --field distance_km --field ascent_m
 ```
 
 ```json
 {
   "status": "ok",
-  "command": "evaluate-day",
-  "message": "Day 1: 64.7 km starting 09:00, finishing about 15:35 on a 6.6 h budget.",
-  "data": { "riding_time_h": 4.878389395117553, "finish_time": "15:35" },
-  "issues": []
+  "command": "inspect-route",
+  "run_id": null,
+  "message": "Bardo-Swidnica: 64.7 km, 838 m ascent, 13 m/km, 2189 points.",
+  "data": { "distance_km": 64.65071032188085, "ascent_m": 837.7200000000003 },
+  "issues": [{ "code": "no_point_times", "severity": "info", "message": "..." }]
 }
 ```
 
 - A path is **relative to `data`** and dotted, with list indexes as steps:
-  `stops.0.at_km`, `assumptions.stop_budget.counted_time_h`. The key in the
+  `segment_point_counts.0`, `start.lat`. The key in the
   response is the path as you wrote it.
 - A path that does not resolve is an **error** — `field_unknown`, exit `1`,
   `data: null` — and the message lists the fields available at the step that
@@ -378,265 +379,6 @@ endpoint. Three things to know:
 Data is © OpenStreetMap contributors under the Open Database License, and the
 query sends the route's coordinates to a third-party server.
 
-### evaluate-day
-
-Build the time budget for one riding day and check it against limits.
-
-Give it the track and the span, and it measures the distance and ascent itself:
-
-```bash
-uv run gpx-to-trip evaluate-day \
-  --day 1 --start-time 11:00 \
-  --gpx example/multi-day.gpx --from-km 0 --to-km 60 \
-  --stop-minutes 90 \
-  --preferred-distance-km 70 --max-distance-km 90 --max-duration-h 8 \
-  --run runs/<run>
-```
-
-`--run` is required, because the call **writes its schedule**:
-`plans/schedule-day-<n>-<NNN>.json`, returned as `data.artifact` with its
-number as `data.evaluation`. Pass that path to `match-stops` and
-`assemble-day` rather than redirecting the response to a file of your own:
-the run records only what a tool wrote. Re-evaluating the same day, with a researched stop's
-time, writes `-002` beside it rather than over it.
-
-`--from-km` and `--to-km` default to the start and the end of the track. The
-response records the span it measured under `data.span`, including the file,
-the requested boundaries, and the elevation coverage behind the ascent.
-
-Prefer this over copying figures out of an `inspect-route` response: a mistyped
-distance or ascent would produce a confident but wrong schedule, and nothing
-would catch it. For a day that does not come from a track, supply the figures
-instead:
-
-```bash
-uv run gpx-to-trip evaluate-day --start-time 11:00 --distance-km 60 --ascent-m 300 \
-  --run runs/<run>
-```
-
-The two forms cannot be combined, since that would give the same number two
-sources of truth.
-
-The day budget is riding time plus stops plus buffer; that is `riding_day_h`,
-the day the rider rides, and the finish time belongs to it. Riding time is
-estimated, never measured: the example tracks carry no point timestamps, so
-every result includes the speed model's parameters.
-
-The day's pacing is recorded whole in `assumptions.pacing`: the speed model,
-the rest rule, the buffer, and `sources`, which says for each figure whether
-the rider stated it in the run's request, a flag set it, or it is the project's
-default. There are two speed models, and `assumptions.pacing.speed.model` says
-which one ran. By default distance and ascent are read against the project's
-own uncalibrated figures (A-05). Where the run's request states
-`rider.avg_speed_kmh` — a speed the *rider* gave — that average **replaces**
-the model: the riding time is the distance at that average, the climbing
-carries no penalty on top of it, and the response reports `avg_speed_kmh`
-instead of the two parameters (A-05a). `--avg-speed-kmh` overrides it; where
-it replaces a figure the rider stated, the call warns with
-`pacing_flag_overrides_request`. `data.request_record` names the request
-version read, and the schedule's manifest row lists it in `derived_from`.
-
-Expect the stops to move with it. A stop's position is a riding-time mark, so a
-day at 20 km/h puts its first break somewhere a day at 16 km/h does not — the
-figures are consistent, the day is simply a different day. `validate-plan`
-rechecks each day at the pacing it recorded; what it will not do is recheck a
-stated-average day at the project's parameters.
-
-Omit `--stop-minutes` and the stops are derived instead of left at zero. The
-day's whole stop budget is ten minutes per hour ridden plus five per 200 m
-climbed, over everything but the final hour of riding — a rider within an hour
-of the finish rides on, and the climbing inside that hour is excluded with it.
-
-A stop falls at each hour mark, and the one at every second hour is the meal.
-Eating is resting, so the meal takes up to 30 minutes *out of* that budget
-rather than adding to it, and the remainder spreads over the other breaks. A
-day whose budget is smaller than a meal becomes one short meal and no other
-stop.
-
-Each stop comes back under `data.stops` with the kilometre it falls at, the
-split sits in `data.assumptions.stop_budget`, and the parameters in
-`data.assumptions.stops` (A-12, D-14).
-
-A stop's duration is rounded to the minute and its position to the metre, and
-its note says what the duration is — a share of the budget divided between the
-breaks, or the meal ceiling (D-34). The day's `stop_time_h` is then what its
-stops take; `stop_budget.derived_total_minutes` and `rounding_min` carry the
-rule's own figure and the difference. Distances, ascents and riding times are
-measurements and are not rounded.
-
-A stop the rule does not derive — a researched visit, a stop the rider asked
-for — is added beside that budget rather than replacing it (D-38). Pass
-`--stop-addition <file>`, repeatable, where the file is a stop document: the
-same one `assemble-day --stops` takes, so the minutes are stated once instead
-of being retyped into a total. Each stop's `notes` is read as what placed it,
-and a stop without one is refused. The response then carries
-`stop_budget_minutes`, `stop_addition_minutes` and the `stop_time_h` they sum
-to, with the additions under `data.stop_additions` and
-`data.assumptions.stop_additions`, while `assumptions.stop_budget` keeps the
-rule's own derivation. `--stop-minutes` still overrides the derivation;
-additions add to whichever budget applies, and the response says which.
-
-A stop with no riding on one side of it is not a break in the day (D-39). It
-is done off the bike at one end of the day rather than during it, so its
-minutes leave the stop budget for `off_ride_time_h`: outside `riding_day_h`,
-which is what `--max-duration-h` bounds, and inside `total_time_h`, because the
-rider still spends the time. Where it is checked is never silent — the response
-carries `day_limit_excludes_off_ride_time`, or
-`off_ride_time_passes_the_day_limit` where the riding day fits the limit and
-the whole day does not. Three clock times come back with it: `riding_start_time`
-(a before-ride activity pushes the ride and every arrival after it back),
-`finish_time` for the end of the riding day, and `day_end_time` for when the
-rider is done. The boundary is whether any riding follows, read from the day's
-own span with 100 m of tolerance for D-07's snapping — not a distance — and a
-stop that cannot be placed stays in the stop budget and says so.
-
-A derived stop is a *position*, not a place. Nothing has been looked up there
-and nothing is known to exist; `find-places-along-route` is what finds places,
-and `match-stops` is what resolves these positions against what it found.
-
-Each stop also carries a `criterion` — the riding-time mark that placed it,
-the stretch since the previous stop, and the climbing over that stretch with
-its steepest kilometre (D-33) — and its note opens with the same thing in
-prose. The terrain is stated and never used: the rule reads riding time alone,
-and the figure is there so a reader can tell a decision from a coincidence. A
-day given as bare figures has one leg, so it reports its terrain as unresolved
-rather than attributing the whole day's climbing to the first stop.
-
-Pass `--stop-minutes` to state the budget yourself, which suppresses the
-derivation rather than adding to it. `--stop-minutes 0` plans a day with no
-stops at all.
-
-Where the climbing in the counted stretch is unmeasured, the surcharge cannot
-be computed: the result carries `rest_time_ascent_unverifiable` and the budget
-holds only the hourly part. It is not treated as flat.
-
-Preferences and hard limits are reported differently. Exceeding
-`--preferred-distance-km` gives `status: "warning"` and exits `0`; exceeding
-`--max-distance-km` gives `status: "error"` and exits `3`.
-
-Omitting `--ascent-m`, or giving a track whose points carry no elevation, means
-the ascent is unknown. It is not treated as zero, and the output says the
-estimate is optimistic as a result.
-
-### match-stops
-
-Place every stop of one day, against the position, the reach cost and the
-candidate weight.
-
-```bash
-uv run gpx-to-trip evaluate-day --start-time 08:00 --gpx example/single-day.gpx \
-  --run runs/20261103T120000Z-single-day > day1.json
-uv run gpx-to-trip match-stops day1.json --run runs/20261103T120000Z-single-day
-```
-
-Every stop in the response is resolved in one call. Per-position calls would be
-one set of arithmetic per stop and one chance each to mistranscribe it, and the
-rules that say one place answers one stop cannot be applied a stop at a time.
-
-Each stop comes back with an `arrival` — about when the rider reaches it, as
-`HH:MM`. It is the riding time to that position plus the stops taken before it,
-so it is **buffer-free**: the day's `buffer_h` is what absorbs the difference,
-and `finish_time` and `day_end_time` are the figures that include it. Read this
-rather than re-running `evaluate-day` on a sub-span; a stop nothing could place
-carries no arrival, because an arrival nothing derived is unknown. It is
-carried into the plan by `assemble-day`.
-
-A stop keeps the position the rule gave it and takes a place only if one is
-within its reach budget — `--reach-budget-m` (default 1000), against a cost of
-`2 x offset_m + 0.2 x metres along the route`, so admissibility and the
-ranking are one figure (D-31). Inside the budget the order is that cost
-divided by what the candidate is worth, so a roofed place wins over one a
-little cheaper to reach and the stop's note says which components decided it
-(D-32).
-
-One of those components is not a tag: a candidate the run's research settled
-something about, citing a source, is worth +0.5. `--research` names the
-merged-candidates file to read it from, and defaults to the run's own newest,
-so `match-stops` after `merge-research` weighs research without being told to.
-It orders candidates inside the budget and buys no reach — a researched café
-three kilometres off-route is still three kilometres off-route — and
-`data.matching.research` says which references were counted, which findings
-cited no source and which matches the component weighed, so a run where it was
-never exercised says so. It is never moved further to find one: moving a stop until it reaches a place would distort a schedule
-the riding time decided, and naming a place nothing established would be worse.
-So the outcome is an *attempt*, and a stop that stays a position is a correct
-answer rather than a failure.
-
-Which categories may answer which kind of stop is planning guidance, not
-arithmetic, so it is a parameter: `--target rest=rest,food,supplies,attraction`
-and `--target meal=food,supplies` are the defaults. `natural` is deliberately
-not a target: a rider-named feature is a *decided* stop, positioned from the
-OSM reference its `source_ids` carry, and a derived break placed on a lake's
-centre by the rule is not the same decision. Water is deliberately not a
-target — a tap found within 400 m and presented as a break is worse than the
-day-level service gap `find-places-along-route` already measures.
-
-Within reach, a named place wins over an unnamed one, and then the smallest
-reach cost: `2 × offset_m + |delta_m|`. The detour counts twice because it is
-ridden out and back, while the distance along the route was being ridden
-anyway. It stays in metres rather than minutes so that re-running the speed
-model cannot change which places matched.
-
-A match rewrites the stop whole: `derived` becomes false, `source_ids` gain the
-category's discovery sources, `at_km` becomes the place's, `after_h` is
-recomputed from it, and `duration_min` is **unchanged** — matching establishes
-what a stop is, never how long it lasts.
-
-Every stop it places also carries a `placement`: the position it was placed
-from, the reach cost, the budget, whether the cost is inside it, the weighted
-cost the choice was made on, the weight with its components and how many
-candidates were in reach. The figures the choice was made on travel with the
-stop, so nothing downstream recomputes them (D-40).
-
-**And the hours the run already holds are read at the arrival.** With `--date
-<YYYY-MM-DD>` each candidate's own mapped `opening_hours` is read against the
-hour the rider reaches that position — derived from the day's riding start, the
-riding hours the stop falls after, and the stops before it. A mapped closure at
-that hour is one more weight component, the only one that subtracts, so an open
-place orders ahead of a shut one inside the same budget and neither buys nor
-loses reach.
-
-An absent value, a value using syntax the reader does not implement, a stop
-with no derived arrival and a weekday rule with no date are all **unknown**:
-admissible, weighed as nothing, and never read as a closure. Only a value that
-does say the place is shut then carries the component, with
-`stop_place_mapped_shut_on_arrival` (warning) — a crowd-sourced lead to settle,
-not an established closure. Every placed stop records the value, the moment,
-the verdict and the reason under `placement.hours`, and `validate-plan` reports
-`stop_hours_allow_the_arrival` off that record.
-
-**A stop a decision placed goes through the same call.** `--stop <file>`,
-repeatable, takes a document carrying a `stops` list — the shape `assemble-day
---stops` takes — for a researched visit or anything the rider asked for. It
-keeps the place the decision named and nothing is ranked against it: the cost
-and the weight are *reported*, because a worker can establish what no tag says.
-A cost over the budget is `decided_stop_beyond_reach_budget`, a warning, and
-the stop stands. The place is joined on the stop document's own `osm_type` and `osm_id`, the
-pair a candidate carries (D-37); an OSM reference in `source_ids` is still
-read behind them, but it is not where a decision should state one — a place
-reference is not a source record, and a plan citing one fails
-`source_ids_resolve`. Without the pair the cost and the weight are **unknown**
-rather than zero, which `decided_stop_place_not_discovered` says and the
-placement's `unknown` explains.
-
-A stop with nothing in reach keeps `derived: true` and gains a `search` block
-instead, naming the categories that were searched and at what radius, the ones
-the run never searched, and the nearest candidate of each with its distance
-along the route. That is what a rider can act on; "nothing has been looked up
-here" only warns them off.
-
-The rewritten day is written to `plans/stops-day-<n>-<NNN>.json` in the run, and
-`data.matching` records the tolerance, the offset bound, the targets, the
-counts, and the stops a decision placed with the document each came from —
-counted apart from the matches, since nothing was ranked to produce them.
-
-`<NNN>` is the match. `--reach-budget-m`, `--target`, `--date` and `--research`
-are in the document's `parameters` and in its manifest row rather than in its
-name — four parameters is the case that policy was decided on — so a rematch at
-a different budget writes `-002` and the first match's evidence stays readable.
-The response's `match` is that number, and `matching.places_read` names the
-discovery pass it matched against.
-
 ### propose-stages
 
 Propose stage variants for the whole route (procedure §4).
@@ -706,87 +448,6 @@ by `osm_type` and `osm_id`, and a reason:
 Neither changes a day's time or a boundary. A draft naming a day, a break or a
 place the variant and the pass do not hold applies nothing (exit `1`). The run's
 newest research merge weighs the candidates (D-60).
-
-### propose-areas
-
-Find the stretches of a route dense enough to spend an allowance *in*, rather
-than to visit one place in.
-
-```bash
-uv run gpx-to-trip propose-areas --run runs/20261103T120000Z-single-day
-```
-
-Reads the `route-bins-<NNN>.json` the discovery pass wrote — the run's newest, or `--bins`; nothing is
-queried. A candidate stretch is a run of kilometres at or above
-`--core-factor` (default 2.0) times **the route's own mean count per occupied
-kilometre**, extended outward while kilometres stay at or above that mean. Two
-levels of one figure rather than two constants: the core is where a rider would
-say the town is, and the shoulder is the approach to it, which a threshold on
-single bins clips off.
-
-Relative to the route rather than an absolute count because a count per
-kilometre is a number nothing can justify — a route's own candidates are the
-only scale it has. Measured over one 65 km route, factors of 2, 3 and 4 select
-exactly the same two town centres, so the factor is not load-bearing over that
-range.
-
-A stretch is accepted only when it holds enough candidates to fill
-`--allowance-min` (default 60) at `--look-min` (default 10) each — six for an
-hour. That bound is what stops a route with no cluster from promoting its own
-noise: where the mean occupied kilometre holds 1.5, a kilometre holding 3
-clears twice the mean and fails the occupancy. **The allowance is an input, not
-a derivation**: how long a rider wants to wander is theirs to say, and the
-density answers only whether the stretch can absorb it.
-
-Each area comes back as a `StopSpan` — the span, the count, `per_km`, and
-`per_km2` over the corridor that was searched, which is the span by twice the
-category's radius and is what makes two categories comparable — with the
-discovery sources that produced the count. `per_km` is `null` where the span
-has no length, because that figure is then unknown rather than zero.
-`peak_ratio` is the densest kilometre over the background: the highest
-`--core-factor` the window survives, since the factor decides only which
-windows are accepted, never their extent. Beside
-them, `unknown_km` names the kilometres on the span's edge whose category was
-never counted: a bin omits a failed query, so such a kilometre cannot seed a
-core and cannot extend a window, and a window bounded by one holds a count
-over a stretch that may run further. Where it is empty, both boundaries were
-counted and the route itself thinned out. `notes` says the same in prose. Beside the count is a `weight`: the
-sum of the candidates' own tag weights, read from `--places` (default the
-run's own), so a busy stretch and a good one are not the same figure (D-32).
-Acceptance is still on the raw count; the weight scores a window and never
-admits one. Without a places file the score stays the count and the response
-says so. `--category` defaults to
-`attraction`, because this is the overnight rule applied to sightseeing: sixty
-shops in a kilometre is not a reason to spend an hour.
-
-An area is attached to a day as a stop, or as an `alternatives` entry beside a
-named visit inside it. An alternative's time is **not** in the day's stop
-budget, which is what keeps offering the choice from inflating a day already
-near its limit.
-
-Finding nothing is an answer, not a gap: a route through open country has no
-centre to wander.
-
-The artifact at `plans/areas-<category>-<NNN>.json` carries the **whole
-derivation**,
-not only what was selected: `rule` holds `background_per_km` and the
-`core_per_km` it implies; `scored_bins` holds every bin with its count,
-`per_km`, `per_km2`, `ratio_to_background`, its role (`core`, `shoulder`,
-`below`, `unknown`) and the window it belongs to; `rejected` holds the
-stretches that cleared the core and then failed the occupancy bound. The
-selection is a filter over `scored_bins`, and a reader given only the filter's
-output cannot check the filter without redoing its arithmetic.
-
-`<NNN>` is the call. `--core-factor`, `--allowance-min` and `--look-min` are in
-the document's `parameters` and in its manifest row rather than in its name, so
-a second call at a different core factor is proposal `-002` beside the first
-rather than a replacement of it; the response's `proposal` is that number and
-`bins_read` and `places_read` name the documents it rests on.
-
-One inconsistency to know about: `background_per_km` and `core_per_km` are a
-mean and a multiple of the **raw count per bin**, while the reported figures
-are per kilometre. Where a route's final bin is shorter than the rest, its
-count enters both comparisons as though it covered a full kilometre.
 
 ### export-days
 
@@ -874,6 +535,11 @@ recorded as both stated and assumed, a decision only the rider can make
 assumption, a preferred limit past its own maximum, and a `track` that does not
 resolve to a readable file — that last one is caught here rather than at §2,
 before the run has spent a query or a retrieval on a path that leads nowhere.
+
+The `rider` group holds what the rider says about themselves that a tool
+computes with: `avg_speed_kmh`, which replaces the speed model, and
+`rest_minutes_per_hour`, which replaces A-12's hourly rest figure (D-54). Every
+tool that paces a day reads them from here; none takes them as a flag.
 
 A bare `trip-request` file is accepted as the input too, and is then a request
 nothing accounts for — which the response says rather than passing over.
@@ -991,38 +657,6 @@ outcome, and `places_not_found` makes the same distinction. The warning is
 reserved for an empty result that records no `failed_research` and no
 `uncertainties` — one a reader cannot tell from research that never ran.
 
-### assemble-day
-
-Build one day of a plan from the documents the run already holds.
-
-```bash
-uv run gpx-to-trip assemble-day runs/.../plans/day-1-schedule.json \
-  --stops runs/.../plans/stops-day-1-001.json \
-  --judgement day-1-judgement.json \
-  --run runs/20261103T120000Z-single-day
-```
-
-Writes `plans/day-<n>-v<N>.json` inside the run and never over an earlier
-version. Nothing is calculated: every figure is read from the schedule
-response and the stop documents as they were written. `--stops` repeats, so an
-area or a visit decided on after matching arrives as its own file rather than
-being edited into the artifact `match-stops` wrote.
-
-`--judgement` carries what no tool can calculate — the date, the assumptions,
-the uncertainties, the overnight area, whether the day is provisional. See
-`schema --model day-judgement`; an unknown field is rejected rather than
-dropped.
-
-It warns when an input's path is not inside the run — the day is still built,
-and the run would otherwise record a location a later reader cannot open. A
-day's own documents belong in `plans/`.
-
-It fails, exit `3`, when the stops do not add up to the schedule's own stop
-time: that is two evaluations stitched together, and it is the one fault no
-later check would catch, since a hand-assembled day agrees with itself
-once it is written. Re-run `evaluate-day` for the stops the day actually holds
-and assemble from that response.
-
 ### merge-research
 
 Join every worker result in a run into one candidate list, keyed by the OSM
@@ -1059,20 +693,17 @@ extending it (D-29), and every lead left unsettled stays a lead.
 Check a plan against the `Plan` model and save it as the next version in a run.
 
 ```bash
-uv run gpx-to-trip save-plan draft.json --day runs/.../plans/day-1-v1.json \
-  --run runs/20261031T192249Z-multi-day
+uv run gpx-to-trip save-plan draft.json \
+  --judgement runs/.../plans/day-1-judgement.json --run runs/20261031T192249Z-multi-day
 ```
 
 Writes `plans/plan-v<N>.json` inside the run, where `N` is the next version
-there. `--day` repeats, in riding order, and takes the days from what
-`assemble-day` wrote so a figure reaches the plan without passing through
-anyone's hands; a draft that lists `days` of its own as well is refused, two
-sources for one field being how they come to disagree. A submitted `version` is reported as reassigned rather than honoured, so
+there. A submitted `version` is reported as reassigned rather than honoured, so
 a revision cannot overwrite the plan it revises (R-06). A misspelled field is
 rejected here — `invalid_plan`, exit `1` — instead of becoming a plan carrying
 a limit nobody applied.
 
-**Built from the selection.** With no `--day` and no days in the draft, the
+**Built from the selection.** With no days in the draft, the
 days are the run's selected variant's (`select-variant`), from the proposal the
 selection names. `--judgement FILE`, repeatable, one per day in riding order,
 lays a day judgement over each — the overnight area named for the rider, the
@@ -1232,12 +863,12 @@ trip is assumed to be planned at a time, so runs are not grouped above the run
 directory.
 
 **`complete` is refused while a required call is missing** from the event log —
-`inspect-route`, `find-places-along-route`, `resolve-stops`, `evaluate-day`,
-`match-stops`, `assemble-day`, `save-plan`, `validate-plan`, `save-report` and
-`export-days`, each with a successful call — and `required_calls_missing` names the ones that
+`inspect-route`, `find-places-along-route`, `resolve-stops`, `propose-stages`,
+`select-variant`, `save-plan`, `validate-plan`, `save-report` and `export-days`,
+each with a successful call — and `required_calls_missing` names the ones that
 are. A call the run does not record did not happen as far as a reader of the
 run is concerned, and this is the one place that is checkable. Research and
-`propose-areas` are not required: a day may turn on nothing that needs them.
+`adjust-variant` are not required: a day may turn on nothing that needs them.
 `abandoned` is always available and is the honest word for a run that stopped
 short.
 
@@ -1254,9 +885,8 @@ Every command that reads a run document reports one that came from elsewhere:
   Such a document is addressable in the run it was written into, so one from
   elsewhere would leave this run recording figures read from a document it
   cannot show.
-- `input_not_in_the_run`, a **warning**, for everything else — a judgement or a
-  visit you wrote by hand, and anything passed through an option that takes
-  both kinds, as `assemble-day --stops` does. Whether such a path is durable is
+- `input_not_in_the_run`, a **warning**, for everything else — a draft or a
+  judgement you wrote by hand. Whether such a path is durable is
   yours to judge; the run records that it is not its own.
 
 ## Example input
@@ -1326,11 +956,6 @@ differs.
 
 ## What is not here yet
 
-- Stage boundary proposals. `evaluate-day` scores a span you supply,
-  `inspect-route` says where the climbing is, and
-  `find-places-along-route` says where the services are, but nothing chooses
-  the boundaries. Detour costing is still an open question in
-  [docs/specification.md](docs/specification.md).
 - Deep research of attractions, overnight areas, and resupply.
   `find-places-along-route` finds the candidates; nothing researches them yet.
 - Request loading, placing a researched point on the route, saving worker
