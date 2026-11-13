@@ -2004,6 +2004,59 @@ class StageProposal(StrictModel):
     variants: list[StageVariant]
 
 
+class BreakAdjustment(StrictModel):
+    """One change §6 makes to a rule-placed break of the selected variant.
+
+    The closest existing type is :class:`PlannedStop`, and it cannot hold the
+    invariant this exists for: **a change that moves where a break's time is
+    spent and never how much** -- so neither action carries a duration for the
+    day, and a visit longer than its break is a question for the rider rather
+    than minutes added here (slice 7e task 15, D-38).
+    """
+
+    day: PositiveInt
+    break_number: PositiveInt = Field(
+        description=(
+            "Which rule-placed break of the day: its number, from 1, in the variant day's "
+            "schedule.stops."
+        )
+    )
+    action: Literal["decline", "settle"] = Field(
+        description=(
+            "decline: the break is placed again without this place. settle: the break "
+            "takes this place, at its own minutes."
+        )
+    )
+    osm_type: OsmType
+    osm_id: int
+    minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "settle only: the time the place asks for, as research or the agent states it. "
+            "Compared with the break's minutes; more than the break is reported for the "
+            "rider to decide, never added."
+        ),
+    )
+    reason: BoundedText
+
+
+class StageAdjustment(StrictModel):
+    """Every §6 change to the selected variant, and the variant they produce.
+
+    The closest existing type is :class:`StageSelection`, and it cannot hold
+    the invariant this exists for: **changes to days the selection only
+    names** -- the whole set at once, applied to the variant as proposed, so a
+    new draft replaces the last rather than stacking on it. ``variant`` is the
+    tool's: a draft carrying one is refused.
+    """
+
+    adjustments: list[BreakAdjustment] = Field(default_factory=list)
+    variant: StageVariant | None = Field(
+        default=None,
+        description="The selected variant with the adjustments applied, written by adjust-variant.",
+    )
+
+
 class StageSelection(StrictModel):
     """The variant the agent plans on, and why, at the end of §4.
 
@@ -2061,6 +2114,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "stop-candidates": StopCandidates,
     "stage-proposal": StageProposal,
     "stage-selection": StageSelection,
+    "stage-adjustment": StageAdjustment,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,

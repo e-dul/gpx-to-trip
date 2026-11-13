@@ -8,6 +8,7 @@ import pytest
 from place_helpers import _place
 
 from gpx_to_trip.models import (
+    BreakAdjustment,
     DailyLimits,
     PlaceResolution,
     StopCandidate,
@@ -23,6 +24,7 @@ from gpx_to_trip.schedule import Leg, day_load, derive_stop_plan
 from gpx_to_trip.stages import (
     STRATEGIES,
     StopContext,
+    adjust_variant,
     day_counts,
     minimum_days,
     overnight_areas,
@@ -461,3 +463,131 @@ def test_each_day_lists_the_windows_it_passes_with_their_strength():
     assert not [
         w for d in variant.day_characteristics for w in d.windows if w.category == "overnight"
     ]
+
+
+# --- §6 adjusts the selected variant (slice 7e task 15) ----------------------------
+
+
+def _adjust(action: str, osm_id: int, break_number: int = 2, **extra) -> BreakAdjustment:
+    return BreakAdjustment(
+        day=1,
+        break_number=break_number,
+        action=action,
+        osm_type="node",
+        osm_id=osm_id,
+        reason="The agent's reason.",
+        **extra,
+    )
+
+
+def _two_cafes() -> StopContext:
+    """The meal at km 40 (break 2 of an 80 km day at 20 km/h) has two places in reach."""
+    return StopContext(_discovered(_food(40.3, 1, name="Bar"), _food(40.8, 2, name="Bistro")))
+
+
+def _meal(variant):
+    return _stops_by_kind(variant.days[0])["meal"]
+
+
+def test_a_declined_place_is_replaced_and_the_break_keeps_its_minutes():
+    context = _two_cafes()
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    assert _meal(named).name == "Bar"
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_adjust("decline", 1)]
+    )
+
+    assert issues == []
+    assert _meal(adjusted).name == "Bistro"
+    assert _meal(adjusted).duration_min == _meal(named).duration_min
+    assert adjusted.days[0].schedule["riding_day_h"] == named.days[0].schedule["riding_day_h"]
+    assert adjusted.days[0].schedule["placement"]["adjustments"][0]["action"] == "decline"
+
+
+def test_a_settled_place_is_a_decision_at_the_breaks_own_minutes():
+    context = _two_cafes()
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_adjust("settle", 2, minutes=20)]
+    )
+
+    assert issues == []
+    meal = _meal(adjusted)
+    assert meal.name == "Bistro"
+    assert meal.placement.placed_by == "decision"
+    assert meal.placement.candidates_in_reach is None  # nothing was ranked
+    assert meal.duration_min == _meal(named).duration_min
+
+
+def test_a_visit_longer_than_its_break_is_the_riders_question_and_adds_nothing():
+    context = _two_cafes()
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_adjust("settle", 2, minutes=120)]
+    )
+
+    (issue,) = issues
+    assert issue.code == "visit_exceeds_break"
+    assert issue.detail["extra_minutes"] == 120 - _meal(named).duration_min
+    assert adjusted.days[0].schedule["riding_day_h"] == named.days[0].schedule["riding_day_h"]
+    assert adjusted.days[0].schedule["stop_addition_minutes"] == 0
+
+
+def test_the_area_variants_break_is_settled_to_one_of_its_options():
+    context = _two_cafes()
+    _, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    assert _meal(area).span is not None
+
+    adjusted, _ = adjust_variant(
+        _view(80), area, _request(), PACING, [], context, [_adjust("settle", 2)]
+    )
+
+    assert _meal(adjusted).span is None
+    assert _meal(adjusted).name == "Bistro"
+    assert adjusted.area_based is True  # the other breaks stay areas where they can
+
+
+def test_an_adjustment_naming_what_the_variant_does_not_hold_applies_nothing():
+    context = _two_cafes()
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    adjusted, issues = adjust_variant(
+        _view(80),
+        named,
+        _request(),
+        PACING,
+        [],
+        context,
+        [_adjust("decline", 1, break_number=9), _adjust("settle", 77)],
+    )
+
+    assert adjusted is None
+    assert [i.code for i in issues] == ["break_not_found", "adjusted_place_not_discovered"]
+
+
+def test_an_approved_visit_counts_once_through_proposal_and_adjustment():
+    """The regression test task 15 owes: one visit, its minutes once, its stop once."""
+    visit = _candidate("Zamek Grodno", 20.0, minutes=120)
+    context = StopContext(
+        _discovered(
+            _place(20.1, "attraction", 1, name="Zamek Grodno"),
+            _food(40.3, 2, name="Bar"),
+            _food(40.8, 3, name="Bistro"),
+        )
+    )
+    without, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+    adjusted, _ = adjust_variant(
+        _view(80), named, _request(), PACING, [visit], context, [_adjust("decline", 2)]
+    )
+
+    for variant in (named, adjusted):
+        day = variant.days[0]
+        assert day.schedule["stop_addition_minutes"] == 120
+        assert [s.candidate_id for s in day.stops].count(visit.candidate_id) == 1
+        assert day.schedule["riding_day_h"] == pytest.approx(
+            without.days[0].schedule["riding_day_h"] + 2.0
+        )

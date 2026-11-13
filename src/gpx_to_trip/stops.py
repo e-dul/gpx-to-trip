@@ -188,6 +188,10 @@ class StopMatch:
     # Carried rather than read again for the same reason ``researched`` is: the
     # weight a reader is shown has to be the weight the choice was made on.
     hours: hours_reader.Verdict | None = None
+    # A place a decision chose for this break rather than the ranking: the
+    # cost and weight are reported, not used, and nothing was ranked, so how
+    # many were in reach is not stated (D-40).
+    decided: bool = False
 
     @property
     def weight(self) -> CandidateWeight | None:
@@ -220,7 +224,7 @@ class StopMatch:
         if self.place is None or weight is None or cost is None:
             return None
         return StopPlacement(
-            placed_by="rule",
+            placed_by="decision" if self.decided else "rule",
             position_at_km=self.stop.at_km,
             reach_budget_m=reach_budget_m,
             reach_cost_m=round(cost, 1),
@@ -228,7 +232,7 @@ class StopMatch:
             weighted_cost_m=round(cost / weight.value, 1),
             weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
             researched=self.researched,
-            candidates_in_reach=self.in_reach,
+            candidates_in_reach=None if self.decided else self.in_reach,
             hours=_stop_hours(self.place, self.hours),
         )
 
@@ -783,6 +787,8 @@ def place_day_stops(
     researched: Collection[tuple[str, int]] = (),
     date: dt.date | None = None,
     area_h: float | None = None,
+    exclude: Collection[tuple[str, int]] = (),
+    settle: Mapping[int, Place] | None = None,
 ) -> Placed:
     """Place every stop of one day against the position, the cost and the weight.
 
@@ -797,6 +803,12 @@ def place_day_stops(
     and the best named as options (slice 7e task 9, A-18). A break whose
     stretch holds no candidate is matched as any other, and so ends a position
     with its search. A decided stop is never an area: a decision named it.
+
+    §6's two adjustments (slice 7e task 15). ``exclude`` takes OSM references
+    out of the day's candidates, so a declined place is not chosen again and
+    the break is placed without it. ``settle`` maps a rule-placed stop's index
+    to the place a decision chose for it: the break takes that place at its own
+    minutes, and the cost and weight are reported against it, not ranked.
 
     One pass over both kinds of stop a day has. A rule-placed position is
     resolved against the discovered places, cheapest weighted cost inside the
@@ -820,12 +832,22 @@ def place_day_stops(
     and without it those values are reported unknown rather than guessed at.
     """
     stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
+    settle = dict(settle or {})
+    if exclude:
+        excluded = set(exclude)
+        discovered = Discovered(
+            places=[p for p in discovered.places if (p.osm_type, p.osm_id) not in excluded],
+            radius_m=discovered.radius_m,
+            source_ids=discovered.source_ids,
+        )
     # The legs come first: an arrival counts the day's additions, whose mark is
     # a position along the route rather than a riding hour (D-38).
     arrivals = arrival_times(day, date, legs, leg_times)
     areas: dict[int, dict[str, Any]] = {}
     if area_h is not None:
         for index, stop in enumerate(stops):
+            if index in settle:
+                continue
             area = _area_stop(
                 stop,
                 legs,
@@ -850,12 +872,26 @@ def place_day_stops(
         if (at_km := stop.get("at_km")) is not None and index not in areas
     ]
     matches = match_stops(
-        positions,
+        [position for position in positions if position.index not in settle],
         discovered.places,
         targets,
         reach_budget_m=reach_budget_m,
         researched=researched,
     )
+    for position in positions:
+        place = settle.get(position.index)
+        if place is not None:
+            matches.append(
+                StopMatch(
+                    stop=position,
+                    categories=(place.category,),
+                    place=place,
+                    nearest=(),
+                    researched=is_researched(place, researched),
+                    hours=hours_reader.evaluate(place.tags.get("opening_hours"), position.at_time),
+                    decided=True,
+                )
+            )
 
     rewritten = [areas.get(index, dict(stop)) for index, stop in enumerate(stops)]
     # About when the rider gets here, on the day's own figures and buffer-free

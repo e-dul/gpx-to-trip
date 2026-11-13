@@ -2501,6 +2501,44 @@ second sources for what a row states; exempting the last day from the reason
 check, a second rule to follow; and reading the tolerance from the stages
 document, which a plan on the rider's own boundaries does not have.
 
+### D-60 — §6 adjusts the selected variant, and never adds time
+
+`adjust-variant` takes the agent's draft — every adjustment to the selected
+variant, the whole set each time — and recomputes that variant from its own
+split, writing `stages/adjustment-v<N>.json`, a revision whose row names the
+selection and the research merge it read. `save-plan` builds from the newest
+adjustment of the current selection where there is one, else from the
+selection, and names it in its row. Two operations, each on one rule-placed
+break, numbered as the day's `schedule.stops` lists them:
+
+- **decline** a place: it leaves that day's candidates and the break is placed
+  again without it, at its own minutes.
+- **settle** a break — a place or an area — to a chosen discovered place: the
+  break takes it at its own minutes, and its placement is a decision (D-40),
+  the cost and weight reported, nothing ranked.
+
+**Where a day's time is spent is the agent's; how much a day holds is the
+rider's.** A settled place whose stated minutes exceed its break keeps the
+break's minutes and is reported, `visit_exceeds_break`, with the extra
+minutes as the question to put. Once approved it is a request line with its
+minutes, which §3.1 resolves and `propose-stages` counts in the day's load —
+so D-38's additions beside the budget now arrive from the request, and a
+visit's minutes have one way in. Speed and stop pattern are rider facts
+(D-54): a change is a request version and a new proposal, not an adjustment.
+No adjustment moves a boundary; re-staging is another selection, or a new
+proposal. An adjustment naming a day, a break or a place the variant and the
+pass do not hold applies nothing.
+
+Reason: nothing changed a selected variant's days, and the chain that could —
+`evaluate-day`, `match-stops`, `assemble-day` — counted a visit twice when one
+document was passed to two of its steps. Recomputing from the variant keeps the
+adjusted days the proposed days with only the adjustments differing.
+
+Rejected: an *add a visit* operation, which would let the agent add time the
+rider never approved; a speed or stop-time override on the command; a
+duplicate-stop check in `validate-plan`, against a mechanism this removes;
+moving a boundary here.
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

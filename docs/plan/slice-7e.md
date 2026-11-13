@@ -115,10 +115,10 @@ Revised 2026-11-11.
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
 - [x] **3. §4** — done 2026-11-13: 9 (+ 12) → 10.
-- [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
-      `evaluate-day` and `match-stops` → 16, 17, 18.
+- [ ] **4. §6** — 11's replacement of `evaluate-day` and `match-stops` → 16,
+      17, 18. (15 built 2026-11-13.)
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -1012,6 +1012,86 @@ and `evaluate_day`'s over the day's legs, which task 8 reuses.
 **15. §6 takes a variant whose stops are already placed** and adjusts: a stop
 declined, a researched visit added, the placement run again under a different
 assumption about speed or stop time.
+
+**Built 2026-11-13** as designed below (D-60). A decline takes the place out of
+the whole day's candidates rather than one break's, so no other break of the
+day takes it instead. A settled place need only be in the pass, not in the
+break's targets or reach: the decision named it, and its placement reports the
+cost (D-40). The regression test is
+`test_an_approved_visit_counts_once_through_proposal_and_adjustment`.
+
+**Design — decided 2026-11-13 (owner).** Nothing yet changes a
+selected variant's days; the only way to change a day is the chain task 11
+retires (`evaluate-day` → `match-stops` → `assemble-day`), which is where a
+visit is counted twice.
+
+- **An adjustment is a run document**, `stages/adjustment-v<N>`, a revision
+  derived from the current selection and the research merge it read. It holds
+  the adjusted variant's recomputed days. `save-plan` builds from the newest
+  adjustment of the current selection where there is one, else from the
+  selection; a newer selection makes the adjustment stale, which
+  `plan_inputs_are_current` already reports.
+- **The whole set each time.** A draft lists every adjustment to the selected
+  variant and the tool recomputes from the variant; a new draft replaces the
+  last, so nothing stacks and the document says everything that changed.
+- **Two operations, neither changing a day's time.**
+  - **Decline** a place, with a reason: the break is placed again without it —
+    the next candidate in reach, or a position with its search. Its minutes
+    are unchanged: the rider still rests. Removing a break or merging it into
+    a visit is *move, lengthen, or go*, task 16's.
+  - **Settle** a break — an area or a place — to a chosen place: one of its
+    options, another discovered place in its stretch, or a researched visit.
+    The break takes it at its own minutes.
+- **Where a day's time is spent is the agent's; how much a day holds is the
+  rider's** (owner). Procedure §6 stands — the agent proposes which researched
+  stops belong in which day and how long to allow. A visit whose stated
+  minutes fit the break planned at its position is settled there. One longer
+  than that break is a D-38 addition beside the budget, which the rider
+  decides: the break still takes the place at its own minutes, and
+  `visit_exceeds_break` names the extra minutes as the question to put. Once
+  approved it is a request line with its minutes; §3.1 resolves it,
+  `propose-stages` counts it in the day's load, and the plan is built again
+  from the new proposal.
+- **Speed and stop pattern are not adjustments.** They are rider facts in the
+  request's `rider` group (D-54): a change is a request version and a new
+  proposal, and the stale chain marks everything built on the old one. This
+  replaces the task's *placement run again under a different assumption about
+  speed or stop time*.
+- **A visit contributes once by construction.** Extra time has one way in —
+  request line → candidate → day load and decided stop, from the same
+  candidate — and a settled visit spends only its break's minutes. The
+  regression test traces both: a visit inside its break leaves the day's time
+  unchanged; an approved longer one appears once in `stop_addition_minutes`
+  and once in `stops`. No duplicate-stop check in `validate-plan`: after task
+  11 nothing can produce one.
+- **An adjustment never breaks a hard limit**, since it never adds time; an
+  approved addition can, through a new proposal, where `select-variant`
+  already refuses a violating variant.
+- **No boundary moves.** Re-staging is choosing another proposed variant
+  (procedure §4: the other sets are what §7 and §8 reach for), or a request
+  version and a new proposal. A boundary aimed at a candidate is the deferred
+  locked boundary (docs/plan/engineering.md § *Multi-day: what to settle
+  before it is built*); a duration-balanced strategy, letting a candidate's
+  minutes move a boundary, is open in docs/plan/slice-8.md.
+- **Research weighting.** The adjustment reads the run's newest merged
+  candidates, as `match-stops` does, and names them in its row, so a newer
+  merge makes it stale.
+- **Code.** One core function in `stages` — the selected variant's days, the
+  adjustments, the view rebuilt from the proposal's rows, the stop context —
+  through `place_day_stops` (D-40); `adjust-variant <draft>` in `cli_stages`,
+  one input. A new model `StageAdjustment` for the draft (closest:
+  `StageSelection`; it cannot hold **changes to days the selection only
+  names**).
+- **Split with task 11.** This task builds the adjust path and its test; task
+  11 deletes `evaluate-day`, `match-stops`, `propose-areas` and
+  `assemble-day` (which reads `evaluate-day`'s output), the research-visit
+  `--stop` documents with them, their `runs.REQUIRED_FOR_COMPLETE` entries and
+  SKILL steps — leaving propose → select → adjust → save-plan.
+
+**Landed as** D-60, recording that D-38's additions
+now come from the request (its mechanism, `--stop-addition` and the stop
+document read twice, retires with task 11); QuickStart and
+docs/development.md. Procedure §6 needs no change.
 
 **A visit contributes once**, which is this task's acceptance condition and not
 a separate task. **It is analysed and tested after `propose-stages` and §3.1

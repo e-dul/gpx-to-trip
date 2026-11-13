@@ -24,14 +24,17 @@ def _bins(length_km: int, overnight: dict[int, int]) -> list[dict]:
     ]
 
 
-def _staged_run(capsys, tmp_path, single_day_gpx, length_km: int, overnight=None, **request):
+def _staged_run(
+    capsys, tmp_path, single_day_gpx, length_km: int, overnight=None, extra=(), **request
+):
     """A run with a pass, the route-bins table built from it, and a request record."""
     overnight = overnight or {}
     places = [
         _found(f"Hotel {km}", km + 0.5, offset_m=150.0, category="overnight", osm_id=km + 1)
         for km in overnight
-    ]
-    run = _searched_run(capsys, tmp_path, single_day_gpx, places, {"overnight": 4000.0})
+    ] + list(extra)
+    radius = {"overnight": 4000.0, **{place["category"]: 400.0 for place in extra}}
+    run = _searched_run(capsys, tmp_path, single_day_gpx, places, radius)
     opened = open_run(run)
     pass_row = opened.latest_document("places")
     opened.write_document(
@@ -263,3 +266,87 @@ def test_save_plan_refuses_judgements_that_do_not_match_the_days(capsys, tmp_pat
 
     assert code == EXIT_INPUT_ERROR
     assert "judgement_count_mismatch" in _issue_codes(envelope)
+
+
+# --- §6's adjustment (slice 7e task 15) -------------------------------------------
+
+
+def test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it(
+    capsys, tmp_path, single_day_gpx
+):
+    cafes = [_found("Bar", 40.3, osm_id=501), _found("Bistro", 40.8, osm_id=502)]
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        extra=cafes,
+        limits={"max_distance_km": 80.0},
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    chosen = proposed["data"]["variants"][0]["variant_id"]
+    _select(capsys, tmp_path, run, chosen)
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(
+        json.dumps(
+            {
+                "adjustments": [
+                    {
+                        "day": 1,
+                        "break_number": 1,
+                        "action": "decline",
+                        "osm_type": "node",
+                        "osm_id": 501,
+                        "reason": "Closed for renovation, per the research.",
+                    }
+                ]
+            }
+        )
+    )
+
+    code, envelope = _run(capsys, "adjust-variant", str(draft), "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert Path(envelope["data"]["path"]).relative_to(run).as_posix() == (
+        "stages/adjustment-v1.json"
+    )
+    row = open_run(run).latest_document("adjustment")
+    assert row["derived_from"] == ["stages/selection-v1.json"]
+
+    code, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+    assert code == EXIT_OK, saved
+    assert saved["data"]["adjustment"] == "stages/adjustment-v1.json"
+    plan = json.loads(Path(saved["data"]["path"]).read_text())
+    names = [stop["name"] for stop in plan["days"][0]["stops"]]
+    assert "Bistro" in names and "Bar" not in names
+
+
+def test_adjust_variant_applies_nothing_when_one_adjustment_is_wrong(
+    capsys, tmp_path, single_day_gpx
+):
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(
+        json.dumps(
+            {
+                "adjustments": [
+                    {
+                        "day": 1,
+                        "break_number": 1,
+                        "action": "settle",
+                        "osm_type": "node",
+                        "osm_id": 999,
+                        "reason": "A place nobody discovered.",
+                    }
+                ]
+            }
+        )
+    )
+
+    code, envelope = _run(capsys, "adjust-variant", str(draft), "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert "adjusted_place_not_discovered" in _issue_codes(envelope)
+    assert open_run(run).latest_document("adjustment") is None

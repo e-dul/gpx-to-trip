@@ -682,6 +682,31 @@ its violations) — the rider's decision about it is a new request version and a
 new proposal (D-57). A proposal answering an older request than the run's newest
 warns `stages_stale` (D-59).
 
+### adjust-variant
+
+Apply §6's adjustments to the selected variant.
+
+```bash
+uv run gpx-to-trip adjust-variant adjustment.json --run <run>
+```
+
+The draft (`schema --model stage-adjustment`) lists every adjustment, the whole
+set each time; the variant is recomputed from its own split and written as
+`stages/adjustment-v<N>.json`, which `save-plan` then builds from. Each names a
+day, a rule-placed break by its number in that day's `schedule.stops`, a place
+by `osm_type` and `osm_id`, and a reason:
+
+- `decline` — the place leaves that day's candidates and the break is placed
+  again without it;
+- `settle` — the break takes the place, a researched visit included, at its own
+  minutes. A stated `minutes` over the break's is reported
+  (`visit_exceeds_break`) with the extra minutes for the rider: added time is a
+  request line, never an adjustment.
+
+Neither changes a day's time or a boundary. A draft naming a day, a break or a
+place the variant and the pass do not hold applies nothing (exit `1`). The run's
+newest research merge weighs the candidates (D-60).
+
 ### propose-areas
 
 Find the stretches of a route dense enough to spend an allowance *in*, rather
@@ -1055,7 +1080,9 @@ lays a day judgement over each — the overnight area named for the rider, the
 variant marked provisional; a count other than the variant's days is refused
 (`judgement_count_mismatch`), and `--judgement` with no selection to build
 from is `judgement_without_selection`. The row names the selection and the
-judgements, and the response the `variant_id` (D-59).
+judgements, and the response the `variant_id` (D-59). Where `adjust-variant`
+has adjusted the current selection, the newest adjustment's variant is used and
+named instead (D-60).
 
 Saving checks the plan's structure, not its truth. A plan that saves cleanly
 has had nothing verified; run `validate-plan` for the checks.

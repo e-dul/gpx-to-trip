@@ -25,8 +25,10 @@ from .models import (
     RequestRecord,
     ResearchPlan,
     Source,
+    StageAdjustment,
     StageProposal,
     StageSelection,
+    StageVariant,
     StopCandidates,
     WorkerResult,
 )
@@ -966,13 +968,14 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     # variant the agent chose at the end of §4 (slice 7e task 10).
     selection_read: DocumentRead | None = None
     variant_id: str | None = None
+    adjustment_path: str | None = None
     if not args.day and not document.get("days"):
         selection_read = document_read(run, "selection")
         if selection_read.path is not None:
             built = _selected_days(run, selection_read, list(args.judgement or []))
             if isinstance(built, Result):
                 return built
-            document["days"], variant_id = built
+            document["days"], variant_id, adjustment_path = built
     if args.judgement and variant_id is None:
         return Result.input_error(
             "save-plan",
@@ -1062,6 +1065,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         derived_from=[
             *answered,
             *([str(selection_read.row["path"])] if variant_id and selection_read.row else []),
+            *([adjustment_path] if adjustment_path else []),
             *_inside_the_run(run, [*(args.day or []), *(args.judgement or [])]),
         ],
     )
@@ -1108,6 +1112,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "day_files": list(args.day or []),
         "selection": selection_read.to_dict() if variant_id and selection_read else None,
         "variant_id": variant_id,
+        "adjustment": adjustment_path,
         "request_record": request_read.to_dict(),
         "stop_candidates": candidates_read.to_dict(),
         "note": (
@@ -1120,7 +1125,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
 
 def _selected_days(
     run: Run, selection_read: DocumentRead, judgements: list[str]
-) -> tuple[list[dict[str, Any]], str] | Result:
+) -> tuple[list[dict[str, Any]], str, str | None] | Result:
     """The selected variant's days, each with its judgement laid over it.
 
     The proposal is the one the selection names in its row, not the run's
@@ -1136,6 +1141,27 @@ def _selected_days(
         return Result.input_error(
             "save-plan", "selection_unreadable", f"Could not read {selection_read.path}: {exc}"
         )
+    # §6's adjustment of this selection, where there is one: its variant is the
+    # selected one with the adjustments applied (slice 7e task 15). One of an
+    # earlier selection is not this one's, and is not read.
+    selection_path = (selection_read.row or {}).get("path")
+    adjustments = [
+        row
+        for row in run.documents("adjustment")
+        if selection_path in (row.get("derived_from") or [])
+    ]
+    if adjustments:
+        newest = max(adjustments, key=lambda row: row.get("number") or 0)
+        try:
+            adjusted = StageAdjustment.model_validate_json(
+                (run.path / newest["path"]).read_text(encoding="utf-8")
+            ).variant
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                "save-plan", "adjustment_unreadable", f"Could not read {newest['path']}: {exc}"
+            )
+        if adjusted is not None:
+            return _judged(adjusted, judgements, str(newest["path"]))
     named = list((selection_read.row or {}).get("derived_from") or [])
     if not named:
         return Result.input_error(
@@ -1158,6 +1184,13 @@ def _selected_days(
             "variant_not_found",
             f"{named[0]} holds no variant {selection.variant_id!r}, which the selection names.",
         )
+    return _judged(variant, judgements, None)
+
+
+def _judged(
+    variant: StageVariant, judgements: list[str], adjustment: str | None
+) -> tuple[list[dict[str, Any]], str, str | None] | Result:
+    """A variant's days with one judgement laid over each, in riding order."""
     if judgements and len(judgements) != len(variant.days):
         return Result.input_error(
             "save-plan",
@@ -1178,7 +1211,7 @@ def _selected_days(
         judge_variant_day(day, judgement).model_dump(mode="json")
         for day, judgement in zip(variant.days, read, strict=True)
     ]
-    return days, variant.variant_id
+    return days, variant.variant_id, adjustment
 
 
 def _plan_answers(args: argparse.Namespace) -> tuple[Any, list[dict[str, str]] | None]:

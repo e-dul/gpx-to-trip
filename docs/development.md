@@ -86,7 +86,7 @@ breaking a rule.
 | `day` | One day's span and legs | `geo`, `gpx_io`, `result`, `schedule` |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `day`, `geo`, `gpx_io`, `hours`, `models`, `pacing`, `places`, `result`, `schedule`, `survey`, `weights` |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) | `models`, `places`, `result`, `stops` |
-| `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58) | `assemble`, `models`, `pacing`, `result`, `route_table`, `schedule`, `stops` |
+| `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) | `assemble`, `models`, `pacing`, `result`, `route_table`, `schedule`, `stops` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result`, `survey`, `weights` |
 | `runs` | Run directories and manifests | nothing |
@@ -110,8 +110,8 @@ groups.
 The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_day`,
 `cli_stages`, `cli_plan` and `cli_run`. They are a layer, not a level: none
 imports another, each imports `cli_support`, and `cli` imports all six.
-`cli_stages` holds §4's whole-route commands, `propose-stages` and
-`select-variant`; `cli_day` holds
+`cli_stages` holds the whole-route commands, `propose-stages` and
+`select-variant` (§4) and `adjust-variant` (§6); `cli_day` holds
 §6's one-day tools. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
@@ -731,7 +731,8 @@ description.
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
 | `stages/stages-v<N>.json` | `propose-stages` | Every stage variant for the whole route and what they were computed from: the request version, the pass and the route table read, the trip's pacing, the minimum days per hard limit, the day counts tried, the overnight areas and the route view at the trip's pace. Each variant's days are `DayPlan`s carrying their load, violations and placed stops, with its `day_characteristics` — the density windows each day passes among them — and its verdict; one variant is area-based (D-57, D-58). A revision: a new proposal replaces the current one |
 | `stages/selection-v<N>.json` | `select-variant` | The variant planning continues with, the agent's reason, and what each other variant gives up (`StageSelection`). Its row names the proposal chosen from (D-59). A revision: a new choice replaces the current one |
-| `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then the selection it was built from or its days, and any judgements laid over them (D-56, D-59) |
+| `stages/adjustment-v<N>.json` | `adjust-variant` | §6's adjustments to the selected variant — every decline and settle, the whole set — and the variant recomputed with them (`StageAdjustment`). Its row names the selection and the research merge read (D-60). A revision: a new draft replaces the last |
+| `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then the selection it was built from, and its adjustment where there is one, or its days, and any judgements laid over them (D-56, D-59, D-60) |
 | `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
 | `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |
 | `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |

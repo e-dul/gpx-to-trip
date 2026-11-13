@@ -65,6 +65,13 @@ docs/specification.md as well.
   quarter of A-12's hour between breaks so neighbouring stretches never share
   a candidate. Whether the options it offers are ones
   a rider would choose between is a question for the map.
+- **A duration-balanced strategy — open, not decided (owner, 2026-11-13).**
+  `preferred` and `balanced` aim at distances, so a rider's two-hour visit
+  moves no boundary; it only loads its day. A strategy aiming at equal riding
+  days in hours — riding, stops and the rider's additions — would shorten the
+  day holding a visit by itself, a candidate steering the split through
+  figures rather than a new input (docs/plan/slice-7e.md task 15). Whether it
+  earns a place beside the four is for a second route to show.
 - **The `rest` extent, and "do not narrow".** Justified by 315 benches of 498
   and a longest gap of 8.6 km, both this route's numbers.
 - **`DEFAULT_GAP_WARNING_KM = 30.0`** against a route whose dry stretch

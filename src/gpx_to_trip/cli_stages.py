@@ -7,14 +7,23 @@ import json
 from pathlib import Path
 from typing import Any
 
+from . import research
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
-from .models import RequestRecord, StageProposal, StageSelection, StopCandidates
+from .models import (
+    RequestRecord,
+    StageAdjustment,
+    StageProposal,
+    StageSelection,
+    StopCandidates,
+    TripRequest,
+)
 from .pacing import trip_pacing
 from .result import Issue, Result
-from .route_table import route_view
+from .route_table import ViewBin, route_view
 from .runs import DocumentRead, Run, document_read, inputs_outside, open_run
 from .stages import (
     StopContext,
+    adjust_variant,
     day_counts,
     minimum_days,
     overnight_areas,
@@ -27,6 +36,7 @@ __all__ = ["add_subcommands"]
 
 COMMAND = "propose-stages"
 SELECT = "select-variant"
+ADJUST = "adjust-variant"
 
 
 def _add_propose_stages(subparsers: Any) -> None:
@@ -417,7 +427,161 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
     return Result.from_issues(SELECT, message, data, issues)
 
 
+def _add_adjust_variant(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        ADJUST,
+        "Apply §6's adjustments to the selected variant: a place declined, a break settled.",
+    )
+    parser.add_argument(
+        "adjustment",
+        help=(
+            "The agent's draft: every adjustment to the selected variant, the whole set "
+            "each time. See `schema --model stage-adjustment`."
+        ),
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_adjust_variant)
+
+
+def _handle_adjust_variant(args: argparse.Namespace) -> Result:
+    """Recompute the run's selected variant with the draft's adjustments, and save it.
+
+    Everything is read from what the selection names: its proposal, and through
+    the proposal the request, the pass and the candidates the variant was built
+    from, so the adjusted days are the proposed days with only the adjustments
+    differing. The run's newest research merge weighs the candidates (D-32).
+    """
+    run = open_run(args.run)
+    try:
+        draft = StageAdjustment.model_validate_json(
+            Path(args.adjustment).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            ADJUST, "adjustment_invalid", f"Could not read the adjustment draft: {exc}"
+        )
+    if draft.variant is not None:
+        return Result.input_error(
+            ADJUST,
+            "adjustment_draft_has_variant",
+            "The draft carries a variant. The adjusted variant is this tool's to compute; "
+            "the draft lists the adjustments only.",
+        )
+
+    selection_read = document_read(run, "selection")
+    if selection_read.path is None or selection_read.row is None:
+        return Result.input_error(
+            ADJUST,
+            "selection_missing",
+            "This run holds no selection to adjust. Run select-variant first.",
+        )
+    try:
+        selection = StageSelection.model_validate_json(
+            selection_read.path.read_text(encoding="utf-8")
+        )
+        stages_path = str((selection_read.row.get("derived_from") or [])[0])
+        stages_row = next(
+            (row for row in run.documents("stages") if row.get("path") == stages_path), {}
+        )
+        proposal = StageProposal.model_validate_json(
+            (run.path / stages_path).read_text(encoding="utf-8")
+        )
+        request: TripRequest = RequestRecord.model_validate_json(
+            (run.path / proposal.request_record).read_text(encoding="utf-8")
+        ).request
+        discovered = discovered_places(run.path / proposal.places)
+        candidates_path = next(
+            (
+                path
+                for path in stages_row.get("derived_from") or []
+                if any(row.get("path") == path for row in run.documents("stop-candidates"))
+            ),
+            None,
+        )
+        candidates = (
+            StopCandidates.model_validate_json(
+                (run.path / candidates_path).read_text(encoding="utf-8")
+            ).candidates
+            if candidates_path
+            else []
+        )
+    except (OSError, ValueError, KeyError, IndexError) as exc:
+        return Result.input_error(
+            ADJUST,
+            "selection_inputs_unreadable",
+            f"Could not read what the selection {selection_read.path} rests on: {exc}",
+        )
+    variant = next((v for v in proposal.variants if v.variant_id == selection.variant_id), None)
+    if variant is None:
+        return Result.input_error(
+            ADJUST,
+            "variant_not_found",
+            f"{stages_path} holds no variant {selection.variant_id!r}, which the selection names.",
+        )
+
+    research_path = research.latest_merged_candidates(run.path)
+    researched: frozenset[tuple[str, int]] = frozenset()
+    if research_path is not None:
+        try:
+            researched = frozenset(research.researched_from(research_path).references)
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                ADJUST,
+                "research_unreadable",
+                f"Could not read the run's research from {research_path}: {exc}.",
+            )
+
+    adjusted, issues = adjust_variant(
+        [ViewBin(**row) for row in proposal.view],
+        variant,
+        request,
+        trip_pacing(request),
+        candidates,
+        StopContext(discovered, researched=researched),
+        draft.adjustments,
+    )
+    if adjusted is None:
+        errors = [issue for issue in issues if issue.severity == "error"]
+        return Result.input_error(
+            ADJUST,
+            errors[0].code,
+            f"{len(errors)} adjustment(s) cannot be applied, so none was: "
+            + " ".join(issue.message for issue in errors)
+            + " Nothing was saved.",
+            {"issues": [issue.to_dict() for issue in issues]},
+        )
+
+    research_relative = (
+        research_path.relative_to(run.path).as_posix()
+        if research_path is not None and research_path.is_relative_to(run.path)
+        else None
+    )
+    written = run.write_revision(
+        "adjustment",
+        StageAdjustment(adjustments=draft.adjustments, variant=adjusted).model_dump(mode="json"),
+        directory="stages",
+        parameters=call_parameters(args, "adjustment"),
+        derived_from=[str(selection_read.row["path"]), *filter(None, [research_relative])],
+    )
+    message = (
+        f"Applied {len(draft.adjustments)} adjustment(s) to {variant.variant_id}. "
+        f"Written to {written.relative}."
+    )
+    data = {
+        "path": str(written.path),
+        "version": written.number,
+        "variant_id": variant.variant_id,
+        "selection": selection_read.to_dict(),
+        "research": research_relative,
+        "adjustments": len(draft.adjustments),
+        "meets_hard_limits": adjusted.meets_hard_limits,
+    }
+    return Result.from_issues(ADJUST, message, data, issues)
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_propose_stages(subparsers)
     _add_select_variant(subparsers)
+    _add_adjust_variant(subparsers)

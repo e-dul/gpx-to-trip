@@ -19,13 +19,14 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import ceil
 from typing import Any
 
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS
 from .models import (
+    BreakAdjustment,
     DailyLimits,
     DayCharacteristics,
     DayPlan,
@@ -60,6 +61,7 @@ __all__ = [
     "WINDOW_CORE_FACTOR",
     "Span",
     "StopContext",
+    "adjust_variant",
     "day_counts",
     "minimum_days",
     "overnight_areas",
@@ -519,6 +521,9 @@ class StopContext:
     discovered: Discovered
     targets: Mapping[str, Sequence[str]] = field(default_factory=lambda: dict(DEFAULT_STOP_TARGETS))
     reach_budget_m: float = DEFAULT_REACH_BUDGET_M
+    # What the run's research settled something about, by OSM reference. Empty
+    # at §4, which runs before research; §6's adjustment reads the merge (D-32).
+    researched: Collection[tuple[str, int]] = frozenset()
 
 
 def _decided(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[dict[str, Any]]:
@@ -564,6 +569,7 @@ def _place(
     last: bool,
     context: StopContext,
     area_h: float | None,
+    adjustments: Sequence[BreakAdjustment] = (),
 ) -> tuple[list[PlannedStop], dict[str, Any]]:
     """The day's stops through the one placement step (D-40), and what it was run with.
 
@@ -579,6 +585,13 @@ def _place(
         "stop_additions": schedule["stop_additions"],
     }
     decided = _decided(span, candidates, last)
+    places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
+    exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}
+    settle = {
+        a.break_number - 1: places[(a.osm_type, a.osm_id)]
+        for a in adjustments
+        if a.action == "settle"
+    }
     placed = place_day_stops(
         day,
         legs,
@@ -589,6 +602,9 @@ def _place(
         reach_budget_m=context.reach_budget_m,
         date=date,
         area_h=area_h,
+        researched=context.researched,
+        exclude=exclude,
+        settle=settle,
     )
     stops = [
         PlannedStop.model_validate(
@@ -601,10 +617,12 @@ def _place(
         "targets": {kind: list(names) for kind, names in context.targets.items()},
         "area_h": area_h,
         "date": date.isoformat() if date else None,
-        # Research runs after §4, so nothing here was weighed by it.
-        "researched": False,
+        # Research runs after §4, so at §4 nothing here was weighed by it.
+        "researched": bool(context.researched),
         "issues": [issue.to_dict() for issue in placed.issues],
     }
+    if adjustments:
+        record["adjustments"] = [a.model_dump(mode="json") for a in adjustments]
     return stops, record
 
 
@@ -632,6 +650,7 @@ def _variant(
     context: StopContext | None = None,
     area_h: float | None = None,
     windows: Sequence[StopSpan] = (),
+    adjust: Mapping[int, Sequence[BreakAdjustment]] | None = None,
 ) -> StageVariant:
     area_at = dict(ends)
     unresolved = _unresolved_note(candidates)
@@ -663,7 +682,16 @@ def _variant(
         stops: list[PlannedStop] = []
         if context is not None:
             stops, schedule["placement"] = _place(
-                span, schedule, number, request, pacing, candidates, last, context, area_h
+                span,
+                schedule,
+                number,
+                request,
+                pacing,
+                candidates,
+                last,
+                context,
+                area_h,
+                (adjust or {}).get(number, ()),
             )
         days.append(
             DayPlan(
@@ -803,6 +831,111 @@ def propose_variants(
         )
         variants.sort(key=order)
     return variants
+
+
+def adjust_variant(
+    view: Sequence[ViewBin],
+    variant: StageVariant,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    context: StopContext,
+    adjustments: Sequence[BreakAdjustment],
+) -> tuple[StageVariant | None, list[Issue]]:
+    """The selected variant again, with §6's adjustments applied (slice 7e task 15).
+
+    Recomputed from the variant's own split rather than edited, so the whole set
+    of adjustments is applied each time and nothing stacks. Neither adjustment
+    changes a day's time: a decline places the break without the place, a
+    settle gives the break the chosen place at its own minutes. A visit asking
+    for more than its break is reported, ``visit_exceeds_break``, for the rider
+    to decide -- added time is a request line, not an adjustment (D-38).
+
+    None with the errors where an adjustment names a day, a break or a place
+    the variant and the pass do not hold: the set is applied whole or not at all.
+    """
+    issues: list[Issue] = []
+    days = {day.day: day for day in variant.days}
+    places = {(p.osm_type, p.osm_id) for p in context.discovered.places}
+    for adjustment in adjustments:
+        where = {"day": adjustment.day, "break_number": adjustment.break_number}
+        day = days.get(adjustment.day)
+        breaks = list((day.schedule or {}).get("stops") or []) if day else []
+        if day is None or adjustment.break_number > len(breaks):
+            issues.append(
+                Issue(
+                    code="break_not_found",
+                    severity="error",
+                    message=(
+                        f"{variant.variant_id} has no break {adjustment.break_number} on day "
+                        f"{adjustment.day}. A break is numbered from 1 in the day's "
+                        "schedule.stops."
+                    ),
+                    detail={**where, "breaks": len(breaks)},
+                )
+            )
+            continue
+        if (adjustment.osm_type, adjustment.osm_id) not in places:
+            issues.append(
+                Issue(
+                    code="adjusted_place_not_discovered",
+                    severity="error",
+                    message=(
+                        f"{adjustment.osm_type}/{adjustment.osm_id} is not in the pass the "
+                        "proposal was built from, so it has no position to place a break at."
+                    ),
+                    detail={**where, "osm_type": adjustment.osm_type, "osm_id": adjustment.osm_id},
+                )
+            )
+            continue
+        minutes = float(breaks[adjustment.break_number - 1].get("duration_min") or 0.0)
+        if (
+            adjustment.action == "settle"
+            and adjustment.minutes is not None
+            and adjustment.minutes > minutes
+        ):
+            issues.append(
+                Issue(
+                    code="visit_exceeds_break",
+                    severity="warning",
+                    message=(
+                        f"The place settled for day {adjustment.day}'s break "
+                        f"{adjustment.break_number} asks for {adjustment.minutes:.0f} minutes "
+                        f"and the break holds {minutes:.0f}. The break takes it at its own "
+                        f"minutes; the other {adjustment.minutes - minutes:.0f} are the "
+                        "rider's to approve, as a request line with its minutes."
+                    ),
+                    detail={
+                        **where,
+                        "break_minutes": minutes,
+                        "asked_minutes": adjustment.minutes,
+                        "extra_minutes": adjustment.minutes - minutes,
+                    },
+                )
+            )
+    if any(issue.severity == "error" for issue in issues):
+        return None, issues
+
+    # A day's end_km is the bin's own end, rounded as DayPlan records it.
+    index_at = {round(b.to_km, 3): i for i, b in enumerate(view)}
+    split = tuple(index_at[round(day.end_km, 3)] for day in variant.days[:-1])
+    by_day: dict[int, list[BreakAdjustment]] = {}
+    for adjustment in adjustments:
+        by_day.setdefault(adjustment.day, []).append(adjustment)
+    adjusted = _variant(
+        view,
+        _ends(view, overnight_areas(view)),
+        split,
+        variant.strategies,
+        request,
+        pacing,
+        candidates,
+        context,
+        AREA_STRETCH_H if variant.area_based else None,
+        route_windows(view, context.discovered),
+        by_day,
+    )
+    return adjusted, issues
 
 
 def summary_issues(
