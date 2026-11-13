@@ -138,13 +138,13 @@ one that is area-based throughout, and no tool output is overwritten.
 - [ ] **`evaluate-day`'s existence is justified or it is refactored.** Either
       it becomes the §6 adjust path over a variant, or the shared arithmetic
       moves into `schedule` and `stops` and both subcommands are thin callers.
-      docs/plan/engineering.md § *`propose-stages` — the open questions*.
+      Settled by docs/plan/slice-7e.md task 11: neither survives (D-61).
 - [ ] **D-40 is restated as one rule wherever placement runs**, not one step.
       Without it, §6's adjustment is a second placement contradicting the
       decision.
-- [ ] **The §4 / §6 division is reorganised** rather than left implied. The
-      older note, § *§4 and §6 both price days, with different inputs*, is
-      written against the division the revision replaces.
+- [ ] **The §4 / §6 division is reorganised** rather than left implied.
+      Done in docs/plan/slice-7e.md task 17: procedure 1.3v §4 *The division
+      with §6*; the older engineering note was deleted with it.
 - [ ] **An infeasible request is reported with the figures that show it.**
       Related: §2's contradiction check is not in code either
       (docs/plan/engineering.md § *Two gaps*), and the same day-count

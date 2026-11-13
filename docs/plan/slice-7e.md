@@ -32,9 +32,8 @@ the agent does.
 **It is where the §4 / §6 division is reorganised rather than left implied.**
 The revision's §4 proposes variants that carry their days' stops, one of them
 area-based throughout, and §6 adjusts a variant instead of placing stops for the
-first time. docs/plan/engineering.md § *§4 and §6 both price days, with
-different inputs* is written against the division this replaces and is rewritten
-here.
+first time. The engineering note written against the division this replaces
+was deleted with task 17.
 
 ## What has to be true before it starts
 
@@ -115,9 +114,9 @@ Revised 2026-11-11.
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
 - [x] **3. §4** — done 2026-11-13: 9 (+ 12) → 10.
-- [ ] **4. §6** — 16, 17, 18. (15 and 11 built 2026-11-13.)
+- [ ] **4. §6** — 18. (15, 11, 17 and 16 done 2026-11-13.)
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 16, §6's *Agent owns* narrowed and the buffer as `propose-stages --buffer-h`, 2026-11-13. 17, procedure 1.3v's §4 / §6 division, 2026-11-13. 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -899,8 +898,7 @@ buffer) then lives in one module, and `schedule`'s functions take a
 `assumptions.pacing`. What the replacement still removes: a derived stop
 plan's own rest record under `assumptions.stops`, which duplicates
 `pacing.rest`. The reach budget is not in it until docs/plan/slice-8.md
-judges whether D-31's figure is the rider's or the planner's.
-docs/plan/engineering.md § *`propose-stages` — the open questions*. The standing
+judges whether D-31's figure is the rider's or the planner's. The standing
 of `propose-areas` and `match-stops` is the same decision: whether a day's areas
 and a day's stops are artifacts of their own once a variant carries both.
 
@@ -1167,7 +1165,18 @@ unreconciled for this reason: the two commands the conflict is between are the
 ones task 11 decides the standing of, and the rewrite is where the obligation
 lands rather than the prose.
 
-**16. §6's *move, lengthen, or go* is reconciled with D-25.** The revision
+**16. §6's *move, lengthen, or go* is reconciled with D-25.** **Done
+2026-11-13 (owner)**: §6's *Agent owns* narrows to what D-25 leaves — keep,
+decline, or settle a break's place, never its position or length; a visit
+longer than its break is put to the rider (D-60); a rider wanting fewer or
+shorter breaks states `rest_minutes_per_hour`. The same line's *what buffer this
+trip warrants* had lost its mechanism with `evaluate-day`: it is
+`propose-stages --buffer-h`, one figure for the trip, the agent's setting
+recorded in each day's pacing (D-54's split; D-57 amended), which
+`adjust-variant` keeps by reading the proposal's pacing. Not a request field
+(not the rider's) and not per day (it decides which variants meet a duration
+limit before any day exists, and adding it later would add time, D-60).
+Original statement: The revision
 settles which document changes — the verbs now describe an adjustment to a
 variant rather than to a derived break in isolation — so what is left is the
 text. docs/plan/slice-7c.md, *§6's "move, lengthen, or go" is reconciled with
@@ -1175,7 +1184,15 @@ D-25*, which states the two readings and asks for no flag.
 
 **17. The §4 / §6 division is reorganised** in docs/trip-planning/procedure.md
 and docs/plan/engineering.md, and the older note written against the replaced
-division is rewritten rather than left standing.
+division is rewritten rather than left standing. **Done 2026-11-13**: procedure
+1.3v — §4 records the choice and gains *The division with §6* (§4 sets a day's
+load and first placement; §6 changes where its time is spent, never how much,
+nor a boundary); §6's *Takes*, *Code owns*, *Not settled here* and its
+adjustment paragraph say what D-60 built; the status line no longer says the
+specification lags. engineering.md's *§4 and §6 both price days* and
+*`propose-stages` — the open questions* were deleted — every question in the
+second is answered (D-40, D-49, D-57 to D-61) — with the citations in
+slice-x.md and here. §6's *Agent owns* line is task 16's.
 
 **18. An area-granularity recommendation is a supported ending.** Procedure
 § Completion and L-10 allow it; the report has to present one as a proposition

@@ -104,9 +104,8 @@ them when the figures in it, or a real replanning session, show the need.
       § *Working notes* states the obligation; this entry is the mechanism.
 
       What it unblocks, which is why it is not cosmetic: discovery may then run
-      several times with different parameters and D-22's refusal can go
-      (*`propose-stages` — the open questions* below, which names the three
-      path and glob sites); a §9 figure traces to a saved artifact
+      several times with different parameters and D-22's refusal can go; a §9
+      figure traces to a saved artifact
       (docs/plan/slice-7c.md); and a §10 correction can show what differed
       between two iterations rather than between two files that happen to be
       on disk.
@@ -1460,67 +1459,6 @@ can fix what it found, removes the boundary its role exists to create.
 The research row is already enforced by the two worker definitions' `tools:`
 frontmatter, which grants `Read`, `Write`, `WebSearch` and `WebFetch` and no
 shell. The other two rows are unenforced.
-
-### §4 and §6 both price days, with different inputs
-
-Worth knowing before `propose-stages` is built, because the two look like one
-tool. `propose-stages` would price *candidate* spans from the track alone —
-distance, ascent, estimated riding time — in order to compare whole boundary
-sets before any stop exists. `evaluate-day` builds the *actual* day budget at
-§6, with the stops' durations and the buffer, which only exist once §5 has run.
-The same `schedule` arithmetic answers two different questions, and neither
-call substitutes for the other.
-
-### `propose-stages` — the open questions the procedure's 1.2v revision leaves
-
-procedure.md 1.2v moves stop placement into §4: a variant carries its days'
-stops because the stops are part of what distinguishes one variant from
-another, and §6 adjusts the chosen variant rather than placing every stop for
-the first time. The owner's instruction, 2026-11-09: the tool is created now,
-reusing `evaluate-day`'s arithmetic rather than duplicating it, and these
-questions are tracked rather than answered first. The section above — *§4 and
-§6 both price days* — is written against the older division and is one of the
-things this list reopens.
-
-- **Does `evaluate-day` survive as its own subcommand, and on which side?**
-  Its existence has to be justified against a `propose-stages` that prices
-  spans and places stops. Either it becomes the §6 adjust path over a variant
-  the earlier step produced, or the shared arithmetic moves into `schedule`
-  and `stops` and both subcommands are thin callers. The second reading is
-  what "reuse part of `evaluate-day`" points at.
-- **Where the placement code lives, given D-40.** D-40 says one step places
-  every stop against the position, the reach cost and the weight. The revision
-  keeps the three criteria and moves the first placement earlier, so D-40's
-  *one step* has to be restated as *one rule, wherever it runs* — or §6's
-  adjustment is a second placement contradicting it. `stops` is already the
-  module that holds it (D-40), which makes the code move small and the
-  specification change the real work.
-- **Detour costing.** The owner's note is that it will be resolved before
-  implementation. The two readings are in the bullet below; procedure §4 now
-  states the weaker invariant that holds under either — an offset is never
-  reported as a cost, and an underived cost is unknown rather than zero or
-  omitted.
-- **What replaces D-22.** Discovery may now run several times with different
-  parameters, so the refusal goes and the identity of each pass takes its
-  place: `places/places.json` is a fixed path a second pass overwrites
-  ([cli_places.py:323](../../src/gpx_to_trip/cli_places.py#L323)),
-  `route-bins-<track>.json` is keyed by track rather than by parameters
-  ([:410](../../src/gpx_to_trip/cli_places.py#L410)), and `_route_bins` takes
-  `sorted(glob)[0]` ([cli_day.py:809](../../src/gpx_to_trip/cli_day.py#L809)).
-  The manifest grows the mapping (§ *Observability and reuse*, *The manifest
-  says which documents produced a plan version and a report*), and every
-  consumer names the pass it read.
-- **`StopCandidate`.** §3.1 writes a file of them and the class is new; the
-  broader cleanup is § *Stop and place models — the outlook* and not this
-  tool's.
-- **What makes the area-based variant honest.** Moved to docs/plan/slice-7e.md
-  task 9 (2026-11-13): its breaks take their options from a stretch about the
-  derived mark rather than from D-27, and the unknown-bin case was already
-  pinned by a test.
-- **How many variants, and whether each is its own artifact.** The procedure
-  says the number follows from the permitted day counts and the distinct
-  overnight options; the artifact rule says each one is addressable and the
-  plan version names the one it came from.
 
 ### A gap between the procedure and the code, recorded nowhere else
 

@@ -2357,7 +2357,10 @@ whether a revision changes the plan.
 current one, so D-56's supersession check sees a plan built on an earlier one.
 It reads the request record, the route-bins table and the pass that table was
 built from, and the stop candidates, each by flag defaulting to the newest, and
-names each in `derived_from`. Limits come from the request record only.
+names each in `derived_from`. Limits come from the request record only. Its one
+setting of the agent's own is `--buffer-h`, the trip's contingency (procedure
+§6), recorded in each day's pacing and the row's parameters (D-54: a tool's
+setting, not a rider fact); `adjust-variant` reuses the proposal's pacing.
 
 - **A day ends in an overnight area**: a run of adjacent route-table bins each
   holding an `overnight` candidate. Closeness to the day's target decides —

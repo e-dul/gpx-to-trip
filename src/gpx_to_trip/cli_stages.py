@@ -17,7 +17,7 @@ from .models import (
     StopCandidates,
     TripRequest,
 )
-from .pacing import trip_pacing
+from .pacing import TripPacing, trip_pacing
 from .result import Issue, Result
 from .route_table import ViewBin, route_view
 from .runs import DocumentRead, Run, document_read, inputs_outside, open_run
@@ -63,6 +63,17 @@ def _add_propose_stages(subparsers: Any) -> None:
         default=None,
         help="The stop candidates §3.1 resolved, in the run (default: the newest).",
     )
+    parser.add_argument(
+        "--buffer-h",
+        type=float,
+        default=None,
+        help=(
+            "The contingency every day carries, in hours: the planner's margin for this "
+            "trip, one figure for all of it (procedure §6). Recorded in each day's pacing "
+            "as the call's own setting; omitted, the project's default applies. Not a "
+            "rider fact, so not in the request (D-54)."
+        ),
+    )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_propose_stages)
 
@@ -79,6 +90,8 @@ def _relative(read: DocumentRead) -> str | None:
 
 
 def _handle_propose_stages(args: argparse.Namespace) -> Result:
+    if args.buffer_h is not None and args.buffer_h < 0:
+        return Result.input_error(COMMAND, "buffer_invalid", "--buffer-h must not be negative.")
     run = open_run(args.run)
     outside = inputs_outside(
         run,
@@ -138,7 +151,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         return candidates
 
     places = discovered.places
-    pacing = trip_pacing(request)
+    pacing = trip_pacing(request, buffer_h=args.buffer_h)
     view = route_view(
         table.get("bins") or [], pacing.speed, [p for p in places if p.category == "overnight"]
     )
@@ -168,7 +181,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         "stages",
         proposal.model_dump(mode="json"),
         directory="stages",
-        parameters=call_parameters(args, "request", "bins", "places", "candidates"),
+        parameters=call_parameters(args, "request", "bins", "places", "candidates", "buffer_h"),
         derived_from=[
             path
             for path in (
@@ -532,11 +545,15 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
                 f"Could not read the run's research from {research_path}: {exc}.",
             )
 
+    # The pacing the proposal was made at, buffer included, rather than one
+    # decided again: the adjusted days differ from the proposed ones by the
+    # adjustments only.
+    pacing = TripPacing.from_assumptions(proposal.pacing) or trip_pacing(request)
     adjusted, issues = adjust_variant(
         [ViewBin(**row) for row in proposal.view],
         variant,
         request,
-        trip_pacing(request),
+        pacing,
         candidates,
         StopContext(discovered, researched=researched),
         draft.adjustments,

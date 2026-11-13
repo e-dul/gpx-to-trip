@@ -1,9 +1,10 @@
 # Trip-planning operating procedure
 
-Version: 1.2v
-Status: §§1-4 revised. docs/specification.md and docs/development.md have not
-yet been adapted to this revision; where they disagree with it, this document
-is the newer statement and they are the ones to change.
+Version: 1.3v
+Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
+docs/plan/slice-7e.md (D-57 to D-61). Where docs/specification.md or
+docs/development.md disagree with this document, this document is the newer
+statement and they are the ones to change.
 
 This document describes the intended behavior of the agent executing trip
 planning. It is separate from AGENTS.md, which governs development.
@@ -380,7 +381,9 @@ drift apart.
   the candidate is worth; and checking every variant against the recorded
   limits — every variant returned with its violations and their figures, those
   meeting every hard limit first, and the conflict stated when none does.
-- **Agent owns:** the order and the recommendation, with the reason for both;
+- **Agent owns:** the order and the recommendation, with the reason for both,
+  and the choice of the variant planning continues with, recorded with its
+  reason and with what each other variant gives up (D-59);
   the trade of distance against climbing on a particular boundary and the reason
   recorded with it; which candidate becomes the proposed overnight area; what
   the profile's shape means for these variants — where the climbing sits, which
@@ -405,16 +408,19 @@ drift apart.
   that misses a preferred distance by more than the route table's bin, short or
   long, carries its reason recorded with it. No variant assumes a position for a constraint §3.1 left unresolved, and
   the days that are provisional for that reason name the constraint. The
-  variants not chosen survive the step.
+  variants not chosen survive the step, and the chosen one is recorded with
+  its reason before §5 or §6 reads it.
 
 A variant carries its days' stops because the stops are part of what makes one
 variant better than another: a boundary reaching a village with food is not the
 same proposal as one reaching a shelter with none, and comparing the two on
 distance and ascent alone hides it. So the placement that decides a stop's
 position, what reaching a place costs and what the candidate is worth happens
-here, over each variant. §6 then takes the chosen variant and adjusts it — a
-stop the rider declines, a different assumption about speed or stop time —
-rather than placing every stop for the first time.
+here, over each variant. §6 then takes the chosen variant and adjusts where a
+day's time is spent rather than placing every stop for the first time. What
+would change a day's load — a different pace, a stated stop pattern, a visit
+longer than its break — is the rider's, arrives as a new request version, and
+is proposed again here (D-60).
 
 An area is a complete answer, not a fallback for a failed one. Where no single
 place has been established, a stretch with food, water, somewhere to sleep or a
@@ -422,9 +428,13 @@ concentration of things to see is what the day is honestly planned against, and
 the area-based variant exists so that a plan at that granularity is a
 proposition to refine rather than a plan that is missing something.
 
-How far that redraws the line between this step and §6 is open until the tool
-that proposes variants exists; the questions are recorded in
-docs/plan/engineering.md § `propose-stages`.
+**The division with §6.** This step owns everything that sets a day's load:
+the boundaries, each day's riding, its stop budget and the rider's own
+additions, and the first placement of every stop (D-40, D-57, D-58). §6 owns
+where the day's time is spent among the places in reach — a place declined, a
+break settled to another — and never how much of it there is, or where a day
+ends. A different split is another variant, chosen again, or a new request and
+a new proposal.
 
 How many days the route needs is derived, not judged: the length and climbing
 against the hard limits give the permitted counts, the preferred distance gives
@@ -590,29 +600,34 @@ evidence is the user's decision, taken as a correction (§10).
 
 ### 6. Assemble the schedule
 
-- **Takes:** the chosen variant with the stops §4 placed in it, each day's start
-  time, the researched stops worth making, the buffer and riding-speed
-  assumptions, and everything still unresolved from §1, §3.1 and §5.
+- **Takes:** the chosen variant with the stops §4 placed in it, its days'
+  start times, loads and clock times as §4 computed them, the researched stops
+  worth making, and everything still unresolved from §1, §3.1 and §5.
 - **Gives:** for each riding day — start time, distance and ascent, estimated
   riding time, the stops and their durations, buffer, and an estimated finish
   time or range; the trip's totals; the labelled assumptions behind them; and
   every unresolved item attached to the day it affects, with a verification
   task against it and the day marked provisional.
 - **Code owns:** all of the arithmetic — durations, totals, finish times — and
-  the assumptions each estimate rests on. Also the baseline rest and meal
-  budget where the user stated none, derived from the day's riding and climbing
-  and placed along the track (A-12, D-14), so a day never carries an unstated
-  zero for the time a rider spends off the bike. A stop the budget does not
+  the assumptions each estimate rests on, recomputed over the chosen variant
+  whenever a stop is adjusted (D-60). Also the baseline rest and meal budget,
+  derived from the day's riding and climbing and placed along the track (A-12,
+  D-14), so a day never carries an unstated zero for the time a rider spends
+  off the bike. A stop the budget does not
   derive is named beside it rather than folded into it (D-38), and one with no
   riding on one side of it is counted as time off the bike at one end of the
   day, outside the limit on the day the rider rides and inside the time the
   rider spends (D-39).
-- **Agent owns:** which *researched* stops belong to which day and how long to
-  allow for each; which of the variant's stops to keep, decline, or have placed
-  again under a different assumption, with the reason recorded; what buffer this
-  trip warrants; how to word an assumption so a reader can judge it.
+- **Agent owns:** which *researched* stops belong to which day, within the
+  break planned there — a visit asking for more is put to the rider (D-60);
+  which of the variant's stops to keep, decline, or settle to another place,
+  with the reason recorded; the buffer this trip warrants, one figure for the
+  whole trip, set when the variants are proposed (§4) and recorded in each
+  day's pacing; how to word an assumption so a reader can judge it.
 - **Not settled here:** nothing unknown becomes a number in this step, and no
-  unresolved constraint is resolved by the schedule needing it.
+  unresolved constraint is resolved by the schedule needing it. A day's
+  boundaries and how much time it holds are not changed here: those are §4's
+  and the rider's (D-60).
 - **Done when:** every break is either a place in reach of its position or a
   position carrying what was searched for there and not found — and none
   says nothing is known where the discovery pass found something. No match
@@ -628,13 +643,16 @@ than the days: the trip totals, the labelled assumptions from §1, and whatever
 is still unresolved.
 
 The variant arrives with its stops already placed (§4), so what happens here is
-adjustment: a stop declined, a researched visit added, the placement run again
-under a different assumption about speed or stop time. Wherever a stop is
-placed, it is placed against the same three criteria — the position, what
-reaching the place costs, and what the candidate is worth — and the rules below
-state them once for both steps. Which of the two steps owns which part of the
-placement is being reorganised with §4's tool
-(docs/plan/engineering.md § `propose-stages`).
+adjustment, and it changes where a day's time is spent, never how much (D-60).
+A place is declined and the break placed again without it; a break is settled
+to another place — one of an area's options, a researched visit — at its own
+minutes. A visit asking for more than its break is a question for the rider:
+approved, it is a request line with its minutes, and §4 proposes again. A
+different pace or a stated stop pattern is the rider's too, the same way.
+Wherever a stop is placed, it is placed against the same three criteria — the
+position, what reaching the place costs, and what the candidate is worth — by
+one step, in §4 and here alike (D-40); the rules below state them once for
+both.
 
 Calculate durations and finish times using code rather than model arithmetic.
 

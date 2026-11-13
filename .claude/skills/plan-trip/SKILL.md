@@ -416,6 +416,10 @@ uv run gpx-to-trip propose-stages --run <run>
 - It reads the saved request, the route table and the pass it was built from,
   and the stop candidates `resolve-stops` wrote. Limits and pace come from the
   request; there are no flags for them (D-54, D-57).
+- **The buffer is yours** (procedure §6): one figure for the whole trip,
+  `--buffer-h`, judged from the profile, unmeasured climbing and how much of
+  the plan is provisional. Omitted, the project default applies. Say why in
+  the selection's reason; the figure itself is in every day's pacing.
 - Every variant comes back, one breaking a limit included, compliant ones
   first. Each day is complete: its load, its clock times, its stops already
   placed (D-58), and in `day_characteristics` the figures it is compared by

@@ -335,3 +335,60 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
         "input/request-record-v1.json",
         "stages/selection-v1.json",
     ]
+
+
+def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
+    capsys, tmp_path, single_day_gpx
+):
+    """Procedure §6: one buffer for the trip, the agent's setting, set at §4 (slice 7e task 16)."""
+    cafes = [_found("Bar", 40.3, osm_id=501), _found("Bistro", 40.8, osm_id=502)]
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        extra=cafes,
+        limits={"max_distance_km": 80.0},
+    )
+
+    code, proposed = _run(capsys, "propose-stages", "--buffer-h", "1.5", "--run", run)
+
+    assert code == EXIT_OK, proposed
+    proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
+    for variant in proposal.variants:
+        for day in variant.days:
+            assert day.schedule["buffer_h"] == 1.5
+            assert day.schedule["assumptions"]["pacing"]["sources"]["buffer_h"] == "flag"
+    assert open_run(run).latest_document("stages")["parameters"]["buffer_h"] == 1.5
+
+    _select(capsys, tmp_path, run, proposal.variants[0].variant_id)
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(
+        json.dumps(
+            {
+                "adjustments": [
+                    {
+                        "day": 1,
+                        "break_number": 1,
+                        "action": "decline",
+                        "osm_type": "node",
+                        "osm_id": 501,
+                        "reason": "Closed.",
+                    }
+                ]
+            }
+        )
+    )
+    _, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
+    document = json.loads(Path(adjusted["data"]["path"]).read_text())
+    assert {day["schedule"]["buffer_h"] for day in document["variant"]["days"]} == {1.5}
+
+
+def test_a_negative_buffer_is_refused(capsys, tmp_path, single_day_gpx):
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 60)
+
+    code, envelope = _run(capsys, "propose-stages", "--buffer-h", "-1", "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert "buffer_invalid" in _issue_codes(envelope)

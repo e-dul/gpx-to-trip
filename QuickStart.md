@@ -390,7 +390,10 @@ uv run gpx-to-trip propose-stages --run runs/20261105T150133Z-single-day
 Reads the request record, the route-bins table and the pass it was built from,
 and the stop candidates `resolve-stops` wrote, each defaulting to the run's
 newest (`--request`, `--bins`, `--places`, `--candidates`). Limits and pace come
-from the request; there are no limit flags. Writes `stages/stages-v<N>.json`:
+from the request; there are no limit flags. `--buffer-h` is the one setting of
+the agent's own: the contingency every day carries, one figure for the trip,
+recorded in each day's pacing as `"flag"` (the project default where omitted);
+`adjust-variant` keeps the proposal's pacing, buffer included. Writes `stages/stages-v<N>.json`:
 every variant, each day a `DayPlan` with its load, violations, figures and
 placed stops, and what they were computed from (D-57). Each break takes a place
 in reach or keeps its search; the rider's resolved stops are decided stops, and
