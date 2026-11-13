@@ -114,11 +114,11 @@ Revised 2026-11-11.
 
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
-- [ ] **3. §4** — 9 (+ 12) → 10. (8's design, 14 and 8 done 2026-11-12.)
+- [ ] **3. §4** — 10. (9 and 12 built 2026-11-13; 8's design, 14 and 8 done 2026-11-12.)
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -715,6 +715,90 @@ area-based variant (task 9), the variant as the plan's source with
 **9. A variant carries its days' stops** — a place where one is established, an
 area where none is — and one variant is area-based throughout.
 
+**Built 2026-11-13** as designed below (D-58, A-18; D-40 amended for task 12).
+`place_day_stops` takes a `day` mapping for its stops, additions and start
+beside the legs as values, rather than every field apart: those three are the
+schedule's own record, which `place_stops` already read. Left for task 21: the
+`stages-v<N>` size.
+
+**Design — decided 2026-11-13 (owner).** What task 8 left: a
+variant day's derived breaks sit as dicts in `schedule["stops"]`, `DayPlan.stops`
+is empty, the rider's resolved candidates count only as `StopAddition` minutes,
+and `stage_constraint_unplaced` warns without marking a day provisional
+(against task 8's clarification above).
+
+- **One placement core (task 12).** `stops.place_stops` reads a day in
+  `evaluate-day`'s shape and rebuilds its legs from `span.gpx`
+  ([stops.py:410](../../src/gpx_to_trip/stops.py#L410)); a stage day has no
+  such span, so passed as it is it would fall back to hour marks. It splits: a
+  core taking values — the stops, the legs and their riding times, the start,
+  the date — and the present dict-reading entry as `match-stops`' adapter until
+  task 11 removes it. `stages` passes the legs it built from the view
+  (`Span.legs()`). `DEFAULT_STOP_TARGETS` moves from `cli_places` into `stops`
+  so a core caller can read it; its adequacy is judged later.
+- **Named variants commit to places.** Each day's derived breaks go through
+  the core: a place where one is in reach (D-25, D-31, D-32), a position with
+  its `search` where none is. The rider's candidates become `PlannedStop`s
+  with their `candidate_id`: a `place` outcome through `place_decided`
+  (reported, not re-ranked), a `position` outcome at the rider's kilometre.
+- **The area-based variant commits to a stretch only.** The boundaries of the
+  first-ordered variant (best verdict, fewest days, `preferred`), id
+  `<n>d-area-based`, one per proposal. An area is **a break offered with its
+  options and a rough time**, for the rider or §6 to settle — the variant that
+  leaves the agent most room. It needs no new type: a `PlannedStop` with
+  `span: StopSpan` (the stretch, the category, the count), `duration_min` from
+  the rest rule, `at_km` the derived mark, `arrival` at that mark, and
+  `alternatives` the top candidates in the stretch by D-32's weight (their
+  time outside the budget, as `StopAlternative` already says). The overnights
+  are `OvernightArea`s in every variant, so the variants differ by stops only;
+  a town's name is docs/plan/slice-8b.md's.
+- **The stretch is ±15 riding minutes about the derived mark**, clipped to
+  the day — **A-18, provisional, landing with the code** (*A decision lands
+  with the task that implements it*). Why that figure: breaks fall an hour
+  apart (A-12), so half an hour either side is the most before two breaks
+  share a candidate; ±15 leaves a gap between neighbouring stretches as wide
+  as each, and at A-05's 16 km/h it is ±4 km, an 8 km choice. Minutes, not
+  kilometres, so the length follows the trip's pace (`TripPacing`). Measured in
+  task 21; judged in docs/plan/slice-8.md. Breaks take their options from this
+  stretch, not from D-27: on `runs/20261105T200405Z-single-day` every window
+  at factor 2 is a start or end town, where no break falls.
+- **Each day lists where stopping makes sense** — the D-27 windows inside it,
+  per category, as figures with no time, on the variant's
+  `DayCharacteristics` and not on `DayPlan`. Every window above the
+  background is kept, each with **`peak_ratio`**: the densest kilometre's
+  count over the background. Measured 2026-11-13 on that run's route-bins: the
+  core factor never changes a window, only which are accepted, because a
+  window is a maximal run of kilometres at or above the background and the
+  factor tests its peak ([route_table.py:213](../../src/gpx_to_trip/route_table.py#L213))
+  — so `peak_ratio` is the highest factor the window survives, and every
+  setting arrives in one response without a parameter. Food at factor 1.01
+  gave km 0–1, 39–40, 63–64.7; at 1.5 and above, only 63–64.7. 2.0 stays
+  `propose-areas`' default acceptance; `min_candidates` stays fixed, being the
+  hour's allowance (A-16). A test pins the invariance.
+- **An unresolved candidate makes every day provisional**, naming it in
+  `uncertainties` — with no kilometre, every day is one it could fall in —
+  and `stage_constraint_unplaced` stays.
+- **Inputs.** The hours reading's date is `request.start_date` plus the day
+  index, unknown where none is stated. `researched` is empty: §4 runs before
+  §5, and the D- row says so.
+- **The unknown-bin question** is settled: an uncounted kilometre cannot seed
+  or extend a window and is recorded in `unknown_km`, which
+  `test_a_window_bounded_by_an_uncounted_kilometre_records_it` already pins.
+- **The document's size.** Full placements on every variant's stops; the
+  `stages-v<N>` size is measured on task 21's route and recorded here, trimmed
+  only if the measurement says so.
+
+**Deferred, each recorded where it lands:** a window's time budget (*an hour
+in town*) — docs/plan/slice-8b.md; which window or option answers a break —
+§6's adjust (tasks 15 and 11), through D-40's one step; window weights,
+`peak_ratio` and A-18 against a map, and windows across categories —
+docs/plan/slice-8.md.
+
+**Build order:** the core split and the targets' move, `match-stops`' tests
+unchanged → named variants' stops and provisional days → `peak_ratio` and the
+days' windows → the area-based variant → D-40 amended (task 12), A-18, and
+task 9's D- row.
+
 **10. Each variant is its own artifact**, and the plan version names the one it
 came from. **The constraint this task placed on 7d is met** (checked
 2026-11-10): a document's kind is a free string on `write_document` and a field
@@ -783,8 +867,31 @@ docs/plan/engineering.md § *`propose-stages` — the open questions*. The stand
 of `propose-areas` and `match-stops` is the same decision: whether a day's areas
 and a day's stops are artifacts of their own once a variant carries both.
 
+**Recommendation, 2026-11-13 — the owner's expectation is a single tool that
+gives the propositions.** Task 9 made a variant carry both, so `propose-areas`
+goes with `match-stops`:
+
+- **What it computed is already in the variant.** Both call
+  `route_table.density_scan` over the same route-bins table; `propose-stages`
+  covers every category at the background, with `peak_ratio`, in each day's
+  `day_characteristics.windows` (D-58), where `propose-areas` covers one at
+  `--core-factor`.
+- **What only it has goes elsewhere.** Its `--allowance-min`, a window's time
+  budget, is docs/plan/slice-8b.md's *time in the area*. Its research-weighted
+  score matters only after §5, so §6's adjust adds the research component when
+  it turns a window into a stop through `place_day_stops`, as D-40 already
+  weighs a matched place.
+- **What leaves with it**: the subcommand, its `cli_day` handler and tests, its
+  QuickStart section, its SKILL mention (task 19), and D-27's naming of it as
+  the tool, which is amended to name `propose-stages`. The density rule itself
+  stays in `route_table`.
+
+So `propose-stages` proposes, and §6's adjust changes one proposal; no second
+tool proposes stops or areas beside it.
+
 **12. D-40 is restated as one rule wherever placement runs**, not one step.
-Without it, §6's adjustment is a second placement contradicting the decision.
+Without it, §6's adjustment is a second placement contradicting the decision. **Done 2026-11-13 with task 9**: D-40 names
+`stops.place_day_stops` as the step every caller uses, §6's adjust included.
 
 **13. Merged into task 8 — decided 2026-11-12 (owner).** It was a preflight:
 a phase of `propose-stages` checking the request against the route totals

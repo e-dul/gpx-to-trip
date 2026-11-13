@@ -747,6 +747,14 @@ class StopSpan(StrictModel):
             "times twice the category's radius. None where the radius is unknown."
         ),
     )
+    peak_ratio: float | None = Field(
+        default=None,
+        description=(
+            "For a density window (D-27): its densest kilometre's count over the route's mean "
+            "per occupied kilometre -- the highest core factor at which the window still "
+            "stands. None for a span no density rule produced."
+        ),
+    )
     source_ids: list[str] = Field(
         default_factory=list,
         description="Where the count came from. An area with no provenance fails validation.",
@@ -1886,6 +1894,15 @@ class DayCharacteristics(StrictModel):
             "ends -- what a shorter day would have ended in. None where there is none."
         ),
     )
+    windows: list[StopSpan] = Field(
+        default_factory=list,
+        description=(
+            "Where stopping makes sense along the day: every D-27 window overlapping it, per "
+            "category, at or above the route's background, each with its peak_ratio. Figures "
+            "with no time -- which one a break or a visit uses is the adjust step's "
+            "(slice 7e task 9). Empty where no pass was read."
+        ),
+    )
 
 
 class StageVariant(StrictModel):
@@ -1902,6 +1919,15 @@ class StageVariant(StrictModel):
     day_count: PositiveInt
     strategies: list[StageStrategy] = Field(
         min_length=1, description="Every strategy that produced this same split."
+    )
+    area_based: bool = Field(
+        default=False,
+        description=(
+            "True for the variant that commits to stretches rather than places: another "
+            "variant's boundaries, each rule-placed break offered as a span with its options "
+            "and a rough time, for the rider or the adjust step to settle (slice 7e task 9). "
+            "False where a break takes a place in reach, or stays a position with its search."
+        ),
     )
     days: list[DayPlan]
     day_characteristics: list[DayCharacteristics]

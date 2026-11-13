@@ -1513,12 +1513,10 @@ things this list reopens.
 - **`StopCandidate`.** §3.1 writes a file of them and the class is new; the
   broader cleanup is § *Stop and place models — the outlook* and not this
   tool's.
-- **What makes the area-based variant honest.** It leans on D-27's measured
-  density and therefore inherits the unknown-bin coercion fixed in
-  docs/plan/slice-7d.md task 11 (stated in docs/plan/slice-7c.md): a window
-  spanning a bin that was never retrieved must not report a count. An
-  area-based variant built on that figure would state a desert as a cluster
-  across a whole trip rather than at one stop.
+- **What makes the area-based variant honest.** Moved to docs/plan/slice-7e.md
+  task 9 (2026-11-13): its breaks take their options from a stretch about the
+  derived mark rather than from D-27, and the unknown-bin case was already
+  pinned by a test.
 - **How many variants, and whether each is its own artifact.** The procedure
   says the number follows from the permitted day counts and the distinct
   overnight options; the artifact rule says each one is addressable and the

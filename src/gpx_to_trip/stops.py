@@ -38,7 +38,15 @@ from . import survey
 from .day import track_span
 from .geo import DEFAULT_ASCENT_THRESHOLD_M
 from .gpx_io import GpxError
-from .models import NearestCandidate, StopHours, StopPlacement, StopSearch, StopWeight
+from .models import (
+    NearestCandidate,
+    StopAlternative,
+    StopHours,
+    StopPlacement,
+    StopSearch,
+    StopSpan,
+    StopWeight,
+)
 from .pacing import TripPacing
 from .places import CATEGORIES, Place
 from .result import Issue
@@ -46,14 +54,18 @@ from .schedule import (
     Leg,
     add_hours,
     criterion_sentence,
+    km_at_riding_h,
     riding_h_at_km,
 )
 from .weights import CandidateWeight, candidate_weight, is_researched
 
 __all__ = [
     "ALONG_ROUTE_COST_WEIGHT",
+    "AREA_OPTIONS",
+    "AREA_STRETCH_H",
     "DECIDED_POSITION_TOLERANCE_KM",
     "DEFAULT_REACH_BUDGET_M",
+    "DEFAULT_STOP_TARGETS",
     "OFFSET_COST_WEIGHT",
     "DecidedStop",
     "Discovered",
@@ -67,6 +79,7 @@ __all__ = [
     "match_cost_m",
     "match_issues",
     "match_stops",
+    "place_day_stops",
     "place_decided",
     "place_stops",
     "reach_cost_m",
@@ -104,6 +117,30 @@ DEFAULT_REACH_BUDGET_M = 1000.0
 # second route has to test (docs/plan/slice-8.md).
 ALONG_ROUTE_COST_WEIGHT = 0.2
 OFFSET_COST_WEIGHT = 2.0
+
+# Which categories may answer which kind of stop. Planning guidance rather than
+# arithmetic, which is why the command line lets a call override it rather than
+# it being a table inside ``places``; it lives here so a core caller -- stage
+# proposal -- reads the same table ``match-stops`` does. Water is deliberately
+# absent: a four-hundred-metre tap presented as a break is worse than the
+# day-level service gap the discovery pass already measures.
+DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
+    "rest": ("rest", "food", "supplies", "attraction"),
+    "meal": ("food", "supplies"),
+}
+
+# How far an area break runs either side of the riding mark the rule placed it
+# at, in riding hours (A-18). Breaks fall an hour apart (A-12), so half an hour
+# either side is the most before two breaks share a candidate; a quarter leaves
+# a gap between neighbouring stretches as wide as each. Hours rather than
+# kilometres so the stretch follows the trip's pace: at A-05's 16 km/h it is
+# about 4 km either way. One route's reasoning, judged in docs/plan/slice-8.md.
+AREA_STRETCH_H = 0.25
+
+# How many of an area's candidates it names as options, best weight first. The
+# count over the stretch is the figure; the options are what a rider or §6
+# chooses between, and a list of forty is a search result, not a choice.
+AREA_OPTIONS = 3
 
 
 @dataclass(frozen=True)
@@ -715,7 +752,51 @@ def place_stops(
     researched: Collection[tuple[str, int]] = (),
     date: dt.date | None = None,
 ) -> Placed:
+    """``place_day_stops`` over a day saved by ``evaluate-day``, its legs rebuilt from its span.
+
+    The adapter ``match-stops`` reads through: a saved day names its track and
+    boundaries rather than carrying its legs, and the figures that placed the
+    stops are the figures that must move them (``day_legs``).
+    """
+    legs, leg_times = day_legs(day)
+    return place_day_stops(
+        day,
+        legs,
+        leg_times,
+        discovered,
+        targets,
+        decided=decided,
+        reach_budget_m=reach_budget_m,
+        researched=researched,
+        date=date,
+    )
+
+
+def place_day_stops(
+    day: Mapping[str, Any],
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+    discovered: Discovered,
+    targets: Mapping[str, Sequence[str]],
+    decided: Sequence[tuple[str, Mapping[str, Any]]] = (),
+    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
+    researched: Collection[tuple[str, int]] = (),
+    date: dt.date | None = None,
+    area_h: float | None = None,
+) -> Placed:
     """Place every stop of one day against the position, the cost and the weight.
+
+    The one placement step (D-40), taking the day's legs and their riding times
+    as values, so a caller that built them -- stage proposal, from the route
+    view -- places with the same arithmetic as one reading a saved day. ``day``
+    is the day's schedule as recorded: its ``stops``, its ``stop_additions``
+    and its start time.
+
+    With ``area_h``, a rule-placed break commits to a stretch rather than a
+    place: the riding hours either side of its mark, its candidates counted
+    and the best named as options (slice 7e task 9, A-18). A break whose
+    stretch holds no candidate is matched as any other, and so ends a position
+    with its search. A decided stop is never an area: a decision named it.
 
     One pass over both kinds of stop a day has. A rule-placed position is
     resolved against the discovered places, cheapest weighted cost inside the
@@ -741,8 +822,23 @@ def place_stops(
     stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
     # The legs come first: an arrival counts the day's additions, whose mark is
     # a position along the route rather than a riding hour (D-38).
-    legs, leg_times = day_legs(day)
     arrivals = arrival_times(day, date, legs, leg_times)
+    areas: dict[int, dict[str, Any]] = {}
+    if area_h is not None:
+        for index, stop in enumerate(stops):
+            area = _area_stop(
+                stop,
+                legs,
+                leg_times,
+                discovered,
+                tuple(targets.get(str(stop.get("kind", "other")), ())),
+                area_h,
+                reach_budget_m,
+                researched,
+                arrivals.get(index),
+            )
+            if area is not None:
+                areas[index] = area
     positions = [
         StopPosition(
             index=index,
@@ -751,7 +847,7 @@ def place_stops(
             at_time=arrivals.get(index),
         )
         for index, stop in enumerate(stops)
-        if (at_km := stop.get("at_km")) is not None
+        if (at_km := stop.get("at_km")) is not None and index not in areas
     ]
     matches = match_stops(
         positions,
@@ -761,7 +857,7 @@ def place_stops(
         researched=researched,
     )
 
-    rewritten = [dict(stop) for stop in stops]
+    rewritten = [areas.get(index, dict(stop)) for index, stop in enumerate(stops)]
     # About when the rider gets here, on the day's own figures and buffer-free
     # (P3): the report published an arrival estimated by hand because no
     # artifact in a run carried one. A stop nothing could place keeps no
@@ -814,6 +910,117 @@ def place_stops(
         decided=placed_decided,
         issues=issues,
     )
+
+
+def _area_stop(
+    stop: Mapping[str, Any],
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+    discovered: Discovered,
+    categories: Sequence[str],
+    area_h: float,
+    reach_budget_m: float,
+    researched: Collection[tuple[str, int]],
+    at_time: dt.datetime | dt.time | None,
+) -> dict[str, Any] | None:
+    """A rule-placed break as a stretch with its options, or None where it cannot be one.
+
+    The stretch is ``area_h`` of riding either side of the break's mark, clipped
+    to the day. A candidate counts where it lies inside it and reaching it off
+    the track fits the reach budget on its own (D-31's offset term): along the
+    stretch the rider rides anyway. Its options are ranked by D-32's weight at
+    the hour the rider reaches the mark, hours included, and are *offered*,
+    not chosen -- their time is the break's own, outside the day's budget, as
+    ``StopAlternative`` says.
+
+    None where the break has no riding mark, the day no legs, or the stretch no
+    candidate: an area of nothing is a position, and the match records that
+    search (``area_stops_name_their_density`` fails a count of zero).
+    """
+    mark = stop.get("after_h")
+    if not legs or not categories or not isinstance(mark, int | float):
+        return None
+    from_km = km_at_riding_h(max(0.0, float(mark) - area_h), legs, leg_times)
+    to_km = km_at_riding_h(float(mark) + area_h, legs, leg_times)
+    if from_km is None or to_km is None or to_km <= from_km:
+        return None
+    found: dict[tuple[str, int], Place] = {}
+    for place in discovered.places:
+        if (
+            place.category in categories
+            and from_km <= place.at_km <= to_km
+            and OFFSET_COST_WEIGHT * place.offset_m <= reach_budget_m
+        ):
+            # One object can match two categories; it is one option.
+            found.setdefault((place.osm_type, place.osm_id), place)
+    if not found:
+        return None
+
+    weighed = []
+    for place in found.values():
+        reading = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
+        weight = candidate_weight(place, is_researched(place, researched), shut=reading.shut)
+        weighed.append((place, weight, reading))
+    weighed.sort(key=lambda item: (-item[1].value, item[0].offset_m, item[0].at_km))
+    present = sorted({place.category for place in found.values()})
+    sources = sorted({i for name in present for i in discovered.source_ids.get(name, [])})
+    count = len(found)
+    length = to_km - from_km
+    kind = str(stop.get("kind", "other"))
+    duration = stop.get("duration_min") or 0.0
+
+    options = []
+    for place, weight, reading in weighed[:AREA_OPTIONS]:
+        label = survey.place_label(place, CATEGORIES[place.category])
+        options.append(
+            StopAlternative(
+                name=label,
+                kind=kind,
+                duration_min=duration,
+                at_km=round(place.at_km, 3),
+                source_ids=list(discovered.source_ids.get(place.category, [])),
+                notes=(
+                    f"{place.category}, {place.offset_m:.0f} m off the track, weighted "
+                    f"{weight.value:.2f}"
+                    + (f" for being {', '.join(weight.components)}." if weight.components else ".")
+                    + _hours_sentence(reading)
+                ),
+            ).model_dump(mode="json", exclude_none=True)
+        )
+
+    area = {
+        key: value
+        for key, value in stop.items()
+        if key in ("kind", "duration_min", "at_km", "after_h", "criterion")
+    }
+    area.update(
+        {
+            "name": f"{kind.capitalize()} break, km {from_km:.1f}-{to_km:.1f}",
+            "derived": False,
+            "source_ids": sources,
+            "span": StopSpan(
+                from_km=round(from_km, 3),
+                to_km=round(to_km, 3),
+                category=",".join(present),
+                count=count,
+                per_km=round(count / length, 2),
+                source_ids=sources,
+            ).model_dump(mode="json"),
+            "alternatives": options,
+            "notes": (
+                f"A {float(duration):.0f}-minute break anywhere in km {from_km:.1f}-{to_km:.1f}: "
+                f"{area_h * 60:.0f} riding minutes either side of the riding-time mark at "
+                f"{float(mark):.2f} h (A-18), where {count} {'/'.join(present)} candidate(s) "
+                "are mapped within reach of the track. The best by weight are listed as "
+                "options; which one, if any, is the rider's or the adjust step's to settle. "
+                "Mapped in OpenStreetMap, which is not verification that any exists, is "
+                "open, or is reachable."
+            ),
+        }
+    )
+    if at_time is not None:
+        area["arrival"] = at_time.strftime("%H:%M")
+    return area
 
 
 def place_decided(

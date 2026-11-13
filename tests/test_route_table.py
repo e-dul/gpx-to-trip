@@ -192,6 +192,30 @@ def test_a_window_is_a_run_of_route_not_a_single_bin():
     assert windows[0].count == 193
 
 
+def test_the_core_factor_changes_which_windows_are_accepted_never_the_windows():
+    """A window is a maximal run at or above the background; the factor tests its peak.
+
+    So ``peak_ratio`` is the highest factor a window survives, and one scan at
+    the background carries every setting (slice 7e task 9).
+    """
+    counts = [1, 1, 1, 6, 1, 1, 1, 1, 30, 12, 1, 1]
+    bins = _bins(counts)
+    every = density_scan(bins, "attraction", core_factor=1.0, min_candidates=1)
+    assert every is not None
+    spans = {(w.from_km, w.to_km): w for w in every.accepted}
+    for factor in (1.5, 2.0, 3.0, 5.0, 8.0):
+        scan = density_scan(bins, "attraction", core_factor=factor, min_candidates=1)
+        assert scan is not None
+        for window in scan.accepted:
+            assert spans[(window.from_km, window.to_km)].count == window.count
+        expected = {key for key, w in spans.items() if w.peak_ratio >= factor}
+        assert {(w.from_km, w.to_km) for w in scan.accepted} == expected
+
+    background = sum(counts) / len(counts)
+    assert spans[(8.0, 10.0)].peak_ratio == pytest.approx(30 / background)
+    assert spans[(3.0, 4.0)].peak_ratio == pytest.approx(6 / background)
+
+
 # The attraction count per kilometre of ``example/single-day.gpx``, as the
 # route-bins artifact of runs/20261103T092105Z-bins-offline holds it. The empty
 # kilometres are load-bearing: they are two thirds of the route and they are

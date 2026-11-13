@@ -156,6 +156,12 @@ place discovery finds, the questions are whether a reading names the town
 itself or a facility in it, and whether a town answers a mandatory stop on its
 own or only by a facility inside its membership.
 
+**A window's time budget, carried from docs/plan/slice-7e.md task 9
+(2026-11-13).** Each stage variant's day lists the D-27 windows inside it, as
+figures with no time. Turning one into *an hour in town* is the *time in the
+area* rule's, and so this slice's, once the window can be named as the place it
+is.
+
 ## Deliberately not in this slice
 
 - **The day summary naming the towns along the way.** That is `render-report`,

@@ -338,7 +338,7 @@ def _stop_at(
     interval_h: float,
 ) -> dict[str, Any]:
     """One derived stop, positioned along the track by riding time."""
-    at_km = _km_at_time(mark_h, legs, leg_times)
+    at_km = km_at_riding_h(mark_h, legs, leg_times)
     return {
         "kind": kind,
         "name": name,
@@ -470,7 +470,7 @@ def riding_h_at_km(at_km: float, legs: Sequence[Leg], leg_times: Sequence[float]
 
     Interpolated within the leg the position falls in, so the resolution of the
     answer is the resolution of the legs supplied -- the same limit
-    ``_km_at_time`` has, which is what makes the two consistent.
+    ``km_at_riding_h`` has, which is what makes the two consistent.
     """
     if not legs:
         return None
@@ -485,7 +485,7 @@ def riding_h_at_km(at_km: float, legs: Sequence[Leg], leg_times: Sequence[float]
     return elapsed
 
 
-def _km_at_time(mark_h: float, legs: Sequence[Leg], leg_times: Sequence[float]) -> float | None:
+def km_at_riding_h(mark_h: float, legs: Sequence[Leg], leg_times: Sequence[float]) -> float | None:
     """Where ``mark_h`` of riding reaches along the track, in kilometres.
 
     Interpolated within the leg it falls in, so the resolution of the answer is

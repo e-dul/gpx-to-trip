@@ -62,6 +62,7 @@ from .runs import Document, DocumentRead, Run, document_read, inputs_outside, op
 from .stops import (
     ALONG_ROUTE_COST_WEIGHT,
     DEFAULT_REACH_BUDGET_M,
+    DEFAULT_STOP_TARGETS,
     OFFSET_COST_WEIGHT,
     discovered_places,
     place_stops,
@@ -759,17 +760,6 @@ def _gap_coverage_sentence(covering: Sequence[Mapping[str, Any]], unknown: Seque
             f"Unknown for {', '.join(unknown)}, whose query failed in this run — not empty."
         )
     return " ".join(parts)
-
-
-# Which categories may answer which kind of stop. Planning guidance rather than
-# arithmetic, which is why it lives here at the command line and is overridable
-# per call rather than being a table inside ``places``. Water is deliberately
-# absent: a four-hundred-metre tap presented as a break is worse than the
-# day-level service gap the discovery pass already measures.
-DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
-    "rest": ("rest", "food", "supplies", "attraction"),
-    "meal": ("food", "supplies"),
-}
 
 
 def _add_match_stops(subparsers: Any) -> None:

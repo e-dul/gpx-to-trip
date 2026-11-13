@@ -74,6 +74,13 @@ def test_propose_stages_writes_the_first_version_and_names_what_it_read(
 
     proposal = StageProposal.model_validate_json(Path(data["path"]).read_text("utf-8"))
     assert proposal.view and proposal.areas[0].candidates == 3
+    # Every day's breaks are placed (D-58): nothing but hotels was found, so
+    # each stays a position with its search, and one variant is area-based.
+    assert sum(v.area_based for v in proposal.variants) == 1
+    assert sum(s["area_based"] for s in data["variants"]) == 1
+    day = proposal.variants[0].days[0]
+    assert day.stops and all(stop.search is not None for stop in day.stops)
+    assert day.schedule["placement"]["targets"]["meal"] == ["food", "supplies"]
     row = open_run(run).latest_document("stages")
     assert row["derived_from"] == [
         "input/request-record-v1.json",

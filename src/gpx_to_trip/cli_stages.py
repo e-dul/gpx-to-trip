@@ -12,7 +12,14 @@ from .pacing import trip_pacing
 from .result import Issue, Result
 from .route_table import route_view
 from .runs import DocumentRead, Run, document_read, inputs_outside, open_run
-from .stages import day_counts, minimum_days, overnight_areas, propose_variants, summary_issues
+from .stages import (
+    StopContext,
+    day_counts,
+    minimum_days,
+    overnight_areas,
+    propose_variants,
+    summary_issues,
+)
 from .stops import discovered_places
 
 __all__ = ["add_subcommands"]
@@ -107,7 +114,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
             "No discovery pass was found for the route-bins table. Name one with --places.",
         )
     try:
-        places = discovered_places(places_read.path).places
+        discovered = discovered_places(places_read.path)
     except (OSError, ValueError, KeyError) as exc:
         return Result.input_error(
             COMMAND, "places_unreadable", f"Could not read {places_read.path}: {exc}"
@@ -118,6 +125,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
     if isinstance(candidates, Result):
         return candidates
 
+    places = discovered.places
     pacing = trip_pacing(request)
     view = route_view(
         table.get("bins") or [], pacing.speed, [p for p in places if p.category == "overnight"]
@@ -130,7 +138,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         )
     minimum = minimum_days(view, request.limits, pacing)
     counts = day_counts(view[-1].to_km - view[0].from_km, request, minimum)
-    variants = propose_variants(view, request, pacing, counts, candidates)
+    variants = propose_variants(view, request, pacing, counts, candidates, StopContext(discovered))
     issues = [*summary_issues(variants, request, counts, candidates), *notes, *containment]
 
     proposal = StageProposal(
@@ -183,6 +191,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
             {
                 "variant_id": v.variant_id,
                 "strategies": v.strategies,
+                "area_based": v.area_based,
                 "day_count": v.day_count,
                 "meets_hard_limits": v.meets_hard_limits,
                 "boundaries_km": [d.end_km for d in v.days[:-1]],

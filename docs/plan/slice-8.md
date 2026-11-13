@@ -54,7 +54,17 @@ docs/specification.md as well.
   found factors of 2, 3 and 4 return the identical pair of windows, and
   recorded the honest caveat: "this route does not discriminate between that
   rule and the absolute `≥ 40`. Both pick the same two centres." A second
-  route is the cheapest thing that can.
+  route is the cheapest thing that can. Since docs/plan/slice-7e.md task 9
+  every window carries `peak_ratio`, the highest factor it survives, so the
+  verdict is read off one run against the map rather than by re-running at
+  several factors. Two questions go with it: whether the windows' score should
+  carry weights, and whether windows across categories should combine (no
+  need demonstrated yet).
+- **A-18's ±15 riding minutes** — how far an area-based break's stretch runs
+  either side of its derived mark (docs/plan/slice-7e.md task 9), set at a
+  quarter of A-12's hour between breaks so neighbouring stretches never share
+  a candidate. Whether the options it offers are ones
+  a rider would choose between is a question for the map.
 - **The `rest` extent, and "do not narrow".** Justified by 315 benches of 498
   and a longest gap of 8.6 km, both this route's numbers.
 - **`DEFAULT_GAP_WARNING_KM = 30.0`** against a route whose dry stretch

@@ -82,6 +82,12 @@ class DensityWindow:
     count: int
     weight: float
     background_per_km: float
+    # The densest kilometre's count over the background: the highest core
+    # factor this window survives. The factor never changes a window -- a
+    # window is a maximal run of kilometres at or above the background, and the
+    # factor tests only its peak -- so this one figure carries every setting
+    # the rule could be run at (slice 7e task 9).
+    peak_ratio: float
     # The kilometres this window's measurement stops at for want of a figure:
     # a bin on its edge whose category was never counted (``counts`` omits a
     # failed query). Those kilometres are unknown, not below background, so a
@@ -244,6 +250,7 @@ def density_scan(
             count=total,
             weight=float(weighted),
             background_per_km=background,
+            peak_ratio=max(counts[position] or 0 for position in inside) / background,
             unknown_km=unknown_km,
         )
         (accepted if total >= min_candidates else rejected).append(window)

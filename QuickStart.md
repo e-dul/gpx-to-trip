@@ -649,9 +649,15 @@ Reads the request record, the route-bins table and the pass it was built from,
 and the stop candidates `resolve-stops` wrote, each defaulting to the run's
 newest (`--request`, `--bins`, `--places`, `--candidates`). Limits and pace come
 from the request; there are no limit flags. Writes `stages/stages-v<N>.json`:
-every variant, each day a `DayPlan` with its load, violations and figures, and
-what they were computed from (D-57). The response summarises each variant —
-its boundaries, whether it meets the hard limits, its longest day and detour.
+every variant, each day a `DayPlan` with its load, violations, figures and
+placed stops, and what they were computed from (D-57). Each break takes a place
+in reach or keeps its search; the rider's resolved stops are decided stops, and
+an unresolved one makes every day provisional. One more variant, `area_based`,
+copies the first's split and offers each break as a stretch with its options
+instead of a place. Each day's `day_characteristics.windows` lists the density
+windows it passes, with their `peak_ratio` (D-58). The response summarises each
+variant — its boundaries, whether it meets the hard limits, its longest day
+and detour.
 
 Every variant is returned, one that breaks a limit included, compliant ones
 first. Where none meets the hard limits the call exits `3`, names the closest
@@ -693,7 +699,10 @@ Each area comes back as a `StopSpan` — the span, the count, `per_km`, and
 `per_km2` over the corridor that was searched, which is the span by twice the
 category's radius and is what makes two categories comparable — with the
 discovery sources that produced the count. `per_km` is `null` where the span
-has no length, because that figure is then unknown rather than zero. Beside
+has no length, because that figure is then unknown rather than zero.
+`peak_ratio` is the densest kilometre over the background: the highest
+`--core-factor` the window survives, since the factor decides only which
+windows are accepted, never their extent. Beside
 them, `unknown_km` names the kilometres on the span's edge whose category was
 never counted: a bin omits a failed query, so such a kilometre cannot seed a
 core and cannot extend a window, and a window bounded by one holds a count

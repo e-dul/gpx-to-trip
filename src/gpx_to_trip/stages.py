@@ -19,38 +19,52 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from math import ceil
+from typing import Any
 
+from .assemble import SCHEDULE_ONLY_STOP_FIELDS
 from .models import (
     DailyLimits,
     DayCharacteristics,
     DayPlan,
     OvernightArea,
     PlaceResolution,
+    PlannedStop,
     PositionResolution,
     StageArea,
     StageStrategy,
     StageVariant,
     StopCandidate,
+    StopSpan,
     TripRequest,
     UnresolvedResolution,
 )
 from .pacing import TripPacing
 from .result import Issue
-from .route_table import ViewBin
+from .route_table import DensityBin, ViewBin, density_scan
 from .schedule import Leg, StopAddition, day_load, derive_stop_plan
-from .stops import OFFSET_COST_WEIGHT
+from .stops import (
+    AREA_STRETCH_H,
+    DEFAULT_REACH_BUDGET_M,
+    DEFAULT_STOP_TARGETS,
+    OFFSET_COST_WEIGHT,
+    Discovered,
+    place_day_stops,
+)
 
 __all__ = [
     "MAX_DAY_COUNTS",
     "STRATEGIES",
+    "WINDOW_CORE_FACTOR",
     "Span",
+    "StopContext",
     "day_counts",
     "minimum_days",
     "overnight_areas",
     "propose_variants",
+    "route_windows",
     "summary_issues",
 ]
 
@@ -66,6 +80,14 @@ UNBOUNDED_DAY_COUNTS: tuple[int, ...] = (1, 2, 3)
 # The furthest an even-split search for a duration minimum goes before it says
 # no count meets the limit.
 MAX_MINIMUM_SEARCH = 60
+
+
+# The core factor a day's windows are found at: every window at or above the
+# background. A window does not change with the factor, only whether it is
+# accepted, so each carries its ``peak_ratio`` and the reader judges strength
+# from that figure instead of a second run (slice 7e task 9). D-27's own
+# default stays ``propose-areas``' acceptance.
+WINDOW_CORE_FACTOR = 1.0
 
 
 # --- spans and areas -----------------------------------------------------------
@@ -324,6 +346,39 @@ def _mirror(view: Sequence[ViewBin]) -> list[ViewBin]:
 # --- the variants --------------------------------------------------------------
 
 
+def route_windows(view: Sequence[ViewBin], discovered: Discovered) -> list[StopSpan]:
+    """Every density window along the route, per category, with its peak ratio.
+
+    Overnight candidates are left out: where a day can end is the overnight
+    areas', and a window of them is not a place to stop on the way. A category
+    the table never counted has no windows rather than empty ones (D-04).
+    """
+    bins = [DensityBin(from_km=b.from_km, to_km=b.to_km, counts=b.counts) for b in view]
+    categories = sorted({name for b in view for name in b.counts} - {"overnight"})
+    windows: list[StopSpan] = []
+    for category in categories:
+        scan = density_scan(bins, category, core_factor=WINDOW_CORE_FACTOR)
+        if scan is None:
+            continue
+        radius = discovered.radius_m.get(category)
+        for window in scan.accepted:
+            per_km2 = window.per_km2(radius) if radius is not None else None
+            windows.append(
+                StopSpan(
+                    from_km=window.from_km,
+                    to_km=window.to_km,
+                    category=category,
+                    count=window.count,
+                    per_km=None if window.per_km is None else round(window.per_km, 2),
+                    unknown_km=[tuple(edge) for edge in window.unknown_km],
+                    per_km2=None if per_km2 is None else round(per_km2, 2),
+                    peak_ratio=round(window.peak_ratio, 2),
+                    source_ids=list(discovered.source_ids.get(category, [])),
+                )
+            )
+    return sorted(windows, key=lambda w: (w.from_km, w.category))
+
+
 def _characteristics(
     day: int,
     span: Span,
@@ -331,6 +386,7 @@ def _characteristics(
     area: StageArea | None,
     previous_area: StageArea | None,
     limits: DailyLimits,
+    windows: Sequence[StopSpan] = (),
 ) -> DayCharacteristics:
     measured = [b for b in span.bins if b.ascent_m is not None]
     steepest = max(measured, key=lambda b: b.ascent_m or 0.0) if measured else None
@@ -352,6 +408,7 @@ def _characteristics(
         steepest_to_km=steepest.to_km if steepest else None,
         overnight=area,
         previous_area_to_km=previous_area.to_km if previous_area else None,
+        windows=[w for w in windows if w.from_km < span.to_km and w.to_km > span.from_km],
     )
 
 
@@ -449,6 +506,121 @@ def _assess(
     return schedule, violations, time_known
 
 
+@dataclass(frozen=True)
+class StopContext:
+    """What placing a variant's stops reads beyond the day: the pass and its rules.
+
+    The closest existing type is :class:`~gpx_to_trip.stops.Discovered`, and it
+    cannot hold the invariant this exists for: **one placement setting for
+    every variant of a proposal**, so two variants differ by their splits and
+    their granularity, never by the rules their stops were placed under.
+    """
+
+    discovered: Discovered
+    targets: Mapping[str, Sequence[str]] = field(default_factory=lambda: dict(DEFAULT_STOP_TARGETS))
+    reach_budget_m: float = DEFAULT_REACH_BUDGET_M
+
+
+def _decided(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[dict[str, Any]]:
+    """The rider's resolved stops inside the day, as the stop documents placement takes.
+
+    A place outcome names its OSM reference, so its cost and weight are reported
+    against the place (D-40); a position outcome has no place and keeps the
+    rider's kilometre, its figures unknown. The minutes are the rider's, zero
+    where none was given, as the day's load counted them.
+    """
+    stops = []
+    for candidate in candidates:
+        at_km = _candidate_km(candidate)
+        if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
+            continue
+        reading, outcome = candidate.reading, candidate.outcome
+        minutes = reading.minutes
+        stop: dict[str, Any] = {
+            "name": reading.name
+            or (outcome.name if isinstance(outcome, PlaceResolution) else None)
+            or reading.line,
+            "kind": reading.kind,
+            "duration_min": minutes or 0.0,
+            "at_km": at_km,
+            "candidate_id": candidate.candidate_id,
+            "notes": f"The rider's line {reading.line!r}"
+            + ("." if minutes is not None else "; no length was given, so it counts as 0."),
+        }
+        if isinstance(outcome, PlaceResolution):
+            stop["osm_type"] = outcome.osm_type
+            stop["osm_id"] = outcome.osm_id
+        stops.append(stop)
+    return stops
+
+
+def _place(
+    span: Span,
+    schedule: Mapping[str, Any],
+    number: int,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+    context: StopContext,
+    area_h: float | None,
+) -> tuple[list[PlannedStop], dict[str, Any]]:
+    """The day's stops through the one placement step (D-40), and what it was run with.
+
+    The legs are the view's, at the trip's pace -- the same ones that budgeted
+    the day -- so a break moves by the figures that placed it.
+    """
+    legs = span.legs()
+    leg_times = [pacing.speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs]
+    date = request.start_date + dt.timedelta(days=number - 1) if request.start_date else None
+    day = {
+        "start_time": request.start_time_for(number).strftime("%H:%M"),
+        "stops": schedule["stops"],
+        "stop_additions": schedule["stop_additions"],
+    }
+    decided = _decided(span, candidates, last)
+    placed = place_day_stops(
+        day,
+        legs,
+        leg_times,
+        context.discovered,
+        context.targets,
+        decided=[("stop-candidates", {"stops": decided})] if decided else (),
+        reach_budget_m=context.reach_budget_m,
+        date=date,
+        area_h=area_h,
+    )
+    stops = [
+        PlannedStop.model_validate(
+            {k: v for k, v in stop.items() if k not in SCHEDULE_ONLY_STOP_FIELDS}
+        )
+        for stop in placed.stops
+    ]
+    record = {
+        "reach_budget_m": context.reach_budget_m,
+        "targets": {kind: list(names) for kind, names in context.targets.items()},
+        "area_h": area_h,
+        "date": date.isoformat() if date else None,
+        # Research runs after §4, so nothing here was weighed by it.
+        "researched": False,
+        "issues": [issue.to_dict() for issue in placed.issues],
+    }
+    return stops, record
+
+
+def _unresolved_note(candidates: Sequence[StopCandidate]) -> list[str]:
+    """What makes a day provisional: every unresolved line, by its id.
+
+    With no kilometre, every day is one it could fall in.
+    """
+    return [
+        f"{c.reading.field} line {c.reading.line!r} ({c.candidate_id}) is unresolved; "
+        "this day may have to hold it."
+        for c in candidates
+        if isinstance(c.outcome, UnresolvedResolution)
+    ]
+
+
 def _variant(
     view: Sequence[ViewBin],
     ends: Sequence[tuple[int, StageArea]],
@@ -457,8 +629,12 @@ def _variant(
     request: TripRequest,
     pacing: TripPacing,
     candidates: Sequence[StopCandidate],
+    context: StopContext | None = None,
+    area_h: float | None = None,
+    windows: Sequence[StopSpan] = (),
 ) -> StageVariant:
     area_at = dict(ends)
+    unresolved = _unresolved_note(candidates)
     bounds = [-1, *split, len(view) - 1]
     spans = [Span(tuple(view[a + 1 : b + 1])) for a, b in itertools.pairwise(bounds)]
     whole = Span(tuple(view))
@@ -484,6 +660,11 @@ def _variant(
         breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
         riding_days.append(schedule["riding_day_h"] if time_known else None)
         detour_total += schedule["detour_m"]
+        stops: list[PlannedStop] = []
+        if context is not None:
+            stops, schedule["placement"] = _place(
+                span, schedule, number, request, pacing, candidates, last, context, area_h
+            )
         days.append(
             DayPlan(
                 day=number,
@@ -497,7 +678,10 @@ def _variant(
                 end_km=round(span.to_km, 3),
                 distance_km=round(span.distance_km, 3),
                 ascent_m=span.ascent_m,
+                stops=stops,
                 schedule=schedule,
+                provisional=bool(unresolved),
+                uncertainties=unresolved,
                 overnight=(
                     OvernightArea(
                         area=f"km {area.from_km:g}-{area.to_km:g}",
@@ -513,15 +697,16 @@ def _variant(
             )
         )
         characteristics.append(
-            _characteristics(number, span, mean_ascent, area, previous, request.limits)
+            _characteristics(number, span, mean_ascent, area, previous, request.limits, windows)
         )
     deltas = [
         abs(c.preferred_delta_km) for c in characteristics if c.preferred_delta_km is not None
     ]
     return StageVariant(
-        variant_id=f"{len(spans)}d-{strategies[0]}",
+        variant_id=f"{len(spans)}d-{'area-based' if area_h is not None else strategies[0]}",
         day_count=len(spans),
         strategies=strategies,
+        area_based=area_h is not None,
         days=days,
         day_characteristics=characteristics,
         meets_hard_limits=False if errors else (None if unverifiable else True),
@@ -555,6 +740,7 @@ def propose_variants(
     pacing: TripPacing,
     counts: Sequence[int],
     candidates: Sequence[StopCandidate] = (),
+    context: StopContext | None = None,
 ) -> list[StageVariant]:
     """Every distinct split the strategies produce for each day count, assessed.
 
@@ -564,10 +750,19 @@ def propose_variants(
     come first, then those that could not be checked, then those that break
     one; within each, by day count and strategy. The order between them past
     that is the agent's.
+
+    With a ``context`` each day's stops are placed (slice 7e task 9): a place
+    where one is in reach, a position with its search where none is, the
+    rider's resolved stops as decided ones. And one more variant is added --
+    the first one's split, area-based: each break a stretch of
+    ``AREA_STRETCH_H`` either side of its mark with its options (A-18). It
+    follows the variant it copies, whose verdict it shares.
     """
     areas = overnight_areas(view)
     ends = _ends(view, areas)
     variants: list[StageVariant] = []
+    splits: dict[str, tuple[int, ...]] = {}
+    windows = route_windows(view, context.discovered) if context is not None else []
     for days in counts:
         found: dict[tuple[int, ...], list[StageStrategy]] = {}
         for strategy in STRATEGIES:
@@ -575,15 +770,39 @@ def propose_variants(
             if split is not None:
                 found.setdefault(split, []).append(strategy)
         for split, strategies in found.items():
-            variants.append(_variant(view, ends, split, strategies, request, pacing, candidates))
-    return sorted(
-        variants,
-        key=lambda v: (
+            variant = _variant(
+                view, ends, split, strategies, request, pacing, candidates, context, None, windows
+            )
+            variants.append(variant)
+            splits[variant.variant_id] = split
+
+    def order(v: StageVariant) -> tuple:
+        return (
             _VERDICT_ORDER[v.meets_hard_limits],
             v.day_count,
             STRATEGIES.index(v.strategies[0]),
-        ),
-    )
+            v.area_based,
+        )
+
+    variants.sort(key=order)
+    if context is not None and variants:
+        first = variants[0]
+        variants.append(
+            _variant(
+                view,
+                ends,
+                splits[first.variant_id],
+                first.strategies,
+                request,
+                pacing,
+                candidates,
+                context,
+                AREA_STRETCH_H,
+                windows,
+            )
+        )
+        variants.sort(key=order)
+    return variants
 
 
 def summary_issues(

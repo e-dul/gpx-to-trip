@@ -190,6 +190,7 @@ facts. Revisit them when evidence changes.
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 | A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
 | A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
+| A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it that the reach budget's offset term admits, the best three by D-32's weight named as options. Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/stops.py` (D-58). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-8.md). |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
@@ -570,7 +571,12 @@ derived, or the position a decision stated), what reaching the candidate costs
 in metres (D-31), and what the candidate is worth (D-32), the research
 component included.
 
-`match-stops` is that step. It resolves the day's rule-placed positions as
+`stops.place_day_stops` is that step, wherever placement runs: it takes the
+day's legs and their riding times as values, so every caller places by the
+figures that budgeted the day. `match-stops` calls it through `place_stops`,
+which rebuilds a saved day's legs from its span; `propose-stages` calls it for
+every variant day (D-58); §6's adjust is to call it too, never a second
+placement (slice 7e tasks 11 and 12). It resolves the day's rule-placed positions as
 D-25 already describes, and it also takes `--stop`, one document per stop a
 decision placed — a researched visit, something the rider asked for — in the
 same shape `assemble-day --stops` takes. Every stop it places carries a
@@ -2409,6 +2415,55 @@ Rejected: a preflight before any variant (task 13), whose even-split estimate a
 real split supersedes; withholding a variant that breaks a limit; limit flags on
 the command; and ending a day at any kilometre, which leaves the overnight area
 to be found afterwards.
+
+### D-58 — A variant's days carry their stops, and one variant commits to stretches
+
+`propose-stages` places every variant day's stops through D-40's one step,
+with the legs the day was budgeted on, the pass the route table was built
+from and `match-stops`' default targets, now `stops.DEFAULT_STOP_TARGETS`.
+So a variant's days are `DayPlan`s with their stops, and a chosen variant
+becomes the plan's days with no placement left to do.
+
+- **A named variant commits to places.** A rule-placed break takes the place
+  in reach the weighted cost chooses, or stays a position carrying its
+  search. The rider's resolved stops are decided stops carrying their
+  `candidate_id`: a place outcome has its cost and weight reported against the
+  place, a position outcome keeps the rider's kilometre with its figures
+  unknown. Each day's `schedule.placement` records the budget, the targets,
+  the date the hours were read for, and the issues; research runs after §4,
+  so nothing was weighed by it.
+- **One variant is area-based**: the first variant's split, `area_based`
+  true, id `<n>d-area-based`. Each rule-placed break whose stretch holds a
+  candidate is a `PlannedStop` with a `span` — the stretch (A-18), the count,
+  the source — its options as `alternatives`, its minutes and its arrival at
+  the mark; one whose stretch holds none is matched as any other. Decided stops
+  are never areas. The overnights are areas in every variant, so the variants
+  differ by stops only.
+- **An unresolved line makes every day provisional**, each naming it in
+  `uncertainties`: with no kilometre, every day is one it could fall in.
+- **Each day lists where stopping makes sense**: every D-27 window overlapping
+  it, per category but overnight, found at the background itself and
+  accepted by A-16's occupancy, each with its `peak_ratio` — its densest
+  kilometre over the background. The core factor never changes a window,
+  only which are accepted, so that one figure carries every setting and no
+  second run or parameter is needed. Figures with no time; which window a
+  break or a visit uses is the adjust step's.
+
+Reason: a variant whose days hold no stops leaves §6 to place every one, and
+a rider shown variants cannot compare what a day offers. The area-based
+variant is the one that leaves the agent most room: a break with its options
+and a rough time rather than a place chosen on unweighted tags before any
+research. Its stretch is not a D-27 window, because breaks fall mid-route
+where windows are weak or absent — on the slice-6a route every window at
+factor 2 is a start or end town.
+
+Rejected: an area-based variant with every stop an area regardless of its
+candidates (an area of nothing fails `area_stops_name_their_density`);
+choosing between place and area per stop by how many candidates are in
+reach (a second rule beside the variant that already makes that choice);
+density at several core factors as a parameter, which hands the agent a
+setting to pick rather than a figure to read; and a window's time budget,
+which is docs/plan/slice-8b.md's *time in the area*.
 
 ## 10. Retired ids
 

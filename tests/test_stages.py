@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, time
 
 import pytest
+from place_helpers import _place
 
 from gpx_to_trip.models import (
     DailyLimits,
@@ -16,16 +17,19 @@ from gpx_to_trip.models import (
     candidate_id,
 )
 from gpx_to_trip.pacing import SpeedModel, TripPacing
+from gpx_to_trip.places import CATEGORIES, Place
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.schedule import Leg, day_load, derive_stop_plan
 from gpx_to_trip.stages import (
     STRATEGIES,
+    StopContext,
     day_counts,
     minimum_days,
     overnight_areas,
     propose_variants,
     summary_issues,
 )
+from gpx_to_trip.stops import Discovered
 from gpx_to_trip.validate import _day_pacing
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
@@ -328,3 +332,132 @@ def test_the_summary_names_what_nothing_can_place_or_bound():
 def test_no_split_at_all_is_an_error_naming_the_day_counts():
     (issue,) = summary_issues([], _request(preferred_distance_km=50.0), [3])
     assert issue.code == "no_stage_variant" and issue.severity == "error"
+
+
+# --- a variant's stops (slice 7e task 9) -------------------------------------------
+
+
+def _discovered(*places: Place) -> Discovered:
+    return Discovered(
+        places=list(places),
+        radius_m={p.category: CATEGORIES[p.category].radius_m for p in places},
+        source_ids={p.category: [f"osm-{p.category}-1"] for p in places},
+    )
+
+
+def _food(at_km: float, osm_id: int, **overrides) -> Place:
+    return _place(at_km, "food", osm_id, **overrides)
+
+
+def _stops_by_kind(day) -> dict:
+    """The first stop of each kind along the day."""
+    found: dict = {}
+    for stop in day.stops:
+        found.setdefault(stop.kind, stop)
+    return found
+
+
+def test_without_a_pass_no_stop_is_placed_and_no_area_variant_is_added():
+    (variant,) = propose_variants(_view(80), _request(), PACING, [1])
+
+    assert variant.days[0].stops == []
+    assert "placement" not in variant.days[0].schedule
+
+
+def test_a_break_takes_a_place_in_reach_and_one_with_none_keeps_its_search():
+    """80 km at 20 km/h: rests at the first and third hours (km 20, 60), the meal at the second."""
+    context = StopContext(_discovered(_food(40.3, 1, name="Bar")))
+    named, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    assert (named.area_based, area.area_based) == (False, True)
+    stops = _stops_by_kind(named.days[0])
+    assert stops["meal"].name == "Bar"
+    assert stops["meal"].derived is False
+    assert stops["meal"].placement is not None
+    assert stops["meal"].arrival is not None
+    assert stops["rest"].derived is True
+    assert stops["rest"].search is not None
+    record = named.days[0].schedule["placement"]
+    assert record["area_h"] is None
+    assert record["researched"] is False
+    assert record["date"] == "2026-06-12"
+
+
+def test_the_area_based_variant_offers_a_stretch_with_its_best_options():
+    context = StopContext(
+        _discovered(
+            _food(37.0, 1, name="Bar A"),
+            _food(41.0, 2),
+            _food(44.0, 3, name="Bistro", tags={"website": "https://example.org"}),
+            _food(46.0, 4, name="Outside"),  # past km 45: 15 minutes at 20 km/h is 5 km
+            _food(42.0, 5, offset_m=800.0),  # 1.6 km out and back is over the reach budget
+        )
+    )
+    named, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    assert area.variant_id == "1d-area-based"
+    assert area.strategies == named.strategies
+    assert [d.end_km for d in area.days] == [d.end_km for d in named.days]
+    meal = _stops_by_kind(area.days[0])["meal"]
+    assert meal.span is not None
+    assert (meal.span.from_km, meal.span.to_km) == (pytest.approx(35.0), pytest.approx(45.0))
+    assert meal.span.count == 3
+    assert meal.span.source_ids == ["osm-food-1"]
+    assert [option.name for option in meal.alternatives] == [
+        "Bistro",
+        "Bar A",
+        "Unnamed food (OSM node/2)",
+    ]
+    assert meal.at_km == pytest.approx(40.0)  # the mark, not a chosen place
+    assert meal.placement is None
+    assert meal.arrival is not None
+    assert meal.duration_min == _stops_by_kind(named.days[0])["meal"].duration_min
+    # The rest at km 20 has nothing in its stretch, so it is matched like any other.
+    rest = _stops_by_kind(area.days[0])["rest"]
+    assert rest.span is None
+    assert rest.search is not None
+
+
+def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
+    visit = _candidate("Zamek Grodno", 20.0, minutes=120)
+    context = StopContext(_discovered(_place(20.1, "attraction", 1, name="Zamek Grodno")))
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+
+    (stop,) = [s for s in named.days[0].stops if s.candidate_id == visit.candidate_id]
+    assert stop.duration_min == 120
+    assert stop.placement is not None
+    assert stop.placement.placed_by == "decision"
+    assert stop.at_km == pytest.approx(20.1)  # the place's position, not the reading's
+
+
+def test_an_unresolved_line_makes_every_day_provisional_naming_it():
+    unknown = _candidate("Bardo", 70.0, resolved=False)
+    context = StopContext(_discovered())
+    variants = propose_variants(_view(100, {49: 2}), _request(), PACING, [2], [unknown], context)
+
+    for variant in variants:
+        for day in variant.days:
+            assert day.provisional is True
+            assert any(unknown.candidate_id in note for note in day.uncertainties)
+
+
+def test_each_day_lists_the_windows_it_passes_with_their_strength():
+    view = _view(80)
+    for b in view:
+        b.counts["food"] = 4  # a background of about 4.1 per occupied kilometre
+    view[30].counts["food"] = 7  # a weak cluster on day 1: enough for an hour, ratio 1.7
+    view[70].counts["food"] = 12  # a strong one on day 2: ratio 2.9
+    view[49].counts["overnight"] = 2
+    view[49] = ViewBin(**{**view[49].__dict__, "overnight_offset_m": 200.0})
+    context = StopContext(_discovered(_food(30.5, 1)))
+    variant = propose_variants(view, _request(), PACING, [2], context=context)[0]
+
+    first, second = variant.day_characteristics
+    (weak,) = [w for w in first.windows if w.category == "food"]
+    (strong,) = [w for w in second.windows if w.category == "food"]
+    assert weak.peak_ratio < 2.0 < strong.peak_ratio  # both kept; the reader weighs them
+    assert strong.count >= 12
+    assert strong.source_ids == ["osm-food-1"]
+    assert not [
+        w for d in variant.day_characteristics for w in d.windows if w.category == "overnight"
+    ]

@@ -811,6 +811,7 @@ def _handle_propose_areas(args: argparse.Namespace) -> Result:
                 per_km=None if window.per_km is None else round(window.per_km, 2),
                 unknown_km=[list(span) for span in window.unknown_km],
                 per_km2=_density_per_km2(window, radius_m),
+                peak_ratio=round(window.peak_ratio, 2),
                 source_ids=source_ids,
             ).model_dump(mode="json"),
             "allowance_min": args.allowance_min,
