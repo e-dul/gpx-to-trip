@@ -115,16 +115,12 @@ Revised 2026-11-11.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
 - [x] **3. §4** — done 2026-11-13: 9 (+ 12) → 10.
 - [x] **4. §6** — done 2026-11-13: 15 → 11 → 17, 16, 18.
-- [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 18, the report states the plan's granularity and puts an area's choices to the rider, 2026-11-13. 16, §6's *Agent owns* narrowed and the buffer as `propose-stages --buffer-h`, 2026-11-13. 17, procedure 1.3v's §4 / §6 division, 2026-11-13. 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- [ ] **5. Close** — 21. (19 done 2026-11-13.)
+- **Done:** 19, the documents and SKILL.md mapped onto procedure 1.3v (D-62), 2026-11-13. 18, the report states the plan's granularity and puts an area's choices to the rider, 2026-11-13. 16, §6's *Agent owns* narrowed and the buffer as `propose-stages --buffer-h`, 2026-11-13. 17, procedure 1.3v's §4 / §6 division, 2026-11-13. 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
   docs/plan/slice-8b.md.
-
-**For task 21:** `runs/20261105T200405Z-single-day` was discovered with regex
-filters and 0.75 × r spacing; this run uses D-51 and D-52, so diff the two
-place sets before reading a stop difference as `propose-stages`'.
 
 ## The tasks
 
@@ -1208,7 +1204,26 @@ landing and D-16's status say so. Original statement: Procedure
 § Completion and L-10 allow it; the report has to present one as a proposition
 to refine and not as a specific plan with the specifics missing.
 
-**19. The documents.** docs/specification.md — the §3.1 match rule (task 5's
+**19. The documents.** **Done 2026-11-13.** The specification rows landed
+with their tasks (D-55 for task 5's sub-decisions, D-40 and D-25 for tasks 12
+and 16, D-53 for the category field), and task 7's is D-62. docs/development.md
+was kept current task by task. `.claude/skills/plan-trip/SKILL.md` now walks
+1.3v in its order: its opening names §1–§6, §8, §9 and the rider's acceptance;
+*What this skill does not do* drops §4 and keeps §7 and a correction after the
+close; §2 no longer reports a route over a daily limit as a contradiction (§4's
+variants answer feasibility); §3 searches the whole vocabulary, overnight
+included, nothing narrowed by the request (D-53); a new §3.1 step writes the
+readings — one per line, verbatim, a kilometre only where given, a worked
+example — and says what an unresolved line becomes; stage proposal and the
+choice are step 4, before research (step 5, its candidates within the chosen
+days); step 10 asks the rider before closing and treats a change as §10 inside
+the run. **Re-measured** by slice-7a task 5's method (SKILL.md, procedure.md,
+vision.md § Non-negotiables; the specification excluded): 107,691 bytes,
+≈ 26.9k tokens, against 101,859. SKILL.md is 39,147 bytes against 39,175 —
+the steps it now runs replaced the old chain's prose; procedure.md is 67,191
+against 61,331, 1.2v and 1.3v's revisions. The cut slice-7a deferred is
+docs/plan/slice-7g.md task 7's, with this figure as its baseline.
+Original statement: docs/specification.md — the §3.1 match rule (task 5's
 four sub-decisions, a row each), D-40's wording, where a placeless preference
 lives (task 7), D-25 against §6's three verbs (task 16), and the request's
 category field. These are the register answers, landing as rows because there
@@ -1269,65 +1284,70 @@ density window `propose-areas` already finds, or a spatial object of its own.
 This file does not restate it.
 **21. The closing run, read by three slices.** It runs the skill task 19
 mapped, so §3.1 and §4 are executed by the tools this slice built rather than
-by hand. Three readings, none restating another: a request that states no day
-boundaries is planned over the same track and compared against
-`runs/20261105T200405Z-single-day` (this slice); every published figure traces
-to an artifact and no output was overwritten (docs/plan/slice-7d.md § Done
-when); and what the planner had to load, whether each decision traces to a
-recorded criterion, and whether a §9 obligation was lost in the cutting
-(docs/plan/slice-7a.md task 8 and its Done-when, which is not finished until
-this run is read). `validate-plan` exits `0` and the run closes `complete`.
-The comparison is written once per reader, in that reader's file.
+by hand. Three readings, none restating another, each written once in its
+reader's file. Rewritten 2026-11-13 after tasks 9–19 changed the chain.
 
-**What 7d changed about closing, which the mapped skill has to carry**
-(2026-11-10). The run cannot close `complete` until each of
-`runs.REQUIRED_FOR_COMPLETE` has a **successful** call recorded —
-`inspect-route`, `find-places-along-route`, `resolve-stops` (since task 4),
-`evaluate-day`, `match-stops`, `assemble-day`, `save-plan`, `validate-plan`,
-`save-report`, `export-days` — and `save-report` and `export-days` are two the
-old skill did not run at all. Research and `propose-areas` are deliberately not
-required. **`propose-stages` joins that list, and `evaluate-day` and `match-stops`
-leave it with task 11** (owner, 2026-11-10 and 2026-11-11): §4 and
-§3.1 are steps of the spine, so a run that closes `complete` without them is a
-run that skipped a step while claiming it ran. Adding them is a line each in
-`runs.REQUIRED_FOR_COMPLETE`, and the closing run is the first that has to
-satisfy it.
-After the close, every write into the run is refused (D-47), so the last note
-goes before it.
+**Expect a few runs, not one** (owner, 2026-11-13). First, several requests
+over the default single-day track (`example/single-day.gpx`), each a fresh run,
+with fixes landing between them; then, once those hold, the owner's own runs.
+The readings below are taken from the run that closes this slice, and a
+finding from an earlier run is fixed rather than carried.
 
 **It is the first run that can find a bug, and it should be read that way.**
-docs/plan/slice-6a.md's run found two defects in its own slice's code — a
-decided stop's join in `source_ids` that failed `source_ids_resolve`, and an
-arrival computed from the riding time alone that published 13:52 for a stop the
-rider reaches at 14:50 — both fixed in the run with a regression test each,
-both having passed the whole suite before and after. That is the argument for
-ending a slice in a run, and 7d had none: its checks are isolated checks over a
-fixture run, so **this is the first time 7d's chain runs end to end on a real
-track**. What it is positioned to catch, beyond this slice's own tools: a
-consumer that names a pass it did not read; a second `evaluate-day` whose day
-is assembled from the first one's schedule; `export-days` taking boundaries
-from a plan version that is not the one the report names; a required call the
-skill makes without `--run`, which now blocks `close-run`; and a figure in the
-report that traces to no row. Each is a path the fixture checks assert and no
-agent has yet walked.
-
-**A defect this run finds is fixed in the run, with a regression test**, as 6a
-did — not carried to the next slice as a finding, unless it is a design
+docs/plan/slice-6a.md's run found two defects in its own slice's code, both
+having passed the whole suite, both fixed in the run with a regression test
+each. This is the first time the new chain — propose, select, adjust, save —
+runs end to end on a real track, and the first time 7d's chain does: until now
+both were checked over fixture runs. **A defect a run finds is fixed then, with
+a regression test**, not carried to the next slice, unless it is a design
 question rather than a fault.
 
-**This task is also where 7d is checked as built rather than as reported.**
-The run is the first to exercise the whole chain end to end, so it is the place
-each of these is either confirmed or found wanting: no output overwritten and
-every consumer naming the pass it read; one naming policy with no tool
-choosing its own path — **and four writers still do** (`save-request` went
-in task 0): the three research writers, `save-research-plan`,
-`save-worker-result` and `merge-research`, are docs/plan/slice-8a.md
-§ *Carried in*'s (owner, 2026-11-12), and `inspect-route`'s profile this task
-adopts or records as deliberate; the
-report versioned by `save-report` with every marker replaced; a foreign run
-document refused; and a published figure re-derived from the artifact its row
-names, which docs/plan/slice-7d.md demonstrated over a fixture run and this run
-demonstrates over a real one.
+- **How to run it.**
+  - [ ] A fresh run per request through `/plan-trip`, every call with `--run`;
+        the track `example/single-day.gpx`; requests stating no day boundaries,
+        varied — a stated pace or stop pattern, a rider-named stop, a limit the
+        route tests.
+  - [ ] Package 0.2.0, so the manifest's `tool_version` separates these runs
+        from 0.1's (D-48, D-61).
+- **What must hold to close `complete`.**
+  - [ ] Each of `runs.REQUIRED_FOR_COMPLETE` has a successful call:
+        `inspect-route`, `find-places-along-route`, `resolve-stops`,
+        `propose-stages`, `select-variant`, `save-plan`, `validate-plan`,
+        `save-report`, `export-days` (D-61).
+  - [ ] `validate-plan` exits `0`; the report has every `TO WRITE` marker
+        replaced.
+  - [ ] The rider was asked and accepted before `close-run`, with any change
+        made inside the run (procedure § Working notes; SKILL step 10).
+- **What to measure**, recorded here until the slice closes.
+  - [ ] The size of `stages/stages-v<N>.json` (task 9, Q7): whether every
+        variant's placed stops make it too large to read.
+  - [ ] Whether A-18's ±15 riding minutes give an area break a real choice of
+        options (task 9), for docs/plan/slice-8.md.
+  - [ ] The buffer the agent set with `--buffer-h`, and the reason it gave
+        (task 16).
+  - [ ] The report's granularity header and *To refine with the rider*, read
+        by the owner on a real plan (task 18, to be revisited then).
+  - [ ] The place sets of this run and `runs/20261105T200405Z-single-day`,
+        diffed before any stop difference is read as `propose-stages`':
+        that run was discovered with regex filters and 0.75 × r spacing, this
+        one with D-51 and D-52.
+- **The three readings.**
+  - [ ] **7e's comparison**: the plan over a request stating no boundaries
+        against `runs/20261105T200405Z-single-day`'s on the rider's own,
+        including the honest outcome where the variant-based plan is worse; and
+        *the closing plan answers its request* (§ Done when).
+  - [ ] **7d's traceability**: no output overwritten, every consumer naming the
+        pass it read, a foreign run document refused, the report versioned, and
+        a published figure re-derived from the artifact its row names — shown
+        over a fixture by `tests/test_traceability.py`, here over a real run.
+        The four writers still choosing their own path — `save-research-plan`,
+        `save-worker-result`, `merge-research` (docs/plan/slice-8a.md
+        § *Carried in*) and `inspect-route`'s profile — are adopted or recorded
+        as deliberate.
+  - [ ] **7a's load and §9 obligations** (docs/plan/slice-7a.md task 8): what
+        the planner had to load against task 19's 107,691 bytes, whether each
+        decision traces to a recorded criterion, and whether a §9 obligation
+        was lost.
 
 ## Done when
 

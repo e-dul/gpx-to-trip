@@ -1517,7 +1517,9 @@ and the span is the figure a planner typed, so the span is the one in doubt.
 ### D-25 — A stop takes a place in reach of its position, or records the search
 
 The placement step (D-40) resolves a day's rule-placed stops against the places
-the run discovered, every stop in one call. A stop keeps the position the rule gave it
+the run discovered, every stop in one call. What §6 may change of it is the
+place — kept, declined, or settled to another — never a break's position or
+its length (procedure 1.3v §6, D-60). A stop keeps the position the rule gave it
 and takes a place only if reaching it is within the stop's reach budget
 (D-31). It is never moved further to find one.
 
@@ -2560,6 +2562,37 @@ is the request's; `--allowance-min` is docs/plan/slice-8b.md's *time in the
 area*; `--core-factor` became `peak_ratio` (D-58); a speed or stop-time flag is
 a rider fact (D-54). Rejected too: migrating old runs, and a duplicate-stop
 check in `validate-plan` against a mechanism that no longer exists.
+
+### D-62 — A preference that names no place lives in `interests`, and no tool matches it
+
+A rider's preference — *point out anything worth a look, as a reminder rather
+than a stop* — is `interests`, their words in `stated`, and where it names
+kinds of place, `interest_categories` too (D-53). No new field. A tool reads
+only `interest_categories`, as an order and never a filter: `resolve-stops`
+orders the options it offers by it. The free text is the agent's to read and
+plan by; no tool matches it.
+
+A `mandatory_stops` or `locked_decisions` line that names no place comes back
+from `resolve-stops` unresolved, as a name nothing matched does: the tool does
+not tell the two apart, and `StopCandidate` keeps its three outcomes. The agent
+decides what the line is — a preference moves to `interests` in a new request
+version, the quote kept (D-42); a stop stays a named unresolved constraint,
+which makes every day it could fall in provisional (D-58).
+
+**Not in the report and no check, for now.** An interest informs the agent's
+decisions and is not dropped silently, but it may be impossible to serve on
+the route, so whether a plan served it is not yet a decision a check or a
+report section can take. `propose-stages` does not read `interest_categories`
+yet: ordering an area break's options by it is the obvious first use, and is
+not built.
+
+Reason: an interest reached the plan and nothing read it (slice-7a-map.md D2),
+and a field per kind of preference would grow the request without a tool to
+read it. Keeping the free text the agent's, and the categories an order, is
+what D-53 already decided for matching.
+
+Rejected: a field of its own for placeless preferences; matching free text
+against discovered places; a check that each interest was served.
 
 ## 10. Retired ids
 

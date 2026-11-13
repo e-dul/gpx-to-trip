@@ -88,6 +88,18 @@ In the order that makes each next one safe.
         docs/plan/slice-x.md going the same way once each finding they hold
         has a home. **The project owner decides this before it starts:**
         these files are also the only narrative of how the plan got here;
+  - [ ] **the planning load trimmed**, the cut docs/plan/slice-7a.md task 5
+        deferred until the procedure was mapped onto the skill (assigned
+        2026-11-13). Its baseline is docs/plan/slice-7e.md task 19's
+        re-measurement by 7a's method — SKILL.md, procedure.md and vision.md
+        § Non-negotiables, the specification excluded: 107,691 bytes,
+        ≈ 26.9k tokens (SKILL.md 39,147, procedure.md 67,191). Where 7a found
+        the weight still applies: the restatements of `D-` rules in both
+        documents (cite the id, docs/documentation.md's third test), and
+        procedure prose for steps the skill does not run, now §7 alone. Task
+        9's generated command sections shrink the skill's half; this is the
+        procedure's half, and no §9 obligation may be lost in the cut — the
+        acceptance 7a set (its task 8). Re-measured after, by the same method.
   - [ ] the cadence written into PLAN.md § Planning the next slice: a
         consolidation slice after every two or three feature slices.
 - [ ] **8. Plan files form a queue**, once task 7 has cleared the old ones: a
