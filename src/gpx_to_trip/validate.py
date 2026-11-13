@@ -22,6 +22,12 @@ CheckStatus = Literal["pass", "warn", "fail"]
 # route never line up exactly. This is the margin treated as the same place.
 _POSITION_TOLERANCE_KM = 0.5
 
+# How far from the preferred distance a day may end before its boundary needs a
+# reason: one route-bins row, the width a stage boundary is chosen at (D-23).
+# A constant rather than the stages document's figure, because a plan on the
+# rider's own boundaries has no stages document (slice 7e task 10).
+BOUNDARY_TOLERANCE_KM = 1.0
+
 # A check reports an outcome; an issue reports a gravity. The two vocabularies
 # do not line up on their own, so the mapping is explicit. A passing check maps
 # to a note, but :meth:`ValidationReport.issues` drops it: it belongs in the
@@ -134,6 +140,7 @@ def validate_plan(
         _check_provisional_days_name_their_blocker(plan),
         _check_derived_stops_report_their_search(plan),
         _check_area_stops_name_their_density(plan),
+        _check_off_preferred_days_give_a_reason(plan),
         _check_claims_are_verified_or_leads(plan),
         _check_stop_hours_allow_the_arrival(plan),
         _check_worker_findings_reach_the_plan(plan, worker_results),
@@ -180,6 +187,41 @@ def _check_derived_stops_report_their_search(plan: Plan) -> CheckResult:
         f"{len(silent)} rule-placed stops record no search. If this run searched the "
         "route, each of them claims nothing is known where something may be.",
         {"stops": silent},
+    )
+
+
+def _check_off_preferred_days_give_a_reason(plan: Plan) -> CheckResult:
+    """A day off the preferred distance says why it ends where it does (R-07).
+
+    Procedure §4's rule made a check: undershoot where the climbing pays for it,
+    overshoot where no overnight area sits nearer, and record the reason with
+    the boundary either way. Every day, the last included -- the route's end is
+    a reason like any other, and one rule is easier to follow than one with an
+    exception. A warning: the figures stand, the explanation is what is missing.
+    """
+    code = "off_preferred_days_give_a_reason"
+    preferred = plan.request.limits.preferred_distance_km
+    if preferred is None:
+        return CheckResult(code, "pass", "No preferred distance is stated, so no day is off it.")
+    missing = [
+        {"day": day.day, "distance_km": day.distance_km, "off_km": round(off, 3)}
+        for day in plan.days
+        if abs(off := day.distance_km - preferred) > BOUNDARY_TOLERANCE_KM
+        and not (day.boundary_reason or "").strip()
+    ]
+    if not missing:
+        return CheckResult(
+            code,
+            "pass",
+            f"Every day within {BOUNDARY_TOLERANCE_KM:g} km of the preferred "
+            f"{preferred:g} km, or saying why it is not.",
+        )
+    return CheckResult(
+        code,
+        "warn",
+        f"{len(missing)} day(s) end more than {BOUNDARY_TOLERANCE_KM:g} km from the preferred "
+        f"{preferred:g} km without a boundary_reason saying why.",
+        {"preferred_distance_km": preferred, "days": missing},
     )
 
 

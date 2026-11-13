@@ -889,6 +889,16 @@ class DayPlan(StrictModel):
     ascent_m: NonNegativeFloat | None = None
     stops: list[PlannedStop] = Field(default_factory=list)
     overnight: OvernightArea | None = None
+    boundary_reason: BoundedText | None = Field(
+        default=None,
+        description=(
+            "Why this day ends where it does, in the agent's words, where it is more than a "
+            "kilometre from the preferred distance either way: the climbing that pays for a "
+            "short day, the overnight area a long one had to reach, the rider's own boundary, "
+            "the route's end (procedure \u00a74, R-07). validate-plan warns where such a day "
+            "has none."
+        ),
+    )
     schedule: dict[str, object] | None = Field(
         default=None, description="Output of evaluate_day, including its assumptions."
     )
@@ -1444,6 +1454,16 @@ class DayJudgement(StrictModel):
         ),
     )
     overnight: OvernightArea | None = None
+    boundary_reason: BoundedText | None = Field(
+        default=None,
+        description=(
+            "Why this day ends where it does, in the agent's words, where it is more than a "
+            "kilometre from the preferred distance either way: the climbing that pays for a "
+            "short day, the overnight area a long one had to reach, the rider's own boundary, "
+            "the route's end (procedure \u00a74, R-07). validate-plan warns where such a day "
+            "has none."
+        ),
+    )
     provisional: bool = Field(
         default=False,
         description=(
@@ -1984,6 +2004,29 @@ class StageProposal(StrictModel):
     variants: list[StageVariant]
 
 
+class StageSelection(StrictModel):
+    """The variant the agent plans on, and why, at the end of §4.
+
+    The closest existing type is :class:`DayJudgement`, and it cannot hold the
+    invariant this exists for: **one decision over the whole trip, naming the
+    proposal it chose from, beside what it rejected** -- procedure §4 keeps the
+    other variants for §7, §8 and the report, so what each gives up is recorded
+    with the choice rather than reconstructed later (slice 7e task 10). The
+    proposal it chose from is not a field: ``select-variant`` resolves the
+    newest and its row's ``derived_from`` names it. A first cut, refined in use.
+    """
+
+    variant_id: OneLine = Field(description="A variant_id of the proposal it chose from.")
+    reason: BoundedText = Field(description="Why this variant, in the agent's words.")
+    alternatives: dict[str, BoundedText] = Field(
+        default_factory=dict,
+        description=(
+            "Per other variant_id, what it gives up against the chosen one. Keyed by id so "
+            "a reader can find the variant the sentence is about."
+        ),
+    )
+
+
 # Deliberately unpublished, and why: ``NearestCandidate``, ``StopSearch``,
 # ``StopWeight``, ``StopSpan``, ``StopPlacement``'s neighbours and
 # ``MergedCandidate`` are written by a tool and only read -- a caller that
@@ -2017,6 +2060,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "stop-candidate": StopCandidate,
     "stop-candidates": StopCandidates,
     "stage-proposal": StageProposal,
+    "stage-selection": StageSelection,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,

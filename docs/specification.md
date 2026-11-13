@@ -2465,6 +2465,42 @@ density at several core factors as a parameter, which hands the agent a
 setting to pick rather than a figure to read; and a window's time budget,
 which is docs/plan/slice-8b.md's *time in the area*.
 
+### D-59 — The agent's choice of variant is a run document, and the plan is built from it
+
+At the end of §4 the agent records the variant planning continues with:
+`select-variant` takes its draft — the `variant_id`, the reason, and what each
+other variant gives up (`StageSelection`) — checks it against the run's newest
+proposal and writes `stages/selection-v<N>.json`, a revision whose row names
+that proposal. A tool reads the current selection; none takes the choice as a
+flag. An id the proposal does not hold is refused, and so is a variant breaking
+a hard limit: the rider's decision about it is a new request version and a new
+proposal (D-57), so the refusal names the violations to take to them.
+
+`save-plan` with neither `--day` nor days in the draft builds the plan from the
+selection — the variant's `DayPlan`s, from the proposal the selection names —
+with an optional day judgement laid over each, in riding order. A judgement
+names the overnight area for the rider, gives the boundary's reason, and adds
+assumptions and uncertainties; it never clears a provisional day (D-15). The
+plan's row names the selection and the judgements, so `plan_inputs_are_current`
+reaches a superseded selection or proposal through them. No field on `Plan`
+records the variant: the row states it.
+
+A day carries `boundary_reason`, and `validate-plan`'s
+`off_preferred_days_give_a_reason` warns on every day — the last included —
+more than one route-bins row (1 km) from the preferred distance without one.
+It passes, saying so, where no preferred distance is stated.
+
+Reason: procedure §4 has the agent choose before §5 and §6 read the choice,
+so it cannot wait for `save-plan`; and since one proposal holds every variant,
+naming a document no longer names a variant. The reason rule (R-07) was prose
+nothing checked.
+
+Rejected: `save-plan --variant`, which records the choice after the steps
+that need it; a `stages` field on the selection or a variant field on `Plan`,
+second sources for what a row states; exempting the last day from the reason
+check, a second rule to follow; and reading the tolerance from the stages
+document, which a plan on the rider's own boundaries does not have.
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

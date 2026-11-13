@@ -12,17 +12,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .assemble import judge_variant_day
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
 from .models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
+    DayJudgement,
     MergedCandidates,
     Plan,
     RequestRecord,
     ResearchPlan,
     Source,
+    StageProposal,
+    StageSelection,
     StopCandidates,
     WorkerResult,
 )
@@ -39,7 +43,7 @@ from .research import (
     unknown_references,
 )
 from .result import Issue, Result
-from .runs import Run, document_read, inputs_outside, open_run, superseded_inputs
+from .runs import DocumentRead, Run, document_read, inputs_outside, open_run, superseded_inputs
 from .stops import discovered_places
 from .validate import validate_plan
 
@@ -887,6 +891,18 @@ def _add_save_plan(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
+        "--judgement",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A day-judgement document laid over the selected variant's day, repeatable, one "
+            "per day in riding order: the overnight area named for the rider, the boundary's "
+            "reason, assumptions and uncertainties. Only where the plan is built from the "
+            "run's selection, which is when neither --day nor the plan lists days."
+        ),
+    )
+    parser.add_argument(
         "--request",
         default=None,
         help="The request record the plan answers, in the run (default: the run's newest).",
@@ -946,6 +962,26 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
                 )
         document["days"] = days
 
+    # Built from the run's selection where nothing else gives the days: the
+    # variant the agent chose at the end of §4 (slice 7e task 10).
+    selection_read: DocumentRead | None = None
+    variant_id: str | None = None
+    if not args.day and not document.get("days"):
+        selection_read = document_read(run, "selection")
+        if selection_read.path is not None:
+            built = _selected_days(run, selection_read, list(args.judgement or []))
+            if isinstance(built, Result):
+                return built
+            document["days"], variant_id = built
+    if args.judgement and variant_id is None:
+        return Result.input_error(
+            "save-plan",
+            "judgement_without_selection",
+            "--judgement lays a judgement over a selected variant's day, and this call builds "
+            "no plan from a selection: --day or the plan's own days were given, or the run "
+            "holds no selection. A day built by assemble-day takes its judgement there.",
+        )
+
     submitted = Plan.model_validate(document)
 
     # A day is a document `assemble-day` wrote into a run, so one from
@@ -954,6 +990,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         run,
         [
             *(("day", name) for name in args.day or []),
+            *(("judgement", name) for name in args.judgement or []),
             ("request", args.request),
             ("stop-candidates", args.candidates),
         ],
@@ -1021,8 +1058,12 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "plan",
         plan.model_dump(mode="json"),
         directory="plans",
-        parameters=call_parameters(args, "plan", "day", "request", "candidates"),
-        derived_from=[*answered, *_inside_the_run(run, list(args.day or []))],
+        parameters=call_parameters(args, "plan", "day", "judgement", "request", "candidates"),
+        derived_from=[
+            *answered,
+            *([str(selection_read.row["path"])] if variant_id and selection_read.row else []),
+            *_inside_the_run(run, [*(args.day or []), *(args.judgement or [])]),
+        ],
     )
     path = document.path
 
@@ -1054,7 +1095,9 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             )
         )
 
-    message = f"Saved version {version} of {plan.title!r} with {len(plan.days)} days to {path}."
+    message = f"Saved version {version} of {plan.title!r} with {len(plan.days)} days to {path}." + (
+        f" Built from {variant_id}, as the run's selection chose it." if variant_id else ""
+    )
     data = {
         "path": str(path),
         "version": version,
@@ -1063,6 +1106,8 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "days": len(plan.days),
         "created_at": plan.created_at.isoformat() if plan.created_at else None,
         "day_files": list(args.day or []),
+        "selection": selection_read.to_dict() if variant_id and selection_read else None,
+        "variant_id": variant_id,
         "request_record": request_read.to_dict(),
         "stop_candidates": candidates_read.to_dict(),
         "note": (
@@ -1071,6 +1116,69 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         ),
     }
     return Result.from_issues("save-plan", message, data, issues)
+
+
+def _selected_days(
+    run: Run, selection_read: DocumentRead, judgements: list[str]
+) -> tuple[list[dict[str, Any]], str] | Result:
+    """The selected variant's days, each with its judgement laid over it.
+
+    The proposal is the one the selection names in its row, not the run's
+    newest: a newer proposal makes the selection stale, which
+    ``plan_inputs_are_current`` reports, rather than silently swapping the days
+    under it.
+    """
+    try:
+        selection = StageSelection.model_validate_json(
+            selection_read.path.read_text(encoding="utf-8")  # type: ignore[union-attr]
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "save-plan", "selection_unreadable", f"Could not read {selection_read.path}: {exc}"
+        )
+    named = list((selection_read.row or {}).get("derived_from") or [])
+    if not named:
+        return Result.input_error(
+            "save-plan",
+            "selection_names_no_proposal",
+            f"{selection_read.path} names no stage proposal in its row. Run select-variant.",
+        )
+    try:
+        proposal = StageProposal.model_validate_json(
+            (run.path / named[0]).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "save-plan", "stages_unreadable", f"Could not read {named[0]}: {exc}"
+        )
+    variant = next((v for v in proposal.variants if v.variant_id == selection.variant_id), None)
+    if variant is None:
+        return Result.input_error(
+            "save-plan",
+            "variant_not_found",
+            f"{named[0]} holds no variant {selection.variant_id!r}, which the selection names.",
+        )
+    if judgements and len(judgements) != len(variant.days):
+        return Result.input_error(
+            "save-plan",
+            "judgement_count_mismatch",
+            f"{len(judgements)} judgement(s) were given for {variant.variant_id}'s "
+            f"{len(variant.days)} day(s). Give one per day, in riding order, or none.",
+        )
+    read: list[DayJudgement | None] = []
+    for name in judgements:
+        try:
+            read.append(DayJudgement.model_validate_json(Path(name).read_text(encoding="utf-8")))
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                "save-plan", "judgement_unreadable", f"Could not read the judgement {name}: {exc}"
+            )
+    read = read or [None] * len(variant.days)
+    days = [
+        judge_variant_day(day, judgement).model_dump(mode="json")
+        for day, judgement in zip(variant.days, read, strict=True)
+    ]
+    return days, variant.variant_id
 
 
 def _plan_answers(args: argparse.Namespace) -> tuple[Any, list[dict[str, str]] | None]:

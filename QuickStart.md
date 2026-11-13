@@ -664,6 +664,24 @@ first. Where none meets the hard limits the call exits `3`, names the closest
 miss, and still writes the document: ask the rider whether the limit or the
 day count changes. A single-day route has one split and no overnight.
 
+### select-variant
+
+Record the variant planning continues with, at the end of §4.
+
+```bash
+uv run gpx-to-trip select-variant selection.json --run <run>
+```
+
+The draft is the agent's judgement (`schema --model stage-selection`): the
+`variant_id`, the `reason`, and per other variant what it gives up, kept for §7,
+§8 and the report. It is checked against the run's newest proposal and written
+as `stages/selection-v<N>.json`, its row naming that proposal. Refused, exit
+`1`: an id the proposal does not hold (`variant_not_found`, listing the ids it
+does), and a variant breaking a hard limit (`variant_breaks_hard_limits`, with
+its violations) — the rider's decision about it is a new request version and a
+new proposal (D-57). A proposal answering an older request than the run's newest
+warns `stages_stale` (D-59).
+
 ### propose-areas
 
 Find the stretches of a route dense enough to spend an allowance *in*, rather
@@ -1029,6 +1047,16 @@ a revision cannot overwrite the plan it revises (R-06). A misspelled field is
 rejected here — `invalid_plan`, exit `1` — instead of becoming a plan carrying
 a limit nobody applied.
 
+**Built from the selection.** With no `--day` and no days in the draft, the
+days are the run's selected variant's (`select-variant`), from the proposal the
+selection names. `--judgement FILE`, repeatable, one per day in riding order,
+lays a day judgement over each — the overnight area named for the rider, the
+`boundary_reason`, assumptions and uncertainties — never clearing a day the
+variant marked provisional; a count other than the variant's days is refused
+(`judgement_count_mismatch`), and `--judgement` with no selection to build
+from is `judgement_without_selection`. The row names the selection and the
+judgements, and the response the `variant_id` (D-59).
+
 Saving checks the plan's structure, not its truth. A plan that saves cleanly
 has had nothing verified; run `validate-plan` for the checks.
 
@@ -1078,7 +1106,8 @@ that source references resolve, and that a day marked `provisional` says in its
 `uncertainties` what has to be settled (D-15). The full list, and what each
 check reads, is docs/development.md § validate.
 
-Four checks read more than the plan's own fields:
+Four checks read more than the plan's own fields, and one reads the request's
+preferred distance:
 
 - **`claims_verified_or_leads`** — a researched stop is verified for the day it
   is planned for when it cites a source of tier `official`, with
@@ -1094,6 +1123,9 @@ Four checks read more than the plan's own fields:
 - **`request_reaches_the_plan`** — every line §3.1 resolved is a stop carrying
   its `candidate_id` or in `unresolved_stops`; a line in neither, a mandatory
   stop never resolved, or an id the candidates do not hold fails (D-56).
+- **`off_preferred_days_give_a_reason`** — every day, the last included, more
+  than 1 km from the preferred distance with no `boundary_reason` warns, named
+  with its difference (R-07, D-59).
 - **`plan_inputs_are_current`** — a document the plan was built from that the
   run has since revised, most often a newer request version, warns with the
   newest of its series; the fix is to re-run from it (D-56).

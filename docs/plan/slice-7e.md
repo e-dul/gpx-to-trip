@@ -114,11 +114,11 @@ Revised 2026-11-11.
 
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
-- [ ] **3. §4** — 10. (9 and 12 built 2026-11-13; 8's design, 14 and 8 done 2026-11-12.)
+- [x] **3. §4** — done 2026-11-13: 9 (+ 12) → 10.
 - [ ] **4. §6** — 15 (+ *a visit contributes once*) → 11's replacement of
       `evaluate-day` and `match-stops` → 16, 17, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -589,9 +589,9 @@ speeds: since task 0 `evaluate-day` paces from the same request through
   with its violation.
 - **A few strategies per day count**, each tagged on the variant: `preferred`,
   `balanced` (nearest the even split), `long-first` (furthest option that
-  fits), `short-first`. Identical splits are one variant with both tags. Each
-  day carries a generated reason — *day 2 short: 650 m of the climbing in km
-  40–55* — and the agent's own comments go into its recommendation.
+  fits), `short-first`. Identical splits are one variant with both tags. A
+  day's reason is the agent's sentence, written from `day_characteristics`
+  (task 10's `boundary_reason`); no reason is generated (struck 2026-11-13).
 - **Day counts** run from the hard minimum to the natural count plus one,
   about four at most; a fixed `days` is the base (build decisions below).
 - **A day's load**: distance and ascent from the view (task 14) plus the
@@ -678,8 +678,8 @@ cumulative. Next: build task 8 on task 14's view.
   the target. No threshold decides whether an entry exists, and the comparable
   figures come from these. The variant's `DayPlan`s stay unchanged. The
   sentence is the agent's, in a new `DayPlan.boundary_reason` written in the
-  day's judgement when a variant becomes the plan, which `assemble-day` already
-  reads (task 10). `validate-plan` warns on a day more than one bin off the
+  day's judgement when a variant becomes the plan, which `save-plan` lays over
+  the variant's day (task 10). `validate-plan` warns on a day more than one bin off the
   preferred distance, short or long, with no `boundary_reason`: procedure §4's
   reason rule made a check, and the explanation `preferred_distance_exceeded`
   already asks for, made checkable. The SKILL line is task 19's.
@@ -799,33 +799,71 @@ unchanged → named variants' stops and provisional days → `peak_ratio` and th
 days' windows → the area-based variant → D-40 amended (task 12), A-18, and
 task 9's D- row.
 
-**10. Each variant is its own artifact**, and the plan version names the one it
-came from. **The constraint this task placed on 7d is met** (checked
-2026-11-10): a document's kind is a free string on `write_document` and a field
-on its row, `Run.documents(kind)` filters by equality, and nothing enumerates
-the kinds — so a variant needs no change to the mapping. Two halves are left,
-and only the second is new work beyond adoption:
+**10. The agent's choice of variant is recorded, and the plan is built from
+it.** Replaces 2026-11-10's form of this task (each variant its own artifact,
+`save-plan` resolving the newest one): since task 8 one `stages-v<N>`
+revision holds every variant, so naming a document no longer names a variant,
+and procedure §4 has the agent pick one *before* §5 and §6 read it — the
+choice cannot wait for `save-plan`.
 
-- **The variant is written through the helper**, as a revision,
-  `stages-v<N>` (owner, 2026-11-12, replacing 2026-11-10's numbered call): a new
-  proposal replaces the current one, and D-56's supersession check sees a plan
-  built on an earlier one. Its row carries the
-  parameters that produced the enumeration and `derived_from` the route table
-  and the places pass it read.
-- **A day's `boundary_reason` and its check land here** (task 8's build
-  decisions): the agent's sentence for a day more than a bin off the preferred
-  distance, short or long, and `validate-plan`'s warning where it is missing.
-- **The plan version names the variant the way the report names the plan**
-  (owner, 2026-11-10). `save-report` takes no path: it resolves the run's
-  current plan version itself and records it in `derived_from`, naming it in
-  the response. `save-plan` does the same for the variant — `document_read`
-  resolves the run's newest variant document, the row records it, and the
-  response says which one, with an explicit option only as an override for a
-  run holding more than one. No field on `Plan` and no path retyped: a model
-  field would be a second source for what the row already states.
-  `save-plan`'s row builds `derived_from` from `--day` alone today
-  ([cli_plan.py:897](../../src/gpx_to_trip/cli_plan.py#L897)), so this is the
-  one line of new work in the task.
+**Built 2026-11-13** as designed below (D-59). Two refusals are input errors
+(exit 1), not failed checks: the draft is what is wrong. A variant breaking a
+hard limit is refused outright — no request field records a rider's acceptance
+of a violation, and D-57's route for one is a changed limit, so a new proposal.
+Added beside the design: `stages_stale` where the proposal answers an older
+request than the run's newest, and `alternative_not_in_proposal`. Whether
+`select-variant` joins `runs.REQUIRED_FOR_COMPLETE` is task 21's list.
+
+**Design — decided 2026-11-13 (owner).**
+
+- **The selection is a run document**, `stages/selection-v<N>`, a revision
+  written at the end of §4: the variant id, the agent's reason, and what the
+  other variants give up — they survive for §7, §8 and the report
+  (procedure §4). A tool reads the current selection; none takes the choice as
+  a flag. A rider's correction (§10) writes a new selection. The model is
+  `StageSelection` (closest: `DayJudgement`; it cannot hold **one decision over
+  the whole trip, naming the proposal it chose from, beside what it
+  rejected**). Its fields are a first cut, refined in use.
+- **`select-variant <draft>`** writes it, one input: the agent's judgement
+  arrives as a draft document, as the request record and a day judgement do.
+  It validates the draft, records the stages document in `derived_from`, and
+  refuses `variant_not_found`, listing the ids the newest proposal holds — an
+  id from an older one is the stale case. A variant breaking a hard limit is
+  refused unless the newest request version records the rider's decision
+  (D-57), the refusal naming its violations.
+- **`save-plan` with no `--day` builds from the current selection**: that
+  variant's `DayPlan`s are the plan's days. `--judgement FILE`, repeatable in
+  riding order as `--day` is, lays the agent's day judgement over each;
+  optional, since a variant day is complete, and a count other than the
+  variant's day count is refused. `--day` and a selection are exclusive within
+  one call. Its row's `derived_from` names the selection, which names the
+  stages document, so `plan_inputs_are_current` already sees a plan built on a
+  superseded selection or proposal (`runs.superseded_inputs` walks
+  transitively); its response names the selection and the variant. No field on
+  `Plan`: the row states it. `assemble-day` stays for the `evaluate-day` path
+  until task 11 decides whether either survives.
+- **A judgement over a variant day**, one function in `assemble`: a given
+  `overnight` replaces the variant's `km a-b` area; `uncertainties` are joined,
+  so the unresolved-line notes stay; `provisional` is true where either says
+  so, and a judgement cannot clear it — the unresolved line is the reason
+  (D-15).
+- **`boundary_reason`**: `DayPlan.boundary_reason: str | None`, written
+  through `DayJudgement.boundary_reason` (task 8's decision).
+- **`validate-plan`'s `off_preferred_days_give_a_reason`** (warning): every
+  day more than `BOUNDARY_TOLERANCE_KM = 1.0` — the route-bins table's width,
+  D-23 — from the preferred distance, short or long, with no
+  `boundary_reason`, named with its difference. **Every day, the last
+  included** (owner): one rule rather than an exception for the day the route
+  ends; a rider's own boundary or the route's end is a reason like any other.
+  The procedure §4 rule (R-07) made a check. Where no preferred distance is
+  stated it passes, saying so, so not-applicable reads apart from checked. The
+  tolerance is a constant and not read from the stages document, which a plan
+  on the rider's own boundaries does not have.
+- **Not here**: §5's research plan and §6's adjust reading the selection —
+  tasks 15 and 11; the SKILL step — task 19.
+
+**Landed as** D-59; QuickStart (`select-variant`, `save-plan`,
+`validate-plan`), docs/development.md's artifact table.
 
 **11. `evaluate-day`'s existence is justified or it is refactored.** Its `--max-*` limit flags go with it: limits are read from the request record (task 8, 2026-11-12). **And a gap D-56 leaves** (2026-11-12): its supersession check follows revisions only, so a plan built on `stops-001` is not warned when `match-stops` writes `stops-002`; the replacements write revisions, or the check counts a newer numbered call of the same kind and series as superseding. Either it
 becomes the §6 adjust path over a variant, or the shared arithmetic moves into

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 from typing import Any
 
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
-from .models import RequestRecord, StageProposal, StopCandidates
+from .models import RequestRecord, StageProposal, StageSelection, StopCandidates
 from .pacing import trip_pacing
 from .result import Issue, Result
 from .route_table import route_view
@@ -25,6 +26,7 @@ from .stops import discovered_places
 __all__ = ["add_subcommands"]
 
 COMMAND = "propose-stages"
+SELECT = "select-variant"
 
 
 def _add_propose_stages(subparsers: Any) -> None:
@@ -271,6 +273,151 @@ def _candidates(
     return list(document.candidates), notes
 
 
+def _add_select_variant(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        SELECT,
+        "Record the stage variant planning continues with, from the agent's draft.",
+    )
+    parser.add_argument(
+        "selection",
+        help=(
+            "The agent's draft: the variant_id, the reason, and what each other variant "
+            "gives up. See `schema --model stage-selection`. The proposal is the run's newest."
+        ),
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_select_variant)
+
+
+def _handle_select_variant(args: argparse.Namespace) -> Result:
+    """Check the draft against the run's newest proposal and save it as the next selection.
+
+    The choice is the agent's (procedure §4); what is checked is that it names a
+    variant the newest proposal holds and one that meets the hard limits. A
+    variant breaking one is never planned on here: the rider's decision about
+    it is a new request version (D-57), which a new proposal is then made
+    against, so the refusal names the violations to take to the rider.
+    """
+    run = open_run(args.run)
+    try:
+        selection = StageSelection.model_validate_json(
+            Path(args.selection).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            SELECT, "selection_invalid", f"Could not read the selection draft: {exc}"
+        )
+
+    stages_read = document_read(run, "stages")
+    if stages_read.path is None or stages_read.row is None:
+        return Result.input_error(
+            SELECT,
+            "stages_missing",
+            "This run holds no stage proposal to choose from. Run propose-stages first.",
+        )
+    try:
+        proposal = StageProposal.model_validate_json(stages_read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            SELECT, "stages_unreadable", f"Could not read {stages_read.path}: {exc}"
+        )
+    stages_relative = str(stages_read.row["path"])
+    held = {variant.variant_id: variant for variant in proposal.variants}
+    chosen = held.get(selection.variant_id)
+    if chosen is None:
+        return Result.input_error(
+            SELECT,
+            "variant_not_found",
+            f"{stages_relative} holds no variant {selection.variant_id!r}. An id from an "
+            "earlier proposal names a split that proposal no longer stands behind; choose "
+            "from the newest. Nothing was saved.",
+            {"stages": stages_relative, "variant_ids": list(held)},
+        )
+    if chosen.meets_hard_limits is False:
+        violations = [
+            {"day": day.day, **violation}
+            for day in chosen.days
+            for violation in (day.schedule or {}).get("violations", [])
+            if violation.get("severity") == "error"
+        ]
+        return Result.input_error(
+            SELECT,
+            "variant_breaks_hard_limits",
+            f"{selection.variant_id} breaks a hard limit, and a plan is built on one only on "
+            "the rider's decision. Take the violations to the rider; a changed limit or day "
+            "count is a new request version, and propose-stages is run again against it "
+            "(D-57). Nothing was saved.",
+            {"variant_id": selection.variant_id, "violations": violations},
+        )
+
+    issues: list[Issue] = []
+    unknown = sorted(set(selection.alternatives) - set(held))
+    if unknown:
+        issues.append(
+            Issue(
+                code="alternative_not_in_proposal",
+                severity="warning",
+                message=(
+                    f"The selection describes {', '.join(unknown)}, which {stages_relative} "
+                    "does not hold. Each alternative is keyed by a variant_id of the proposal."
+                ),
+                detail={"unknown": unknown, "variant_ids": list(held)},
+            )
+        )
+    if chosen.meets_hard_limits is None:
+        issues.append(
+            Issue(
+                code="selected_variant_unverifiable",
+                severity="warning",
+                message=(
+                    f"{selection.variant_id} breaks no hard limit it could be checked against, "
+                    "and one could not be checked: part of its climbing is unmeasured. Say "
+                    "so where the plan's days rest on it."
+                ),
+                detail={"variant_id": selection.variant_id},
+            )
+        )
+    newest_request = run.latest_document("request-record")
+    answered = proposal.request_record
+    if newest_request is not None and newest_request.get("path") != answered:
+        issues.append(
+            Issue(
+                code="stages_stale",
+                severity="warning",
+                message=(
+                    f"The proposal answers {answered}, and the run's newest request is "
+                    f"{newest_request.get('path')}. Run propose-stages against it before "
+                    "choosing."
+                ),
+                detail={"stages_request": answered, "request": newest_request.get("path")},
+            )
+        )
+
+    written = run.write_revision(
+        "selection",
+        selection.model_dump(mode="json"),
+        directory="stages",
+        parameters=call_parameters(args, "selection"),
+        derived_from=[stages_relative],
+    )
+    message = (
+        f"Selected {selection.variant_id} from {stages_relative}, "
+        f"{chosen.day_count} day(s). Written to {written.relative}."
+    )
+    data = {
+        "path": str(written.path),
+        "version": written.number,
+        "variant_id": selection.variant_id,
+        "stages": stages_read.to_dict(),
+        "day_count": chosen.day_count,
+        "meets_hard_limits": chosen.meets_hard_limits,
+        "area_based": chosen.area_based,
+    }
+    return Result.from_issues(SELECT, message, data, issues)
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_propose_stages(subparsers)
+    _add_select_variant(subparsers)

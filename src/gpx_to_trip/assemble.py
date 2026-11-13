@@ -173,6 +173,7 @@ def assemble_day(
         ascent_m=schedule.get("ascent_m"),
         stops=stops,
         overnight=judgement.overnight,
+        boundary_reason=judgement.boundary_reason,
         schedule=schedule,
         assumptions=list(judgement.assumptions),
         uncertainties=list(judgement.uncertainties),
@@ -416,3 +417,33 @@ def _first_number(*values: Any) -> float | None:
 def _start_time(value: Any) -> str | None:
     """The schedule's start time as written, for pydantic to parse or reject."""
     return value if isinstance(value, str) else None
+
+
+def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:
+    """A stage variant's day with the agent's judgement laid over it (slice 7e task 10).
+
+    The figures and the stops are the variant's and are not touched. What the
+    judgement adds is what no tool decides: the date where it differs, an
+    overnight area named for the rider in place of the variant's kilometre
+    range, the boundary's reason, assumptions, and uncertainties. Uncertainties
+    are joined rather than replaced, and a provisional day stays provisional:
+    the variant marked it for an unresolved line the judgement cannot settle
+    (D-15).
+    """
+    if judgement is None:
+        return day
+    # Validated again rather than copied: the joined lists keep the model's bounds.
+    return DayPlan.model_validate(
+        {
+            **day.model_dump(),
+            "date": judgement.date or day.date,
+            "overnight": judgement.overnight or day.overnight,
+            "boundary_reason": judgement.boundary_reason or day.boundary_reason,
+            "assumptions": [*day.assumptions, *judgement.assumptions],
+            "uncertainties": [
+                *day.uncertainties,
+                *(u for u in judgement.uncertainties if u not in day.uncertainties),
+            ],
+            "provisional": day.provisional or judgement.provisional,
+        }
+    )

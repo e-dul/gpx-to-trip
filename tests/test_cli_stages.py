@@ -148,3 +148,118 @@ def test_missing_candidates_for_mandatory_stops_is_said(capsys, tmp_path, single
     _, envelope = _run(capsys, "propose-stages", "--run", run)
 
     assert "stop_candidates_missing" in _issue_codes(envelope)
+
+
+# --- the selection and the plan built from it (slice 7e task 10) ------------------
+
+
+def _proposed(capsys, tmp_path, single_day_gpx, **request) -> tuple[str, dict]:
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 120, {59: 3}, **request)
+    _, envelope = _run(capsys, "propose-stages", "--run", run)
+    return run, envelope["data"]
+
+
+def _select(capsys, tmp_path, run, variant_id, **extra) -> tuple[int, dict]:
+    draft = tmp_path / "selection.json"
+    draft.write_text(
+        json.dumps({"variant_id": variant_id, "reason": "Closest to the preferred day.", **extra})
+    )
+    return _run(capsys, "select-variant", str(draft), "--run", run)
+
+
+def test_select_variant_records_the_choice_against_the_newest_proposal(
+    capsys, tmp_path, single_day_gpx
+):
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    chosen = proposed["variants"][0]["variant_id"]
+
+    code, envelope = _select(
+        capsys, tmp_path, run, chosen, alternatives={"9d-nothing": "Not proposed."}
+    )
+
+    assert code == EXIT_OK
+    assert Path(envelope["data"]["path"]).relative_to(run).as_posix() == (
+        "stages/selection-v1.json"
+    )
+    assert "alternative_not_in_proposal" in _issue_codes(envelope)
+    row = open_run(run).latest_document("selection")
+    assert row["derived_from"] == ["stages/stages-v1.json"]
+
+
+def test_select_variant_refuses_an_id_the_proposal_does_not_hold(capsys, tmp_path, single_day_gpx):
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx)
+
+    code, envelope = _select(capsys, tmp_path, run, "7d-preferred")
+
+    assert code == EXIT_INPUT_ERROR
+    detail = _issue(envelope, "variant_not_found")["detail"]
+    assert detail["variant_ids"] == [v["variant_id"] for v in proposed["variants"]]
+    assert open_run(run).latest_document("selection") is None
+
+
+def test_select_variant_refuses_a_variant_breaking_a_hard_limit(capsys, tmp_path, single_day_gpx):
+    run = _staged_run(
+        capsys, tmp_path, single_day_gpx, 82, days=1, limits={"max_distance_km": 80.0}
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    breaking = proposed["data"]["variants"][0]["variant_id"]
+
+    code, envelope = _select(capsys, tmp_path, run, breaking)
+
+    assert code == EXIT_INPUT_ERROR
+    (violation,) = _issue(envelope, "variant_breaks_hard_limits")["detail"]["violations"]
+    assert violation["code"] == "max_distance_exceeded"
+
+
+def _plan_draft(run: str, tmp_path) -> str:
+    record = json.loads((Path(run) / "input/request-record-v1.json").read_text())
+    draft = tmp_path / "plan.json"
+    draft.write_text(json.dumps({"title": "Test", "request": record["request"]}))
+    return str(draft)
+
+
+def test_save_plan_builds_from_the_selection_with_its_judgements(capsys, tmp_path, single_day_gpx):
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    chosen = proposed["variants"][0]
+    _select(capsys, tmp_path, run, chosen["variant_id"])
+    plans = Path(run) / "plans"
+    plans.mkdir(exist_ok=True)
+    judgements = []
+    for number in range(1, chosen["day_count"] + 1):
+        path = plans / f"day-{number}-judgement.json"
+        path.write_text(json.dumps({"boundary_reason": f"Day {number}'s own reason."}))
+        judgements += ["--judgement", str(path)]
+
+    code, envelope = _run(
+        capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run, *judgements
+    )
+
+    assert code == EXIT_OK
+    assert envelope["data"]["variant_id"] == chosen["variant_id"]
+    plan = json.loads(Path(envelope["data"]["path"]).read_text())
+    assert [d["end_km"] for d in plan["days"][:-1]] == chosen["boundaries_km"]
+    assert plan["days"][0]["boundary_reason"] == "Day 1's own reason."
+    assert plan["days"][0]["stops"]  # the variant's placed stops arrive with the day
+    row = open_run(run).latest_document("plan")
+    assert "stages/selection-v1.json" in row["derived_from"]
+    assert "plans/day-1-judgement.json" in row["derived_from"]
+
+
+def test_save_plan_refuses_judgements_that_do_not_match_the_days(capsys, tmp_path, single_day_gpx):
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
+    judgement = tmp_path / "one.json"
+    judgement.write_text("{}")
+
+    code, envelope = _run(
+        capsys,
+        "save-plan",
+        _plan_draft(run, tmp_path),
+        "--run",
+        run,
+        "--judgement",
+        str(judgement),
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert "judgement_count_mismatch" in _issue_codes(envelope)

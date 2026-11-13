@@ -1106,3 +1106,30 @@ def test_a_superseded_input_warns_and_names_its_replacement():
     )
     assert check.status == "warn"
     assert "now input/request-record-v2.json" in check.message
+
+
+# --- a day off the preferred distance says why (slice 7e task 10) ------------------
+
+
+def test_every_day_off_the_preferred_distance_needs_a_reason_the_last_included():
+    days = [
+        _day(
+            1, start_km=0.0, end_km=52.0, distance_km=52.0, boundary_reason="Climbing in km 40-52."
+        ),
+        _day(2, start_km=52.0, end_km=113.0, distance_km=61.0),  # within one km
+        _day(3, start_km=113.0, end_km=148.0, distance_km=35.0, overnight=None),  # the last
+    ]
+    report = validate_plan(_plan(days, _request(preferred_distance_km=60.0)))
+
+    check = _check(report, "off_preferred_days_give_a_reason")
+    assert check.status == "warn"
+    assert [d["day"] for d in check.detail["days"]] == [3]
+    assert check.detail["days"][0]["off_km"] == -25.0
+
+
+def test_with_no_preferred_distance_the_reason_check_says_it_does_not_apply():
+    report = validate_plan(_plan([_day(1, distance_km=60.0)]))
+
+    check = _check(report, "off_preferred_days_give_a_reason")
+    assert check.status == "pass"
+    assert "No preferred distance" in check.message

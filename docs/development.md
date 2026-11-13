@@ -110,7 +110,8 @@ groups.
 The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_day`,
 `cli_stages`, `cli_plan` and `cli_run`. They are a layer, not a level: none
 imports another, each imports `cli_support`, and `cli` imports all six.
-`cli_stages` holds §4's whole-route command, `propose-stages`; `cli_day` holds
+`cli_stages` holds §4's whole-route commands, `propose-stages` and
+`select-variant`; `cli_day` holds
 §6's one-day tools. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
@@ -590,7 +591,7 @@ Checks: `has_days`, `explicit_start_times`, `distances_consistent`,
 `source_ids_resolve`, `derived_sources_name_their_original`,
 `uncertainty_visible`, `provisional_days_name_their_blocker`,
 `derived_stops_report_their_search`, `area_stops_name_their_density`,
-`stop_hours_allow_the_arrival`, `claims_verified_or_leads`,
+`off_preferred_days_give_a_reason`, `stop_hours_allow_the_arrival`, `claims_verified_or_leads`,
 `worker_findings_reach_the_plan`, `request_reaches_the_plan`,
 `plan_inputs_are_current` (D-56).
 
@@ -606,6 +607,11 @@ without a discovery pass is legitimate, and the check cannot tell one from a
 plan that had the places and ignored them. `area_stops_name_their_density`
 fails, because an area stop *is* its measured density -- an hour among "lots of
 sights" is not a figure a rider can weigh against a named visit.
+
+`off_preferred_days_give_a_reason` warns on every day, the last included, more
+than `BOUNDARY_TOLERANCE_KM` (one route-bins row) from the preferred distance
+with no `boundary_reason` -- procedure §4's reason rule as a check (R-07). It
+passes, saying so, where no preferred distance is stated.
 
 `stop_hours_allow_the_arrival` warns where a stop names a place whose own
 mapped hours say it is shut when the rider arrives, read off the placement the
@@ -724,7 +730,8 @@ description.
 | `plans/day-<n>-visit.json` | the agent | A stop decided on after matching — a researched visit, or an area taken from `propose-areas` — as its own `--stops` file. Its own file rather than an edit to the match's own document, which would overwrite a step's evidence (L-09) |
 | `plans/day-<n>-v<N>.json` | `assemble-day` | One built day; the version is assigned by the tool and never overwritten, for the reason D-13 versions a plan |
 | `stages/stages-v<N>.json` | `propose-stages` | Every stage variant for the whole route and what they were computed from: the request version, the pass and the route table read, the trip's pacing, the minimum days per hard limit, the day counts tried, the overnight areas and the route view at the trip's pace. Each variant's days are `DayPlan`s carrying their load, violations and placed stops, with its `day_characteristics` — the density windows each day passes among them — and its verdict; one variant is area-based (D-57, D-58). A revision: a new proposal replaces the current one |
-| `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then its days (D-56) |
+| `stages/selection-v<N>.json` | `select-variant` | The variant planning continues with, the agent's reason, and what each other variant gives up (`StageSelection`). Its row names the proposal chosen from (D-59). A revision: a new choice replaces the current one |
+| `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then the selection it was built from or its days, and any judgements laid over them (D-56, D-59) |
 | `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
 | `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |
 | `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |
