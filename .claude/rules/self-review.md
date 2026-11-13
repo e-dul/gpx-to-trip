@@ -27,4 +27,9 @@ the pass that catches where they were missed.
 - [ ] A new model type, or a function converting one type into another, names
       in its docstring the closest existing type and the invariant that type
       cannot hold. A conversion that only copies fields is not added.
+- [ ] The package version considered, whatever the size of the change: a minor
+      bump where a command, an artifact or what a run records changed in a way
+      a reader of a run must be able to see — a run's `tool_version` is the only
+      thing that tells two runs apart (0.2.0 marks D-61) — and none where every
+      command and artifact is as it was.
 - [ ] Report what was run, what it returned, and what is left unverified.

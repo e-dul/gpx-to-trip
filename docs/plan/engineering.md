@@ -1226,6 +1226,17 @@ is the right shape.
 3. **Until then, a new place-carrying model uses `Place`'s field names**, so
    the extraction is a move and not a rename. `StopCandidate` is the first.
 
+### The `cli_*` modules become a package, once their core logic is out
+
+Owner, 2026-11-13. Once docs/plan/slice-7g.md task 10 has moved what the
+handlers still compute into core modules, the five `cli_*` modules and
+`cli_support` move into a `gpx_to_trip/cli/` package — `cli/stages.py`,
+`cli/places.py` and so on — so the package reads as core modules beside one
+folder of command-line adapters. Not before: moving a handler that still holds
+checks moves the checks with it, and the move is only cheap once each handler
+is parse, resolve, call, wrap. The architecture test's rules name modules, so
+they change with it.
+
 ### `models` is one file of 1,768 lines — split it into a package by topic
 
 Measured 2026-11-12: 36 classes, imported from 27 places. One file hides the
@@ -1503,6 +1514,45 @@ gap figures are more honest read from the artifact than paraphrased into a
 brief — but neither was decided, and the contract should say which it is.
 
 ## Runtime and integration
+
+### The command line is a large share of the work
+
+Owner's observation, 2026-11-13: the CLI feels like a burden next to a graph
+runtime such as LangGraph. Measured the same day: the `cli_*` modules are 4,324
+of the package's 17,979 lines, 24%, and every new step pays for a parser, a
+handler, a response envelope, `--run` recording and containment before any of
+its logic runs. What it buys is what docs/specification.md §4.5 and AGENTS.md
+require — core logic usable without an LLM or an agent framework, every call
+recorded in the run, the harness swappable — and §4.6 sets the bar for
+changing runtime: a concrete limitation, the behaviour required, the smallest
+alternative tested. Not a decision; a candidate for when one of those is
+named. Two cheaper steps come first and reduce the share either way:
+docs/plan/slice-7g.md task 10 (thin handlers) and task 9 (command sections
+generated from `--help`).
+
+**Where the cost actually is, and two alternatives aimed at it.** A graph
+runtime would replace the orchestration — today the skill and the harness —
+not the tool boundary: a graph still needs typed inputs per step and a record
+of each one, so the envelope and the recording would be rebuilt as nodes and
+checkpoints. The 24% is per-command plumbing, and two changes target that
+directly, both reusing everything below the command line:
+
+- **Declarative commands.** One decorator per command, generating its parser,
+  `--run` handling, containment and envelope from the core function's
+  signature and its models, so a new step is its core function plus a line.
+  It stays harness-agnostic and keeps every call recorded, which is what §4.5
+  asks. The cheapest of the three, and a natural end state for task 10's thin
+  handlers.
+- **An MCP server over the same core.** The tools' input schemas come from the
+  pydantic models the core already has, with no argparse; the harness still
+  orchestrates; the run recording moves into the server's call wrapper. It is
+  the step §4.6's *Consider MCP when sharing domain tools across clients*
+  already names, and it would make the CLI one client among others rather than
+  the only door.
+
+Neither is chosen. The bar is §4.6's: name the concrete limitation first —
+the share of new-step work spent on plumbing is the measurable one — then try
+the smallest of these against it.
 
 - [ ] Evaluate Agent SDK or explicit graph orchestration if the initial
       harness becomes limiting.

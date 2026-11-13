@@ -100,6 +100,11 @@ In the order that makes each next one safe.
         9's generated command sections shrink the skill's half; this is the
         procedure's half, and no §9 obligation may be lost in the cut — the
         acceptance 7a set (its task 8). Re-measured after, by the same method.
+        **First target, §9** (owner, 2026-11-13): the report's sections and
+        what each carries are code's — `report.SECTIONS`, the header, the
+        refine section (D-16, task 18) — so §9 states the obligation once and
+        cites the template, rather than the procedure being edited each time
+        the report changes.
   - [ ] the cadence written into PLAN.md § Planning the next slice: a
         consolidation slice after every two or three feature slices.
 - [ ] **8. Plan files form a queue**, once task 7 has cleared the old ones: a
@@ -111,7 +116,10 @@ In the order that makes each next one safe.
       procedure step to command. SKILL.md and procedure.md are 1945 lines read
       together (review OTH-02).
 
-- [ ] **10. The handlers 7e did not rewrite take the shape**
+- [ ] **10. The handlers 7e did not rewrite take the shape**, and once they
+      do, the `cli_*` modules become a `gpx_to_trip/cli/` package
+      (docs/plan/engineering.md § *The `cli_*` modules become a package*). The
+      shape is the one
       docs/development.md § cli states, after 7e closes. **Re-measured then,
       not taken from this list:** 7e's redesign moves the duplication in ways
       not predictable from 2026-11-11's code, and this task follows what is

@@ -73,6 +73,11 @@ asked for is in the plan, or named as not served — and never only
 *fault class* over the one that removes an inconvenience, and the one whose
 premise some run has already demonstrated over the one that sounds necessary.
 
+**Small, and ending in a run** (owner, 2026-11-13). 7e was the exception — a
+restructure of §3.1 to §6 — and a major refactor may be another. Otherwise a
+slice is small enough to end in a test run the owner or the agent drives,
+whose findings are the next slice's first register.
+
 A slice that has to run between two that already have files takes a letter
 rather than a number — `6a` runs after 6 and before 7. The numbers are cited
 from docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and
