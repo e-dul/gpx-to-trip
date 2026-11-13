@@ -746,7 +746,11 @@ uv run gpx-to-trip save-report --run runs/20261031T192249Z-multi-day
 Writes `report-v<N>.md` inside the run and **leaves the prose to you**: the
 tool owns the required notice, the section headings, and a header naming the
 plan version and the documents that version was built from; each section
-carries a `TO WRITE` marker to replace by editing the file in place. A body
+carries a `TO WRITE` marker to replace by editing the file in place. The header
+also counts the plan's stops — places, areas, positions — and where every stop
+the planner placed is an area or a position, says the plan is an area-level
+recommendation to refine with the rider; a plan holding any area gets a
+*To refine with the rider* section (procedure § Completion). A body
 passed on the command line would be the stdout redirect this replaced, in
 another form. A run with no saved plan still gets a report, with
 `report_names_no_plan` saying its header names no plan version — and therefore

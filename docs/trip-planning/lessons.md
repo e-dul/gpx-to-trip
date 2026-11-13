@@ -259,7 +259,9 @@ specifics quietly left out.
 Landed as a procedure step: §4 produces one variant that is area-based
 throughout, and *Completion* lists an area-granularity recommendation among the
 ways planning may finish. See docs/trip-planning/procedure.md §4 and
-*Completion*.
+*Completion*. And in the report's template (§9, D-16): its header states the
+plan's granularity, an area-level plan says it is one, and a plan holding an
+area gets *To refine with the rider* (slice 7e task 18).
 
 ## L-11 — The derived stop budget is a minimum, not a total
 

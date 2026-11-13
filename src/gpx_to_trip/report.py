@@ -19,7 +19,9 @@ that document and compares, so the copy cannot drift from it.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 REQUIRED_NOTICE = (
     "GPX to Trip is an experimental project. Generated plans may contain\n"
@@ -47,6 +49,8 @@ SECTIONS: tuple[tuple[str, str], ...] = (
             "the days and their figures, each statement labelled by where its value came from -- "
             "source-reported, calculated, estimated, model recommendation, unverified or "
             "user-supplied -- assigned where the value arose rather than here (procedure §9). "
+            "An area stop is presented as what its stretch offers and its options, never as a "
+            "place; a position says what was searched for there and not found. "
             "Every time published for a point inside a day is buffer-free: take each stop's own "
             "arrival from the plan, never re-derive one, and state the day's buffer_h once beside "
             "finish_time and day_end_time, which include it"
@@ -79,18 +83,71 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 )
 
 
+# The section an area-level plan adds: its choices put to the rider rather
+# than left out of a plan that reads as specific (procedure § Completion, L-10).
+REFINE_SECTION = (
+    "To refine with the rider",
+    (
+        "per area stop: the stretch, what it offers -- the count and the categories -- the "
+        "options named, the rough time, and the choice the rider is asked to make. Worded as "
+        "a proposition to sharpen, never as a place already chosen"
+    ),
+)
+
+
+@dataclass(frozen=True)
+class StopCounts:
+    """What a plan's stops are, by granularity, as the report's header states it.
+
+    The closest existing type is a plan's ``days``, and it cannot hold the
+    invariant this exists for: **the plan's granularity as one statement** --
+    a place names one, an area has a ``span``, a position is a break that found
+    nothing. A place the rider named (it carries a ``candidate_id``) is theirs,
+    not the planner's commitment, which is what ``area_level`` reads.
+    """
+
+    places: int = 0
+    rider_places: int = 0
+    areas: int = 0
+    positions: int = 0
+
+    @property
+    def area_level(self) -> bool:
+        """Every stop the planner placed is an area or a position, and one is an area."""
+        return self.areas > 0 and self.places == self.rider_places
+
+    @classmethod
+    def of(cls, plan: Mapping[str, Any]) -> StopCounts:
+        places = rider = areas = positions = 0
+        for day in plan.get("days") or []:
+            for stop in day.get("stops") or []:
+                if stop.get("span"):
+                    areas += 1
+                elif stop.get("derived"):
+                    positions += 1
+                else:
+                    places += 1
+                    rider += 1 if stop.get("candidate_id") else 0
+        return cls(places=places, rider_places=rider, areas=areas, positions=positions)
+
+
 def report_template(
     run_id: str,
     version: int,
     plan_path: str | None,
     plan_version: int | None,
     derived_from: Sequence[str],
+    stops: StopCounts | None = None,
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
     The header names the plan version this report is about and the documents
     that version was built from, so a figure in the report can be traced to the
     artifact it came from without the reader knowing the run's history.
+
+    ``stops`` puts the plan's granularity in the header, so an area-level plan
+    is stated as one by code rather than left to the writer to remember, and
+    adds the section that puts its choices to the rider (slice 7e task 18).
     """
     lines = [
         f"# Trip report — version {version}",
@@ -107,6 +164,16 @@ def report_template(
             "- That plan names no documents it was built from, so no figure in this "
             "report can be traced to one."
         )
+    if stops is not None:
+        lines.append(
+            f"- Stops: {stops.places} place(s), {stops.areas} area(s), "
+            f"{stops.positions} position(s)"
+        )
+        if stops.area_level:
+            lines.append(
+                "- An area-level recommendation, offered as a starting point to refine with "
+                "the rider (procedure § Completion)"
+            )
     lines += [
         "",
         "## Notice",
@@ -114,6 +181,9 @@ def report_template(
         *(f"> {line}" for line in REQUIRED_NOTICE.split("\n")),
         "",
     ]
-    for heading, intent in SECTIONS:
+    sections = list(SECTIONS)
+    if stops is not None and stops.areas:
+        sections.insert(1, REFINE_SECTION)
+    for heading, intent in sections:
         lines += [f"## {heading}", "", MARKER.format(intent), ""]
     return "\n".join(lines)

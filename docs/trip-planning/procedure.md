@@ -941,7 +941,10 @@ first one did. Say which round the validated plan comes from.
 - **Code owns:** persistence and versioning, and emitting the register, the
   checklist, the notice, and the exports, so none of them can be omitted or
   paraphrased away. Where a statement came from is derived from where its value
-  sits in the plan, not asserted after the fact.
+  sits in the plan, not asserted after the fact. So is the plan's granularity:
+  the report's header counts its places, areas and positions, says so where the
+  plan is an area-level recommendation (§ Completion), and adds the section that
+  puts an area's choices to the rider wherever the plan holds one.
 - **Agent owns:** what the report foregrounds and how the trip is described to
   a reader. The report is written for the rider — the only output that is — so
   it is written in their terms, not the project's: a check code, a requirement

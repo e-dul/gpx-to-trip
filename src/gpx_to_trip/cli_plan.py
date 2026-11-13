@@ -33,7 +33,7 @@ from .models import (
     WorkerResult,
 )
 from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
-from .report import SECTIONS, report_template
+from .report import SECTIONS, StopCounts, report_template
 from .request import plan_input_issues
 from .research import (
     assign,
@@ -1395,6 +1395,15 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             )
         )
 
+    stops = None
+    if plan_relative is not None:
+        try:
+            stops = StopCounts.of(
+                json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
+            )
+        except (OSError, ValueError):
+            stops = None  # the header then states no granularity rather than a wrong one
+
     version = len(run.documents("report")) + 1
     document = run.write_revision(
         "report",
@@ -1404,6 +1413,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             plan_relative,
             plan_version,
             built_from,
+            stops,
         ),
         directory="",
         suffix=".md",
@@ -1415,8 +1425,18 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "plan": plan_relative,
         "plan_version": plan_version,
         "plan_derived_from": built_from,
-        "sections": [heading for heading, _ in SECTIONS],
-        "markers": len(SECTIONS),
+        "sections": [heading for heading, _ in SECTIONS]
+        + (["To refine with the rider"] if stops is not None and stops.areas else []),
+        "markers": len(SECTIONS) + (1 if stops is not None and stops.areas else 0),
+        "stops": None
+        if stops is None
+        else {
+            "places": stops.places,
+            "rider_places": stops.rider_places,
+            "areas": stops.areas,
+            "positions": stops.positions,
+            "area_level": stops.area_level,
+        },
         "note": (
             "The notice, the headings and the header are written. The prose is yours: "
             "edit the file in place and replace each TO WRITE marker. Nothing here "

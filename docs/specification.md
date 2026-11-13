@@ -1862,7 +1862,10 @@ names the other half as judgement rather than leaving it to whoever writes the
 report.
 
 Status: `save-report` writes the template -- the notice, the section headings
-and a header naming the plan version -- and the agent fills the prose; the
+and a header naming the plan version and stating its granularity (places,
+areas, positions; an area-level plan says it is a proposition to refine), with
+*To refine with the rider* added where the plan holds an area -- and the agent
+fills the prose; the
 audit pass is a later slice. Until it exists, whether the report communicates
 rests on the agent following procedure §9.
 

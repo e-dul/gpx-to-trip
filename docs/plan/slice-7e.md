@@ -114,9 +114,9 @@ Revised 2026-11-11.
 - [x] **1. §3.1** — done 2026-11-12: 4, 4a, 4b (D-55, D-56); task 1's reader with 4.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
 - [x] **3. §4** — done 2026-11-13: 9 (+ 12) → 10.
-- [ ] **4. §6** — 18. (15, 11, 17 and 16 done 2026-11-13.)
+- [x] **4. §6** — done 2026-11-13: 15 → 11 → 17, 16, 18.
 - [ ] **5. Close** — 19 (spec rows, development.md, the SKILL list) → 21.
-- **Done:** 16, §6's *Agent owns* narrowed and the buffer as `propose-stages --buffer-h`, 2026-11-13. 17, procedure 1.3v's §4 / §6 division, 2026-11-13. 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
+- **Done:** 18, the report states the plan's granularity and puts an area's choices to the rider, 2026-11-13. 16, §6's *Agent owns* narrowed and the buffer as `propose-stages --buffer-h`, 2026-11-13. 17, procedure 1.3v's §4 / §6 division, 2026-11-13. 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
   group (D-54); procedure §2, §3.1 and §4 amended. **Deferred:** 20 to
@@ -1194,7 +1194,17 @@ specification lags. engineering.md's *§4 and §6 both price days* and
 second is answered (D-40, D-49, D-57 to D-61) — with the citations in
 slice-x.md and here. §6's *Agent owns* line is task 16's.
 
-**18. An area-granularity recommendation is a supported ending.** Procedure
+**18. An area-granularity recommendation is a supported ending.** **Done
+2026-11-13** (owner: as recommended, to be revisited on seeing a real report;
+not a priority): `report.StopCounts` reads the saved plan's stops — a place, an
+area (`span`), a position (`derived`), a rider's own place (`candidate_id`) —
+and `save-report`'s header states them; where every stop the planner placed is
+an area or a position and one is an area, it says the plan is an area-level
+recommendation to refine (procedure § Completion). A plan holding any area gets
+*To refine with the rider*. "The plan" section's instructions say an area is
+presented as what it offers, a position as what was searched. No check: whether
+prose reads as committed is judgement (D-28). Procedure §9 *Code owns*, L-10's
+landing and D-16's status say so. Original statement: Procedure
 § Completion and L-10 allow it; the report has to present one as a proposition
 to refine and not as a specific plan with the specifics missing.
 

@@ -392,3 +392,31 @@ def test_a_negative_buffer_is_refused(capsys, tmp_path, single_day_gpx):
 
     assert code == EXIT_INPUT_ERROR
     assert "buffer_invalid" in _issue_codes(envelope)
+
+
+def test_a_report_on_the_area_based_variant_says_it_is_a_proposition_to_refine(
+    capsys, tmp_path, single_day_gpx
+):
+    """Procedure § Completion: an area-level plan never reads as a specific one."""
+    cafes = [_found("Bar", 40.3, osm_id=501), _found("Bistro", 40.8, osm_id=502)]
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        extra=cafes,
+        limits={"max_distance_km": 80.0},
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    (area,) = [v for v in proposed["data"]["variants"] if v["area_based"]]
+    _select(capsys, tmp_path, run, area["variant_id"])
+    _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    assert report["data"]["stops"]["areas"] >= 1
+    assert "To refine with the rider" in report["data"]["sections"]
+    text = Path(report["data"]["path"]).read_text(encoding="utf-8")
+    assert "## To refine with the rider" in text
+    assert "- Stops: " in text
