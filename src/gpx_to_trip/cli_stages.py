@@ -534,10 +534,10 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         )
 
     research_path = research.latest_merged_candidates(run.path)
-    researched: frozenset[tuple[str, int]] = frozenset()
+    researched: dict[tuple[str, int], list[str]] = {}
     if research_path is not None:
         try:
-            researched = frozenset(research.researched_from(research_path).references)
+            researched = research.researched_from(research_path).source_ids
         except (OSError, ValueError) as exc:
             return Result.input_error(
                 ADJUST,

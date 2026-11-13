@@ -432,6 +432,25 @@ def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
     assert stop.at_km == pytest.approx(20.1)  # the place's position, not the reading's
 
 
+def test_a_stop_research_settled_cites_the_research_sources():
+    """Slice 7e run 1: the verified fortress cited only the discovery query (D-64)."""
+    visit = _candidate("Zamek Grodno", 20.0, minutes=120)
+    places = (_place(20.1, "attraction", 1, name="Zamek Grodno"), _food(40.3, 2, name="Bar"))
+    research = {("node", 1): ["s1-operator"], ("node", 2): ["s2-menu"]}
+    context = StopContext(_discovered(*places), researched=research)
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+
+    stops = {s.name: s for s in named.days[0].stops}
+    assert "s1-operator" in stops["Zamek Grodno"].source_ids
+    assert "s2-menu" in stops["Bar"].source_ids
+    assert stops["Bar"].placement.placed_by == "rule"
+
+    unread, _ = propose_variants(
+        _view(80), _request(), PACING, [1], [visit], StopContext(_discovered(*places))
+    )
+    assert all("s1-operator" not in s.source_ids for s in unread.days[0].stops)
+
+
 def test_an_unresolved_line_makes_every_day_provisional_naming_it():
     unknown = _candidate("Bardo", 70.0, resolved=False)
     context = StopContext(_discovered())
@@ -588,9 +607,37 @@ def test_an_approved_visit_counts_once_through_proposal_and_adjustment():
         day = variant.days[0]
         assert day.schedule["stop_addition_minutes"] == 120
         assert [s.candidate_id for s in day.stops].count(visit.candidate_id) == 1
+        # The visit sits within A-18's stretch of the first rest break and is
+        # longer, so it takes that break's place (D-63): the day gains the
+        # visit's two hours less the break it absorbed, never both.
+        absorbed = day.schedule["assumptions"]["stop_budget"]["absorbed_minutes"]
+        assert absorbed > 0
         assert day.schedule["riding_day_h"] == pytest.approx(
-            without.days[0].schedule["riding_day_h"] + 2.0
+            without.days[0].schedule["riding_day_h"] + 2.0 - absorbed / 60.0
         )
+
+
+def test_a_rider_visit_takes_the_place_of_the_rest_break_beside_it():
+    """Slice 7e run 1: a 60-minute fortress visit was followed by the 1 h rest 400 m on."""
+    visit = _candidate("Twierdza", 18.0, minutes=60)  # the 1 h mark is km 20 at 20 km/h
+    context = StopContext(
+        _discovered(
+            _place(18.0, "attraction", 1, name="Twierdza"),
+            _place(19.9, "attraction", 2, name="Fort Rogowy"),
+            _food(32.0, 3, name="Bar"),
+        )
+    )
+    without, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+
+    before = [s["kind"] for s in without.days[0].schedule["stops"]]
+    after = [s["kind"] for s in named.days[0].schedule["stops"]]
+    assert before.count("rest") == after.count("rest") + 1
+    assert before.count("meal") == after.count("meal")
+    assert "Fort Rogowy" not in [s.name for s in named.days[0].stops]
+    assert "break_absorbed_by_rider_stop" in [
+        v["code"] for v in named.days[0].schedule["violations"]
+    ]
 
 
 def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():

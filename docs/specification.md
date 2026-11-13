@@ -2594,6 +2594,72 @@ what D-53 already decided for matching.
 Rejected: a field of its own for placeless preferences; matching free text
 against discovered places; a check that each interest was served.
 
+### D-63 — A rider's longer stop takes the place of the rule break beside it
+
+A rule break (A-12, D-34) is dropped where a rider's resolved stop with a
+length sits within A-18's stretch of the break's riding-time mark (±
+`AREA_STRETCH_H`) and is at least as long as the break. A rest break goes to
+any such stop; a meal break only to one whose kind is `meal` or `food`,
+because a visit is not a meal. A rider stop takes at most one break, the
+nearest. The break's minutes leave the day's budget — the rider's stop already
+holds them — so the day carries the rider's minutes once, as D-60's addition,
+and `stop_budget.absorbed_minutes` keeps `total = derived + rounding −
+absorbed` checkable. Each absorption is reported as
+`break_absorbed_by_rider_stop` (info) in the day's violations.
+`schedule.absorb_breaks` applies it, inside `propose-stages`' assessment of
+every day.
+
+Reason: slice 7e task 21's first run placed the rider's 60-minute visit to
+Twierdza Srebrna Góra at km 19.6 and then the rule's 1 h rest at Fort Rogowy,
+400 m on and inside the same fortress. The rule reads riding time and nothing
+the rider decided, so a break the visit already gave was owed twice.
+
+Rejected: resetting the riding clock at a rider stop, which moves every later
+mark and the meal with it; absorbing a meal into a visit; absorbing a break
+into a stop shorter than it.
+
+### D-64 — A run's research is one budget and one register, across its research plans
+
+A run may write more than one research plan — a second pass after the rider
+asks for something §5 did not cover — and research is still one thing:
+
+- **The cap is the run's.** `save-research-plan` fills a later plan's
+  `retrieval_cap` with what the run's earlier plans left of the budget's, and
+  cuts a quota it fills to what the topics before it left
+  (`research_quota_cut_to_cap`, warning). A topic left nothing is
+  `research_cap_exhausted` and the plan is refused: a quota of zero is a topic
+  that may spend nothing. A figure the plan states is still kept, as an
+  override.
+- **`merge-research` reads every plan.** A result is joined to the topic it
+  answered by its worker and, where that worker owns topics in several plans,
+  by the topic whose candidates hold every place it returned; ambiguous is no
+  topic, reported, never a guess. The spend is checked against the first
+  plan's cap, which is the run's.
+- **A stop cites what research established about its place.** `adjust-variant`
+  reads the newest merge's source ids per OSM reference, and a rule-placed or
+  decided stop that takes a researched place adds them to its `source_ids`, so
+  `claims_verified_or_leads` can see an `official` source on it.
+
+- **The workers' contract is in the run.** `save-research-plan` writes the
+  `WorkerResult` schema once to `workers/contract/worker-result.schema.json`
+  and returns its path; the brief names it. A worker has no shell to run
+  `schema`, and reading `models.py` for three models cost 90 KB.
+
+Reason: slice 7e task 21's first run wrote a second plan for the Świdnica
+visit. It got a fresh test cap and the run spent 11 of 10; the merge read only
+the newest plan and reported the first plan's services worker as owning no
+topic; and the fortress the first pass verified from the operator's pages
+cited only the discovery query, so the plan read it as a lead.
+
+**The package is 0.3.0**, with D-63: a run's stages, research plans and
+stops record what 0.2 did not — `absorbed_minutes`, a cap net of earlier
+plans, research source ids on a stop — so `tool_version` tells the two apart.
+
+Rejected: recording the plan a result answered in the result, which is the
+writers' adoption of 7d's naming mechanism (docs/plan/slice-8a.md § *Carried
+in*); merging only the newest plan's results, which drops what the first pass
+established.
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

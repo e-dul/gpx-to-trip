@@ -27,7 +27,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -62,6 +62,7 @@ __all__ = [
     "review_research_plan",
     "spend_issues",
     "spend_report",
+    "topic_for",
     "unknown_references",
 ]
 
@@ -93,7 +94,7 @@ class ResearchPlanReview:
 
 
 def apply_budget(
-    submitted: ResearchPlan, budget: ResearchBudget
+    submitted: ResearchPlan, budget: ResearchBudget, allocated_before: int = 0
 ) -> tuple[ResearchPlan, list[Issue]]:
     """Fill the plan's figures from ``budget``, and say where each one came from.
 
@@ -107,6 +108,11 @@ def apply_budget(
     the artifact. A worker the budget has no quota for is reported as an error
     and left unfilled, because a quota of zero is a topic that may spend
     nothing, which is a different plan from one whose budget forgot it.
+
+    The cap is the run's, not the plan's (D-64): ``allocated_before`` is what
+    the run's earlier research plans allocated, and a filled cap is what is
+    left of the budget's after it. A filled quota is cut to what the topics
+    before it left of that, so a second pass fits the run's cap or is refused.
     """
     issues: list[Issue] = []
     filled: list[str] = []
@@ -114,15 +120,23 @@ def apply_budget(
     unbudgeted: list[str] = []
 
     update: dict[str, Any] = {}
+    remaining = max(0, budget.retrieval_cap - allocated_before)
     if submitted.retrieval_cap is None:
-        update["retrieval_cap"] = budget.retrieval_cap
-        update["cap_reason"] = budget.cap_reason
+        update["retrieval_cap"] = remaining
+        update["cap_reason"] = budget.cap_reason + (
+            f" Less the {allocated_before} this run's earlier research plans allocated."
+            if allocated_before
+            else ""
+        )
         filled.append("retrieval_cap")
     else:
         stated.append("retrieval_cap")
         if submitted.cap_reason is None:
             update["cap_reason"] = budget.cap_reason
 
+    left = update.get("retrieval_cap", submitted.retrieval_cap)
+    left = left - sum(t.retrieval_quota or 0 for t in submitted.topics)
+    cut: list[str] = []
     topics: list[ResearchTopic] = []
     for topic in submitted.topics:
         if topic.retrieval_quota is not None:
@@ -135,10 +149,40 @@ def apply_budget(
             topics.append(topic)
             continue
         filled.append(f"{topic.name}.retrieval_quota")
+        if quota > left:
+            cut.append(f"{topic.name} {quota} -> {max(left, 0)}")
+            quota = max(left, 0)
+        left -= quota
         topics.append(topic.model_copy(update={"retrieval_quota": quota}))
     update["topics"] = topics
 
     plan = submitted.model_copy(update=update)
+
+    if cut:
+        exhausted = [t.name for t in topics if t.retrieval_quota == 0]
+        issues.append(
+            Issue(
+                code="research_cap_exhausted" if exhausted else "research_quota_cut_to_cap",
+                severity="error" if exhausted else "warning",
+                message=(
+                    f"This run's earlier research plans allocated {allocated_before} of the "
+                    f"{budget.name} budget's {budget.retrieval_cap} retrievals, so the "
+                    f"budget's quotas were cut to what is left: {', '.join(cut)}."
+                    + (
+                        f" {', '.join(exhausted)} would get none, which is a topic that may "
+                        "spend nothing; the plan is refused rather than saved with it."
+                        if exhausted
+                        else ""
+                    )
+                ),
+                detail={
+                    "allocated_before": allocated_before,
+                    "run_cap": budget.retrieval_cap,
+                    "cut": cut,
+                    "exhausted": exhausted,
+                },
+            )
+        )
 
     if unbudgeted:
         issues.append(
@@ -189,8 +233,12 @@ def review_research_plan(
     submitted: ResearchPlan,
     discovered: Sequence[places.Place],
     budget: ResearchBudget | None = None,
+    allocated_before: int = 0,
 ) -> ResearchPlanReview:
     """Resolve the plan against ``discovered``, apply a budget, and check it.
+
+    ``allocated_before`` is what the run's earlier research plans allocated:
+    the budget's cap is the run's (D-64).
 
     ``discovered`` is the run's own places artifact, read by the caller so this
     module stays off the filesystem. ``budget`` is the named set of figures the
@@ -217,7 +265,9 @@ def review_research_plan(
 
     plan = submitted.model_copy(update={"topics": topics})
     plan, budget_issues = apply_budget(
-        plan, budget if budget is not None else RESEARCH_BUDGETS[DEFAULT_BUDGET_NAME]
+        plan,
+        budget if budget is not None else RESEARCH_BUDGETS[DEFAULT_BUDGET_NAME],
+        allocated_before,
     )
     issues.extend(budget_issues)
 
@@ -498,6 +548,9 @@ class Researched:
     references: frozenset[tuple[str, int]]
     names: dict[tuple[str, int], str]
     without_a_source: list[str]
+    # Per reference, every source id its findings cite, so a stop that takes
+    # the place cites what research established about it (D-64).
+    source_ids: dict[tuple[str, int], list[str]] = field(default_factory=dict)
 
     def __len__(self) -> int:
         return len(self.references)
@@ -555,6 +608,7 @@ def researched(merged: MergedCandidates) -> Researched:
     """
     references: set[tuple[str, int]] = set()
     names: dict[tuple[str, int], str] = {}
+    cited: dict[tuple[str, int], list[str]] = {}
     without_a_source: list[str] = []
     for candidate in merged.candidates:
         if candidate.osm_type is None or candidate.osm_id is None:
@@ -563,12 +617,14 @@ def researched(merged: MergedCandidates) -> Researched:
         if any(finding.source_ids for finding in candidate.findings):
             references.add(key)
             names[key] = candidate.name
+            cited[key] = sorted({i for finding in candidate.findings for i in finding.source_ids})
         elif candidate.findings:
             without_a_source.append(candidate.name)
     return Researched(
         references=frozenset(references),
         names=names,
         without_a_source=sorted(without_a_source),
+        source_ids=cited,
     )
 
 
@@ -599,9 +655,27 @@ class Merge:
         return any(issue.severity == "error" for issue in self.issues)
 
 
+def topic_for(result: WorkerResult, plans: Sequence[ResearchPlan]) -> ResearchTopic | None:
+    """The topic a result answered, among every research plan of the run (D-64).
+
+    A result does not name its plan, so the join is the worker and, where one
+    worker owns topics in several plans, the candidates: the topic whose
+    candidate list holds every place the result returned. Newest first, so a
+    run with one plan joins exactly as before. Ambiguous is None, never a guess.
+    """
+    owned = [t for plan in reversed(plans) for t in plan.topics if t.worker == result.worker]
+    if len(owned) <= 1:
+        return owned[0] if owned else None
+    returned = {
+        (c.osm_type, c.osm_id) for c in result.candidates if c.osm_type and c.osm_id is not None
+    }
+    holding = [t for t in owned if returned <= {(c.osm_type, c.osm_id) for c in t.candidates}]
+    return holding[0] if returned and len(holding) == 1 else None
+
+
 def merge_worker_results(
     results: Sequence[WorkerResult],
-    plan: ResearchPlan | None,
+    plans: Sequence[ResearchPlan],
     discovered: Sequence[places.Place],
 ) -> Merge:
     """One candidate per OSM reference, with each worker's findings kept apart.
@@ -617,7 +691,6 @@ def merge_worker_results(
     would lose a finding the run paid for.
     """
     by_reference = place_reference(discovered)
-    topics = {topic.worker: topic for topic in (plan.topics if plan else [])}
 
     merged: dict[tuple[str, int], MergedCandidate] = {}
     unidentified: list[MergedCandidate] = []
@@ -626,8 +699,8 @@ def merge_worker_results(
     workers_without_topic: list[str] = []
 
     for result in results:
-        topic = topics.get(result.worker)
-        if plan is not None and topic is None:
+        topic = topic_for(result, plans)
+        if plans and topic is None:
             workers_without_topic.append(result.worker)
         for candidate in result.candidates:
             finding = CandidateFinding(
@@ -695,7 +768,7 @@ def merge_worker_results(
     )
     candidates = [*ordered, *unidentified]
 
-    issues.extend(_merge_issues(candidates, plan, workers_without_topic, unidentified))
+    issues.extend(_merge_issues(candidates, plans, workers_without_topic, unidentified))
     return Merge(candidates=candidates, issues=issues)
 
 
@@ -753,14 +826,14 @@ def _union(first: Sequence[str], second: Sequence[str]) -> list[str]:
 
 def _merge_issues(
     candidates: Sequence[MergedCandidate],
-    plan: ResearchPlan | None,
+    plans: Sequence[ResearchPlan],
     workers_without_topic: Sequence[str],
     unidentified: Sequence[MergedCandidate],
 ) -> list[Issue]:
     """What a reader of the merged list has to know about how it was built."""
     issues: list[Issue] = []
 
-    if plan is None:
+    if not plans:
         issues.append(
             Issue(
                 code="merged_without_research_plan",
@@ -779,9 +852,11 @@ def _merge_issues(
                 code="merged_worker_without_topic",
                 severity="warning",
                 message=(
-                    f"{', '.join(sorted(set(workers_without_topic)))} owns no topic in the "
-                    "research plan, so its findings carry no claims. Either the plan was "
-                    "written for other workers or the worker was briefed outside it."
+                    f"{', '.join(sorted(set(workers_without_topic)))} owns no topic the "
+                    "run's research plans can join it to, so its findings carry no claims. "
+                    "Either no plan was written for it, the worker was briefed outside one, "
+                    "or it owns topics in several plans and returned no place that tells "
+                    "them apart."
                 ),
                 detail={"workers": sorted(set(workers_without_topic))},
             )
@@ -915,7 +990,7 @@ def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
 
 
 def spend_report(
-    results: Sequence[WorkerResult], plan: ResearchPlan | None
+    results: Sequence[WorkerResult], plans: Sequence[ResearchPlan]
 ) -> tuple[list[dict[str, Any]], list[Issue]]:
     """What each topic spent against its quota, and what that leaves of the cap.
 
@@ -923,10 +998,12 @@ def spend_report(
     other" was prose while the spend lived in ``budget_note``, and it is a
     figure once each result reports its own.
     """
-    topics = {topic.worker: topic for topic in (plan.topics if plan else [])}
+    # The run's cap is the first plan's: every later one was filled with what
+    # the earlier ones left of it (D-64).
+    cap = plans[0].retrieval_cap if plans else None
     rows: list[dict[str, Any]] = []
     for result in results:
-        topic = topics.get(result.worker)
+        topic = topic_for(result, plans)
         rows.append(
             {
                 "worker": result.worker,
@@ -953,23 +1030,18 @@ def spend_report(
                 detail={"workers": sorted(unreported), "reported": reported},
             )
         )
-    elif (
-        plan is not None
-        and plan.retrieval_cap is not None
-        and total is not None
-        and total >= plan.retrieval_cap
-    ):
+    elif cap is not None and total is not None and total >= cap:
         issues.append(
             Issue(
                 code="research_cap_reached",
                 severity="warning",
                 message=(
-                    f"The run spent {total} of its {plan.retrieval_cap} retrievals. Reaching "
+                    f"The run spent {total} of its {cap} retrievals. Reaching "
                     "the cap ends research rather than extending it (D-29), so every lead "
                     "left unsettled stays a lead and the plan has to say research stopped "
                     "because the cap was reached."
                 ),
-                detail={"spent": total, "cap": plan.retrieval_cap, "topics": rows},
+                detail={"spent": total, "cap": cap, "topics": rows},
             )
         )
     return rows, issues

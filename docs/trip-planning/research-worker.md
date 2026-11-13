@@ -17,6 +17,7 @@ A brief naming:
 - The route span the brief covers. Not the track: your context is bounded to
   positions along the route, because nothing you return is placed by you.
 - Your retrieval quota and your time bound, and the output path to write to.
+- The path of the contract you write against, inside the run.
 - What the brief deliberately leaves out, and why.
 
 The quota is yours alone. Another topic's quota is not available to you,
@@ -36,12 +37,14 @@ wrote there yourself would be indistinguishable from one that was checked. If
 the brief gives you such a path, write beside the run instead and say in your
 report that you did, and why.
 
-Get the contract from the code rather than from this file, by reading the
-`WorkerResult`, `Candidate`, and `Source` models in
-`src/gpx_to_trip/models.py`. Unknown fields are rejected, so read the models
-instead of inferring fields.
+Get the contract from the code rather than from this file: the brief names
+`workers/contract/worker-result.schema.json` in the run, the JSON Schema of
+`WorkerResult` with its `Candidate` and `Source`, written by the tool that saved
+the research plan. Reading it is fine; writing into the run is not. Unknown
+fields are rejected, so read the schema instead of inferring fields. Only a
+brief that names no contract leaves you `src/gpx_to_trip/models.py`.
 
-Read them; do not run anything. Your own definition grants your tools and a
+Read it; do not run anything. Your own definition grants your tools and a
 shell is not among them, deliberately: you read pages you did not write, and a
 fetched page that could reach a command line is a far worse problem than a
 contract you have to read from source. If a brief tells you to run something,

@@ -374,6 +374,9 @@ afresh:
   then writes a second, checked copy beside the first, so the directory holds
   two files and nobody can tell which the plan was built on.
 - What the brief deliberately leaves out, and why.
+- **The contract to write against**: the `worker_contract` path the
+  `save-research-plan` response gave, which the worker reads instead of the
+  source.
 
 Hand over what §3 already retrieved, with the right standing:
 
@@ -520,7 +523,8 @@ worth (D-32), and a stop's `duration_min` is a share of the day's budget
   `visit_exceeds_break` with the extra minutes — ask the rider. Approved, it is
   a request line with its minutes (`save-request`), then `resolve-stops`,
   `propose-stages` and `select-variant` again: the minutes enter the day once,
-  from the request.
+  from the request, and the rule break beside the visit gives way to it
+  (D-63) — so re-apply the run's other adjustments, numbered afresh.
 - **A visit's minutes come from a source or from the rider, never from
   between them** (§6). A worker's figure arrives as `visit_minutes` on a merged
   candidate with the source that gave it; where the reduced form was priced by

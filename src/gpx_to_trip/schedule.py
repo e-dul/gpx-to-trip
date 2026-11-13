@@ -8,7 +8,7 @@ day's distance and climbing into a time budget, and checks it against limits.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -80,6 +80,10 @@ class StopPlan:
     rounding_min: float
     assumptions: dict[str, Any]
     findings: list[Issue] = field(default_factory=list)
+    # Minutes of the rule's breaks a rider's own longer stop took the place of
+    # (D-63). The budget the day carries is what its stops still take, so
+    # total = derived + rounding - absorbed.
+    absorbed_minutes: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -262,6 +266,92 @@ def derive_stop_plan(
         counted_h=counted_h,
         counted_ascent_m=counted_ascent_m if ascent_measured else None,
         assumptions=rest.assumptions(),
+        findings=findings,
+    )
+
+
+# The kinds of stop a rider can name that are a meal. Only one of these takes
+# the place of a meal break: a visit is not a meal (D-63).
+MEAL_STOP_KINDS = frozenset({"meal", "food"})
+
+
+def absorb_breaks(
+    plan: StopPlan,
+    additions: Sequence[StopAddition],
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+    stretch_h: float,
+) -> StopPlan:
+    """Drop each rule break a rider's own longer stop takes the place of (D-63).
+
+    ``additions`` are the day's decided stops (D-38); one with no position or
+    no minutes takes no break's place, since nobody said it is a break.
+
+    A break goes where a rider stop at least as long sits within ``stretch_h``
+    of riding time of the break's mark, so the rider is not sent to stop again
+    a few hundred metres on. A rest break is taken by any such stop; a meal
+    break only by a meal, because a visit is not a meal. A rider stop takes at
+    most one break, the nearest. The break's minutes leave the day's budget --
+    the rider's stop already holds them -- and each absorption is reported.
+    """
+    rider_stops = [a for a in additions if a.at_km is not None and a.minutes > 0]
+    if not rider_stops or not plan.stops:
+        return plan
+    marks = [(riding_h_at_km(stop.at_km, legs, leg_times), stop) for stop in rider_stops]
+    kept: list[dict[str, Any]] = list(plan.stops)
+    findings = list(plan.findings)
+    absorbed = 0.0
+    used: set[int] = set()
+    for index, rule_stop in sorted(enumerate(plan.stops), key=lambda pair: pair[1]["after_h"]):
+        best: tuple[float, int, StopAddition] | None = None
+        for rider_index, (rider_h, rider_stop) in enumerate(marks):
+            if rider_h is None or rider_index in used:
+                continue
+            if rule_stop["kind"] == "meal" and rider_stop.kind not in MEAL_STOP_KINDS:
+                continue
+            if rider_stop.minutes < rule_stop["duration_min"]:
+                continue
+            gap = abs(rider_h - rule_stop["after_h"])
+            if gap <= stretch_h + _MARK_TOLERANCE_H and (best is None or gap < best[0]):
+                best = (gap, rider_index, rider_stop)
+        if best is None:
+            continue
+        _, rider_index, rider_stop = best
+        used.add(rider_index)
+        kept.remove(plan.stops[index])
+        absorbed += rule_stop["duration_min"]
+        findings.append(
+            Issue(
+                code="break_absorbed_by_rider_stop",
+                severity="info",
+                message=(
+                    f"The {rule_stop['duration_min']:.0f}-minute {rule_stop['kind']} break at "
+                    f"km {rule_stop['at_km']:.2f} is taken by the rider's "
+                    f"{rider_stop.minutes:.0f} minutes at {rider_stop.name} "
+                    f"(km {rider_stop.at_km:.2f}), so the day holds the rider's stop once "
+                    "rather than both."
+                ),
+                detail={
+                    "break_kind": rule_stop["kind"],
+                    "break_at_km": rule_stop["at_km"],
+                    "break_minutes": rule_stop["duration_min"],
+                    "rider_stop": rider_stop.name,
+                    "rider_stop_at_km": rider_stop.at_km,
+                    "rider_stop_minutes": rider_stop.minutes,
+                },
+            )
+        )
+    if not absorbed:
+        return plan
+    rest_total = sum(stop["duration_min"] for stop in kept if stop["kind"] == "rest")
+    meal_total = sum(stop["duration_min"] for stop in kept if stop["kind"] == "meal")
+    return replace(
+        plan,
+        stops=kept,
+        rest_minutes=rest_total,
+        meal_minutes=meal_total,
+        total_minutes=rest_total + meal_total,
+        absorbed_minutes=absorbed,
         findings=findings,
     )
 
@@ -557,6 +647,9 @@ class StopAddition:
     placed_by: str
     at_km: float | None = None
     source_ids: list[str] = field(default_factory=list)
+    # What kind of stop it is, where the rider's line said: only a meal or food
+    # stop takes the place of a meal break (D-63). None reads as no meal.
+    kind: str | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -697,6 +790,7 @@ def evaluate_day(
             # above while the day's own figure is what its stops take.
             "derived_total_minutes": stop_plan.derived_total_minutes,
             "rounding_min": stop_plan.rounding_min,
+            "absorbed_minutes": stop_plan.absorbed_minutes,
             "counted_time_h": stop_plan.counted_h,
             "counted_ascent_m": stop_plan.counted_ascent_m,
             "excluded_tail_h": stop_plan.activity_h - stop_plan.counted_h,

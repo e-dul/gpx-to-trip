@@ -1998,3 +1998,116 @@ def test_save_plan_refuses_candidates_resolved_against_another_request(
 
     assert code == EXIT_CHECKS_FAILED
     assert _issue_codes(envelope) == {"plan_inputs_disagree"}
+
+
+# --- the research cap is the run's, over every research plan (D-64) ----------
+
+
+def _second_pass(**overrides) -> dict:
+    """One sights topic over the shop, with nothing stated: the budget fills it."""
+    document = {
+        "day": 1,
+        "from_km": 25.0,
+        "to_km": 35.0,
+        "topics": [
+            {
+                "name": "sights",
+                "worker": "research-sights",
+                "depth": "deep",
+                "claims": ["open in the afternoon on the ride date"],
+                "candidates": [{"osm_type": "node", "osm_id": 22}],
+            }
+        ],
+    }
+    document.update(overrides)
+    return document
+
+
+def test_a_second_research_plan_gets_what_the_first_left_of_the_cap(capsys, tmp_path):
+    """Slice 7e run 1: plan 2 got a fresh test cap, and the run spent 11 of 10."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())  # 17 of 40
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cap"] == 40 - 17
+    assert "earlier research plans allocated" in envelope["data"]["cap_reason"]
+
+
+def test_a_second_plan_is_refused_when_the_first_used_the_whole_cap(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    first = _research_plan()
+    first["topics"][0]["retrieval_quota"] = 35
+    _save_research_plan(capsys, tmp_path, run, first)  # 40 of 40
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
+
+    assert code != EXIT_OK
+    assert _issue(envelope, "research_cap_exhausted")["severity"] == "error"
+    assert not (Path(run) / "workers" / "research-plan-2.json").exists()
+
+
+def test_a_budget_quota_is_cut_to_what_the_run_has_left(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    first = _research_plan()
+    first["topics"][0]["retrieval_quota"] = 30
+    _save_research_plan(capsys, tmp_path, run, first)  # 35 of 40
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
+
+    assert code == EXIT_OK
+    assert envelope["data"]["topics"][0]["retrieval_quota"] == 5  # the budget's 12, cut
+    assert _issue(envelope, "research_quota_cut_to_cap")["severity"] == "warning"
+
+
+def test_the_merge_joins_each_result_to_its_own_plans_topic(capsys, tmp_path):
+    """Slice 7e run 1: after plan 2, plan 1's services result read as owning no topic."""
+    run = _researched_run(capsys, tmp_path)  # plan 1: sights on 11, services on 22
+    _save_research_plan(capsys, tmp_path, run, _second_pass())
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-sights",
+            task="The shop in the afternoon",
+            candidates=[_researched(name="Sklep", osm_id=22, at_km=30.0, source_ids=["s3"])],
+            sources=[Source(id="s3", title="Shop's own page", tier="official")],
+            retrievals_spent=2,
+        ),
+        name="sights-2.json",
+    )
+
+    _, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert "merged_worker_without_topic" not in _issue_codes(envelope)
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    claims = {
+        (c["osm_id"], f["worker"]): f["claims"] for c in merged["candidates"] for f in c["findings"]
+    }
+    assert claims[(11, "research-sights")] == _research_plan()["topics"][0]["claims"]
+    assert claims[(22, "research-sights")] == ["open in the afternoon on the ride date"]
+    assert claims[(22, "research-services")] == ["open on the ride date"]
+
+
+def test_a_research_plan_writes_the_worker_contract_into_the_run(capsys, tmp_path):
+    """Slice 7e run 1: workers read models.py (90 KB) for an 8 KB contract."""
+    run = _discovery_run(capsys, tmp_path)
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    contract = Path(envelope["data"]["worker_contract"])
+    assert contract == Path(run) / "workers" / "contract" / "worker-result.schema.json"
+    assert json.loads(contract.read_text(encoding="utf-8")) == WorkerResult.model_json_schema()
+    manifest = json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))
+    assert "workers/contract/worker-result.schema.json" in manifest["artifacts"]
+
+
+def test_the_worker_contract_is_not_merged_as_a_result(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK
+    assert len(envelope["data"]["results"]) == 2

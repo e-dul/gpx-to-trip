@@ -123,7 +123,13 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         )
 
     budget = RESEARCH_BUDGETS[args.budget]
-    review = review_research_plan(submitted, discovered, budget=budget)
+    earlier = _research_plans(run.path)
+    review = review_research_plan(
+        submitted,
+        discovered,
+        budget=budget,
+        allocated_before=sum(plan.allocated() for plan in earlier if plan.budgeted()),
+    )
     if review.refused:
         refused = review.plan
         return Result.from_issues(
@@ -145,6 +151,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     plan = assign(review.plan, run.run_id, version)
     relative = f"workers/research-plan-{version}.json"
     path = run.write_json(relative, plan.model_dump(mode="json"))
+    contract = _write_worker_contract(run)
     run.update_manifest()
 
     topics = [
@@ -179,6 +186,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         "places": str(places_path),
         "places_read": places_read.to_dict(),
         "topics": topics,
+        "worker_contract": str(contract),
         "note": (
             "Every candidate's name, categories and position were read from the places "
             "artifact above. Saving records the distribution; it retrieves nothing and "
@@ -186,6 +194,25 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         ),
     }
     return Result.from_issues("save-research-plan", message, data, review.issues)
+
+
+# Where a worker reads the shape of what it returns. In a subdirectory because
+# merge-research reads every workers/*.json as a worker's result.
+WORKER_CONTRACT = "workers/contract/worker-result.schema.json"
+
+
+def _write_worker_contract(run: Any) -> Path:
+    """Write the WorkerResult schema into the run, once, for the briefs to name.
+
+    A worker has no shell to run `schema`, and reading models.py for three
+    models cost it 90 KB (slice 7e run 1). The schema comes from the code, so it
+    cannot drift from what save-worker-result checks, and one run is one tool
+    version, so the first plan's copy holds for every later one.
+    """
+    target = run.path / WORKER_CONTRACT
+    if target.exists():
+        return target
+    return run.write_json(WORKER_CONTRACT, WorkerResult.model_json_schema())
 
 
 def _research_plan_count(run_path: Path) -> int:
@@ -766,19 +793,23 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         )
 
     plan_path = Path(args.research_plan) if args.research_plan else _latest_research_plan(run.path)
-    plan = None
-    if plan_path is not None:
-        try:
-            plan = ResearchPlan.model_validate_json(plan_path.read_text(encoding="utf-8"))
-        except OSError as exc:
-            return Result.input_error(
-                "merge-research",
-                "research_plan_unreadable",
-                f"Could not read the research plan from {plan_path}: {exc}",
-            )
+    try:
+        # Every plan of the run: the results merged are every result, so the
+        # topics they answer and the cap they spent against are the run's (D-64).
+        plans = (
+            [ResearchPlan.model_validate_json(plan_path.read_text(encoding="utf-8"))]
+            if args.research_plan
+            else _research_plans(run.path, strict=True)
+        )
+    except OSError as exc:
+        return Result.input_error(
+            "merge-research",
+            "research_plan_unreadable",
+            f"Could not read the research plan from {plan_path}: {exc}",
+        )
 
-    spend, spend_findings = spend_report(results, plan)
-    merge = merge_worker_results(results, plan, discovered)
+    spend, spend_findings = spend_report(results, plans)
+    merge = merge_worker_results(results, plans, discovered)
     if merge.refused:
         return Result.from_issues(
             "merge-research",
@@ -857,6 +888,26 @@ def _read_research_plan(run_path: Path) -> ResearchPlan | None:
         return ResearchPlan.model_validate_json(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def _research_plans(run_path: Path, strict: bool = False) -> list[ResearchPlan]:
+    """Every research plan in the run, oldest first.
+
+    ``strict`` raises on an unreadable plan; otherwise it is skipped, as
+    :func:`_read_research_plan` treats one.
+    """
+    paths = sorted(
+        (run_path / "workers").glob("research-plan-*.json"),
+        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
+    )
+    plans = []
+    for path in paths:
+        try:
+            plans.append(ResearchPlan.model_validate_json(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            if strict:
+                raise
+    return plans
 
 
 def _latest_research_plan(run_path: Path) -> Path | None:

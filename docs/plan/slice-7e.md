@@ -1307,8 +1307,84 @@ question rather than a fault.
         the track `example/single-day.gpx`; requests stating no day boundaries,
         varied — a stated pace or stop pattern, a rider-named stop, a limit the
         route tests.
-  - [ ] Package 0.2.0, so the manifest's `tool_version` separates these runs
-        from 0.1's (D-48, D-61).
+  - [ ] Package 0.3.0, so the manifest's `tool_version` separates these runs
+        from 0.1's and from run 1's 0.2.0 (D-48, D-61, D-64).
+- **The runs, in order.** One line per run: its id, its request, how it
+  closed, and each defect it found with the fix and its regression test. A
+  design question it raised goes to the slice that owns it and is named here.
+  example/single-day-tests/'s two scenarios are the starting requests; their
+  `flat_speed_note` predates D-54 — the pace is now `rider.avg_speed_kmh` in
+  the request, not a flag.
+  1. Scenario 1's rider words (pass 1: a finish time, three interests, no
+     stop named, 20 km/h stated), so `propose-stages` chooses every stop.
+     `20261113T184740Z-single-day`, closed `complete` 2026-11-13, plan v2,
+     `validate-plan` exit 0 with one warning. Two changes inside the run:
+     the fortress visit approved at §6 (`visit_exceeds_break`, request v2)
+     and 90 minutes in Świdnica after the ride, asked for by the owner on
+     plan v1 (request v3, research pass 2). Defects, each to be fixed with a
+     regression test before run 2:
+     - **A decided visit does not absorb the rule's break.** Twierdza Srebrna
+       Góra (km 19.6, 60 min, 09:58) is followed by the 1 h rest at Fort
+       Rogowy, 400 m on inside the same fortress. **Fixed 2026-11-13, D-63**:
+       a rider stop at least as long, within A-18's stretch, takes the rest
+       break's place, and a meal break only a meal's;
+       `test_a_rider_visit_takes_the_place_of_the_rest_break_beside_it` and
+       four `absorb_breaks` tests in `tests/test_schedule.py`.
+     - **Research sources do not reach a decided stop.** The fortress and the
+       church carry only `osm-attraction-1` though their merged candidates
+       cite `official` sources, so `claims_verified_or_leads` reads both
+       verified visits as leads. **Fixed 2026-11-13, D-64**:
+       `test_a_stop_research_settled_cites_the_research_sources`. Only
+       `adjust-variant` reads research, so a plan saved from a selection with
+       no adjustment still cites none.
+     - **The research cap is per plan when saved and per run when merged.**
+       Plan 2 got a fresh 10 on the test budget; `merge-research` then
+       reported 11 of 10 spent. The schema calls the cap the run's. **Fixed
+       2026-11-13, D-64**: a later plan's cap is what the earlier ones left;
+       three tests in `tests/test_cli_plan.py`.
+     - **`merge-research` mixes plans.** After plan 2 it merged plan 1's
+       services result and warned `merged_worker_without_topic`. **Fixed
+       2026-11-13, D-64**: the merge reads every plan and joins a result by
+       worker and candidates;
+       `test_the_merge_joins_each_result_to_its_own_plans_topic`.
+     - Smaller: a research-verified opening reads `hours: unknown` on the
+       stop (only mapped `opening_hours` is read); a `StopReadings` refusal
+       says "the plan file" (`cli.py:57`); `plans/` does not exist when
+       SKILL step 7 says to write the judgement there; `save-plan`'s message
+       names the selection, not the adjustment it built from (the row is
+       right). The services worker spent one of its two retrievals on a
+       malformed search.
+     - Plan quality: the pacing model left the day three hours short of the
+       rider's hard finish (13:54 against 17:00); the rider, not the plan,
+       filled it.
+     - **The owner's reading, 2026-11-13.** A better experience than pass 1
+       and 2, the rider more involved. Overpass answered much faster without
+       a cache (eight categories, 5–32 s a query). **Cost is the blocker**:
+       the planner's context stood at about 180k tokens when the run closed,
+       before any development in the same session (about 290k after it), and
+       each of the three worker calls took about 50k. It spends the owner's
+       limits too fast. This is 7a's load reading, against task 19's 107,691
+       bytes of instructions.
+     - **Workers read `src/gpx_to_trip/models.py` (90.7 KB) for a 8.4 KB
+       contract.** docs/trip-planning/research-worker.md § *What you return*
+       sends them there for `WorkerResult`, `Candidate` and `Source`, because
+       they have no shell to run `schema`; it also has them read
+       procedure.md §5 and § Source records (the file is 67 KB). Proposed:
+       `save-research-plan` writes `schema --model worker-result` into the run
+       as `workers/contract/worker-result.schema.json` (a subdirectory, since
+       `merge-research` reads every `workers/*.json` as a result), and the brief
+       names it. The contract still comes from the code, at a tenth of the
+       size, and the run records which contract the workers were held to. Not
+       pasted into the brief: the planner would pay it per brief and retype it.
+       **Built 2026-11-13, D-64**:
+       `test_a_research_plan_writes_the_worker_contract_into_the_run`.
+     Measurements: `stages-v<N>.json` 78 / 84 / 94 KB for one day and two
+     variants, each day holding both the placed `stops` and the unplaced
+     `schedule.stops` reading "Nothing has been looked up here yet". Area
+     breaks: three options from 86 rest and 29 meal candidates. Buffer 1.0 h:
+     a hard train and an unmeasured ride to the station. Place sets against
+     `20261105T200405Z-single-day`: nothing lost; food, supplies, water
+     identical; rest +201, attraction +3; natural, overnight and toilets new.
 - **What must hold to close `complete`.**
   - [ ] Each of `runs.REQUIRED_FOR_COMPLETE` has a successful call:
         `inspect-route`, `find-places-along-route`, `resolve-stops`,

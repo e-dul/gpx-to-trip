@@ -17,6 +17,7 @@ from gpx_to_trip.pacing import (
 from gpx_to_trip.schedule import (
     Leg,
     StopAddition,
+    absorb_breaks,
     check_limits,
     derive_stop_plan,
     evaluate_day,
@@ -921,3 +922,55 @@ def test_an_unknown_ascent_does_not_make_a_stated_average_optimistic():
 
     assert "optimistic" not in stated.assumptions["ascent"]
     assert "optimistic" in default.assumptions["ascent"]
+
+
+# --- a rider's stop in place of a rule break (D-63) ---------------------------
+
+_ABSORB_PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
+_ABSORB_LEGS = [
+    Leg(float(km), float(km + 1), 20.0) for km in range(80)
+]  # climbing pays for rest breaks
+_ABSORB_TIMES = [0.05] * 80  # 1 km at 20 km/h
+
+
+def _absorb(*rider_stops: StopAddition, stretch_h: float = 0.25):
+    plan = derive_stop_plan(_ABSORB_LEGS, _ABSORB_PACING)
+    return plan, absorb_breaks(plan, rider_stops, _ABSORB_LEGS, _ABSORB_TIMES, stretch_h)
+
+
+def test_a_longer_rider_stop_beside_a_rest_break_takes_its_place():
+    plan, absorbed = _absorb(
+        StopAddition("Fortress", 60.0, "the rider", at_km=18.0, kind="attraction")
+    )
+    rest = next(s for s in plan.stops if s["kind"] == "rest" and abs(s["after_h"] - 1.0) < 1e-6)
+
+    assert rest not in absorbed.stops
+    assert absorbed.absorbed_minutes == rest["duration_min"]
+    assert absorbed.total_minutes == plan.total_minutes - rest["duration_min"]
+    assert absorbed.derived_total_minutes == plan.derived_total_minutes
+    assert "break_absorbed_by_rider_stop" in _codes(absorbed.findings)
+
+
+def test_a_visit_never_takes_the_place_of_a_meal():
+    plan, absorbed = _absorb(
+        StopAddition("Castle", 120.0, "the rider", at_km=40.0, kind="attraction")
+    )
+
+    assert [s["kind"] for s in absorbed.stops].count("meal") == [
+        s["kind"] for s in plan.stops
+    ].count("meal")
+
+
+def test_a_rider_meal_takes_the_place_of_the_meal_break():
+    _, absorbed = _absorb(StopAddition("Bistro", 45.0, "the rider", at_km=40.0, kind="meal"))
+
+    assert "meal" not in [s["kind"] for s in absorbed.stops]
+    assert absorbed.meal_minutes == 0
+
+
+def test_a_shorter_or_distant_rider_stop_leaves_the_break():
+    plan, short = _absorb(StopAddition("Bench", 1.0, "the rider", at_km=20.0, kind="rest"))
+    _, distant = _absorb(StopAddition("Fortress", 60.0, "the rider", at_km=30.0, kind="attraction"))
+
+    assert short == plan
+    assert distant == plan

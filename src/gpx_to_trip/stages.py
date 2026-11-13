@@ -45,7 +45,14 @@ from .models import (
 from .pacing import TripPacing
 from .result import Issue
 from .route_table import DensityBin, ViewBin, density_scan
-from .schedule import Leg, StopAddition, day_load, derive_stop_plan, evaluate_day
+from .schedule import (
+    Leg,
+    StopAddition,
+    absorb_breaks,
+    day_load,
+    derive_stop_plan,
+    evaluate_day,
+)
 from .stops import (
     AREA_STRETCH_H,
     DEFAULT_REACH_BUDGET_M,
@@ -442,6 +449,7 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
                     + ("" if minutes is not None else "; no length was given, so it counts as 0")
                 ),
                 at_km=at_km,
+                kind=candidate.reading.kind,
             )
         )
     return additions
@@ -473,7 +481,15 @@ def _assess(
         if area is not None and area.nearest_offset_m is not None
         else 0.0
     )
-    plan = derive_stop_plan(span.legs(), pacing)
+    legs = span.legs()
+    additions = _additions(span, candidates, last)
+    plan = absorb_breaks(
+        derive_stop_plan(legs, pacing),
+        additions,
+        legs,
+        [pacing.speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs],
+        AREA_STRETCH_H,
+    )
     day = evaluate_day(
         number,
         request.start_time_for(number),
@@ -482,7 +498,7 @@ def _assess(
         pacing=pacing,
         limits=request.limits,
         stop_plan=plan,
-        stop_additions=_additions(span, candidates, last),
+        stop_additions=additions,
         ride_from_km=span.from_km,
         ride_to_km=span.to_km,
     )

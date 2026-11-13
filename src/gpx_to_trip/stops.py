@@ -838,6 +838,8 @@ def place_day_stops(
             legs,
             leg_times,
         )
+        if match.place is not None:
+            _cite_research(rewritten[match.stop.index], match.place, researched)
 
     issues = match_issues(matches, reach_budget_m) + _hours_issues(matches)
     placed_decided: list[DecidedStop] = []
@@ -860,6 +862,8 @@ def place_day_stops(
                 at_time=decided_at,
             )
             issues.extend(found)
+            if place is not None:
+                _cite_research(stop, place, researched)
             placed_decided.append(DecidedStop(stop=stop, place=place, document=document_path))
 
     everything = [*rewritten, *(decided_stop.stop for decided_stop in placed_decided)]
@@ -875,6 +879,23 @@ def place_day_stops(
         decided=placed_decided,
         issues=issues,
     )
+
+
+def _cite_research(
+    stop: dict[str, Any], place: Place, researched: Collection[tuple[str, int]]
+) -> None:
+    """Add the sources the run's research cites about ``place`` to the stop that took it.
+
+    ``researched`` maps each reference to its source ids where the caller read
+    them from a merge; a bare collection of references carries none (D-64).
+    Without this a stop research verified cites only the discovery query, and
+    ``claims_verified_or_leads`` reads a verified visit as a lead.
+    """
+    if not isinstance(researched, Mapping):
+        return
+    cited = researched.get((place.osm_type, place.osm_id)) or ()
+    if cited:
+        stop["source_ids"] = sorted({*(stop.get("source_ids") or []), *cited})
 
 
 def _area_stop(
