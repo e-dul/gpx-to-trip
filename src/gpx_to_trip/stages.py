@@ -49,6 +49,7 @@ from .schedule import (
     Leg,
     StopAddition,
     absorb_breaks,
+    add_hours,
     day_load,
     derive_stop_plan,
     evaluate_day,
@@ -75,6 +76,7 @@ __all__ = [
     "overnight_areas",
     "propose_variants",
     "route_windows",
+    "spare_time",
     "summary_issues",
 ]
 
@@ -1032,6 +1034,55 @@ def _move_issue(
             detail={**where, "at_km": to_km, "minutes": minutes},
         )
     return None
+
+
+def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any]]:
+    """Each day's room before its deadline, and whether the rider is asked about it.
+
+    The deadline is the whole day's: the day's start plus ``max_day_duration_h``,
+    against the time the rider is free -- ``day_end_time``, which holds time off
+    the bike at either end (D-39) and the buffer -- because an activity after
+    the ride is still the rider's time. The room is what is left with the
+    buffer included, and the buffer is also the threshold (D-68): room of at
+    least one more buffer is real, which only the rider can choose to fill
+    (*how much a day holds is the rider's*); less is close to the contingency,
+    and the report may suggest a use for it. No constant is fitted to a route.
+
+    Nothing is returned without a duration limit -- a deadline nobody stated
+    is not invented -- nor for a day with no room, whose verdict is the limit
+    check's. A day whose climbing is unmeasured has an understated duration, so
+    its room is unknown and said to be, never computed.
+    """
+    limit = limits.max_day_duration_h
+    if limit is None:
+        return []
+    found = []
+    for day in variant.days:
+        schedule = day.schedule or {}
+        total, buffer = schedule.get("total_time_h"), schedule.get("buffer_h")
+        if total is None or buffer is None:
+            continue
+        entry: dict[str, Any] = {
+            "day": day.day,
+            "deadline": None,
+            "day_end_time": schedule.get("day_end_time"),
+            "buffer_minutes": round(buffer * 60.0),
+            "room_minutes": None,
+            "outcome": "unknown",
+        }
+        if day.start_time is not None:
+            deadline, offset = add_hours(day.start_time, limit)
+            entry["deadline"] = deadline.isoformat(timespec="minutes") + (
+                f" (+{offset}d)" if offset else ""
+            )
+        if day.ascent_m is not None:
+            room_h = limit - total
+            if room_h <= 0:
+                continue
+            entry["room_minutes"] = round(room_h * 60.0)
+            entry["outcome"] = "ask" if room_h >= buffer else "suggest"
+        found.append(entry)
+    return found
 
 
 def summary_issues(

@@ -53,7 +53,9 @@ SECTIONS: tuple[tuple[str, str], ...] = (
             "place; a position says what was searched for there and not found. "
             "Every time published for a point inside a day is buffer-free: take each stop's own "
             "arrival from the plan, never re-derive one, and state the day's buffer_h once beside "
-            "finish_time and day_end_time, which include it"
+            "finish_time and day_end_time, which include it. Say what the buffer means against "
+            "the deadline only on a day whose spare_time outcome is suggest, and say there what "
+            "that room could go to (D-68)"
         ),
     ),
     (

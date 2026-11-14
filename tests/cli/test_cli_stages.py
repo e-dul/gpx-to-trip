@@ -50,6 +50,34 @@ def test_propose_stages_writes_the_first_version_and_names_what_it_read(
     assert Path(again["data"]["path"]).name == "stages-v2.json"
 
 
+def test_the_stage_responses_say_each_days_room_before_its_deadline(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-68: a day well inside its limit is put to the rider, not left unsaid."""
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        40,
+        limits={"max_day_duration_h": 8.0},
+    )
+
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+
+    (entry,) = proposed["data"]["variants"][0]["spare_time"]
+    # 40 km at 20 km/h is two hours of riding against an eight-hour day.
+    assert entry["day"] == 1
+    assert entry["outcome"] == "ask"
+    assert entry["room_minutes"] > entry["buffer_minutes"]
+    assert entry["deadline"] == "17:00"
+
+    _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(json.dumps({"adjustments": []}))
+    _, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
+    assert adjusted["data"]["spare_time"] == [entry], adjusted
+
+
 def test_no_variant_meeting_the_hard_limits_exits_3_with_every_variant(
     capsys, tmp_path, single_day_gpx
 ):

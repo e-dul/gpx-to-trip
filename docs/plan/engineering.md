@@ -49,6 +49,12 @@ unverified; none blocks single-day planning.
   resolved one as a fixed day end. Until this is settled, `propose-stages`
   carries such a line as an unplaced constraint with a warning
   (slice 7e (docs/plan/history.md) task 8).
+- **Time near the overnight area** (owner, 2026-11-14). On a multi-day trip the
+  buffer matters less — a day's contingency is absorbed by the evening — but a
+  day should leave time for an activity near its overnight area. Slice 7f's
+  spare-time rule asks about slack against the day's deadline with the buffer
+  as its threshold; whether multi-day is that rule with the overnight area as
+  the stretch the day ends in, or a rule of its own, is undecided.
 
 ## Observability and reuse
 
@@ -1380,40 +1386,21 @@ What this would change, and why none of it is obvious yet:
   whether ten minutes an hour and five per 200 m are right at all — is
   untouched by deciding which side of them is a defect.
 
-### A day well inside its deadline, and a buffer that speaks when it matters
+### A buffer per day, flat whatever the day's length
 
-Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. Two readings of one
-day's time, both about what the plan does with the room before a finish limit.
+Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. When the room before
+a deadline is put to the rider, and when the buffer is named in the report, is
+docs/plan/slice-7f.md's spare-time rule, which carries that evidence. What is
+left is the buffer's shape.
 
-**The room is not offered.** Run 1's day ended at 13:54 against the rider's
-hard finish of 17:00. Every check passed and nothing put the three hours to the
-rider; the rider filled them (90 minutes in Świdnica, request v3), not the
-plan. A day far inside its limit is a valid plan, but the spare time is a
-choice the rider should see.
+`DEFAULT_BUFFER_H = 0.75` (src/gpx_to_trip/pacing.py:30) is a flat figure per
+day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
+1.0 h. A 2-hour day and an 8-hour day get the same contingency.
 
-**The buffer is reported when it changes nothing.** `DEFAULT_BUFFER_H = 0.75`
-(src/gpx_to_trip/pacing.py:30) is a flat figure per day, set by the agent with
-`propose-stages --buffer-h` (D-57); run 1 used 1.0 h. With about three
-buffers between the plan's end and the deadline, the plan was said to fit and
-then reported to fit *with the buffer included*, which tells the rider nothing.
-The owner's reading: the report mentions the buffer only where it bears on a
-deadline. A plan ending 16:52 against a 17:00 finish is where it adds
-something — the margin is smaller than the contingency.
-
-- [ ] Decide when the room before a hard finish is put to the rider: a margin
-      threshold (a multiple of the buffer, or a fixed figure), and whether
-      `propose-stages` or the report states it. It is a choice offered, never
-      time the plan fills by itself (*rider owns the day's load*: how much a
-      day holds is the rider's, via the request).
-- [ ] Decide when the buffer is published. Today procedure § Report states
-      it once per day, beside the day's end, unconditionally. The proposal:
-      only where a hard finish (or another fixed time) is within the buffer,
-      or within a stated multiple of it. Arrivals stay buffer-free either way.
-      This lands in the procedure's report rule and in `save-report` once
-      that emits the day table (§ *Tooling gaps run 2 of slice 7e exposed*).
-- [ ] Whether a flat buffer per day is the right shape: a 2-hour day and an
-      8-hour day get the same 0.75 h. The figure itself is tested in
-      docs/plan/slice-8.md § *What it tests*; the shape is decided here.
+- [ ] Whether a flat buffer per day is the right shape. The figure itself is
+      tested in docs/plan/slice-8.md § *What it tests*; the shape is decided
+      here. Slice 7f's rule uses the buffer as its threshold, so a change of
+      shape changes when the rider is asked.
 
 ### The final hour's rules are to be reviewed together
 

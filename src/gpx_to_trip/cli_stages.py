@@ -29,6 +29,7 @@ from .stages import (
     minimum_days,
     overnight_areas,
     propose_variants,
+    spare_time,
     summary_issues,
 )
 from .stops import discovered_places
@@ -234,6 +235,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
                 "preference_breaches": v.preference_breaches,
                 "detour_m": v.detour_m,
                 "readings": _readings(v),
+                "spare_time": spare_time(v, request.limits),
             }
             for v in variants
         ],
@@ -632,6 +634,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "adjustments": len(draft.adjustments),
         "meets_hard_limits": adjusted.meets_hard_limits,
         "readings": _readings(adjusted),
+        "spare_time": spare_time(adjusted, request.limits),
     }
     return Result.from_issues(ADJUST, message, data, issues)
 

@@ -1,11 +1,14 @@
 # Trip-planning operating procedure
 
-Version: 1.4v
+Version: 1.5v
 Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
 slice 7e (D-57 to D-61; docs/plan/history.md). §9 condensed 2026-11-14 to cite
 the report template, its obligations unchanged. 1.4v adds §6's reading of
 what a stop is for against what is near it, and the agent's move of a break
-(D-65). Where docs/specification.md or
+(D-65). 1.5v adds §4.1, one exchange with the rider before research: what
+research spends on (D-67, experimental), a rider's stop whose place does not
+serve its purpose, and a day's room before its deadline (D-68); and §9 says
+what the buffer means only where it bears on a deadline. Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -70,7 +73,7 @@ recorded as it proceeds, and when it closes.
 ## Reading user input
 
 User words arrive at three points: in the request (§1), as answers to questions
-asked while planning (§1, §3.1, §8), and as corrections after a plan exists
+asked while planning (§1, §3.1, §4.1, §8), and as corrections after a plan exists
 (§10). None of them is parsed in isolation. The agent reads each one against
 what is already known about this trip — the route, what has been placed, what
 has been decided, which day is in question — because the same phrase means
@@ -489,6 +492,45 @@ that reports it unplaced.
 
 An overnight-area suggestion does not establish accommodation availability.
 See the executive summary §5.1 for what such a suggestion should contain.
+
+### 4.1 Ask the rider before research
+
+- **Takes:** the selected variant (§4) with its readings and its days' room
+  before their deadline; the candidates the agent means to research, from the
+  pass in use (§3); the rider's `interests` and `stop_preferences`.
+- **Gives:** one exchange with the rider, and its answer in the request record
+  or in a note.
+- **Code owns:** each day's room and whether it is put to the rider
+  (`spare_time` in `propose-stages` and `adjust-variant`, D-68); the readings
+  of a rider's stop whose place does not serve its purpose (`readings`, D-65).
+- **Agent owns:** what research would cover, said in the rider's terms; which
+  places it would spend most on; reading the answer into the request.
+- **Not settled here:** no research is spent, and no time is filled — where
+  spare time goes is §6's.
+- **Done when:** the rider has heard, in one exchange, what research would
+  cover and the places it would spend most on, every reading `readings` lists,
+  and every day whose `spare_time` outcome is `ask`; and each answer is in a
+  request version or a note, not only in the conversation (D-67).
+
+Three questions, asked together because each is answerable only once the days
+exist and before research spends anything:
+
+- **What research spends on — experimental (D-67).** Name the kinds of place
+  research would cover and the few places it would spend most on, with what it
+  would establish about them, and ask what to leave out or what kind of place
+  the rider is not interested in. The general question alone misses a single
+  costly place of a kind the rider likes; the named heavy spend catches it. A
+  declined place or kind is left out of the selection before
+  `save-research-plan` — saving again is a second pass (D-64), not a
+  replacement — and is written to `interests` in a new request version, the
+  rider's words kept (D-42). A rider who keeps the selection is a note.
+- **A rider's stop whose place does not serve its purpose** (D-65): offer the
+  places that do, never a place elsewhere on the route.
+- **A day with room** (D-68): whether to fill it, not where. How much a day
+  holds is the rider's; where the time goes is §6's proposal, first the dense
+  stretch the day ends in. A day whose outcome is `suggest` is not asked about:
+  the report says what its room could go to. A day whose room is `unknown` is
+  not asked about either, and its unmeasured climbing is the reason.
 
 ### 5. Research selected stops and services
 
@@ -981,7 +1023,11 @@ wrong figure or a misread plan, and are why the template says what it says:
   what would settle it.
 - **A published time is buffer-free, and the buffer is stated once**, beside
   the end of the day it bounds. A table mixing the two conventions published an
-  arrival an hour early with every figure in it individually correct.
+  arrival an hour early with every figure in it individually correct. **What
+  the buffer means is said only where it bears on a deadline**: on a day whose
+  room is under one buffer (`spare_time` outcome `suggest`, D-68) say the margin
+  is smaller than the contingency; on a day with more room, "fits with the
+  buffer included" tells the rider nothing and is not said.
 
 ### 10. Handle corrections
 

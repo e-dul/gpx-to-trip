@@ -29,6 +29,7 @@ from gpx_to_trip.stages import (
     minimum_days,
     overnight_areas,
     propose_variants,
+    spare_time,
     summary_issues,
 )
 from gpx_to_trip.stops import Discovered
@@ -255,6 +256,66 @@ def test_a_day_records_its_load_at_the_trips_pace_as_validate_reads_it():
     assert _day_pacing(schedule, TripPacing()).speed.avg_speed_kmh == 20.0
     assert variant.meets_hard_limits is True
     assert variant.longest_riding_day_h == pytest.approx(schedule["riding_day_h"], abs=1e-3)
+
+
+# --- the room before a day's deadline (D-68) ---------------------------------------
+
+
+def _one_day(limit_h=None, ascent=10.0):
+    request = _request(max_day_duration_h=limit_h)
+    (variant,) = propose_variants(_view(60, ascent=ascent), request, PACING, [1])
+    return variant, request
+
+
+def _whole_day_h() -> float:
+    variant, _ = _one_day()
+    return variant.days[0].schedule["total_time_h"]
+
+
+def test_room_of_a_buffer_or_more_is_put_to_the_rider():
+    whole = _whole_day_h()
+    variant, request = _one_day(limit_h=whole + 2 * PACING.buffer_h)
+
+    (entry,) = spare_time(variant, request.limits)
+
+    assert entry["outcome"] == "ask"
+    assert entry["room_minutes"] == round(2 * PACING.buffer_h * 60)
+    assert entry["buffer_minutes"] == round(PACING.buffer_h * 60)
+    # The deadline is the day's start plus the limit, on the clock.
+    assert entry["deadline"] is not None
+    assert entry["day_end_time"] == variant.days[0].schedule["day_end_time"]
+
+
+def test_room_under_a_buffer_is_only_suggested():
+    whole = _whole_day_h()
+    variant, request = _one_day(limit_h=whole + 0.5 * PACING.buffer_h)
+
+    (entry,) = spare_time(variant, request.limits)
+
+    assert entry["outcome"] == "suggest"
+
+
+def test_the_room_is_measured_with_the_buffer_included():
+    # A day that fits only without its buffer has no room: the limit check speaks.
+    whole = _whole_day_h()
+    variant, request = _one_day(limit_h=whole - 0.5 * PACING.buffer_h)
+
+    assert spare_time(variant, request.limits) == []
+
+
+def test_no_duration_limit_is_no_deadline():
+    variant, request = _one_day()
+
+    assert spare_time(variant, request.limits) == []
+
+
+def test_unmeasured_climbing_leaves_the_room_unknown():
+    variant, request = _one_day(limit_h=24.0, ascent=lambda km: None if km == 20 else 5.0)
+
+    (entry,) = spare_time(variant, request.limits)
+
+    assert entry["outcome"] == "unknown"
+    assert entry["room_minutes"] is None
 
 
 def test_the_overnight_detour_is_folded_into_its_day():

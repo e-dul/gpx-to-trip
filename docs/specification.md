@@ -2747,6 +2747,83 @@ plan version is in the row, as for every other derived document); reading the
 verdict off `events.jsonl` (the event records the call, not which version it
 checked).
 
+### D-67 — Before research, the rider hears what it would spend on — experimental
+
+After §4 and before `save-research-plan`, the agent tells the rider in their
+terms what research would cover and names the few places it would spend most
+on, with what it would establish about them, and asks what to leave out or what
+kind of place the rider is not interested in (procedure §4.1). Nothing is
+ranked: both parts describe the planner's own selection. A declined place or
+kind is left out of the selection before the plan is saved — a second save is
+a second pass under D-64, not a replacement — and is written to `interests` in
+a new request version with the rider's words (D-42), so every later step reads
+it and not only research. A rider who keeps the selection, and any reason
+given, is a note.
+
+That the question was asked is the agent's judgement; no check reads it. The
+run shows it in the request versions or the note.
+
+**`interests` admits a declined place, for this experiment.** D-62 puts there a
+preference that names no place; a declined one goes there too, until slice 8a
+decides whether it needs a field of its own that placement excludes. No tool
+enforces a decline: a break that lands on a declined place is caught only by
+the agent reading `interests`.
+
+Reason: pass 1 spent 4 of 12 retrievals on the Świdnica tower and dropped it
+once research came back, while three free outdoor candidates matching the
+rider's interest in viewpoints got none. The general question alone would not
+have caught it — the rider likes viewpoints — and the named heavy spend does.
+
+Rejected: showing per candidate what is not known (moved to slice 8a, where
+the leads are the brief's handed-over tags and the status per claim); a
+category counterpart to `interest_categories` (too broad — the tower is a kind
+the rider likes); recording a decline as a note alone (no later step reads it),
+as the research plan's omission alone (it does not say why, and the place stays
+in `places.json` for a break to land on), or in `locked_decisions`
+(`resolve-stops` reads those lines as stops, so "skip the tower" would resolve
+to the tower).
+
+### D-68 — A day with room before its deadline is put to the rider, with the buffer as the threshold
+
+`propose-stages` and `adjust-variant` return `spare_time` per variant: for each
+day, the deadline, `day_end_time`, the buffer, the room and an outcome.
+
+- **The deadline is the whole day's**: the day's start plus
+  `max_day_duration_h`, against `day_end_time`, which holds the buffer and time
+  off the bike at either end (D-39) — an activity after the ride is still the
+  rider's time. No `max_day_duration_h`, no deadline and no entry.
+- **The room** is the limit less the whole day, the buffer included. Room of at
+  least one buffer is `ask`: the rider is asked whether to fill it (procedure
+  §4.1). Room under one buffer is `suggest`: close to the contingency, and the
+  report may say what it could go to. No room is no entry — the limit check
+  speaks. A day whose climbing is unmeasured has an understated duration, so
+  its room is `unknown`, never computed.
+- **The question is whether, not where.** How much a day holds is the rider's;
+  where the time goes is the agent's proposal at §6, first the dense stretch
+  the day ends in. A conflict a filled hour causes is reported when it happens,
+  by `adjust-variant`'s day verdict and `off_ride_time_passes_the_day_limit`.
+
+**A worked example, D-39's.** Run 1 of slice 7e: start 09:00, a hard finish of
+17:00 (`max_day_duration_h` 8), a buffer of 1.0 h, and the day free at 13:54.
+The room is 3 h 06 min, three buffers: `ask`. The rider takes 90 minutes at the
+end of the route. Nothing follows it but the overnight, so it is an after-ride
+activity: its minutes are `off_ride_time_h`, outside the `riding_day_h` the
+limit bounds and inside `total_time_h`, and `day_end_time` moves to 15:24. The
+room is now 1 h 36 min, still at least a buffer. Had the rider taken three
+hours, `day_end_time` would pass 17:00 while the riding day stayed inside the
+limit — `off_ride_time_passes_the_day_limit`, a warning, at that call.
+
+Reason: run 1's day ended three hours inside its deadline, every check passed,
+and nothing put the hours to the rider, who filled them in request v3; pass 1
+left an hour unscheduled at its route's densest stretch (km 63.0–64.7, 193
+candidates). The buffer is a figure the plan already carries, so the threshold
+fits no constant to a route.
+
+Rejected: a margin threshold of its own (a constant fitted to one route); the
+agent filling the room by itself (*how much a day holds is the rider's*); a
+`validate-plan` check (a lesson is not a check by default); a separate
+question per day (one exchange, §4.1).
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

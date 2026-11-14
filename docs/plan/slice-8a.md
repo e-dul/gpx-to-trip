@@ -230,6 +230,31 @@ the request that makes a handful of cheap stops the right output, which is what
   recorded caveat that a tag-based ranking put the only sight worth having on
   pass 1's route 39th. A bad shortlist is worse at this step than a bad hand
   selection, because the rider's pick now carries the rider's authority.
+- **What the rider sees per candidate at the checkpoint, and how a decline is
+  stored.** Moved here on 2026-11-14 (owner): the subtraction checkpoint ships
+  first as a procedure step with no code, and every part that changes a
+  research tool or model is this slice's. At `save-research-plan` a candidate
+  carries its name, categories, `at_km`, `offset_m`, the planner's `note` and
+  `selected_by`; its topic carries `claims`, `depth` and `retrieval_quota`;
+  discovery kept the OSM tags in `survey.KEPT_TAGS` that are present. The
+  claims are the unknowns by definition, and a tag never settles one (D-29) —
+  it is a lead.
+
+  | | Shown per candidate | Code | Weakness |
+  |---|---|---|---|
+  | A | The topic's claims, once per topic | the echo only | nothing tells candidates apart |
+  | B | Claims with each one's lead, or *no lead* | a claim-to-tag table | claims are free text, the table is fixed |
+  | C | The agent's prose | none | unchecked, and missed in the noise |
+
+  B's per-candidate leads are this slice's own objects — the brief's
+  handed-over tags, stage 3's input, and the status per claim above — so they
+  are designed with them, not beside them. With it: `save-research-plan`
+  echoing `interests` and `stop_preferences` verbatim (D-62 amended: one tool
+  shows the prose, none matches it); a declined candidate as a research-plan
+  revision, which needs the `-v<N>` numbering under § Carried in; and whether a
+  declined place needs a request field of its own that placement excludes,
+  where the experiment keeps it in `interests`. Slice 8's run with the
+  checkpoint is the evidence.
 - **What it costs the rider to be told**, rather than what it costs to stop. A
   suggestion a rider has to evaluate while riding has a cost, and this project
   has no way to measure it. It is the open question in the cheap-stop note and
@@ -259,6 +284,16 @@ the request that makes a handful of cheap stops the right output, which is what
   Done when the fallback resolves through the run and
   `tests/repo/test_architecture.py` gains the rule that a core module does not list
   a run directory. Found 2026-11-11 (docs/plan/slice-7g.md task 2).
+- **`R4` — the coordinator's permissions are set nowhere.** AGENTS.md § Code
+  boundaries puts the planning workflow's permissions in `.claude/`, and there
+  is no `.claude/settings.json`: the workers' tools are set in their
+  definitions, the coordinator's are not. Here because the controlled brief
+  draws the same boundary -- what a worker is given, what the coordinator may
+  do -- and settings written before it would be rewritten. Done when a tracked
+  `.claude/settings.json` allows the documented commands and the brief's
+  writes, and nothing else. What it has to grant and withhold per role —
+  coordinator, research worker, audit agent — is docs/plan/engineering.md
+  § *The permission surface*. Moved here on 2026-11-14 (owner).
 - **The research writers take docs/development.md § cli's pattern.**
   `save-research-plan`, `save-worker-result` and `merge-research` still name
   their files by a glob count and write with `run.write_json`, so none has a

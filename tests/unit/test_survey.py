@@ -256,6 +256,7 @@ def test_a_place_keeps_the_tags_that_say_how_significant_it_is():
             "wikipedia": "pl:Zamek",
             "website": "https://example.invalid/",
             "opening_hours": "Tu-Su 10:00-17:00",
+            "fee": "yes",
             "building:material": "brick",
             "source": "survey",
         },
@@ -268,6 +269,7 @@ def test_a_place_keeps_the_tags_that_say_how_significant_it_is():
     assert place.tags["wikidata"] == "Q1"
     assert place.tags["website"] == "https://example.invalid/"
     assert place.tags["opening_hours"] == "Tu-Su 10:00-17:00"
+    assert place.tags["fee"] == "yes"
     # Still not a tag soup: nothing outside the matched filters and KEPT_TAGS.
     assert "building:material" not in place.tags
     assert "source" not in place.tags

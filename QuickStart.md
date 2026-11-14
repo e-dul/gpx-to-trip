@@ -412,7 +412,11 @@ copies the first's split and offers each break as a stretch with its options
 instead of a place. Each day's `day_characteristics.windows` lists the density
 windows it passes, with their `peak_ratio` (D-58). The response summarises each
 variant — its boundaries, whether it meets the hard limits, its longest day
-and detour.
+and detour — and, where the request states `max_day_duration_h`, each day's
+`spare_time`: the deadline, `day_end_time`, the buffer, the room left with the
+buffer included, and an outcome. `ask` is a buffer's worth of room or more, a
+question for the rider; `suggest` is less, for the report; `unknown` is a day
+whose climbing is unmeasured; a day with no room has no entry (D-68).
 
 Every variant is returned, one that breaks a limit included, compliant ones
 first. Where none meets the hard limits the call exits `3`, names the closest
@@ -460,7 +464,8 @@ by `osm_type` and `osm_id`, and a reason:
 
 Neither changes a day's time or a boundary. A draft naming a day, a break or a
 place the variant and the pass do not hold applies nothing (exit `1`). The run's
-newest research merge weighs the candidates (D-60).
+newest research merge weighs the candidates (D-60). The response carries the
+adjusted variant's `spare_time`, as `propose-stages` does (D-68).
 
 ### export-days
 

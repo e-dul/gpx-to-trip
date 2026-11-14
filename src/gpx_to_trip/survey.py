@@ -221,6 +221,10 @@ KEPT_TAGS: tuple[str, ...] = (
     "wikipedia",
     "website",
     "opening_hours",
+    # Whether a visit costs entry: a lead for the worker researching it, and
+    # for the report. In the Overpass answer already, so keeping it changes no
+    # query and no cache entry (slice 7f).
+    "fee",
     # The names §3.1 compares a rider's with (D-55). They are in the Overpass
     # answer already, so keeping them changes no query and no cache entry.
     "alt_name",

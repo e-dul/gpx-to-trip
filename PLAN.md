@@ -784,8 +784,9 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7f.md** (owner, 2026-11-14): the test-suite layout and
-FLW-08/09 (D-66, 0.3.1) are built; the two decided rules and `R4` remain. Then
+**docs/plan/slice-7f.md** (owner, 2026-11-14): built — the test-suite layout,
+FLW-08/09 (D-66, 0.3.1), the checkpoint before research (D-67, experimental)
+and the spare-time rule with `fee` kept (D-68, 0.3.2); `R4` moved to slice 8a. Then
 slice 8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the
 second consolidation — engineering.md triaged, the planning load trimmed, closed
 slice files removed, the code-structure items — runs before slice 9.

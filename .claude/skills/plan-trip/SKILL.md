@@ -274,7 +274,7 @@ uv run gpx-to-trip propose-stages --run <run>
   room for step 6.
 - **A rider's stop whose place does not serve its purpose** — "lunch by the
   lake" names a lake — carries the places that do as its `alternatives`, and
-  its note says so; the response's `readings` lists it (`rider_stop: true`). Ask the rider, before research, whether to plan one; a pick
+  its note says so; the response's `readings` lists it (`rider_stop: true`). Ask the rider at step 4.1 whether to plan one; a pick
   completes the request: `save-stop-candidates` with that line's outcome set
   to the chosen place, then `propose-stages` again. Never offer a place
   elsewhere on the route: the rider chose where.
@@ -291,6 +291,44 @@ uv run gpx-to-trip propose-stages --run <run>
 
   The other variants are not a question for the rider: they are what §7 and
   §8 reach for when this one does not hold (procedure §4).
+
+### 4.1 Ask the rider before research — §4.1
+
+**One exchange, three questions**, after `select-variant` and before
+`save-research-plan`. Each needs the days, and none may wait until research
+has spent anything.
+
+- **What research spends on — experimental (D-67).** Pick the candidates you
+  mean to research (step 5a's selection, not yet saved). Tell the rider, in
+  their terms, the kinds of place it covers — "the fortress, two palaces, ridge
+  viewpoints, Świdnica's old town" — and **name the few places it would spend
+  most on**, with what research would establish: "most of it goes on Srebrna
+  Góra fortress and the Świdnica tower: hours and entry on your date". Read the
+  request's `interests` and `stop_preferences` first; they are easy to lose in
+  a long run. Then ask what to leave out, or what kind of place they are not
+  interested in. Nothing is ranked.
+- **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
+- **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
+  buffer of room before its deadline. Ask *whether* to fill it, never where —
+  where is your proposal at step 6, first the dense stretch the day ends in
+  (`day_characteristics.windows`). `suggest` is not asked about; the report
+  says what that room could go to. `unknown` is not asked about either.
+
+Where the answers go:
+
+- A declined place or kind: leave it out of the selection you save in 5a — a
+  second `save-research-plan` is a second pass under D-64, not a replacement —
+  and write it to `interests` in a new request version, the rider's words
+  quoted in `stated` (`save-request`). Never to `locked_decisions`:
+  `resolve-stops` reads those lines as stops.
+- Every answer, including "keep it as it is" and a reason the rider gave:
+
+  ```bash
+  uv run gpx-to-trip append-note --run <run> --phase research --text "..."
+  ```
+
+- A day the rider wants filled: carry it to step 6, where the time is placed
+  and a conflict it causes is reported by `adjust-variant` when it happens.
 
 ### 5. Research — §5
 
