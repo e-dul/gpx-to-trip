@@ -107,7 +107,7 @@ neighbours and cites this list rather than restating the rest of it.
 └── 7a  tasks 1-7: the review, the cut, the fixes          closed 2026-11-14
     └── 7d  artifact identity, §3 collects, three defects     closed 2026-11-14
         └── 7e  §3.1 resolves, §4 proposes stages            closed 2026-11-14
-            ├── 7g  development checks, budgets, consolidation   next
+            ├── 7g  development checks, budgets, consolidation   closed 2026-11-14
             ├── 7b  the fused view, scored
             ├── 7f  the decided rules, and the triage
             └── 8   the second route; the rider drives it, one correction
@@ -805,14 +805,11 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7g.md** — development checks, document budgets, and the
-first consolidation. Every task is done but one decision: 7.3's planning-load
-target (70 KB; 96.5 KB reached without compacting the procedure's contract
-text). Keep, lower or carry it, then close the slice. The code-structure work
-and engineering.md's triage are docs/plan/slice-8c.md, a placeholder before
-slice 9.
-
-**Then** § Slice order: 7b and 7f, and slice 8's second route.
+**No slice is active.** Slice 7g closed 2026-11-14. Next by § Slice order:
+docs/plan/slice-7b.md and docs/plan/slice-7f.md (both deferrable), then slice
+8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the second
+consolidation — engineering.md triaged, the planning load trimmed further,
+closed slice files removed, the code-structure items — runs before slice 9.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here. Passes 1 and

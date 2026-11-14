@@ -1,8 +1,9 @@
 # Slice 7g — development checks, document budgets, and the first consolidation
 
-**Status: every task done 2026-11-14 but 7.3's 70 KB target**, which waits on
-the owner (keep, lower, or carry to the next consolidation slice). Started when
-slice 7e closed. Created
+**Status: closed 2026-11-14.** Every task done; 7.3's target set at 100 KB by
+the owner, and the trimming toward a smaller load carried to
+docs/plan/slice-8c.md with this file's own removal. Started when slice 7e
+closed. Created
 2026-11-11 from the project owner's review of the development flow; reviewed
 by the owner 2026-11-14, which set the decisions below. Its tasks change no
 product behaviour. The code-structure work it once held (task 10) is
@@ -117,7 +118,7 @@ sections before the load cut, so the cut measures what is left.
 - [x] **6. A slice's *Done when* holds a request-level outcome** — done
       2026-11-11: the rule is in PLAN.md § Planning the next slice, and 7e's
       *Done when* gained *the closing plan answers its request*.
-- [ ] **7. The consolidation pass.** Baseline re-measured at its start by the
+- [x] **7. The consolidation pass.** Baseline re-measured at its start by the
       method above and written here; acceptance is per sub-task. **Baseline,
       2026-11-14**: 20,827 lines of Markdown, 18,254 of code; key documents
       specification.md 2,682, procedure.md 1,086, SKILL.md 717,
@@ -147,13 +148,13 @@ sections before the load cut, so the cut measures what is left.
         recommendation* (to docs/plan/future.md). The decisions they rest on are
         in their `D-` entries, kept whole by 7.1. Every path citing a deleted
         file names the slice and points at docs/plan/history.md.
-  - [ ] **7.3 The planning load trimmed**, after task 9 — **partly done
-        2026-11-14**, target not met (below). Baseline:
+  - [x] **7.3 The planning load trimmed**, after task 9 — **done
+        2026-11-14** against the owner's 100 KB target (below). Baseline:
         slice 7e task 19's re-measurement by 7a's method —
         SKILL.md, procedure.md and vision.md § Non-negotiables, the
         specification excluded: 107,691 bytes, ≈ 26.9k tokens. **Target:
-        SKILL.md and procedure.md together at or under 70 KB** (102,499 bytes
-        on 2026-11-14). Where the weight is: the restatements of `D-` rules in
+        SKILL.md and procedure.md together at or under 100 KB** (owner,
+        2026-11-14; 70 KB at first; 102,499 bytes when the task started). Where the weight is: the restatements of `D-` rules in
         both documents (cite the id, docs/documentation.md's third test), and
         procedure prose for steps the skill does not run, now §7 alone.
         **First target, §9** (owner, 2026-11-13): the report's sections and
@@ -171,11 +172,10 @@ sections before the load cut, so the cut measures what is left.
         `report.SECTIONS` for what each section carries; SKILL step 5 drops
         what the tools already enforce and cites their `D-` entries; one stale
         flag reference fixed (task 9). SKILL.md 38,122 → 33,059 bytes,
-        procedure.md 64,377 → 63,476: **96,535 bytes, against the 70 KB
-        target.** Reaching it would mean compacting procedure §6 (14 KB) and
-        §4 (8 KB), the contract text itself, which the owner's *detail over
-        compaction* (2026-11-14, on 7.1) argues against; the target is the
-        owner's to keep, lower, or pursue in a later consolidation slice.
+        procedure.md 64,377 → 63,476: **96,535 bytes, within the 100 KB
+        target.** 70 KB would have meant compacting procedure §6 (14 KB) and §4
+        (8 KB), the contract text itself, against the owner's *detail over
+        compaction*; further trimming is docs/plan/slice-8c.md's.
         **The development instructions cannot be kept out today**: the
         coordinator is the interactive session, Claude Code loads the project
         CLAUDE.md and its `@` imports into every session in the repository, a
@@ -230,7 +230,7 @@ sections before the load cut, so the cut measures what is left.
 - 7.1 and 7.2: no `D-` entry over its budget without its warning read and
   answered, every listed slice file deleted with its line in
   docs/plan/history.md, no assertion weakened and no `D-` id unresolved.
-- 7.3: SKILL.md and procedure.md together at or under 70 KB by 7a's method,
+- 7.3: SKILL.md and procedure.md together at or under 100 KB by 7a's method,
   with no §9 obligation lost, and the development instructions either kept
   out of the planning session or recorded as unavoidable.
 - Task 8's citation test passes, and task 9's check reads every command line

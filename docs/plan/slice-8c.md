@@ -1,8 +1,9 @@
-# Slice 8c — engineering.md triaged, and its code-structure items built
+# Slice 8c — the second consolidation: engineering.md triaged, the load trimmed, closed slices removed, and the code-structure items built
 
 **Status: not started, and not designed yet.** A placeholder (owner,
 2026-11-14) so the commitment survives the session that made it. It runs
-before slice 9 (PLAN.md § Slice order); PLAN.md § Planning the next slice
+before slice 9 (PLAN.md § Slice order), as the consolidation slice the cadence
+in PLAN.md § Planning the next slice calls for; that section also
 names the registers to read and the shape this file takes once it is designed.
 
 ## Why it is a slice
@@ -23,6 +24,18 @@ refactoring that changes no product behaviour, which is why it was moved out of
   take the shape* (7g's former task 10, the 7e handlers included), then *The
   `cli_*` modules become a package*, and *`models` is one file — split it into
   a package by topic*.
+- **The planning load trimmed further** (owner, 2026-11-14). docs/plan/slice-7g.md
+  task 7.3 met a 100 KB target — SKILL.md and procedure.md at 96,535 bytes by
+  7a's method — and stopped short of the first 70 KB target, because the rest is
+  procedure §6 (14 KB) and §4 (8 KB), the contract text. Trimming resumes here
+  without losing detail: the restatements of `D-` rules (cite the id), prose
+  for steps the skill does not run (§7), what the tools already enforce. No §9
+  obligation lost; re-measured by the same method.
+- **Closed slice files removed** (owner, 2026-11-14): emptied by
+  docs/documentation.md's rule and deleted, each leaving its line in
+  docs/plan/history.md, as 7g did for thirteen. On 2026-11-14 that is
+  docs/plan/slice-7g.md and docs/plan/slice-7.md, closed and not yet removed,
+  and whichever slices close before this one starts.
 
 ## Not decided
 
