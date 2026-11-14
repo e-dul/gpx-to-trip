@@ -286,6 +286,30 @@ the request that makes a handful of cheap stops the right output, which is what
   (owner, 2026-11-14). To consider: a rider's line as a source of its own
   kind, against an exemption in the check.
 
+- **A short break settles on comfort where something worth a look is in
+  reach.** Run `20261114T144756Z-single-day` (the owner riding; engineering
+  note § *What the Bardo–Świdnica rider run found*): breaks sit at whole riding
+  hours with the budget split into equal shares, so v1 took a roofed shelter at
+  km 16.1 and a roofed bus stop at km 44.6. Meanwhile the D-65 reading for the
+  first break said "km 16-17 holds 5 attraction, 3 rest … against none at
+  km 15-16", reported and not applied. `candidate_weight` ranks roofed,
+  seating and named above anything a rider would stop to see, and the
+  request's `interest_categories: [attraction, natural]` did not reach
+  placement (D-65 decided the priority orders readings only). The rider
+  rejected both breaks, and the agent settled them by hand to the
+  Srebrna Góra viaduct and Pieszyce palace. Rule breaks also ignore the
+  rider's own stops: in v3 one falls 2.8 km before the fortress visit and
+  another 4 km after a 40-minute meal, and D-63 makes only the meal give way.
+  Here because a break that takes a viaduct for its three minutes is a cheap
+  stop chosen by § *A two-minute stop*'s rule (a cost under D-31, the weight
+  under D-32) and paid for by the break's own minutes. To consider: a window
+  of ±15 riding minutes around each mark (A-18) in which the break takes the
+  best-valued spot; the priority entering the weight, which revisits D-65's
+  choice (owner); a rider stop inside the window absorbing the break; and
+  fewer, longer breaks. Decide it together with the meaning of
+  `rest_minutes_per_hour`, whose equal shares produced the three-minute breaks
+  (same engineering note).
+
 ## What it must not become
 
 A list. Scores of two-minute suggestions is a list of places, which is what the

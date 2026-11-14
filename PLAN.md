@@ -97,41 +97,25 @@ the state of the active one.
 
 ### Slice order
 
-**The one statement of the sequence.** It was derivable from nine status lines
-and stated nowhere until 2026-11-09, which left two of those lines stale — the
-cost the slice-7a map (docs/plan/history.md) M1 describes. A slice file names its own
-neighbours and cites this list rather than restating the rest of it.
+**The one statement of the sequence.** A slice file names its own neighbours
+and cites this list rather than restating it. Closed slices leave it: the ones
+deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
+2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-7   the rider in the run — passes 1 and 2               closed 2026-11-11
-└── 7a  tasks 1-7: the review, the cut, the fixes          closed 2026-11-14
-    └── 7d  artifact identity, §3 collects, three defects     closed 2026-11-14
-        └── 7e  §3.1 resolves, §4 proposes stages            closed 2026-11-14
-            ├── 7g  development checks, budgets, consolidation   closed 2026-11-14
-            ├── 7b  a break's position against what is near it
-            ├── 7f  two decided rules, open findings, test layout
-            └── 8   the second route; the rider drives it, one correction
-                └── 8a  the research funnel and the controlled brief
-                    └── 8b  the settlement as a category and a unit
-                        └── 8c  engineering.md triaged, code structure   placeholder
-                            └── 9   the benchmark
+7f  two decided rules, open findings, test layout
+8   the second route; the rider drives it, one correction
+└── 8a  the research funnel and the controlled brief
+    └── 8b  the settlement as a category and a unit
+        └── 8c  engineering.md triaged, code structure   placeholder
+            └── 9   the benchmark
 ```
 
-- **7a, 7d and 7e closed together** (2026-11-14), when 7e's closing run was
-  read by all three. Their files are emptied and deleted in 7g task 7.
-- **Slice 7 is closed** (2026-11-11): its build half landed in 7e and D-42, and
-  its correction run in 8; the table at the top of docs/plan/slice-7.md says
-  where each task went.
-- **7b and 7f run after 7e and are both deferrable.** 7b needs 7e only
-  (its reporting half is 7e task 14); 7f needs 7d and 7e. Either may be
-  overtaken by 8 if a second route's verdict makes a constant urgent.
-- **7g runs after 7e.** Its tasks change no product
-  behaviour, so any of them may be taken between 7e's tracks; the
-  consolidation half waits for 7e to close.
-- **8b's two halves are split**: the natural-feature categories are 7d task 13
-  and the settlement as a decision's unit is 7e task 20, because an area-based
-  variant rests on it. What is left in 8b is the settlement category and its
-  fitted radius, which is why it stays behind 8.
+- **7f is deferrable**, and may be overtaken by 8 if a second route's verdict
+  makes a constant urgent.
+- **8b is what is left of the settlement work**: the category and its fitted
+  radius, which is why it stays behind 8. Its other halves were built earlier
+  (D-58's area-based variant, the natural-feature categories).
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -561,13 +545,10 @@ each of these belongs in deterministic code rather than in model output:
 - [ ] `propose-stages` — generate candidate stage boundaries for the whole
       route. `evaluate-day` scores boundaries it is given; nothing proposes
       them. Blocked on the open questions below.
-- [ ] A break's position read against what is near it — for each rule-placed
-      break, the best stretch for its kind within reach of its riding-time
-      mark (the route table, D-23), beside the place it took, and an agent's
-      `move` in §6 with the reason recorded. It reports; no rule moves a stop
-      (D-31). Most of the first `suggest-stops` ask was built by slice 7e
-      (D-33, D-58). The design note is docs/plan/engineering.md § *A break's
-      position and what is near it*, the slice docs/plan/slice-7b.md.
+- [x] A break's position read against what is near it — each rule-placed
+      break's best stretch within reach of its mark, a rider's stop read
+      against its purpose, and the agent's `move` in §6. It reports; no rule
+      moves a stop (D-31). Built by slice 7b (docs/plan/history.md) as D-65.
 - [x] `save-worker-result` — validate a worker's output against the
       `WorkerResult` model and write it into the run. Workers writing raw
       JSON would bypass the model boundary the architecture requires.
@@ -803,12 +784,10 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7b.md** — a break's position read against what is near it.
-Built 2026-11-14 (D-65, 0.3.0); its closing run is left, driven by the owner.
-**Then docs/plan/slice-7f.md** (owner, 2026-11-14), its test-suite layout
-included, then slice 8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the second
-consolidation — engineering.md triaged, the planning load trimmed further,
-closed slice files removed, the code-structure items — runs before slice 9.
+**docs/plan/slice-7f.md** (owner, 2026-11-14), its test-suite layout included,
+then slice 8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the
+second consolidation — engineering.md triaged, the planning load trimmed, closed
+slice files removed, the code-structure items — runs before slice 9.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here. Passes 1 and

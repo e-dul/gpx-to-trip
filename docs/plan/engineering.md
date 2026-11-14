@@ -352,6 +352,146 @@ are what it left.
       having lost count. `worker_over_its_quota` recorded it; the worker
       definition could say to count before each batch.
 
+### What the Bardo–Świdnica rider run found
+
+`runs/20261114T144756Z-single-day`, a /plan-trip run driven by the owner as
+rider, closed complete on plan v3 after two corrections (request v1 → v3),
+read 2026-11-14. The run is untracked; the figures below are the evidence
+until each item lands. Grouped by impact as first read, neither triaged nor
+designed: an item is a finding, and where it may land is a proposal.
+
+#### High: changed the plan or cost the rider a round
+
+- [ ] **Research ran before the rider chose; funnel it.** The sights worker
+      spent 12 of 12 retrievals on six candidates the agent picked. The rider
+      then chose differently: the Church of Peace dropped out, and the
+      fortress became 10 minutes outside, which needed no research. The v3
+      meal at Bielawa lake rests on food nobody researched, and a correction
+      that creates a new dependency has no cheap path back into §5. The first
+      stage costs nothing: `heritage`, `wikidata` and density windows alone
+      produce the same list (fortress, Church of Peace, Krzyżowa, Bardo).
+      What is new beyond § *Research is staged* (stages 2 and 4) and
+      § *Systematic candidate selection* (`rank-candidates`): the ranked list
+      is a rider-facing recommendation list. It has to read
+      `interest_categories` and not only tag prominence: this rider's "time
+      outside and activity" points at viewpoints, trails and lakes, which are
+      tagged less richly than monuments. *Owner's observation.*
+- [ ] **Ask before the expensive pass, plan cheap steps on defaults.** The
+      date (a non-trading Sunday) and the time the rider gives to visits
+      changed what research was worth; both were asked after it. Procedure §6
+      says to put such a question before the expensive pass, but the skill
+      goes from `select-variant` straight to the briefs. Proposal: inspection,
+      discovery, staging and resolving stops run on labelled assumptions; at
+      most three questions, each carrying its default so "ok" is an answer,
+      wait only in front of §5 and only where the answer changes what is
+      retrieved or the day's shape. Combined with the item above, the first
+      message after discovery is the recommendation list plus those
+      questions. That would have collapsed v1 → v3 into about one version.
+      *Owner's observation: borderline, since asking for everything up front
+      annoys.*
+- [ ] **The break model makes average decisions.** Moved to
+      docs/plan/slice-8a.md § *Carried in* (owner, 2026-11-14), with the
+      evidence. *Owner's observation.*
+- [ ] **"5 min per hour" became 3-minute breaks.** The budget was
+      3.31 counted h × 5 = 16.6 min, plus a climbing surcharge of about
+      19 min, for 36; the 30-minute meal came out of it, leaving 6, split
+      2 × 3 (src/gpx_to_trip/schedule.py:140-164). The rider stated a
+      pattern, not a rate for the meal to draw on. The pacing also
+      contradicts itself: the speed side charges no climbing for a rider's
+      own average ("already contains it"), while the rest side adds the
+      surcharge on top of the rider's own rate. Decide what
+      `rest_minutes_per_hour` means, together with § *A derived budget is a
+      floor* (L-11).
+- [ ] **A country's trading rules are invisible to the hours reading.**
+      2026-11-15 is a non-trading Sunday in Poland. The placement reading
+      marked the abc at km 29.6 open from its mapped `Su 10:00-17:00`, and
+      Dino at km 34.1 is mapped `Mo-Su 06:00-23:00` against the law. Only the
+      agent's background knowledge raised it, and settling the date cost
+      5 retrievals. Where it lands is open: a check on a Sunday-dependent
+      stop, or a table of trading Sundays per year. Beside § *A petrol
+      station is a supplies place*: here the Orlen at km 45.2 was tagged
+      `shop=convenience` and found only by that accident.
+- [ ] **A places query, recorded in the run.** Six ad-hoc scripts filtered
+      `places/places-001.json`: supplies km 27–46, named attractions per
+      town, brief tags, food km 26–42 twice, and the Bielawa, Krzyżowa and
+      abc candidates. None is in the run, so it cannot show how the
+      Grodziszcze pavilion or the lakeside food was found. Procedure §3 makes
+      "the candidates near a given point or stretch" code's. Broader than
+      § *Code-owned work the agent did by hand*'s candidates-in-reach item:
+      by span, category and name, not only per break.
+- [ ] **A correction re-enters every earlier decision by hand.** Per round:
+      the request JSON patched from the previous record, `readings.json`
+      rewritten in full, the same four stop decisions (abc, Krzyżowa, Bardo,
+      Świdnica) re-applied through `save-stop-candidates`, and the break
+      adjustments renumbered because a rule break had disappeared. Carry
+      decisions forward by OSM reference and line, and report the ones that
+      no longer apply (§ *Reliability*, dependency tracking for local plan
+      corrections).
+
+#### Medium: extra work or noise, plan unchanged
+
+- [ ] **A name plus an exact kilometre does not match.** "abc" at
+      `at_km: 29.59` came back unresolved among six abc shops, though only one
+      is within D-31 reach of that kilometre; "Pałac" at 56.491 went the same
+      way. This is D-55 as written (src/gpx_to_trip/resolve.py:244 reads the
+      kilometre only for a single object with the name). Consider amending
+      D-55: one same-named object within reach of a given kilometre is a
+      match, since the rider has already done the judging.
+- [ ] **Two warnings carried every round.** `claims_have_sources` flags the
+      rider's own Bardo and Świdnica walks, positions with nothing to cite;
+      `claims_verified_or_leads` flags 3-minute rule breaks at a viaduct or a
+      palace. Both are true, and both teach a reader to skip warnings. Exempt
+      rider-given positions, and rule breaks carrying no time-critical claim.
+- [ ] **Daylight, again.** On 15 November the plan's riding ends at 15:44
+      including the buffer, and the rider walks on after; the plan could only
+      carry "check sunset". Sunrise and sunset are computable offline from
+      the track and the date (§ *Daylight*).
+- [ ] **State the ride date's weekday.** The agent computed it by hand, and
+      it is what exposed the Sunday problem. A-11's derived date could carry
+      its weekday in the request response and the plan.
+- [ ] **Recurred: `save-plan` fills `sources`, `save-report` emits the
+      register.** Sources were merged by script into every draft, and the
+      register was hand-written in v1 and copied into v2 and v3
+      (§ *Code-owned work the agent did by hand*). Nothing checks report prose
+      against the plan: a hand-estimated passing time reached v1 and was
+      caught only on rereading.
+- [ ] **No command renders a research brief.** The skill says a brief is read
+      back from the research plan; both were assembled by hand from the
+      places tags (website, mapped hours, source id).
+- [ ] **No note phase for acceptance or close.** Skill step 10 wants a last
+      note before `close-run`, and no `--phase` fits; `acceptance` was
+      rejected by argparse outside the event log, so the failure left no
+      trace and the run closed without its acceptance note. The corrections
+      were also filed under `schedule` though a `correction` phase exists.
+- [ ] **The purpose reading was not put to the rider.** For the v3 meal at
+      Jezioro Bielawskie (a lake for a meal), `propose-stages` listed
+      Przystań. Tu, Tkalnia and Spóźniona Kawa with `rider_stop: true`; skill
+      step 4 says to ask the rider which to plan before research. The agent
+      carried them as a verification task instead. Nothing fails when the
+      step is skipped: either a check (a rider stop with purpose alternatives
+      and no stop-candidates revision after it) or the step stays judgement.
+- [ ] **Towns stay positions.** The Bardo and Świdnica walks resolved as km 0
+      and the track's end (§ *A settlement is a category*).
+
+#### Low: friction
+
+- [ ] The `propose-stages` and `adjust-variant` responses were read through
+      ad-hoc summarising scripts; `--field` needs the paths in advance. A
+      compact per-day stop table view would do (§ *Preprocess the run's large
+      documents in the tools*).
+- [ ] A before-ride visit's `arrival` is the riding start (09:20, the end of
+      the Bardo walk), not the day's start (09:00).
+- [ ] `day.stops` is not ordered by arrival: in stages-v2 the rule meal
+      (11:43) is listed before the rider's resupply (11:31) at the same place.
+- [ ] Year-less operator pages count as verified: forty.pl's "Nov–Mar" was
+      given an `applies_to` covering the ride date. A D-29 policy question.
+- [ ] Budget data point for A-17 and D-36: sights exhausted 12 of 12,
+      services 5 of 5, and 23 of the 40-retrieval cap went unallocated.
+
+What worked: the rule meal gave way to the rider's meal cleanly (D-63), and
+the versioning kept three requests, five stop-candidate revisions and three
+plans traceable.
+
 ### Preprocess the run's large documents in the tools
 
 Measured 2026-11-13 on runs 1 and 2 of slice 7e. The run's large documents are
@@ -562,70 +702,6 @@ candidates were selected* is recorded and auditable without a ranking. What
 stays unanswered here is the *rule*: a selection nobody can reproduce from the
 data is still one person's reading of 406 candidates, and that is what
 `rank-candidates` would fix.
-
-### A break's position and what is near it
-
-**Status: the design note for docs/plan/slice-7b.md, refreshed 2026-11-14;
-built the same day as D-65.**
-Proposed by the owner after passes 1 and 2 as `suggest-stops`; slice 7e then
-built the views it asked for (D-33, D-58, D-32, D-40, D-57), and what is left
-is narrower: comparing a rule-placed break's mark with a better stretch near
-it, and letting the agent move the break.
-
-**The gap.** A break's position is a riding-time mark (A-12), and
-`stops.place_day_stops` chooses among the places within D-31's reach budget of
-it. The reach budget is about reaching a place, not about choosing a better
-position, so a mark that lands in a desert for its kind takes what is there.
-The route table (`places/route-bins-<NNN>.json`, D-23) holds per-kilometre
-terrain and counts by category, and `route_table.route_view` reads it at the
-trip's pace; nothing reads it at the break.
-
-**The measurement**, from the example track's 1 km bins (counts per
-kilometre):
-
-```
-km 21-22  asc   0.0  desc  92.2   food 1  sup 0  att  0  rest  2
-km 22-23  asc   0.0  desc 122.6   food 3  sup 1  att  7  rest 13
-km 23-24  asc   0.0  desc  27.1   food 3  sup 1  att  5  rest  2
-km 24-25  asc   0.0  desc  20.8   food 0  sup 0  att  3  rest  1
-km 25-26  asc  12.7  desc   4.4   food 0  sup 0  att  0  rest  0
-km 26-27  asc   0.0  desc  27.1   food 0  sup 0  att  1  rest  0
-km 27-28  asc   0.0  desc  19.5   food 0  sup 0  att  0  rest  0
-km 28-29  asc   0.0  desc  19.0   food 0  sup 0  att  1  rest  0
-```
-
-At 16 km/h the 2.0 h meal mark fell at km 23.26, inside km 22–24 (6 of the
-route's 113 food candidates; the mean is 6.28 per occupied kilometre); at the
-rider's 20 km/h at km 27.08, in km 24–28, which holds none. Slice 7e's run 2
-and closing run put the meal at the Dino supermarket at km 34–36.
-
-**What it must not be: a placer.** D-31 forbids a rule moving a break, because
-moving distorts a schedule the riding time set; procedure §6 lets the agent
-move one with the reason recorded. So the tool reports and the agent acts.
-
-Answered by what is built, kept so they are not reopened:
-
-- *Several readings* — every tool document is numbered (D-43, D-44).
-- *Multi-day* — a variant states its days (D-57); the reading is per day.
-- *Counts or names* — the route table answers "where", the places pass "what";
-  placement already reads both (D-40).
-
-Open, with the recommendations docs/plan/slice-7b.md carries:
-
-- [x] **Report or score.** Report (owner, 2026-11-14; D-65). D-23 keeps the dimensions apart and a score is a
-      constant fitted to one route (docs/plan/slice-8.md). Recommended: report
-      the better stretch, its counts and its riding-minute cost.
-- [x] **The unit.** Built as D-65's break reading. Per rule-placed break — its mark, the stretch the break
-      took, and the best stretch for its kind within A-18's ±15 riding minutes
-      — not a route-wide list, which is a candidate generator and a different
-      tool.
-- [x] **The action.** Built: `move` (D-65). A `move` adjustment in `adjust-variant` beside `decline`
-      and `settle`, recomputed by the same placement step, the day's budget
-      unchanged (D-60).
-- [x] **Where the kind of place enters.** The priority orders the reading (D-65); the kind term stays slice 8's. The weight's kind term is
-      docs/plan/slice-8.md's; the rider's `interest_categories` ordering the
-      stretches is this reading's (§ *A meal break does not read the request's
-      priority*).
 
 ### A settlement is a category, and may be the unit a decision is stated in
 
@@ -1562,7 +1638,7 @@ settled is that no document is built.
 slice 7a (docs/plan/history.md)'s task 3 asked for a register of every judgement that
 changes the plan; the owner was not convinced it earns its place, and nothing
 downstream still claims it — 7a's two
-register Done-when items are dropped and docs/plan/slice-7b.md's precondition
+register Done-when items are dropped and slice 7b (docs/plan/history.md)'s precondition
 is lifted. This note is what the task turned out to be once its inputs were
 read, kept because the shape kept being rediscovered.
 
@@ -1600,11 +1676,11 @@ cut follows slice 7e (docs/plan/history.md). Not a tracked inventory of
 its own: it would go stale with nothing checking it, which is the slice-7a map (docs/plan/history.md)'s
 own fate and `M1`'s finding. Not in a run: runs are untracked. The collected
 list belongs in the slice file that settled it, which is where this repository
-already puts a slice's decisions and where docs/plan/slice-7b.md already waits
+already puts a slice's decisions and where slice 7b (docs/plan/history.md) already waits
 for this one.
 
 **What it would be good for, stated so it can be judged rather than assumed.**
-Three readers, and each would otherwise re-read the code: docs/plan/slice-7b.md
+Three readers, and each would otherwise re-read the code: slice 7b (docs/plan/history.md)
 needs the division before it can hold the kind weight and a density term;
 docs/plan/slice-8.md needs each constant's criterion before a second route can
 give it a verdict; docs/plan/slice-9.md needs a written statement of what a

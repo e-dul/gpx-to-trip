@@ -17,6 +17,7 @@ slice or document that owns it before the file was deleted.
 | `slice-7d.md` | An artifact is addressable, §3 collects, three wrong figures go | 2026-11-14 | `2a69747` | D-43–D-48 |
 | `slice-7a.md` | The system reviewed and its decisions written down | 2026-11-14 | `2a69747` | D-02e, D-04a |
 | `slice-7e.md` | §3.1 resolves what the rider named, §4 proposes stages; closing run `20261114T110140Z-single-day` | 2026-11-14 | `2a69747` | D-49, D-51–D-64 |
+| `slice-7b.md` | A break's position read against what is near it; closing run `20261114T144756Z-single-day`, the owner's own request at 15 km/h rather than scenario 1: break and purpose readings reported (the lake meal listed three food places), breaks settled by the agent (no `move` used), three numbered proposals, plan v3 valid; the scenario-1 cluster is shown by `tests/test_stages.py` only | 2026-11-14 | `b3d0d0d` | D-65 |
 | `pass-1.md` | The owner plans a trip by hand against the procedure; findings sent to the slices that fixed them | 2026-11-06 | `2a69747` | — |
 | `pass-2.md` | The same track from a heavily constrained request; findings sent on likewise | 2026-11-06 | `2a69747` | — |
 | `slice-7a-map.md` | Slice 7a task 1's dependency and flow map, frozen at 2026-11-09 | 2026-11-09 | `2a69747` | — |

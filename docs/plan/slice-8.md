@@ -38,7 +38,7 @@ docs/specification.md as well.
 - **The kind of place a candidate is, which `candidate_weight` has no term
   for.** Assigned here on 2026-11-06, and it is the one entry in this list
   that **adds** a component rather than judging one. The reason it is here:
-  docs/plan/slice-7b.md refuses it as belonging with the placement weights,
+  slice 7b (docs/plan/history.md) refuses it as belonging with the placement weights,
   and this is the slice that holds them. `places.candidate_weight` has seven
   components — `roofed`, `seating`, `named`, `documented`, `contactable`,
   `researched`, `shut_on_arrival` — and none is what the place *is*, so the
