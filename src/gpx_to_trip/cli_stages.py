@@ -14,6 +14,7 @@ from .models import (
     StageAdjustment,
     StageProposal,
     StageSelection,
+    StageVariant,
     StopCandidates,
     TripRequest,
 )
@@ -163,7 +164,14 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         )
     minimum = minimum_days(view, request.limits, pacing)
     counts = day_counts(view[-1].to_km - view[0].from_km, request, minimum)
-    variants = propose_variants(view, request, pacing, counts, candidates, StopContext(discovered))
+    variants = propose_variants(
+        view,
+        request,
+        pacing,
+        counts,
+        candidates,
+        StopContext(discovered, priority=tuple(request.interest_categories)),
+    )
     issues = [*summary_issues(variants, request, counts, candidates), *notes, *containment]
 
     proposal = StageProposal(
@@ -225,11 +233,37 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
                 "max_preferred_delta_km": v.max_preferred_delta_km,
                 "preference_breaches": v.preference_breaches,
                 "detour_m": v.detour_m,
+                "readings": _readings(v),
             }
             for v in variants
         ],
     }
     return Result.from_issues(COMMAND, message, data, issues)
+
+
+def _readings(variant: StageVariant) -> list[dict[str, Any]]:
+    """The stops whose reading the agent has to act on, one line each (slice 7b, D-65).
+
+    A rule-placed break with a kilometre to move to, and a rider's stop whose
+    place does not serve its purpose: a stop that is not an area and carries
+    alternatives. An area break's alternatives are its options, already the
+    stop. The alternatives themselves are in the document.
+    """
+    found = []
+    for day in variant.days:
+        for stop in day.stops:
+            if stop.span is not None or not stop.alternatives:
+                continue
+            found.append(
+                {
+                    "day": day.day,
+                    "stop": stop.name,
+                    "at_km": stop.at_km,
+                    "rider_stop": stop.candidate_id is not None,
+                    "alternatives": [a.name for a in stop.alternatives],
+                }
+            )
+    return found
 
 
 def _places_for(run: Run, given: str | None, bins_read: DocumentRead) -> DocumentRead:
@@ -555,7 +589,11 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         request,
         pacing,
         candidates,
-        StopContext(discovered, researched=researched),
+        StopContext(
+            discovered,
+            researched=researched,
+            priority=tuple(request.interest_categories),
+        ),
         draft.adjustments,
     )
     if adjusted is None:
@@ -593,6 +631,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "research": research_relative,
         "adjustments": len(draft.adjustments),
         "meets_hard_limits": adjusted.meets_hard_limits,
+        "readings": _readings(adjusted),
     }
     return Result.from_issues(ADJUST, message, data, issues)
 

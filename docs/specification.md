@@ -1497,10 +1497,11 @@ and the span is the figure a planner typed, so the span is the one in doubt.
 
 The placement step (D-40) resolves a day's rule-placed stops against the places
 the run discovered, every stop in one call. What §6 may change of it is the
-place — kept, declined, or settled to another — never a break's position or
-its length (procedure 1.3v §6, D-60). A stop keeps the position the rule gave it
-and takes a place only if reaching it is within the stop's reach budget
-(D-31). It is never moved further to find one.
+place — kept, declined, or settled to another — and, by the agent's `move`
+within A-18's reach of the mark, the position (D-65); never its length
+(procedure §6, D-60). The rule keeps the position it gave a stop and takes a
+place only if reaching it is within the stop's reach budget (D-31); the rule
+never moves a stop to find one.
 
 A match rewrites the stop whole: `derived` becomes false, `source_ids` gain the
 category's discovery sources, `at_km` becomes the place's, the riding time it
@@ -2480,7 +2481,7 @@ variant, the whole set each time — and recomputes that variant from its own
 split, writing `stages/adjustment-v<N>.json`, a revision whose row names the
 selection and the research merge it read. `save-plan` builds from the newest
 adjustment of the current selection where there is one, else from the
-selection, and names it in its row. Two operations, each on one rule-placed
+selection, and names it in its row. Three operations, each on one rule-placed
 break, numbered as the day's `schedule.stops` lists them:
 
 - **decline** a place: it leaves that day's candidates and the break is placed
@@ -2488,6 +2489,8 @@ break, numbered as the day's `schedule.stops` lists them:
 - **settle** a break — a place or an area — to a chosen discovered place: the
   break takes it at its own minutes, and its placement is a decision (D-40),
   the cost and weight reported, nothing ranked.
+- **move** a break to a kilometre within A-18's reach of its mark, placed again
+  from there at its own minutes (D-65).
 
 **Where a day's time is spent is the agent's; how much a day holds is the
 rider's.** A settled place whose stated minutes exceed its break keeps the
@@ -2656,6 +2659,64 @@ Rejected: recording the plan a result answered in the result, which is the
 writers' adoption of 7d's naming mechanism (docs/plan/slice-8a.md § *Carried
 in*); merging only the newest plan's results, which drops what the first pass
 established.
+
+### D-65 — A stop's purpose is read against what is near it, and the agent may move a break
+
+Two readings, reported on a stop as its `alternatives` (`StopAlternative`: a
+stop that could replace this one, its time the stop's own) and never applied,
+both from the one placement step (D-40) when it runs for a named variant
+(`place_day_stops(reading_h=AREA_STRETCH_H)`):
+
+- **A rule-placed break** reads its kilometre against the best kilometre within
+  A-18's ±15 riding minutes of its mark: per kilometre —
+  the route table's unit (D-23) — the discovered places of the categories its
+  kind targets (D-25) within reach of the track, the best holding most of the
+  rider's `interest_categories` first (D-53), then most in all. The one
+  alternative is that kilometre as a `span` with its count; its note states the
+  counts against the break's own kilometre, the distance and the riding minutes
+  from the mark. None where no kilometre beats the break's own. The area-based
+  variant carries no reading: its breaks' alternatives are already their
+  options.
+- **A rider's stop whose named place does not serve its kind** — a lake for a
+  meal, or a line that named no place — lists the places that do, within D-31's
+  reach budget of the stop's position, best weight first at the arrival hour,
+  the rider's priority first, as its alternatives, and says so in its note.
+  Never a stretch elsewhere:
+  the rider chose where. A pick completes the request (procedure, *Reading user
+  input*) as a stop-candidates revision naming the place, the rider's minutes
+  kept. A named place that serves the kind gets no reading.
+
+**The agent may move a rule-placed break**: `adjust-variant`'s third action,
+`move`, names the break and a kilometre. The break is placed again from there
+through the same step, at its own minutes, the day's budget unchanged (D-60);
+the breaks after it keep their marks (owner, 2026-11-14, to be revisited). A
+move outside the day (`move_outside_the_day`) or further than A-18's 15 riding
+minutes from the mark (`move_beyond_stretch`) is refused: further changes where
+the day's time goes, which is a request change. `propose-stages` and
+`adjust-variant` list the readings the agent has to act on in their response
+(`readings`).
+
+Reason: the riding-time mark decides where a break falls with no reference to
+what is there. On the example track at the rider's 20 km/h the meal mark fell
+at km 27.08 in four kilometres holding no food, 3.6 km past km 22–24 holding 6
+of the route's 113 food candidates (pass 1); slice 7e's run 2 and closing run
+put the meal at a supermarket at km 34–36. And a rider's "lunch close to
+Bielawa Lake" resolved to the lake itself: the restaurants that made it a lunch
+were found by hand in the places pass the run already held.
+
+**The package is 0.3.0** with it: a named variant's stops carry these
+alternatives, `adjust-variant` takes `move`, and both stage responses list
+`readings`, so a
+run's `tool_version` tells a run that could read and move from one that could
+not.
+
+Rejected: a score combining the counts (D-23 keeps the dimensions apart, and a
+weight would be fitted to one route — docs/plan/slice-8.md); a rule that moves
+a break (D-31); a reading for the rider's own stop that points elsewhere on the
+route; resetting the riding clock at a moved break (D-63); a type of its own
+for the readings (`StopNearby`, built and dropped the same day: `StopAlternative`
+already means a stop that could replace this one, and the figures it could not
+hold as fields — per-category counts, the riding minutes — no check reads).
 
 ## 10. Retired ids
 

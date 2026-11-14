@@ -70,12 +70,14 @@ __all__ = [
     "StopPosition",
     "apply_match",
     "arrival_times",
+    "break_reading",
     "discovered_places",
     "match_cost_m",
     "match_issues",
     "match_stops",
     "place_day_stops",
     "place_decided",
+    "purpose_reading",
     "reach_cost_m",
     "stop_search",
     "unmatched_note",
@@ -718,6 +720,9 @@ def place_day_stops(
     area_h: float | None = None,
     exclude: Collection[tuple[str, int]] = (),
     settle: Mapping[int, Place] | None = None,
+    move: Mapping[int, float] | None = None,
+    reading_h: float | None = None,
+    priority: Sequence[str] = (),
 ) -> Placed:
     """Place every stop of one day against the position, the cost and the weight.
 
@@ -759,8 +764,27 @@ def place_day_stops(
     ``date`` is the day the ride happens, which the schedule does not carry: a
     weekday or a month in a mapped ``opening_hours`` cannot be read without it,
     and without it those values are reported unknown rather than guessed at.
+
+    ``reading_h`` adds slice 7b's readings (D-65), never applied: each
+    rule-placed break that is not an area reads its kilometre against the best
+    one within that many riding hours of its mark, and each decided stop whose
+    named place does not serve its kind lists the places that do. ``move``
+    maps a rule-placed break's index to the kilometre the agent moved it to:
+    the break is placed from there at its own minutes, and the breaks after it
+    keep their marks. ``priority`` is the rider's ``interest_categories``,
+    which orders what the readings name (D-53).
     """
-    stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
+    stops = [dict(stop) for stop in (day.get("stops") or []) if isinstance(stop, dict)]
+    for index, to_km in (move or {}).items():
+        if 0 <= index < len(stops):
+            moved_from = stops[index].get("at_km")
+            stops[index]["at_km"] = to_km
+            reached = riding_h_at_km(to_km, legs, leg_times)
+            if reached is not None:
+                stops[index]["after_h"] = reached
+            stops[index]["moved_from_km"] = moved_from
+    if move:
+        day = {**day, "stops": stops}
     settle = dict(settle or {})
     if exclude:
         excluded = set(exclude)
@@ -849,6 +873,28 @@ def place_day_stops(
         )
         if match.place is not None:
             _cite_research(rewritten[match.stop.index], match.place, researched)
+    for index, stop in enumerate(stops):
+        if "moved_from_km" in stop:
+            moved = rewritten[index]
+            moved.pop("moved_from_km", None)
+            moved["notes"] = (
+                f"Moved by the agent from km {stop['moved_from_km']:.2f} to km "
+                f"{stop['at_km']:.2f} (D-65), at its own {float(stop.get('duration_min') or 0):.0f} "
+                "minutes; the breaks after it keep their marks. " + str(moved.get("notes") or "")
+            )
+        if reading_h is not None and index not in areas and index not in settle:
+            offered = break_reading(
+                stop,
+                legs,
+                leg_times,
+                discovered,
+                tuple(targets.get(str(stop.get("kind", "other")), ())),
+                reading_h,
+                reach_budget_m,
+                priority,
+            )
+            if offered is not None:
+                rewritten[index]["alternatives"] = [offered]
 
     issues = match_issues(matches, reach_budget_m) + _hours_issues(matches)
     placed_decided: list[DecidedStop] = []
@@ -873,6 +919,20 @@ def place_day_stops(
             issues.extend(found)
             if place is not None:
                 _cite_research(stop, place, researched)
+            if reading_h is not None:
+                offered = purpose_reading(
+                    stop,
+                    place,
+                    discovered,
+                    tuple(targets.get(str(stop.get("kind", "other")), ())),
+                    reach_budget_m,
+                    decided_at,
+                    researched,
+                    priority,
+                )
+                if offered is not None:
+                    stop["alternatives"], sentence = offered
+                    stop["notes"] = f"{stop.get('notes') or ''} {sentence}".strip()
             placed_decided.append(DecidedStop(stop=stop, place=place, document=document_path))
 
     everything = [*rewritten, *(decided_stop.stop for decided_stop in placed_decided)]
@@ -888,6 +948,198 @@ def place_day_stops(
         decided=placed_decided,
         issues=issues,
     )
+
+
+def _within_reach(place: Place, reach_budget_m: float) -> bool:
+    """Reaching ``place`` off the track fits the budget on its own (D-31's offset term)."""
+    return OFFSET_COST_WEIGHT * place.offset_m <= reach_budget_m
+
+
+def _ordered_categories(categories: Sequence[str], priority: Sequence[str]) -> list[str]:
+    """``categories`` with the rider's prioritised ones first, the order kept otherwise (D-53)."""
+    return [c for c in categories if c in priority] + [c for c in categories if c not in priority]
+
+
+def break_reading(
+    stop: Mapping[str, Any],
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+    discovered: Discovered,
+    categories: Sequence[str],
+    reach_h: float,
+    reach_budget_m: float,
+    priority: Sequence[str] = (),
+) -> dict[str, Any] | None:
+    """Where a rule-placed break could move: the best kilometre within reach of its mark.
+
+    Read, never applied (slice 7b, D-65): the break stays where the rule and
+    the match put it, and the agent may ``move`` it. The stretch searched is
+    ``reach_h`` of riding either side of the mark (A-18), clipped to the day,
+    counted per kilometre of route -- the route table's own unit (D-23) --
+    from the discovered places the kind targets that are within reach of the
+    track. The best kilometre holds most of the rider's prioritised categories
+    (``interest_categories``, D-53), then most in all; a tie keeps the nearer.
+    Returned as a ``StopAlternative`` with its ``span`` -- a stop that could
+    replace this one -- and None where no kilometre beats the break's own, or
+    the break has no mark or the day no legs.
+    """
+    mark = stop.get("after_h")
+    at_km = stop.get("at_km")
+    if not legs or not categories or not isinstance(mark, int | float) or at_km is None:
+        return None
+    from_km = km_at_riding_h(max(0.0, float(mark) - reach_h), legs, leg_times)
+    to_km = km_at_riding_h(float(mark) + reach_h, legs, leg_times)
+    if from_km is None or to_km is None:
+        return None
+    kind = str(stop.get("kind", "other"))
+    ordered = _ordered_categories(categories, priority)
+    bins: dict[int, dict[str, set[tuple[str, int]]]] = {}
+    for place in discovered.places:
+        if (
+            place.category in categories
+            and from_km <= place.at_km <= to_km
+            and _within_reach(place, reach_budget_m)
+        ):
+            bucket = bins.setdefault(int(place.at_km), {})
+            bucket.setdefault(place.category, set()).add((place.osm_type, place.osm_id))
+
+    def counts(km: int) -> dict[str, int]:
+        found = bins.get(km, {})
+        return {c: len(found[c]) for c in ordered if found.get(c)}
+
+    def score(km: int) -> tuple[int, int]:
+        found = bins.get(km, {})
+        return (
+            sum(len(found.get(c, ())) for c in categories if c in priority),
+            sum(len(v) for v in found.values()),
+        )
+
+    def tally(found: Mapping[str, int]) -> str:
+        return ", ".join(f"{n} {c}" for c, n in found.items()) or "none"
+
+    here_km = int(float(at_km))
+    best = max(
+        sorted(bins, key=lambda km: abs(km + 0.5 - float(at_km))),
+        key=score,
+        default=None,
+    )
+    if best is None or score(best) <= score(here_km):
+        return None
+    middle = min(best + 0.5, legs[-1].to_km)
+    along = middle - float(at_km)
+    reached = riding_h_at_km(middle, legs, leg_times)
+    better = counts(best)
+    present = list(better)
+    sources = sorted({i for name in present for i in discovered.source_ids.get(name, [])})
+    return StopAlternative(
+        name=f"{kind.capitalize()} break, km {best}-{best + 1}",
+        kind=kind,
+        duration_min=stop.get("duration_min") or 0.0,
+        at_km=round(middle, 3),
+        source_ids=sources,
+        span=StopSpan(
+            from_km=float(best),
+            to_km=float(best + 1),
+            category=",".join(present),
+            count=sum(better.values()),
+            per_km=float(sum(better.values())),
+            source_ids=sources,
+        ),
+        notes=(
+            f"Where to move this break (D-65): km {best}-{best + 1} holds {tally(better)} for "
+            f"a {kind} break against {tally(counts(here_km))} at km {here_km}-{here_km + 1}, "
+            f"{abs(along):.1f} km {'back' if along < 0 else 'on'}"
+            + (
+                f", {abs((reached - float(mark)) * 60.0):.0f} riding minutes from the mark"
+                if reached is not None
+                else ""
+            )
+            + f"; searched km {from_km:.1f}-{to_km:.1f}, {reach_h * 60:.0f} riding minutes "
+            "either side. Reported, not applied: moving is the agent's, with the reason "
+            "recorded."
+        ),
+    ).model_dump(mode="json", exclude_none=True)
+
+
+def purpose_reading(
+    stop: Mapping[str, Any],
+    place: Place | None,
+    discovered: Discovered,
+    categories: Sequence[str],
+    reach_budget_m: float,
+    at_time: dt.datetime | dt.time | None = None,
+    researched: Collection[tuple[str, int]] = (),
+    priority: Sequence[str] = (),
+) -> tuple[list[dict[str, Any]], str] | None:
+    """What serves a rider's stop's purpose near the place they named (slice 7b, D-65).
+
+    A rider's line names a place and a purpose -- "lunch close to Bielawa
+    Lake" is a lake for a meal -- and the place may not serve it. Where the
+    place's category is not one the stop's kind targets, or the line named no
+    place, this lists the places that do serve it within D-31's reach budget of
+    the stop's position, best weight first at the hour the rider arrives, the
+    rider's prioritised categories first (D-53), for the agent to offer. Never a
+    stretch elsewhere on the route: the rider chose where.
+
+    Returned as the stop's alternatives -- each a place that could take the
+    stop, its time the stop's own (``StopAlternative``) -- and a sentence for
+    its note. None where the named place already serves the kind, or the kind
+    targets nothing.
+    """
+    if not categories:
+        return None
+    if place is not None and place.category in categories:
+        return None
+    at_km = stop.get("at_km")
+    if at_km is None:
+        return None
+    kind = str(stop.get("kind", "other"))
+    ordered = _ordered_categories(categories, priority)
+    found: dict[tuple[str, int], Place] = {}
+    for candidate in discovered.places:
+        if (
+            candidate.category in categories
+            and reach_cost_m(candidate, float(at_km)) <= reach_budget_m
+        ):
+            found.setdefault((candidate.osm_type, candidate.osm_id), candidate)
+    counts: dict[str, int] = {}
+    for candidate in found.values():
+        counts[candidate.category] = counts.get(candidate.category, 0) + 1
+    weighed = []
+    for candidate in found.values():
+        reading = hours_reader.evaluate(candidate.tags.get("opening_hours"), at_time)
+        weight = candidate_weight(
+            candidate, is_researched(candidate, researched), shut=reading.shut
+        )
+        rank = ordered.index(candidate.category)
+        weighed.append((candidate, weight, reading, rank))
+    weighed.sort(key=lambda item: (item[3], -item[1].value, reach_cost_m(item[0], float(at_km))))
+    serving = []
+    for candidate, weight, reading, _ in weighed[:AREA_OPTIONS]:
+        serving.append(
+            StopAlternative(
+                name=survey.place_label(candidate, CATEGORIES[candidate.category]),
+                kind=kind,
+                duration_min=stop.get("duration_min") or 0.0,
+                at_km=round(candidate.at_km, 3),
+                source_ids=list(discovered.source_ids.get(candidate.category, [])),
+                notes=(
+                    f"Serves the stop's {kind} (D-65): {candidate.category}, "
+                    f"{candidate.offset_m:.0f} m off the track, "
+                    f"{candidate.at_km - float(at_km):+.1f} km along, weighted "
+                    f"{weight.value:.2f}." + _hours_sentence(reading)
+                ),
+            ).model_dump(mode="json", exclude_none=True)
+        )
+    named = "names no place" if place is None else f"names a {place.category} place"
+    tally = ", ".join(f"{counts[c]} {c}" for c in ordered if c in counts) or "nothing"
+    note = (
+        f"The rider's {kind} stop {named}, which is not what a {kind} targets "
+        f"({', '.join(ordered)}); within reach of it: {tally}. The best are its "
+        "alternatives, for the agent to offer; a pick completes the request as a "
+        "stop-candidates revision, the rider's minutes kept (D-65)."
+    )
+    return serving, note
 
 
 def _cite_research(

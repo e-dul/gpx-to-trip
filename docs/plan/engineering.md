@@ -563,112 +563,69 @@ stays unanswered here is the *rule*: a selection nobody can reproduce from the
 data is still one person's reading of 406 candidates, and that is what
 `rank-candidates` would fix.
 
-### `suggest-stops` — the fused view exists and the placement step does not read it
+### A break's position and what is near it
 
-**Status: proposed by the project's owner after reading pass 1 (docs/plan/history.md) and
-pass 2 (docs/plan/history.md), and named as a tool rather than designed.** The slice is
-docs/plan/slice-7b.md. What is below is the argument, the one measurement it
-rests on, and the questions a design step has to answer — not answers.
+**Status: the design note for docs/plan/slice-7b.md, refreshed 2026-11-14;
+built the same day as D-65.**
+Proposed by the owner after passes 1 and 2 as `suggest-stops`; slice 7e then
+built the views it asked for (D-33, D-58, D-32, D-40, D-57), and what is left
+is narrower: comparing a rule-placed break's mark with a better stretch near
+it, and letting the agent move the break.
 
-**The gap in one sentence.** `places/route-bins-<track>.json` already holds
-terrain and candidate density per kilometre, and the step that decides where a
-stop goes reads none of it: `evaluate-day` places positions from per-leg
-distance and ascent, the flat speed and the ascent penalty alone
-(pass 1 (docs/plan/history.md) § *Where a stop comes from, and on what data*), and
-`match-stops` then matches candidates to whatever position came out.
-`propose-areas` is the only reader of the bins and it reads **one category's
-counts** (`--category`, default `attraction`, src/gpx_to_trip/cli_day.py:502)
-and none of the terrain columns. So the fusion is an artifact nobody consults
-at the moment of the decision.
+**The gap.** A break's position is a riding-time mark (A-12), and
+`stops.place_day_stops` chooses among the places within D-31's reach budget of
+it. The reach budget is about reaching a place, not about choosing a better
+position, so a mark that lands in a desert for its kind takes what is there.
+The route table (`places/route-bins-<NNN>.json`, D-23) holds per-kilometre
+terrain and counts by category, and `route_table.route_view` reads it at the
+trip's pace; nothing reads it at the break.
 
-**What three findings turn out to be one finding.** pass 1 names them
-separately and says so: the kind weight, the movable break, and a change in the
-speed assumption relocating every mark. All three are the same absence — a
-riding-time mark is computed without reference to what is at the kilometre it
-lands on.
-
-**The measurement, from this run's own bins** (`20261105T200405Z-single-day`,
-`bin_km: 1.0`; the bins' `riding_min` is the 16 km/h default model, so the
-cumulative hours below are the bins' own and not the day's):
+**The measurement**, from the example track's 1 km bins (counts per
+kilometre):
 
 ```
-km 21-22  asc   0.0  desc  92.2   food 1  sup 0  att  0  rest  2   cum 2.01 h
-km 22-23  asc   0.0  desc 122.6   food 3  sup 1  att  7  rest 13   cum 2.07 h
-km 23-24  asc   0.0  desc  27.1   food 3  sup 1  att  5  rest  2   cum 2.14 h
-km 24-25  asc   0.0  desc  20.8   food 0  sup 0  att  3  rest  1   cum 2.20 h
-km 25-26  asc  12.7  desc   4.4   food 0  sup 0  att  0  rest  0   cum 2.27 h
-km 26-27  asc   0.0  desc  27.1   food 0  sup 0  att  1  rest  0   cum 2.34 h
-km 27-28  asc   0.0  desc  19.5   food 0  sup 0  att  0  rest  0   cum 2.40 h
-km 28-29  asc   0.0  desc  19.0   food 0  sup 0  att  1  rest  0   cum 2.47 h
+km 21-22  asc   0.0  desc  92.2   food 1  sup 0  att  0  rest  2
+km 22-23  asc   0.0  desc 122.6   food 3  sup 1  att  7  rest 13
+km 23-24  asc   0.0  desc  27.1   food 3  sup 1  att  5  rest  2
+km 24-25  asc   0.0  desc  20.8   food 0  sup 0  att  3  rest  1
+km 25-26  asc  12.7  desc   4.4   food 0  sup 0  att  0  rest  0
+km 26-27  asc   0.0  desc  27.1   food 0  sup 0  att  1  rest  0
+km 27-28  asc   0.0  desc  19.5   food 0  sup 0  att  0  rest  0
+km 28-29  asc   0.0  desc  19.0   food 0  sup 0  att  1  rest  0
 ```
 
-Slice 6a's run took the 16 km/h default and its 2.0 h meal mark fell at
-km 23.26 — inside
-km 22–24, which holds **6 of the route's 113 mapped food candidates and 15 of
-its rest objects across two flat, descending kilometres**. Pass 1 rode the rider's stated
-20 km/h and the same mark fell at km 27.08, in a **four-kilometre
-stretch (km 24–28) holding no food candidate at all** and one attraction; the
-meal became a convenience shop. The route's mean is 6.28 food candidates per
-occupied kilometre over 18 occupied kilometres, so km 22–24 is not marginally
-better than km 27 — it is the difference between a cluster and a desert, and it
-is 3.6 km back along a descent. **The data that says so was in the run, in one
-file, in both passes.** That is the whole of the argument for this tool.
+At 16 km/h the 2.0 h meal mark fell at km 23.26, inside km 22–24 (6 of the
+route's 113 food candidates; the mean is 6.28 per occupied kilometre); at the
+rider's 20 km/h at km 27.08, in km 24–28, which holds none. Slice 7e's run 2
+and closing run put the meal at the Dino supermarket at km 34–36.
 
-**What it must not be.** Not a placer. `evaluate-day` owns the schedule and
-D-31 says a derived break is never moved by a *rule* to reach a place, because
-moving distorts a schedule the riding time determined; procedure §6 says the
-**agent** may move one with the reason recorded. A tool that relocated marks
-would overturn D-31 by the back door. The output is therefore a *reading* of
-positions the schedule already produced, carrying what the agent needs in order
-to exercise the judgement §6 says is theirs — which is also what makes a first
-version free of any new fitted constant, and so independent of
-docs/plan/slice-8.md.
+**What it must not be: a placer.** D-31 forbids a rule moving a break, because
+moving distorts a schedule the riding time set; procedure §6 lets the agent
+move one with the reason recorded. So the tool reports and the agent acts.
 
-Questions a design step has to answer:
+Answered by what is built, kept so they are not reopened:
 
-- **What is the unit of the answer?** Per derived mark, "here is your
-  kilometre, here is the terrain, here are the counts by category, and here is
-  the nearest kilometre within ±N that is better and what moving there costs in
-  riding minutes" — against a route-wide reading that names every stretch worth
-  a stop whether or not a mark is near it. The first is an annotation of a
-  schedule and the second is a candidate generator; they are different tools
-  and only the first is cheap.
-- **Does it score, or does it report?** **D-23 already answers this for the
-  table** — "The dimensions stay separate. No combined score: collapsing them
-  decides in advance which question is being asked" — so a scoring version is
-  an argument against a recorded decision, not a free choice, and it would also
-  be a constant fitted to one route (docs/plan/slice-8.md). Reporting the
-  columns costs nothing and is consistent with D-23; the counter-argument is
-  that an unweighted table is exactly what the agent already has and ignores,
-  which makes the open question what a *projection* adds over the artifact —
-  the marks, the spans between them, and the cost of moving, none of which the
-  bins carry.
-- **Where does the kind of place enter?** `candidate_weight` has no term for
-  what kind of place a candidate is (D-32, pass 1), so a shop and a restaurant
-  are worth the same to a meal. A kind component in the weight and a per-kind
-  count in this tool's output are two different fixes to that, and they may
-  both be wanted: the weight orders what is in reach, this orders where to look.
-- **Several readings, or one?** The owner's second ask is variants to reason
-  about. `propose-areas` overwrites its artifact per call
-  (pass 2 (docs/plan/history.md) § *Smaller things*), which is the same fault one step
-  over, so a tool whose point is to be run at several parameter settings has to
-  name its artifact by its parameters before anything else.
-- **What does it do on a multi-day route?** The bins are route-wide and
-  cumulative from the route start with no day boundary applied, which the
-  artifact's own `note` states. A day's marks are day-relative, so the join is
-  arithmetic the tool must do rather than assume — and the stage boundary moves
-  it, which is `propose-stages` (PLAN.md §4.1) and unbuilt. A first version is
-  per-day over a span given to it, and must not silently assume one day.
-- **Does it read `places.json` as well as the bins?** Counts answer "where",
-  names answer "what". `propose-areas` already takes both (`--places`, for the
-  weight of what is in a window rather than only how many), and it reports the
-  difference rather than presenting an unweighted figure as a weighted one —
-  the precedent to follow.
-- **Is this the projection pass 1 asked for, or a tool beside it?** pass 1
-  § *Reading a tool response requires reprocessing it* wants a narrow read of a
-  response that already exists. This is a narrow read of an artifact two steps
-  earlier. If one `--field` selector answers both, this tool is smaller than it
-  looks.
+- *Several readings* — every tool document is numbered (D-43, D-44).
+- *Multi-day* — a variant states its days (D-57); the reading is per day.
+- *Counts or names* — the route table answers "where", the places pass "what";
+  placement already reads both (D-40).
+
+Open, with the recommendations docs/plan/slice-7b.md carries:
+
+- [x] **Report or score.** Report (owner, 2026-11-14; D-65). D-23 keeps the dimensions apart and a score is a
+      constant fitted to one route (docs/plan/slice-8.md). Recommended: report
+      the better stretch, its counts and its riding-minute cost.
+- [x] **The unit.** Built as D-65's break reading. Per rule-placed break — its mark, the stretch the break
+      took, and the best stretch for its kind within A-18's ±15 riding minutes
+      — not a route-wide list, which is a candidate generator and a different
+      tool.
+- [x] **The action.** Built: `move` (D-65). A `move` adjustment in `adjust-variant` beside `decline`
+      and `settle`, recomputed by the same placement step, the day's budget
+      unchanged (D-60).
+- [x] **Where the kind of place enters.** The priority orders the reading (D-65); the kind term stays slice 8's. The weight's kind term is
+      docs/plan/slice-8.md's; the rider's `interest_categories` ordering the
+      stretches is this reading's (§ *A meal break does not read the request's
+      priority*).
 
 ### A settlement is a category, and may be the unit a decision is stated in
 
@@ -816,7 +773,8 @@ holds that entry. And D-53's `interest_categories` is read by §3.1 only, to
 order options; placement never sees it, so a rider's stated priority cannot
 tip a meal between two candidates in reach.
 
-- [ ] Decide whether the request's priority reaches placement, and how: a
+- [x] *Decided 2026-11-14 (D-65): the priority orders slice 7b's readings,
+      not placement's weight.* Decide whether the request's priority reaches placement, and how: a
       weight term for a prioritised category, or a tie-break among the
       candidates in reach. D-53 says a category left out stays eligible, so
       this can order candidates and never exclude one.

@@ -1,9 +1,11 @@
 # Trip-planning operating procedure
 
-Version: 1.3v
+Version: 1.4v
 Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
 slice 7e (D-57 to D-61; docs/plan/history.md). §9 condensed 2026-11-14 to cite
-the report template, its obligations unchanged. Where docs/specification.md or
+the report template, its obligations unchanged. 1.4v adds §6's reading of
+what a stop is for against what is near it, and the agent's move of a break
+(D-65). Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -639,13 +641,24 @@ The variant arrives with its stops already placed (§4), so what happens here is
 adjustment, and it changes where a day's time is spent, never how much (D-60).
 A place is declined and the break placed again without it; a break is settled
 to another place — one of an area's options, a researched visit — at its own
-minutes. A visit asking for more than its break is a question for the rider:
+minutes; or the agent moves a break to a better stretch near its mark, within
+the reach the area stretch uses, at its own minutes and with the reason
+recorded (D-65) — no rule moves one (D-31). A visit asking for more than its break is a question for the rider:
 approved, it is a request line with its minutes, and §4 proposes again. A
 different pace or a stated stop pattern is the rider's too, the same way.
 Wherever a stop is placed, it is placed against the same three criteria — the
 position, what reaching the place costs, and what the candidate is worth — by
 one step, in §4 and here alike (D-40); the rules below state them once for
 both.
+
+What a stop is for is read against what is near it, and reported rather than
+applied (D-65). A rule-placed break carries the best stretch for its kind
+within reach of its mark beside the place it took, so a mark that fell where
+nothing serves the break is visible as a choice. A stop the rider named carries,
+where the place they named does not serve its purpose — a lake for a lunch —
+the places nearby that do, which is a question for the rider at §4, before
+research is spent: the rider chose where, and the answer fills in what is
+there.
 
 Calculate durations and finish times using code rather than model arithmetic.
 

@@ -27,6 +27,8 @@ def test_propose_stages_writes_the_first_version_and_names_what_it_read(
     assert data["minimum_days"] == {"max_distance_km": 2}
     summary = data["variants"][0]
     assert summary["boundaries_km"] == [60.0] and summary["meets_hard_limits"] is True
+    # Only hotels were found, so no break has a better kilometre to report (D-65).
+    assert summary["readings"] == []
     assert data["pacing"]["speed"]["model"] == "stated-average-speed"
 
     proposal = StageProposal.model_validate_json(Path(data["path"]).read_text("utf-8"))

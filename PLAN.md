@@ -108,8 +108,8 @@ neighbours and cites this list rather than restating the rest of it.
     └── 7d  artifact identity, §3 collects, three defects     closed 2026-11-14
         └── 7e  §3.1 resolves, §4 proposes stages            closed 2026-11-14
             ├── 7g  development checks, budgets, consolidation   closed 2026-11-14
-            ├── 7b  the fused view, scored
-            ├── 7f  the decided rules, and the triage
+            ├── 7b  a break's position against what is near it
+            ├── 7f  two decided rules, open findings, test layout
             └── 8   the second route; the rider drives it, one correction
                 └── 8a  the research funnel and the controlled brief
                     └── 8b  the settlement as a category and a unit
@@ -561,15 +561,13 @@ each of these belongs in deterministic code rather than in model output:
 - [ ] `propose-stages` — generate candidate stage boundaries for the whole
       route. `evaluate-day` scores boundaries it is given; nothing proposes
       them. Blocked on the open questions below.
-- [ ] `suggest-stops` — read the terrain and candidate density the run already
-      holds (`places/route-bins-<track>.json`, D-23) against the positions
-      `evaluate-day` derived, so where a stop goes is decided with what is at
-      that kilometre in view. Today nothing reads the join at the moment of the
-      decision: the placement step sees distance, ascent and two speed
-      parameters, and `propose-areas` sees one category's counts and no
-      terrain. It reports; it does not move a stop (D-31). The design note is
-      docs/plan/engineering.md § `suggest-stops`, the slice is
-      docs/plan/slice-7b.md.
+- [ ] A break's position read against what is near it — for each rule-placed
+      break, the best stretch for its kind within reach of its riding-time
+      mark (the route table, D-23), beside the place it took, and an agent's
+      `move` in §6 with the reason recorded. It reports; no rule moves a stop
+      (D-31). Most of the first `suggest-stops` ask was built by slice 7e
+      (D-33, D-58). The design note is docs/plan/engineering.md § *A break's
+      position and what is near it*, the slice docs/plan/slice-7b.md.
 - [x] `save-worker-result` — validate a worker's output against the
       `WorkerResult` model and write it into the run. Workers writing raw
       JSON would bypass the model boundary the architecture requires.
@@ -805,9 +803,10 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**No slice is active.** Slice 7g closed 2026-11-14. Next by § Slice order:
-docs/plan/slice-7b.md and docs/plan/slice-7f.md (both deferrable), then slice
-8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the second
+**docs/plan/slice-7b.md** — a break's position read against what is near it.
+Built 2026-11-14 (D-65, 0.3.0); its closing run is left, driven by the owner.
+**Then docs/plan/slice-7f.md** (owner, 2026-11-14), its test-suite layout
+included, then slice 8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the second
 consolidation — engineering.md triaged, the planning load trimmed further,
 closed slice files removed, the code-structure items — runs before slice 9.
 

@@ -2019,9 +2019,11 @@ class BreakAdjustment(StrictModel):
 
     The closest existing type is :class:`PlannedStop`, and it cannot hold the
     invariant this exists for: **a change that moves where a break's time is
-    spent and never how much** -- so neither action carries a duration for the
-    day, and a visit longer than its break is a question for the rider rather
-    than minutes added here (slice 7e task 15, D-38).
+    spent and never how much** -- so no action carries a duration for the day,
+    and a visit longer than its break is a question for the rider rather than
+    minutes added here (slice 7e task 15, D-38). ``move`` takes the break to
+    another kilometre within A-18's reach of its mark, the agent's to make with
+    the reason recorded; no rule moves a break (D-31, D-65).
     """
 
     day: PositiveInt
@@ -2031,14 +2033,20 @@ class BreakAdjustment(StrictModel):
             "schedule.stops."
         )
     )
-    action: Literal["decline", "settle"] = Field(
+    action: Literal["decline", "settle", "move"] = Field(
         description=(
             "decline: the break is placed again without this place. settle: the break "
-            "takes this place, at its own minutes."
+            "takes this place, at its own minutes. move: the break is placed again from "
+            "at_km, within the riding minutes either side of its mark that A-18 allows, at "
+            "its own minutes; the breaks after it keep their marks."
         )
     )
-    osm_type: OsmType
-    osm_id: int
+    osm_type: OsmType | None = Field(default=None, description="decline and settle: the place.")
+    osm_id: int | None = Field(default=None, description="decline and settle: the place.")
+    at_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="move only: the kilometre the break is placed again from.",
+    )
     minutes: NonNegativeFloat | None = Field(
         default=None,
         description=(
@@ -2048,6 +2056,20 @@ class BreakAdjustment(StrictModel):
         ),
     )
     reason: BoundedText
+
+    @model_validator(mode="after")
+    def _fields_match_the_action(self) -> BreakAdjustment:
+        if self.action == "move":
+            if self.at_km is None:
+                raise ValueError("a move names the kilometre in at_km")
+            if self.osm_type is not None or self.osm_id is not None:
+                raise ValueError("a move names a kilometre, not a place")
+        else:
+            if self.osm_type is None or self.osm_id is None:
+                raise ValueError(f"{self.action} names the place by osm_type and osm_id")
+            if self.at_km is not None:
+                raise ValueError(f"{self.action} names a place; at_km is for a move")
+        return self
 
 
 class StageAdjustment(StrictModel):

@@ -672,3 +672,106 @@ def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
     expected = f"{9 + int(hours):02d}:{round((hours % 1) * 60):02d}"
     assert schedule["finish_time"] == expected
     assert schedule["day_end_time"] == expected  # nothing is done off the bike after
+
+
+# --- a break's position read against what is near it (slice 7b, D-65) -------------
+
+
+def _cluster_behind_the_meal(*extra: Place) -> StopContext:
+    """The meal mark at km 40 takes the one cafe there; three sit at km 36, 4 km back."""
+    return StopContext(
+        _discovered(
+            _food(40.3, 1, name="Bar"),
+            _food(36.2, 11, name="A"),
+            _food(36.5, 12, name="B"),
+            _food(36.8, 13, name="C"),
+            *extra,
+        )
+    )
+
+
+def test_a_named_variants_break_reads_the_better_kilometre_within_reach():
+    named, _ = propose_variants(
+        _view(80), _request(), PACING, [1], context=_cluster_behind_the_meal()
+    )
+
+    meal = _meal(named)
+    assert meal.name == "Bar"  # the reading changes nothing
+    (where,) = meal.alternatives
+    assert where.span.from_km == 36.0 and where.span.category == "food"
+    assert where.span.count == 3
+    assert where.at_km == pytest.approx(36.5)
+    # From the mark at km 40 to the middle of km 36-37: 3.5 km at 3 riding minutes a
+    # km, inside A-18's 15 minutes.
+    assert "3.5 km back, 10 riding minutes" in where.notes
+    assert "against 1 food at km 40-41" in where.notes
+
+
+def test_the_area_variants_break_carries_no_reading():
+    """An area break already offers its stretch; a reading would repeat it."""
+    _, area = propose_variants(
+        _view(80), _request(), PACING, [1], context=_cluster_behind_the_meal()
+    )
+
+    assert _meal(area).span is not None
+    assert all(option.span is None for option in _meal(area).alternatives)  # its options only
+
+
+def test_the_riders_priority_orders_the_reading_and_excludes_nothing():
+    shops = [_place(43.0 + i / 10, "supplies", 30 + i, name=f"Shop {i}") for i in range(2)]
+    context = _cluster_behind_the_meal(*shops)
+    plain, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    context = StopContext(context.discovered, priority=("supplies",))
+    prioritised, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    assert _meal(plain).alternatives[0].span.from_km == 36.0  # three food beat two shops
+    assert _meal(prioritised).alternatives[0].span.from_km == 43.0  # the rider's priority
+    assert _meal(prioritised).name == _meal(plain).name  # placement unchanged
+
+
+def _move(at_km: float, break_number: int = 2) -> BreakAdjustment:
+    return BreakAdjustment(
+        day=1, break_number=break_number, action="move", at_km=at_km, reason="Food is there."
+    )
+
+
+def test_a_moved_break_is_placed_from_its_new_kilometre_at_its_own_minutes():
+    context = _cluster_behind_the_meal()
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    later = [s for s in named.days[0].stops if s.at_km and s.at_km > 50]
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_move(36.5)]
+    )
+
+    assert issues == []
+    meal = _meal(adjusted)
+    assert meal.name in {"A", "B", "C"}
+    assert meal.duration_min == _meal(named).duration_min
+    assert "Moved by the agent" in meal.notes
+    assert adjusted.days[0].schedule["riding_day_h"] == named.days[0].schedule["riding_day_h"]
+    after = [s for s in adjusted.days[0].stops if s.at_km and s.at_km > 50]
+    assert [s.arrival for s in after] == [s.arrival for s in later]  # later marks kept
+
+
+def test_a_move_beyond_the_stretch_or_outside_the_day_applies_nothing():
+    context = _cluster_behind_the_meal()
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_move(20.0), _move(95.0)]
+    )
+
+    assert adjusted is None
+    assert [i.code for i in issues] == ["move_beyond_stretch", "move_outside_the_day"]
+
+
+def test_an_adjustments_fields_must_match_its_action():
+    with pytest.raises(ValueError, match="at_km"):
+        BreakAdjustment(day=1, break_number=1, action="move", reason="r")
+    with pytest.raises(ValueError, match="osm_type"):
+        BreakAdjustment(day=1, break_number=1, action="settle", reason="r")
+    with pytest.raises(ValueError, match="kilometre, not a place"):
+        BreakAdjustment(
+            day=1, break_number=1, action="move", at_km=3.0, osm_type="node", osm_id=1, reason="r"
+        )

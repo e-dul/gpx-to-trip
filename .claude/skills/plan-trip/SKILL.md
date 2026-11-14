@@ -272,6 +272,12 @@ uv run gpx-to-trip propose-stages --run <run>
 - One variant is `area_based`: the same split as the first, each break offered
   as a stretch with its best options rather than a place. It leaves the most
   room for step 6.
+- **A rider's stop whose place does not serve its purpose** — "lunch by the
+  lake" names a lake — carries the places that do as its `alternatives`, and
+  its note says so; the response's `readings` lists it (`rider_stop: true`). Ask the rider, before research, whether to plan one; a pick
+  completes the request: `save-stop-candidates` with that line's outcome set
+  to the chosen place, then `propose-stages` again. Never offer a place
+  elsewhere on the route: the rider chose where.
 - **No variant meets the hard limits** — exit `3`, the closest miss named.
   Take it to the rider; a changed limit or day count is a new request version
   (`save-request`) and this call again. Never build on a violating variant.
@@ -404,12 +410,19 @@ worth (D-32), and a stop's `duration_min` is a share of the day's budget
   run's own data has the place shut when the rider arrives; settle another
   place, verify in §5, or keep it and say why. `validate-plan` reports the same
   as `stop_hours_allow_the_arrival`.
-- **Two adjustments, the whole set each time** — write
+- **Read each break's `alternatives`** (D-65): in a named variant, a
+  kilometre within reach of the mark holding more of what the break needs, as
+  a `span`, its note giving the counts and the riding minutes to it. The
+  response's `readings` lists the ones to act on. Moving there is your judgement, never a
+  rule's (D-31).
+- **Three adjustments, the whole set each time** — write
   `<run>/stages/adjustment-draft.json` (`schema --model stage-adjustment`):
   `decline` a place, and the break is placed again without it; `settle` a
   break — a place, an area, a researched visit — to a discovered place by its
-  `osm_type` and `osm_id`. Breaks are numbered from 1 in the day's
-  `schedule.stops`. Each carries your reason.
+  `osm_type` and `osm_id`; `move` a break to `at_km`, within 15 riding minutes
+  of its mark, at its own minutes, the breaks after it keeping their marks.
+  Breaks are numbered from 1 in the day's `schedule.stops`. Each carries your
+  reason.
 
   ```bash
   uv run gpx-to-trip adjust-variant <run>/stages/adjustment-draft.json --run <run>

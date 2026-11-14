@@ -52,6 +52,7 @@ from .schedule import (
     day_load,
     derive_stop_plan,
     evaluate_day,
+    riding_h_at_km,
 )
 from .stops import (
     AREA_STRETCH_H,
@@ -546,6 +547,8 @@ class StopContext:
     # What the run's research settled something about, by OSM reference. Empty
     # at §4, which runs before research; §6's adjustment reads the merge (D-32).
     researched: Collection[tuple[str, int]] = frozenset()
+    # The rider's interest_categories: what the readings name first (D-53, D-65).
+    priority: Sequence[str] = ()
 
 
 def _decided(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[dict[str, Any]]:
@@ -616,6 +619,7 @@ def _place(
         for a in adjustments
         if a.action == "settle"
     }
+    move = {a.break_number - 1: a.at_km for a in adjustments if a.action == "move"}
     placed = place_day_stops(
         day,
         legs,
@@ -629,6 +633,11 @@ def _place(
         researched=context.researched,
         exclude=exclude,
         settle=settle,
+        move=move,
+        # The readings are for a named variant; an area break already offers its
+        # stretch (slice 7b, D-65).
+        reading_h=None if area_h is not None else AREA_STRETCH_H,
+        priority=context.priority,
     )
     stops = [
         PlannedStop.model_validate(
@@ -883,6 +892,14 @@ def adjust_variant(
     issues: list[Issue] = []
     days = {day.day: day for day in variant.days}
     places = {(p.osm_type, p.osm_id) for p in context.discovered.places}
+    # A day's end_km is the bin's own end, rounded as DayPlan records it.
+    index_at = {round(b.to_km, 3): i for i, b in enumerate(view)}
+    split = tuple(index_at[round(day.end_km, 3)] for day in variant.days[:-1])
+    bounds = [-1, *split, len(view) - 1]
+    spans = {
+        number: Span(tuple(view[a + 1 : b + 1]))
+        for number, (a, b) in enumerate(itertools.pairwise(bounds), start=1)
+    }
     for adjustment in adjustments:
         where = {"day": adjustment.day, "break_number": adjustment.break_number}
         day = days.get(adjustment.day)
@@ -900,6 +917,11 @@ def adjust_variant(
                     detail={**where, "breaks": len(breaks)},
                 )
             )
+            continue
+        if adjustment.action == "move":
+            issue = _move_issue(adjustment, breaks[adjustment.break_number - 1], spans, pacing)
+            if issue is not None:
+                issues.append(issue)
             continue
         if (adjustment.osm_type, adjustment.osm_id) not in places:
             issues.append(
@@ -942,9 +964,6 @@ def adjust_variant(
     if any(issue.severity == "error" for issue in issues):
         return None, issues
 
-    # A day's end_km is the bin's own end, rounded as DayPlan records it.
-    index_at = {round(b.to_km, 3): i for i, b in enumerate(view)}
-    split = tuple(index_at[round(day.end_km, 3)] for day in variant.days[:-1])
     by_day: dict[int, list[BreakAdjustment]] = {}
     for adjustment in adjustments:
         by_day.setdefault(adjustment.day, []).append(adjustment)
@@ -962,6 +981,57 @@ def adjust_variant(
         by_day,
     )
     return adjusted, issues
+
+
+def _move_issue(
+    adjustment: BreakAdjustment,
+    rule_stop: Mapping[str, Any],
+    spans: Mapping[int, Span],
+    pacing: TripPacing,
+) -> Issue | None:
+    """Why a ``move`` cannot be applied, or None where it can (slice 7b, D-65).
+
+    A move stays inside the day and within A-18's riding minutes either side of
+    the break's mark: further than that changes where the day's time goes,
+    which is a request change, not an adjustment (D-60).
+    """
+    where = {"day": adjustment.day, "break_number": adjustment.break_number}
+    span = spans.get(adjustment.day)
+    mark = rule_stop.get("after_h")
+    to_km = float(adjustment.at_km or 0.0)
+    if span is None or not isinstance(mark, int | float):
+        return Issue(
+            code="move_unplaceable",
+            severity="error",
+            message="The break has no riding-time mark to move it from.",
+            detail=where,
+        )
+    if not span.from_km <= to_km <= span.to_km:
+        return Issue(
+            code="move_outside_the_day",
+            severity="error",
+            message=(
+                f"km {to_km:g} is outside day {adjustment.day} (km {span.from_km:g}-"
+                f"{span.to_km:g}); a break moves inside its day."
+            ),
+            detail={**where, "at_km": to_km},
+        )
+    legs = span.legs()
+    leg_times = [pacing.speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs]
+    reached = riding_h_at_km(to_km, legs, leg_times)
+    if reached is None or abs(reached - float(mark)) > AREA_STRETCH_H + 1e-6:
+        minutes = None if reached is None else round(abs(reached - float(mark)) * 60.0, 1)
+        return Issue(
+            code="move_beyond_stretch",
+            severity="error",
+            message=(
+                f"km {to_km:g} is {minutes} riding minutes from the break's mark; a move "
+                f"stays within {AREA_STRETCH_H * 60:.0f} (A-18). Further than that changes "
+                "where the day's time goes, which is the rider's, as a request change."
+            ),
+            detail={**where, "at_km": to_km, "minutes": minutes},
+        )
+    return None
 
 
 def summary_issues(
