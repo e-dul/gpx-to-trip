@@ -57,6 +57,14 @@ uv run ruff check .
 uv run ruff format .
 ```
 
+A snapshot of the package — modules and line counts, the import graph, the
+models, the checks and the subcommands — for a review or a session, written to
+the untracked `docs/generated/state.md`:
+
+```bash
+uv run python scripts/state_summary.py
+```
+
 ## Commands
 
 Run them through `uv run`, which uses the project environment without you

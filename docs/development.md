@@ -9,20 +9,11 @@ and which document a behavioural rule belongs in.
 
 ## What exists today
 
-Only the deterministic layer. It reads GPX tracks, calculates route and
-schedule figures, validates plans, writes daily exports, and manages run
-directories. It does all of this without an LLM.
-
-The coordinator, the research workers, and generated trip reports are not
-implemented. PLAN.md holds the active milestone.
-
-The practical consequence: there is no command that produces a trip plan. The
-tools calculate and check; nothing yet decides.
-
-The planning workflow will run in Claude Code. Its entry point, worker
-definitions, and permissions belong in `.claude/`, outside the package; the
-shared procedure stays in `docs/trip-planning/`. See specification.md
-§4.3–§4.6 for the runtime direction and its boundaries.
+The deterministic package in `src/gpx_to_trip/`, which calculates, checks,
+exports and records a run without an LLM, and the planning workflow that drives
+it from Claude Code: the `/plan-trip` skill and the research workers in
+`.claude/`, the shared procedure in `docs/trip-planning/`. PLAN.md holds what is
+built and the active slice; specification.md §4.3–§4.6 the runtime boundaries.
 
 ## Repository layout
 
@@ -56,44 +47,52 @@ the maintainer's half of the sixth test there: module boundaries, import
 direction, and why the code is shaped as it is. What a caller needs in order to
 invoke a subcommand is [QuickStart.md](../QuickStart.md).
 
+A `D-` entry in the specification holds the decision, its reason and the
+alternatives rejected; `tests/test_doc_budget.py` warns past about 60 lines.
+Detail is kept over brevity (owner, 2026-11-14): an entry over the budget is
+read and kept where its measurements are what the decision rests on, and only
+text another layer already states is cut. `git log -p docs/specification.md`
+finds an entry's earlier text.
+
 ## The package
 
 Each module depends only on those above it. Nothing imports `cli`. The rules
 the table follows — no cycle, the core never imports the CLI, a `cli_<group>`
 imports no other group, only `overpass` touches the network, `geo` stands
 alone, and nothing calls a model — are asserted by `tests/test_architecture.py`.
-The column below is today's graph, which a new import may change without
-breaking a rule.
+Today's import graph, line counts, models and checks are not kept here: `uv run
+python scripts/state_summary.py` writes them as an untracked snapshot of the
+current commit.
 
-| Module | Responsibility | Depends on |
-|---|---|---|
-| `geo` | Distance, cumulative distance, elevation statistics and profile, projection | nothing |
-| `result` | The response envelope and the `Issue` wire format | nothing |
-| `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override | nothing |
-| `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
-| `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
-| `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered | nothing |
-| `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload | `geo`, `places` |
-| `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it | `geo`, `pacing`, `places` |
-| `weights` | What a candidate is worth: tag weights and research | `places` |
-| `models` | Request, plan, source, worker-result contracts | `places` (the category names, D-53), pydantic |
-| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment | nothing |
-| `request` | What §1 establishes: a drafted request checked against where its values came from | `models`, `result` |
-| `overpass` | Querying OpenStreetMap; the only network code | `geo`, `places`, `survey` |
-| `overpass_cache` | Local cache of Overpass responses | `overpass` |
-| `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from | `models` |
-| `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through | `models`, `pacing`, `result` |
-| `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind | `models` |
-| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) | `hours`, `models`, `pacing`, `places`, `result`, `schedule`, `survey`, `weights` |
-| `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) | `models`, `places`, `result`, `stops` |
-| `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) | `assemble`, `models`, `pacing`, `result`, `route_table`, `schedule`, `stops` |
-| `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
-| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result`, `survey`, `weights` |
-| `runs` | Run directories and manifests | `output` |
-| `report` | The §9 report's template: the notice, the section headings, the header naming the plan version | nothing |
-| `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `output`, `result` |
-| `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose | `cli_support`, and the modules its commands call |
-| `cli` | `main`, the exception mapping, the event log, parser assembly | the `cli_<group>` modules, `cli_support`, `gpx_io` (`GpxError`, in the exception mapping), `result`, `runs` |
+| Module | Responsibility |
+|---|---|
+| `geo` | Distance, cumulative distance, elevation statistics and profile, projection |
+| `result` | The response envelope and the `Issue` wire format |
+| `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |
+| `gpx_io` | Reading, slicing, and writing GPX |
+| `route` | Route summaries and data-quality findings |
+| `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered |
+| `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload |
+| `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it |
+| `weights` | What a candidate is worth: tag weights and research |
+| `models` | Request, plan, source, worker-result contracts |
+| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment |
+| `request` | What §1 establishes: a drafted request checked against where its values came from |
+| `overpass` | Querying OpenStreetMap; the only network code |
+| `overpass_cache` | Local cache of Overpass responses |
+| `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
+| `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through |
+| `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind |
+| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40) |
+| `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
+| `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |
+| `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
+| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places |
+| `runs` | Run directories and manifests |
+| `report` | The §9 report's template: the notice, the section headings, the header naming the plan version |
+| `cli_support` | The envelope, the parser that reports a usage error in it, `--run` |
+| `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose |
+| `cli` | `main`, the exception mapping, the event log, parser assembly |
 
 `geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
 that everything else rests on, so it stays testable in isolation and can be
@@ -311,7 +310,7 @@ The types the three place modules share, and nothing else: the category
 vocabulary (`Category`, `CATEGORIES`), `Place`, a category's `CategoryResult`,
 and `is_sheltered`. It imports nothing from the package, so `models`, `overpass`
 and the three modules below can all read it without an edge among themselves.
-Measured and decided in docs/plan/slice-7e.md task 8a: `survey`, `weights` and
+Measured and decided in slice 7e (docs/plan/history.md) task 8a: `survey`, `weights` and
 `route_table` are what `places` was, split by the consumer that reads each, and
 there is no edge among them since the window score's weights went with
 `propose-areas` (slice 7e task 11).
@@ -561,14 +560,8 @@ they belong in the full report, not in what needs attention. The envelope
 carries the overall status, so `to_dict()` leaves it out rather than publishing
 a second status in a second vocabulary.
 
-Checks: `has_days`, `explicit_start_times`, `distances_consistent`,
-`hard_limits_respected`, `overnight_is_area`, `claims_have_sources`,
-`source_ids_resolve`, `derived_sources_name_their_original`,
-`uncertainty_visible`, `provisional_days_name_their_blocker`,
-`derived_stops_report_their_search`, `area_stops_name_their_density`,
-`off_preferred_days_give_a_reason`, `stop_hours_allow_the_arrival`, `claims_verified_or_leads`,
-`worker_findings_reach_the_plan`, `request_reaches_the_plan`,
-`plan_inputs_are_current` (D-56).
+The list of checks is in the state snapshot (`scripts/state_summary.py`), read
+off a run of `validate_plan` rather than kept by hand.
 
 `hard_limits_respected` recomputes each day's budget from the plan's own
 distances and stops rather than trusting a stored figure, so a plan cannot pass

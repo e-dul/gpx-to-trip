@@ -236,3 +236,6 @@ CLAUDE.local.md
 
 # uv keeps the resolved environment here.
 .venv/
+
+# Generated on demand by scripts/state_summary.py; never tracked.
+docs/generated/

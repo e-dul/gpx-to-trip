@@ -9,7 +9,7 @@ sequence.
 **The split.** The procedure's 1.2v revision makes §4 propose a variant that is
 area-based throughout, resting on the density figure for a whole trip rather
 than for one stop — so **the fused view is an input to `propose-stages`, not an
-addition after it**, and the reporting half is docs/plan/slice-7e.md task 14.
+addition after it**, and the reporting half is slice 7e (docs/plan/history.md) task 14.
 What stays here is the question that half cannot answer: whether the view is
 *scored* at the moment a position is decided, and on what. A scoring version
 introduces a fitted constant, which § *Why 7b and not 8a or a later letter*
@@ -60,10 +60,10 @@ track. That is the slice test in PLAN.md § Working approach.
   is, and the design note keeps the two apart for that reason. If the slice
   turns out to need a weight, the weight is handed to slice 8 rather than
   fitted here.
-- **No longer after docs/plan/slice-7a.md** (2026-11-09). Both reasons are
+- **No longer after slice 7a (docs/plan/history.md)** (2026-11-09). Both reasons are
   gone: 7a's division question is deferred with its task 3, and its task 5 now
   measures what planning mode loads rather than cutting it — the cut follows
-  docs/plan/slice-7e.md, which this slice already runs after. The skill entry
+  slice 7e (docs/plan/history.md), which this slice already runs after. The skill entry
   for this tool is written with 7e's mapping, not against a pending cut.
 
 ## What has to be true before it starts
@@ -71,7 +71,7 @@ track. That is the slice test in PLAN.md § Working approach.
 All three preconditions are now owned elsewhere, which is the other half of the
 2026-11-09 split: this slice waits on them rather than scoping them.
 
-- ~~**docs/plan/slice-7a.md has recorded the division**~~ between a judgement a
+- ~~**slice 7a (docs/plan/history.md) has recorded the division**~~ between a judgement a
   tool may hold and one the agent keeps. **Lifted 2026-11-09**: that was 7a
   task 3 and the task is deferred, so this slice draws the line for its own
   tool — it holds the *data* behind a judgement and leaves the judgement where
@@ -79,15 +79,15 @@ All three preconditions are now owned elsewhere, which is the other half of the
   against. docs/plan/engineering.md § *The decision register, and why it is not
   a document* is where the general question waits.
 - **The artifact-naming fault is fixed.** `propose-areas` overwrites its
-  artifact per call (docs/plan/pass-2.md § *Smaller things*), and a tool whose
+  artifact per call (pass 2 (docs/plan/history.md) § *Smaller things*), and a tool whose
   value is being run at several settings must not inherit that.
-  **docs/plan/slice-7d.md task 2 fixes it, through the mechanism its
+  **slice 7d (docs/plan/history.md) task 2 fixes it, through the mechanism its
   § The one design constraint states**, so this slice no longer has to choose
   between fixing both and naming only its own.
 - **The multi-day question is answered by `propose-stages`.** The bins are
   route-wide and cumulative from the route start with no day boundary; a day's
   marks are day-relative. A variant now states the boundaries
-  (docs/plan/slice-7e.md task 8), so the earlier sentence — *"a first version
+  (slice 7e (docs/plan/history.md) task 8), so the earlier sentence — *"a first version
   takes a span and `propose-stages` stays out of this slice"* — is struck:
   the span comes from a variant, and the reporting view is read by that slice
   before this one scores anything.

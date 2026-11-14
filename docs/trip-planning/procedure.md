@@ -2,7 +2,8 @@
 
 Version: 1.3v
 Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
-docs/plan/slice-7e.md (D-57 to D-61). Where docs/specification.md or
+slice 7e (D-57 to D-61; docs/plan/history.md). §9 condensed 2026-11-14 to cite
+the report template, its obligations unchanged. Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -923,69 +924,50 @@ first one did. Say which round the validated plan comes from.
 
 - **Takes:** two things, and not at the same point. **Persistence takes the
   assembled plan**: a version is saved before §8 can validate it, because
-  validation reads a saved plan and saving checks a plan's structure and not its
-  truth. **The report takes the validated plan**, the sources behind it, the
-  decisions taken, and the inputs its calculations used. One sentence covering
-  both left a reader unable to tell which artifact the clause constrains.
+  validation reads a saved plan and saving checks structure, not truth. **The
+  report takes the validated plan**, the sources behind it, the decisions taken,
+  and the inputs its calculations used.
 - **Gives:** a persisted plan version outside conversation history; the
   readable report, its source register, the preparation and verification
   checklist, the required notice, and the supported exports.
-- **Code owns:** persistence and versioning, and emitting the register, the
-  checklist, the notice, and the exports, so none of them can be omitted or
-  paraphrased away. Where a statement came from is derived from where its value
-  sits in the plan, not asserted after the fact. So is the plan's granularity:
-  the report's header counts its places, areas and positions, says so where the
-  plan is an area-level recommendation (§ Completion), and adds the section that
-  puts an area's choices to the rider wherever the plan holds one.
-- **Agent owns:** what the report foregrounds and how the trip is described to
-  a reader. The report is written for the rider — the only output that is — so
-  it is written in their terms, not the project's: a check code, a requirement
-  id, or an internal path belongs in the run, not in the report.
+- **Code owns:** persistence and versioning; the report's template — the
+  notice, the header naming the plan version and counting its places, areas and
+  positions, the sections and what each must carry (`report.SECTIONS`, and the
+  refine section an area-level plan adds) — and the exports, so none of them can
+  be omitted or paraphrased away. Where a statement came from is derived from
+  where its value sits in the plan, not asserted after the fact.
+- **Agent owns:** what the report foregrounds and how the trip is described. The
+  report is written for the rider — the only output that is — in their terms: a
+  check code, a requirement id, or an internal path belongs in the run, not in
+  the report.
 - **Not settled here:** the notice, the register, and the checklist are not the
-  agent's to rewrite, shorten, or decide to leave out.
+  agent's to rewrite, shorten, or leave out.
 - **Done when:** the plan version is persisted outside conversation history,
-  and every material claim in the report carries the class assigned where
-  its value arose. The notice, the source register and the checklist are
-  present as they stand, and the supported exports are emitted, one per
-  riding day. Where the plan was revised, the report says which round it
-  comes from, which days that round restaged, and which rest on inherited
-  research or on none. Nothing internal to the project — a check code, a
-  requirement id, a path — appears in the report.
+  and every material claim in the report carries the class assigned where its
+  value arose. The notice, the source register and the checklist are present
+  as they stand, every section the template asks for is written, and the
+  supported exports are emitted, one per riding day. Where the plan was
+  revised, the report says which round it comes from, which days that round
+  restaged, and which rest on inherited research or on none. Nothing internal
+  to the project — a check code, a requirement id, a path — appears in the
+  report.
 
-Distinguish:
+What each section carries is stated once, in the template's own markers
+(`report.SECTIONS`), which `save-report` writes into the file; this step states
+the obligations and the template the detail. Three of them have cost a run a
+wrong figure or a misread plan, and are why the template says what it says:
 
-- Source-reported facts.
-- Deterministic calculations.
-- Estimates.
-- Model recommendations.
-- Unverified information.
-- User-provided information and decisions.
-
-A class is assigned where the value arises, not at report time. By the time a
-report is written, a bare figure no longer remembers whether it was measured,
-estimated, or suggested, so a step that produces a value says which it is.
-
-**A question for the rider is not an uncertainty about the world**, and the
-report keeps them apart: an unanswered preference or decision is presented as
-the question it is, with the answer's consequence, while an unsettled fact is a
-verification task naming what would settle it (§6). A reader who cannot tell
-the two apart cannot tell what is theirs to do.
-
-**A published time is buffer-free, and the buffer is stated once.** Every hour
-a report gives for a point inside the day — an arrival, the hour a stop is
-reached, the hour an opening time is read against — excludes the day's
-contingency buffer, because that is the figure the plan computed and the figure
-a rider compares against an opening hour. The buffer appears once, as the
-day's own figure, beside the end of the day it bounds. A table that mixes the
-two conventions is what published an arrival an hour early with every figure in
-it individually correct, and no reader can tell which convention a time follows
-by looking at it. An arrival is approximate and says so; the buffer is what
-absorbs the difference.
-
-Where the plan was revised, the report says so: which round the plan comes
-from, which days that round restaged, and which of its days rest on research
-inherited from an earlier round or on none at all. A reader cannot weigh a day
-without knowing whether anyone looked at it.
+- **A class is assigned where the value arises**, not at report time: a bare
+  figure no longer remembers whether it was measured, estimated or suggested.
+  The classes are source-reported, calculated, estimated, model recommendation,
+  unverified, and user-provided.
+- **A question for the rider is not an uncertainty about the world** (§6): an
+  unanswered preference or decision is presented as the question it is, with
+  the answer's consequence; an unsettled fact is a verification task naming
+  what would settle it.
+- **A published time is buffer-free, and the buffer is stated once**, beside
+  the end of the day it bounds. A table mixing the two conventions published an
+  arrival an hour early with every figure in it individually correct.
 
 ### 10. Handle corrections
 

@@ -21,6 +21,7 @@ uv sync                  # install, including dev dependencies
 uv run pytest            # full suite, offline
 uv run ruff check .      # lint
 uv run ruff format .     # format
+uv run python scripts/state_summary.py   # package snapshot, untracked
 ```
 
 If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH

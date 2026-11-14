@@ -1,0 +1,173 @@
+"""Size budgets for documents and modules: a warning per item over, never a failure.
+
+Documents grow by appending corrections (docs/plan/slice-7g.md § What it is
+for), and a rule held in prose does not stop that. A failing budget would grow
+an exception list that nobody reads, so an item over its budget is reported as
+a pytest warning instead, and a threshold is adjusted here once the warnings
+have been read over a few sessions — each adjustment a one-line diff (owner,
+2026-11-14).
+
+A module over budget asks for a responsibility review, not an automatic split.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+import warnings
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+DECISION_LINES = 60  # one `### R-`/`### D-` entry in docs/specification.md
+SLICE_LINES = 250  # one docs/plan/slice-*.md file
+PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation and § Next action together
+MODULE_LINES = 800  # one src/gpx_to_trip/*.py module
+HANDLER_LINES = 60  # one top-level function in a src/gpx_to_trip/cli*.py module
+SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor (slice 7g task 8)
+
+# The documents that grow, each held at its size when slice 7g's consolidation
+# started (2026-11-14), by the line count docs/plan/slice-7g.md states. A
+# document over its figure grew after the cut; the figure is lowered as a cut
+# lands, never raised to silence a warning without a reason in the diff.
+KEY_DOCUMENT_LINES = {
+    "docs/specification.md": 2682,
+    "docs/trip-planning/procedure.md": 1086,
+    ".claude/skills/plan-trip/SKILL.md": 717,
+    "docs/plan/engineering.md": 1839,
+    "docs/development.md": 967,
+    "PLAN.md": 812,
+}
+
+
+class BudgetWarning(UserWarning):
+    """An item over its size budget."""
+
+
+def _lines(path: Path) -> int:
+    return len(path.read_text(encoding="utf-8").splitlines())
+
+
+def decision_overruns(text: str, budget: int = DECISION_LINES) -> list[tuple[str, int]]:
+    """Each `### R-n`/`### D-n` entry longer than ``budget`` lines, with its length.
+
+    An entry runs from its heading to the next heading of level 3 or above.
+    """
+    found: list[tuple[str, int]] = []
+    lines = text.splitlines()
+    current: str | None = None
+    start = 0
+    for index, line in enumerate([*lines, "## end"]):
+        if line.startswith(("### ", "## ")):
+            if current is not None and index - start > budget:
+                found.append((current, index - start))
+            match = re.match(r"^### ([RD]-\d+[a-z]?) ", line)
+            current = match.group(1) if match else None
+            start = index
+    return found
+
+
+def section_lines(text: str, heading: str) -> int:
+    """Lines of the ``## `` section whose heading starts with ``heading``; 0 if absent."""
+    match = re.search(
+        rf"^## {re.escape(heading)}.*?$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
+    )
+    return len(match.group(0).splitlines()) if match else 0
+
+
+def function_overruns(source: str, budget: int = HANDLER_LINES) -> list[tuple[str, int]]:
+    """Each top-level function in ``source`` longer than ``budget`` lines."""
+    found = []
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            length = (node.end_lineno or node.lineno) - node.lineno + 1
+            if length > budget:
+                found.append((node.name, length))
+    return found
+
+
+def key_document_overruns(root: Path, budgets: dict[str, int]) -> list[str]:
+    """Each key document longer than its figure."""
+    messages = []
+    for path, budget in budgets.items():
+        size = _lines(root / path)
+        if size > budget:
+            messages.append(f"{path}: {size} lines, budget {budget}")
+    return messages
+
+
+def slice_citations(text: str, own: str) -> set[str]:
+    """The other `docs/plan/slice-*.md` files ``text`` cites by path.
+
+    The registers every slice may cite — engineering.md, future.md and
+    history.md — are not slices, so they are not counted.
+    """
+    return set(re.findall(r"docs/plan/(slice-[a-z0-9-]+)\.md", text)) - {own}
+
+
+def overruns() -> list[str]:
+    """Every item over its budget, as one message each."""
+    messages = key_document_overruns(ROOT, KEY_DOCUMENT_LINES)
+    spec = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
+    for entry, size in decision_overruns(spec):
+        messages.append(f"docs/specification.md {entry}: {size} lines, budget {DECISION_LINES}")
+    for path in sorted((ROOT / "docs" / "plan").glob("slice-*.md")):
+        size = _lines(path)
+        if size > SLICE_LINES:
+            messages.append(f"{path.relative_to(ROOT)}: {size} lines, budget {SLICE_LINES}")
+    for path in sorted((ROOT / "docs" / "plan").glob("slice-*.md")):
+        cited = slice_citations(path.read_text(encoding="utf-8"), path.stem)
+        if len(cited) > SLICE_CITATIONS:
+            messages.append(
+                f"{path.relative_to(ROOT)} cites {len(cited)} other slices "
+                f"({', '.join(sorted(cited))}), budget {SLICE_CITATIONS}: its predecessor"
+            )
+    plan = (ROOT / "PLAN.md").read_text(encoding="utf-8")
+    active = section_lines(plan, "Orientation") + section_lines(plan, "Next action")
+    if active > PLAN_ACTIVE_LINES:
+        messages.append(
+            f"PLAN.md § Orientation and § Next action: {active} lines, budget {PLAN_ACTIVE_LINES}"
+        )
+    for path in sorted((ROOT / "src" / "gpx_to_trip").glob("*.py")):
+        size = _lines(path)
+        if size > MODULE_LINES:
+            messages.append(f"{path.relative_to(ROOT)}: {size} lines, budget {MODULE_LINES}")
+        if path.name.startswith("cli"):
+            for name, length in function_overruns(path.read_text(encoding="utf-8")):
+                messages.append(
+                    f"{path.relative_to(ROOT)} {name}: {length} lines, budget {HANDLER_LINES}"
+                )
+    return messages
+
+
+def test_items_over_budget_are_reported_as_warnings() -> None:
+    for message in overruns():
+        warnings.warn(message, BudgetWarning, stacklevel=1)
+
+
+def test_an_entry_over_budget_is_found() -> None:
+    long_entry = "\n".join(
+        ["### " + "D-" + "99 — long", *["text"] * 65, "### " + "D-" + "100 — short", "text"]
+    )
+
+    assert decision_overruns(long_entry) == [("D-" + "99", 66)]
+
+
+def test_a_function_over_budget_is_found() -> None:
+    body = "\n".join(f"    x{n} = {n}" for n in range(70))
+
+    assert function_overruns(f"def handler():\n{body}\n") == [("handler", 71)]
+
+
+def test_a_key_document_over_its_figure_is_found(tmp_path) -> None:
+    (tmp_path / "doc.md").write_text("line\n" * 5, encoding="utf-8")
+
+    assert key_document_overruns(tmp_path, {"doc.md": 3}) == ["doc.md: 5 lines, budget 3"]
+    assert key_document_overruns(tmp_path, {"doc.md": 5}) == []
+
+
+def test_a_slice_citing_other_slices_is_found() -> None:
+    plan = "docs/" + "plan/"  # split so the citation test does not read it as a path
+    text = f"see {plan}slice-1.md, {plan}slice-2.md and {plan}engineering.md"
+
+    assert slice_citations(text, "slice-3") == {"slice-1", "slice-2"}

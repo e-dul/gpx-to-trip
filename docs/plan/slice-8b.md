@@ -4,13 +4,13 @@
 docs/plan/slice-8.md and docs/plan/slice-8a.md.
 
 **The split, and what it leaves here.** The natural-feature categories moved to
-docs/plan/slice-7d.md task 13 — a tag filter with no rider text sent anywhere,
+slice 7d (docs/plan/history.md) task 13 — a tag filter with no rider text sent anywhere,
 the cheapest finding in either pass, and the one that made a day `provisional`,
 so it is not waiting behind a second route. **The settlement as a decision's
 unit became load-bearing** with the procedure's 1.2v revision, which proposes a
 variant that is area-based throughout: an area-based variant with no settlement
 names produces kilometre marks for a whole trip. That half is
-docs/plan/slice-7e.md task 20, decided there or deferred explicitly. What
+slice 7e (docs/plan/history.md) task 20, decided there or deferred explicitly. What
 remains this slice's own is the settlement **category** — the query, the
 membership radius and the design questions below — because the radius is a
 constant fitted to one track and docs/plan/slice-8.md is where a second route
@@ -43,9 +43,9 @@ in* in docs/plan/engineering.md, which this file deliberately does not restate.
 ## What 2026-11-10 settled about it, without moving it
 
 **Both halves stay here** (owner, 2026-11-10). The question was raised while
-reading docs/plan/slice-7e.md task 20, which asks for a decision or an explicit
+reading slice 7e (docs/plan/history.md) task 20, which asks for a decision or an explicit
 deferral: the category is a tag filter and could have been taken in 7e beside
-docs/plan/slice-7d.md task 13's natural features, and it was deliberately not.
+slice 7d (docs/plan/history.md) task 13's natural features, and it was deliberately not.
 What the discussion established is that less is open than the task implied, so
 this slice starts from four answers rather than from the question.
 
@@ -87,7 +87,7 @@ label**, on cost: it answers the reporting complaint — a kilometre mark where 
 town name belongs — without a constant anyone has to defend.
 
 **A rider's line names a town, and §3.1 cannot read it** — run 2 of
-docs/plan/slice-7e.md task 21 (`20261113T203317Z-single-day`, owner,
+slice 7e (docs/plan/history.md) task 21 (`20261113T203317Z-single-day`, owner,
 2026-11-14). "short stop 10min for snack in Żabka in Świdnica": `resolve-stops`
 matched 26 Żabkas, offered five from the route start, and none of the twenty
 in Świdnica at km 62–64.7. The planner went to the places file. `at_km` is
@@ -107,13 +107,13 @@ is inferred from the density of the other categories' candidates (D-27) and
 never found.
 
 **The settlement is not the only category missing, and this slice took the
-others on 2026-11-06**, moved here from docs/plan/slice-7a.md's proposition
+others on 2026-11-06**, moved here from slice 7a (docs/plan/history.md)'s proposition
 list because they are the same work: a tag filter added to `CATEGORIES`, with
 no rider text sent anywhere, so nothing about D-18 or D-19 is touched.
 
 - **A natural feature — `natural=water`, `landuse=reservoir`, `natural=peak`,
-  `natural=beach`. Moved to docs/plan/slice-7d.md task 13 on 2026-11-09**; the
-  finding stays stated here. docs/plan/pass-2.md § *A rider-named natural
+  `natural=beach`. Moved to slice 7d (docs/plan/history.md) task 13 on 2026-11-09**; the
+  finding stays stated here. pass 2 (docs/plan/history.md) § *A rider-named natural
   feature cannot be positioned at all*: the request said "next stop lake in Bielawa
   ~20min", discovery retrieved no water body anywhere on the route, and the
   only object that could be placed at that reservoir was a campsite 15 m off
@@ -125,7 +125,7 @@ no rider text sent anywhere, so nothing about D-18 or D-19 is touched.
   categories exist and pass 2 searched five; a six-and-a-half-hour day with two
   town walks and a 43.7 km stretch holding no mapped tap never asked for it.
   The owner deferred it on 2026-11-06 as not needed — recorded at
-  docs/plan/pass-2.md § *`toilets` is defined and no run has ever queried it* —
+  pass 2 (docs/plan/history.md) § *`toilets` is defined and no run has ever queried it* —
   so it is named here as the one category this slice deliberately leaves alone,
   not as work. If that changes, this is where it lands, and the skill's §3
   category list is the thing to change rather than `CATEGORIES`.
@@ -157,7 +157,7 @@ reach cost is measured to, what an hours check means over a settlement that is
 never shut, why a settlement stop's duration must not grow with the town, the
 query cost against D-24, and the empty hamlet as a result in its own right.
 
-**A rider-named town, carried from docs/plan/slice-7e.md task 5 (2026-11-12).**
+**A rider-named town, carried from slice 7e (docs/plan/history.md) task 5 (2026-11-12).**
 `resolve-stops` cannot resolve *lunch in Bielawa* to the town: until there is a
 settlement category, the agent reads such a line as the facility's category
 with the town as `name`, so the category keeps a shop called *Bielawa* from
@@ -166,7 +166,7 @@ place discovery finds, the questions are whether a reading names the town
 itself or a facility in it, and whether a town answers a mandatory stop on its
 own or only by a facility inside its membership.
 
-**A window's time budget, carried from docs/plan/slice-7e.md task 9
+**A window's time budget, carried from slice 7e (docs/plan/history.md) task 9
 (2026-11-13).** Each stage variant's day lists the D-27 windows inside it, as
 figures with no time. Turning one into *an hour in town* is the *time in the
 area* rule's, and so this slice's, once the window can be named as the place it

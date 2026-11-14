@@ -134,3 +134,27 @@ def test_the_index_is_read():
     """The parsers find what is there, so an empty set cannot pass the first test."""
     assert len(_live_ids()) > 50
     assert _retired()
+
+
+# A plan file cited by path has to exist: a closed slice is deleted and leaves a
+# line in docs/plan/history.md (docs/documentation.md § How a document stays
+# current), so a path to it is a dangling citation, the same fault as a dead id.
+PLAN_FILE = re.compile(r"docs/plan/([a-z0-9-]+\.md)")
+
+
+def test_every_cited_plan_file_exists() -> None:
+    files = [path for path in ROOT.glob("*.md")]
+    for directory in SEARCHED:
+        files += [
+            path
+            for path in (ROOT / directory).rglob("*")
+            if path.is_file() and path.suffix in SUFFIXES and "__pycache__" not in path.parts
+        ]
+    missing: dict[str, list[str]] = {}
+    for path in files:
+        for name in PLAN_FILE.findall(path.read_text(encoding="utf-8")):
+            if not (ROOT / "docs" / "plan" / name).exists():
+                missing.setdefault(name, []).append(str(path.relative_to(ROOT)))
+    assert not missing, (
+        f"Plan files cited but not present: {missing}. Point at docs/plan/history.md instead."
+    )

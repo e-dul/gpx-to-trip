@@ -55,7 +55,7 @@ slice needs to read:
 - **Milestones 1–7 below** — what the checklists still have unticked.
 - **What a human-driven pass found** — the project owner planning a trip by
   hand against this procedure, and the scenarios that pass suggests. The
-  first two are docs/plan/pass-1.md and docs/plan/pass-2.md. They outrank
+  first two are pass 1 (docs/plan/history.md) and pass 2 (docs/plan/history.md). They outrank
   every register above them for the same reason the previous slice's run
   does: they are observed rather than anticipated, and they are the only
   register that can tell a plan that passes every check from a plan a rider
@@ -78,6 +78,13 @@ restructure of §3.1 to §6 — and a major refactor may be another. Otherwise a
 slice is small enough to end in a test run the owner or the agent drives,
 whose findings are the next slice's first register.
 
+**A consolidation slice after every two or three feature slices** (owner,
+2026-11-14, from slice 7g): it changes no product behaviour, reads
+`tests/test_doc_budget.py`'s warnings, empties and deletes the closed slice
+files into docs/plan/history.md, and re-measures the planning load. 7g was the
+first; docs/plan/slice-8c.md, which triages docs/plan/engineering.md, is the
+next.
+
 A slice that has to run between two that already have files takes a letter
 rather than a number — `6a` runs after 6 and before 7. The numbers are cited
 from docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and
@@ -92,7 +99,7 @@ the state of the active one.
 
 **The one statement of the sequence.** It was derivable from nine status lines
 and stated nowhere until 2026-11-09, which left two of those lines stale — the
-cost docs/plan/slice-7a-map.md M1 describes. A slice file names its own
+cost the slice-7a map (docs/plan/history.md) M1 describes. A slice file names its own
 neighbours and cites this list rather than restating the rest of it.
 
 ```
@@ -106,7 +113,8 @@ neighbours and cites this list rather than restating the rest of it.
             └── 8   the second route; the rider drives it, one correction
                 └── 8a  the research funnel and the controlled brief
                     └── 8b  the settlement as a category and a unit
-                        └── 9   the benchmark
+                        └── 8c  engineering.md triaged, code structure   placeholder
+                            └── 9   the benchmark
 ```
 
 - **7a, 7d and 7e closed together** (2026-11-14), when 7e's closing run was
@@ -408,7 +416,7 @@ Reference:
       `merge-research` joins both on the OSM reference (D-37); plan version 1
       validates at exit 0 and `report.md` carries 17 source records, the
       checklist and the notice. What the run established and the five things it
-      exposed are in docs/plan/slice-6.md.
+      exposed are in slice 6 (docs/plan/history.md).
 - [x] Inspect the artifacts manually. Repeatedly, and it is what caught the
       three query faults no check could see.
 - [x] Review the run's `events.jsonl` and `notes.md` rather than the
@@ -422,7 +430,7 @@ Reference:
 - [x] Record concrete failures and the next implementation tasks. L-04 to L-08,
       the tooling gaps and *Systematic candidate selection* in
       docs/plan/engineering.md, and slice 4's definition in
-      docs/plan/slice-4.md.
+      slice 4 (docs/plan/history.md).
 - [x] Promote anything the run taught about plan quality into
       docs/trip-planning/lessons.md. L-04 to L-08 from slice 3, L-09 from the
       cache work, each carrying where it has to land.
@@ -439,7 +447,7 @@ writes to the run, because docs/trip-planning/research-worker.md has every
 worker refuse an output path inside a run directory and the coordinator alone
 calls `save-worker-result`. What the
 line forbids is scheduling, a fan-out abstraction or a dependency graph, which
-slice 6 does not add (docs/plan/slice-6.md).
+slice 6 does not add (slice 6 (docs/plan/history.md)).
 
 Reference:
 
@@ -456,7 +464,7 @@ Reference:
       repeatable, on every subcommand, narrowing `data` and leaving the
       envelope's other four keys alone (D-02e). Registered once in `cli` for
       every subcommand a module registered, so a new command gets it by
-      existing. docs/plan/slice-7a.md task 6; the measurement that chose this
+      existing. slice 7a (docs/plan/history.md) task 6; the measurement that chose this
       over a text renderer or a narrower default is in that task.
 - [ ] Settle the subcommand naming convention before 4.1 adds six more tools;
       `append-note` and `close-run` follow the existing verb-first names and
@@ -499,7 +507,7 @@ Status: every clause holds except *two* subagents. One worker does real
 research with real tools, and its result reaches a plan through
 `save-worker-result` with sources and uncertainties intact. The second worker
 is the whole of what stands between here and this milestone being done, and
-slice 6 owns it (docs/plan/slice-6.md).
+slice 6 owns it (slice 6 (docs/plan/history.md)).
 
 ### Deferred reading
 
@@ -635,7 +643,7 @@ takes a list of coordinates in one call rather than one call per candidate.
       stated number rather than the worker's discretion. **Settled on paper
       and not yet enforced:** D-29 makes the standard a bar per claim with a
       cap on cost, A-17 sets the cap at 40 retrievals across all workers, and
-      docs/plan/slice-6.md is where the cap is pre-allocated between topics and
+      slice 6 (docs/plan/history.md) is where the cap is pre-allocated between topics and
       a run first checks that it was respected.
 
 Depends on an open question:
@@ -798,15 +806,16 @@ own credentials, and recognise its limitations.
 ## Next action
 
 **docs/plan/slice-7g.md** — development checks, document budgets, and the
-first consolidation. Pick up at its first unticked task. Task 7 consolidates
-now that 7e has closed, and the project owner decides its file deletions
-before it starts. Its baseline for the planning-load cut is 7e task 19's
-107,691 bytes; the closing run's reading is in docs/plan/slice-7a.md § *The
-closing run's reading*.
+first consolidation. Every task is done but one decision: 7.3's planning-load
+target (70 KB; 96.5 KB reached without compacting the procedure's contract
+text). Keep, lower or carry it, then close the slice. The code-structure work
+and engineering.md's triage are docs/plan/slice-8c.md, a placeholder before
+slice 9.
 
 **Then** § Slice order: 7b and 7f, and slice 8's second route.
 
-**Where findings live.** Every finding of docs/plan/pass-1.md and
-docs/plan/pass-2.md names the slice that owns it, and the two deferred ones are
-in docs/plan/slice-7a.md § *The selected work*. A new finding goes to the slice
-that fixes it (docs/documentation.md § How a document stays current), not here.
+**Where findings live.** A finding goes to the slice that fixes it
+(docs/documentation.md § How a document stays current), not here. Passes 1 and
+2 and the closed slices are deleted; docs/plan/history.md names the commit
+holding each, and the two findings the passes deferred are in
+docs/plan/future.md.

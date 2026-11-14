@@ -1,0 +1,24 @@
+# Plan history
+
+One line per slice or planning document that closed and was deleted on
+2026-11-14 (docs/documentation.md: a slice closes by emptying its file). The
+text is in git at the commit named — `git show <commit>:docs/plan/<file>`
+opens it — and *Last changed* is the file's last commit date. What a closed
+slice decided is in the `D-` entries it names; what it left open moved to the
+slice or document that owns it before the file was deleted.
+
+| File | What it was | Last changed | Full text at | Decisions it produced or rests on |
+|---|---|---|---|---|
+| `slice-4.md` | A stop is a place, or says why not | 2026-11-04 | `2a69747` | D-19–D-27 |
+| `slice-5.md` | The plan says why, and nothing in it was hand-copied | 2026-11-05 | `2a69747` | D-28, D-30–D-35 |
+| `slice-6.md` | The second research worker; milestone 3 closed | 2026-11-08 | `2a69747` | D-36, D-37 |
+| `slice-6a.md` | What a day's stop time may contain | 2026-11-05 | `2a69747` | D-38–D-41 |
+| `slice-7c.md` | What the contract states, what the run can show; dissolved into 7d, 7e and 7f | 2026-11-10 | `2a69747` | — |
+| `slice-7d.md` | An artifact is addressable, §3 collects, three wrong figures go | 2026-11-14 | `2a69747` | D-43–D-48 |
+| `slice-7a.md` | The system reviewed and its decisions written down | 2026-11-14 | `2a69747` | D-02e, D-04a |
+| `slice-7e.md` | §3.1 resolves what the rider named, §4 proposes stages; closing run `20261114T110140Z-single-day` | 2026-11-14 | `2a69747` | D-49, D-51–D-64 |
+| `pass-1.md` | The owner plans a trip by hand against the procedure; findings sent to the slices that fixed them | 2026-11-06 | `2a69747` | — |
+| `pass-2.md` | The same track from a heavily constrained request; findings sent on likewise | 2026-11-06 | `2a69747` | — |
+| `slice-7a-map.md` | Slice 7a task 1's dependency and flow map, frozen at 2026-11-09 | 2026-11-09 | `2a69747` | — |
+| `slice-7a-map-dossier.md` | The dossier the 2026-11-08 external review was written from | 2026-11-08 | `2a69747` | — |
+| `slice-x.md` | The tasks procedure 1.2v implied, distributed to 7a, 7b, 7d, 7e and 7f | 2026-11-13 | `2a69747` | — |

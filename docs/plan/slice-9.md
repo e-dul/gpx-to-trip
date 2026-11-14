@@ -58,7 +58,7 @@ wrong".
 ## What it rests on
 
 Slices 5 to 8 are what it rests on. Slice 5 takes the measured defects out of
-docs/plan/slice-4.md § *What slice 4's run exposed* and replaces A-14 and A-15
+slice 4 (docs/plan/history.md) § *What slice 4's run exposed* and replaces A-14 and A-15
 with one reach budget; it also makes a day machine-assembled, so a run's
 figures come from a tool rather than from whoever walked it. Slice 6 closes
 3.4's second worker. Slice 7 is the first run a rider drives rather than
@@ -72,7 +72,7 @@ the project that depends on the code's shape not moving, and slice 8 is the
 last slice that changes what the constants mean — so the module boundaries
 should be settled in between, not after. Both of the questions this rested on
 are settled: where a stop lives is D-40, and `places` was split into four
-modules by docs/plan/slice-7e.md task 8a, ahead of `propose-stages`. What is left
+modules by slice 7e (docs/plan/history.md) task 8a, ahead of `propose-stages`. What is left
 of the precondition is not to move a boundary between 8 and 9 without reason.
 
 Three items in docs/plan/engineering.md are this slice's own groundwork rather

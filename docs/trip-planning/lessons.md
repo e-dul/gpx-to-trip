@@ -283,7 +283,7 @@ a day at the minimum and a day at twice it are indistinguishable to
 
 Separately, and this is the part a run showed rather than the rider: over the
 budget can still be a bad day for a reason no budget can see.
-docs/plan/pass-1.md § *An addition does not displace the break next to it*
+pass 1 (docs/plan/history.md) § *An addition does not displace the break next to it*
 records 75 minutes of stopping inside 79 minutes of clock — a defensible
 total, badly spaced. Spacing is not budget, and A-12 has no term for it.
 

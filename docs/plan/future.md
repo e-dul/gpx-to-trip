@@ -97,13 +97,29 @@ pass, suppress a check, or raise the retrieval cap (A-17).
 
 ### Whether development instructions reach a planning worker
 
-Deferred for future work on 2026-11-06. docs/plan/pass-2.md § *A worker's
+Deferred for future work on 2026-11-06. pass 2 (docs/plan/history.md) § *A worker's
 starting context* named one thing it could not check: whether project
 `CLAUDE.md`/`AGENTS.md` are injected into subagent context. If they are, every
 research worker starts loaded with *development* instructions, which is the one
 scope AGENTS.md § Scope explicitly separates from a planning worker's. Cheap to
 establish and cheap to fix if true; it waits because no run has shown a worker
 acting on them.
+
+### The plan opens as a recommendation and is specified by the rider
+
+Deferred on 2026-11-06 (pass 1, the owner's last guidance of that pass): keep
+the plan open with recommendations at first, and clarify with the rider to
+specify it, rather than committing to one concrete day and presenting it as
+finished with the live choices filed as prose. docs/vision.md § Success names
+the *second* request as the real target, and a plan that arrives finished has
+nothing to revise from. Two pieces already exist: `StopAlternative`, whose time
+sits outside the day's budget (D-26), and `provisional`, which is a different
+state — the figures rest on something unestablished, not a choice the rider has
+yet to make. **Decided then:** the run's own data carries a plan's state for
+now (run status, plan version); a choice stays a `StopAlternative` and an
+`open_questions` entry, and no plan-state object is introduced until a use for
+one is visible. Revisit when something needs more. Full statement: pass 1 at
+commit `2a69747` (docs/plan/history.md).
 
 ### Information refresh
 

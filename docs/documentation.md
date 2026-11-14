@@ -102,6 +102,13 @@ finding has a home, and nothing cites it onward. A finding is closed by the
 test or `validate` check that would have caught it, or by the `D-` entry that
 makes it judgement.
 
+**A review reads the code, not a description of it.** An external review is
+given the code at a named commit and the snapshot `scripts/state_summary.py`
+generates from that commit, never a hand-written dossier. Each finding is
+checked against the current code before it is triaged, because the commit it
+was made on may have moved. The 2026-11-08 review was two days stale when it
+was read: it was written from a dossier rather than from the code.
+
 **A slice closes by emptying its file.** The measurements a decision rests on
 move into that `D-` entry's Reason, in a few lines; an observation goes to
 lessons.md as a lesson, where it lands; what is left goes to the next slice or

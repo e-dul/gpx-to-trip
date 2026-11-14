@@ -2,7 +2,7 @@
 
 **Status: designed, not started. Needs one input only this project's owner can
 supply.** Split out of the former slice 7, whose other half was closed
-on 2026-11-11 into docs/plan/slice-7e.md and D-42.
+on 2026-11-11 into slice 7e (docs/plan/history.md) and D-42.
 
 Every figure in this project was fitted to one 64.7 km track.
 
@@ -25,7 +25,7 @@ value is the list shrinking, whichever way each entry goes.
 themselves rather than against memory.** There are 71 module-level constants in
 `src/gpx_to_trip/`, 49 of them carrying their own provenance in a comment above
 the line, and a figure nobody noticed cannot get a verdict. That is an hour's
-reading, not a register: docs/plan/slice-7a.md task 4 proposed one, and it was
+reading, not a register: slice 7a (docs/plan/history.md) task 4 proposed one, and it was
 dropped on 2026-11-09 because this list is it and a table would be a third copy
 of a sentence already written at the constant and, for A-12, A-16 and A-17, in
 docs/specification.md as well.
@@ -48,20 +48,20 @@ docs/specification.md as well.
   fitted without encoding this route twice, and narrowing `--target
   meal=food,supplies` to `food` is not the fix: with nothing then in reach the
   meal reverts to a bare position, which is worse.
-  docs/plan/pass-1.md § *A shop and a restaurant are worth the same to a meal
+  pass 1 (docs/plan/history.md) § *A shop and a restaurant are worth the same to a meal
   stop*.
 - **A-16's factor of 2 and the background it is measured against.** Slice 4
   found factors of 2, 3 and 4 return the identical pair of windows, and
   recorded the honest caveat: "this route does not discriminate between that
   rule and the absolute `≥ 40`. Both pick the same two centres." A second
-  route is the cheapest thing that can. Since docs/plan/slice-7e.md task 9
+  route is the cheapest thing that can. Since slice 7e (docs/plan/history.md) task 9
   every window carries `peak_ratio`, the highest factor it survives, so the
   verdict is read off one run against the map rather than by re-running at
   several factors. Two questions go with it: whether the windows' score should
   carry weights, and whether windows across categories should combine (no
   need demonstrated yet).
 - **A-18's ±15 riding minutes** — how far an area-based break's stretch runs
-  either side of its derived mark (docs/plan/slice-7e.md task 9), set at a
+  either side of its derived mark (slice 7e (docs/plan/history.md) task 9), set at a
   quarter of A-12's hour between breaks so neighbouring stretches never share
   a candidate. Whether the options it offers are ones
   a rider would choose between is a question for the map.
@@ -70,7 +70,7 @@ docs/specification.md as well.
   moves no boundary; it only loads its day. A strategy aiming at equal riding
   days in hours — riding, stops and the rider's additions — would shorten the
   day holding a visit by itself, a candidate steering the split through
-  figures rather than a new input (docs/plan/slice-7e.md task 15). Whether it
+  figures rather than a new input (slice 7e (docs/plan/history.md) task 15). Whether it
   earns a place beside the four is for a second route to show.
 - **The `rest` extent, and "do not narrow".** Justified by 315 benches of 498
   and a longest gap of 8.6 km, both this route's numbers.
@@ -105,7 +105,7 @@ differs.
 commands, same procedure, nothing new built. The discovery pass runs live,
 because the cache holds only the first track.
 
-**3. The rider drives it**, using what docs/plan/slice-7e.md and D-42 built:
+**3. The rider drives it**, using what slice 7e (docs/plan/history.md) and D-42 built:
 an incomplete request, a constraint supplied mid-run, a scope the rider
 narrows — and **one correction after the plan exists** (procedure §10, R-06),
 which no run has exercised: a new plan version against an amended request,
@@ -116,7 +116,7 @@ rider's knowledge of the area reaches a run whose figures nothing else
 validates.
 
 A check that a newer request version keeps every lock of the one before it,
-or names the lock the rider released, lands here (from docs/plan/slice-7e.md).
+or names the lock the rider released, lands here (from slice 7e (docs/plan/history.md)).
 
 **4. Record, per entry in the list above, whether the figure held.** In the
 run's notes as `lesson` notes, then promoted into this slice's own § *What the
@@ -146,7 +146,7 @@ the slice's entire output.
 - **A third route, or any suite.** Milestone 5's instruction against designing
   a large evaluation suite before the workflow works still stands; the suite
   is slice 9's question.
-- Multi-day beyond what docs/plan/slice-7e.md's variants state. Detour costing
+- Multi-day beyond what slice 7e (docs/plan/history.md)'s variants state. Detour costing
   no longer blocks it (D-49); docs/plan/engineering.md § *Multi-day: what to settle
   before it is built* is to be read before it starts.
 - A formal statement of what a good plan contains — that is slice 9.

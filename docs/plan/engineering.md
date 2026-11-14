@@ -48,7 +48,7 @@ unverified; none blocks single-day planning.
   `overnight` that stands for an *area*, and let `propose-stages` treat a
   resolved one as a fixed day end. Until this is settled, `propose-stages`
   carries such a line as an unplaced constraint with a warning
-  (docs/plan/slice-7e.md task 8).
+  (slice 7e (docs/plan/history.md) task 8).
 
 ## Observability and reuse
 
@@ -92,7 +92,7 @@ them when the figures in it, or a real replanning session, show the need.
       holding two plan versions cannot say which plan the report describes,
       let alone which places pass, schedule or worker result each version was
       built from. `propose-areas` overwriting its artifact per call
-      (docs/plan/pass-2.md § *Smaller things*) is one instance of the same
+      (pass 2 (docs/plan/history.md) § *Smaller things*) is one instance of the same
       absence.
 
       The decision: every tool call's output is addressable and nothing is
@@ -106,7 +106,7 @@ them when the figures in it, or a real replanning session, show the need.
       What it unblocks, which is why it is not cosmetic: discovery may then run
       several times with different parameters and D-22's refusal can go; a §9
       figure traces to a saved artifact
-      (docs/plan/slice-7c.md); and a §10 correction can show what differed
+      (slice 7c (docs/plan/history.md)); and a §10 correction can show what differed
       between two iterations rather than between two files that happen to be
       on disk.
 
@@ -237,7 +237,7 @@ procedure gives to code done by the agent, a response too thin to act on so a
 large artifact was opened instead, and a write that takes a whole document to
 change one field. The first kind comes first because its figures reached the
 plan or the report; the second is the context cost behind the owner's 190k
-token reading (docs/plan/slice-7e.md task 21, run 2). Listed in the order
+token reading (slice 7e (docs/plan/history.md) task 21, run 2). Listed in the order
 they would pay.
 
 #### Code-owned work the agent did by hand
@@ -313,8 +313,8 @@ shape and need nothing. Clock reads and provenance greps are bookkeeping.
 
 ### What the closing run of slice 7e found
 
-`runs/20261114T110140Z-single-day`, read 2026-11-14 (docs/plan/slice-7e.md
-task 21, run 3; docs/plan/slice-7a.md and docs/plan/slice-7d.md § *The closing
+`runs/20261114T110140Z-single-day`, read 2026-11-14 (slice 7e (docs/plan/history.md)
+task 21, run 3; slice 7a (docs/plan/history.md) and slice 7d (docs/plan/history.md) § *The closing
 run's reading*). The defect it found was fixed in the run (D-63 amended); these
 are what it left.
 
@@ -344,7 +344,7 @@ are what it left.
       Żabka of 26.
 - [ ] **`save-report`'s header puts internal paths and the run id in the
       rider's report**, which §9 forbids. Belongs to the report redesign the
-      owner deferred (docs/plan/slice-7e.md task 21).
+      owner deferred (slice 7e (docs/plan/history.md) task 21).
 - [ ] **`claims_have_sources` warns on a rider's own position stop** — the
       1 h walk at the route's end has nothing to cite. A stop whose candidate
       is a rider position is user-provided, not an unsourced claim.
@@ -556,7 +556,7 @@ Not a prerequisite for anything: a hand-built brief works, it is just not
 reproducible. This matters when a run has to be defended or repeated.
 
 **Half of that argument is answered, so a later session does not re-derive
-it.** docs/plan/slice-6.md makes the research plan a run artifact — the topics,
+it.** slice 6 (docs/plan/history.md) makes the research plan a run artifact — the topics,
 their quotas and the candidate list each one was given, by OSM id — so *which
 candidates were selected* is recorded and auditable without a ranking. What
 stays unanswered here is the *rule*: a selection nobody can reproduce from the
@@ -565,8 +565,8 @@ data is still one person's reading of 406 candidates, and that is what
 
 ### `suggest-stops` — the fused view exists and the placement step does not read it
 
-**Status: proposed by the project's owner after reading docs/plan/pass-1.md and
-docs/plan/pass-2.md, and named as a tool rather than designed.** The slice is
+**Status: proposed by the project's owner after reading pass 1 (docs/plan/history.md) and
+pass 2 (docs/plan/history.md), and named as a tool rather than designed.** The slice is
 docs/plan/slice-7b.md. What is below is the argument, the one measurement it
 rests on, and the questions a design step has to answer — not answers.
 
@@ -574,7 +574,7 @@ rests on, and the questions a design step has to answer — not answers.
 terrain and candidate density per kilometre, and the step that decides where a
 stop goes reads none of it: `evaluate-day` places positions from per-leg
 distance and ascent, the flat speed and the ascent penalty alone
-(docs/plan/pass-1.md § *Where a stop comes from, and on what data*), and
+(pass 1 (docs/plan/history.md) § *Where a stop comes from, and on what data*), and
 `match-stops` then matches candidates to whatever position came out.
 `propose-areas` is the only reader of the bins and it reads **one category's
 counts** (`--category`, default `attraction`, src/gpx_to_trip/cli_day.py:502)
@@ -650,7 +650,7 @@ Questions a design step has to answer:
   both be wanted: the weight orders what is in reach, this orders where to look.
 - **Several readings, or one?** The owner's second ask is variants to reason
   about. `propose-areas` overwrites its artifact per call
-  (docs/plan/pass-2.md § *Smaller things*), which is the same fault one step
+  (pass 2 (docs/plan/history.md) § *Smaller things*), which is the same fault one step
   over, so a tool whose point is to be run at several parameter settings has to
   name its artifact by its parameters before anything else.
 - **What does it do on a multi-day route?** The bins are route-wide and
@@ -709,7 +709,7 @@ establishes: it asserts a place is open and trading on the ride date, which is
 exactly the verification D-11, D-29 and L-08 refuse to assume from a mapped
 tag. The honest form names what is mapped and what is unknown — *three mapped
 food options, hours unknown* — and sharpens only as far as the data goes once
-docs/plan/slice-6a.md's hours check exists: *two of three mapped as open at
+slice 6a (docs/plan/history.md)'s hours check exists: *two of three mapped as open at
 12:40, one unmapped*. A design step that cannot keep the wording inside that
 bound has not finished.
 
@@ -1098,7 +1098,7 @@ own budget margin.
 
 ### Research is staged, and each stage has its own claim and its own bar
 
-Waiting on docs/plan/slice-7e.md's §3.1, and not before: stage 4 below is a
+Waiting on slice 7e (docs/plan/history.md)'s §3.1, and not before: stage 4 below is a
 rider answering mid-run, which reaches the record as another request version
 (D-42). The
 rest of the staging has no value without it — the narrowing is what makes the
@@ -1144,7 +1144,7 @@ retrieval, return the paths -- and it asserts nothing about what the page says:
 the operator's identity and whether its hours cover the ride date stay the
 worker's claim under D-11, D-29 and L-08. That is the tier both human-driven
 passes asked for, with their figures: four of twelve sights candidates got
-nothing in docs/plan/pass-2.md, and docs/plan/pass-1.md priced two candidate
+nothing in pass 2 (docs/plan/history.md), and pass 1 (docs/plan/history.md) priced two candidate
 deaths at 2 retrievals that cost 4. It also makes `retrievals_spent` derived
 rather than asserted, which answers pass 1 § *Is the spend a report or a
 record?* as a side effect. Two conditions:
@@ -1162,7 +1162,7 @@ the continuation requests exactly the claims still unresolved and nothing
 already settled, and the cap of A-17 counts every stage's retrievals and not
 only the deep one. What is not testable is wall-clock. Live Overpass ran 54-88
 seconds per chunk with three gateway failures on 2026-11-03
-(docs/plan/slice-4.md), so a latency assertion would encode one afternoon's
+(slice 4 (docs/plan/history.md)), so a latency assertion would encode one afternoon's
 load as a requirement. The honest form is accounting tests plus a cost figure
 measured per run and copied into the slice file.
 
@@ -1171,7 +1171,7 @@ measured per run and copied into the slice file.
 Four things belong together here, and the first is not in this file: a
 derived stop budget could not take an addition without restating itself as
 stated, which is recorded under § *What the run exposed* in
-docs/plan/slice-5.md. That one is **built** — task 1 of docs/plan/slice-6a.md,
+slice 5 (docs/plan/history.md). That one is **built** — task 1 of slice 6a (docs/plan/history.md),
 now D-38 — and the three notes below are what is left. The first two came from
 the rider reading the same run's report; the third arrived later, from the
 rider reading the rule itself and from pass 1's run. All four are the same
@@ -1181,7 +1181,7 @@ before deciding.
 
 ### A stop at the very start or end of a route is not a break in the day
 
-**Built, as D-39 — task 2 of docs/plan/slice-6a.md. The note stays for the
+**Built, as D-39 — task 2 of slice 6a (docs/plan/history.md). The note stays for the
 measurement it rests on; the four questions below were answered as it says.**
 
 From the rider reading the slice-5 report. The planned visit sat at km 64.651,
@@ -1214,7 +1214,7 @@ What this would change, and why none of it is obvious yet:
   and moving the figure out of the budget must not quietly remove the arrival
   time the opening hours are checked against.
 
-Both went into docs/plan/slice-6a.md together, as D-38 and D-39: the time is a
+Both went into slice 6a (docs/plan/history.md) together, as D-38 and D-39: the time is a
 figure of its own (`off_ride_time_h`) outside the riding day the limit bounds,
 the boundary is whether any riding follows, A-12 was decided with it rather
 than bolted onto it, and the three clock times are reported so the arrival an
@@ -1241,7 +1241,7 @@ Why it is not just a shorter stop:
   a wikipedia article is the shape of thing that pays for two minutes. What is
   missing is any use of that weight outside the match tie-break and the density
   score. The research component is **built** — `researched` +0.5 in D-32, task
-  3 of docs/plan/slice-6a.md — so this note already inherits a weight that
+  3 of slice 6a (docs/plan/history.md) — so this note already inherits a weight that
   knows what research established; that slice's task 4 brings the three
   criteria into one step.
 - **It reuses research rather than spending more.** This is the rider's own
@@ -1283,7 +1283,7 @@ at all, and how many survive it decides whether the output is a handful or the
 list this note refuses to become. Both are figures fitted to one route, so
 docs/plan/slice-8.md has to run before either is worth tuning.
 
-**The dependency this inherits:** stage 4 waits on docs/plan/slice-7e.md's §3.1, so a cheap-stop
+**The dependency this inherits:** stage 4 waits on slice 7e (docs/plan/history.md)'s §3.1, so a cheap-stop
 pass that rests on the rider narrowing anything waits with it. Both halves are
 now docs/plan/slice-8a.md. What does not wait is the deterministic half — a cost threshold and a weight over what
 discovery already found, offered with no research behind it and labelled as
@@ -1322,7 +1322,7 @@ What this would change, and why none of it is obvious yet:
   rules that *"eating is resting"* and takes the meal out of the budget instead
   of adding to it, which is the same argument applied to a researched visit: it
   is time off the bike too. That cuts toward a rider's own stop discharging the
-  floor at least in part, and it is the same question docs/plan/pass-1.md §
+  floor at least in part, and it is the same question pass 1 (docs/plan/history.md) §
   *An addition does not displace the break next to it* leaves open from the
   other end. Deciding one decides the other.
 - **Whether spacing is a rule of its own.** pass 1's day stopped 75 minutes
@@ -1428,7 +1428,7 @@ added by the slice that needed it:
 | `schedule` and `stops`, internal | `StopPlan` (its stops are bare `dict`s), `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop` |
 | place identity | `Place`, `Candidate`, `CandidateFinding`, `MergedCandidate`, `ResearchCandidate`, `NearestCandidate` |
 
-docs/plan/slice-7e.md task 3 adds `StopReading`, `StopCandidate`, its three
+slice 7e (docs/plan/history.md) task 3 adds `StopReading`, `StopCandidate`, its three
 outcomes and the alternative it considered.
 
 **What is not the problem.** `StopSearch`, `StopWeight`, `StopHours`,
@@ -1440,7 +1440,7 @@ is the right shape.
 - **One fact, six shapes.** The OSM reference is required in some place
   classes, optional in others, absent from `NearestCandidate`; a position is
   filled by code in some and accepted from the caller in others
-  (docs/plan/slice-7a-map.md C3).
+  (the slice-7a map (docs/plan/history.md) C3).
 - **One stop's lifecycle, stage by stage, in parallel types.** A rule-derived
   `dict`, then `StopPosition` / `StopMatch`, then `DecidedStop`, then
   `PlannedStop` or `StopAddition` — a dataclass and a pydantic model for the
@@ -1448,7 +1448,7 @@ is the right shape.
 
 **The outlook, in the order it can land:**
 
-1. **The stop lifecycle collapses with docs/plan/slice-7e.md task 11.**
+1. **The stop lifecycle collapses with slice 7e (docs/plan/history.md) task 11.**
    `StopMatch`, `DecidedStop`, `StopAddition` and the `dict` stops exist for
    `evaluate-day` and `match-stops`, which that task replaces. What is left: a
    `StopCandidate` on the request side, a `PlannedStop` with optional
@@ -1462,10 +1462,43 @@ is the right shape.
 3. **Until then, a new place-carrying model uses `Place`'s field names**, so
    the extraction is a move and not a rename. `StopCandidate` is the first.
 
+### A slice before slice 9: triage this file and build its code-structure items
+
+Owner, 2026-11-14, from the review of docs/plan/slice-7g.md. This file is the
+largest plan file (1,806 lines that day) and keeps growing with its done items
+still in it, and the code-structure work below is refactoring that does not
+belong in a documentation slice. A dedicated slice, placed before slice 9,
+triages the file — done items deleted, each open item sent to its slice or to
+docs/plan/future.md — and builds the three items of this section: the handlers
+take the shape, the `cli_*` package, the `models` split. It is
+docs/plan/slice-8c.md, a placeholder until it is designed.
+
+### The handlers take the shape docs/development.md § cli states
+
+Moved here from docs/plan/slice-7g.md task 10 (owner, 2026-11-14). Every
+handler becomes parse, resolve, call, wrap, **7e's included**: its rewrite did
+not hold the budget. Measured 2026-11-14, 17 functions over 60 lines in the
+`cli_*` modules — `_handle_find_places` 200, `_handle_save_plan` 175,
+`_handle_propose_stages` 141, `_handle_adjust_variant` 138,
+`_handle_save_worker_result` 126, `_handle_select_variant` 125,
+`_handle_merge_research` 119, `_worker_result_issues` 107,
+`_handle_save_research_plan` 102. Re-measured when the slice starts, not taken
+from this list.
+
+- Checks in the CLI layer move to the core: `cli_plan._worker_result_issues`
+  and `_candidate_reference_issues` belong with `research` or `validate`.
+- **R7, the core does no file input or output** outside `runs`, `gpx_io` and
+  `overpass_cache`, added to `tests/test_architecture.py`. Its violations on
+  2026-11-11: `stops.py:381` and `:406`, which read a places document and find
+  its sources by renaming the file, and `research.py:530`, which is
+  docs/plan/slice-8a.md's.
+- A handler budget of about 60 lines, in docs/plan/slice-7g.md task 5's
+  warnings.
+
 ### The `cli_*` modules become a package, once their core logic is out
 
-Owner, 2026-11-13. Once docs/plan/slice-7g.md task 10 has moved what the
-handlers still compute into core modules, the five `cli_*` modules and
+Owner, 2026-11-13. Once *The handlers take the shape* above has moved what
+the handlers still compute into core modules, the five `cli_*` modules and
 `cli_support` move into a `gpx_to_trip/cli/` package — `cli/stages.py`,
 `cli/places.py` and so on — so the package reads as core modules beside one
 folder of command-line adapters. Not before: moving a handler that still holds
@@ -1473,13 +1506,13 @@ checks moves the checks with it, and the move is only cheap once each handler
 is parse, resolve, call, wrap. The architecture test's rules name modules, so
 they change with it.
 
-### `models` is one file of 1,768 lines — split it into a package by topic
+### `models` is one file of 2,131 lines (1,768 on 2026-11-12) — split it into a package by topic
 
 Measured 2026-11-12: 36 classes, imported from 27 places. One file hides the
 coupling between them — any class uses any other without an import, so
 `Plan` → `PlannedStop` → `StopPlacement` is free and nowhere stated — and every
 slice edits the same file. Agreed (owner, 2026-11-12) as a split, not in
-docs/plan/slice-7e.md.
+slice 7e (docs/plan/history.md).
 
 | Module | Classes |
 |---|---|
@@ -1500,7 +1533,7 @@ docs/plan/slice-7e.md.
 - **Done when** `tests/test_architecture.py` asserts that `models.base`
   imports no sibling and that the submodules form no cycle, and
   docs/development.md § The package and § models name the submodules.
-- **When: after docs/plan/slice-7e.md task 11**, which removes the stop types
+- **When: after slice 7e (docs/plan/history.md) task 11**, which removes the stop types
   `evaluate-day` and `match-stops` exist for — so the `stops` group is moved
   once, in its final shape — and with or before § *Stop and place models — the
   outlook*'s place reference, which lands in it.
@@ -1532,7 +1565,7 @@ is the one register PLAN.md § Planning the next slice gained after 6a.
 
 ### Options declared more than once
 
-**Measured 2026-11-09, out of docs/plan/slice-7a.md task 6.** That task added
+**Measured 2026-11-09, out of slice 7a (docs/plan/history.md) task 6.** That task added
 `--field` once for every subcommand rather than as an entry per command
 (D-02e), on the owner's rule that multiplying a common option into per-command
 entries is obsolete. The same reading found four other flags already
@@ -1560,15 +1593,15 @@ this belongs to.
 ### The decision register, and why it is not a document
 
 **Status: declined 2026-11-10 (owner), after being deferred out of
-docs/plan/slice-7a.md on 2026-11-09, the day it was shaped.** The decision it
-was raised against was docs/plan/slice-7e.md's precondition — whether its five
+slice 7a (docs/plan/history.md) on 2026-11-09, the day it was shaped.** The decision it
+was raised against was slice 7e (docs/plan/history.md)'s precondition — whether its five
 register answers had anywhere to live — and the answer is the last landing in
 the table below: each is a `D-` row in docs/specification.md beside the rule it
 binds, with §6's question index pointing at it. D-49 is the worked example, at
 eight lines and no new format. What is below stands as the reasoning; what is
 settled is that no document is built.
 
-docs/plan/slice-7a.md's task 3 asked for a register of every judgement that
+slice 7a (docs/plan/history.md)'s task 3 asked for a register of every judgement that
 changes the plan; the owner was not convinced it earns its place, and nothing
 downstream still claims it — 7a's two
 register Done-when items are dropped and docs/plan/slice-7b.md's precondition
@@ -1576,7 +1609,7 @@ is lifted. This note is what the task turned out to be once its inputs were
 read, kept because the shape kept being rediscovered.
 
 **Almost all of its content already exists, scattered.**
-docs/plan/slice-7a-map.md Part 6 carries an **Agent decides** row per procedure
+the slice-7a map (docs/plan/history.md) Part 6 carries an **Agent decides** row per procedure
 step which already states each judgement's criterion or records that there is
 none — §1's *whether the request is coherent enough to proceed*, §5's *when
 evidence is strong enough to plan on*, §6's *how long to allow for a researched
@@ -1586,7 +1619,7 @@ owns** clauses with no code and `D5`'s §6-against-D-25 conflict both resolve by
 one of two documents changing, not by a table.
 
 **So it is a pass, not an artifact.** Its output is the division
-docs/plan/pass-1.md § *Reading the tools* asks for — *"which of them is a rule
+pass 1 (docs/plan/history.md) § *Reading the tools* asks for — *"which of them is a rule
 a tool can hold … that division is the question, not a preference for more
 tools"* — and then four landings, each in a document that already exists:
 
@@ -1604,9 +1637,9 @@ where the lesson says it must land.
 
 **No new file, and specifically not these three.** Not a fifth behaviour
 document next to docs/trip-planning/lessons.md: it would be loaded by planning
-mode, which docs/plan/slice-7a.md task 5 measured at 101,859 bytes and whose
-cut follows docs/plan/slice-7e.md. Not a tracked inventory of
-its own: it would go stale with nothing checking it, which is docs/plan/slice-7a-map.md's
+mode, which slice 7a (docs/plan/history.md) task 5 measured at 101,859 bytes and whose
+cut follows slice 7e (docs/plan/history.md). Not a tracked inventory of
+its own: it would go stale with nothing checking it, which is the slice-7a map (docs/plan/history.md)'s
 own fate and `M1`'s finding. Not in a run: runs are untracked. The collected
 list belongs in the slice file that settled it, which is where this repository
 already puts a slice's decisions and where docs/plan/slice-7b.md already waits
@@ -1630,7 +1663,7 @@ keeps non-load-bearing (*"notes explain the planning; they do not hold it"*);
 and map `S8` records that neither is read inside the package. So a judgement
 taken between two tool calls reaches the plan with no trace of what it rested
 on — which is the mechanism behind the 45-minute visit nobody stated
-(docs/plan/pass-1.md) and pass 2's hand-estimated arrival. Per judgement, that
+(pass 1 (docs/plan/history.md)) and pass 2's hand-estimated arrival. Per judgement, that
 column is a measurement; as a general complaint it is already recorded and has
 changed nothing.
 
@@ -1763,8 +1796,8 @@ recorded in the run, the harness swappable — and §4.6 sets the bar for
 changing runtime: a concrete limitation, the behaviour required, the smallest
 alternative tested. Not a decision; a candidate for when one of those is
 named. Two cheaper steps come first and reduce the share either way:
-docs/plan/slice-7g.md task 10 (thin handlers) and task 9 (command sections
-generated from `--help`).
+*The handlers take the shape* (§ Code structure) and docs/plan/slice-7g.md
+task 9 (command sections generated from `--help`).
 
 **Where the cost actually is, and two alternatives aimed at it.** A graph
 runtime would replace the orchestration — today the skill and the harness —

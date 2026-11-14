@@ -41,8 +41,8 @@ say it is, is.
 **Assigned to this slice on 2026-11-06, with the owner's note that it may be
 split out at the design stage.** It was the last finding from either pass
 without a destination, and the owner's own stated priority out of
-docs/plan/pass-1.md. The two sides of it are that pass's § *What a controlled
-brief has to answer* and docs/plan/pass-2.md § *A worker's starting context*.
+pass 1 (docs/plan/history.md). The two sides of it are that pass's § *What a controlled
+brief has to answer* and pass 2 (docs/plan/history.md) § *A worker's starting context*.
 
 **What is wrong.** Nothing produces a brief, validates one, or stores it. Both
 briefs in pass 1 were prose written into a delegation prompt: the claims and
@@ -80,7 +80,7 @@ an answer and cannot forget D-19; what it cannot supply is *why these
 candidates and not the others*, which is the one thing the planner must write.
 A brief a tool emits is also a brief that can be small, which is pass 2's
 shared-preamble finding answered from the same side. The questions are in
-docs/plan/pass-1.md § *What a controlled brief has to answer* and are not
+pass 1 (docs/plan/history.md) § *What a controlled brief has to answer* and are not
 restated here: derived or authored, where it lives and what names it, whether
 the result cites the brief it answers, whether the spend is a report or a
 record, each handed-over tag's standing as a field rather than a sentence, and
@@ -91,13 +91,13 @@ result's path derives from `result.worker`, `research_topic_workers_not_distinct
 refuses two topics sharing one, and each of the two agent definitions
 hard-codes its own name. Splitting a topic by route span therefore needs new
 definition files or a parameterised worker name.
-docs/plan/pass-2.md § *Merging already scales; naming does not*.
+pass 2 (docs/plan/history.md) § *Merging already scales; naming does not*.
 
 ## Where a visit's minutes come from
 
 **Design, settled 2026-11-09, and taken on here because the fallback is this
 slice's own object: a stop of zero minutes.** The question came out of
-docs/plan/slice-7a.md's P8 — pass 1's plan carried **45 minutes** for a reduced
+slice 7a (docs/plan/history.md)'s P8 — pass 1's plan carried **45 minutes** for a reduced
 visit, a figure between the worker's sourced 15–20 for the outside view and its
 70 + 40 for the guided route, labelled an estimate and passing every check. The
 project had no statement of where a visit's minutes come from, which is why
@@ -108,15 +108,15 @@ figure outranks a source's, a source's outranks none, and none is zero.
 
 | | Origin | Where it comes from | §9's label | Owned by |
 | --- | --- | --- | --- | --- |
-| 1 | the rider gave the figure | a locked decision or a mandatory stop at §1, resolved at §3.1 into a `StopCandidate` whose reading carries the minutes (`StopReading.minutes`) | user-supplied | docs/plan/slice-7e.md task 4a — **built 2026-11-12** |
-| 2 | a source gave it | `visit_minutes` with its source id on a researched candidate | source-reported | docs/plan/slice-7a.md P8 — **built 2026-11-09** |
+| 1 | the rider gave the figure | a locked decision or a mandatory stop at §1, resolved at §3.1 into a `StopCandidate` whose reading carries the minutes (`StopReading.minutes`) | user-supplied | slice 7e (docs/plan/history.md) task 4a — **built 2026-11-12** |
+| 2 | a source gave it | `visit_minutes` with its source id on a researched candidate | source-reported | slice 7a (docs/plan/history.md) P8 — **built 2026-11-09** |
 | 3 | nobody gave one | **zero minutes: the stop is ridden past** | — | **this slice** |
 
 **Two things act on those origins and are not among them.** Keeping them out of
 the table is the correction: neither produces minutes.
 
 - **The rider's stop preference**, recorded at §1 as `stop_preferences` —
-  docs/plan/slice-7a.md P8, **built 2026-11-09**. It is a stance, not a value:
+  slice 7a (docs/plan/history.md) P8, **built 2026-11-09**. It is a stance, not a value:
   long visits, or mostly riding along. It may bear on whether a stop is worth
   making and on which of several sourced figures to take; it may never scale
   one, because a figure it adjusted is a figure no source gave. Nothing reads it
@@ -124,7 +124,7 @@ the table is the correction: neither produces minutes.
   slice's handful-of-cheap-stops output is the first thing it should reach.
 - **The rider reading the first version of the plan.** This is what actually
   resolves row 3, and it is why zero is the floor rather than the answer —
-  docs/plan/pass-1.md § *The plan opens as a recommendation and is specified by
+  pass 1 (docs/plan/history.md) § *The plan opens as a recommendation and is specified by
   the rider*: *"keep the plan open with recommendations initially, and clarify
   with the rider to specify it."* A plan that commits to a figure nobody gave
   has nothing to revise *from*; a stop carried at zero with its sourced
@@ -163,7 +163,7 @@ the request that makes a handful of cheap stops the right output, which is what
    topic is to research"* — so a figure there would be the question. The answer
    is `Candidate`, and it has to survive `MergedCandidate` to reach the plan.
    **`visit_minutes` goes on both, with the source id that gave it, and an
-   explicit absence is a value** — docs/plan/slice-7a.md P8 adds the field,
+   explicit absence is a value** — slice 7a (docs/plan/history.md) P8 adds the field,
    because .claude/agents/research-sights.md already requires the worker to
    report *"what a visit costs in time"* and *"say where the figure comes
    from"* with nowhere to put either. **Built 2026-11-09**, with
@@ -173,11 +173,11 @@ the request that makes a handful of cheap stops the right output, which is what
 2. **A stop has no origin field.** `PlannedStop.duration_min` is a bare
    `NonNegativeFloat`; nothing says which of the four rows produced it, so the
    chain collapses back into a number nobody can trace. The origin lands with
-   the precedence, here, unless docs/plan/slice-7c.md's *a reported figure comes
+   the precedence, here, unless slice 7c (docs/plan/history.md)'s *a reported figure comes
    from an artifact* takes it first.
 3. **The §6 sentence legitimises the defect.** *"Its duration is an estimate
    unless a source gives one, and it is labelled as such"* makes pass 1's 45
-   minutes compliant. Corrected in docs/plan/slice-7a.md's P8 rather than here,
+   minutes compliant. Corrected in slice 7a (docs/plan/history.md)'s P8 rather than here,
    because it is one sentence and the invention it permits is live today.
 4. **A zero-minute stop is a kind the schedule does not have.** The model
    permits it — `duration_min` defaults to `0.0` — but it still takes an
@@ -191,22 +191,22 @@ the request that makes a handful of cheap stops the right output, which is what
 
 ## What has to be true before it starts
 
-- **docs/plan/slice-7e.md's §3.1 has run.** Stage 4 is a rider answering
+- **slice 7e (docs/plan/history.md)'s §3.1 has run.** Stage 4 is a rider answering
   mid-run, which reaches the record as another request version (D-42). Without
   it the funnel's narrowing is driven by something only the agent knows.
-- **docs/plan/slice-7e.md has run**, for § *Where a visit's minutes come
+- **slice 7e (docs/plan/history.md) has run**, for § *Where a visit's minutes come
   from*: row 1 is §3.1's `StopCandidate` and that slice's. Row 2 and the
-  §1 preference landed earlier, with docs/plan/slice-7a.md's P8, so what is
+  §1 preference landed earlier, with slice 7a (docs/plan/history.md)'s P8, so what is
   left here is row 3 and the kind of stop it needs.
 - **docs/plan/slice-8.md has run.** Both tuning knobs — the cost threshold
   under D-31 and the weight under D-32 — are figures fitted to one route, and
   how many candidates survive the shallow pass is what decides whether the
   output is a handful or the list this must not become. Tuning them on the
   route they were fitted to would encode that fit twice.
-- **docs/plan/slice-6a.md has run.** It brings the three criteria into one step
+- **slice 6a (docs/plan/history.md) has run.** It brings the three criteria into one step
   and puts a research component in the candidate weight, so the selection this
   slice makes is a threshold over an existing figure rather than a new rule.
-- **docs/plan/slice-6.md has run.** It gives a candidate an OSM identity, which
+- **slice 6 (docs/plan/history.md) has run.** It gives a candidate an OSM identity, which
   is what lets a shallow bulk pass report against the places discovery already
   positioned instead of by name.
 
@@ -217,7 +217,7 @@ the request that makes a handful of cheap stops the right output, which is what
   after a shallow pass. Named in docs/plan/engineering.md § *Research is
   staged* as one of two model changes the funnel needs; the other is the
   rider's narrowing, which D-42 records.
-- **The addition half of the rider's checkpoint.** docs/plan/pass-1.md
+- **The addition half of the rider's checkpoint.** pass 1 (docs/plan/history.md)
   § *A checkpoint between the cheap pass and the dear one* is stage 4 seen from
   the run that needed it, and its two directions are not symmetric: "not the
   tower" is cheap, safe and frees budget, while "yes the fortress" commits the
@@ -266,7 +266,7 @@ the request that makes a handful of cheap stops the right output, which is what
   ([cli_plan.py:137](../../src/gpx_to_trip/cli_plan.py#L137),
   [:354](../../src/gpx_to_trip/cli_plan.py#L354),
   [:791](../../src/gpx_to_trip/cli_plan.py#L791)) — three of the four writers
-  docs/plan/slice-7e.md task 21 found choosing their own path, moved here on
+  slice 7e (docs/plan/history.md) task 21 found choosing their own path, moved here on
   2026-11-12 (owner) because a staged funnel changes what each document is.
   Each takes one of the three variants, and the choice D-44 asks for is made per
   writer: a research plan for the same day that replaces the last is a
@@ -276,7 +276,7 @@ the request that makes a handful of cheap stops the right output, which is what
   Done when all three write through `write_document` or `write_revision` and the
   layout table in docs/development.md § runs names the new paths.
 - **What a rider's own stop owes the source checks.** Run 2 of
-  docs/plan/slice-7e.md task 21: `claims_have_sources` warned on "1.5h to walk
+  slice 7e (docs/plan/history.md) task 21: `claims_have_sources` warned on "1.5h to walk
   around Świdnica at the end of the route", a request-line stop resolved as a
   position with no place behind it, as if it were research missing a source
   ([validate.py:545](../../src/gpx_to_trip/validate.py#L545)). Exempting it

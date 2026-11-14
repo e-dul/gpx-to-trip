@@ -5,13 +5,13 @@
 >
 > | Task | Where it is answered |
 > |---|---|
-> | 1–2, run from an incomplete request and record where input went | docs/plan/pass-1.md, docs/plan/pass-2.md |
+> | 1–2, run from an incomplete request and record where input went | pass 1 (docs/plan/history.md), pass 2 (docs/plan/history.md) |
 > | 3, how input reaches the record; *arrived later*; a confirmed assumption | D-42: another version, the version is the mark, `assumed` → `stated` |
-> | 3, the position of a named stop | docs/plan/slice-7e.md tasks 3–4 |
+> | 3, the position of a named stop | slice 7e (docs/plan/history.md) tasks 3–4 |
 > | 3, the position of a stretch constraint | docs/specification.md §6, open |
-> | 4, a check reads a constraint from the conversation | docs/plan/slice-7e.md task 4b |
+> | 4, a check reads a constraint from the conversation | slice 7e (docs/plan/history.md) task 4b |
 > | 5, one correction after the plan exists | docs/plan/slice-8.md task 3 |
-> | 6, a rider's narrowing as data | the research plan (D-36), docs/plan/slice-7e.md tasks 1 and 7, docs/plan/slice-7f.md's subtraction checkpoint, docs/plan/slice-8a.md's addition half |
+> | 6, a rider's narrowing as data | the research plan (D-36), slice 7e (docs/plan/history.md) tasks 1 and 7, docs/plan/slice-7f.md's subtraction checkpoint, docs/plan/slice-8a.md's addition half |
 
 **Status: in progress, and interrupted deliberately.** Split out of the former
 slice 7, whose second half is now docs/plan/slice-8.md. This half needs nothing
@@ -19,14 +19,14 @@ nobody has: it runs on the track and the request the project already has.
 
 **Its measurement half has happened and its build half waits.** Tasks 1 and 2
 — run from an incomplete request, record where each piece of input ended up —
-are what docs/plan/pass-1.md and docs/plan/pass-2.md did, from the rider's own
+are what pass 1 (docs/plan/history.md) and pass 2 (docs/plan/history.md) did, from the rider's own
 prose rather than from a file, and both recorded the same thing from the other
 end: the rider is not in the loop, so the mid-run input this slice exists to
 structure was never given. Tasks 3 to 6 — somewhere for a constraint to live, a
 check that reads one, a correction, a scope narrowing — come after
-docs/plan/slice-7a.md, on the project owner's decision that the system is
+slice 7a (docs/plan/history.md), on the project owner's decision that the system is
 reviewed before more mechanism is added to it. **They run after
-docs/plan/slice-7e.md**, which changes the request contract both of them build
+slice 7e (docs/plan/history.md)**, which changes the request contract both of them build
 on — PLAN.md § Slice order states the sequence and the reason.
 
 Every run so far was an agent walking a procedure with the rider reading the
@@ -86,7 +86,7 @@ clarifications. The measurement in task 2 decides which; both are named in
 would be designing against a supposition.
 
 One half of this no longer has to be invented. A rider's narrowing of *what
-gets researched* lands in the research plan docs/plan/slice-6.md writes — a
+gets researched* lands in the research plan slice 6 (docs/plan/history.md) writes — a
 topic dropped, a quota lowered, a candidate list cut — which is already an
 artifact a check reads. What stays open here is the rest: a limit, a position,
 a confirmed assumption, none of which the research plan is about.
@@ -108,7 +108,7 @@ clause, exercised against a request that has two kinds of constraint in it.
 
 **6. Scope the run, as a rider would.** The narrowing D-28 names — research
 only what the rider asked for — stated in conversation and written into the
-run's research plan (docs/plan/slice-6.md) as the topics, quotas and candidate
+run's research plan (slice 6 (docs/plan/history.md)) as the topics, quotas and candidate
 lists that run reflects. This is what turns the typed-scope question from a
 deferred `D-` candidate into something a check can read: a deliberately narrow
 run and a run that skipped the work stop being the same record, because the
@@ -131,7 +131,7 @@ plan says which topics were asked for and the results say what they spent.
 
 ## Deliberately not in this slice
 
-- **What a day's stop time may contain.** docs/plan/slice-6a.md runs before
+- **What a day's stop time may contain.** slice 6a (docs/plan/history.md) runs before
   this slice, so a day here keeps its derivation when the rider asks for a
   visit. This slice neither fixes nor revisits it.
 - **A second route.** docs/plan/slice-8.md, which is where every constant

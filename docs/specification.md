@@ -205,7 +205,7 @@ estimate therefore reports the parameters that produced it, and R-03's
   which is the figure the placement step already costs a stop's reach with. No
   routing is introduced, so nothing blocks `propose-stages` any more.
 - What may a day's stop time contain? **Answered, in D-38, D-39, D-40 and
-  D-41, and closed with docs/plan/slice-6a.md's run.** A derived budget takes a
+  D-41, and closed with slice 6a (docs/plan/history.md)'s run.** A derived budget takes a
   named addition beside it rather than being restated as stated (D-38); a stop
   with no riding on one side of it is time off the bike at one end of the day,
   outside the limit on the day the rider rides and inside the time the rider
@@ -223,7 +223,7 @@ estimate therefore reports the parameters that produced it, and R-03's
   react to one. Two smaller things that run exposed are open with no slice yet:
   a draft document left in a run's `workers/` is counted as a research plan by
   the version glob, and a §5 brief asks a worker to check its output with a
-  command no worker has a tool for. Both are in docs/plan/slice-6a.md § *What
+  command no worker has a tool for. Both are in slice 6a (docs/plan/history.md) § *What
   the run exposed*.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
@@ -395,9 +395,9 @@ arguments.
 
 Reason: a reader needing three figures out of a 6.4 kB response had to
 reprocess it with a throwaway script, at nearly every step of a run
-(docs/plan/pass-1.md § *Reading a tool response requires reprocessing it*), and
+(pass 1 (docs/plan/history.md) § *Reading a tool response requires reprocessing it*), and
 the one figure estimated by hand instead of read was the one published wrong
-(docs/plan/pass-2.md § *The report published a wrong arrival time*). D-02's
+(pass 2 (docs/plan/history.md) § *The report published a wrong arrival time*). D-02's
 envelope is right and is not changed by this: the projection is a view over the
 same response, not a second shape, which is why it cannot drop `issues` and why
 it is not a response-detail mode of the kind D-02b refuses. A narrower default
@@ -655,17 +655,6 @@ entered the day as a stop document nothing weighed — so the one stop in a day
 most worth inspecting was the one stop carrying no figures, and the skill had
 to tell the coordinator to apply the comparison itself. A choice is
 inspectable when the figures it was made on travel with it.
-
-**Where the code lives, settled with it.** Stop placement is `stops`, one
-module: the primitives that were in `places` and the prose and issue builders
-that were in `day`, which were split along the line the dependency order
-allowed rather than where the concern divides. `day` is the span module.
-Candidate weighting stays out of `stops`, because it is what a place's tags
-are worth and is read by the density rule (D-27) as well as by placement; it is
-the `weights` module since docs/plan/slice-7e.md task 8a split `places`. What a
-place is called — `place_label`, `identifying_tags` — stays out of `stops` too,
-in `survey`, because research reads it and naming a place is not placing a
-stop.
 
 ### D-39 — A stop with no riding on one side of it is not a break in the day
 
@@ -1492,10 +1481,8 @@ and never the worker's — a research worker's tools are `Read`, `Write`,
 would ask it to invent one (D-04) — so the field is left out of the schema a
 worker writes against, and a value a worker writes is replaced. It bounds the
 worker's own time from above: it covers the briefs and any worker running
-beside this one. A dispatcher-measured `runtime_s` (`--started-at`,
-`--runtime-s`) and a `tokens` field were retired on 2026-11-14 (owner): slice
-7e run 2 measured both durations for every worker and they agreed within 3 s,
-so the clock reads cost the planner work for no information, and nothing could
+beside this one. Rejected: a dispatcher-measured `runtime_s` and a `tokens`
+field — slice 7e run 2's two durations agreed within 3 s, and nothing could
 fill `tokens`. Only retrievals are capped (A-17); the time is collected to be
 read, because research was 31% of one run's wall time and no artifact in that
 run said so.
@@ -1890,7 +1877,7 @@ of asking it; where the rider cannot be reached it is still recorded as a
 question put to them, with the consequence of either answer.
 
 Reason: D-04 says an unknown stays unknown, and this says whose unknown it is.
-Measured on docs/plan/pass-1.md: three decisions a sentence would have settled
+Measured on pass 1 (docs/plan/history.md): three decisions a sentence would have settled
 became open questions of the plan while the world facts correctly became
 verification tasks, so the plan read as blocked on the route when it was
 waiting on questions nobody had put — and the rider's attention went on reading
@@ -2294,7 +2281,7 @@ close `complete` without the call, and a request with no stop lines writes an
 empty document.
 
 Reason: three of pass 2's five named places reached the plan because the
-coordinator recognised them in `places.json` (docs/plan/pass-2.md), which is
+coordinator recognised them in `places.json` (pass 2 (docs/plan/history.md)), which is
 neither cheap nor reproducible, and a match rule held separately by the tool
 and the procedure would drift. Code settles what equality settles and offers
 the rest, because procedure §3.1 leaves a doubtful match to the rider.
@@ -2324,7 +2311,7 @@ different request version than the plan answers.
   when a resolved line is neither a stop nor unresolved, or when the plan names
   an id the candidates do not hold; a candidate in both warns. A plan that names
   no candidates version answered none. Whether a stop sits where its candidate
-  resolved is §6's (docs/plan/slice-7e.md task 15), not this check's.
+  resolved is §6's (slice 7e (docs/plan/history.md) task 15), not this check's.
 - **`plan_inputs_are_current`** walks the plan's `derived_from` transitively
   and warns on every document a later revision supersedes, naming the newest:
   a plan answering `request-record-v1` when the run holds `-v2` answers a
@@ -2580,7 +2567,7 @@ report section can take. `propose-stages` does not read `interest_categories`
 yet: ordering an area break's options by it is the obvious first use, and is
 not built.
 
-Reason: an interest reached the plan and nothing read it (slice-7a-map.md D2),
+Reason: an interest reached the plan and nothing read it (the slice-7a map (docs/plan/history.md) D2),
 and a field per kind of preference would grow the request without a tool to
 read it. Keeping the free text the agent's, and the categories an order, is
 what D-53 already decided for matching.
@@ -2661,6 +2648,9 @@ not `used` verifies nothing (D-29), a worker result carries one duration and no
 `tokens` (D-36), a revision the plan already replaced is not stale (D-56), a
 rider's stop records its `resolution`, and run documents and responses are
 written at `output.JSON_INDENT`.
+**0.2.3** carries D-63's day-wide meal reach, found by slice 7e's closing run:
+a rider's meal anywhere in the day takes the rule meal's place, so a run's
+stages hold one meal where 0.2.2's held two.
 
 Rejected: recording the plan a result answered in the result, which is the
 writers' adoption of 7d's naming mechanism (docs/plan/slice-8a.md § *Carried
