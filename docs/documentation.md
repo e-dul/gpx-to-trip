@@ -93,7 +93,7 @@ carries a superseded rule, a spent assumption, or a sentence about what used to
 be true. A rejected alternative is different and stays, in a line: it is part
 of why the rule is this one. An id is never reused: a retired entry is deleted
 and leaves one row in specification.md § 10, which
-`tests/test_documentation.py` resolves every citation against.
+`tests/repo/test_documentation.py` resolves every citation against.
 
 **A finding lives in one place.** A review or pass finding is recorded once,
 as a task in the slice that fixes it, or in plan/future.md, carrying its

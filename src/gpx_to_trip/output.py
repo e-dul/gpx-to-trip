@@ -17,7 +17,7 @@ from typing import Any
 # stage document in slice 7e (254 KB at 2, 148 KB compact). A person reads a
 # file through `jq .` or an editor's formatter. Owner, 2026-11-14: one setting,
 # changed here to measure the effect.
-JSON_INDENT: int | None = None
+JSON_INDENT: int | None = 2
 
 _DEFAULT = object()
 

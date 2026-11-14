@@ -19,6 +19,7 @@ one.
 ```bash
 uv sync                  # install, including dev dependencies
 uv run pytest            # full suite, offline
+uv run pytest -m "not repo and not network"   # skip the repository checks
 uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run python scripts/state_summary.py   # package snapshot, untracked

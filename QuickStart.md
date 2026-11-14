@@ -48,7 +48,9 @@ versions these tests were run against. To pick up newer dependencies, run
 uv run pytest
 ```
 
-All tests run offline against the public-safe tracks in `example/`.
+All tests run offline against the public-safe tracks in `example/`. The
+repository checks in `tests/repo/` (documents, citations, module boundaries) run
+by default; `uv run pytest -m "not repo and not network"` leaves them out.
 
 Linting and formatting:
 
@@ -747,7 +749,10 @@ recommendation to refine with the rider; a plan holding any area gets a
 passed on the command line would be the stdout redirect this replaced, in
 another form. A run with no saved plan still gets a report, with
 `report_names_no_plan` saying its header names no plan version — and therefore
-no document a figure in it could be traced to.
+no document a figure in it could be traced to. A plan version with no recorded
+verdict from `validate-plan --run`, or one that did not pass, gets
+`report_plan_unvalidated`, a warning: its checks are not behind the report
+(D-66).
 
 ### validate-plan
 
@@ -795,6 +800,11 @@ unverifiable.
 ```bash
 uv run gpx-to-trip validate-plan <run>/plans/plan-v1.json --run <run>
 ```
+
+With `--run` and a plan the run saved, the verdict is also written as
+`validation/validation-<NNN>.json`, bound to that plan version, and
+`data.recorded_as` names it; that is what `save-report` reads. A verdict with
+nothing to bind to is `validation_not_recorded`, a warning (D-66).
 
 A stop flagged `derived` is exempt from the source checks: a break a rule
 placed has no source because none exists (D-14).

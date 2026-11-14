@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from place_helpers import _candidate, _reference
+from helpers.place_helpers import _candidate, _reference
 
 from gpx_to_trip.places import Place
 from gpx_to_trip.weights import candidate_weight, is_researched

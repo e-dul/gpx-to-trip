@@ -504,7 +504,9 @@ uv run gpx-to-trip validate-plan <run>/plans/plan-v<N>.json --run <run>
 ```
 
 Exit `3` means the checks ran and did not pass: fix the plan and validate
-again. Exit `1` means the call itself failed. Never relax a hard limit or edit
+again. Exit `1` means the call itself failed. With `--run` the verdict is
+recorded against that plan version, and `save-report` warns
+(`report_plan_unvalidated`) on a plan version without a passing one (D-66). Never relax a hard limit or edit
 a check to get to `0` (R-02).
 
 `--run` is what lets two of the checks see the research, and they are the two

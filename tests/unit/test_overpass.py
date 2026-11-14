@@ -15,6 +15,8 @@ import urllib.error
 from pathlib import Path
 
 import pytest
+from helpers.paths import FIXTURES as TEST_FIXTURES
+from helpers.paths import REPO_ROOT
 
 from gpx_to_trip.geo import Point, cumulative_distances_m, decimate, decimate_indices
 from gpx_to_trip.gpx_io import load_track
@@ -34,7 +36,7 @@ from gpx_to_trip.overpass import (
 from gpx_to_trip.places import CATEGORIES
 from gpx_to_trip.survey import vertex_spacing_for
 
-FIXTURES = Path(__file__).parent / "fixtures" / "overpass"
+FIXTURES = TEST_FIXTURES / "overpass"
 
 
 def _line(count: int = 10) -> list[Point]:
@@ -594,7 +596,7 @@ def test_query_text_is_stable_across_processes(single_day_gpx):
             capture_output=True,
             text=True,
             check=True,
-            cwd=Path(__file__).resolve().parent.parent,
+            cwd=REPO_ROOT,
         ).stdout.strip()
         for _ in range(2)
     }

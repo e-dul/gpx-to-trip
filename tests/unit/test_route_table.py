@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from place_helpers import _place
+from helpers.place_helpers import _place
 
 from gpx_to_trip.geo import ProfileBin
 from gpx_to_trip.pacing import SpeedModel

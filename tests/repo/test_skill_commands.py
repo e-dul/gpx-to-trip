@@ -14,11 +14,11 @@ from __future__ import annotations
 import argparse
 import re
 import shlex
-from pathlib import Path
+
+from helpers.paths import REPO_ROOT as ROOT
 
 from gpx_to_trip import cli
 
-ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / ".claude" / "skills" / "plan-trip" / "SKILL.md"
 
 

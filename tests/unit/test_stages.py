@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, time
 
 import pytest
-from place_helpers import _place
+from helpers.place_helpers import _place
 
 from gpx_to_trip.models import (
     BreakAdjustment,

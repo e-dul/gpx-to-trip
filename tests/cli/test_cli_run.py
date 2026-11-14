@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cli_helpers import (
+from helpers.cli_helpers import (
     _events,
     _issue,
     _issue_codes,

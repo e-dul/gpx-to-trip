@@ -946,8 +946,9 @@ first one did. Say which round the validated plan comes from.
 - **Code owns:** persistence and versioning; the report's template — the
   notice, the header naming the plan version and counting its places, areas and
   positions, the sections and what each must carry (`report.SECTIONS`, and the
-  refine section an area-level plan adds) — and the exports, so none of them can
-  be omitted or paraphrased away. Where a statement came from is derived from
+  refine section an area-level plan adds) — the exports, so none of them can
+  be omitted or paraphrased away, and whether the plan version the report names
+  has a verdict that passed (D-66). Where a statement came from is derived from
   where its value sits in the plan, not asserted after the fact.
 - **Agent owns:** what the report foregrounds and how the trip is described. The
   report is written for the rider — the only output that is — in their terms: a

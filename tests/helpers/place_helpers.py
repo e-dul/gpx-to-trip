@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from gpx_to_trip.geo import Point
 from gpx_to_trip.places import Place
+from helpers.paths import FIXTURES
 
 
 def _line(count: int = 200) -> list[Point]:
@@ -51,5 +51,5 @@ def _reference(place: Place) -> tuple[str, int]:
 
 
 def _fixture(name: str) -> dict:
-    path = Path(__file__).parent / "fixtures" / "overpass" / name
+    path = FIXTURES / "overpass" / name
     return json.loads(path.read_text(encoding="utf-8"))

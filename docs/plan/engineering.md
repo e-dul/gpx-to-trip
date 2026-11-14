@@ -1522,7 +1522,7 @@ from this list.
 - Checks in the CLI layer move to the core: `cli_plan._worker_result_issues`
   and `_candidate_reference_issues` belong with `research` or `validate`.
 - **R7, the core does no file input or output** outside `runs`, `gpx_io` and
-  `overpass_cache`, added to `tests/test_architecture.py`. Its violations on
+  `overpass_cache`, added to `tests/repo/test_architecture.py`. Its violations on
   2026-11-11: `stops.py:381` and `:406`, which read a places document and find
   its sources by renaming the file, and `research.py:530`, which is
   docs/plan/slice-8a.md's.
@@ -1564,7 +1564,7 @@ slice 7e (docs/plan/history.md).
   `TYPE_CHECKING` import.
 - **A pure move.** `models/__init__.py` re-exports the public names and holds
   `MODELS`, so no import site changes and `schema` publishes the same set.
-- **Done when** `tests/test_architecture.py` asserts that `models.base`
+- **Done when** `tests/repo/test_architecture.py` asserts that `models.base`
   imports no sibling and that the submodules form no cycle, and
   docs/development.md § The package and § models name the submodules.
 - **When: after slice 7e (docs/plan/history.md) task 11**, which removes the stop types

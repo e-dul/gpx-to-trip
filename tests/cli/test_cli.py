@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from cli_helpers import _events, _issue_codes, _new_run, _run, _run_exiting
+from helpers.cli_helpers import _events, _issue_codes, _new_run, _run, _run_exiting
 
 from gpx_to_trip.cli import main
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK

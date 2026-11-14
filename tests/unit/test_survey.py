@@ -7,7 +7,7 @@ Overpass output, trimmed; nothing here reaches the network.
 from __future__ import annotations
 
 import pytest
-from place_helpers import _candidate, _fixture, _line, _place
+from helpers.place_helpers import _candidate, _fixture, _line, _place
 
 from gpx_to_trip.geo import Point
 from gpx_to_trip.places import CATEGORIES, CategoryResult

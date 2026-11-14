@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from cli_helpers import (
+from helpers.cli_helpers import (
     _events,
     _found,
     _issue,
@@ -22,6 +22,7 @@ from cli_helpers import (
     _searched_run,
     _write,
 )
+from helpers.paths import FIXTURES
 
 from gpx_to_trip.geo import Point
 from gpx_to_trip.models import (
@@ -35,7 +36,7 @@ from gpx_to_trip.runs import open_run
 # --- find-places-along-route -------------------------------------------------
 
 
-OVERPASS_FIXTURES = Path(__file__).parent / "fixtures" / "overpass"
+OVERPASS_FIXTURES = FIXTURES / "overpass"
 
 
 def _fake_overpass(monkeypatch, bodies: dict[str, str] | None = None, fail: set | None = None):

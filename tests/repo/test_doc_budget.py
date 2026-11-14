@@ -17,7 +17,7 @@ import re
 import warnings
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from helpers.paths import REPO_ROOT as ROOT
 
 DECISION_LINES = 60  # one `### R-`/`### D-` entry in docs/specification.md
 SLICE_LINES = 250  # one docs/plan/slice-*.md file

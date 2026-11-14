@@ -10,10 +10,10 @@ import json
 from pathlib import Path
 
 import pytest
+from helpers.paths import REPO_ROOT
 
 from gpx_to_trip.cli import main
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE_DIR = REPO_ROOT / "example"
 
 

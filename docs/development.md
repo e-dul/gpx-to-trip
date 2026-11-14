@@ -22,7 +22,7 @@ built and the active slice; specification.md §4.3–§4.6 the runtime boundarie
 .claude/skills/      The planning workflow's entry point, loaded at runtime
 .claude/agents/      Worker definitions, one topic each
 src/gpx_to_trip/     The package: all calculation, validation, and export logic
-tests/               Pytest suite, offline, against example/
+tests/               Pytest suite, offline, against example/; folders by kind (§ Testing)
 tests/fixtures/      Recorded third-party responses, so the suite needs no network
 example/             Public-safe GPX tracks and example requests
 docs/                Specification, developer guide, doc layers, executive summary
@@ -48,7 +48,7 @@ direction, and why the code is shaped as it is. What a caller needs in order to
 invoke a subcommand is [QuickStart.md](../QuickStart.md).
 
 A `D-` entry in the specification holds the decision, its reason and the
-alternatives rejected; `tests/test_doc_budget.py` warns past about 60 lines.
+alternatives rejected; `tests/repo/test_doc_budget.py` warns past about 60 lines.
 Detail is kept over brevity (owner, 2026-11-14): an entry over the budget is
 read and kept where its measurements are what the decision rests on, and only
 text another layer already states is cut. `git log -p docs/specification.md`
@@ -59,7 +59,7 @@ finds an entry's earlier text.
 Each module depends only on those above it. Nothing imports `cli`. The rules
 the table follows — no cycle, the core never imports the CLI, a `cli_<group>`
 imports no other group, only `overpass` touches the network, `geo` stands
-alone, and nothing calls a model — are asserted by `tests/test_architecture.py`.
+alone, and nothing calls a model — are asserted by `tests/repo/test_architecture.py`.
 Today's import graph, line counts, models and checks are not kept here: `uv run
 python scripts/state_summary.py` writes them as an untracked snapshot of the
 current commit.
@@ -680,7 +680,7 @@ description.
 | `manifest.json` | `new-run`, refreshed by every tool that writes | Run id, times, `tool_version`, source commit and dirty flag, status, the two inputs, and the artifact listing |
 | `events.jsonl` | `cli`, automatically for every call | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk |
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
-| `report-v<N>.md` | `save-report`, then the agent in place | The §9 report. `save-report` assigns the version and writes what code owns — the required notice, the section headings, and a header naming the plan version and the documents that version was built from — leaving a marker per section for the prose (7d-5) |
+| `report-v<N>.md` | `save-report`, then the agent in place | The §9 report. `save-report` assigns the version and writes what code owns — the required notice, the section headings, and a header naming the plan version and the documents that version was built from — leaving a marker per section for the prose (7d-5). A plan version with no passing verdict is `report_plan_unvalidated` (D-66) |
 | `input/<request>.json` | `new-run`, copied | A request file the rider wrote, where there was one; most runs are opened with a track alone |
 | `input/request-record-v<N>.json` | `save-request` | The request §1 established, with the rider's own words per field, the labelled assumptions, and what is still open — one version per correction (D-42) |
 | `input/<track>.gpx` | `new-run`, copied | The track, copied so the run survives an edit to the original |
@@ -695,6 +695,7 @@ description.
 | `stages/stages-v<N>.json` | `propose-stages` | Every stage variant for the whole route and what they were computed from: the request version, the pass and the route table read, the trip's pacing, the minimum days per hard limit, the day counts tried, the overnight areas and the route view at the trip's pace. Each variant's days are `DayPlan`s carrying their load, violations and placed stops, with its `day_characteristics` — the density windows each day passes among them — and its verdict; one variant is area-based (D-57, D-58). A revision: a new proposal replaces the current one |
 | `stages/selection-v<N>.json` | `select-variant` | The variant planning continues with, the agent's reason, and what each other variant gives up (`StageSelection`). Its row names the proposal chosen from (D-59). A revision: a new choice replaces the current one |
 | `stages/adjustment-v<N>.json` | `adjust-variant` | §6's adjustments to the selected variant — every decline and settle, the whole set — and the variant recomputed with them (`StageAdjustment`). Its row names the selection and the research merge read (D-60). A revision: a new draft replaces the last |
+| `validation/validation-<NNN>.json` | `validate-plan --run` | One verdict on a plan version the run saved: the plan's path, the overall status and every check. Its row's `derived_from` names the plan version it checked, which is how `save-report` finds it (D-66) |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then the selection it was built from, and its adjustment where there is one, or its days, and any judgements laid over them (D-56, D-59, D-60) |
 | `workers/contract/worker-result.schema.json` | `save-research-plan` | The `WorkerResult` schema a worker writes against, written once per run from the code; the brief names it so a worker need not read `models.py` (D-64) |
 | `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
@@ -853,6 +854,7 @@ rather than a filled-in value (R-03, D-04).
 uv sync                  # install, including dev dependencies
 uv run pytest            # full suite, offline
 uv run pytest -k geo     # one area
+uv run pytest -m "not repo and not network"   # without the repository checks
 uv run ruff check .      # lint
 uv run ruff format .     # format
 ```
@@ -905,14 +907,32 @@ The suite is offline and runs against the committed tracks in `example/`.
 Fixtures are in `tests/conftest.py`, and recorded Overpass responses are in
 `tests/fixtures/overpass/`.
 
+The tests sit in folders by kind:
+
+| Folder | Holds |
+|---|---|
+| `tests/unit/` | One `test_<module>.py` per package module |
+| `tests/cli/` | One `test_cli_<group>.py` per `cli_<group>.py`, and `test_traceability.py` |
+| `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
+| `tests/scripts/` | Tests of `scripts/` |
+| `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
+
+`pythonpath = ["tests"]` in `pyproject.toml` is what makes `helpers.*`
+importable from every folder. `tests/repo/test_suite_layout.py` fails when a
+package module has no test file of its own.
+
+The repository checks run by default. To leave them out, run
+`uv run pytest -m "not repo and not network"`: a command-line `-m` replaces the
+`not network` in `addopts`, so both have to be named.
+
 One test module per package module, and one `test_cli_<group>.py` per
-`cli_<group>.py`. `tests/cli_helpers.py` holds what every one of those needs:
+`cli_<group>.py`. `tests/helpers/cli_helpers.py` holds what every one of those needs:
 the call through `main`, the issue codes off the envelope, and a run to record
 into. A subcommand is tested through `main` against the envelope, and the logic
 it calls is tested directly in that module's own test file — asserting a figure
 only through argparse is how a tested figure stays untested.
 
-`tests/test_traceability.py` is the exception to one-module-per-module: it is a
+`tests/cli/test_traceability.py` is the exception to one-module-per-module: it is a
 property of the documents rather than of any one tool. It builds a fixture run
 through the helper as far as a report, then walks the chain a reader walks —
 report header, plan row, day row, the schedule and the match behind it — and

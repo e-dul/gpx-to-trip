@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 import pytest
-from cli_helpers import _found, _run, _staged_run
+from helpers.cli_helpers import _found, _run, _staged_run
 
 from gpx_to_trip.models import RunManifest
 from gpx_to_trip.result import EXIT_OK

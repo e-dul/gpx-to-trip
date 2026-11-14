@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cli_helpers import _found, _issue, _issue_codes, _new_run, _run, _staged_run
+from helpers.cli_helpers import _found, _issue, _issue_codes, _new_run, _run, _staged_run
 
 from gpx_to_trip.models import RequestRecord, StageProposal, TripRequest
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK

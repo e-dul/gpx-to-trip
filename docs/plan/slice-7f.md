@@ -3,8 +3,9 @@
 **Status: next after slice 7b closes (owner, 2026-11-14).** Created 2026-11-09
 as a destination for what slice 7c's dissolution and the slice-7a map left
 over (docs/plan/history.md); triaged 2026-11-14, when four entries that later
-work had settled were dropped and one moved to docs/plan/engineering.md. Runs
-before slice 8 (PLAN.md § Slice order). The letter is identity, not sequence.
+work had settled were dropped and one moved to docs/plan/engineering.md. Its
+place in the sequence is PLAN.md § Slice order's. The letter is identity, not
+sequence.
 
 It holds two kinds of work and says so: two rules the owner decided on
 2026-11-06 that need a home in the procedure and the tools, and three findings
@@ -20,7 +21,8 @@ Each was argued by a pass and decided by the owner on 2026-11-06.
       what is *not* known about it, and asked only which of them not to spend
       on. Nothing is ranked. The **addition** half stays with
       docs/plan/slice-8a.md. `selected_by` on `ResearchCandidate`, without which
-      the checkpoint can never be checked, is built. *Finding*: pass 1 spent 4
+      the checkpoint can never be checked, is already built (`models.py`,
+      tested in `test_models.py`). *Finding*: pass 1 spent 4
       of 12 retrievals on the Świdnica tower, deselected it once research came
       back, and gave the three free outdoor candidates matching the rider's
       interest in viewpoints none. It does not wait on `rank-candidates`: the
@@ -43,35 +45,39 @@ Each was argued by a pass and decided by the owner on 2026-11-06.
       The workers' tools are set in their definitions; the coordinator's are
       not set anywhere. May move to docs/plan/slice-8a.md, whose controlled
       brief is the same boundary.
-- [ ] **`FLW-08/09` — a validation verdict is bound to nothing.**
+- [x] **`FLW-08/09` — a validation verdict is bound to nothing.**
       `validate-plan` writes no artifact and records no plan version, and
       `save-report` takes the run's newest plan without asking whether that
       version was validated
-      ([cli_plan.py:1352](../../src/gpx_to_trip/cli_plan.py#L1352)). So a report
-      can name a plan whose checks never ran, or ran on an earlier version.
-      From the external review of 2026-11-08.
+      (`cli_plan.py`, `_handle_save_report`). So a report can name a plan
+      whose checks never ran, or ran on an earlier version. From the external
+      review of 2026-11-08. *Built 2026-11-14 as D-66, package 0.3.1*: the
+      verdict is a run document bound to its plan version, and `save-report`
+      warns (`report_plan_unvalidated`) on a plan version without a passing
+      one.
 
 ## The test suite's layout
 
-Added 2026-11-14 (owner). The 38 test files sit flat in `tests/` and are four
-kinds: module tests (28), CLI tests (six `test_cli_*.py` and
+Added 2026-11-14 (owner). The 36 test files sit flat in `tests/` and are four
+kinds: module tests (24), CLI tests (six `test_cli_*.py` and
 `test_traceability.py`), repository checks (`test_architecture`,
 `test_documentation`, `test_doc_budget`, `test_skill_commands`) and one script
 test (`test_bench_endpoints`), beside `conftest.py`, `cli_helpers.py`,
 `place_helpers.py` and `fixtures/`.
 
-- [ ] **Group them by kind**: `tests/unit/`, `tests/cli/`, `tests/repo/`,
+- [x] **Group them by kind**: `tests/unit/`, `tests/cli/`, `tests/repo/`,
       `tests/scripts/`, the helpers in `tests/helpers/`, `conftest.py` and
       `fixtures/` where they are. Moved with `git mv` so history follows;
       `pythonpath = ["tests"]` in `pyproject.toml` so the helpers import from
       any folder; no assertion changes. docs/development.md § Testing updated.
-- [ ] **The repository checks run by default and are easy to skip**: a `repo`
-      marker on `tests/repo/`, so `uv run pytest -m "not repo"` leaves them
+- [x] **The repository checks run by default and are easy to skip**: a `repo`
+      marker on `tests/repo/`, so `uv run pytest -m "not repo and not network"` leaves them
       out, documented beside the commands in CLAUDE.md and QuickStart.md.
-- [ ] **Every package module has its own test file** (the slice-7a map's
+- [x] **Every package module has its own test file** (the slice-7a map's
       `R5`): `research` (1,016 lines, the §5 funnel) and `cli_support` are
-      tested only through the CLI today. docs/development.md § Testing states
-      one test module per package module.
+      tested only through the CLI today. docs/development.md § Testing already
+      states one test module per package module; a check in `tests/repo/`
+      makes it fail rather than read.
 - **Not with it**: splitting the large files (`test_cli_plan.py` is 2,002
   lines). Move first, split afterwards if needed, so the history stays
   readable.

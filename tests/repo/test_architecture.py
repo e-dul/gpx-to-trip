@@ -11,7 +11,9 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-PACKAGE = Path(__file__).resolve().parents[1] / "src" / "gpx_to_trip"
+from helpers.paths import REPO_ROOT
+
+PACKAGE = REPO_ROOT / "src" / "gpx_to_trip"
 NAME = "gpx_to_trip"
 
 NETWORK = {"urllib", "http", "socket", "ssl", "requests", "httpx", "aiohttp", "urllib3"}

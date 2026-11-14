@@ -2718,6 +2718,35 @@ for the readings (`StopNearby`, built and dropped the same day: `StopAlternative
 already means a stop that could replace this one, and the figures it could not
 hold as fields — per-category counts, the riding minutes — no check reads).
 
+### D-66 — A validation verdict is a run document, bound to the plan version it checked
+
+`validate-plan` with `--run`, on a plan version the run saved, writes its
+verdict as `validation/validation-<NNN>.json`: the plan's path, the overall
+status and every check. Its row's `derived_from` names that plan version, which
+is the binding. A verdict that cannot be bound — `--run` names a plan the run
+did not save, or the run is closed — is `validation_not_recorded` (warning),
+and the verdict stays in the response. Without `--run` the call is exploratory
+and records nothing, as any calculation tool's does.
+
+`save-report` reads the newest verdict bound to the plan version it names. None,
+or one whose status is neither `pass` nor `warn`, is `report_plan_unvalidated`
+(warning); a verdict that covers the plan joins the report's `derived_from`.
+
+Reason: a verdict lived only in the response, and `save-report` took the run's
+newest plan without asking whether it was validated, so a report could name a
+plan whose checks never ran, or ran on an earlier version (FLW-08/09, external
+review of 2026-11-08).
+
+**The package is 0.3.1** with it: a run records verdicts, and a reader of one
+written by 0.3.0 must not read their absence as a plan never validated.
+
+Rejected: refusing the report (an unvalidated report still serves the rider,
+and the warning says what is missing); naming the verdict
+`validation-v<N>.json` after the plan (a document's number is its call, and the
+plan version is in the row, as for every other derived document); reading the
+verdict off `events.jsonl` (the event records the call, not which version it
+checked).
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

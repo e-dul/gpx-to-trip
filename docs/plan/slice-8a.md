@@ -257,7 +257,7 @@ the request that makes a handful of cheap stops the right output, which is what
   [cli_day.py:674](../../src/gpx_to_trip/cli_day.py#L674). Here because a
   staged funnel changes what a stage's result is and how a consumer names it.
   Done when the fallback resolves through the run and
-  `tests/test_architecture.py` gains the rule that a core module does not list
+  `tests/repo/test_architecture.py` gains the rule that a core module does not list
   a run directory. Found 2026-11-11 (docs/plan/slice-7g.md task 2).
 - **The research writers take docs/development.md § cli's pattern.**
   `save-research-plan`, `save-worker-result` and `merge-research` still name

@@ -44,9 +44,17 @@ from .research import (
     unknown_references,
 )
 from .result import Issue, Result
-from .runs import DocumentRead, Run, document_read, inputs_outside, open_run, superseded_inputs
+from .runs import (
+    DocumentRead,
+    Run,
+    RunClosedError,
+    document_read,
+    inputs_outside,
+    open_run,
+    superseded_inputs,
+)
 from .stops import discovered_places
-from .validate import validate_plan
+from .validate import ValidationReport, validate_plan
 
 __all__ = ["add_subcommands"]
 
@@ -1335,7 +1343,101 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
     )
     data = report.to_dict()
     data["worker_results"] = [str(path) for path in paths] if paths is not None else None
-    return Result.from_issues("validate-plan", message, data, report.issues())
+    data["recorded_as"], not_recorded = _record_validation(args, report, data)
+    if data["recorded_as"] is not None:
+        message += f" Recorded as {data['recorded_as']}."
+    issues = report.issues() + ([not_recorded] if not_recorded else [])
+    return Result.from_issues("validate-plan", message, data, issues)
+
+
+def _record_validation(
+    args: argparse.Namespace, report: ValidationReport, data: dict[str, Any]
+) -> tuple[str | None, Issue | None]:
+    """Write the verdict into the run, bound to the plan version it checked.
+
+    Without this a verdict lived only in the response, so ``save-report``
+    could name a plan whose checks never ran, or ran on an earlier version
+    (slice 7f, FLW-08/09). The binding is the row's ``derived_from``, the
+    relation every document already uses, so a reader finds a plan's
+    verdicts the way it finds anything else derived from it.
+
+    A call without ``--run`` is exploratory and goes unrecorded, as every
+    calculation tool's does. With ``--run``, a verdict that cannot be
+    recorded -- the plan is not one of the run's documents, or the run is
+    closed -- is reported rather than lost: a report saved later would
+    otherwise read the plan as never validated with no word of why.
+    """
+    if not args.run:
+        return None, None
+    run = open_run(args.run)
+    relative = _inside_the_run(run, [args.plan])
+    plan_relative = relative[0] if relative else None
+    is_document = any(row.get("path") == plan_relative for row in run.documents("plan"))
+    reason = None
+    if not is_document:
+        reason = (
+            f"{args.plan} is not a plan version this run saved, so there is no version to "
+            "bind the verdict to. Validate the run's own plans/plan-v<N>.json."
+        )
+    else:
+        try:
+            document = run.write_document(
+                "validation",
+                # The overall status is in the document, unlike in ``data``: here
+                # there is no envelope to carry it.
+                {"plan": plan_relative, "status": report.status, **data},
+                directory="validation",
+                parameters=call_parameters(
+                    args, "avg_speed_kmh", "flat_speed_kmh", "ascent_penalty_h_per_1000m"
+                ),
+                derived_from=[plan_relative],
+            )
+            return document.relative, None
+        except RunClosedError as exc:
+            reason = str(exc)
+    return None, Issue(
+        code="validation_not_recorded",
+        severity="warning",
+        message=f"The verdict is in this response only. {reason}",
+        detail={"plan": args.plan, "run": args.run},
+    )
+
+
+def _unvalidated(plan_relative: str, plan_version: int, validation: dict | None) -> Issue:
+    """The report's plan version has no verdict that passed (D-66)."""
+    found = (
+        "no recorded validation"
+        if validation is None
+        else f"a validation that did not pass ({validation['path']}, "
+        f"status {validation['status'] or 'unreadable'})"
+    )
+    return Issue(
+        code="report_plan_unvalidated",
+        severity="warning",
+        message=(
+            f"The report names plan version {plan_version}, which has {found}. Its checks "
+            f"are not behind this report. Run validate-plan on {plan_relative} with --run, "
+            "and save the report again."
+        ),
+        detail={"plan": plan_relative, "validation": validation},
+    )
+
+
+def _plan_validation(run: Run, plan_relative: str) -> dict[str, Any] | None:
+    """The newest recorded verdict on ``plan_relative``, or None where it has none."""
+    rows = [
+        row
+        for row in run.documents("validation")
+        if plan_relative in (row.get("derived_from") or [])
+    ]
+    if not rows:
+        return None
+    row = max(rows, key=lambda row: row.get("number") or 0)
+    try:
+        status = json.loads((run.path / row["path"]).read_text(encoding="utf-8")).get("status")
+    except (OSError, ValueError):
+        status = None  # unreadable: reported as no usable verdict, never as a pass
+    return {"path": row["path"], "status": status}
 
 
 def _add_save_report(subparsers: Any) -> None:
@@ -1367,6 +1469,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         None,
     )
     built_from = list((plan_row or {}).get("derived_from") or [])
+    validation = _plan_validation(run, plan_relative) if plan_relative is not None else None
 
     issues: list[Issue] = []
     if plan_version is None:
@@ -1382,6 +1485,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
                 detail={"run": str(run.path)},
             )
         )
+    elif validation is None or validation["status"] not in ("pass", "warn"):
+        issues.append(_unvalidated(plan_relative, plan_version, validation))
 
     stops = None
     if plan_relative is not None:
@@ -1405,13 +1510,16 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         ),
         directory="",
         suffix=".md",
-        derived_from=[plan_relative] if plan_relative else [],
+        derived_from=[plan_relative, *([validation["path"]] if validation else [])]
+        if plan_relative
+        else [],
     )
     data = {
         "path": str(document.path),
         "version": document.number,
         "plan": plan_relative,
         "plan_version": plan_version,
+        "validation": validation,
         "plan_derived_from": built_from,
         "sections": [heading for heading, _ in SECTIONS]
         + (["To refine with the rider"] if stops is not None and stops.areas else []),

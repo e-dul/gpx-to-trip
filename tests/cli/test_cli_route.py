@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
-from cli_helpers import MINIMAL_GPX, _issue, _issue_codes, _new_run, _run, _run_exiting
+from helpers.cli_helpers import MINIMAL_GPX, _issue, _issue_codes, _new_run, _run, _run_exiting
 
 from gpx_to_trip.models import (
     MODELS,

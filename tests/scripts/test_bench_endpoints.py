@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import importlib.util
 import sys
-from pathlib import Path
 
 import pytest
+from helpers.paths import REPO_ROOT
 
 from gpx_to_trip.places import CATEGORIES
 
-_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "bench_endpoints.py"
+_SCRIPT = REPO_ROOT / "scripts" / "bench_endpoints.py"
 _spec = importlib.util.spec_from_file_location("bench_endpoints", _SCRIPT)
 bench = importlib.util.module_from_spec(_spec)
 sys.modules["bench_endpoints"] = bench
 _spec.loader.exec_module(bench)
 
-GPX = str(Path(__file__).resolve().parents[1] / "example" / "single-day.gpx")
+GPX = str(REPO_ROOT / "example" / "single-day.gpx")
 
 
 def test_radius_overrides_group_by_category_in_order():

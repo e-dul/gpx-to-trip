@@ -7,7 +7,7 @@ from datetime import time
 from pathlib import Path
 
 import pytest
-from cli_helpers import (
+from helpers.cli_helpers import (
     _events,
     _found,
     _issue,
@@ -20,6 +20,7 @@ from cli_helpers import (
     _sound_plan,
     _write,
 )
+from helpers.paths import REPO_ROOT
 from pydantic import ValidationError
 
 from gpx_to_trip import research
@@ -248,11 +249,114 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert rows[1]["derived_from"] == ["plans/plan-v1.json"]
 
 
+def _validated_run(capsys, tmp_path) -> tuple[str, dict]:
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+    _, envelope = _run(capsys, "validate-plan", f"{run}/plans/plan-v1.json", "--run", run)
+    return run, envelope
+
+
+def test_a_verdict_is_recorded_against_the_plan_version_it_checked(capsys, tmp_path):
+    """FLW-08/09: the verdict is a run document, bound to its plan by derived_from."""
+    run, envelope = _validated_run(capsys, tmp_path)
+
+    assert envelope["data"]["recorded_as"] == "validation/validation-001.json"
+    assert "validation_not_recorded" not in _issue_codes(envelope)
+    recorded = json.loads((Path(run) / "validation/validation-001.json").read_text("utf-8"))
+    assert recorded["plan"] == "plans/plan-v1.json"
+    # The document has no envelope, so unlike the response it carries the status.
+    assert recorded["status"] in ("pass", "warn", "fail")
+    assert recorded["checks"] == envelope["data"]["checks"]
+    row = next(
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
+        if row["kind"] == "validation"
+    )
+    assert row["derived_from"] == ["plans/plan-v1.json"]
+
+
+def test_a_report_on_a_validated_plan_names_its_verdict(capsys, tmp_path):
+    run, envelope = _validated_run(capsys, tmp_path)
+    assert envelope["status"] != "error", envelope["issues"]
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    assert "report_plan_unvalidated" not in _issue_codes(report)
+    assert report["data"]["validation"]["path"] == "validation/validation-001.json"
+    row = next(
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
+        if row["kind"] == "report"
+    )
+    assert row["derived_from"] == ["plans/plan-v1.json", "validation/validation-001.json"]
+
+
+def test_a_report_on_a_plan_never_validated_says_so(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+
+    code, report = _run(capsys, "save-report", "--run", run)
+
+    # Reported, not refused: an unvalidated report still serves the rider.
+    assert code == EXIT_OK
+    issue = _issue(report, "report_plan_unvalidated")
+    assert issue["severity"] == "warning"
+    assert issue["detail"] == {"plan": "plans/plan-v1.json", "validation": None}
+    assert report["data"]["validation"] is None
+
+
+def test_a_verdict_on_an_earlier_version_does_not_cover_the_newest(capsys, tmp_path):
+    run, _ = _validated_run(capsys, tmp_path)
+    _run(capsys, "save-plan", _three_day_plan(tmp_path), "--run", run)
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    assert report["data"]["plan"] == "plans/plan-v2.json"
+    assert _issue(report, "report_plan_unvalidated")["detail"]["validation"] is None
+
+
+def test_a_failed_verdict_does_not_cover_the_plan(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+    recorded = Path(run) / "validation" / "validation-001.json"
+    _run(capsys, "validate-plan", f"{run}/plans/plan-v1.json", "--run", run)
+    verdict = json.loads(recorded.read_text("utf-8"))
+    recorded.write_text(json.dumps({**verdict, "status": "fail"}), encoding="utf-8")
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    issue = _issue(report, "report_plan_unvalidated")
+    assert issue["detail"]["validation"] == {
+        "path": "validation/validation-001.json",
+        "status": "fail",
+    }
+
+
+def test_a_verdict_with_no_plan_version_to_bind_to_is_reported(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    _, inside = _run(capsys, "validate-plan", str(path), "--run", run)
+    _, outside = _run(capsys, "validate-plan", str(path))
+
+    assert inside["data"]["recorded_as"] is None
+    assert _issue(inside, "validation_not_recorded")["severity"] == "warning"
+    # Without --run the call is exploratory, and unrecorded by design.
+    assert outside["data"]["recorded_as"] is None
+    assert "validation_not_recorded" not in _issue_codes(outside)
+    assert not (Path(run) / "validation").exists()
+
+
 def test_the_notice_in_the_code_is_the_one_the_procedure_states():
     """The text is decided in procedure.md § Required notice; this copy must match it."""
-    procedure = (
-        Path(__file__).resolve().parent.parent / "docs" / "trip-planning" / "procedure.md"
-    ).read_text(encoding="utf-8")
+    procedure = (REPO_ROOT / "docs" / "trip-planning" / "procedure.md").read_text(encoding="utf-8")
     quoted = procedure.split("## Required notice", 1)[1]
     block = [line[2:].strip() for line in quoted.splitlines() if line.startswith("> ")]
     stated = " ".join(block)

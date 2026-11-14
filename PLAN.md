@@ -80,7 +80,7 @@ whose findings are the next slice's first register.
 
 **A consolidation slice after every two or three feature slices** (owner,
 2026-11-14, from slice 7g): it changes no product behaviour, reads
-`tests/test_doc_budget.py`'s warnings, empties and deletes the closed slice
+`tests/repo/test_doc_budget.py`'s warnings, empties and deletes the closed slice
 files into docs/plan/history.md, and re-measures the planning load. 7g was the
 first; docs/plan/slice-8c.md, which triages docs/plan/engineering.md, is the
 next.
@@ -784,8 +784,9 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7f.md** (owner, 2026-11-14), its test-suite layout included,
-then slice 8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the
+**docs/plan/slice-7f.md** (owner, 2026-11-14): the test-suite layout and
+FLW-08/09 (D-66, 0.3.1) are built; the two decided rules and `R4` remain. Then
+slice 8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the
 second consolidation — engineering.md triaged, the planning load trimmed, closed
 slice files removed, the code-structure items — runs before slice 9.
 

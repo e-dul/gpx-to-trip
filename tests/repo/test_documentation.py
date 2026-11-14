@@ -11,9 +11,9 @@ for fear of a dangling reference somewhere.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from helpers.paths import REPO_ROOT as ROOT
+
 SPECIFICATION = ROOT / "docs" / "specification.md"
 LESSONS = ROOT / "docs" / "trip-planning" / "lessons.md"
 
