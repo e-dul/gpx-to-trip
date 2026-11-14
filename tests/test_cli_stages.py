@@ -271,6 +271,9 @@ def test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it
     code, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
     assert code == EXIT_OK, saved
     assert saved["data"]["adjustment"] == "stages/adjustment-v1.json"
+    # Slice 7e run 1: the message named the selection and not the adjustment
+    # the days came from, though the row was right.
+    assert "stages/adjustment-v1.json adjusted it" in saved["message"]
     plan = json.loads(Path(saved["data"]["path"]).read_text())
     names = [stop["name"] for stop in plan["days"][0]["stops"]]
     assert "Bistro" in names and "Bar" not in names

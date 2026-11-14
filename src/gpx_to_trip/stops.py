@@ -29,7 +29,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -807,17 +807,26 @@ def place_day_stops(
         reach_budget_m=reach_budget_m,
         researched=researched,
     )
+    # A settled break is reached where its place is, not at its mark: a decision
+    # may settle a place well past the mark (slice 7e run 2: km 39.4 for a
+    # break at km 36.0 kept the mark's 12:15). The day's other stops count, the
+    # break itself does not, and its place's hours are read at that arrival.
     for position in positions:
         place = settle.get(position.index)
         if place is not None:
+            others = {**day, "stops": [s for i, s in enumerate(stops) if i != position.index]}
+            reached = _decided_arrival({"at_km": place.at_km}, others, date, legs, leg_times)
+            if reached is not None:
+                arrivals[position.index] = reached
+            at_time = arrivals.get(position.index)
             matches.append(
                 StopMatch(
-                    stop=position,
+                    stop=replace(position, at_time=at_time),
                     categories=(place.category,),
                     place=place,
                     nearest=(),
                     researched=is_researched(place, researched),
-                    hours=hours_reader.evaluate(place.tags.get("opening_hours"), position.at_time),
+                    hours=hours_reader.evaluate(place.tags.get("opening_hours"), at_time),
                     decided=True,
                 )
             )
@@ -1107,7 +1116,8 @@ def place_decided(
             else ", with no weight from its tags"
         )
         + ". The cost and the weight are reported here, not applied: the decision named this "
-        "place, and nothing was ranked against it." + _hours_sentence(reading)
+        "place, and nothing was ranked against it."
+        + _hours_sentence(reading, _research_ids(stop["source_ids"], discovered))
     )
     stop["notes"] = f"{stop['notes']} {note}" if stop.get("notes") else note
 
@@ -1354,30 +1364,47 @@ def _stop_hours(place: Place, reading: hours_reader.Verdict | None) -> StopHours
     )
 
 
-def _hours_sentence(reading: hours_reader.Verdict | None) -> str:
-    """What a stop's note says about the hours the run holds for its place.
+def _hours_sentence(reading: hours_reader.Verdict | None, research_ids: Sequence[str] = ()) -> str:
+    """What a stop's note says about its place's mapped hours.
 
     Said on every reading, including unknown. A note that mentions the hours
     only when they are inconvenient leaves a reader unable to tell a place
     checked and open from one never checked at all.
+
+    The reading is of the mapped ``opening_hours`` alone. Where research
+    sources stand behind the stop, the note names them, so an unknown mapped
+    value does not read as the run knowing nothing (slice 7e run 1: a verified
+    opening sat beside "Its opening hours are unknown here").
     """
     if reading is None:
         return ""
+    research = (
+        f" Research sources for this stop, which this reading does not read: "
+        f"{', '.join(research_ids)}."
+        if research_ids
+        else ""
+    )
     if reading.reading == "unknown":
         return (
-            f" Its opening hours are unknown here: {reading.reason} That is the normal case "
-            "and not a sign the place is shut."
+            f" Its mapped opening hours are unknown: {reading.reason} That is the normal "
+            "case and not a sign the place is shut." + research
         )
     if reading.reading == "open":
         return (
-            f" The hours this run already holds have it open when the rider arrives: "
-            f"{reading.reason}. Mapped, not verified -- a crowd-sourced time is a lead."
+            f" Its mapped hours have it open when the rider arrives: "
+            f"{reading.reason}. Mapped, not verified -- a crowd-sourced time is a lead." + research
         )
     return (
-        f" The hours this run already holds say it is shut when the rider arrives: "
+        f" Its mapped hours say it is shut when the rider arrives: "
         f"{reading.reason}. Mapped, not verified: the value may be wrong, and it is a lead "
-        "to settle rather than a closure established."
+        "to settle rather than a closure established." + research
     )
+
+
+def _research_ids(source_ids: Sequence[str], discovered: Discovered) -> list[str]:
+    """The stop's sources that are not a discovery pass's own register."""
+    mapped = {i for ids in discovered.source_ids.values() for i in ids}
+    return [i for i in source_ids if i not in mapped]
 
 
 def _shut_issue(

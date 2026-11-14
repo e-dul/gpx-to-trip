@@ -430,6 +430,8 @@ def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
     assert stop.placement is not None
     assert stop.placement.placed_by == "decision"
     assert stop.at_km == pytest.approx(20.1)  # the place's position, not the reading's
+    # The plan carries what §3.1 resolved, so the report counts it (slice 7e run 2).
+    assert stop.resolution == "place"
 
 
 def test_a_stop_research_settled_cites_the_research_sources():
@@ -538,6 +540,25 @@ def test_a_settled_place_is_a_decision_at_the_breaks_own_minutes():
     assert meal.placement.placed_by == "decision"
     assert meal.placement.candidates_in_reach is None  # nothing was ranked
     assert meal.duration_min == _meal(named).duration_min
+
+
+def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
+    """Slice 7e run 2: Tkalnia at km 39.4 kept the 12:15 of a break marked at km 36.0."""
+    far = _food(43.4, 3, name="Tkalnia")
+    context = StopContext(_discovered(_food(40.3, 1, name="Bar"), far))
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    marked = _meal(named)
+
+    adjusted, _ = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_adjust("settle", 3)]
+    )
+
+    meal = _meal(adjusted)
+    assert meal.name == "Tkalnia"
+    assert meal.at_km == pytest.approx(43.4)
+    clock = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
+    # 3.1 km past the Bar at 3 riding minutes a km: about nine minutes later.
+    assert clock(meal.arrival) - clock(marked.arrival) == pytest.approx(9, abs=1)
 
 
 def test_a_visit_longer_than_its_break_is_the_riders_question_and_adds_nothing():

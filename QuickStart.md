@@ -609,32 +609,17 @@ quota the run's research plan gave that worker's topic. An overrun is a
 and refusing would lose the record of them. A spend left unreported is a
 warning too — it is unknown, not zero.
 
-`data.cost` carries the three axes of what a result cost, and each is known by
-a different party:
+`data.cost` carries what a result cost:
 
-| Axis | Comes from | Missing means |
+| Figure | Comes from | Missing means |
 | --- | --- | --- |
 | `retrievals_spent` | the worker's own count | a warning; it is countable by construction |
-| `runtime_s` | **the caller**: `--started-at $(date +%s)` read before dispatching, and the tool subtracts it from the clock at save time | a warning — a worker has no clock among its tools, so nobody else could have timed it |
-| `elapsed_since_plan_s` | **the run itself**: the gap between the research plan being saved and this result | nothing, where the run holds no research plan |
-| `tokens` | the harness's transcript | nothing; no model can see its own usage, so the field is where the figure will land |
+| `elapsed_since_plan_s` | **the tool**: the gap between the research plan being saved and this result | unknown, where the run holds no research plan |
 
-`--started-at` takes the clock as it read before the worker was dispatched, in
-Unix seconds, and the elapsed time is computed here rather than by the caller:
-a duration a model worked out by hand is one nothing checked. `--runtime-s`
-takes a duration already in hand instead; giving both is a usage error, since
-two sources for one figure is what these flags exist to avoid. Either one,
-where the result already states a runtime, saves the measured figure and
-reports both (`worker_runtime_restated`) — the caller holds the clock, and
-neither figure is dropped silently.
-
-`elapsed_since_plan_s` needs no flag: both timestamps are already in the run,
-so the response carries it wherever a research plan exists. It is an **upper
-bound and not a runtime** — it also covers the coordinator composing the
-briefs, and with workers in flight at once it covers the others — so it keeps
-its own field and never fills `runtime_s`. With it in hand, a missing
-measurement is reported as `info` rather than a warning: the run can say
-roughly what its research took, and what is left is the precision.
+`elapsed_since_plan_s` needs no flag and is not the worker's to write: it is
+left out of the worker contract, and a value in a result is replaced. It is an
+upper bound — it also covers the coordinator composing the briefs, and with
+workers in flight at once it covers the others.
 
 A candidate joins back to discovery on its OSM reference, not on its name.
 `osm_type` and `osm_id` are given together or left null, and null is how a

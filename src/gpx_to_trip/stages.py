@@ -571,6 +571,7 @@ def _decided(span: Span, candidates: Sequence[StopCandidate], last: bool) -> lis
             "duration_min": minutes or 0.0,
             "at_km": at_km,
             "candidate_id": candidate.candidate_id,
+            "resolution": outcome.resolution,
             "notes": f"The rider's line {reading.line!r}"
             + ("." if minutes is not None else "; no length was given, so it counts as 0."),
         }

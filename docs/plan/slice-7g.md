@@ -82,7 +82,7 @@ In the order that makes each next one safe.
   - [ ] the oversized `D-` entries cut to decision, reason and rejected
         alternatives, their design moving to docs/development.md;
   - [ ] the files of slices closed before the slice-closing rule (4, 5, 6,
-        6a, 7c, 7d, and 7a once 7e's run is read) emptied by that rule and
+        6a, 7c, 7d, 7a and 7e — 7e's run read 2026-11-14) emptied by that rule and
         deleted, with docs/plan/pass-1.md, docs/plan/pass-2.md,
         docs/plan/slice-7a-map.md, docs/plan/slice-7a-map-dossier.md and
         docs/plan/slice-x.md going the same way once each finding they hold

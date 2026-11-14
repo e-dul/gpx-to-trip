@@ -6,7 +6,6 @@ import argparse
 import itertools
 import json
 import re
-import time as time_module
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -236,29 +235,6 @@ def _add_save_worker_result(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
-        "--started-at",
-        type=float,
-        default=None,
-        metavar="EPOCH_S",
-        help=(
-            "The clock as it read before the worker was dispatched, in Unix seconds "
-            "(`date +%s`). The runtime is this subtracted from now, by the tool: the "
-            "caller holds the clock because a worker has none among its tools, and the "
-            "subtraction is code's because a figure a model worked out by hand is one "
-            "nothing checked. Use --runtime-s instead where a duration is already in hand."
-        ),
-    )
-    parser.add_argument(
-        "--runtime-s",
-        type=float,
-        default=None,
-        help=(
-            "How long the worker took, in seconds of wall time, where something already "
-            "measured it. Prefer --started-at, which leaves the arithmetic here. Omitted, "
-            "and with no --started-at, the runtime stays unknown and the response says so."
-        ),
-    )
-    parser.add_argument(
         "--run",
         required=True,
         help=(
@@ -314,58 +290,21 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     sources_read = document_read(run, "sources")
     recorded = _recorded_sources(sources_read.path) if sources_read.path else {}
     carried = _carried_sources(result, recorded)
-    # The caller's measurement of the delegation, which the worker cannot make.
-    # A figure already in the document is not overwritten silently: the two
-    # disagreeing is a thing to see rather than a thing to resolve here.
-    timing: list[Issue] = []
-    measured = args.runtime_s
-    if args.started_at is not None:
-        if args.runtime_s is not None:
-            return Result.input_error(
-                "save-worker-result",
-                "worker_runtime_given_twice",
-                "--started-at and --runtime-s both state the runtime. Give the clock "
-                "reading or the duration, not both: two sources for one figure is the "
-                "thing this flag exists to avoid.",
-            )
-        # The clock is read here rather than passed in, so the elapsed time is
-        # the tool's subtraction and not the caller's.
-        measured = max(0.0, time_module.time() - args.started_at)
-    if measured is not None:
-        if result.runtime_s is not None and result.runtime_s != measured:
-            timing.append(
-                Issue(
-                    code="worker_runtime_restated",
-                    severity="warning",
-                    message=(
-                        f"The result states {result.runtime_s} s and the call measured "
-                        f"{measured:.1f} s. The measured figure is saved, because the "
-                        "caller is the one holding a clock, and both are reported here."
-                    ),
-                    detail={
-                        "worker": result.worker,
-                        "stated_s": result.runtime_s,
-                        "measured_s": measured,
-                    },
-                )
-            )
-        result = result.model_copy(update={"runtime_s": measured})
-
-    # What the run can say about the duration without anyone having measured
-    # it: the gap between the research plan and this result. The research plan
-    # is when the briefs went out, so this bounds the worker's own time from
-    # above rather than reporting it.
+    # The one duration a result carries: the gap between the research plan and
+    # this result. The research plan is when the briefs went out, so this
+    # bounds the worker's own time from above. Always the tool's figure: a
+    # value the worker wrote is replaced, and with no plan it is unknown.
+    elapsed: float | None = None
     if plan is not None and plan.created_at is not None:
-        elapsed = (datetime.now(UTC) - plan.created_at).total_seconds()
-        if elapsed >= 0:
-            result = result.model_copy(update={"elapsed_since_plan_s": elapsed})
+        gap = (datetime.now(UTC) - plan.created_at).total_seconds()
+        elapsed = gap if gap >= 0 else None
+    result = result.model_copy(update={"elapsed_since_plan_s": elapsed})
 
     issues = [
         *_worker_result_issues(
             result, references, places_read, places_path, recorded, sources_read.path
         ),
         *spend_issues(result, topic),
-        *timing,
     ]
     if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
@@ -418,16 +357,11 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         "retrievals_spent": result.retrievals_spent,
         "topic": topic.name if topic else None,
         "retrieval_quota": topic.retrieval_quota if topic else None,
-        # The three axes together, so a reader sees what this result cost
-        # without joining three fields, and sees a null as the unknown it is.
-        # Only the retrievals are bounded (A-17); the other two are collected
-        # to be read, because research was 31% of a run's wall time and no
-        # artifact said so.
+        # What this result cost, a null being the unknown it is. Only the
+        # retrievals are bounded (A-17); the time is collected to be read.
         "cost": {
             "retrievals_spent": result.retrievals_spent,
-            "runtime_s": result.runtime_s,
             "elapsed_since_plan_s": result.elapsed_since_plan_s,
-            "tokens": result.tokens,
         },
         "budget_note": result.budget_note,
         "note": (
@@ -1119,7 +1053,10 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         )
 
     message = f"Saved version {version} of {plan.title!r} with {len(plan.days)} days to {path}." + (
-        f" Built from {variant_id}, as the run's selection chose it." if variant_id else ""
+        f" Built from {variant_id}, as the run's selection chose it"
+        + (f" and {adjustment_path} adjusted it." if adjustment_path else ".")
+        if variant_id
+        else ""
     )
     data = {
         "path": str(path),

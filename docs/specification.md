@@ -1315,6 +1315,8 @@ question now also blocks.
 What makes a lead verified is answerable from fields that already exist on
 `Source`: **a claim is verified when a source of tier `official` carries it,
 with `retrieved_at` set and `applies_to` covering the date it is planned for.
+A source whose `status` is not `used` verifies nothing: a page recorded as
+`inconclusive`, `conflicting` or `superseded` did not establish the claim.
 Everything else is a lead, and a lead reaches a plan marked as one or not at
 all.** This settles §6's research-budget question in the only terms the
 project can check.
@@ -1337,8 +1339,11 @@ verification for a November ride, which is exactly the Kościół Pokoju case.
 
 **What of this is now checked.** `validate-plan`'s
 `claims_verified_or_leads` reads each researched stop's cited sources against
-the day it is planned for: tier `official`, `retrieved_at` set, and
-`applies_to` covering that date. A stop with no such source rests on a lead and
+the day it is planned for: tier `official`, `status` `used`, `retrieved_at`
+set, and `applies_to` covering that date. The status clause came from slice 7e
+run 2: an official menu page recorded `inconclusive`, its `applies_to` saying it
+"does not cover 2026-11-14", passed as verified because the date in that
+sentence was read as the period. A stop with no such source rests on a lead and
 is reported as doing so. Where an `applies_to` carries no date the coverage is
 **untestable** and reported as that rather than as either answer — free text
 with no date in it says nothing, and calling it coverage would be D-04's fault
@@ -1478,35 +1483,22 @@ was planned on, so a run planned on the test figures is never read as a run
 planned on A-17's.
 The test figures are not a measurement of anything and say so at the constant.
 
-**Three axes, known by three parties, and only one of them bounded.** A result
-also carries `runtime_s` and `tokens`, and `save-worker-result` returns the
-three together as `data.cost`. The retrievals are the worker's own count. The
-**wall time is the caller's measurement**, because a research worker's tools are
-`Read`, `Write`, `WebSearch` and `WebFetch` and none of them is a clock —
-asking the worker for the figure would ask it to invent one, which is the fault
-D-04 exists against. The caller reads the clock before dispatching and passes
-that reading (`--started-at`); the subtraction is the tool's, so the duration is
-a calculation and not model arithmetic. `--runtime-s` takes an already-measured
-duration, and the two together are refused.
-Saving without it warns (`worker_runtime_unreported`); a measured figure that
-disagrees with one the document states is saved and both are reported
-(`worker_runtime_restated`), since the caller is the party holding the clock.
-**A fourth figure is derived rather than reported**:
+**Two figures, and only one of them bounded.** `save-worker-result` returns
+`data.cost`: `retrievals_spent`, the worker's own count, and
 `elapsed_since_plan_s`, the gap between the run's research plan and the result,
-computed by `save-worker-result` from two timestamps the run already holds. It
-bounds the worker's own time from above — it covers the briefs and any worker
-running beside this one — so it is a separate field and never fills
-`runtime_s`; an approximation filed as a measurement would be the invention
-D-04 is against. Where it exists, a missing measurement is reported as `info`
-rather than a warning, because the run can then say roughly what its research
-took. **Tokens nothing supplies yet**: no model can see its own usage, the figure
-lives in the harness's transcript, and the field is where it will land rather
-than a figure to expect, so its absence is not reported as withheld. Neither
-new axis is capped — A-17 bounds retrievals and nothing bounds wall time or
-tokens — so they are collected to be read before anything is decided on them.
-Why they are collected at all is measured: research was 31% of one run's wall
-time and no artifact in that run said so, while the one figure the contract did
-require bounds nothing a rider waits for.
+computed from two timestamps the run already holds. The duration is the tool's
+and never the worker's — a research worker's tools are `Read`, `Write`,
+`WebSearch` and `WebFetch`, none of them a clock, and asking for the figure
+would ask it to invent one (D-04) — so the field is left out of the schema a
+worker writes against, and a value a worker writes is replaced. It bounds the
+worker's own time from above: it covers the briefs and any worker running
+beside this one. A dispatcher-measured `runtime_s` (`--started-at`,
+`--runtime-s`) and a `tokens` field were retired on 2026-11-14 (owner): slice
+7e run 2 measured both durations for every worker and they agreed within 3 s,
+so the clock reads cost the planner work for no information, and nothing could
+fill `tokens`. Only retrievals are capped (A-17); the time is collected to be
+read, because research was 31% of one run's wall time and no artifact in that
+run said so.
 
 Two topics must also be distinguishable in the run: distinct names, and
 distinct workers, since `save-worker-result` derives a result's path from the
@@ -2337,7 +2329,9 @@ different request version than the plan answers.
   and warns on every document a later revision supersedes, naming the newest:
   a plan answering `request-record-v1` when the run holds `-v2` answers a
   request the rider has since changed. It reads the rows' `supersedes`, so it
-  needs no clock and is not a freshness policy (D-45). Re-running the steps
+  needs no clock and is not a freshness policy (D-45). A document reached only
+  through the revision that replaced it is not stale — a revision derives from
+  the version it revises — and its own inputs are still walked (slice 7e run 2). Re-running the steps
   from the earliest superseded document is the agent's call (§10).
 - **Both checks read the plan's own row**, not the run's newest documents, and
   report themselves unverifiable when there is no run or the plan is not one
@@ -2597,11 +2591,13 @@ against discovered places; a check that each interest was served.
 ### D-63 — A rider's longer stop takes the place of the rule break beside it
 
 A rule break (A-12, D-34) is dropped where a rider's resolved stop with a
-length sits within A-18's stretch of the break's riding-time mark (±
-`AREA_STRETCH_H`) and is at least as long as the break. A rest break goes to
-any such stop; a meal break only to one whose kind is `meal` or `food`,
-because a visit is not a meal. A rider stop takes at most one break, the
-nearest. The break's minutes leave the day's budget — the rider's stop already
+length is at least as long as the break and, for a rest break, sits within
+A-18's stretch of the break's riding-time mark (± `AREA_STRETCH_H`). A rest
+break goes to any such stop. A meal break goes only to a stop whose kind is
+`meal` or `food`, because a visit is not a meal, and to one anywhere in the
+day: the rider eats once, when they chose to. Meal breaks are matched first,
+so a rider meal is not spent on a rest break beside it. A rider stop takes at
+most one break, the nearest. The break's minutes leave the day's budget — the rider's stop already
 holds them — so the day carries the rider's minutes once, as D-60's addition,
 and `stop_budget.absorbed_minutes` keeps `total = derived + rounding −
 absorbed` checkable. Each absorption is reported as
@@ -2613,6 +2609,12 @@ Reason: slice 7e task 21's first run placed the rider's 60-minute visit to
 Twierdza Srebrna Góra at km 19.6 and then the rule's 1 h rest at Fort Rogowy,
 400 m on and inside the same fortress. The rule reads riding time and nothing
 the rider decided, so a break the visit already gave was owed twice.
+
+The meal's day-wide reach comes from the run of 2026-11-14 on the same
+track: the rider's 30-minute lunch by Jezioro Bielawskie (km 40.7) fell 0.39 h
+of riding past the rule's meal mark, outside the stretch, so the day carried
+the rule's meal at a supermarket 6.5 km earlier as a second lunch the rider
+then asked to remove.
 
 Rejected: resetting the riding clock at a rider stop, which moves every later
 mark and the meal with it; absorbing a meal into a visit; absorbing a break
@@ -2651,9 +2653,14 @@ the newest plan and reported the first plan's services worker as owning no
 topic; and the fortress the first pass verified from the operator's pages
 cited only the discovery query, so the plan read it as a lead.
 
-**The package is 0.3.0**, with D-63: a run's stages, research plans and
-stops record what 0.2 did not — `absorbed_minutes`, a cap net of earlier
+**The package is 0.2.1**, with D-63: a run's stages, research plans and
+stops record what 0.2.0 did not — `absorbed_minutes`, a cap net of earlier
 plans, research source ids on a stop — so `tool_version` tells the two apart.
+**0.2.2** carries the fixes runs 1 and 2 of slice 7e task 21 found: a source
+not `used` verifies nothing (D-29), a worker result carries one duration and no
+`tokens` (D-36), a revision the plan already replaced is not stale (D-56), a
+rider's stop records its `resolution`, and run documents and responses are
+written at `output.JSON_INDENT`.
 
 Rejected: recording the plan a result answered in the result, which is the
 writers' adoption of 7d's naming mechanism (docs/plan/slice-8a.md § *Carried

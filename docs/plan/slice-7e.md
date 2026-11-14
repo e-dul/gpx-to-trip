@@ -1,7 +1,9 @@
 # Slice 7e — §3.1 resolves what the rider named, and §4 proposes stages
 
-**Status: created 2026-11-09, on the project owner's decision, after
-docs/trip-planning/procedure.md was revised to 1.2v.** The second of the two
+**Status: closed 2026-11-14**: task 21's closing run,
+`runs/20261114T110140Z-single-day`, was read by this slice, docs/plan/slice-7a.md
+and docs/plan/slice-7d.md. Created 2026-11-09, on the project owner's
+decision, after docs/trip-planning/procedure.md was revised to 1.2v. The second of the two
 alignment slices: docs/plan/slice-7d.md is the alignment that is a rename and a
 path, this one is the two steps the revision added that have no tool behind
 them. It runs after 7d, whose naming mechanism its artifacts adopt.
@@ -115,7 +117,7 @@ Revised 2026-11-11.
 - [x] **2. §4 groundwork** — done 2026-11-12: 8a; 13 merged into 8.
 - [x] **3. §4** — done 2026-11-13: 9 (+ 12) → 10.
 - [x] **4. §6** — done 2026-11-13: 15 → 11 → 17, 16, 18.
-- [ ] **5. Close** — 21. (19 done 2026-11-13.)
+- [x] **5. Close** — done 2026-11-14: 21, the closing run read by 7a, 7d and 7e. (19 done 2026-11-13.)
 - **Done:** 19, the documents and SKILL.md mapped onto procedure 1.3v (D-62), 2026-11-13. 18, the report states the plan's granularity and puts an area's choices to the rider, 2026-11-13. 16, §6's *Agent owns* narrowed and the buffer as `propose-stages --buffer-h`, 2026-11-13. 17, procedure 1.3v's §4 / §6 division, 2026-11-13. 11, the day-level commands retired and one chain left (D-61, 0.2.0), 2026-11-13. 15, `adjust-variant` and a visit counted once (D-60), 2026-11-13. 10, `select-variant`, `save-plan` from the selection, `boundary_reason` and its check (D-59), 2026-11-13. 9 with 12, a variant's stops, the area-based variant and the days' windows (D-58, A-18, D-40 amended), 2026-11-13. 8, `propose-stages` (D-57), 2026-11-12. 14, discovery times nothing and `route_view` reads it at the trip's pace (D-23 amended), 2026-11-12. 8's design, 2026-11-12. 13 merged into 8, 2026-11-12. 8a, `places` split into four modules, 2026-11-12. 4b, a plan answers its request (D-56), 2026-11-12. 4a, `StopReading.minutes`, 2026-11-12. 4, `resolve-stops` and `save-stop-candidates` with 5's rules and 1's reader, 2026-11-12 (D-55). 3, both contracts, 2026-11-12. 7 decided, 2026-11-12. 0, 2026-11-12 — request versions through `write_revision` (task
   21's adoption of `save-request`), and `pacing` with `TripPacing` (task 11's
   first half); its third part moved into 14. 2; 6 decided; 1's field (D-53); 13's loop figure and `rider`
@@ -1287,11 +1289,11 @@ mapped, so §3.1 and §4 are executed by the tools this slice built rather than
 by hand. Three readings, none restating another, each written once in its
 reader's file. Rewritten 2026-11-13 after tasks 9–19 changed the chain.
 
-**Expect a few runs, not one** (owner, 2026-11-13). First, several requests
-over the default single-day track (`example/single-day.gpx`), each a fresh run,
-with fixes landing between them; then, once those hold, the owner's own runs.
-The readings below are taken from the run that closes this slice, and a
-finding from an earlier run is fixed rather than carried.
+**Two runs, then one closing run** (owner, 2026-11-14; replaces 2026-11-13's
+*a few runs*). Runs 1 and 2 over `example/single-day.gpx` already carried the
+owner's feedback. The fixes below land, and then one test run checks the
+experience. The readings below come from that run, and a finding from an
+earlier run is fixed rather than carried.
 
 **It is the first run that can find a bug, and it should be read that way.**
 docs/plan/slice-6a.md's run found two defects in its own slice's code, both
@@ -1303,12 +1305,13 @@ a regression test**, not carried to the next slice, unless it is a design
 question rather than a fault.
 
 - **How to run it.**
-  - [ ] A fresh run per request through `/plan-trip`, every call with `--run`;
+  - [x] A fresh run per request through `/plan-trip`, every call with `--run`;
         the track `example/single-day.gpx`; requests stating no day boundaries,
         varied — a stated pace or stop pattern, a rider-named stop, a limit the
         route tests.
-  - [ ] Package 0.3.0, so the manifest's `tool_version` separates these runs
-        from 0.1's and from run 1's 0.2.0 (D-48, D-61, D-64).
+  - [x] Package 0.2.2 once the fixes below land, so the closing run's
+        `tool_version` separates it from runs 1 and 2 (0.2.0, 0.2.1; D-48,
+        D-61, D-64). Owner, 2026-11-14, in place of 0.3.0.
 - **The runs, in order.** One line per run: its id, its request, how it
   closed, and each defect it found with the fix and its regression test. A
   design question it raised goes to the slice that owns it and is named here.
@@ -1356,7 +1359,8 @@ question rather than a fault.
        malformed search.
      - Plan quality: the pacing model left the day three hours short of the
        rider's hard finish (13:54 against 17:00); the rider, not the plan,
-       filled it.
+       filled it. Tracked in docs/plan/engineering.md § *A day well inside its
+       deadline, and a buffer that speaks when it matters* (2026-11-14).
      - **The owner's reading, 2026-11-13.** A better experience than pass 1
        and 2, the rider more involved. Overpass answered much faster without
        a cache (eight categories, 5–32 s a query). **Cost is the blocker**:
@@ -1378,6 +1382,19 @@ question rather than a fault.
        pasted into the brief: the planner would pay it per brief and retype it.
        **Built 2026-11-13, D-64**:
        `test_a_research_plan_writes_the_worker_contract_into_the_run`.
+     - **Every worker loaded the development instructions.** All three
+       transcripts open with CLAUDE.md and its imports — AGENTS.md, both
+       `.claude/rules/` files — and the owner's MEMORY.md index: about 13 KB a
+       call, rules AGENTS.md says are not for agents executing trip planning.
+       The owner added `omitClaudeMd: true` to both worker definitions. It
+       is a documented subagent field (code.claude.com/docs/en/sub-agents,
+       Claude Code ≥ 2.1.271; this machine runs 2.1.311) dropping user,
+       project and local CLAUDE.md with their `@` imports and rules. The docs
+       say auto memory never reaches a subagent, yet run 1's workers carried
+       MEMORY.md in the same startup block, so whether the field drops it too
+       is run 2's to show: grep a worker transcript for the AGENTS.md heading
+       and a MEMORY.md line. Nothing the workers need is in CLAUDE.md — their
+       definitions send them to research-worker.md.
      Measurements: `stages-v<N>.json` 78 / 84 / 94 KB for one day and two
      variants, each day holding both the placed `stops` and the unplaced
      `schedule.stops` reading "Nothing has been looked up here yet". Area
@@ -1385,45 +1402,234 @@ question rather than a fault.
      a hard train and an unmeasured ride to the station. Place sets against
      `20261105T200405Z-single-day`: nothing lost; food, supplies, water
      identical; rest +201, attraction +3; natural, overnight and toilets new.
+  2. The track alone, the request from four multiple-choice answers (10:00,
+     finish ~17:00 as a preference, "a proper lunch", "mostly riding along",
+     default pace), test budget. `20261113T203317Z-single-day`, closed
+     `complete` 2026-11-13, plan v2, `validate-plan` exit 0 with three
+     warnings. One change inside the run: 18 km/h stated, then a 90-minute
+     walk and a 10-minute Żabka stop in Świdnica after the ride (requests v2
+     and v3, research pass 2). Its findings are the run's `lesson` notes.
+     - **Cost, the owner's reading.** The planner's context about 190k tokens
+       at close (run 1: about 180k). The three worker calls about 20–25k each,
+       nearer 20k (run 1: about 50k each). Between the runs the workers
+       gained `omitClaudeMd: true` and the run-local 8.4 KB contract in place
+       of `models.py`; which of the two accounts for how much is not
+       measured: no worker transcript was grepped. The planner, not the
+       workers, is now the cost. **Accepted (owner, 2026-11-14)**: the drop is
+       taken as mostly `omitClaudeMd`'s and is not measured further.
+     Measurements: `stages-v<N>.json` 227 / 212 / 254 KB for one day and six
+     variants (1–3 days: no limit bounds the count) — too large to read whole;
+     the planner read it through filtered queries. Buffer: the 0.75 h default,
+     reason in `selection-v1.json`. `tool_version` 0.2.1, not 0.3.0.
+  3. The closing run. Rider words in conversation: Saturday, 09:30, "nothing
+     over 70 km", castles, the Srebrna Góra fortress as a must, lunch near
+     Bielawa Lake, 17 km/h; test budget. `20261114T110140Z-single-day`,
+     closed `complete` 2026-11-14, plan v2, `validate-plan` exit 0 with two
+     warnings. Requests v1–v3: the fortress "recomended tour time + 15min",
+     rounded by the rider to 90 min once research gave a 70-minute tour (a
+     lead), lunch 30 min, then after report v1 a 1 h walk and a 10-minute
+     Żabka stop in Świdnica, and the Dino stop removed.
+     - **A rider meal outside A-18's stretch left the rule meal in place.**
+       The lake lunch (km 40.7) fell 0.39 h past the rule's meal mark, so the
+       day held a second lunch at a supermarket 6.5 km earlier, and the rider
+       asked for it to go. **Fixed 2026-11-14, D-63 amended**: a meal break
+       goes to a rider meal anywhere in the day, meal breaks matched first;
+       `test_a_rider_meal_far_from_the_meal_mark_still_takes_its_place`,
+       `test_a_rider_meal_beside_a_rest_break_goes_to_the_meal_break`. No
+       version bump (owner, 2026-11-14), so this run's `tool_version` 0.2.2
+       does not tell it apart from code without the fix.
+     - **Carried, D-64's known limit**: a plan saved from a selection with no
+       adjustment cites no research, so the fortress reads as a lead in
+       `claims_verified_or_leads` beside the operator's official hours in
+       the plan's sources. This finding and the run's smaller ones are in
+       docs/plan/engineering.md § *What the closing run of slice 7e found*.
+     - The sights worker spent 6 of its 5 retrievals, having lost count over
+       parallel calls; recorded as `worker_over_its_quota`.
+       `claims_have_sources` warns on the rider's own walk, a position at the
+       route's end that has nothing to cite.
+     - **Cost, the owner's reading.** The planner's context about 185k tokens
+       at close, an estimate from a few readings during planning (run 2:
+       about 190k). Worker calls by the harness's count: services 17.6k
+       tokens, 7 tool calls, 23 s; sights 25.7k, 11 tool calls, 79 s (run 2:
+       20–25k each). The owner: services cheaper than before, so the
+       baseline dropped, but more research.
+     - **Compact output (`output.JSON_INDENT = None`) and the run's size.**
+       Tool-written JSON is 970 KB on disk, against 1,575 KB for the same
+       content at indent 2 (−38%); excluding the raw Overpass responses,
+       which are stored as received (513 KB in both runs). Per document:
+       `stages-v<N>` 105–127 KB against 186–220 KB at indent 2 (−43%; five
+       variants, run 2 had six), `places-001` 374 against 584 KB (−36%),
+       `plan-v<N>` 18–21 against 24–27 KB (−24%). The planner's context did not
+       follow: about 185k against 190k, within the estimate's error. No large
+       document was read whole in either run; the planner filtered each
+       through a script, and responses through `head` or a script. The
+       smaller documents do not reach the context; the instructions it reads
+       whole do, and trimming them is docs/plan/slice-7g.md's.
+- **Fixes before the closing run** (owner, 2026-11-14). Each fix comes with a
+  regression test. Runs 1 and 2 found these; the design questions they raised
+  are in docs/plan/engineering.md and are not listed here.
+  - [x] **A research-verified opening reads `hours: unknown`** on the stop:
+        only mapped `opening_hours` is read (`stops.py:308`). Run 1. **Done
+        2026-11-14**: `StopHours` stays the mapped reading; the note says
+        "mapped" and names the stop's research sources;
+        `test_a_decided_stop_s_note_keeps_mapped_hours_apart_from_its_research`.
+  - [x] **The `ValidationError` refusal says "The plan file"** whatever file
+        was given (`cli.py:57`). Run 1. **Done 2026-11-14**: "The input";
+        `test_save_worker_result_rejects_an_unknown_field`.
+  - [x] **`plans/` does not exist** when SKILL step 7 says to write
+        `plans/day-<n>-judgement.json`. Run 1. **Done 2026-11-14**:
+        `create_run` makes it;
+        `test_a_new_run_has_plans_for_the_agents_day_judgements`.
+  - [x] **`save-plan`'s message names the selection**, not the adjustment
+        it was built from. The manifest row is right. Run 1. **Done
+        2026-11-14**, asserted in
+        `test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it`.
+  - [x] **`claims_verified_or_leads` reads an inconclusive official source
+        as verified.** The cause: `Source.covers` read the ISO date inside
+        `applies_to`'s "…does not cover 2026-11-14…" as the period, and
+        `verifies` never reads `status`. A source whose `status` is not `used`
+        is a lead (owner, 2026-11-14), and the contract's `applies_to` asks for
+        the period alone. Run 2: Sowia Spiżarnia passed on a menu page with no
+        hours. **Done 2026-11-14**, D-29 amended;
+        `test_an_official_source_that_did_not_establish_the_claim_is_a_lead`.
+  - [x] **`plan_inputs_are_current` warns about a revision the plan already
+        replaced.** It flags `stop-candidates-v3` reached only through v4's
+        own `derived_from`; a superseded document whose superseder is among
+        the plan's inputs is not stale. Every run that settles a stop line
+        hits it. Run 2. **Done 2026-11-14**: the revision edge is not reported
+        and the walk continues through it, D-56 amended;
+        `test_a_revision_the_plan_already_replaced_is_not_stale`.
+  - **`claims_have_sources` asks a rider's own stop for a source** — moved to
+    docs/plan/slice-8a.md § *Carried in* (owner, 2026-11-14).
+  - [x] **The report header counts a position stop as a place** ("4
+        place(s), 0 position(s)" with the Świdnica walk a position;
+        `report.StopCounts`, task 18). Run 2. **Stored, not inferred**
+        (owner, 2026-11-14): inference from a `candidate_id` with no
+        discovered place would count an unresolved named place as a position.
+        **Done 2026-11-14**: `propose-stages` copies §3.1's
+        `outcome.resolution` onto the rider's stop as `PlannedStop.resolution`
+        (`place` or `position`; an unresolved line places no stop), and
+        `StopCounts` reads it;
+        `test_a_riders_line_resolved_to_a_position_counts_as_a_position`.
+  - [x] **`resolve-stops` offers the first five matches from the route
+        start.** For "Żabka in Świdnica" it listed five at km 0–38 and none of
+        the twenty at km 62–64.7. Run 2. **Two caps** (owner, 2026-11-14): the
+        overall cap grows from 5 as a compromise against document size, and a
+        smaller cap applies where the line gives no km. Where options are left
+        out, the response counts them per stretch, so the agent sees the
+        cluster without opening the places file. That does not match the
+        town: "in Świdnica" is no rider kilometre (D-55 unchanged), and
+        matching by settlement is docs/plan/slice-8b.md's, which carries this
+        case. **Done 2026-11-14**: `MAX_ALTERNATIVES` 10,
+        `MAX_ALTERNATIVES_WITHOUT_KM` 5, the rest counted per 10 km in the
+        reason;
+        `test_a_line_with_no_km_lists_fewer_and_counts_the_rest_by_stretch`.
+  - [x] **A stop settled away from its break keeps the break's arrival**:
+        12:15 at km 36.0 for a place at km 39.4. The arrival is the place's
+        along-route position. Run 2; docs/plan/engineering.md § *Tooling gaps
+        run 2 of slice 7e exposed* names it where `save-report` retypes it.
+        **Done 2026-11-14** for a settled break, its place's hours read at
+        that arrival; a rule match stays within the reach budget and keeps
+        the mark's arrival as before;
+        `test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached`.
+  - [x] **A shorter worker contract.** `workers/contract/worker-result.schema.json`
+        is 12.2 KB: 4.7 KB of descriptions carrying design history, about
+        4 KB of indentation, and three fields the tools fill (`runtime_s`,
+        `elapsed_since_plan_s`, `tokens`). **One model, simplified** (owner,
+        2026-11-14; no intermediate type):
+        - `tokens` goes: nothing fills it and nothing can.
+        - `runtime_s` goes, with `--runtime-s`, `--started-at` and
+          `worker_runtime_unreported`. Run 2 measured both figures for every
+          worker, and they agree within 3 s (56 / 59, 46 / 45, 109 / 112), so
+          the clock reads cost the planner work for no information.
+          `elapsed_since_plan_s` stays: code computes it at no cost.
+        - `elapsed_since_plan_s` is left out of the worker's schema, and
+          `save-worker-result` fills it.
+        - Written with the indent below. Descriptions stay whole: most of
+          what follows a first paragraph is a rule the worker acts on, and
+          the history in them is about 0.6 KB.
+        Measured on run 2's file: 12.2 → 6.5 KB. **Done 2026-11-14**, D-36
+        amended; `elapsed_since_plan_s` is `SkipJsonSchema`, and a value a
+        worker writes is replaced;
+        `test_a_result_stating_a_retired_cost_field_is_refused`,
+        `test_a_duration_the_worker_wrote_is_replaced_by_the_tools`.
+  - [x] **One JSON indent for every writer** (owner, 2026-11-14).
+        `runs.write_json`, `cli_support.emit` and `cli_route.py:170` write
+        through one function whose indent defaults to one constant, and a
+        call may override it. The constant can be changed to measure the
+        effect. Run 2 at indent 2 / 1 / compact: `stages-v3` 254 / 207 /
+        148 KB, `places-001` 583 / 502 / 373 KB. The structural cuts (pacing
+        once, windows once) stay in docs/plan/engineering.md § *Preprocess the
+        run's large documents in the tools*. **Done 2026-11-14**:
+        `output.JSON_INDENT`, compact (`None`) to start, through
+        `output.dumps`; `tests/test_output.py`.
 - **What must hold to close `complete`.**
-  - [ ] Each of `runs.REQUIRED_FOR_COMPLETE` has a successful call:
+  - [x] Each of `runs.REQUIRED_FOR_COMPLETE` has a successful call:
         `inspect-route`, `find-places-along-route`, `resolve-stops`,
         `propose-stages`, `select-variant`, `save-plan`, `validate-plan`,
         `save-report`, `export-days` (D-61).
-  - [ ] `validate-plan` exits `0`; the report has every `TO WRITE` marker
+  - [x] `validate-plan` exits `0`; the report has every `TO WRITE` marker
         replaced.
-  - [ ] The rider was asked and accepted before `close-run`, with any change
+  - [x] The rider was asked and accepted before `close-run`, with any change
         made inside the run (procedure § Working notes; SKILL step 10).
 - **What to measure**, recorded here until the slice closes.
-  - [ ] The size of `stages/stages-v<N>.json` (task 9, Q7): whether every
+  - [x] The size of `stages/stages-v<N>.json` (task 9, Q7): whether every
         variant's placed stops make it too large to read.
-  - [ ] Whether A-18's ±15 riding minutes give an area break a real choice of
+  - [x] Whether A-18's ±15 riding minutes give an area break a real choice of
         options (task 9), for docs/plan/slice-8.md.
-  - [ ] The buffer the agent set with `--buffer-h`, and the reason it gave
+  - [x] The buffer the agent set with `--buffer-h`, and the reason it gave
         (task 16).
-  - [ ] The report's granularity header and *To refine with the rider*, read
-        by the owner on a real plan (task 18, to be revisited then).
-  - [ ] The place sets of this run and `runs/20261105T200405Z-single-day`,
+  - [x] The report's granularity header and *To refine with the rider*, read
+        by the owner on a real plan (task 18). Owner, 2026-11-14: overall fine.
+        The report needs a major redesign, which is not in this slice.
+  - [x] The place sets of this run and `runs/20261105T200405Z-single-day`,
         diffed before any stop difference is read as `propose-stages`':
         that run was discovered with regex filters and 0.75 × r spacing, this
         one with D-51 and D-52.
 - **The three readings.**
-  - [ ] **7e's comparison**: the plan over a request stating no boundaries
+  - [x] **7e's comparison**: the plan over a request stating no boundaries
         against `runs/20261105T200405Z-single-day`'s on the rider's own,
         including the honest outcome where the variant-based plan is worse; and
-        *the closing plan answers its request* (§ Done when).
-  - [ ] **7d's traceability**: no output overwritten, every consumer naming the
+        *the closing plan answers its request* (§ Done when). **Read
+        2026-11-14** on run 3 (`20261114T110140Z-single-day`, 0.2.2) against
+        `20261105T200405Z-single-day` (0.1.0). The rider words differ but
+        the ride is the same: fortress, lake, Świdnica walk.
+        - **The boundaries are no test here.** At 64.7 km the track is one
+          day under any limit stated, so both plans are one day ending in
+          Świdnica. Of run 3's five variants, three are two-day splits at km
+          1, 27 and 64; two of those are degenerate, ruled out in the
+          selection in a sentence each. Whether variants beat the rider's own
+          boundaries is docs/plan/slice-8.md's second route.
+        - **What the chain added.** Every stop carries an arrival
+          (10:39 / 13:23 / 15:18); the older plan has none. The rider's
+          places are positioned by a tool: two by name, one a position, one
+          chosen by the agent of 26. The rule's rest and meal breaks give way
+          to the rider's stops (D-63) rather than sit beside them. The
+          fortress's November hours are an official source. The older plan's
+          lake stop read "no established place".
+        - **Where it is worse.** The rider had to give two stop lengths a
+          second time: a line without minutes counts 0, so the visit and the
+          lunch were asked after the first proposal. The fortress still reads
+          as a lead beside its official hours (D-64's limit, run 3 above). And
+          the rider removed a second lunch the rule had placed (fixed in run 3).
+        - **The closing plan answers its request** — met: the four
+          `mandatory_stops` lines of `request-record-v3.json` are the four
+          stops of `plan-v2.json`, each once, by `candidate_id`, and
+          `unresolved_stops` is empty. No locked decisions were stated.
+  - [x] **7d's traceability**: no output overwritten, every consumer naming the
         pass it read, a foreign run document refused, the report versioned, and
         a published figure re-derived from the artifact its row names — shown
         over a fixture by `tests/test_traceability.py`, here over a real run.
         The four writers still choosing their own path — `save-research-plan`,
         `save-worker-result`, `merge-research` (docs/plan/slice-8a.md
         § *Carried in*) and `inspect-route`'s profile — are adopted or recorded
-        as deliberate.
-  - [ ] **7a's load and §9 obligations** (docs/plan/slice-7a.md task 8): what
+        as deliberate. **Read 2026-11-14**, in docs/plan/slice-7d.md
+        § *The closing run's reading*.
+  - [x] **7a's load and §9 obligations** (docs/plan/slice-7a.md task 8): what
         the planner had to load against task 19's 107,691 bytes, whether each
         decision traces to a recorded criterion, and whether a §9 obligation
-        was lost.
+        was lost. **Read 2026-11-14**, in docs/plan/slice-7a.md § *The
+        closing run's reading*.
 
 ## Done when
 

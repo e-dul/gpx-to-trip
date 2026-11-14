@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from . import __version__
+from .output import dumps
 
 DEFAULT_RUNS_DIR = "runs"
 
@@ -110,7 +111,7 @@ class Run:
         target = self.path / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
-            json.dumps(data, indent=2, ensure_ascii=False, default=str) + "\n",
+            dumps(data) + "\n",
             encoding="utf-8",
         )
         return target
@@ -503,6 +504,12 @@ def superseded_inputs(run: Run, relative: str) -> list[dict[str, str]]:
     ``supersedes``, so this needs no clock and no freshness policy (D-45) --
     only what the manifest already says. Whether the newer version matters is
     the agent's to judge (D-56); this says which ones exist.
+
+    A document reached only through the revision that replaced it is not
+    stale: a revision lists the version it revises in its own
+    ``derived_from``, so a plan on ``stop-candidates-v4`` reaches ``-v3``
+    through v4 alone (slice 7e run 2). Its own inputs are still walked, so a
+    stale request behind it is still found.
     """
     rows = {row.get("path"): row for row in run.documents() if row.get("path")}
     successor = {
@@ -514,18 +521,22 @@ def superseded_inputs(run: Run, relative: str) -> list[dict[str, str]]:
             path = successor[path]
         return path
 
-    found: list[dict[str, str]] = []
-    seen: set[str] = set()
-    pending = list((rows.get(relative) or {}).get("derived_from") or [])
+    def inputs(path: str) -> list[str]:
+        return list((rows.get(path) or {}).get("derived_from") or [])
+
+    stale: list[str] = []
+    walked: set[str] = set()
+    pending = [(relative, path) for path in inputs(relative)]
     while pending:
-        path = pending.pop(0)
-        if path in seen:
+        parent, path = pending.pop(0)
+        replaced_by_parent = (rows.get(parent) or {}).get("supersedes") == path
+        if path in successor and not replaced_by_parent and path not in stale:
+            stale.append(path)
+        if path in walked:
             continue
-        seen.add(path)
-        if path in successor:
-            found.append({"document": path, "superseded_by": newest(path)})
-        pending.extend((rows.get(path) or {}).get("derived_from") or [])
-    return found
+        walked.add(path)
+        pending.extend((path, child) for child in inputs(path))
+    return [{"document": path, "superseded_by": newest(path)} for path in stale]
 
 
 def inputs_outside(
@@ -655,7 +666,10 @@ def create_run(
     input_dir = path / "input"
     exports_dir = path / "exports"
     workers_dir = path / "workers"
-    for directory in (input_dir, exports_dir, workers_dir):
+    # plans/ too: the agent writes its day judgements there before any tool
+    # has written into it, and has no directory of its own to create
+    # (slice 7e run 1).
+    for directory in (input_dir, exports_dir, workers_dir, path / "plans"):
         directory.mkdir(parents=True)
 
     run = Run(

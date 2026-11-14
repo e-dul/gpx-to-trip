@@ -10,10 +10,10 @@ module that imports it.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from typing import Any, NoReturn
 
+from .output import dumps
 from .result import EXIT_INPUT_ERROR, Issue, Result
 
 __all__ = [
@@ -97,8 +97,7 @@ def emit(data: Any) -> None:
     Errors go to stdout alongside successes, so a caller parses one stream
     whatever the outcome. ``default=str`` renders dates and times.
     """
-    json.dump(data, sys.stdout, indent=2, ensure_ascii=False, default=str)
-    sys.stdout.write("\n")
+    sys.stdout.write(dumps(data) + "\n")
 
 
 def progress(message: str) -> None:

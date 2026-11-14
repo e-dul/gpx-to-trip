@@ -793,8 +793,8 @@ def _check_stop_hours_allow_the_arrival(plan: Plan) -> CheckResult:
 def _check_claims_are_verified_or_leads(plan: Plan) -> CheckResult:
     """A researched claim is verified for the ride date, or it is a lead.
 
-    Verification is a source of tier ``official`` with ``retrieved_at`` set and
-    ``applies_to`` covering the day the stop is planned for (D-29). Everything
+    Verification is a source of tier ``official`` and status ``used`` with
+    ``retrieved_at`` set and ``applies_to`` covering the day the stop is planned for (D-29). Everything
     else is a lead, and a lead in a plan is not a defect -- it is the normal
     state of most of what research finds. What would be a defect is a lead
     indistinguishable from a settled claim, so this reports which entries rest
@@ -855,9 +855,9 @@ def _check_claims_are_verified_or_leads(plan: Plan) -> CheckResult:
             "warn",
             (
                 f"{counted} researched entries are not verified for the day they are planned "
-                f"for: {'; '.join(reasons)}. Verification is an official source, retrieved, "
-                "whose applies_to covers that date (D-29); the rest are leads and the plan "
-                "has to carry them as leads."
+                f"for: {'; '.join(reasons)}. Verification is an official source, used, "
+                "retrieved, whose applies_to covers that date (D-29); the rest are leads and "
+                "the plan has to carry them as leads."
             ),
             {"leads": leads, "period_untestable": untestable},
         )

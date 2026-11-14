@@ -22,6 +22,16 @@ def test_the_counts_tell_places_areas_and_positions_apart():
     assert counts.rider_places == 1
 
 
+def test_a_riders_line_resolved_to_a_position_counts_as_a_position():
+    """Slice 7e run 2: "1.5h to walk around Swidnica at the end" counted as a place."""
+    walk = {"name": "Swidnica", "candidate_id": "stop-1", "resolution": "position"}
+    shop = {"name": "Zabka", "candidate_id": "stop-2", "resolution": "place"}
+
+    counts = StopCounts.of(_plan(walk, shop))
+
+    assert (counts.places, counts.positions, counts.rider_places) == (1, 1, 1)
+
+
 def test_a_plan_is_area_level_only_where_the_planner_committed_to_no_place():
     assert StopCounts.of(_plan(AREA, POSITION, RIDERS)).area_level
     assert not StopCounts.of(_plan(AREA, PLACE)).area_level

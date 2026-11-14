@@ -230,7 +230,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert written.count("TO WRITE") == envelope["data"]["markers"]
     # Each marker states what that section has to carry, so the requirement is
     # in the file rather than in the instructions the run was given (task 6).
-    assert "procedure § Source records" in written
+    assert "docs/trip-planning/source-records.md" in written
     assert "buffer-free" in written
     assert "crowd_sourced by construction" in written
     # A second report is a revision, and says what it supersedes.
@@ -793,7 +793,7 @@ def test_save_plan_rejects_an_unknown_field(capsys, tmp_path):
     code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_plan"}
-    assert not (Path(run) / "plans").exists()
+    assert not list((Path(run) / "plans").glob("plan-v*.json"))
 
 
 def test_save_plan_warns_about_a_plan_with_no_days(capsys, tmp_path):
@@ -1211,6 +1211,12 @@ def _worker_result(**overrides) -> WorkerResult:
     return WorkerResult(**{**defaults, **overrides})
 
 
+def _write_payload(tmp_path: Path, payload: dict) -> Path:
+    path = tmp_path / "worker.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
 def _write_result(tmp_path, result: WorkerResult):
     path = tmp_path / "worker.json"
     path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
@@ -1364,8 +1370,6 @@ def test_an_empty_result_is_saved_and_says_so(capsys, tmp_path):
         failed_research=["No candidate list was supplied, so nothing could be researched."],
         uncertainties=["Whether any historic site is near the route is unknown."],
         retrievals_spent=0,
-        runtime_s=4.2,
-        tokens=1800,
         budget_note="None of the budget was spent.",
     )
     code, envelope = _run(
@@ -1403,8 +1407,6 @@ def test_a_result_is_checked_against_its_topics_quota(capsys, tmp_path):
         candidates=[_researched()],
         sources=[Source(id="s1", title="Operator's own site", tier="official")],
         retrievals_spent=9,
-        runtime_s=61.5,
-        tokens=24000,
     )
 
     code, envelope = _run(
@@ -1485,6 +1487,8 @@ def test_save_worker_result_rejects_an_unknown_field(capsys, tmp_path):
     code, envelope = _run(capsys, "save-worker-result", str(path), "--run", run)
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_plan"}
+    # Slice 7e run 1: the shared refusal called every input "the plan file".
+    assert "plan file" not in envelope["issues"][0]["message"]
 
 
 def test_save_worker_result_records_the_call_in_the_run(capsys, tmp_path):
@@ -1677,15 +1681,13 @@ def test_two_workers_disagreeing_on_a_visit_time_leave_the_merge_silent(capsys, 
     assert sorted(f["visit_minutes"] for f in candidate["findings"]) == [20.0, 90.0]
 
 
-def test_a_result_reports_three_axes_of_its_cost(capsys, tmp_path):
-    """P7: the two axes that actually bound a run are recorded, not only the quota."""
+def test_a_result_reports_its_cost(capsys, tmp_path):
+    """P7: what a result cost is recorded, not only the quota it had."""
     run = _new_run(capsys, tmp_path)
     result = _worker_result(
         candidates=[],
         failed_research=["Nothing was found near the route."],
         retrievals_spent=3,
-        runtime_s=47.5,
-        tokens=18200,  # Not supplied by anything today; the field is where it will land.
     )
 
     code, envelope = _run(
@@ -1695,176 +1697,36 @@ def test_a_result_reports_three_axes_of_its_cost(capsys, tmp_path):
     assert code == EXIT_OK
     assert envelope["data"]["cost"] == {
         "retrievals_spent": 3,
-        "runtime_s": 47.5,
-        # No research plan in this run, so nothing bounds the duration either.
+        # No research plan in this run, so nothing bounds the duration.
         "elapsed_since_plan_s": None,
-        "tokens": 18200,
     }
     assert "worker_cost_unreported" not in _issue_codes(envelope)
-    # Serialised, because a figure only in a response is gone when the call is.
-    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
-    assert saved["runtime_s"] == 47.5
-    assert saved["tokens"] == 18200
 
 
-def test_a_runtime_nobody_measured_warns_and_the_result_is_still_saved(capsys, tmp_path):
-    """The caller holds the clock, so an absent runtime is a call that did not time itself."""
+@pytest.mark.parametrize("field", ["runtime_s", "tokens"])
+def test_a_result_stating_a_retired_cost_field_is_refused(capsys, tmp_path, field):
+    """Slice 7e run 2: a dispatcher's clock and the plan gap agreed within 3 s.
+
+    So one duration stays, the tool's, and nothing fills tokens; neither is a
+    field a worker can write.
+    """
     run = _new_run(capsys, tmp_path)
-    result = _worker_result(
-        candidates=[],
-        failed_research=["Nothing was found near the route."],
-        retrievals_spent=3,
-    )
+    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload[field] = 1.0
 
     code, envelope = _run(
-        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
-    )
-
-    assert code == EXIT_OK
-    assert envelope["status"] == "warning"
-    assert _issue(envelope, "worker_runtime_unreported")["severity"] == "warning"
-    assert envelope["data"]["cost"]["runtime_s"] is None
-    # Tokens are the harness's figure and nothing supplies them, so their
-    # absence is not reported as something a party withheld.
-    assert envelope["data"]["cost"]["tokens"] is None
-    assert "worker_cost_unreported" not in _issue_codes(envelope)
-    assert Path(envelope["data"]["path"]).is_file()
-
-
-def test_the_tool_subtracts_the_callers_clock_reading(capsys, tmp_path):
-    """The caller holds the clock; the arithmetic stays in code."""
-    import time as time_module
-
-    run = _new_run(capsys, tmp_path)
-    result = _worker_result(
-        candidates=[],
-        failed_research=["Nothing was found near the route."],
-        retrievals_spent=3,
-    )
-
-    code, envelope = _run(
-        capsys,
-        "save-worker-result",
-        str(_write_result(tmp_path, result)),
-        "--run",
-        run,
-        "--started-at",
-        str(time_module.time() - 42.0),
-    )
-
-    assert code == EXIT_OK
-    assert envelope["data"]["cost"]["runtime_s"] == pytest.approx(42.0, abs=2.0)
-    assert "worker_runtime_unreported" not in _issue_codes(envelope)
-
-
-def test_a_runtime_given_twice_is_a_usage_error(capsys, tmp_path):
-    """Two sources for one figure is what these flags exist to avoid."""
-    run = _new_run(capsys, tmp_path)
-    result = _worker_result(candidates=[], failed_research=["Nothing."], retrievals_spent=3)
-
-    code, envelope = _run(
-        capsys,
-        "save-worker-result",
-        str(_write_result(tmp_path, result)),
-        "--run",
-        run,
-        "--started-at",
-        "1000",
-        "--runtime-s",
-        "42",
+        capsys, "save-worker-result", str(_write_payload(tmp_path, payload)), "--run", run
     )
 
     assert code == EXIT_INPUT_ERROR
-    assert _issue_codes(envelope) == {"worker_runtime_given_twice"}
-
-
-def test_the_caller_measures_the_runtime_and_it_is_saved(capsys, tmp_path):
-    """P7 as it can actually work: the figure comes from the call, not the worker."""
-    run = _new_run(capsys, tmp_path)
-    result = _worker_result(
-        candidates=[],
-        failed_research=["Nothing was found near the route."],
-        retrievals_spent=3,
-    )
-
-    code, envelope = _run(
-        capsys,
-        "save-worker-result",
-        str(_write_result(tmp_path, result)),
-        "--run",
-        run,
-        "--runtime-s",
-        "61.5",
-    )
-
-    assert code == EXIT_OK
-    assert envelope["data"]["cost"]["runtime_s"] == 61.5
-    assert "worker_runtime_unreported" not in _issue_codes(envelope)
-    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
-    assert saved["runtime_s"] == 61.5
-
-
-def test_a_measured_runtime_disagreeing_with_a_stated_one_is_reported(capsys, tmp_path):
-    """Neither figure is dropped silently; the clock holder's is the one saved."""
-    run = _new_run(capsys, tmp_path)
-    result = _worker_result(
-        candidates=[],
-        failed_research=["Nothing was found near the route."],
-        retrievals_spent=3,
-        runtime_s=10.0,
-    )
-
-    _, envelope = _run(
-        capsys,
-        "save-worker-result",
-        str(_write_result(tmp_path, result)),
-        "--run",
-        run,
-        "--runtime-s",
-        "61.5",
-    )
-
-    issue = _issue(envelope, "worker_runtime_restated")
-    assert issue["detail"] == {"worker": "research-sights", "stated_s": 10.0, "measured_s": 61.5}
-    assert envelope["data"]["cost"]["runtime_s"] == 61.5
-
-
-def test_a_cost_of_zero_is_not_an_unreported_one(capsys, tmp_path):
-    """Zero reported and nothing reported are different answers (D-04)."""
-    run = _new_run(capsys, tmp_path)
-    result = _worker_result(
-        candidates=[],
-        failed_research=["No candidate list was supplied."],
-        retrievals_spent=0,
-        tokens=0,
-    )
-
-    _, envelope = _run(
-        capsys,
-        "save-worker-result",
-        str(_write_result(tmp_path, result)),
-        "--run",
-        run,
-        "--runtime-s",
-        "0",
-    )
-
-    assert "worker_runtime_unreported" not in _issue_codes(envelope)
-    assert envelope["data"]["cost"] == {
-        "retrievals_spent": 0,
-        "runtime_s": 0.0,
-        "elapsed_since_plan_s": None,
-        "tokens": 0,
-    }
+    assert _issue_codes(envelope) == {"invalid_plan"}
 
 
 def test_the_run_bounds_the_duration_from_its_own_artifacts(capsys, tmp_path):
-    """The owner's approximation: the gap between the brief and the result.
+    """The gap between the brief and the result, from timestamps already in the run.
 
-    It costs nothing — both timestamps are already in the run — so a run with
-    no measured runtime can still say roughly what its research took. It is an
-    upper bound and keeps its own field: it covers the briefs too, and with two
-    workers in flight it covers the other one.
+    An upper bound: it covers the briefs too, and with two workers in flight it
+    covers the other one.
     """
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _research_plan())
@@ -1881,16 +1743,40 @@ def test_the_run_bounds_the_duration_from_its_own_artifacts(capsys, tmp_path):
     )
 
     assert code == EXIT_OK
-    cost = envelope["data"]["cost"]
-    assert cost["runtime_s"] is None
-    assert cost["elapsed_since_plan_s"] == pytest.approx(0.0, abs=30.0)
-    # An approximation in hand makes this information rather than a warning.
-    issue = _issue(envelope, "worker_runtime_unreported")
-    assert issue["severity"] == "info"
-    assert "bounds it from above" in issue["message"]
+    assert envelope["data"]["cost"]["elapsed_since_plan_s"] == pytest.approx(0.0, abs=30.0)
     assert envelope["status"] == "ok"
     saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
     assert saved["elapsed_since_plan_s"] is not None
+
+
+def test_a_duration_the_worker_wrote_is_replaced_by_the_tools(capsys, tmp_path):
+    """The worker has no clock; a figure it wrote is not one anything measured."""
+    run = _new_run(capsys, tmp_path)
+    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload["elapsed_since_plan_s"] = 999.0
+
+    _, envelope = _run(
+        capsys, "save-worker-result", str(_write_payload(tmp_path, payload)), "--run", run
+    )
+
+    assert envelope["data"]["cost"]["elapsed_since_plan_s"] is None
+
+
+def test_a_cost_of_zero_is_not_an_unreported_one(capsys, tmp_path):
+    """Zero reported and nothing reported are different answers (D-04)."""
+    run = _new_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[],
+        failed_research=["No candidate list was supplied."],
+        retrievals_spent=0,
+    )
+
+    _, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert "worker_spend_unreported" not in _issue_codes(envelope)
+    assert envelope["data"]["cost"]["retrievals_spent"] == 0
 
 
 # --- save-plan names what it answers; validate-plan reads it back (D-56) -------
@@ -2099,7 +1985,10 @@ def test_a_research_plan_writes_the_worker_contract_into_the_run(capsys, tmp_pat
 
     contract = Path(envelope["data"]["worker_contract"])
     assert contract == Path(run) / "workers" / "contract" / "worker-result.schema.json"
-    assert json.loads(contract.read_text(encoding="utf-8")) == WorkerResult.model_json_schema()
+    schema = json.loads(contract.read_text(encoding="utf-8"))
+    assert schema == WorkerResult.model_json_schema()
+    # What the tools fill is not the worker's to write (slice 7e run 2).
+    assert {"runtime_s", "elapsed_since_plan_s", "tokens"}.isdisjoint(schema["properties"])
     manifest = json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))
     assert "workers/contract/worker-result.schema.json" in manifest["artifacts"]
 

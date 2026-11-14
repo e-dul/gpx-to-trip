@@ -968,6 +968,25 @@ def test_a_rider_meal_takes_the_place_of_the_meal_break():
     assert absorbed.meal_minutes == 0
 
 
+def test_a_rider_meal_far_from_the_meal_mark_still_takes_its_place():
+    """The rider eats once, when they chose to: a lunch well past the rule's
+    meal mark replaces the meal break rather than adding a second meal."""
+    plan, absorbed = _absorb(StopAddition("Lakeside", 30.0, "the rider", at_km=60.0, kind="meal"))
+    meal = next(s for s in plan.stops if s["kind"] == "meal")
+
+    assert abs(meal["after_h"] - 3.0) > 0.25  # outside the stretch a rest break uses
+    assert meal not in absorbed.stops
+    assert absorbed.absorbed_minutes == meal["duration_min"]
+
+
+def test_a_rider_meal_beside_a_rest_break_goes_to_the_meal_break():
+    plan, absorbed = _absorb(StopAddition("Bistro", 45.0, "the rider", at_km=20.0, kind="meal"))
+    rest = next(s for s in plan.stops if s["kind"] == "rest" and abs(s["after_h"] - 1.0) < 1e-6)
+
+    assert "meal" not in [s["kind"] for s in absorbed.stops]
+    assert rest in absorbed.stops
+
+
 def test_a_shorter_or_distant_rider_stop_leaves_the_break():
     plan, short = _absorb(StopAddition("Bench", 1.0, "the rider", at_km=20.0, kind="rest"))
     _, distant = _absorb(StopAddition("Fortress", 60.0, "the rider", at_km=30.0, kind="attraction"))

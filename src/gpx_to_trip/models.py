@@ -30,6 +30,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from .places import CATEGORIES
 
@@ -424,7 +425,12 @@ class Source(StrictModel):
     url: str | None = None
     retrieved_at: dt.datetime | None = None
     applies_to: str | None = Field(
-        default=None, description="Date or period the information applies to."
+        default=None,
+        description=(
+            "The date or period the information applies to, as ISO dates "
+            "('2026-11-01 to 2027-03-31'), and nothing else. Null where the page "
+            "states none; why it does not cover a date belongs in limitations."
+        ),
     )
     claim: str | None = Field(
         default=None, description="The claim or planning decision this source informed."
@@ -486,8 +492,13 @@ class Source(StrictModel):
         day with no date to test against. An official page retrieved in March
         stating summer hours is not verification for a November ride, and this
         is where that is noticed.
+
+        A source whose ``status`` is not ``used`` is a lead whatever its tier:
+        an inconclusive or conflicting page did not establish the claim, and
+        its ``applies_to`` is often a sentence about why ("does not cover
+        2026-11-14"), whose date ``covers`` would read as the period.
         """
-        if self.tier != "official" or self.retrieved_at is None:
+        if self.tier != "official" or self.retrieved_at is None or self.status != "used":
             return False
         if day is None:
             return None
@@ -806,6 +817,15 @@ class PlannedStop(StrictModel):
             "between a rider-named line and the plan, so neither a check nor a reader has "
             "to match names. Written by the agent in the stop document; None for a stop no "
             "request line asked for."
+        ),
+    )
+    resolution: Literal["place", "position"] | None = Field(
+        default=None,
+        description=(
+            "What \u00a73.1 resolved the stop's request line to, copied from its candidate's "
+            "outcome: a discovered place, or a position with no place behind it. Set with "
+            "candidate_id and None without it. An unresolved line places no stop, so it "
+            "has no value here."
         ),
     )
     arrival: str | None = Field(
@@ -1402,36 +1422,18 @@ class WorkerResult(StrictModel):
             "unknown and not zero."
         ),
     )
-    runtime_s: NonNegativeFloat | None = Field(
-        default=None,
-        description=(
-            "How long this result took to produce, in seconds of wall time -- **measured by "
-            "whoever dispatched the worker**, not by the worker, which has no clock among "
-            "its tools. `save-worker-result --runtime-s` is where it arrives. Null is "
-            "unknown and not zero, and research was 31% of a run's wall time with nothing "
-            "recording it (docs/plan/pass-2.md)."
-        ),
-    )
-    elapsed_since_plan_s: NonNegativeFloat | None = Field(
+    # Filled by save-worker-result, never by the worker, so it is left out of
+    # the schema the worker writes against (workers/contract/). Run 2 of slice
+    # 7e measured it against a dispatcher's clock for every worker, within 3 s,
+    # so it is the one duration a result carries (owner, 2026-11-14).
+    elapsed_since_plan_s: SkipJsonSchema[NonNegativeFloat | None] = Field(
         default=None,
         description=(
             "Seconds between the run's research plan being saved and this result being "
-            "saved, computed by `save-worker-result` from the two artifacts. An **upper "
-            "bound and not a runtime**: it also covers the coordinator composing the "
-            "briefs, and with workers in flight at once it covers the others too. It is "
-            "here because it costs nothing and a run with no measured runtime can still "
-            "say roughly what its research took -- but it is a different figure from "
-            "`runtime_s` and never fills it."
-        ),
-    )
-    tokens: NonNegativeInt | None = Field(
-        default=None,
-        description=(
-            "Tokens this result cost, input and output together. **Nothing populates this "
-            "yet**: a model cannot see its own usage and the figure lives in the harness's "
-            "transcript, so the field is the place it will land rather than a figure to "
-            "expect. Null is unknown and not zero. Not bounded either way -- A-17 caps "
-            "retrievals and nothing caps tokens."
+            "saved, computed by `save-worker-result` from the two artifacts. An upper "
+            "bound on the worker's own time: it also covers the coordinator composing the "
+            "briefs, and with workers in flight at once it covers the others too. Null "
+            "where the run holds no research plan, which is unknown and not zero."
         ),
     )
     budget_note: str | None = None

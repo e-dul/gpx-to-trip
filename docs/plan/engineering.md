@@ -229,6 +229,185 @@ The plan assembly below was the former, which is why it comes first.
       probably more than one retry, since the cost of waiting is far below the
       cost of re-querying a category from scratch.
 
+### Tooling gaps run 2 of slice 7e exposed
+
+`20261113T203317Z-single-day` needed 24 ad-hoc scripts, read back
+2026-11-13 against the rule above. They fall into three kinds: work the
+procedure gives to code done by the agent, a response too thin to act on so a
+large artifact was opened instead, and a write that takes a whole document to
+change one field. The first kind comes first because its figures reached the
+plan or the report; the second is the context cost behind the owner's 190k
+token reading (docs/plan/slice-7e.md task 21, run 2). Listed in the order
+they would pay.
+
+#### Code-owned work the agent did by hand
+
+- [ ] **`save-report` emits the register, the checklist and the day table.**
+      §9 says code emits the register and the checklist "so none of them can
+      be omitted or paraphrased away"; `save-report` leaves both as `TO WRITE`
+      markers, and the run's were typed from `plan.sources` and
+      `plan.verification_tasks`. The day's figures and stop arrivals were
+      pulled by script and retyped, hours converted to "h min" by hand. Emit
+      one register row per `Source` (tier, status, `applies_to`) plus the
+      workers' `failed_research`; one checklist line per verification task;
+      and per day a figures table, each figure with its class from the
+      pacing's `sources`, arrivals buffer-free and the buffer once. The prose
+      frames them and does not restate them. Retyping is also where the
+      run's arrival defect surfaced: a stop settled 3.4 km past its break
+      keeps the break's arrival (run 2's lesson notes).
+- [ ] **`save-plan` fills `request` and `sources` from the run.** The draft's
+      request was copied from the newest request record and its sources
+      merged by script from the discovery register and every worker result —
+      the helper script the skill forbids, with nothing checking it is
+      complete: plan v2 needed round 2's worker sources added by hand. The
+      draft would then carry only `title`, `assumptions`, `open_questions` and
+      `verification_tasks`.
+- [ ] **The candidates in reach of a break, from code.** When the faster pace
+      moved the meal break to km 36, the agent scanned the places file and
+      computed D-31's reach cost itself (Tkalnia 1150 by hand, 1149.6 by the
+      tool). The area-based variant holds each break's options, but nothing
+      returns them for a break of the selected variant. Either `adjust-variant`
+      reports per break the candidates in reach with cost, weight and hours
+      reading, or a read-only view by day and break does.
+
+#### Responses too thin to act on
+
+- [ ] **A compact day in `propose-stages` and `adjust-variant` responses.**
+      `propose-stages` returns per-variant figures only, so the day's stops
+      were read out of `stages-v<N>.json` (227–254 KB, six variants, three of
+      them degenerate) in four scripts; `adjust-variant` returns one line, so
+      the adjusted day was read out of `adjustment-v<N>.json`. Per day: stop
+      name, kind, km, arrival, minutes, reach cost, hours reading — and
+      `within_budget: false` as an issue (Tkalnia's overrun was silent).
+- [ ] **`validate-plan`'s check list is unreadable as returned.** A script
+      reading `data.checks` printed nothing for any check's name or outcome;
+      only `issues` was read. Shape it `[{check, outcome}]` or document it in
+      `schema`.
+- [ ] **The discovery source id per category in `find-places-along-route`'s
+      response.** The briefs needed `osm-food-1` and `osm-attraction-1`, read
+      from `sources-<NNN>.json`. A research plan could also carry it per
+      candidate, as it already fills name and kilometre.
+
+Querying discovery by stretch, category, tag or OSM id is the item *Query what
+discovery found* above. This run needed it four times: research candidates,
+food near the moved break, the twenty Żabkas in Świdnica the five
+`resolve-stops` offered left out, and one place's tags and cache age.
+
+#### Writes that take a whole document
+
+- [ ] **A request correction as a delta.** v2 and v3 were made by loading v1,
+      editing `rider`, `mandatory_stops`, `notes` and `stated`, and saving;
+      `notes` grew by concatenation and a sentence made false by the
+      correction had to be scrubbed by hand. `save-request --amend` taking the
+      changed fields with their quotes would leave a stale quote visible
+      rather than edited away. Separately, "finish ~17:00, preference" had no
+      field and lived in `notes`, where nothing reads it — a model gap, not a
+      tool gap.
+- [ ] **Settle one stop line.** Two unresolved lines were settled by editing
+      `outcome` in the whole `stop-candidates-v<N>` document, building a full
+      `PlaceResolution` the tool then refills from the pass.
+      `settle-stop <candidate_id> --place node/ID` or `--position KM`.
+
+The judgement drafts — research plan, selection, adjustment — are the right
+shape and need nothing. Clock reads and provenance greps are bookkeeping.
+
+### What the closing run of slice 7e found
+
+`runs/20261114T110140Z-single-day`, read 2026-11-14 (docs/plan/slice-7e.md
+task 21, run 3; docs/plan/slice-7a.md and docs/plan/slice-7d.md § *The closing
+run's reading*). The defect it found was fixed in the run (D-63 amended); these
+are what it left.
+
+- [ ] **Research does not reach a stop placed by decision unless a break is
+      adjusted.** D-64 copies a merged candidate's sources onto a stop only in
+      `adjust-variant`, so with no adjustment the fortress cites
+      `osm-attraction-1` alone, and `claims_verified_or_leads` reads it as a
+      lead beside the operator's hours in the plan's own sources.
+      `propose-stages` reading the newest merged candidates for decided stops
+      would close it.
+- [ ] **A draft a tool reads is overwritten at its fixed path.** The rows
+      record `stops/readings.json`, `stages/selection-draft.json` and
+      `plans/day-1-judgement.json` as parameters, and each was rewritten
+      between versions. The content survives in each tool's output, but
+      `plan-v1`'s row and `report-v1`'s header name a judgement file that now
+      holds plan v2's. A tool could copy the draft it read into its own
+      versioned name, or number the draft.
+- [ ] **A rider stop without minutes counts 0**, so the fortress visit and
+      the lunch were asked after the first proposal and the stages were
+      proposed twice. §1 asking a length for every named stop, or
+      `resolve-stops` reporting a line with no minutes, puts the question
+      before the first proposal.
+- [ ] **A stated value has nowhere to carry its reading.** "Saturday" became
+      2026-11-21. `save-request` refuses a field that is both stated and
+      assumed, so the reading lives only in the plan's assumptions. Likewise
+      `save-stop-candidates` takes no reason for the agent's choice of one
+      Żabka of 26.
+- [ ] **`save-report`'s header puts internal paths and the run id in the
+      rider's report**, which §9 forbids. Belongs to the report redesign the
+      owner deferred (docs/plan/slice-7e.md task 21).
+- [ ] **`claims_have_sources` warns on a rider's own position stop** — the
+      1 h walk at the route's end has nothing to cite. A stop whose candidate
+      is a rider position is user-provided, not an unsourced claim.
+- [ ] **A worker overran its quota on parallel calls**: sights spent 6 of 5,
+      having lost count. `worker_over_its_quota` recorded it; the worker
+      definition could say to count before each batch.
+
+### Preprocess the run's large documents in the tools
+
+Measured 2026-11-13 on runs 1 and 2 of slice 7e. The run's large documents are
+where the planner did its own preprocessing: it opened a 254 KB stage document
+or a 584 KB places pass, filtered it with an ad-hoc script, and read the
+result. Each script is work redone every run and a reading that can differ
+from one run to the next. The aim is for the tool that writes a document to
+hand back the preprocessed view, so the planner reads what it needs and reads
+it the same way every time. The views themselves are in *Tooling gaps run 2 of
+slice 7e exposed* above; this is what makes the documents behind them
+expensive, and which fixes are cheap. Run 2's `stages-v3.json` is the reference
+stage document: 254 KB on disk, 148 KB compact, 131 KB of it six variants.
+
+#### Cheap: a change in the writer, nothing downstream decides on it
+
+- [ ] **The pacing is copied into every day.** Each day's
+      `schedule.assumptions.pacing` equals the document's top-level `pacing`
+      (checked), 2.2–3.6 KB a day, eleven copies in run 2's v3 beside the one
+      at the top. One pacing per trip is what §6 says it is; a day can
+      reference it.
+- [ ] **Density windows are route facts stored per variant.** Each variant's
+      `day_characteristics` carries the windows its days span, so a window
+      appears once per variant reaching it: `1d-preferred` and `1d-area-based`
+      hold identical copies (5.2 KB each, checked). The route-level bins are
+      already the document's `view`; the windows belong beside them, and a day
+      names the ones it passes.
+- [ ] **Flag a variant no rider would choose, in the response.** With no limit
+      and no day count stated, run 2 got six variants over one to three days,
+      three of them an overnight 1 km after the start or 650 m before the end,
+      each 22–23 KB, each read and ruled out by hand in the selection. A
+      figure in the response — the shortest day of each variant — lets the
+      planner skip them without opening the document. Whether such variants
+      should be proposed at all is a design question (a minimum day, or only
+      the natural day count when the request fixes none) and stays one.
+
+#### Larger: a change in what a document holds
+
+- [ ] **A stop's `notes` restate its `placement`.** About 930 bytes of prose a
+      stop, against about 400 for the `placement` it describes, and most of
+      the prose is the same sentences on every stop: "which the rule did not
+      read: a riding-time mark is the whole of what placed this stop…", "That
+      is the normal case and not a sign the place is shut…", "Mapped in
+      OpenStreetMap, which is not verification…". Every figure in it is a
+      field already. Keep `notes` for what no field holds, and render the rest
+      from `placement` where a person reads it — the report.
+- [ ] **The places pass is read as a whole to answer a narrow question.**
+      `places-001.json` is 584 KB, 373 KB compact, 1984 places; the tags are
+      68 KB of it and the rest is the same eight keys repeated per object.
+      Run 2 filtered it four times (*Query what discovery found* above). 765
+      of the 1984 — 39% — are unnamed benches (414) and unnamed ponds (351):
+      they count towards density and a bench can win a rest break, but no
+      question the planner asked of the pass wanted them listed. A query view
+      that returns named places by stretch and the unnamed minor objects as a
+      count per kind answers what was asked without changing what placement
+      can choose from.
+
 ### The first run on a track waits about two minutes, and the wait is usable
 
 What a cold cache costs before the agent has anything to plan with, over the
@@ -622,6 +801,28 @@ what the category is asked for.
 
 Where this lands: the tags in `CATEGORIES`, plus `KEPT_TAGS` if the shop
 distinction is kept. Not a procedure change.
+
+### A meal break does not read the request's priority
+
+Run 2 of slice 7e (`20261113T203317Z-single-day`, lesson note): at 18 km/h the
+riding-time rule moved the meal break to km 36 and placed it at Dino, a
+supermarket (`shop=supermarket`), for a rider whose request says "a proper
+lunch" and whose `interest_categories` is `food`. The planner settled it to a
+restaurant by hand.
+
+Two gaps meet here. `candidate_weight` has no term for what a place *is*, so a
+shop and a restaurant score alike — docs/plan/slice-8.md § *What it tests*
+holds that entry. And D-53's `interest_categories` is read by §3.1 only, to
+order options; placement never sees it, so a rider's stated priority cannot
+tip a meal between two candidates in reach.
+
+- [ ] Decide whether the request's priority reaches placement, and how: a
+      weight term for a prioritised category, or a tie-break among the
+      candidates in reach. D-53 says a category left out stays eligible, so
+      this can order candidates and never exclude one.
+- [ ] Decide it together with slice 8's kind term, since both change what
+      `place_day_stops` picks for a meal, and one weight should not be fitted
+      twice.
 
 ### Daylight
 
@@ -1144,6 +1345,41 @@ What this would change, and why none of it is obvious yet:
   about it. The parameters stay uncalibrated either way, and §6's first half —
   whether ten minutes an hour and five per 200 m are right at all — is
   untouched by deciding which side of them is a defect.
+
+### A day well inside its deadline, and a buffer that speaks when it matters
+
+Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. Two readings of one
+day's time, both about what the plan does with the room before a finish limit.
+
+**The room is not offered.** Run 1's day ended at 13:54 against the rider's
+hard finish of 17:00. Every check passed and nothing put the three hours to the
+rider; the rider filled them (90 minutes in Świdnica, request v3), not the
+plan. A day far inside its limit is a valid plan, but the spare time is a
+choice the rider should see.
+
+**The buffer is reported when it changes nothing.** `DEFAULT_BUFFER_H = 0.75`
+(src/gpx_to_trip/pacing.py:30) is a flat figure per day, set by the agent with
+`propose-stages --buffer-h` (D-57); run 1 used 1.0 h. With about three
+buffers between the plan's end and the deadline, the plan was said to fit and
+then reported to fit *with the buffer included*, which tells the rider nothing.
+The owner's reading: the report mentions the buffer only where it bears on a
+deadline. A plan ending 16:52 against a 17:00 finish is where it adds
+something — the margin is smaller than the contingency.
+
+- [ ] Decide when the room before a hard finish is put to the rider: a margin
+      threshold (a multiple of the buffer, or a fixed figure), and whether
+      `propose-stages` or the report states it. It is a choice offered, never
+      time the plan fills by itself (*rider owns the day's load*: how much a
+      day holds is the rider's, via the request).
+- [ ] Decide when the buffer is published. Today procedure § Report states
+      it once per day, beside the day's end, unconditionally. The proposal:
+      only where a hard finish (or another fixed time) is within the buffer,
+      or within a stated multiple of it. Arrivals stay buffer-free either way.
+      This lands in the procedure's report rule and in `save-report` once
+      that emits the day table (§ *Tooling gaps run 2 of slice 7e exposed*).
+- [ ] Whether a flat buffer per day is the right shape: a 2-hour day and an
+      8-hour day get the same 0.75 h. The figure itself is tested in
+      docs/plan/slice-8.md § *What it tests*; the shape is decided here.
 
 ### The final hour's rules are to be reviewed together
 

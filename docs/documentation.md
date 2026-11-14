@@ -29,9 +29,9 @@ Six tests, applied per sentence rather than per section.
    an issue code, or a path inside a run? It belongs to the skill. A *model*
    field name is the exception and sits either side: the models are in the
    package rather than the harness, so a document may name one where the
-   shared data contract is its actual subject — § Source records does, and
-   every research worker reads it. Naming one to explain a rule whose subject
-   is the rule is still a leak.
+   shared data contract is its actual subject — trip-planning/source-records.md
+   does, and every research worker reads it. Naming one to explain a rule whose
+   subject is the rule is still a leak.
 2. **Slice.** Does it describe intended behaviour whatever is built? Procedure.
    Does it say what runs *today*, or refuse something because it is not built
    yet? Skill, or PLAN.md.

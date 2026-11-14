@@ -794,6 +794,35 @@ def test_a_decided_stop_names_its_place_with_an_osm_reference():
     assert issues == []
 
 
+def test_a_decided_stop_s_note_keeps_mapped_hours_apart_from_its_research():
+    """Slice 7e run 1: a verified opening sat beside "opening hours are unknown".
+
+    The reading is of the mapped value alone, so the note says so and names the
+    research sources it did not read.
+    """
+    fort = _candidate("Fort Ostrog", 30.2, offset_m=180.0, category="attraction")
+    stop = {
+        "kind": "attraction",
+        "name": "Fort Ostrog",
+        "duration_min": 40,
+        "at_km": 30.2,
+        "osm_type": fort.osm_type,
+        "osm_id": fort.osm_id,
+        "source_ids": ["w-sights-1"],
+    }
+
+    place_decided(
+        stop,
+        _discovered(fort),
+        reach_budget_m=DEFAULT_REACH_BUDGET_M,
+        at_time=dt.datetime(2026, 11, 5, 12, 0),
+    )
+
+    assert "mapped opening hours are unknown" in stop["notes"]
+    assert "w-sights-1" in stop["notes"]
+    assert "osm-attraction-1" not in stop["notes"].split("does not read:")[1]
+
+
 def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():
     """The slice-6a run measured this: 13:52 for a stop the rider reaches at 14:50."""
     fort = _with_hours(

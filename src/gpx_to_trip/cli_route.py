@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +10,7 @@ from .cli_support import add_command, add_run_option
 from .geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 from .gpx_io import load_track
 from .models import MODELS
+from .output import dumps
 from .result import Issue, Result
 from .route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
 from .runs import open_run, slug_for_track
@@ -166,9 +166,7 @@ def _write_profile(
         if args.profile_out is not None:
             path = Path(args.profile_out)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
-                json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-            )
+            path.write_text(dumps(document) + "\n", encoding="utf-8")
         elif args.run is not None:
             path = open_run(args.run).write_json(relative, document)
         else:

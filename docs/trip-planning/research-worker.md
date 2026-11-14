@@ -4,7 +4,9 @@ Read by any agent doing procedure §5 research for one bounded brief, whatever
 topic it owns. Its own definition says what that topic is, how deep to go, and
 what triggers research at all; everything below holds for all of them.
 
-Read docs/trip-planning/procedure.md §5 and § Source records before starting.
+Beside your brief and the contract it names, this file and
+docs/trip-planning/source-records.md are all you read. Procedure §5 is the
+coordinator's side of the same step, and you do not need it.
 
 ## What you are given
 
@@ -61,10 +63,9 @@ it is wrong — say so in `failed_research` and read the models instead.
   discovery positioned, and it is checked: a reference the run never discovered
   is refused and nothing is saved. A place the brief did not give you has both
   left null (see below).
-- `sources` — on procedure § Source records' terms, which you read before
-  starting: one record per retrieval, `tier` set to what the source is and
-  left `unknown` rather than inferred from a URL, and a `derived` record
-  naming the `original_id` it restates.
+- `sources` — on docs/trip-planning/source-records.md's terms, which you read
+  before starting. Three pages restating one announcement are one original and
+  two `derived` records naming it, not three confirmations (D-12).
 - `uncertainties` — what you could not settle, and conflicts you could not
   resolve.
 - `failed_research` — every search that failed or returned nothing usable.
@@ -100,8 +101,8 @@ to rediscover what the run already holds.
 - A **website or contact address** is a starting point. Fetch the operator
   directly instead of searching for them; that is the tag that pays (L-08).
 - A **discovered opening time** is a claim to verify, marked as one, carrying
-  the discovery query's source id. It is never an answer, for the reason §5
-  gives.
+  the discovery query's source id. It is never an answer: a mapped opening
+  time ages badly, and planning on it puts a rider at a closed door (L-08).
 
 **Cite that id as it was given to you.** You do not have to carry the
 discovery query as a `Source` of your own; the run resolves such a citation
@@ -114,8 +115,9 @@ You *may* carry your own record of it, and it then wins over the register's:
 that is the way to say the mapped value lost to the operator, with
 `status: "conflicting"` and the disagreement in the record.
 
-A claim is verified when a source of tier `official` carries it, with
-`retrieved_at` set and `applies_to` covering the ride date (D-29). An official
+A claim is verified when a source of tier `official` and status `used` carries
+it, with `retrieved_at` set and `applies_to` covering the ride date (D-29). A
+page you record as `inconclusive` or `conflicting` verifies nothing. An official
 page retrieved in March stating summer hours is not verification for a November
 ride. Everything short of that is a lead, comes back marked as one, and where a
 discovered opening time and the operator's own differ, the operator's wins and
@@ -156,9 +158,6 @@ search.
 - **Nothing found is not nothing there.** Say which you mean, every time.
 - **Do not supply a position you were not given.** You place nothing on the
   route; `at_km` is null unless the brief gave you one.
-- **One source record per retrieval, not per claim.** Three pages restating one
-  announcement are one original and two `derived` records naming it — not three
-  confirmations (D-12).
 - **Stay inside your quota**, and count retrievals against it, not just
   minutes. Stopping early with the figure reported is a correct outcome.
   Exceeding it is not, and it is visible.
@@ -195,8 +194,8 @@ Observable in the result you wrote, whoever reads it:
   nothing usable is a sentence in `failed_research` instead. Nothing appears in
   both.
 - `retrievals_spent` is a number, it is the number you actually spent, and it
-  is there even when it is `0`. It is the one axis of the cost you can report;
-  the wall time is the caller's measurement and the tokens are the harness's.
+  is there even when it is `0`. It is the one part of the cost you report;
+  the time is the tool's.
 - A claim you could not settle is in `uncertainties` in terms the coordinator
   can attach to a day, not absent and not softened into a settled one.
 - Every claim presented as verified has a source whose period covers the ride

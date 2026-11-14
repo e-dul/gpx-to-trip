@@ -1,6 +1,6 @@
 # Slice 7d — an artifact is addressable, §3 collects, and three wrong figures go
 
-**Status: tasks 1-14 built 2026-11-10.** The naming mechanism, the write guard,
+**Status: closed 2026-11-14**, when docs/plan/slice-7e.md's closing run was read (§ *The closing run's reading*). **Tasks 1-14 built 2026-11-10.** The naming mechanism, the write guard,
 the per-pass discovery identity, the numbered artifacts of `propose-areas`,
 `match-stops` and `evaluate-day`, `export-days` inside the run, the manifest's
 mapping and `save-report`, `Result.run_id`, the containment split and
@@ -295,6 +295,41 @@ exists to prevent.
 
 **Fourteen renames.** See § The one design constraint. If the helper is not the
 deliverable, 7e redoes three of these tasks.
+
+## The closing run's reading (2026-11-14)
+
+Read on docs/plan/slice-7e.md's closing run, `runs/20261114T110140Z-single-day`
+(task 21, run 3), against § Done when.
+
+- **No tool output overwritten** — held. The manifest has 41 document rows,
+  each a numbered call or a `-v<N>` revision: requests v1–v3, stop candidates
+  v1–v4, stages v1–v4, selections v1–v3, plans v1–v2, reports v1–v2, exports
+  001–002, each later one naming what it `supersedes`. **Three agent drafts at
+  fixed paths were overwritten**: `stops/readings.json` (three times),
+  `stages/selection-draft.json` (three), `plans/day-1-judgement.json` (two).
+  Nothing is lost, because each tool copies the draft into its own output, but
+  `plan-v1`'s row and `report-v1`'s header name `plans/day-1-judgement.json`,
+  which now holds plan v2's judgement. Recorded in docs/plan/engineering.md
+  § *What the closing run of slice 7e found*.
+- **Every consumer names what it read** — held: `resolve-stops`,
+  `propose-stages`, `select-variant`, `save-research-plan`, `merge-research`,
+  `save-plan` and `export-days` each name the request, pass, stages or plan
+  version in the response and in the row's `derived_from`.
+- **The report carries a version `save-report` assigned** — held:
+  `report-v2.md` supersedes `report-v1.md`, and each header names its plan
+  version and that plan's inputs.
+- **A figure in the report traces to a saved artifact** — held, re-derived:
+  report v2's lunch arrival 13:23 equals `plan-v2.json`'s day-1 stop, which
+  equals `1d-preferred` in `stages-v4.json`, the variant `selection-v3.json`
+  names. The same for every stop's arrival and the 64.651 km distance.
+- **A run document taken from another run is refused** — not exercised: no
+  call in this run offered one. `tests/test_traceability.py` shows it over a
+  fixture, which is what § Done when asks.
+- **The four writers still choosing their own path.** `save-research-plan`,
+  `save-worker-result` and `merge-research` write `workers/` documents with no
+  manifest row; they stay with docs/plan/slice-8a.md § *Carried in*, which
+  rebuilds that step. `inspect-route`'s profile is deliberate: one per run, a
+  function of the track alone, and named by the plan's `route_summary_path`.
 
 ## Done when
 

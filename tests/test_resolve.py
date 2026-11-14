@@ -12,7 +12,13 @@ from gpx_to_trip.models import (
     candidate_id,
 )
 from gpx_to_trip.places import Place
-from gpx_to_trip.resolve import MAX_ALTERNATIVES, fold, resolve_stops, revise_candidates
+from gpx_to_trip.resolve import (
+    MAX_ALTERNATIVES,
+    MAX_ALTERNATIVES_WITHOUT_KM,
+    fold,
+    resolve_stops,
+    revise_candidates,
+)
 
 
 def _place(name, at_km, *, osm_id, category="attraction", offset_m=50.0, tags=None) -> Place:
@@ -238,10 +244,33 @@ def test_a_prioritised_category_orders_the_options_and_never_makes_a_match():
 
 
 def test_the_options_are_capped_and_the_total_reported():
-    places = [_place(f"Zamek {n}", float(n), osm_id=n) for n in range(1, 9)]
-    outcome = _one([_reading("Zamek", name="Zamek Nowy")], places).candidates[0].outcome
+    places = [_place(f"Zamek {n}", float(n), osm_id=n) for n in range(1, 15)]
+    reading = _reading("Zamek at km 7", name="Zamek Nowy", at_km=7.0)
+    outcome = _one([reading], places).candidates[0].outcome
     assert len(outcome.considered) == MAX_ALTERNATIVES
-    assert outcome.considered_total == 8
+    assert outcome.considered_total == 14
+
+
+def test_a_line_with_no_km_lists_fewer_and_counts_the_rest_by_stretch():
+    """Slice 7e run 2: 26 Zabkas, five listed from the start, the twenty at the end unseen."""
+    early = [
+        _place("Zabka", km, osm_id=n, category="supplies")
+        for n, km in enumerate((0.4, 6.0, 12.0, 25.0, 33.0, 38.0), start=1)
+    ]
+    late = [_place("Zabka", 62.0 + n * 0.1, osm_id=100 + n, category="supplies") for n in range(20)]
+    reading = _reading(
+        "short stop 10min for snack in Zabka in Swidnica",
+        name="Zabka",
+        category="supplies",
+        kind="food",
+    )
+
+    outcome = _one([reading], early + late).candidates[0].outcome
+
+    assert len(outcome.considered) == MAX_ALTERNATIVES_WITHOUT_KM
+    assert outcome.considered_total == 26
+    assert "21 more are not listed" in outcome.reason
+    assert "km 60-70: 20" in outcome.reason
 
 
 # --- the structural checks ------------------------------------------------------

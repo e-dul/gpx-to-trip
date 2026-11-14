@@ -54,7 +54,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = Result.input_error(
             command,
             "invalid_plan",
-            f"The plan file does not match the expected structure: {exc}",
+            f"The input does not match the expected structure: {exc}",
         )
     except FileNotFoundError as exc:
         result = Result.input_error(command, "not_found", str(exc))

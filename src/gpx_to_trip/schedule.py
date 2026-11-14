@@ -287,10 +287,12 @@ def absorb_breaks(
     ``additions`` are the day's decided stops (D-38); one with no position or
     no minutes takes no break's place, since nobody said it is a break.
 
-    A break goes where a rider stop at least as long sits within ``stretch_h``
-    of riding time of the break's mark, so the rider is not sent to stop again
-    a few hundred metres on. A rest break is taken by any such stop; a meal
-    break only by a meal, because a visit is not a meal. A rider stop takes at
+    A rest break goes where a rider stop at least as long sits within
+    ``stretch_h`` of riding time of the break's mark, so the rider is not sent
+    to stop again a few hundred metres on. A meal break goes to a rider meal at
+    least as long anywhere in the day, because the rider eats once whenever
+    they chose to; a visit is not a meal. Meal breaks are matched first, so a
+    rider meal is not spent on a rest break beside it. A rider stop takes at
     most one break, the nearest. The break's minutes leave the day's budget --
     the rider's stop already holds them -- and each absorption is reported.
     """
@@ -302,7 +304,10 @@ def absorb_breaks(
     findings = list(plan.findings)
     absorbed = 0.0
     used: set[int] = set()
-    for index, rule_stop in sorted(enumerate(plan.stops), key=lambda pair: pair[1]["after_h"]):
+    order = sorted(
+        enumerate(plan.stops), key=lambda pair: (pair[1]["kind"] != "meal", pair[1]["after_h"])
+    )
+    for index, rule_stop in order:
         best: tuple[float, int, StopAddition] | None = None
         for rider_index, (rider_h, rider_stop) in enumerate(marks):
             if rider_h is None or rider_index in used:
@@ -312,7 +317,8 @@ def absorb_breaks(
             if rider_stop.minutes < rule_stop["duration_min"]:
                 continue
             gap = abs(rider_h - rule_stop["after_h"])
-            if gap <= stretch_h + _MARK_TOLERANCE_H and (best is None or gap < best[0]):
+            in_reach = rule_stop["kind"] == "meal" or gap <= stretch_h + _MARK_TOLERANCE_H
+            if in_reach and (best is None or gap < best[0]):
                 best = (gap, rider_index, rider_stop)
         if best is None:
             continue

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 
+import pytest
+
 from gpx_to_trip.models import (
     Candidate,
     DailyLimits,
@@ -778,6 +780,28 @@ def test_an_official_source_for_another_season_does_not_verify_the_ride_date():
     report = validate_plan(plan)
     assert _checks(report)["claims_verified_or_leads"] == "warn"
     assert _check(report, "claims_verified_or_leads").detail["leads"][0]["date"] == "2026-11-05"
+
+
+@pytest.mark.parametrize("status", ["inconclusive", "conflicting", "superseded"])
+def test_an_official_source_that_did_not_establish_the_claim_is_a_lead(status):
+    """Slice 7e run 2: an inconclusive menu page passed as verified.
+
+    Its applies_to was a sentence saying it does not cover the date, and the
+    date inside that sentence was read as the period.
+    """
+    plan = _plan(
+        [_day(date=date(2026, 11, 5), stops=[_visit()])],
+        sources=[
+            Source(id="s1", title="Regional tourism board"),
+            _official(
+                status=status,
+                applies_to="Undated menu page; it does not cover 2026-11-05 for opening",
+            ),
+        ],
+    )
+
+    detail = _check(validate_plan(plan), "claims_verified_or_leads").detail
+    assert detail["leads"][0]["name"] == "Zamek"
 
 
 def test_a_period_that_cannot_be_tested_is_reported_as_untestable():

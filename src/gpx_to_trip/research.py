@@ -914,42 +914,11 @@ def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
     save it would lose the only record of what it cost. A-17 is enforced where
     it can be -- on the distribution, before anything is spent (D-36).
 
-    Three axes, each reported or unknown, and each known by a different party.
-    The retrievals are the worker's own count. The wall time is the caller's,
-    measured around the delegation and passed to ``save-worker-result``: a
-    worker has no clock among its tools and asking it for one would ask for an
-    invented figure. The tokens are the harness's and nothing supplies them
-    yet, so their absence is not reported as something anyone withheld.
+    The retrievals are the worker's own count. The time a result took is
+    ``save-worker-result``'s figure, not the worker's, which has no clock, so
+    nothing here asks for it.
     """
     issues: list[Issue] = []
-    if result.runtime_s is None:
-        approximate = result.elapsed_since_plan_s
-        issues.append(
-            Issue(
-                code="worker_runtime_unreported",
-                # An approximation in hand is not the same situation as no
-                # figure at all: the run can say roughly what this cost, so
-                # what is left is the precision rather than the fact.
-                severity="info" if approximate is not None else "warning",
-                message=(
-                    f"Nothing measured how long {result.worker!r} took"
-                    + (
-                        f"; {approximate:.0f} s passed between the research plan and this "
-                        "result, which bounds it from above and also covers the briefs and "
-                        "any worker running beside this one. Pass --started-at to measure "
-                        "it instead."
-                        if approximate is not None
-                        else ", and nothing in the run bounds it either. Pass --started-at, "
-                        "read before the delegation: an unreported runtime is unknown and "
-                        "not zero, and research was a third of one run's wall time."
-                    )
-                ),
-                detail={
-                    "worker": result.worker,
-                    "elapsed_since_plan_s": approximate,
-                },
-            )
-        )
     if result.retrievals_spent is None:
         return [
             *issues,

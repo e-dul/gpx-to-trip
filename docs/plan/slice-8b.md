@@ -86,6 +86,16 @@ needed under the second answer. **The recommendation on the table is the
 label**, on cost: it answers the reporting complaint — a kilometre mark where a
 town name belongs — without a constant anyone has to defend.
 
+**A rider's line names a town, and §3.1 cannot read it** — run 2 of
+docs/plan/slice-7e.md task 21 (`20261113T203317Z-single-day`, owner,
+2026-11-14). "short stop 10min for snack in Żabka in Świdnica": `resolve-stops`
+matched 26 Żabkas, offered five from the route start, and none of the twenty
+in Świdnica at km 62–64.7. The planner went to the places file. `at_km` is
+the rider's own kilometre, never estimated (D-55), so "in Świdnica" cannot
+narrow the match. Slice 7e reports how many options were left out and where
+they lie; matching by the town is this slice's, and whichever answer above is
+chosen has to let a stop line's settlement narrow its candidates.
+
 ## What the slice is for
 
 **OpenStreetMap maps `place=city|town|village|hamlet` and nothing in this

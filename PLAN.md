@@ -97,10 +97,10 @@ neighbours and cites this list rather than restating the rest of it.
 
 ```
 7   the rider in the run — passes 1 and 2               closed 2026-11-11
-└── 7a  tasks 1-7: the review, the cut, the fixes          done; task 8 is 7e's run
-    └── 7d  artifact identity, §3 collects, three defects     done
-        └── 7e  §3.1 resolves, §4 proposes stages            next
-            ├── 7g  development checks, budgets, consolidation
+└── 7a  tasks 1-7: the review, the cut, the fixes          closed 2026-11-14
+    └── 7d  artifact identity, §3 collects, three defects     closed 2026-11-14
+        └── 7e  §3.1 resolves, §4 proposes stages            closed 2026-11-14
+            ├── 7g  development checks, budgets, consolidation   next
             ├── 7b  the fused view, scored
             ├── 7f  the decided rules, and the triage
             └── 8   the second route; the rider drives it, one correction
@@ -109,10 +109,8 @@ neighbours and cites this list rather than restating the rest of it.
                         └── 9   the benchmark
 ```
 
-- **7a's closing run is 7e's closing run** (that file's task 8, moved from 7d
-  on 2026-11-10 because the skill contains no §3.1 or §4 until 7e maps it), so
-  7a is not finished until 7e's run is read; its tasks 1–7 finish before 7d
-  starts.
+- **7a, 7d and 7e closed together** (2026-11-14), when 7e's closing run was
+  read by all three. Their files are emptied and deleted in 7g task 7.
 - **Slice 7 is closed** (2026-11-11): its build half landed in 7e and D-42, and
   its correction run in 8; the table at the top of docs/plan/slice-7.md says
   where each task went.
@@ -799,17 +797,14 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7e.md** — §3.1 resolves what the rider named, and §4 proposes
-stages. Pick up at the first unticked line of its § Order. It starts from what
-docs/plan/slice-7d.md built (§ What it hands the slices after it) and ends in
-the closing run, its task 21, which three slices read: 7a's task 8 (what the
-planner had to load, and whether a §9 obligation was lost), 7d's traceability
-criteria (each published figure traced to the call that produced it), and 7e's
-own comparison of a variant-based plan with the rider's own boundaries. 7a and
-7d close when that run is read.
+**docs/plan/slice-7g.md** — development checks, document budgets, and the
+first consolidation. Pick up at its first unticked task. Task 7 consolidates
+now that 7e has closed, and the project owner decides its file deletions
+before it starts. Its baseline for the planning-load cut is 7e task 19's
+107,691 bytes; the closing run's reading is in docs/plan/slice-7a.md § *The
+closing run's reading*.
 
-**Then** § Slice order: docs/plan/slice-7g.md (development checks, document
-budgets, consolidation), 7b and 7f, and slice 8's second route.
+**Then** § Slice order: 7b and 7f, and slice 8's second route.
 
 **Where findings live.** Every finding of docs/plan/pass-1.md and
 docs/plan/pass-2.md names the slice that owns it, and the two deferred ones are

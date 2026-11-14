@@ -69,6 +69,7 @@ breaking a rule.
 |---|---|---|
 | `geo` | Distance, cumulative distance, elevation statistics and profile, projection | nothing |
 | `result` | The response envelope and the `Issue` wire format | nothing |
+| `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override | nothing |
 | `gpx_io` | Reading, slicing, and writing GPX | `geo`, gpxpy |
 | `route` | Route summaries and data-quality findings | `geo`, `gpx_io`, `result` |
 | `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered | nothing |
@@ -88,9 +89,9 @@ breaking a rule.
 | `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) | `assemble`, `models`, `pacing`, `result`, `route_table`, `schedule`, `stops` |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in | `models`, `pacing`, `schedule`, `result` |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places | `models`, `places`, `result`, `survey`, `weights` |
-| `runs` | Run directories and manifests | nothing |
+| `runs` | Run directories and manifests | `output` |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version | nothing |
-| `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `result` |
+| `cli_support` | The envelope, the parser that reports a usage error in it, `--run` | `output`, `result` |
 | `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose | `cli_support`, and the modules its commands call |
 | `cli` | `main`, the exception mapping, the event log, parser assembly | the `cli_<group>` modules, `cli_support`, `gpx_io` (`GpxError`, in the exception mapping), `result`, `runs` |
 
@@ -534,8 +535,8 @@ document rather than restated per tool, and `cli_support.outside_run_issues`
 turns its rows into the envelope's `input_outside_the_run` (error, for a role
 that is only ever a tool-written document) and `input_not_in_the_run` (warning,
 for everything else, including an option that carries both kinds). The rows are
-data so that `runs` keeps no dependency on `Issue` and `cli_support` keeps its
-single dependency on `result`. D-30 and D-28 carry the severity rule.
+data so that `runs` keeps no dependency on `Issue` and `cli_support` depends on
+`result` and nothing else of the core but `output`. D-30 and D-28 carry the severity rule.
 
 `SCHEDULE_ONLY_STOP_FIELDS` names the fields the schedule carries on a stop
 that a `PlannedStop` does not define -- `after_h`, the rule's own working.

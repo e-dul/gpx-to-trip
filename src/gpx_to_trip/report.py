@@ -66,7 +66,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
     (
         "Source register",
         (
-            "one row per retrieval whatever it returned (procedure § Source records): the "
+            "one row per retrieval whatever it returned (docs/trip-planning/source-records.md): the "
             "discovery queries from the pass's own register as well as anything research "
             "established. A worker's fruitless search stays in its failed_research rather than "
             "being merged in here. Every §3 record is crowd_sourced by construction, and "
@@ -102,8 +102,9 @@ class StopCounts:
     The closest existing type is a plan's ``days``, and it cannot hold the
     invariant this exists for: **the plan's granularity as one statement** --
     a place names one, an area has a ``span``, a position is a break that found
-    nothing. A place the rider named (it carries a ``candidate_id``) is theirs,
-    not the planner's commitment, which is what ``area_level`` reads.
+    nothing or a rider's line §3.1 resolved to a position (``resolution``). A
+    place the rider named (it carries a ``candidate_id``) is theirs, not the
+    planner's commitment, which is what ``area_level`` reads.
     """
 
     places: int = 0
@@ -123,7 +124,7 @@ class StopCounts:
             for stop in day.get("stops") or []:
                 if stop.get("span"):
                     areas += 1
-                elif stop.get("derived"):
+                elif stop.get("derived") or stop.get("resolution") == "position":
                     positions += 1
                 else:
                     places += 1

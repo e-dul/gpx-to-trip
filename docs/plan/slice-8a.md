@@ -275,6 +275,16 @@ the request that makes a handful of cheap stops the right output, which is what
   a merge is a revision over the results it read, with them in `derived_from`.
   Done when all three write through `write_document` or `write_revision` and the
   layout table in docs/development.md § runs names the new paths.
+- **What a rider's own stop owes the source checks.** Run 2 of
+  docs/plan/slice-7e.md task 21: `claims_have_sources` warned on "1.5h to walk
+  around Świdnica at the end of the route", a request-line stop resolved as a
+  position with no place behind it, as if it were research missing a source
+  ([validate.py:545](../../src/gpx_to_trip/validate.py#L545)). Exempting it
+  by inference (a `candidate_id` and no discovered place) would be one more
+  assumption about what a stop is. A funnel that records what each stage
+  established for a stop, and from where, should answer it with fewer
+  (owner, 2026-11-14). To consider: a rider's line as a source of its own
+  kind, against an exemption in the check.
 
 ## What it must not become
 

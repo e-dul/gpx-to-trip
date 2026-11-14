@@ -26,6 +26,13 @@ def test_create_run_makes_the_standard_layout(tmp_path):
     assert run.manifest_path.is_file()
 
 
+def test_a_new_run_has_plans_for_the_agents_day_judgements(tmp_path):
+    # Slice 7e run 1: SKILL step 7 sends the judgement to plans/ before any
+    # tool has written there, and the directory did not exist.
+    run = create_run("velo-dunajec", runs_dir=tmp_path)
+    assert (run.path / "plans").is_dir()
+
+
 def test_run_id_combines_timestamp_and_slug(tmp_path):
     run = create_run(
         "Velo Dunajec!", runs_dir=tmp_path, now=datetime(2026, 10, 27, 8, 30, tzinfo=UTC)
@@ -325,3 +332,34 @@ def test_superseded_inputs_walk_the_derivation_and_name_the_newest(tmp_path):
     ]
     # A document the run never recorded has no derivation to walk.
     assert superseded_inputs(run, "plans/elsewhere.json") == []
+
+
+def test_a_revision_the_plan_already_replaced_is_not_stale(tmp_path):
+    """Slice 7e run 2: plan <- stop-candidates-v4 <- -v3 warned that v3 was superseded.
+
+    v3 is reached only through the revision that replaced it. A stale request
+    behind it is still found, and a plan citing v3 itself is still warned.
+    """
+    run = create_run("chain", runs_dir=tmp_path)
+    request = run.write_revision("request-record", {"v": 1}, directory="input")
+    v1 = run.write_revision(
+        "stop-candidates", {"c": 1}, directory="stops", derived_from=[request.relative]
+    )
+    v2 = run.write_revision(
+        "stop-candidates",
+        {"c": 2},
+        directory="stops",
+        derived_from=[request.relative, v1.relative],
+    )
+    plan = run.write_revision("plan", {"p": 1}, directory="plans", derived_from=[v2.relative])
+    on_v1 = run.write_revision("plan", {"p": 2}, directory="plans", derived_from=[v1.relative])
+
+    assert superseded_inputs(run, plan.relative) == []
+    assert superseded_inputs(run, on_v1.relative) == [
+        {"document": v1.relative, "superseded_by": v2.relative}
+    ]
+
+    run.write_revision("request-record", {"v": 2}, directory="input")
+    assert superseded_inputs(run, plan.relative) == [
+        {"document": request.relative, "superseded_by": "input/request-record-v2.json"}
+    ]

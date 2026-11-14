@@ -427,32 +427,10 @@ uv run gpx-to-trip merge-research --run <run>
   the retrievals that failed. An unreported spend is unknown, not zero, and
   "neither worker borrowed from the other" is only a figure once both
   reported.
-- **A run's cost has three axes, and they are known by three different
-  parties.** `save-worker-result` returns them together under `data.cost`.
-  `retrievals_spent` is the worker's own count. **`runtime_s` is yours**: take
-  the clock before you delegate and after the result comes back, and pass
-  `--runtime-s <seconds>` when you save it — a worker has `Read`, `Write`,
-  `WebSearch` and `WebFetch` and no clock, so it cannot report this and must not
-  be asked to. Saving without it warns (`worker_runtime_unreported`).
-  `tokens` nothing supplies yet: the figure lives in the harness's own
-  transcript, so leave it null rather than estimating one.
-
-  **Without any flag you already get an approximation**: the response carries
-  `elapsed_since_plan_s`, the gap between the research plan and this result,
-  which bounds the worker's time from above — it covers your brief-writing and
-  any worker running beside this one. Measuring is better where you can: read
-  the clock **before** you delegate and pass that reading; the tool subtracts
-  it from the clock at save time, so the elapsed figure is code's and not
-  yours. One shell call cannot span the delegation — the worker is not a
-  shell command, and a variable set in one call is gone by the next — so this
-  is two calls with the delegation between them:
-
-  ```bash
-  date +%s                       # before delegating: note the number
-  # delegate the topic, wait for the worker's result, save it:
-  uv run gpx-to-trip save-worker-result <result.json> --run <run> \
-    --started-at <that number>
-  ```
+- **What a result cost** is under `data.cost`: `retrievals_spent`, the
+  worker's own count, and `elapsed_since_plan_s`, which the tool computes from
+  the research plan's timestamp. Nothing to time or pass: the worker has no
+  clock, and the figure is not yours to measure.
 - `merge-research` joins both results on the OSM reference into
   `workers/merged-candidates-<n>.json`: one candidate per place, named and
   positioned from the places artifact, with each worker's finding attributed to

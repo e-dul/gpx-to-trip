@@ -59,8 +59,18 @@ _UNDECOMPOSED = str.maketrans(
 _NAME_TAGS: tuple[NameTag, ...] = ("alt_name", "official_name", "short_name")
 
 # How many options an unresolved line carries; the total is reported beside
-# them. A first figure (slice 7e task 5), refined when runs show what it cuts.
-MAX_ALTERNATIVES = 5
+# them, and what was cut is counted by stretch in the reason. Slice 7e task 5
+# set 5; run 2 cut twenty of 26 matches, so it grew as a compromise against the
+# document's size (owner, 2026-11-14).
+MAX_ALTERNATIVES = 10
+
+# Where the line gives no kilometre the options are ordered from the route's
+# start, which says nothing about which one is meant, so fewer are listed and
+# the stretch counts carry the rest.
+MAX_ALTERNATIVES_WITHOUT_KM = 5
+
+# The width of a stretch the options left out are counted by.
+LEFT_OUT_STRETCH_KM = 10.0
 
 # A word shorter than this is a preposition or an initial, and sharing one is
 # not a partial match (*w*, *na*, *St*).
@@ -152,6 +162,10 @@ def _ordered(
 
     ``interest_categories`` only orders. Nothing here turns an option into a
     match.
+
+    The third value counts the options left out by stretch of the route, as a
+    sentence for the reason, so a cluster past the cut is visible without the
+    places file (slice 7e run 2); empty where nothing was left out.
     """
     rank = {category: index for index, category in enumerate(priority)}
     unique: dict[tuple[str, int, str], tuple[Place, str]] = {}
@@ -166,7 +180,25 @@ def _ordered(
             item[0].name or "",
         ),
     )
-    return [_considered(p, at_km, why) for p, why in ordered[:MAX_ALTERNATIVES]], len(ordered)
+    cap = MAX_ALTERNATIVES if at_km is not None else MAX_ALTERNATIVES_WITHOUT_KM
+    listed = [_considered(p, at_km, why) for p, why in ordered[:cap]]
+    return listed, len(ordered), _left_out([p for p, _ in ordered[cap:]])
+
+
+def _left_out(places: Sequence[Place]) -> str:
+    """The options past the cut, counted per stretch of the route."""
+    if not places:
+        return ""
+    counts: dict[int, int] = {}
+    for place in places:
+        stretch = int(place.at_km // LEFT_OUT_STRETCH_KM)
+        counts[stretch] = counts.get(stretch, 0) + 1
+    width = LEFT_OUT_STRETCH_KM
+    stretches = ", ".join(
+        f"km {index * width:g}-{(index + 1) * width:g}: {count}"
+        for index, count in sorted(counts.items())
+    )
+    return f" {len(places)} more are not listed, by stretch: {stretches}."
 
 
 def _within_reach(places: Iterable[Place], at_km: float, reach_budget_m: float) -> list[Place]:
@@ -192,7 +224,7 @@ def _resolve_one(
                 considered_total=0,
             )
         nearby = _within_reach(pool, at_km, reach_budget_m) if reading.category else []
-        considered, _ = _ordered(
+        considered, _, _ = _ordered(
             [
                 (p, f"within reach of km {at_km:g}; which place answers it is not settled")
                 for p in nearby
@@ -213,7 +245,7 @@ def _resolve_one(
         (entries,) = exact.values()
         if len(entries) > 1:
             categories = ", ".join(sorted(p.category for p, _ in entries))
-            considered, total = _ordered(
+            considered, total, left_out = _ordered(
                 [(p, "the same object under another category") for p, _ in entries],
                 at_km,
                 priority,
@@ -222,7 +254,7 @@ def _resolve_one(
                 reason=(
                     f"{reading.name!r} is one OpenStreetMap object found as {categories}; "
                     "the reading states no category, and which one the stop is for is the "
-                    "agent's call."
+                    "agent's call." + left_out
                 ),
                 considered=considered,
                 considered_total=total,
@@ -262,7 +294,7 @@ def _resolve_one(
         for place in _within_reach(pool, at_km, reach_budget_m):
             if _key(place) not in exact_keys:
                 options.append((place, f"within reach of km {at_km:g}, under another name"))
-    considered, total = _ordered(options, at_km, priority)
+    considered, total, left_out = _ordered(options, at_km, priority)
 
     category = f" as {reading.category}" if reading.category else ""
     if not exact:
@@ -279,7 +311,9 @@ def _resolve_one(
             f"beyond reach of km {at_km:g} the rider gave: either the kilometre or the name "
             "is not the one meant."
         )
-    return UnresolvedResolution(reason=reason, considered=considered, considered_total=total)
+    return UnresolvedResolution(
+        reason=reason + left_out, considered=considered, considered_total=total
+    )
 
 
 # --- the checks both paths run ------------------------------------------------

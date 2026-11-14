@@ -81,6 +81,11 @@ docs/specification.md as well.
   and one route's terrain cannot.
 - **`PROFILE_PLACES_BIN_KM = 15.0`** and the 1 km row width, chosen because
   this route's clusters are visible at 1 km and hidden at 15.
+- **`DEFAULT_BUFFER_H = 0.75`** — a day's contingency, flat whatever the day's
+  length, with no ride behind it. Run 1 of slice 7e ended about three buffers
+  short of its deadline. Whether the buffer should be flat at all is
+  docs/plan/engineering.md § *A day well inside its deadline, and a buffer
+  that speaks when it matters*.
 - **A-17's research cap of 40 retrievals.** A guard set against one route's
   one run, which spent 21. A denser route with more candidates worth
   shortlisting is the first thing that can say whether the figure bounds

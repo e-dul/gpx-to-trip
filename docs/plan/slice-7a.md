@@ -1,7 +1,6 @@
 # Slice 7a — the system is reviewed and its decisions are written down, before anything else is added
 
-**Status: started 2026-11-06; tasks 1-7 done 2026-11-09, and task 8 is
-docs/plan/slice-7d.md's run, so the slice closes when that run is read.** It
+**Status: closed 2026-11-14**, when docs/plan/slice-7e.md's closing run was read (§ *The closing run's reading*). Started 2026-11-06; tasks 1-7 done 2026-11-09. It
 runs after docs/plan/slice-7.md's
 measurement half — the two human-driven passes, docs/plan/pass-1.md and
 docs/plan/pass-2.md — and before its build half. PLAN.md § Slice order carries
@@ -449,6 +448,43 @@ has already chosen its work.
   and what the run can show. Not docs/plan/slice-8.md, whose whole job is
   judging route-fitted constants against a second route, and none of these is a
   constant.
+
+## The closing run's reading (2026-11-14)
+
+Read on docs/plan/slice-7e.md's closing run, `runs/20261114T110140Z-single-day`
+(task 21, run 3), against `runs/20261105T200405Z-single-day`. The two requests
+differ: the closing run's was new rider words, as the owner had the runs
+varied on 2026-11-14. The ride is the same track, with the same fortress,
+lake and Świdnica walk.
+
+- **What the planner had to load.** SKILL.md 38,122 bytes, procedure.md
+  64,377 and vision.md § Non-negotiables, all read whole: about 104 KB,
+  against task 19's 107,691. On top of that come about 13 KB of development
+  instructions (CLAUDE.md, AGENTS.md, both `.claude/rules/` files and the
+  owner's memory index). They load into the coordinator's session and
+  planning needs none of them; the workers drop them with `omitClaudeMd`,
+  which the coordinator cannot. The schemas, eight of them, were read on
+  demand and not measured. The context was about 185k at close, which is
+  docs/plan/slice-7e.md task 21's cost reading. The cut is
+  docs/plan/slice-7g.md task 7's.
+- **Each decision traces to a recorded criterion** — mostly. The variant and
+  buffer are traced by `selection-v<N>.json`'s reason and alternatives, the
+  research distribution by a note per candidate in `research-plan-1.json`, and
+  the rider's answers by request versions. Two decisions have no field where
+  they are made. Which of 26 Żabka shops (`save-stop-candidates` takes no
+  reason) lives only in the day judgement and a note. The reading of
+  "Saturday" as 2026-11-21 lives only in the plan's assumptions, because
+  `save-request` refuses a field that is both stated and assumed, so a stated
+  value cannot carry its interpretation. Both are in docs/plan/engineering.md
+  § *What the closing run of slice 7e found*.
+- **No §9 obligation lost by the planner.** The notice, register and
+  checklist are present, every marker is replaced, published times are
+  buffer-free with the buffer stated, and questions are kept apart from
+  verification tasks. **The tool breaks one**: `save-report`'s header puts
+  internal paths and the run id in the rider's report. Recorded in
+  docs/plan/engineering.md § *What the closing run of slice 7e found*.
+- **The shorter procedure did not plan it worse.** The comparison is
+  docs/plan/slice-7e.md's reading.
 
 ## Done when, all observable in the closed run
 
