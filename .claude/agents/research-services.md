@@ -3,7 +3,7 @@ name: research-services
 description: Research a cycling day's food, water and resupply dependencies — and only where the day actually turns on one — returning a WorkerResult. Use when the trip-planning coordinator delegates the services topic of procedure §5.
 omitClaudeMd: true
 tools: Read, Write, WebSearch, WebFetch
-model: claude-sonnet-5-5
+model: claude-haiku-5-5
 ---
 
 # Research the services the day turns on
