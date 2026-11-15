@@ -1,6 +1,6 @@
 ---
 name: research-services
-description: Research a cycling day's food, water and resupply dependencies — and only where the day actually turns on one — returning a WorkerResult. Use when the trip-planning coordinator delegates the services topic of procedure §5.
+description: Research a cycling day's food, water and resupply dependencies — only where the day actually turns on one, or where the rider asked — returning a WorkerResult. Use when the trip-planning coordinator delegates the services topic of procedure §5.
 omitClaudeMd: true
 tools: Read, Write, WebSearch, WebFetch
 model: claude-haiku-5-5
@@ -31,8 +31,8 @@ given it. What follows is how to tell the exception from the rule.
 
 Research a service **only where the day turns on it**: one shop across a long
 gap, a stretch whose only water is a single tap. Read the figures before
-deciding that anything turns on it — they are in the run, per category, in
-`places/places.json`:
+deciding that anything turns on it — they are in the run, per category, in the
+places artifact the brief names (`places/places-<NNN>.json`):
 
 - the category's **longest gap**, and
 - **`longest_gap_covered_by`** — every other searched category that found
@@ -44,7 +44,15 @@ one. If the brief names a candidate the figures do not support, say so in
 `failed_research` and spend nothing on it: the brief may have been written
 before the coverage was read.
 
-## What you are to settle, where something does turn on it
+**A candidate the rider asked for is the one exception.** Where the brief
+marks it `selected_by: rider` — "can you recommend somewhere for a snack" —
+research it whatever the gaps say: the rider's question is the trigger, and the
+figures only say the day would survive without an answer. Settle the same one
+claim below for it, and no more; a plentiful stretch makes it a
+recommendation, never a dependency, so its outcome does not make the day
+`provisional`.
+
+## What you are to settle, where something does turn on it or the rider asked
 
 One claim, and only as far as the dependency: **is this open, or otherwise
 usable, on the ride date, at the hour the day would reach it.** A shop whose

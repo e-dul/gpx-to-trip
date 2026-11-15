@@ -115,7 +115,12 @@ CATEGORIES: dict[str, Category] = {
     # that stop on a campsite 15 m off the track, the only object near the
     # reservoir anything here could find, and the day stayed provisional on it.
     #
-    # Four values, so four exact statements per vertex (D-51) against
+    # A pass is the same kind of stop: "it should be at Przełęcz Wilcza" named a
+    # saddle no category retrieved, and the stop was settled on a bus stop
+    # partway up the climb. A pass is mapped as ``natural=saddle`` or, where a
+    # road crosses it, ``mountain_pass=yes`` on the road's node; both are asked.
+    #
+    # Six values, so six exact statements per vertex (D-51) against
     # ``overpass.DEFAULT_QUERY_BUDGET``. As a regex this category timed out at
     # 120 s; matched exactly, ten vertices answered in 3 s. The radius is the
     # attraction tolerance: a named feature is a thing to go and look
@@ -128,8 +133,12 @@ CATEGORIES: dict[str, Category] = {
     # reason this category cannot be matched by position alone.
     "natural": Category(
         radius_m=2500.0,
-        tags=[("natural", ["water", "peak", "beach"]), ("landuse", ["reservoir"])],
-        description="Lakes, reservoirs, summits and beaches",
+        tags=[
+            ("natural", ["water", "peak", "beach", "saddle"]),
+            ("landuse", ["reservoir"]),
+            ("mountain_pass", ["yes"]),
+        ],
+        description="Lakes, reservoirs, summits, mountain passes and beaches",
     ),
 }
 

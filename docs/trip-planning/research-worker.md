@@ -14,8 +14,11 @@ A brief naming:
 
 - The trip's interests, as the rider stated them.
 - Your topic: the claims you are to settle, and nothing else.
-- The candidate places to research, each with a position along the route and
-  the OSM reference discovery holds it by.
+- The candidate places to research, each with a position along the route, the
+  OSM reference discovery holds it by, and who put it on the list
+  (`selected_by`: `planner`, or `rider` where the rider asked for it). Your
+  definition says what a rider's candidate changes for your topic.
+- The path of the places artifact the candidates were read from.
 - The route span the brief covers. Not the track: your context is bounded to
   positions along the route, because nothing you return is placed by you.
 - Your retrieval quota and your time bound, and the output path to write to.

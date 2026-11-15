@@ -1641,8 +1641,9 @@ class StopReading(StrictModel):
     at_km: NonNegativeFloat | None = Field(
         default=None,
         description=(
-            "The kilometre the rider gave, where they gave one. Never estimated: a guessed "
-            "kilometre becomes a stage boundary (procedure §3.1)."
+            "The kilometre the rider gave, where they gave one, or the route's own start "
+            "(0) or end (the length inspect-route measured) where the line names one. "
+            "Never estimated: a guessed kilometre becomes a stage boundary (procedure §3.1)."
         ),
     )
     category: CategoryName | None = Field(

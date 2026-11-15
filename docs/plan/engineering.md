@@ -1206,6 +1206,22 @@ seconds per chunk with three gateway failures on 2026-11-03
 load as a requirement. The honest form is accounting tests plus a cost figure
 measured per run and copied into the slice file.
 
+### Wikipedia as a funnel stage, not a deep retrieval
+
+Raised 2026-11-15 (owner: "a funneled research topic"; tool undecided), for
+§ *Research is staged* above, whose owner is docs/plan/slice-8a.md.
+
+Discovery keeps `wikipedia` and `wikidata` (`survey.KEPT_TAGS`), so an article
+is reached by the reference OpenStreetMap holds and D-19 is not in play. What
+it can settle is stage 3's and the cheap stop's claim — what a place is,
+whether it is a ruin — at a source tier of `crowd_sourced`, never hours or
+access on the ride date (D-29). Slice 7f's closing run, pass 2, spent 11
+retrievals to learn from two Wikipedia articles and one study that both palaces
+are ruins, which is the claim a structured lookup could make for nothing.
+Whether it is an MCP server, a fetch by the stage-3 tool above, or a third
+topic is the design's.
+See https://github.com/cyanheads/wikipedia-mcp-server as potential optimization to fetch summary then more content if required.
+
 ## What a day's stop time may contain
 
 Four things belong together here, and the first is not in this file: a
@@ -1401,6 +1417,17 @@ day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
       tested in docs/plan/slice-8.md § *What it tests*; the shape is decided
       here. Slice 7f's rule uses the buffer as its threshold, so a change of
       shape changes when the rider is asked.
+- [ ] Where a buffer the rider states lives. Raised 2026-11-15 from slice 7f's
+      closing run: the rider said "keep 20min buffer", and D-54 makes the
+      buffer the planner's setting (`--buffer-h`), not a request field, so the
+      rider's figure survives only as the stage selection's reason and a note.
+      Pacing's `sources` reads `buffer_h: flag`, so a reader of the run cannot
+      tell it from a figure the agent chose. Two shapes: a rider fact,
+      `rider.buffer_h`, read by `propose-stages` with the flag as an override
+      (amends D-54); or the flag kept and its origin recorded — `sources`
+      gaining `rider` beside `request`, `flag` and `default`, the quote in the
+      selection. The second is smaller; the first lets `save-request` account
+      for it under D-42.
 
 ### The final hour's rules are to be reviewed together
 
@@ -1435,6 +1462,50 @@ What a review has to settle, together rather than one rule at a time:
 A-12 is provisional and this is a reason of the kind its trigger names. It is
 not decided here: the review needs a real ride's evidence or a rider's stated
 pattern, and until then the rule stands as built.
+
+### A rule-derived break is a proposal to the rider, not a placed stop
+
+Raised 2026-11-15 (owner), from slice 7f's closing run, and **its own task for
+focused analysis**: the owner expects it to change a lot about planning, so it
+is not to be settled in passing by a slice that touches A-12, D-63 or §4.1.
+
+What the run showed. The rider named every stop of the day, and the rule's
+breaks still landed beside them:
+
+- Read as a meal ("have a snack"), the fortress stop took the meal break under
+  D-63, and the 11-minute rest break stayed at km 20.0, 0.4 km after a
+  30-minute stop at km 19.6, because a rider stop takes at most one break.
+- Read as a visit, the fortress took the rest break and the 30-minute meal
+  break came back at km 39.9, 0.7 km before the rider's 20-minute lake stop at
+  km 40.7. The rider: "close together and almost same place, could be merged".
+  Nothing expresses that: D-63 absorbs a meal break only into a `meal` or
+  `food` stop at least as long as it, 20 < 30, so the merge was made by
+  dropping the lake line and settling the meal break on the restaurant at the
+  shore. The merged stop's 30 minutes are the rule's, not the rider's, and the
+  lake is no longer a request line.
+
+The owner's reading: a break derived from `TripPacing` (A-12), and a meal it
+reserves, are **propositions** — "you will want a rest around km 20; your
+fortress stop is right there, is that it?" — rather than assumptions the plan is
+built on and the rider corrects afterwards. Where a rider has stated their
+stops, the rule's job is to say what the day lacks against them, not to add its
+own beside them.
+
+What the analysis has to answer, together:
+
+- **Where the proposition is put**: §4.1's exchange already holds the D-65
+  readings and the spare-time question; a derived break within reach of a
+  rider's stop is the same kind of question and the same point in the run.
+- **What a merge is in the model**: two stops at one place with two purposes
+  (eat, look at the lake) and one length, and whose minutes those are when the
+  rider gave one of the two. D-63's "at least as long as the break" is the rule
+  a merge has to replace or extend.
+- **What it does to the budget**: L-11 and § *A derived budget is a floor*
+  above — whether a rider's stated stops discharge the floor, and whether
+  spacing is a rule of its own. Deciding this decides part of that.
+- **What stays derived**: a day the rider said nothing about still needs its
+  breaks placed, so the proposition form applies where the rider stated stops,
+  or everywhere with the rule's placement as the default answer.
 
 ## Code structure
 

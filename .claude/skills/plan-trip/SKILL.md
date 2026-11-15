@@ -212,7 +212,10 @@ place or a position, is read here — and only read: matching is the tool's, and
 nothing is planned yet. Write `<run>/stops/readings.json` (`schema --model
 stop-readings`): one reading per line, the line **quoted verbatim**, beside
 what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
-one**, a `category` from discovery's names where the words name a kind of
+one**, or where the line names the route's start or end ("starting in
+Bardo", "when the route finishes"): then `0` or the length `inspect-route`
+measured, a number and never "start" or "end", which on a multi-day trip would
+not say whose — a `category` from discovery's names where the words name a kind of
 place, the `kind` of stop, and `minutes` where the line states a length.
 Never estimate a position: a guessed kilometre becomes a stage boundary.
 
@@ -309,7 +312,8 @@ has spent anything.
   interested in. Nothing is ranked.
 - **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
-  buffer of room before its deadline. Ask *whether* to fill it, never where —
+  buffer of room before its deadline. Ask *whether* to fill it and with how
+  many minutes, never where —
   where is your proposal at step 6, first the dense stretch the day ends in
   (`day_characteristics.windows`). `suggest` is not asked about; the report
   says what that room could go to. `unknown` is not asked about either.
@@ -361,7 +365,9 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
 - **The services topic usually has no candidates.** Read each category's
   longest gap and `longest_gap_covered_by` first: a water gap holding 26 shops
   within 300 m of the track is not a dependency (D-35). A candidate only where
-  the day turns on one — a single shop across a long gap, one tap on a stretch.
+  the day turns on one — a single shop across a long gap, one tap on a stretch —
+  or where the rider asked for one ("recommend somewhere for a snack"): then
+  `selected_by: rider`, and the worker researches it whatever the gaps say.
   A quota with no candidates is a legitimate, recorded outcome.
 - Where discovery found more than the budget covers, each candidate's `note`
   justifies the selection, so the run shows the choice.
@@ -373,7 +379,8 @@ Each brief carries, read back from the research plan rather than composed
 afresh:
 
 - That topic's claims, its quota, and each candidate's OSM reference, its name
-  as the places artifact holds it, and its `at_km`.
+  as the places artifact holds it, its `at_km` and its `selected_by`; and the
+  path of that places artifact.
 - The rider's interests as stated, and the route span.
 - **A scratch output path outside the run** — a worker writing into
   `<run>/workers/` puts unvalidated output there by its own hand, beside the

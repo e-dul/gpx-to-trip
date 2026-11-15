@@ -99,9 +99,9 @@ def test_a_reservoir_mapped_as_an_area_is_a_natural_candidate():
 
 
 def test_every_natural_tag_the_pass_named_is_matched():
-    """`natural=water`, `landuse=reservoir`, `natural=peak`, `natural=beach`."""
+    """Lakes, reservoirs, summits, beaches, and a pass mapped either way."""
     wanted = [("natural", "water"), ("landuse", "reservoir"), ("natural", "peak")]
-    wanted.append(("natural", "beach"))
+    wanted += [("natural", "beach"), ("natural", "saddle"), ("mountain_pass", "yes")]
     for index, (key, value) in enumerate(wanted):
         element = {
             "type": "node",

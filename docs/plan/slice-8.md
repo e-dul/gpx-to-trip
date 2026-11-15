@@ -58,8 +58,14 @@ docs/specification.md as well.
   every window carries `peak_ratio`, the highest factor it survives, so the
   verdict is read off one run against the map rather than by re-running at
   several factors. Two questions go with it: whether the windows' score should
-  carry weights, and whether windows across categories should combine (no
-  need demonstrated yet).
+  carry weights, and whether windows across categories should combine. **The
+  need is now stated** (owner, 2026-11-15, from slice 7f's closing run): not
+  every category matters equally, so a per-km count — 75 attraction, 43 rest
+  and 11 natural objects in Bardo's first kilometre — read as one density
+  over-weights the plentiful categories (a bench, a wayside cross) against the
+  scarce ones a day turns on. A cumulative, weighted view across categories is
+  the candidate; the weights are the same question as the kind component
+  above, and are fitted once, together.
 - **A-18's ±15 riding minutes** — how far an area-based break's stretch runs
   either side of its derived mark (slice 7e (docs/plan/history.md) task 9), set at a
   quarter of A-12's hour between breaks so neighbouring stretches never share
@@ -90,6 +96,49 @@ docs/specification.md as well.
   one run, which spent 21. A denser route with more candidates worth
   shortlisting is the first thing that can say whether the figure bounds
   anything real.
+
+## Found by slice 7f's closing run, for this slice's register
+
+Run 2026-11-15, Bardo–Świdnica, one day, driven by the owner through
+`/plan-trip`; three request versions, two research passes, plan v3 accepted.
+Each entry is a defect or a gap the run met; the owning slice is assigned when
+this slice's tasks are written.
+
+- **`save-research-plan` reads any `research-plan-*.json` name as a
+  version.** A draft at `workers/research-plan-draft.json` crashed it with
+  `invalid literal for int() with base 10: 'draft'`.
+- **`save-plan` does not bring in the discovery records its days cite.** The
+  first plan failed `source_ids_resolve` on `osm-attraction-1`, `osm-food-1`,
+  `osm-rest-1` and `osm-rest-2`, which the stops carry and only the places
+  artifact's register holds; the agent copied them into the draft by hand.
+- **`merge-research` cannot join a worker owning topics in two research
+  plans.** After the second pass it warned `merged_worker_without_topic`, the
+  pass-2 findings carry no claims, and the palace stops cite only
+  `osm-attraction-1` while their Wikipedia and study sources sit unattached in
+  the plan's register.
+- **A worker cannot find the places artifact.** `ResearchCandidate`'s
+  docstring and the services worker both name `places/places.json`; the file is
+  `places/places-<NNN>.json`, and a worker has no shell to list the run.
+- **A worker's result can be invalid JSON**, a raw control character inside a
+  string (sights, pass 2). `save-worker-result` refused it, correctly; the
+  worker had not parsed what it wrote.
+- **Overpass refuses a repeated query as `duplicate_query`**, an HTML error
+  page in under a second, while `/api/status` reports free slots.
+  `find-places-along-route` reports it as "not JSON" rather than by its name,
+  and `scripts/bench_endpoints.py --repeats` sends identical text, so its third
+  reading of each query was this refusal and not a latency.
+- **`claims_have_sources` warns on a rider's own position stops** — 30 minutes
+  in Bardo before riding, the walk in Świdnica after it — in every plan
+  version. They have no source by nature, so the warning is carried noise.
+- **`natural` now asks for mountain passes** (`natural=saddle`,
+  `mountain_pass=yes`; package 0.3.3), because the rider's "Przełęcz Wilcza"
+  named a pass no category retrieved. Measured on this track,
+  `ovp.dresel.systems`, exact form, two readings each: 108 statements, 7.7 s,
+  528 elements → 162 statements, 9.1–9.2 s, 537 elements, one chunk either way
+  against the budget of 420. A route with more vertices reaches the budget
+  sooner and splits into more chunks. In a discovery pass the extension finds the pass
+  the rider meant: Przełęcz Wilcza, `natural=saddle`, km 10.54, 31 m off the
+  track, among nine saddles; Przełęcz Srebrna (km 16.2) carries both tags.
 
 ## The tasks
 

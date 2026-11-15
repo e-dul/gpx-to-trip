@@ -295,8 +295,8 @@ search radius, since four kilometres is a reasonable detour to a town and four
 hundred metres is the limit for a water tap. Override one with
 `--radius overnight=6000`.
 
-`natural` is lakes, reservoirs, summits and beaches, at the attraction radius:
-the feature a rider names as the stop itself. Most are mapped as ways or
+`natural` is lakes, reservoirs, summits, mountain passes and beaches, at the
+attraction radius: the feature a rider names as the stop itself. Most are mapped as ways or
 relations, so the position is the feature's **centre**, not where the route
 meets it — for a long lake that centre can sit kilometres from the track, and
 the candidate's reach cost is what says so.

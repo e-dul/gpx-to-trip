@@ -1,6 +1,7 @@
 # Slice 7f — two decided rules, the open findings, and the test suite's layout
 
-**Status: next after slice 7b closes (owner, 2026-11-14).** Created 2026-11-09
+**Status: built, awaiting its closing run (2026-11-14).** Every item is done
+and committed (`7cf23f7`); § *How to close it* is what is left. Created 2026-11-09
 as a destination for what slice 7c's dissolution and the slice-7a map left
 over (docs/plan/history.md); triaged 2026-11-14, when four entries that later
 work had settled were dropped and one moved to docs/plan/engineering.md. Its
@@ -11,6 +12,46 @@ It holds two kinds of work and says so: two rules the owner decided on
 2026-11-06 that need a home in the procedure and the tools, and the findings
 no other slice took. The test suite's layout is the third part, added
 2026-11-14.
+
+## How to close it
+
+Left on 2026-11-14 to pick up later. In order:
+
+1. **The closing run** (PLAN.md: a slice ends in a run). The owner drives it,
+   because §4.1 is an exchange with the rider. One single-day request with a
+   `max_day_duration_h` and sights on the route, through `/plan-trip`. Look
+   for: the §4.1 exchange — the coverage and the named heavy spend, D-65's
+   readings, every `ask` day in one exchange; a decline landing in `interests`
+   in a new request version, never `locked_decisions`; `spare_time` in the
+   `propose-stages` and `adjust-variant` responses; `fee` among a place's tags
+   in `places-<NNN>.json`; `validation/validation-<NNN>.json` written by
+   `validate-plan --run` and no `report_plan_unvalidated` on the report. Its
+   findings are slice 8's first register.
+   - **Run 2026-11-15** (Bardo–Świdnica, one day, `max_day_duration_h` 8 to a
+     17:00 train): closed `complete`, plan v3 accepted. Its findings are
+     docs/plan/slice-8.md § *Found by slice 7f's closing run*; L-12 is its
+     lesson. On D-67: the rider declined two single places by name, Bardo
+     basilica and Kościół Pokoju; both reached `interests` in request v2 and
+     stayed out of both research plans; nothing was declined by kind. The
+     owner's verdict: consulting before research keeps the rider involved and
+     means fewer correction rounds — one round after the report, which added
+     the two palaces the first pass's budget had not reached.
+2. **Empty this file** (docs/documentation.md § *A slice closes by emptying its
+   file*). The measurements are in D-66, D-67 and D-68 already. Move:
+   § *The decided rules*' "What slice 8's run is to show" to
+   docs/plan/slice-8.md § *What it tests*; the buffer-free end time left open
+   under the spare-time rule to docs/plan/engineering.md § *A buffer per day,
+   flat whatever the day's length*; anything the closing run found to its
+   owning slice. Multi-day and R4 have moved already.
+3. **Fix what cites this file**, or `test_every_cited_plan_file_exists` fails
+   once it is gone: docs/plan/engineering.md § *A buffer per day…* (cite D-68
+   instead); docs/plan/slice-7g.md, two places (point at
+   docs/plan/history.md); PLAN.md § Slice order (drop 7f) and § Next action
+   (slice 8 next).
+4. **Delete the file and add its row to docs/plan/history.md**: what it was,
+   last changed, the commit holding its full text, and D-66–D-68, with the
+   closing run's id as slice 7b's row has one.
+5. `uv run pytest` and `uv run ruff check .`.
 
 ## The decided rules
 

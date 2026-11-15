@@ -260,6 +260,22 @@ the request that makes a handful of cheap stops the right output, which is what
   has no way to measure it. It is the open question in the cheap-stop note and
   it is why "a handful per day, spread along it" is a constraint on the output
   rather than a preference.
+- **A floor and a cap per candidate, not only a quota per topic** (owner,
+  2026-11-15). D-36's quota bounds a topic and nothing inside it, so one
+  candidate can take the topic's budget and starve the rest. Slice 7f's
+  closing run, pass 1, sights, 12 of 12 spent on eight candidates: the fortress
+  7 (the planned heavy spend), the Świdnica town-hall tower 2 for nothing, Fort
+  Ostróg 2, the lake 1 — and the two palaces, the viaduct and the Donżon none.
+  The rider then asked to stop at the two palaces, which took a second pass of
+  11 retrievals to reach. pass 1 (docs/plan/history.md) had the tower at 4 of
+  12. The owner's rule: **every candidate gets at least one retrieval**, for
+  the basic facts, **then at most X on any one**, so depth never starves
+  breadth. **X is a figure in the research plan**, filled by
+  `save-research-plan` from the budget as the quotas are and overridable
+  visibly, never a sentence in a brief — prose in a brief is neither tracked
+  nor checkable afterwards. What it needs: the spend reported per candidate in
+  the `WorkerResult` (today it is one total per topic), and a check of the
+  floor and the cap at `save-worker-result`, as the quota is checked now.
 - **How the accounting is tested.** Given a recorded shallow pass, the
   continuation requests exactly the claims still unresolved and nothing already
   settled, and A-17's cap counts every stage's retrievals and not only the deep

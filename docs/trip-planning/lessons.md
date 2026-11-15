@@ -293,3 +293,17 @@ a rule of its own are all undecided. The design note is
 docs/plan/engineering.md § *A derived budget is a floor, and a rider's own
 times go above it*; the question it answers to is docs/specification.md §6's on
 A-12.
+
+## L-12 — A yes to spare time without minutes is a second round
+
+From slice 7f's closing run (2026-11-15). The day had 75 minutes of room before
+a 17:00 train, and §4.1 asked whether to fill it. The rider answered
+"something small along the way + Świdnica Old Town" — a yes, and where, but no
+length. Nothing could act on it: a stop's minutes come from the rider or a
+source (§6), never from between them, so the room stayed unallocated through
+research and the first report, and the figures ("30") arrived in the
+correction round after it.
+
+Landed as a procedure step: §4.1 asks whether to fill a day with room **and
+with how many minutes**, in the same question. See
+docs/trip-planning/procedure.md §4.1.

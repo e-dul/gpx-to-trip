@@ -1,6 +1,6 @@
 # Trip-planning operating procedure
 
-Version: 1.5v
+Version: 1.6v
 Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
 slice 7e (D-57 to D-61; docs/plan/history.md). §9 condensed 2026-11-14 to cite
 the report template, its obligations unchanged. 1.4v adds §6's reading of
@@ -8,7 +8,8 @@ what a stop is for against what is near it, and the agent's move of a break
 (D-65). 1.5v adds §4.1, one exchange with the rider before research: what
 research spends on (D-67, experimental), a rider's stop whose place does not
 serve its purpose, and a day's room before its deadline (D-68); and §9 says
-what the buffer means only where it bears on a deadline. Where docs/specification.md or
+what the buffer means only where it bears on a deadline. 1.6v has §4.1 ask
+for the minutes with a yes to spare time (L-12). Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -526,9 +527,11 @@ exist and before research spends anything:
   rider's words kept (D-42). A rider who keeps the selection is a note.
 - **A rider's stop whose place does not serve its purpose** (D-65): offer the
   places that do, never a place elsewhere on the route.
-- **A day with room** (D-68): whether to fill it, not where. How much a day
-  holds is the rider's; where the time goes is §6's proposal, first the dense
-  stretch the day ends in. A day whose outcome is `suggest` is not asked about:
+- **A day with room** (D-68): whether to fill it, and with how many minutes,
+  not where. How much a day holds is the rider's; where the time goes is §6's
+  proposal, first the dense stretch the day ends in. A yes without a figure
+  cannot reach the day — a stop's minutes come from the rider or a source (§6)
+  — so the figure is asked in the same question (L-12). A day whose outcome is `suggest` is not asked about:
   the report says what its room could go to. A day whose room is `unknown` is
   not asked about either, and its unmeasured climbing is the reason.
 
@@ -575,7 +578,10 @@ within reach of km 40" is what the day needs, and §3 answers it. Research one
 only where the day actually turns on it — a single shop across a long gap, a
 stretch whose only water is one tap — and then only far enough to settle that
 dependency. A service researched because it was there, rather than because the
-day rested on it, has spent a sight's budget.
+day rested on it, has spent a sight's budget. The one exception is a service
+the rider asked for — "recommend somewhere for a snack": the question is the
+trigger, it is researched for the same one claim, and its outcome is a
+recommendation that leaves the day's status alone.
 
 So a brief states a depth and a bound for each purpose it covers, and a worker
 that exhausts one does not borrow from another. Where the purposes are better
