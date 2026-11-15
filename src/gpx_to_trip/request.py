@@ -2,9 +2,10 @@
 
 A rider arrives with a track and a sentence, not with JSON. The agent turns
 that into a `TripRequest`, and this is what checks the turn: every field the
-request sets is quoted from the rider or labelled as an assumption, a decision
+request sets is quoted from the rider, worked out from their words, or labelled
+as an assumption, a decision
 the rider made is never an assumption, and what is still open is carried rather
-than settled (D-42).
+than settled (D-42, D-69).
 
 The rule it enforces is procedure §1's: do not plan around a silence. A limit
 the agent supplied and a limit the rider stated are indistinguishable in a
@@ -19,10 +20,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .models import RequestRecord, TripRequest
+from .models import NESTED_REQUEST_FIELDS, RequestRecord, TripRequest
 from .result import Issue
 
-__all__ = ["RequestReview", "plan_input_issues", "review_request", "set_fields"]
+__all__ = [
+    "RequestReview",
+    "accounted_fields",
+    "plan_input_issues",
+    "review_request",
+    "set_fields",
+]
 
 # Fields a rider decides and the agent may not. A mandatory stop or a locked
 # decision is the rider's statement of what this trip is for; assuming one
@@ -96,6 +103,31 @@ def set_fields(request: TripRequest) -> list[str]:
     )
 
 
+def accounted_fields(record: RequestRecord) -> set[str]:
+    """The request fields the record accounts for, in any of its three accounts.
+
+    A field is accounted for when an account names it, or -- for a field with
+    fields of its own -- when ``derived`` names every one of those that carries
+    a value, so a limit worked out from the rider's words beside one they
+    stated needs no quote standing in for both.
+    """
+    named = {*record.stated, *record.assumed, *record.derived}
+    accounted = {key for key in named if "." not in key}
+    for field in NESTED_REQUEST_FIELDS:
+        if field in accounted:
+            continue
+        values = getattr(record.request, field).model_dump()
+        carrying = [name for name, value in values.items() if value is not None]
+        if carrying and all(f"{field}.{name}" in record.derived for name in carrying):
+            accounted.add(field)
+    return accounted
+
+
+def _subfield_set(request: TripRequest, key: str) -> bool:
+    field, _, sub = key.partition(".")
+    return getattr(getattr(request, field), sub) is not None
+
+
 def review_request(record: RequestRecord, track_found: bool | None = None) -> RequestReview:
     """Check a drafted request against what the rider actually said.
 
@@ -108,7 +140,7 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
     issues: list[Issue] = []
     issues.extend(_track_issues(record, track_found))
     request = record.request
-    accounted = {*record.stated, *record.assumed}
+    accounted = accounted_fields(record)
 
     both = sorted(set(record.stated) & set(record.assumed))
     if both:
@@ -124,6 +156,36 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
             )
         )
 
+    claimed_twice = sorted(set(record.derived) & (set(record.stated) | set(record.assumed)))
+    if claimed_twice:
+        issues.append(
+            Issue(
+                code="request_field_derived_and_quoted",
+                severity="error",
+                message=(
+                    f"{', '.join(claimed_twice)} are recorded as derived and as stated or "
+                    "assumed. A value the agent worked out from the rider's words is neither "
+                    "their quote nor the agent's guess; one account per value."
+                ),
+                detail={"fields": claimed_twice},
+            )
+        )
+
+    unset = sorted(key for key in record.derived if "." in key and not _subfield_set(request, key))
+    if unset:
+        issues.append(
+            Issue(
+                code="request_derivation_names_no_value",
+                severity="warning",
+                message=(
+                    f"{', '.join(unset)} are derived and carry no value in the request. "
+                    "Either the value was lost on the way in, or the derivation belongs in "
+                    "open_questions instead."
+                ),
+                detail={"fields": unset},
+            )
+        )
+
     unaccounted = [field for field in set_fields(request) if field not in accounted]
     if unaccounted:
         issues.append(
@@ -133,7 +195,8 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
                 message=(
                     f"{len(unaccounted)} request field(s) carry a value nothing accounts "
                     f"for: {', '.join(unaccounted)}. Quote what the rider said in 'stated', "
-                    "or say in 'assumed' why the value was supplied. A limit the planner "
+                    "show in 'derived' how it follows from their words, or say in "
+                    "'assumed' why the value was supplied. A limit the planner "
                     "invented and one the rider stated are the same field otherwise, which "
                     "is the silence §1 forbids planning around."
                 ),
@@ -311,7 +374,8 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
                 },
             )
         )
-    if set_limits and not (stated.strip() or assumed.strip()):
+    derived = any(key == "limits" or key.startswith("limits.") for key in record.derived)
+    if set_limits and not (stated.strip() or assumed.strip() or derived):
         # Covered by request_field_without_provenance; this says what it costs.
         issues.append(
             Issue(

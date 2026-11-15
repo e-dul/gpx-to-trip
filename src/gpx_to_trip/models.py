@@ -330,6 +330,52 @@ class TripRequest(StrictModel):
         return self.start_time_overrides.get(day, self.default_start_time)
 
 
+# The request fields a ``derived`` key may reach one level into: the ones whose
+# values are figures the agent can work out from the rider's words.
+NESTED_REQUEST_FIELDS: dict[str, type[StrictModel]] = {
+    "limits": DailyLimits,
+    "rider": RiderFacts,
+}
+
+
+class Derivation(StrictModel):
+    """A request value the agent worked out from the rider's words (D-69).
+
+    The closest existing type is ``RequestRecord.stated``'s value, one quote per
+    field, and it cannot hold the invariant this exists for: **the words and
+    the step from them to the value, kept apart**. "Starting around 9:00" and
+    "before train ~17:00h" are the rider's; 8 hours is the agent's arithmetic
+    on them. Filed as a quote, the figure reads as the rider's own; filed as an
+    assumption, it reads as the agent's guess. It is neither.
+    """
+
+    from_words: list[str] = Field(
+        min_length=1,
+        description="The rider's own words the value was worked out from, each quoted.",
+    )
+    reasoning: str = Field(
+        min_length=1,
+        description="How the value follows from those words, in one sentence.",
+    )
+
+    @field_validator("from_words")
+    @classmethod
+    def _check_quotes(cls, value: list[str]) -> list[str]:
+        for text in value:
+            if not text.strip():
+                raise ValueError("a quote in from_words is empty")
+            _bounded_text(text, "derived.from_words")
+        return value
+
+    @field_validator("reasoning")
+    @classmethod
+    def _check_reasoning(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("reasoning is empty: a derivation says how the value follows")
+        _bounded_text(value, "derived.reasoning")
+        return value
+
+
 class RequestRecord(StrictModel):
     """The request as §1 established it, with where every value came from.
 
@@ -341,9 +387,10 @@ class RequestRecord(StrictModel):
     silence.
 
     So every field the request sets is accounted for here -- quoted in
-    ``stated`` or labelled in ``assumed`` -- and `save-request` refuses a
-    record that leaves one unaccounted. That turns "the agent did not invent a
-    limit" from a promise into a check (D-42).
+    ``stated``, labelled in ``assumed``, or worked out from the rider's words
+    in ``derived`` -- and `save-request` refuses a record that leaves one
+    unaccounted. That turns "the agent did not invent a limit" from a promise
+    into a check (D-42, D-69).
     """
 
     request: TripRequest
@@ -361,6 +408,17 @@ class RequestRecord(StrictModel):
             "Request field name to why this value was assumed, as the labelled assumption "
             "it has to become in the plan (R-03, A-11). A value with no reason is the "
             "silence §1 forbids planning around."
+        ),
+    )
+    derived: dict[str, Derivation] = Field(
+        default_factory=dict,
+        description=(
+            "Request field name -- or one level into limits or rider, as in "
+            "'limits.max_day_duration_h' -- to the rider's words a value was worked out from "
+            "and how (D-69): '09:00 start' and 'train ~17:00' give an 8 h day, which is the "
+            "agent's arithmetic on the rider's words, neither a quote nor an assumption. A "
+            "dotted key accounts for that one value and takes precedence over a quote for "
+            "the whole field."
         ),
     )
     open_questions: OneLineList = Field(
@@ -394,6 +452,31 @@ class RequestRecord(StrictModel):
                     "what the rider said or by why it was assumed, never by a blank."
                 )
             _bounded_text(text, f"{info.field_name}[{field}]")
+        return value
+
+    @field_validator("derived")
+    @classmethod
+    def _check_derived_keys(cls, value: dict[str, Derivation]) -> dict[str, Derivation]:
+        for key in value:
+            field, _, sub = key.partition(".")
+            if field not in TripRequest.model_fields:
+                raise ValueError(
+                    f"derived names {key!r}, which is not a request field. "
+                    f"Known: {', '.join(sorted(TripRequest.model_fields))}."
+                )
+            if not sub:
+                continue
+            nested = NESTED_REQUEST_FIELDS.get(field)
+            if nested is None or sub not in nested.model_fields:
+                known = ", ".join(
+                    f"{name}.{inner}"
+                    for name, model in NESTED_REQUEST_FIELDS.items()
+                    for inner in model.model_fields
+                )
+                raise ValueError(
+                    f"derived names {key!r}, which is not a field one level into a request "
+                    f"field. Known: {known}."
+                )
         return value
 
     @field_validator("open_questions")

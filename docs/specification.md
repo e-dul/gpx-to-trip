@@ -1698,8 +1698,8 @@ supersedes nothing, and a consumer that wants the latest asks the run for it.
 plans from is normally one the agent drafted for them: a rider arrives with a
 track and a sentence and does not write JSON. `save-request` is the boundary
 that turns the draft into an input. It validates a `RequestRecord` — the
-`TripRequest` plus `stated`, the rider's own words per field, `assumed`, why
-anything else was supplied, and `open_questions` — and writes
+`TripRequest` plus `stated`, the rider's own words per field, `derived` (D-69),
+`assumed`, why anything else was supplied, and `open_questions` — and writes
 `input/request-record-v<N>.json`, one version per correction so the version the
 rider corrected and the one it replaced both survive. Each is a revision with a
 manifest row naming the version it supersedes (D-44, D-45), and a consumer
@@ -1717,7 +1717,7 @@ it — a report or a check that needs it can compare versions, and the field is
 added when one does.
 
 **What it refuses, and why that is the point.** A request field carrying a
-value that neither `stated` nor `assumed` accounts for
+value that neither `stated`, `derived` nor `assumed` accounts for
 (`request_field_without_provenance`). A limit the planner supplied and a limit
 the rider stated are the same field in a `TripRequest`, and §1's whole
 instruction is not to plan around a silence — so without the record the
@@ -2823,6 +2823,32 @@ Rejected: a margin threshold of its own (a constant fitted to one route); the
 agent filling the room by itself (*how much a day holds is the rider's*); a
 `validate-plan` check (a lesson is not a check by default); a separate
 question per day (one exchange, §4.1).
+
+### D-69 — A value worked out from the rider's words is derived, not stated
+
+Amends D-42. A `RequestRecord` has a third account beside `stated` and
+`assumed`: `derived`, request field to the rider's words the value was worked
+out from (`from_words`, each quoted) and how (`reasoning`). A key is a request
+field or one level into `limits` or `rider` — `limits.max_day_duration_h` — so
+a value worked out beside one the rider stated is accounted for on its own. A
+field is accounted for when an account names it, or when `derived` names every
+one of its subfields that carries a value. Refused: one key in `derived` and
+in `stated` or `assumed` (`request_field_derived_and_quoted`). A dotted key
+naming a value the request does not set warns
+(`request_derivation_names_no_value`). `save-request` reports the count and the
+keys; package 0.3.4.
+
+Reason: slice 7f's closing run filed `max_day_duration_h: 8` under `stated`,
+with the quote "starting around 9:00 … before train ~17:00h". The 8 is the
+agent's arithmetic on two of the rider's statements: as a quote it reads as the
+rider's own figure, as an assumption as the agent's guess, and D-42 had no
+third place. A derived hard limit is the one a rider is most likely to want
+read back, because it is the agent's reading of a constraint.
+
+Rejected: dotted keys in `stated` and `assumed` too (no case yet, and a quote
+covering a whole field is what both already hold); deeper nesting (no request
+field has it). Not built: nothing downstream reads `derived` yet — a report
+saying "from your words" rather than "yours" is the reader it exists for.
 
 ## 10. Retired ids
 

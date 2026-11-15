@@ -369,3 +369,85 @@ def test_a_rider_fact_without_provenance_is_refused():
 
     assert review.refused
     assert "request_field_without_provenance" in _codes(review)
+
+
+# --- derived values (D-69) ---------------------------------------------------
+
+_EIGHT_HOURS = {
+    "from_words": ["starting around 9:00", "before train ~17:00h"],
+    "reasoning": "From the 09:00 start to the 17:00 train is 8 hours.",
+}
+
+
+def _limits_request(**limits) -> dict:
+    return {
+        "title": "Bardo to Swidnica",
+        "track": "example/single-day.gpx",
+        "default_start_time": "09:00",
+        "limits": limits,
+    }
+
+
+def test_a_limit_worked_out_from_the_riders_words_is_derived_not_quoted():
+    """The slice-7f closing run filed an 8 h day under `stated`; it was arithmetic."""
+    record = _record(
+        request=_limits_request(max_distance_km=80.0, max_day_duration_h=8.0),
+        derived={"limits.max_day_duration_h": _EIGHT_HOURS},
+    )
+    review = review_request(record)
+    assert not review.refused
+    assert record.derived["limits.max_day_duration_h"].from_words == _EIGHT_HOURS["from_words"]
+
+
+def test_derived_subfields_alone_account_for_their_field():
+    record = _record(
+        request=_limits_request(max_day_duration_h=8.0),
+        stated={"default_start_time": "nine in the morning"},
+        derived={"limits.max_day_duration_h": _EIGHT_HOURS},
+    )
+    codes = _codes(review_request(record))
+    assert "request_field_without_provenance" not in codes
+    assert "request_limits_without_the_riders_words" not in codes
+
+
+def test_a_subfield_left_out_of_derived_leaves_its_field_unaccounted():
+    record = _record(
+        request=_limits_request(max_distance_km=80.0, max_day_duration_h=8.0),
+        stated={"default_start_time": "nine in the morning"},
+        derived={"limits.max_day_duration_h": _EIGHT_HOURS},
+    )
+    review = review_request(record)
+    assert review.refused
+    assert "request_field_without_provenance" in _codes(review)
+
+
+def test_a_value_cannot_be_both_derived_and_stated():
+    record = _record(
+        stated={"limits": "80 km", "default_start_time": "nine in the morning"},
+        derived={"limits": _EIGHT_HOURS},
+    )
+    review = review_request(record)
+    assert review.refused
+    assert "request_field_derived_and_quoted" in _codes(review)
+
+
+def test_a_derivation_of_an_unset_value_is_a_warning():
+    record = _record(derived={"limits.max_ascent_m": _EIGHT_HOURS})
+    review = review_request(record)
+    assert not review.refused
+    assert "request_derivation_names_no_value" in _codes(review)
+
+
+@pytest.mark.parametrize("key", ["limits.max_speed", "title.length", "pace"])
+def test_a_derived_key_naming_no_request_value_is_rejected_by_the_model(key):
+    with pytest.raises(ValueError):
+        _record(derived={key: _EIGHT_HOURS})
+
+
+@pytest.mark.parametrize(
+    "derivation",
+    [{"from_words": [], "reasoning": "x"}, {"from_words": ["9:00"], "reasoning": " "}],
+)
+def test_a_derivation_needs_the_words_and_the_step(derivation):
+    with pytest.raises(ValueError):
+        _record(derived={"limits.max_day_duration_h": derivation})

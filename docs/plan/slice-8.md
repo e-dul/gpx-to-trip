@@ -118,7 +118,10 @@ this slice's tasks are written.
   the plan's register.
 - **A worker cannot find the places artifact.** `ResearchCandidate`'s
   docstring and the services worker both name `places/places.json`; the file is
-  `places/places-<NNN>.json`, and a worker has no shell to list the run.
+  `places/places-<NNN>.json`, and a worker has no shell to list the run. *Worker
+  side done 2026-11-15*: the services definition names
+  `places/places-<NNN>.json`, and the brief now carries the artifact's path.
+  The docstring is left.
 - **A worker's result can be invalid JSON**, a raw control character inside a
   string (sights, pass 2). `save-worker-result` refused it, correctly; the
   worker had not parsed what it wrote.
@@ -139,6 +142,60 @@ this slice's tasks are written.
   sooner and splits into more chunks. In a discovery pass the extension finds the pass
   the rider meant: Przełęcz Wilcza, `natural=saddle`, km 10.54, 31 m off the
   track, among nine saddles; Przełęcz Srebrna (km 16.2) carries both tags.
+
+The agent's own review of the run, triaged with the owner on 2026-11-15. Each
+entry carries its state, so it can be picked up from here.
+
+- **The agent chained commands past a refusal.** `save-worker-result` refused
+  the pass-2 sights result, and `merge-research` and `adjust-variant` ran in the
+  same shell line anyway, writing `merged-candidates-2` and `adjustment-v2`
+  without it; both were rerun after the repair. *Proposed, not decided*:
+  `merge-research` warns or refuses where a research plan's topic has no saved
+  result newer than the plan, rather than merging whatever is on disk; and the
+  skill says a non-`ok` status stops the step.(Research should be combined, on assumption that next calls extend the knowledge by deeper or wider research)
+- *Report prose carried facts from model knowledge* (a sunset time, the
+  dating of historic places), removed in the agent's self-review; no check
+  reads report prose. *Skipped (owner, 2026-11-15).*
+- **The agent settled a stop on a candidate the resolver had rejected as
+  sharing a word of the name** — "Przełęcz Wilcza" on the bus stop "Wilcza".
+  *Resolved for passes* by the `natural` extension above: the name now matches
+  a discovered saddle. The pattern itself (agent-chosen place, resolver-rejected
+  name) carries no warning.
+- *Route-endpoint positions are typed by the agent.* "Starting … in Bardo"
+  and "when route finish" became `at_km` 0 and 64.65 in the readings, which
+  the readings' rule ("only where the rider gave one") neither allows nor
+  forbids. *Decided (owner, 2026-11-15): `at_km` stays a number.* A reading
+  naming "start" or "end" would be ambiguous on a multi-day trip — the route's
+  or a day's — so the agent writes the route's own kilometre: 0, or the
+  length `inspect-route` measured. The skill's §3.1 rule and the
+  `StopReading.at_km` description say so (2026-11-15).
+- *A limit derived from the rider's words is recorded as a quote.*
+  `max_day_duration_h: 8` is the agent's arithmetic from "starting around
+  9:00" and "before train ~17:00h", filed in `stated`; D-42 had only `stated`
+  and `assumed`. *Done 2026-11-15 as D-69, package 0.3.4*: a third account,
+  `derived`, field or `limits.<name>` / `rider.<name>` to the quotes and the
+  reasoning. *Left*: nothing reads it yet — the report saying "from your words"
+  rather than "yours" is the consumer it was built for.
+- *A buffer the rider states has nowhere to live.* *Recorded* in
+  docs/plan/engineering.md § *A buffer per day, flat whatever the day's
+  length*, with the two shapes.
+- *The services topic ignores a rider's request.* "Potential snack later
+  along the way, can you recomend something" got no research in either pass,
+  because the services trigger is a day's dependency and food was plentiful.
+  *Done 2026-11-15, no code*: a services candidate with `selected_by: rider`
+  is researched whatever the trigger says, for the same one claim, and its
+  outcome never makes the day provisional (the research-services definition);
+  the brief carries each candidate's `selected_by` (research-worker.md
+  § *What you are given*, skill step 5b), and step 5a says to mark a rider's
+  ask so. In this run the snack candidates went in as `planner`, which the fix
+  also closes.
+- **A services worker is delegated with nothing to do.** Pass 2's services
+  topic had no candidates, and "both briefs in one step" still sent a worker,
+  about 20k tokens, to return the dependency verdict. *Proposed, not decided*:
+  a topic with no candidates is saved as a no-research outcome the coordinator
+  writes — the verdict and the figures it rests on — without delegating, to
+  save the token budget; `save-worker-result` or `save-research-plan` accepts
+  it, and skill step 5b says when.
 
 ## The tasks
 

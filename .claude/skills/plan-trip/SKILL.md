@@ -95,6 +95,11 @@ version they corrected and the one it replaced.
 
 - **Quote, do not paraphrase.** `stated` carries their own words for each
   field. §1 records a constraint as given; a paraphrase is your reading of it.
+- **A value you worked out is derived, not quoted.** "Starting around 9:00"
+  and "train at 17:00" give an 8-hour day: that is `derived`, keyed
+  `limits.max_day_duration_h`, with both quotes in `from_words` and the step in
+  `reasoning` — never the 8 under `stated`, which would make it the rider's own
+  figure (D-69).
 - **An assumption says why.** `assumed` is field to reason, and it has to reach
   the plan's `assumptions` as well — a record is not the plan.
 - **A decision is never assumed.** `interests`, `interest_categories`,
