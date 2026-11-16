@@ -285,7 +285,12 @@ def test_accepted_text_is_kept_exactly_as_given():
 
 
 def test_the_example_requests_still_validate(example_dir):
-    for name in ("request.json", "request.full.json", "request.single-day.json"):
+    for name in (
+        "request.json",
+        "request.full.json",
+        "request.single-day.json",
+        "request.single-day-alt.json",
+    ):
         payload = json.loads((example_dir / name).read_text(encoding="utf-8"))
         TripRequest.model_validate(payload)
 
