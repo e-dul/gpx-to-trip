@@ -1,0 +1,130 @@
+"""Clock arithmetic and what the clock means at a place: shared by every module.
+
+Times in this project are the route's local time (A-03), so a time is a
+``datetime.time`` with no zone, and the request names the zone it is in
+(``TripRequest.time_zone``). What lives here is what more than one module needs
+and none of them owns: adding hours to a clock time, the hours to a clock-time
+deadline, and the sun's times at a position on a date.
+
+Nothing here reads a file, a run or the network.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+__all__ = [
+    "SUN_TIMES_METHOD",
+    "SunTimes",
+    "add_hours",
+    "finish_window_h",
+    "sun_times",
+    "zone",
+]
+
+# The zenith angles of the two events, in degrees: the sun's upper limb on the
+# horizon after refraction for sunrise and sunset, and 6 degrees below it for
+# the end of civil twilight, when riding without lights stops being reasonable.
+_SUNRISE_SUNSET_ZENITH = 90.833
+_CIVIL_DUSK_ZENITH = 96.0
+
+# What a reader of the figures is told about them, kept beside the arithmetic
+# so the two cannot drift apart.
+SUN_TIMES_METHOD = (
+    "Computed from the position and the date (NOAA's sunrise algorithm, within a few "
+    "minutes at mid latitudes), for open ground: a valley or a forest darkens earlier."
+)
+
+
+def add_hours(start: time, hours: float) -> tuple[time, int]:
+    """Add ``hours`` to ``start``, returning the time and any day rollover."""
+    base = datetime.combine(date(2000, 1, 1), start)
+    finished = base + timedelta(hours=hours)
+    return finished.time(), (finished.date() - base.date()).days
+
+
+def finish_window_h(finish: time | None, start: time) -> float | None:
+    """Hours from ``start`` to the clock time ``finish``; None where there is none.
+
+    A finish at or before the start is the next day's, which is the only
+    reading of a clock time a day can still reach (D-74).
+    """
+    if finish is None:
+        return None
+    minutes = (finish.hour * 60 + finish.minute) - (start.hour * 60 + start.minute)
+    return (minutes % (24 * 60) or 24 * 60) / 60.0
+
+
+def zone(name: str) -> ZoneInfo:
+    """The IANA zone ``name`` names; ValueError where the system knows none by it."""
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"{name!r} is not an IANA time zone, e.g. 'Europe/Warsaw'") from exc
+
+
+@dataclass(frozen=True)
+class SunTimes:
+    """The sun's times at one position on one date, in the route's local time.
+
+    None for an event the sun does not have that day -- a polar day or night --
+    which is unknown to a rider's plan rather than a time to guess at.
+    """
+
+    sunrise: time | None
+    sunset: time | None
+    civil_dusk: time | None
+
+
+def sun_times(lat: float, lon: float, on: date, local: ZoneInfo) -> SunTimes:
+    """Sunrise, sunset and the end of civil twilight at ``lat``/``lon`` on ``on``.
+
+    The general sunrise algorithm the US Naval Observatory published in the
+    *Almanac for Computers* (1990), as NOAA uses it: within a few minutes
+    between the polar circles, which is the resolution a riding day is planned
+    at. Each event is converted from UTC to ``local`` on the date itself, so
+    daylight saving is the date's own.
+    """
+    return SunTimes(
+        sunrise=_event(lat, lon, on, local, _SUNRISE_SUNSET_ZENITH, rising=True),
+        sunset=_event(lat, lon, on, local, _SUNRISE_SUNSET_ZENITH, rising=False),
+        civil_dusk=_event(lat, lon, on, local, _CIVIL_DUSK_ZENITH, rising=False),
+    )
+
+
+def _event(
+    lat: float, lon: float, on: date, local: ZoneInfo, zenith: float, *, rising: bool
+) -> time | None:
+    def sin(deg: float) -> float:
+        return math.sin(math.radians(deg))
+
+    def cos(deg: float) -> float:
+        return math.cos(math.radians(deg))
+
+    day_of_year = on.timetuple().tm_yday
+    lng_hour = lon / 15.0
+    t = day_of_year + ((6.0 if rising else 18.0) - lng_hour) / 24.0
+    mean_anomaly = 0.9856 * t - 3.289
+    true_longitude = (
+        mean_anomaly + 1.916 * sin(mean_anomaly) + 0.020 * sin(2 * mean_anomaly) + 282.634
+    ) % 360.0
+    right_ascension = math.degrees(math.atan(0.91764 * math.tan(math.radians(true_longitude))))
+    right_ascension %= 360.0
+    # Into the same quadrant as the true longitude, then into hours.
+    right_ascension += (true_longitude // 90.0) * 90.0 - (right_ascension // 90.0) * 90.0
+    right_ascension /= 15.0
+    sin_dec = 0.39782 * sin(true_longitude)
+    cos_dec = math.cos(math.asin(sin_dec))
+    cos_hour = (cos(zenith) - sin_dec * sin(lat)) / (cos_dec * cos(lat))
+    if not -1.0 <= cos_hour <= 1.0:
+        return None  # the sun does not cross this zenith on this date here
+    hour_angle = math.degrees(math.acos(cos_hour))
+    if rising:
+        hour_angle = 360.0 - hour_angle
+    local_mean = hour_angle / 15.0 + right_ascension - 0.06571 * t - 6.622
+    utc_hours = (local_mean - lng_hour) % 24.0
+    moment = datetime.combine(on, time(0, 0), tzinfo=UTC) + timedelta(hours=utc_hours)
+    return moment.astimezone(local).time().replace(second=0, microsecond=0)

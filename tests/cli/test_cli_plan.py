@@ -1975,6 +1975,30 @@ def test_save_plan_refuses_a_request_that_differs_from_the_record(capsys, tmp_pa
     assert not (Path(run) / "plans" / "plan-v1.json").exists()
 
 
+def test_save_plan_copies_the_request_and_the_sources_the_days_cite_from_the_run(capsys, tmp_path):
+    """Slice 7f and slice 8: every run copied both into the draft by hand."""
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    _record_request(run, plan)
+    held = {"id": "s1", "title": "Regional tourism board", "tier": "official"}
+    open_run(run).write_document("sources", [held], directory="places")
+    del plan["request"]
+    plan["sources"] = []
+    plan["days"][0]["overnight"]["source_ids"] = ["s1", "nowhere"]
+
+    code, envelope = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert envelope["data"]["sources_filled"] == ["s1"]
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["request"] == json.loads(_sound_plan().model_dump_json())["request"]
+    assert [source["id"] for source in saved["sources"]] == ["s1"]
+    # An id the run does not hold is not made up: validate-plan still fails on it.
+    _, checked = _run(capsys, "validate-plan", envelope["data"]["path"], "--run", run)
+    checks = {check["code"]: check["status"] for check in checked["data"]["checks"]}
+    assert checks["source_ids_resolve"] == "fail"
+
+
 def _resolved_run(capsys, tmp_path, single_day_gpx) -> tuple[str, dict, str]:
     """A run whose request names one stop, resolved by resolve-stops."""
     run = _searched_run(

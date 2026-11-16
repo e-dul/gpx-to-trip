@@ -17,6 +17,7 @@ from gpx_to_trip.stops import (
     Discovered,
     StopPosition,
     arrival_times,
+    cheapest_to_reach,
     match_stops,
     place_day_stops,
     place_decided,
@@ -918,3 +919,31 @@ def test_without_a_reading_hour_nothing_is_read():
     placed = _place_stops(_day(), _discovered(lake), {"meal": ["food"]}, decided=[_lunch_at(lake)])
 
     assert "alternatives" not in placed.stops[0]
+
+
+# --- the cheapest to reach, for a query (query-places) ---------------------------
+
+
+def test_a_cut_keeps_the_cheapest_to_reach_and_lists_them_along_the_route():
+    """Not the first along the route: a cut must not drop one end of a stretch."""
+    places = [
+        _candidate("Start, far off", 60.0, offset_m=900.0),
+        _candidate("Middle", 65.0, offset_m=100.0),
+        _candidate("End, by the track", 70.0, offset_m=20.0),
+    ]
+
+    kept = cheapest_to_reach(places, 2)
+
+    assert [place.name for place, _ in kept] == ["Middle", "End, by the track"]
+    assert [cost for _, cost in kept] == [200.0, 40.0]
+
+
+def test_from_a_point_the_cost_is_the_one_a_break_is_matched_on():
+    near_far_off = _candidate("Near, far off", 48.1, offset_m=700.0)
+    on_far_along = _candidate("Further on, by the track", 49.5, offset_m=60.0)
+
+    kept = cheapest_to_reach([near_far_off, on_far_along], 1, at_km=48.0)
+
+    ((place, cost),) = kept
+    assert place.name == "Further on, by the track"
+    assert cost == pytest.approx(reach_cost_m(on_far_along, 48.0))

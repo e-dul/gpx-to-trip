@@ -31,6 +31,7 @@ from gpx_to_trip.stages import (
     propose_variants,
     spare_time,
     summary_issues,
+    with_daylight,
 )
 from gpx_to_trip.stops import Discovered
 from gpx_to_trip.validate import _day_pacing
@@ -301,6 +302,20 @@ def test_the_room_is_measured_with_the_buffer_included():
     variant, request = _one_day(limit_h=whole - 0.5 * PACING.buffer_h)
 
     assert spare_time(variant, request.limits) == []
+
+
+def test_a_finish_time_is_the_deadline_the_room_is_measured_to():
+    """Slice 8's second run: 15:00 read from 08:20 made the room 20 minutes short (D-74)."""
+    variant, _ = _one_day()
+    schedule = variant.days[0].schedule
+    end = time.fromisoformat(schedule["day_end_time"])
+    finish = time(end.hour + 2, end.minute)
+
+    (entry,) = spare_time(variant, DailyLimits(max_finish_time=finish))
+
+    assert entry["deadline"] == finish.isoformat(timespec="minutes")
+    assert entry["room_minutes"] == 120
+    assert entry["outcome"] == "ask"
 
 
 def test_no_duration_limit_is_no_deadline():
@@ -622,6 +637,42 @@ def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
     assert clock(meal.arrival) - clock(marked.arrival) == pytest.approx(9, abs=1)
 
 
+def test_a_break_settled_past_the_reach_budget_is_said():
+    """Slice 8, second route: Dino settled at 1410 m against 1000 m raised nothing."""
+    context = StopContext(_discovered(_food(40.3, 1, name="Bar"), _food(46.0, 3, name="Far")))
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_adjust("settle", 3)]
+    )
+
+    assert _meal(adjusted).placement.within_budget is False
+    (issue,) = [i for i in issues if i.code == "decided_stop_beyond_reach_budget"]
+    assert issue.severity == "warning"
+    assert issue.detail["reach_cost_m"] > issue.detail["reach_budget_m"]
+
+
+def test_a_break_the_rule_matches_past_its_mark_arrives_when_its_place_is_reached():
+    """Slice 8, second route: Rabat at km 48.08 kept the 10:24 of a meal marked at km 44.0."""
+    unplaced, _ = propose_variants(
+        _view(80), _request(), PACING, [1], context=StopContext(_discovered())
+    )
+    matched, _ = propose_variants(
+        _view(80),
+        _request(),
+        PACING,
+        [1],
+        context=StopContext(_discovered(_food(43.0, 1, name="Far"))),
+    )
+
+    position, meal = _meal(unplaced), _meal(matched)
+    assert position.placement is None and meal.name == "Far"
+    assert meal.placement.placed_by == "rule"
+    clock = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
+    # 3.0 km past the mark at 3 riding minutes a km: about nine minutes later.
+    assert clock(meal.arrival) - clock(position.arrival) == pytest.approx(9, abs=1)
+
+
 def test_a_visit_longer_than_its_break_is_the_riders_question_and_adds_nothing():
     context = _two_cafes()
     named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
@@ -735,6 +786,18 @@ def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
     assert schedule["day_end_time"] == expected  # nothing is done off the bike after
 
 
+def test_a_visit_before_the_ride_arrives_when_the_day_starts():
+    """Slice 8, second route: a 20-minute walk from 08:00 arrived at 08:20, its end."""
+    walk = _candidate("Stare Miasto", 0.0, minutes=20)
+    context = StopContext(_discovered(_place(0.0, "attraction", 1, name="Stare Miasto")))
+    (variant,) = propose_variants(_view(60), _request(), PACING, [1], [walk], context)[:1]
+
+    day = variant.days[0]
+    assert day.schedule["riding_start_time"] == "09:20"
+    (stop,) = [s for s in day.stops if s.name == "Stare Miasto"]
+    assert stop.arrival == "09:00"
+
+
 # --- a break's position read against what is near it (slice 7b, D-65) -------------
 
 
@@ -836,3 +899,55 @@ def test_an_adjustments_fields_must_match_its_action():
         BreakAdjustment(
             day=1, break_number=1, action="move", at_km=3.0, osm_type="node", osm_id=1, reason="r"
         )
+
+
+# --- the sun's times on a day (D-75) ---------------------------------------------
+
+
+def _ZMIGROD(km: float) -> tuple[float, float]:
+    return 51.47, 16.91
+
+
+def _daylight_day(length_km: int, on: date, **request):
+    request = _request().model_copy(
+        update={"start_date": on, "time_zone": "Europe/Warsaw", **request}
+    )
+    (variant,) = propose_variants(_view(length_km), request, PACING, [1])
+    return with_daylight(variant, request, _ZMIGROD).days[0].schedule
+
+
+def test_a_day_carries_the_suns_times_on_its_date():
+    schedule = _daylight_day(60, date(2026, 6, 21))
+    daylight = schedule["daylight"]
+
+    assert daylight["known"] is True
+    assert daylight["date"] == "2026-06-21"
+    assert daylight["sunrise"] < "05:00" and daylight["sunset"] > "21:00"
+    assert daylight["civil_dusk"] > daylight["sunset"]
+    assert "finish_after_dusk" not in {v["code"] for v in schedule["violations"]}
+
+
+def test_riding_past_civil_dusk_is_a_warning():
+    """Slice 8's second route: the report could only say "dark around 16:00" from memory."""
+    schedule = _daylight_day(140, date(2026, 11, 16))
+
+    (issue,) = [v for v in schedule["violations"] if v["code"] == "finish_after_dusk"]
+    assert issue["severity"] == "warning"
+    assert issue["detail"]["finish_time"] == schedule["finish_time"]
+    assert issue["detail"]["civil_dusk"] < schedule["finish_time"]
+
+
+def test_the_suns_times_are_unknown_without_a_zone_a_date_or_a_track():
+    (variant,) = propose_variants(_view(60), _request(), PACING, [1])
+
+    no_zone = with_daylight(variant, _request(), _ZMIGROD).days[0].schedule["daylight"]
+    assert no_zone == {"known": False, "reason": no_zone["reason"]}
+    assert "time_zone" in no_zone["reason"]
+
+    zoned = _request().model_copy(update={"time_zone": "Europe/Warsaw"})
+    no_track = with_daylight(variant, zoned, None).days[0].schedule["daylight"]
+    assert "track" in no_track["reason"]
+
+    undated = zoned.model_copy(update={"start_date": None})
+    no_date = with_daylight(variant, undated, _ZMIGROD).days[0].schedule["daylight"]
+    assert "start_date" in no_date["reason"]

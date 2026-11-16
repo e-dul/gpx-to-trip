@@ -88,6 +88,11 @@ def test_a_line_with_nothing_to_slug_still_has_an_id():
     assert candidate_id("mandatory_stops", "Świdnica").startswith("stop-swidnica-")
 
 
+def test_the_slug_folds_as_every_compared_name_does():
+    """Slice 8: "Pałac Kornów" was ``paac-kornow``, the ł dropped by an ASCII encoding."""
+    assert candidate_id("mandatory_stops", "Pałac Kornów").startswith("stop-palac-kornow-")
+
+
 def test_a_long_line_gives_a_bounded_slug():
     slug = candidate_id("mandatory_stops", "a" * 200).removeprefix("stop-").rsplit("-", 1)[0]
     assert len(slug) <= 24

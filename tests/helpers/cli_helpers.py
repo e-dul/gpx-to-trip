@@ -230,11 +230,13 @@ def _staged_run(
         derived_from=[pass_row["path"]],
     )
     trip = TripRequest(
-        title="Test",
-        track="t.gpx",
-        default_start_time="09:00",
-        rider={"avg_speed_kmh": 20.0},
-        **request,
+        **{
+            "title": "Test",
+            "track": "t.gpx",
+            "default_start_time": "09:00",
+            "rider": {"avg_speed_kmh": 20.0},
+            **request,
+        }
     )
     opened.write_revision(
         "request-record",

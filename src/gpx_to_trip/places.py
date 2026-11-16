@@ -89,7 +89,11 @@ CATEGORIES: dict[str, Category] = {
     "rest": Category(
         radius_m=600.0,
         tags=[
-            ("amenity", ["shelter", "bench"]),
+            # A bare bench is not queried (D-73): on both routes
+            # benches were most of the category (315 of 498 rest places on the
+            # first) and none of what a question or a break asked for. A bus
+            # stop's `bench=yes` is still kept, as what makes it a seat.
+            ("amenity", ["shelter"]),
             ("tourism", ["picnic_site"]),
             ("leisure", ["park", "picnic_table"]),
             # A roofed bench by the road is the best rest spot on a back road in
@@ -101,8 +105,8 @@ CATEGORIES: dict[str, Category] = {
             ("public_transport", ["platform"]),
         ],
         description=(
-            "Somewhere to stop without a service: shelters, benches, picnic sites, parks "
-            "and bus stops, roofed or not"
+            "Somewhere to stop without a service: shelters, picnic sites, parks and bus "
+            "stops, roofed or not"
         ),
     ),
     "toilets": Category(

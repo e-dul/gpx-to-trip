@@ -15,7 +15,6 @@ from gpx_to_trip.places import Place
 from gpx_to_trip.resolve import (
     MAX_ALTERNATIVES,
     MAX_ALTERNATIVES_WITHOUT_KM,
-    fold,
     resolve_stops,
     revise_candidates,
 )
@@ -59,17 +58,6 @@ def _one(readings, places, request=None, **kwargs):
 
 def _codes(resolution) -> set[str]:
     return {issue.code for issue in resolution.issues}
-
-
-# --- folding ------------------------------------------------------------------
-
-
-def test_folding_equals_a_riders_ascii_spelling_of_letters_nfkd_leaves_whole():
-    """NFKD alone turns *Łódź* into *odz*; the table is what makes it *lodz*."""
-    assert fold("Łódź") == fold("Lodz") == "lodz"
-    assert fold("Øresund") == "oresund"
-    assert fold("Straße") == fold("STRASSE")
-    assert fold("  Zamek   Grodno ") == "zamek grodno"
 
 
 # --- a match ------------------------------------------------------------------
@@ -407,6 +395,96 @@ def test_an_unchanged_draft_keeps_every_outcome_and_a_reordered_one_keeps_the_or
     revised = revise_candidates(previous, StopCandidates.model_validate(data), request, places)
 
     assert revised.candidates == previous.candidates
+
+
+# --- a new call keeps what a revision decided ------------------------------------
+
+
+def _decided_biedronka():
+    """The run's previous version: the agent chose Biedronka 2 for the ambiguous line."""
+    request, places, resolved = _resolved_biedronka()
+    decided = revise_candidates(
+        resolved, _edited(resolved, 0, _place_outcome(2)), request, places
+    ).candidates
+    return request, places, resolved.model_copy(update={"candidates": decided})
+
+
+def test_a_revision_marks_only_what_it_changed_as_decided_and_a_draft_cannot():
+    request, places, resolved = _resolved_biedronka()
+    data = _edited(resolved, 0, _place_outcome(2)).model_dump(mode="json")
+    data["candidates"][1]["decided"] = True  # unchanged: the agent cannot mark it
+
+    revised = revise_candidates(resolved, StopCandidates.model_validate(data), request, places)
+
+    assert [c.decided for c in revised.candidates] == [True, False]
+
+
+def test_a_tools_outcome_is_made_afresh_when_the_request_changes():
+    """The order of an unresolved line's options follows interest_categories (D-53)."""
+    request, places, previous = _decided_biedronka()
+    reordered = request.model_copy(update={"interest_categories": ["attraction"]})
+
+    resolution = resolve_stops(
+        [c.reading for c in previous.candidates], reordered, places, previous=previous
+    )
+
+    assert resolution.carried == [previous.candidates[0].candidate_id]
+    assert resolution.candidates[1].decided is False
+
+
+def test_a_new_call_keeps_the_place_a_revision_decided_and_remakes_the_tools_own():
+    """Slice 8, second route: every resolve-stops call dropped the decided outcomes."""
+    request, places, previous = _decided_biedronka()
+    readings = [c.reading for c in previous.candidates]
+
+    resolution = resolve_stops(readings, request, places, previous=previous)
+
+    decided, scenic = resolution.candidates
+    assert decided.outcome == previous.candidates[0].outcome
+    assert scenic.outcome == previous.candidates[1].outcome  # remade, not carried
+    assert resolution.carried == [decided.candidate_id]
+    assert resolution.to_dict()["carried"] == [decided.candidate_id]
+    assert "stop_decision_not_carried" not in _codes(resolution)
+
+
+def test_a_decided_place_is_refilled_from_the_new_pass():
+    request, places, previous = _decided_biedronka()
+    moved = [
+        p if p.osm_id != 2 else _place("Biedronka", 64.7, osm_id=2, category="supplies")
+        for p in places
+    ]
+
+    resolution = resolve_stops(
+        [c.reading for c in previous.candidates], request, moved, previous=previous
+    )
+
+    assert resolution.candidates[0].outcome.at_km == 64.7
+
+
+def test_a_decision_that_cannot_be_kept_is_said_and_the_line_resolved_afresh():
+    request, places, previous = _decided_biedronka()
+    readings = [c.reading for c in previous.candidates]
+    cases = {
+        "its line was read differently this time": (
+            [_reading("Biedronka", name="Biedronka", at_km=64.2), readings[1]],
+            places,
+        ),
+        "its place is not in this discovery pass": (
+            readings,
+            [p for p in places if p.osm_id != 2],
+        ),
+    }
+    for reason, (given, pass_) in cases.items():
+        resolution = resolve_stops(given, request, pass_, previous=previous)
+
+        assert resolution.carried == []
+        (issue,) = [i for i in resolution.issues if i.code == "stop_decision_not_carried"]
+        assert issue.severity == "warning" and issue.detail["reason"] == reason
+
+    gone = _request(mandatory=["somewhere scenic"])
+    resolution = resolve_stops([readings[1]], gone, places, previous=previous)
+    (issue,) = [i for i in resolution.issues if i.code == "stop_decision_not_carried"]
+    assert issue.detail["reason"] == "its line is not in this request version"
 
 
 def test_a_revision_refuses_what_it_is_not_for():

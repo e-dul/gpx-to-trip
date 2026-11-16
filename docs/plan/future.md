@@ -128,6 +128,12 @@ commit `2a69747` (docs/plan/history.md).
 - [ ] Show unresolved questions and proposed alternatives.
 - [ ] Preserve accepted routes, overnight areas, and other locked decisions
       unless the user approves a change.
+- [ ] Check a place's identity across its sources. Slice 8's second route: the
+      `wikidata` tag on the "Ruiny Kościoła Ewangelickiego" way (km 56.9) points
+      to a Catholic church in Kuźniczysko, and the worker asked for the OSM
+      geometry to be compared with the Wikidata coordinates. No tool can; a
+      distance between the two positions over a threshold would be the
+      check.
 
 ### Better scheduling and fallback options
 

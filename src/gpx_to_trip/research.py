@@ -46,6 +46,7 @@ from .models import (
     WorkerResult,
 )
 from .result import Issue
+from .text import fold
 from .weights import CANDIDATE_WEIGHTS
 
 __all__ = [
@@ -58,6 +59,7 @@ __all__ = [
     "latest_research_plan",
     "merge_worker_results",
     "not_delegated_result",
+    "numbered_documents",
     "place_reference",
     "researched",
     "researched_from",
@@ -69,18 +71,17 @@ __all__ = [
     "unknown_references",
 ]
 
-_WHITESPACE = re.compile(r"\s+")
-
 
 def claim_key(claim: str) -> str:
     """The form two topics' claims are compared in.
 
-    Case and spacing are not a distinction between claims, so comparing the
+    Case, diacritics and spacing are not a distinction between claims -- the
+    one rule every compared name follows (``text.fold``) -- so comparing the
     raw strings would let "Opening hours" and "opening hours" past a check
     whose whole purpose is to notice that both topics bought the same answer.
     The stored claim keeps the planner's own wording.
     """
-    return _WHITESPACE.sub(" ", claim.strip()).casefold()
+    return fold(claim)
 
 
 @dataclass(frozen=True)
@@ -632,12 +633,27 @@ class Researched:
         }
 
 
+def numbered_documents(run_path: Path, prefix: str) -> list[Path]:
+    """``workers/<prefix>-<n>.json`` in the run, by number, oldest first.
+
+    Only a file whose name ends in a number is one of them: the agent's own
+    ``research-plan-draft.json`` beside them crashed ``save-research-plan``
+    with ``int('draft')`` in slice 7f's closing run and slice 8's second run,
+    and was counted as a version. The draft is the agent's input, not a
+    document of the run.
+    """
+    pattern = re.compile(rf"{re.escape(prefix)}-(\d+)")
+    found = [
+        (int(match.group(1)), path)
+        for path in (run_path / "workers").glob(f"{prefix}-*.json")
+        if (match := pattern.fullmatch(path.stem))
+    ]
+    return [path for _, path in sorted(found)]
+
+
 def latest_research_plan(run_path: Path) -> Path | None:
     """The newest research plan in the run, or None when it holds none."""
-    found = sorted(
-        (run_path / "workers").glob("research-plan-*.json"),
-        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
-    )
+    found = numbered_documents(run_path, "research-plan")
     return found[-1] if found else None
 
 
@@ -671,10 +687,7 @@ def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> li
 
 def latest_merged_candidates(run_path: Path) -> Path | None:
     """The newest merged-candidates file in the run, or None when it holds none."""
-    found = sorted(
-        (run_path / "workers").glob("merged-candidates-*.json"),
-        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
-    )
+    found = numbered_documents(run_path, "merged-candidates")
     return found[-1] if found else None
 
 
@@ -750,11 +763,26 @@ class Merge:
 def topic_for(result: WorkerResult, plans: Sequence[ResearchPlan]) -> ResearchTopic | None:
     """The topic a result answered, among every research plan of the run (D-64).
 
-    A result does not name its plan, so the join is the worker and, where one
-    worker owns topics in several plans, the candidates: the topic whose
-    candidate list holds every place the result returned. Newest first, so a
-    run with one plan joins exactly as before. Ambiguous is None, never a guess.
+    A result ``save-worker-result`` stamped names its plan (D-71), and the join
+    is then exact: the worker's topic in that plan. Slice 7f's closing run
+    showed why the stamp is needed -- a place shortlisted in pass 1 and asked
+    for again in pass 2 sits in both topics, the candidate join below was
+    ambiguous, and pass 2's findings merged with no claims.
+
+    An unstamped result joins by the worker and, where one worker owns topics
+    in several plans, the candidates: the topic whose candidate list holds
+    every place the result returned. Newest first, so a run with one plan joins
+    exactly as before. Ambiguous is None, never a guess.
     """
+    if result.research_plan_version is not None:
+        stamped = [
+            t
+            for plan in plans
+            if plan.version == result.research_plan_version
+            for t in plan.topics
+            if t.worker == result.worker
+        ]
+        return stamped[0] if len(stamped) == 1 else None
     owned = [t for plan in reversed(plans) for t in plan.topics if t.worker == result.worker]
     if len(owned) <= 1:
         return owned[0] if owned else None

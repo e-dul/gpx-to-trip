@@ -17,6 +17,7 @@ from gpx_to_trip.models import (
     CandidateFinding,
     MergedCandidate,
     MergedCandidates,
+    ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
     WorkerResult,
@@ -25,10 +26,12 @@ from gpx_to_trip.research import (
     Researched,
     claim_key,
     latest_merged_candidates,
+    latest_research_plan,
     not_delegated_result,
     place_reference,
     researched,
     researched_from,
+    topic_for,
     unknown_references,
 )
 
@@ -42,8 +45,10 @@ def _finding(*source_ids: str) -> CandidateFinding:
     )
 
 
-def test_claim_key_ignores_case_and_spacing_only():
+def test_claim_key_follows_the_shared_fold():
     assert claim_key("  Opening   hours ") == claim_key("opening hours")
+    assert claim_key("Godziny otwarcia zamku") == claim_key("godziny otwarcia zamku")
+    assert claim_key("Wstęp płatny") == claim_key("wstep platny")
     assert claim_key("opening hours") != claim_key("entry fee")
 
 
@@ -113,6 +118,44 @@ def test_latest_merged_candidates_orders_versions_numerically(tmp_path):
 
     # A string sort would put 9 after 10.
     assert latest_merged_candidates(tmp_path) == workers / "merged-candidates-10.json"
+
+
+def test_a_draft_beside_the_research_plans_is_not_a_version(tmp_path):
+    """Slice 7f and slice 8: research-plan-draft.json crashed the read with int('draft')."""
+    workers = tmp_path / "workers"
+    workers.mkdir()
+    for name in ("research-plan-1", "research-plan-2", "research-plan-draft"):
+        (workers / f"{name}.json").write_text("{}", encoding="utf-8")
+
+    assert latest_research_plan(tmp_path) == workers / "research-plan-2.json"
+
+
+def _pass(version: int, *osm_ids: int) -> ResearchPlan:
+    topic = ResearchTopic(
+        name="sights",
+        worker="research-sights",
+        depth="deep",
+        retrieval_quota=12,
+        claims=["open on the ride date"],
+        candidates=[ResearchCandidate(osm_type="node", osm_id=i) for i in osm_ids],
+    )
+    return ResearchPlan(version=version, day=1, from_km=0.0, to_km=64.7, topics=[topic])
+
+
+def test_a_stamped_result_joins_the_topic_of_its_own_plan():
+    """Slice 7f: a place asked for in both passes made the candidate join ambiguous."""
+    plans = [_pass(1, 1, 2), _pass(2, 2)]
+    result = WorkerResult(
+        worker="research-sights",
+        task="sights",
+        candidates=[Candidate(name="Palace", osm_type="node", osm_id=2)],
+    )
+
+    assert topic_for(result, plans) is None  # unstamped: both topics hold node 2
+    stamped = result.model_copy(update={"research_plan_version": 2})
+    assert topic_for(stamped, plans) is plans[1].topics[0]
+    gone = result.model_copy(update={"research_plan_version": 3})
+    assert topic_for(gone, plans) is None
 
 
 def test_researched_from_reads_a_merged_candidates_file(tmp_path):

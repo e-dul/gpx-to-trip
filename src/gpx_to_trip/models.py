@@ -14,7 +14,6 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import re
-import unicodedata
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
@@ -32,7 +31,9 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
+from .clock import zone
 from .places import CATEGORIES
+from .text import slug
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 OsmType = Literal["node", "way", "relation"]
@@ -198,7 +199,28 @@ class DailyLimits(StrictModel):
     preferred_distance_km: NonNegativeFloat | None = None
     max_distance_km: NonNegativeFloat | None = None
     max_ascent_m: NonNegativeFloat | None = None
-    max_day_duration_h: NonNegativeFloat | None = None
+    max_day_duration_h: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Hours the riding day may take: riding, breaks and the buffer, not the time off "
+            "the bike before or after it (D-39). A clock time the day must end by is "
+            "max_finish_time, not a duration worked out from it (D-74)."
+        ),
+    )
+    preferred_finish_time: dt.time | None = Field(
+        default=None,
+        description=(
+            "The clock time the rider would like the whole day to end by, time off the bike "
+            "and the buffer included (D-74)."
+        ),
+    )
+    max_finish_time: dt.time | None = Field(
+        default=None,
+        description=(
+            "The clock time the whole day must end by -- a train, a closing door -- time off "
+            "the bike and the buffer included (D-74)."
+        ),
+    )
 
 
 class RiderFacts(StrictModel):
@@ -254,6 +276,14 @@ class TripRequest(StrictModel):
         default_factory=dict,
         description="Day number to start time, for days that differ from the default.",
     )
+    time_zone: OneLine | None = Field(
+        default=None,
+        description=(
+            "The IANA zone every clock time of the trip is in, e.g. 'Europe/Warsaw' (A-03). "
+            "Read where a time is computed rather than given -- the sun's -- and None leaves "
+            "those unknown. Assumed from the route's country unless the rider names it."
+        ),
+    )
     limits: DailyLimits = Field(default_factory=DailyLimits)
     rider: RiderFacts = Field(
         default_factory=RiderFacts,
@@ -288,6 +318,13 @@ class TripRequest(StrictModel):
         description="Decisions the user has accepted; corrections must preserve these.",
     )
     notes: BoundedText | None = None
+
+    @field_validator("time_zone")
+    @classmethod
+    def _known_zone(cls, value: str | None) -> str | None:
+        if value is not None:
+            zone(value)  # raises with the reason where the system knows no such zone
+        return value
 
     @field_validator("title", "track")
     @classmethod
@@ -376,6 +413,34 @@ class Derivation(StrictModel):
         return value
 
 
+class LockRelease(StrictModel):
+    """A locked decision the rider gave up, with their words giving it up (D-72).
+
+    The closest existing type is ``RequestRecord.stated``'s value, a quote per
+    request field, and it cannot hold the invariant this exists for: **a lock
+    that is absent from this version and present in the one before, named with
+    the words that removed it**. A quote accounts for a value the request
+    carries; a released lock is one it no longer carries, so there is no field
+    left for a quote to sit under.
+    """
+
+    line: OneLine = Field(
+        description="The locked_decisions line released, verbatim as the previous version held it."
+    )
+    words: str = Field(
+        min_length=1,
+        description="The rider's own words releasing it, quoted rather than paraphrased.",
+    )
+
+    @field_validator("words")
+    @classmethod
+    def _check_words(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("words is empty: a lock is released by the rider, in their words")
+        _bounded_text(value, "released.words")
+        return value
+
+
 class RequestRecord(StrictModel):
     """The request as §1 established it, with where every value came from.
 
@@ -434,6 +499,14 @@ class RequestRecord(StrictModel):
         description=(
             "Where the rider's words arrived: a conversation, a message, a file they wrote. "
             "Named so a reader can tell a request the rider typed from one drafted for them."
+        ),
+    )
+    released: list[LockRelease] = Field(
+        default_factory=list,
+        description=(
+            "Each locked_decisions line of the run's previous request version that this one "
+            "no longer carries, with the rider's words releasing it. save-request refuses a "
+            "version that drops a lock without naming it here (D-72)."
         ),
     )
 
@@ -1715,11 +1788,9 @@ def candidate_id(field: str, line: str) -> str:
     new candidate -- which it is -- and a line that names no place has one too.
     ``hashlib`` rather than ``hash()``, whose value changes between processes.
     """
-    folded = unicodedata.normalize("NFKD", line).encode("ascii", "ignore").decode("ascii")
-    slug = re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
-    slug = slug[:CANDIDATE_SLUG_CHARS].rstrip("-") or "line"
+    label = slug(line, "line")[:CANDIDATE_SLUG_CHARS].rstrip("-") or "line"
     digest = hashlib.sha256(f"{field}\n{line}".encode()).hexdigest()[:6]
-    return f"stop-{slug}-{digest}"
+    return f"stop-{label}-{digest}"
 
 
 class StopReading(StrictModel):
@@ -1924,6 +1995,13 @@ class StopCandidate(StrictModel):
     )
     reading: StopReading
     outcome: StopResolution
+    decided: bool = Field(
+        default=False,
+        description=(
+            "Set by save-stop-candidates on an outcome it changed, and kept by a later "
+            "resolve-stops for a line read the same way (D-55); never written by the agent."
+        ),
+    )
 
     @model_validator(mode="after")
     def _id_is_the_lines(self) -> StopCandidate:

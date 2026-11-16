@@ -781,9 +781,11 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-8.md**: the second route. Slice 7f closed 2026-11-16
-(docs/plan/history.md); its closing run's findings are slice 8's register,
-fixed so far as D-69–D-71 (0.4.0). docs/plan/slice-8c.md, the
+**docs/plan/slice-8.md**: the second route, **ready to be closed**. Its tasks
+are done, its verdicts confirmed, and its triage done (owner, 2026-11-16): the
+open entries of its two runs and slice 7f's closing run are fixed in 0.5.0
+(D-72–D-75) or assigned, in its § *The triage*. Slice 7f closed 2026-11-16
+(docs/plan/history.md). docs/plan/slice-8c.md, the
 second consolidation — engineering.md triaged, the planning load trimmed, closed
 slice files removed, the code-structure items — runs before slice 9.
 

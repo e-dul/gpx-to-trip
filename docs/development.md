@@ -66,7 +66,9 @@ current commit.
 
 | Module | Responsibility |
 |---|---|
-| `geo` | Distance, cumulative distance, elevation statistics and profile, projection |
+| `geo` | Distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre |
+| `text` | Text as the package compares it: `fold`, a name with case, diacritics and spacing folded away (D-55) |
+| `clock` | Clock arithmetic every module shares (`add_hours`, `finish_window_h`), IANA zones, and the sun's times at a position on a date (D-75) |
 | `result` | The response envelope and the `Issue` wire format |
 | `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |
 | `gpx_io` | Reading, slicing, and writing GPX |

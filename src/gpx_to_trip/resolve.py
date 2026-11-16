@@ -15,7 +15,6 @@ the command line resolves which documents they were.
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -37,22 +36,16 @@ from .models import (
 from .places import Place
 from .result import Issue
 from .stops import DEFAULT_REACH_BUDGET_M, reach_cost_m
+from .text import fold
 
 __all__ = [
     "MAX_ALTERNATIVES",
     "Resolution",
     "check_candidates",
-    "fold",
     "resolve_stops",
     "revise_candidates",
 ]
 
-# The letters NFKD leaves whole, so stripping combining marks alone would drop
-# them: *Łódź* would fold to *odz* and never equal a rider's *Lodz* (D-55).
-# Applied after `casefold`, so only the lower-case forms are needed.
-_UNDECOMPOSED = str.maketrans(
-    {"ł": "l", "ø": "o", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th", "ı": "i"}
-)
 
 # The alternative-name tags a match is compared with, in the order they are
 # tried after discovery's own label. `survey.KEPT_TAGS` retains all three.
@@ -80,13 +73,6 @@ _SETTLEMENT_NOTE = (
     "A town or village cannot be resolved until discovery has a settlement category "
     "(docs/plan/slice-8b.md)."
 )
-
-
-def fold(text: str) -> str:
-    """``text`` as a name is compared: case, diacritics and spacing folded away."""
-    folded = unicodedata.normalize("NFKD", text.casefold().translate(_UNDECOMPOSED))
-    stripped = "".join(c for c in folded if not unicodedata.combining(c))
-    return " ".join(stripped.split())
 
 
 def _words(folded: str) -> set[str]:
@@ -118,6 +104,9 @@ class Resolution:
 
     candidates: list[StopCandidate]
     issues: list[Issue] = field(default_factory=list)
+    # The candidates whose decided outcome in the run's previous version this
+    # call kept, by id (D-55).
+    carried: list[str] = field(default_factory=list)
 
     @property
     def refused(self) -> bool:
@@ -132,6 +121,7 @@ class Resolution:
     def to_dict(self) -> dict[str, Any]:
         return {
             "counts": self.counts(),
+            "carried": list(self.carried),
             "candidates": [c.model_dump(mode="json") for c in self.candidates],
         }
 
@@ -432,6 +422,7 @@ def resolve_stops(
     *,
     reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
     newer_request: str | None = None,
+    previous: StopCandidates | None = None,
 ) -> Resolution:
     """Resolve each reading against the pass, or refuse the batch.
 
@@ -439,6 +430,12 @@ def resolve_stops(
     the request version does not hold or a mandatory line has none: a
     candidate for a line the rider never wrote, beside the real line reported
     unresolved, is the confusion the id exists to prevent.
+
+    ``previous`` is the run's newest version. A line read the same way keeps the
+    outcome ``save-stop-candidates`` decided for it there (``decided``), a place
+    refilled from this pass; a decision that cannot be kept -- its line gone,
+    read differently, or its place not in this pass -- is said, never dropped
+    in silence. The tool's own outcomes are made afresh.
     """
     refused = [i for i in _line_issues(readings, request) if i.severity == "error"]
     if refused:
@@ -458,8 +455,61 @@ def resolve_stops(
         )
         for reading in ordered
     ]
+    carried: list[str] = []
+    kept: list[Issue] = []
+    if previous is not None:
+        candidates, carried, kept = _carry_decisions(candidates, previous, places)
     return Resolution(
-        candidates, check_candidates(candidates, request, places, newer_request=newer_request)
+        candidates,
+        [*kept, *check_candidates(candidates, request, places, newer_request=newer_request)],
+        carried,
+    )
+
+
+def _carry_decisions(
+    candidates: list[StopCandidate], previous: StopCandidates, places: Sequence[Place]
+) -> tuple[list[StopCandidate], list[str], list[Issue]]:
+    """Each decided outcome of ``previous`` kept on the line it was decided for."""
+    fresh = {c.candidate_id: c for c in candidates}
+    kept: dict[str, StopResolution] = {}
+    issues: list[Issue] = []
+    for before in previous.candidates:
+        if not before.decided:
+            continue  # the tool's own outcome, which this call makes afresh
+        now = fresh.get(before.candidate_id)
+        reason = None
+        if now is None:
+            reason = "its line is not in this request version"
+        elif now.reading != before.reading:
+            reason = "its line was read differently this time"
+        outcome: StopResolution | Issue = before.outcome
+        if reason is None and isinstance(outcome, PlaceResolution):
+            outcome = _refilled(outcome, places, before.candidate_id)
+            if isinstance(outcome, Issue):
+                reason = "its place is not in this discovery pass"
+        if reason is not None or isinstance(outcome, Issue):
+            issues.append(
+                Issue(
+                    "stop_decision_not_carried",
+                    "warning",
+                    f"{before.candidate_id} was decided as {before.outcome.resolution} in the "
+                    f"previous version, and the decision is not kept: {reason}. Decide it "
+                    "again with save-stop-candidates if it still holds.",
+                    {"candidate_id": before.candidate_id, "reason": reason},
+                )
+            )
+            continue
+        kept[before.candidate_id] = outcome
+    carried = [c.candidate_id for c in candidates if c.candidate_id in kept]
+    return (
+        [
+            c.model_copy(update={"outcome": kept[c.candidate_id], "decided": True})
+            if c.candidate_id in kept
+            else c
+            for c in candidates
+        ],
+        carried,
+        issues,
     )
 
 
@@ -572,7 +622,7 @@ def revise_candidates(
                 refused.append(filled)
                 continue
             outcome = filled
-        candidates.append(before.model_copy(update={"outcome": outcome}))
+        candidates.append(before.model_copy(update={"outcome": outcome, "decided": True}))
     if refused:
         return Resolution([], refused)
     # In the version revised's order, which is the request's: a reordered

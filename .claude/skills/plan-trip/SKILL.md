@@ -98,14 +98,21 @@ cheaper than after a research pass — and reports the resolved path, which is
 the track to pass to every later command that takes one.
 
 Each change they ask for is another `save-request`, so the run holds the
-version they corrected and the one it replaced.
+version they corrected and the one it replaced. A `locked_decisions` line is
+carried verbatim into every later version, unless the rider gives it up: then
+it goes into `released` with their words. A version that drops a lock any
+other way is refused (`request_lock_dropped`, D-72).
 
 - **Quote, do not paraphrase.** `stated` carries their own words for each
   field. §1 records a constraint as given; a paraphrase is your reading of it.
-- **A value you worked out is derived, not quoted.** "Starting around 9:00"
-  and "train at 17:00" give an 8-hour day: that is `derived`, keyed
-  `limits.max_day_duration_h`, with both quotes in `from_words` and the step in
-  `reasoning` — never the 8 under `stated`, which would make it the rider's own
+- **A finish is a clock time** (D-74). "Finish 15:00 at latest" is
+  `limits.max_finish_time` under `stated`; a soft one is
+  `limits.preferred_finish_time`. Never turn a finish into
+  `max_day_duration_h`: that field is the hours of the riding day.
+- **A value you worked out is derived, not quoted.** "Train at 17:00, 30 min
+  from the end" gives a 16:30 finish: that is `derived`, keyed
+  `limits.max_finish_time`, with the quote in `from_words` and the step in
+  `reasoning` — never under `stated`, which would make it the rider's own
   figure (D-69).
 - **An assumption says why.** `assumed` is field to reason, and it has to reach
   the plan's `assumptions` as well — a record is not the plan.
@@ -128,6 +135,9 @@ version they corrected and the one it replaced.
   and never relax a hard limit later to make a plan fit (R-02).
 - **No start date means tomorrow, labelled as an assumption** (A-11), in the
   plan's `assumptions` and not only in the notes.
+- **`time_zone` is the route's IANA zone** (A-03, D-75): `assumed` from the
+  route's country, with the reason, unless the rider names one. Without it the
+  days' sun times are unknown.
 - **An open question is carried, not answered.** `open_questions` travels into
   the plan; planning may start with gaps open and may not close them itself.
 - A rider who did hand you a file still gets the read-back in point 2,
@@ -194,6 +204,10 @@ the source record, and `events.jsonl` marks the query `cached` with it.
   rather than over it, and each pass's parameters are in its manifest row. Say in
   a note which pass the plan was built from where a run holds more than one;
   every tool's response names the pass it read.
+- **Ask the pass with `query-places`**, by category, stretch or point, name
+  or tag, never with a script over `places-<NNN>.json`: the shops near a
+  kilometre (`--at-km 48 --within-km 2`, each with its D-31 `reach_cost_m`),
+  the candidates for a brief with their tags and source id.
 - An empty answer deserves one check before it is believed. The public
   endpoint, when it is at capacity, returns HTTP 200 with no elements and no
   remark, which arrives as `found: 0` — a negative result — rather than as a
@@ -254,7 +268,9 @@ uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>
   considered candidates as options, or ask where the place is, and record the
   answer — the rider's choice or yours — with `save-stop-candidates`, handing
   back the whole document with each outcome decided. A better reading or a
-  newer request is a new `resolve-stops` call instead.
+  newer request is a new `resolve-stops` call instead; it keeps what you
+  decided for a line read the same way (`carried`), and
+  `stop_decision_not_carried` names a decision to make again.
 - **A line that names no place** comes back unresolved like a name nothing
   matched. Decide what it is: a preference moves to `interests` (and
   `interest_categories` where it maps) in a new request version, the quote kept;
@@ -311,7 +327,10 @@ uv run gpx-to-trip propose-stages --run <run>
 
 **One exchange, three questions**, after `select-variant` and before
 `save-research-plan`. Each needs the days, and none may wait until research
-has spent anything.
+has spent anything. **A choice that does not fit the question tool's options
+is never cut to fit**: split it over two questions, or name what you left out
+in the question itself (slice 8: Żmigród dropped from a five-way choice
+without a word). Judgement; nothing checks it.
 
 - **What research spends on — experimental (D-67).** Pick the candidates you
   mean to research (step 5a's selection, not yet saved). Tell the rider, in
@@ -540,9 +559,11 @@ uv run gpx-to-trip save-plan <draft.json> \
   --judgement <run>/plans/day-2-judgement.json --run <run>
 ```
 
-- **The draft carries no `days`**: they come from the run's selection and its
-  adjustment. `title` is yours; the draft's `request` is copied from the newest
-  `input/request-record-v<N>.json`, not retyped.
+- **The draft carries no `days`, `request` or discovery and worker
+  `sources`**: the days come from the run's selection and its adjustment, the
+  request from the record the plan answers, and every source a day cites from
+  the run's registers (`sources_filled`). `title` is yours; a source no
+  register holds is yours to add, or `source_ids_resolve` fails.
 - **One judgement per day, in riding order, or none** (`schema --model
   day-judgement`), written inside the run as `plans/day-<n>-judgement.json`.
   It cannot clear a day the variant marked provisional: an unresolved line is
@@ -627,6 +648,12 @@ published for a point inside the day is buffer-free** (§9). Each stop's
 re-deriving it from a sub-span, and never estimate one by hand. A
 table mixing the two conventions published an arrival an hour early with every
 figure in it individually correct.
+
+**Sun times come from the plan, weather from nowhere yet.** Each day's
+`schedule.daylight` holds sunrise, sunset and civil dusk (D-75): quote those,
+with their method, and `finish_after_dusk` where a day has it. Where it is
+`known: false`, say why and name no time. Weather is not checked (procedure
+§ V1 boundaries): one verification task, "check the forecast for <date>".
 
 ### 10. Ask the rider, then close the run
 

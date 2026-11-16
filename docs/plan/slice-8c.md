@@ -43,6 +43,67 @@ refactoring that changes no product behaviour, which is why it was moved out of
   given to the slice that touches it, or named as left; PLAN.md's checklists
   are updated to say which.
 
+## Top priority: the tools slice 8's runs did without (owner, 2026-11-16)
+
+Every run on the second route did these by ad hoc Python or by hand, and each
+is a figure or a decision the agent produced outside the tools — the class of
+fault the skill's "do not retype a figure" names. They come first, before the
+triage and the refactor. Each has its design note in docs/plan/engineering.md;
+this list is the commitment, not a second copy of the note.
+
+- **A compact day in the stage responses** — § *A compact day in
+  `propose-stages` and `adjust-variant` responses*: per day the stop name,
+  kind, km, arrival, minutes, reach cost and hours reading, so no run opens a
+  110 KB `stages-v<N>.json` to read its own stops. It is also what the agent
+  quotes in a question to the rider: both runs put hand arithmetic there ("4 h
+  22 min", "~45–60 min of stops", "~10:25"), which no check reads.
+- **The candidates in reach of a break** — § *The candidates in reach of a
+  break, from code*: per break of the selected variant, what is in reach with
+  its cost, weight and hours. `query-places` (0.5.0) answers by stretch; this
+  answers by break.
+- **`validate-plan`'s checks readable as returned** — § *`validate-plan`'s
+  check list is unreadable as returned*: the runs read
+  `validation/validation-00N.json` for the details.
+- **A request correction as a delta** — § *A request correction as a delta*:
+  request v2–v5 of the second run were built by patching the previous record.
+- **Settle one stop line** — § *Settle one stop line*: outcomes were rewritten
+  in the whole stop-candidates document three times. `resolve-stops` now keeps
+  them (D-55, 0.5.0); the edit itself is still a whole document.
+
+## High priority, from slice 8's triage (owner, 2026-11-16)
+
+Findings of the second route's runs that cost every run noise or context and
+change no planning rule. Each is small; together they are why they are here
+first rather than last.
+
+- **Warnings carried every round.** `claims_have_sources` warns on a rider's
+  own position stop — the Old Town walk, the Bardo and Świdnica walks, "1.5h
+  to walk around Świdnica" in slice 7e's run 2 — which has nothing to cite by
+  nature ([validate.py:545](../../src/gpx_to_trip/validate.py#L545)), and
+  `claims_verified_or_leads` warned on 5–7 entries a plan because D-29 asks
+  for an official source covering the ride date and no rural shop or sight on
+  the second route publishes one. Both are true and both teach a reader to
+  skip warnings. Exempting a rider's line by inference (a `candidate_id` and no
+  discovered place) is one more assumption about what a stop is; to consider:
+  a rider's line as a source of its own kind, against an exemption in the
+  check (owner, 2026-11-14; moved here from docs/plan/slice-8a.md).
+- **A stop's name falls back to the request line or the reading.** The plan
+  carried "5 min at the viewpoint at km 42.2", and "Zawonia" for a Dino.
+- **A worker's sources carry `retrieved_at: null`, and Wikipedia is tier
+  `unknown`**, where docs/plan/engineering.md § *Wikipedia as a funnel stage*
+  has it `crowd_sourced`. The worker definitions say both, and
+  `save-worker-result` warns on a missing `retrieved_at`.
+- **The context a run spends.** The second route's second run reached about
+  230k tokens: about 45k fixed (procedure.md read whole at 1138 lines, the
+  skill, seven schema dumps), an unfiltered places dump of about 8k, stages
+  and plan dumps of about 15k across three rounds, and about 25k for the
+  correction. What grows with the route is discovery's bins and gaps, the
+  places listing (`places-001.json` 411 KB for 1489 places), the stage
+  document (`stages-v*.json` about 110 KB a day) and every correction round.
+  `query-places` and D-73 cut the places side; what is left is reading the
+  procedure by section, a plan summary in place of file dumps, and
+  docs/plan/engineering.md § *Preprocess the run's large documents*.
+
 ## Not decided
 
 Its order against slice 8, 8a and 8b. Whether the triage and the refactor

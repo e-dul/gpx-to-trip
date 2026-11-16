@@ -10,7 +10,7 @@ from typing import Any
 
 from .cli_support import add_command, add_run_option, call_parameters
 from .models import RequestRecord
-from .request import review_request, set_fields
+from .request import lock_issues, review_request, set_fields
 from .result import Issue, Result
 from .runs import (
     DEFAULT_RUNS_DIR,
@@ -279,15 +279,26 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
     track = Path(record.request.track)
     resolved = track if track.is_absolute() else Path.cwd() / track
     review = review_request(record, track_found=resolved.is_file())
-    if review.refused:
+    # A new version keeps every lock of the one before it, or names the lock
+    # the rider released (D-72). The previous version is the run's newest,
+    # read before this one is written.
+    previous_row = run.latest_document("request-record")
+    previous = previous_path = None
+    if previous_row is not None:
+        previous_path = previous_row["path"]
+        previous = RequestRecord.model_validate(
+            json.loads((run.path / previous_path).read_text(encoding="utf-8"))
+        )
+    issues = [*review.issues, *lock_issues(previous, record, previous_path)]
+    if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
             "save-request",
             (
-                f"Refused to save the request: {_refusal(review.issues)}. Nothing was "
+                f"Refused to save the request: {_refusal(issues)}. Nothing was "
                 "written, and the fix is to ask the rider rather than to fill the field in."
             ),
             None,
-            review.issues,
+            issues,
         )
 
     # A revision: each save supersedes the last, and both survive (D-42, D-44).
@@ -323,6 +334,9 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         "derived": sorted(record.derived),
         "assumed": sorted(record.assumed),
         "open_questions": list(record.open_questions),
+        "locked_decisions": list(record.request.locked_decisions),
+        "released": [release.line for release in record.released],
+        "locks_checked_against": previous_path,
         "source": record.source,
         "note": (
             "Saving checks that every value in the request is the rider's, is worked out from "
@@ -330,7 +344,7 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
             "an assumption recorded here still has to reach the plan's own assumptions."
         ),
     }
-    return Result.from_issues("save-request", message, data, review.issues)
+    return Result.from_issues("save-request", message, data, issues)
 
 
 REFUSAL_REASONS = {
@@ -339,6 +353,8 @@ REFUSAL_REASONS = {
     "request_decision_assumed": "a decision only the rider can make was assumed",
     "request_preferred_exceeds_max": "its preferred limit is past its own maximum",
     "request_track_not_found": "its track does not resolve to a readable file",
+    "request_lock_dropped": "it drops a locked decision the rider did not release",
+    "request_lock_released_and_kept": "a locked decision is both released and kept",
 }
 
 

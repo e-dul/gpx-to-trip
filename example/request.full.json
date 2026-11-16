@@ -8,11 +8,14 @@
     "1": "10:00",
     "3": "07:30"
   },
+  "time_zone": "Europe/Warsaw",
   "limits": {
     "preferred_distance_km": 65.0,
     "max_distance_km": 85.0,
     "max_ascent_m": 900.0,
-    "max_day_duration_h": 7.5
+    "max_day_duration_h": 7.5,
+    "preferred_finish_time": "18:00",
+    "max_finish_time": "19:00"
   },
   "rider": {
     "avg_speed_kmh": 18.0

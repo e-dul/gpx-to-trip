@@ -63,7 +63,8 @@ Keep conflicting, inconclusive, and unsuccessful research visible.
 
 ### R-06 — Preserve accepted decisions during corrections
 Create a new plan version for material changes.
-Keep locked decisions unless the user approves changing them.
+Keep locked decisions unless the user approves changing them; `save-request`
+refuses a version that drops one without the rider's release (D-72).
 Show consequences and remaining conflicts.
 
 ### R-07 — Stage proposals account for climbing, not distance alone
@@ -179,7 +180,7 @@ facts. Revisit them when evidence changes.
 |---|---|---|---|
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
 | A-02 | Attractions and logistics can be researched by separate workers. | **Held** — slice 6's run was its test: the topics shared no input, neither read the other's output, the two results merged without contradiction, and each spent its own quota (12 of 12, 4 of 5). | Repeated coordination problems reduce result quality. |
-| A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate, so a planner does not plan around the possibility (procedure §1). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future.md, V1.1). |
+| A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate, so a planner does not plan around the possibility (procedure §1). The zone is named by `TripRequest.time_zone`, an IANA name assumed from the route's country unless the rider names it (D-75). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future.md, V1.1). |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-05a | A speed the rider states is their average over their own terrain and already contains what their climbing costs them, so it replaces A-05's parameters rather than calibrating them: the riding time is the distance at that average and the ascent carries no penalty on top. | Provisional, decided 2026-11-09 | A rider's stated average turns out to be a flat-ground figure, or a day's climbing is so unlike the terrain behind the average that the estimate misleads. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
@@ -2249,6 +2250,13 @@ agent's or the rider's choice afterwards.
   marks stripped, and a table for the letters NFKD leaves whole (ł, ø, đ, ß, æ,
   œ, þ). It is compared with `name`, `alt_name`, `official_name` and
   `short_name`, and the outcome says which matched. Never a substring.
+  **The fold is the package's one rule for text** (amended 2026-11-16):
+  `text.fold` for every comparison — a query's words, two research claims, the
+  terms `overnight_is_area` looks for — and `text.slug`, built on it, for every
+  identifier made from a name: a candidate id, a run id, a worker's file name.
+  A candidate id from a line holding ł, ø or ß changed with it (`paac-kornow`
+  is now `palac-kornow`), so stop candidates written before 0.5.0 with such a
+  line no longer validate.
 - **A match is one OSM object.** Discovery stores an object once per category
   it matched; the reading's category picks the entry, and an object under
   several categories with no category read is unresolved.
@@ -2269,6 +2277,14 @@ agent's or the rider's choice afterwards.
   `mandatory_stops` line has a reading, every place is in the pass by OSM
   reference, and two lines on one place is a warning. A revision changes
   outcomes, not readings; a better reading is a new `resolve-stops` call.
+- **A new call keeps what a revision decided** (amended 2026-11-16, slice 8's
+  second route, where every call dropped them). A line read the same way as in
+  the run's newest version keeps the outcome a decision gave it there, a place
+  refilled from the pass; the response lists them as `carried`. A decided
+  outcome is marked `decided` by `save-stop-candidates` when it changes one,
+  never by the agent's draft, and the tool's own outcomes are made afresh. A
+  decision that cannot be kept — its line gone, read differently, or its place
+  not in the pass — is `stop_decision_not_carried`, a warning.
 - **The rider's minutes travel in the reading** (`StopReading.minutes`), read
   from that line's own words. They outrank every other origin of a visit's
   length, and since a revision cannot change a reading nothing adjusts them; a
@@ -2305,6 +2321,13 @@ run with no request record, a draft whose `request` differs from the record — 
 copy that differs is a retyped figure — and candidates resolved against a
 different request version than the plan answers.
 
+- **What the run holds is filled, not retyped** (amended 2026-11-16, slice 8):
+  a draft with no `request` takes the record's, and every source id a day
+  cites that the draft's `sources` lack is copied from the run's discovery
+  registers and saved worker results (`sources_filled`). An id the run does
+  not hold stays missing, so `source_ids_resolve` still fails on it. Slice 7f's
+  closing run and both runs of slice 8 merged both into the draft by script.
+
 - **A stop names the candidate it answers** (`PlannedStop.candidate_id`), and
   a line no stop answers is in `Plan.unresolved_stops` with a reason. The join
   is the id, never a name.
@@ -2331,8 +2354,7 @@ request the rider corrected left every plan built on the earlier version
 looking current. The derivation chain 7d built (D-43 to D-45) already holds
 both facts; this reads them.
 
-Rejected: matching plan stops to request lines by name; filling the plan's
-request from the record, kept open as a simplification for later; reading the
+Rejected: matching plan stops to request lines by name; reading the
 newest candidates at validation, which checks a plan against a document it never
 claimed to answer; and a supersession that fails, since only §10 can say
 whether a revision changes the plan.
@@ -2788,10 +2810,11 @@ to the tower).
 `propose-stages` and `adjust-variant` return `spare_time` per variant: for each
 day, the deadline, `day_end_time`, the buffer, the room and an outcome.
 
-- **The deadline is the whole day's**: the day's start plus
-  `max_day_duration_h`, against `day_end_time`, which holds the buffer and time
-  off the bike at either end (D-39) — an activity after the ride is still the
-  rider's time. No `max_day_duration_h`, no deadline and no entry.
+- **The deadline is the whole day's**: the rider's `max_finish_time` (D-74),
+  or the day's start plus `max_day_duration_h`, the nearer where both are set,
+  against `day_end_time`, which holds the buffer and time off the bike at
+  either end (D-39) — an activity after the ride is still the rider's time.
+  Neither set, no deadline and no entry.
 - **The room** is the limit less the whole day, the buffer included. Room of at
   least one buffer is `ask`: the rider is asked whether to fill it (procedure
   §4.1). Room under one buffer is `suggest`: close to the contingency, and the
@@ -2899,6 +2922,118 @@ result to the newest plan by its worker and places (a pass-1 result whose
 places overlap pass 2's candidates would pass for its answer); requiring every
 candidate to be researched or named in `failed_research` (a worker may stop at
 its quota, and a skipped candidate is already reported there).
+
+### D-72 — A new request version keeps every lock, or names the rider's release
+
+`save-request` compares the record it is given with the run's newest request
+version. Every `locked_decisions` line there is either carried verbatim or named
+in the new field `released`: the line, and the rider's own words giving it up
+(`LockRelease`). A lock that is neither is refused, and nothing is written
+(`request_lock_dropped`). So is a line both released and still locked
+(`request_lock_released_and_kept`). A release that names no lock of the
+previous version warns (`request_release_names_no_lock`). Lines compare
+verbatim, so a reworded lock counts as a dropped one plus a new one, and the
+release of the old wording is what shows that. The response names the version
+the locks were checked against (`locks_checked_against`). Package 0.5.0.
+
+Reason: R-06 had no check. Slice 7e named the gap, and slice 8's task 3 is
+where it lands. Without the check, a correction that relaxes a decision the
+rider accepted reads exactly like one that keeps it.
+
+Rejected: a check in `validate-plan`, because the plan copies one request
+version and cannot see the one before it. A warning, because it exits 0, so a
+dropped lock would still reach a plan. A lock matched by meaning, which would
+be a paraphrase passing for the rider's decision.
+
+Not settled here: a lock on a stop that is already placed. A locked line naming
+a place is read as a stop, and a stop line with no minutes takes slice 8a's
+zero floor (docs/plan/slice-8a.md § *Carried in*).
+
+### D-73 — Discovery does not query a bare bench
+
+The `rest` category matches `amenity=shelter`, `tourism=picnic_site`,
+`leisure=park|picnic_table`, `highway=bus_stop` and `public_transport=platform`,
+and no longer `amenity=bench`. A bus stop's `bench=yes` is still a kept tag
+(`survey.KEPT_TAGS`), what tells a seat from a bare pole. The `rest` queries
+change, so each track's `rest` entries are re-queried once (on
+`example/single-day.gpx` the split moves from 60 + 30 vertices to 70 + 20).
+Package 0.5.0.
+
+Reason: benches were most of the category on both routes — 315 of 498 `rest`
+places on the first — and none of what a question, a brief or a break asked
+for; an unnamed bench winning a rest break is the noise slice 8's places
+reading kept filtering out by script (owner, 2026-11-16). Slice 8's verdict on
+the `rest` extent was "held" on gap length alone; this is the owner's call on
+what the places are worth, not a measurement.
+
+Rejected: keeping benches in the pass and hiding them in `query-places` —
+density windows and placement would still count them, and two readings of one
+pass is the duplication a view exists to remove.
+
+### D-74 — A finish the rider gives is a clock time, not a duration
+
+`DailyLimits` holds `preferred_finish_time` and `max_finish_time`: the clock
+time the rider's **whole** day ends by — riding, breaks, the buffer and the time
+off the bike at either end (D-39). "Finish 15:00 at latest" is
+`max_finish_time: "15:00"` under `stated`; "train at 17:00" is a finish the
+agent works out, under `derived` (D-69). `max_day_duration_h` keeps its own
+meaning, the hours of the riding day (D-39), and is no longer worked out from
+a start and a finish.
+
+- **Checked against the day's end**: `schedule.check_finish` compares the whole
+  day from the day's start with the clock time — `max_finish_exceeded` an
+  error, `preferred_finish_exceeded` a warning — in each day's schedule and in
+  `validate-plan`'s `hard_limits_respected`. A finish at or before the start is
+  the next day's.
+- **The deadline `spare_time` reads** (D-68 amended): the finish time where one
+  is set, the nearer of it and the duration limit where both are.
+- **The split and the fewest days** read day 1's start against
+  `max_finish_time`, as an estimate; each day's own start is what its schedule
+  checks.
+
+Reason: slice 8's second route derived `max_day_duration_h` 6.67 from "finish
+15:00" and a riding start of 08:20, the riding day D-39 bounds, while D-68 read
+the same figure from the day's start, 08:00: one field, two starts, and the
+room before the train reported 20 minutes short (28 against 48), which turned
+`ask` into `suggest`. A soft finish had no field at all and lived in `notes`.
+
+Rejected: amending D-68 to count from the riding start — an after-ride walk
+would then stop counting against a train it can miss; a duration worked out by
+the agent, which is the arithmetic that was wrong. Refined later if a case
+needs it (owner, 2026-11-16).
+
+### D-75 — A day carries the sun's times, computed, not remembered
+
+`propose-stages` and `adjust-variant` give each day `schedule.daylight`:
+sunrise at the day's start point, sunset and the end of civil twilight at its
+end point, on the day's date, in the request's `time_zone`, with the method and
+its limits stated. The arithmetic is `clock.sun_times` — NOAA's sunrise
+algorithm, within a few minutes between the polar circles — in `clock`, the
+shared module for clock arithmetic (`add_hours`, `finish_window_h`). The
+positions come from the request's track, read by the command, because the route
+bins carry kilometres and no coordinates.
+
+- **Unknown, never guessed**: no `time_zone`, no `start_date`, an unreadable
+  track or a sun that does not cross the horizon gives `known: false` and the
+  reason.
+- **`finish_after_dusk`, a warning**, where the riding day's `finish_time`,
+  buffer included, is after civil dusk. Whether a day has to end in daylight is
+  not decided (docs/plan/engineering.md § *Daylight*), and an unstated rule is
+  not a hard limit.
+- **`TripRequest.time_zone`** is an IANA name, refused where the system knows no
+  such zone. The agent assumes it from the route's country, labelled, unless
+  the rider names it.
+
+Reason: slice 7f's closing run and both of slice 8's runs printed a sunset from
+model knowledge ("about 15:50", "dark around 16:00"), the one kind of figure the
+skill forbids, because nothing in a run held one. Sun times follow from a
+position and a date, so they are code's (owner, 2026-11-16), and a weather
+service is not needed for them.
+
+Rejected: a time zone derived from the track by a dependency (timezonefinder),
+which the owner declined for a request field; a fixed UTC offset, wrong across
+a daylight-saving change; sun times from a weather service, which would vanish
+whenever the service is absent.
 
 ## 10. Retired ids
 

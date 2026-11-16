@@ -12,8 +12,8 @@ import datetime as dt
 import pytest
 
 from gpx_to_trip.models import RequestRecord
+from gpx_to_trip.request import lock_issues, set_fields
 from gpx_to_trip.request import review_request as _review_request
-from gpx_to_trip.request import set_fields
 
 
 def review_request(record, track_found: bool | None = True):
@@ -451,3 +451,79 @@ def test_a_derived_key_naming_no_request_value_is_rejected_by_the_model(key):
 def test_a_derivation_needs_the_words_and_the_step(derivation):
     with pytest.raises(ValueError):
         _record(derived={"limits.max_day_duration_h": derivation})
+
+
+# --- a newer version keeps every lock of the one before it (D-72) -------------
+
+_LOCK = "lunch stays in the km 48 village"
+
+
+def _locked(*locks: str, released: list[dict] | None = None) -> RequestRecord:
+    request = {
+        "title": "Bardo to Swidnica",
+        "track": "example/single-day.gpx",
+        "default_start_time": "09:00",
+        "limits": {"max_distance_km": 80.0},
+        "locked_decisions": list(locks),
+    }
+    stated = {"limits": "I don't want more than 80 km", "default_start_time": "nine"}
+    if locks:
+        stated["locked_decisions"] = " / ".join(locks)
+    return RequestRecord.model_validate(
+        {"request": request, "stated": stated, "released": released or []}
+    )
+
+
+def _lock_codes(previous, record) -> list[str]:
+    return [issue.code for issue in lock_issues(previous, record, "input/request-record-v1.json")]
+
+
+def test_a_first_version_has_no_lock_to_keep():
+    assert lock_issues(None, _locked(_LOCK)) == []
+
+
+def test_a_lock_carried_verbatim_passes():
+    assert _lock_codes(_locked(_LOCK), _locked(_LOCK, "start at 08:00")) == []
+
+
+def test_a_lock_dropped_without_the_rider_is_refused():
+    """The fault: a correction that quietly relaxes what the rider accepted (R-06)."""
+    issues = lock_issues(_locked(_LOCK), _locked(), "input/request-record-v1.json")
+
+    assert [issue.code for issue in issues] == ["request_lock_dropped"]
+    assert issues[0].severity == "error"
+    assert issues[0].detail["dropped"] == [_LOCK]
+
+
+def test_a_reworded_lock_is_a_dropped_one():
+    """Verbatim, so a paraphrase cannot pass for the decision the rider took."""
+    assert _lock_codes(_locked(_LOCK), _locked("lunch in the km 48 village")) == [
+        "request_lock_dropped"
+    ]
+
+
+def test_a_lock_the_rider_released_in_their_words_passes():
+    released = [{"line": _LOCK, "words": "forget the km 48 lunch, eat in Zawonia"}]
+
+    assert _lock_codes(_locked(_LOCK), _locked(released=released)) == []
+
+
+def test_a_release_naming_no_previous_lock_is_reported():
+    released = [{"line": "some older lock", "words": "drop it"}]
+
+    assert _lock_codes(_locked(_LOCK), _locked(_LOCK, released=released)) == [
+        "request_release_names_no_lock"
+    ]
+
+
+def test_a_lock_both_released_and_kept_is_refused():
+    released = [{"line": _LOCK, "words": "forget it"}]
+
+    assert _lock_codes(_locked(_LOCK), _locked(_LOCK, released=released)) == [
+        "request_lock_released_and_kept"
+    ]
+
+
+def test_a_release_needs_the_rider_s_words():
+    with pytest.raises(ValueError):
+        _locked(released=[{"line": _LOCK, "words": " "}])

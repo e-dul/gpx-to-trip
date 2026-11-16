@@ -509,3 +509,37 @@ def test_a_report_on_the_area_based_variant_says_it_is_a_proposition_to_refine(
     text = Path(report["data"]["path"]).read_text(encoding="utf-8")
     assert "## To refine with the rider" in text
     assert "- Stops: " in text
+
+
+def test_propose_stages_reads_the_suns_times_at_the_request_tracks_positions(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-75: the bins carry no coordinates, so the request's own track gives them."""
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        40,
+        track=str(single_day_gpx),
+        time_zone="Europe/Warsaw",
+        start_date="2026-11-16",
+    )
+
+    _, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    proposal = StageProposal.model_validate_json(Path(envelope["data"]["path"]).read_text())
+    daylight = proposal.variants[0].days[0].schedule["daylight"]
+    assert daylight["known"] is True, daylight
+    assert "15:30" < daylight["sunset"] < "16:30"
+
+
+def test_an_unreadable_track_leaves_the_suns_times_unknown(capsys, tmp_path, single_day_gpx):
+    run = _staged_run(
+        capsys, tmp_path, single_day_gpx, 40, time_zone="Europe/Warsaw", start_date="2026-11-16"
+    )
+
+    _, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    proposal = StageProposal.model_validate_json(Path(envelope["data"]["path"]).read_text())
+    daylight = proposal.variants[0].days[0].schedule["daylight"]
+    assert daylight["known"] is False and "track" in daylight["reason"]

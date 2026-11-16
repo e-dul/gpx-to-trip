@@ -1053,7 +1053,9 @@ wrong figure or a misread plan, and are why the template says what it says:
 - **Done when:** a new plan version exists and the previous one is retained.
   What changed, what was preserved as it was, and what the change exposed
   are stated, and everything the change affected has been revalidated. No
-  lock or hard constraint was overridden to make the change fit.
+  lock or hard constraint was overridden to make the change fit, and every
+  lock the amended request no longer carries was released in the rider's
+  words (D-72).
 
 Interpret the requested change and identify affected parts of the plan.
 

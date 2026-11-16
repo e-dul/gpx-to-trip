@@ -1,0 +1,42 @@
+"""Text as the package compares it: shared by every module that matches words.
+
+What lives here is what more than one module needs and none of them owns.
+One rule for every name the package compares or derives from: ``fold`` for a
+comparison -- a rider's spelling against a mapped name (D-55), a query's words
+against a place's, two research claims -- and ``slug`` for an identifier made
+from a name -- a candidate id, a run id, a worker's file name. A second rule
+anywhere is a match that works for one spelling and fails for another.
+
+Nothing here reads a file, a run or the network.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+__all__ = ["fold", "slug"]
+
+# The letters NFKD leaves whole, so stripping combining marks alone would drop
+# them: *Łódź* would fold to *odz* and never equal a rider's *Lodz* (D-55).
+# Applied after `casefold`, so only the lower-case forms are needed.
+_UNDECOMPOSED = str.maketrans(
+    {"ł": "l", "ø": "o", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th", "ı": "i"}
+)
+
+
+def fold(text: str) -> str:
+    """``text`` as a name is compared: case, diacritics and spacing folded away."""
+    folded = unicodedata.normalize("NFKD", text.casefold().translate(_UNDECOMPOSED))
+    stripped = "".join(c for c in folded if not unicodedata.combining(c))
+    return " ".join(stripped.split())
+
+
+def slug(text: str, fallback: str) -> str:
+    """``text`` as an identifier: folded, then every run of anything but a-z and 0-9 a hyphen.
+
+    ``fallback`` where nothing is left, so an identifier is never empty.
+    *Pałac Kornów* is ``palac-kornow``, where an ASCII encoding alone dropped
+    the *ł* and made ``paac-kornow``.
+    """
+    return re.sub(r"[^a-z0-9]+", "-", fold(text)).strip("-") or fallback

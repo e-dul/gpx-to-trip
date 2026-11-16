@@ -417,6 +417,10 @@ and detour — and, where the request states `max_day_duration_h`, each day's
 buffer included, and an outcome. `ask` is a buffer's worth of room or more, a
 question for the rider; `suggest` is less, for the report; `unknown` is a day
 whose climbing is unmeasured; a day with no room has no entry (D-68).
+`max_finish_time` is the deadline where the request gives one (D-74). Each day's
+`schedule.daylight` holds sunrise, sunset and civil dusk at its ends on its date,
+read from the request's track in its `time_zone`, or `known: false` with the
+reason; riding that ends after civil dusk is `finish_after_dusk` (D-75).
 
 Every variant is returned, one that breaks a limit included, compliant ones
 first. Where none meets the hard limits the call exits `3`, names the closest
@@ -566,6 +570,27 @@ Writes `input/request-record-v<N>.json`, one version per correction, and reports
 the rider's own spelling of the track beside the resolved path to pass to later
 calls.
 
+### query-places
+
+List what a discovery pass found, without reading the pass whole (procedure §3,
+the candidates near a given point or stretch).
+
+```bash
+uv run gpx-to-trip query-places --run runs/20261105T150133Z-single-day \
+  --category supplies --from-km 60 --to-km 70
+```
+
+A stretch (`--from-km`, `--to-km`) or a point (`--at-km K --within-km R`, the
+stretch R either side of K), `--category` (repeatable), `--name` (words a name
+contains, folded for case and diacritics) and `--tag KEY` or `KEY=VALUE`
+(repeatable) narrow it; `--places` names a pass, default the newest. Each place
+has its kept tags and `reach_cost_m`: from a point, D-31's figure, the one a
+break is matched on; over a stretch, twice its offset. At most
+`MAX_REPORTED_ITEMS` are listed, the cheapest to reach, in route order;
+`matched` counts them all, so a cut drops what is farthest to reach and never
+one end of the stretch. `source_ids` names the discovery source each listed
+category cites. A name here is not a match (D-55).
+
 ### resolve-stops
 
 Resolve the stops the rider named against a discovery pass (procedure §3.1).
@@ -588,6 +613,9 @@ defaulting to the run's newest; the response names both. A reading of a line
 the record does not hold, or a mandatory line with no reading, refuses the
 call and writes nothing. Writes `stops/stop-candidates-v<N>.json`, and a run
 with no stop lines writes an empty one: the call is required for `complete`.
+An outcome `save-stop-candidates` decided in the newest version (`decided`) is
+kept for a line read the same way, listed in `carried`; one that cannot be kept is the
+warning `stop_decision_not_carried` (D-55).
 
 ### save-stop-candidates
 
@@ -602,7 +630,9 @@ and handed back whole: each outcome as decided — a place by its OSM reference,
 refilled from the pass whatever else was typed; a position; or unresolved with
 a reason. Any place in that pass may be chosen, offered or not. A changed
 reading, a missing candidate, or another request version or pass is refused —
-a better reading or a newer request is a new `resolve-stops` call. The same structural checks run, and the next version is
+a better reading or a newer request is a new `resolve-stops` call. Each outcome it
+changes is marked `decided`, which the draft cannot set, and a later
+`resolve-stops` keeps it. The same structural checks run, and the next version is
 written with the one it supersedes in `derived_from`.
 
 ### save-worker-result
@@ -726,7 +756,11 @@ record and the `stop-candidates` version, each defaulting to the run's newest.
 A run with no request record is refused (`request_missing`; `save-request`
 takes a rider's own file too), as are a draft whose `request` differs from the
 record (`plan_request_mismatch`) and candidates resolved against another request
-version (`plan_inputs_disagree`). A stop answering a rider-named line carries its
+version (`plan_inputs_disagree`). A draft with no `request` takes the record's,
+and every source id a day cites that the draft's `sources` lack is copied from
+the run's discovery registers and saved worker results, listed in
+`sources_filled`; an id the run does not hold stays missing, for
+`source_ids_resolve` to fail. A stop answering a rider-named line carries its
 `candidate_id`; a line no stop answers goes in `unresolved_stops` (D-56).
 
 The version's manifest row names the request record and the candidates it

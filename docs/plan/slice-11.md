@@ -30,6 +30,13 @@ unticked items.
   or run paths on the page a rider takes on the ride.
 - **A template** the command fills, so two runs produce comparable reports and
   no §9 obligation depends on the agent remembering it (D-16).
+- **The figures the report reads, and the ones it must not recompute**
+  (slice 8's triage, 2026-11-16). Both runs on the second route retyped the
+  stop table from the plan and converted hours by hand ("4 h 22 min", "about
+  16 km on"). Slice 8c's compact day (docs/plan/slice-8c.md § *Top priority*)
+  is the per-day view the day table can be emitted from, and the day's
+  `schedule.daylight` (D-75) is the only source of a sun time. Design the day
+  table against those two rather than against the plan's raw documents.
 - **Possibly the audit pass** from the rider's side: docs/plan/engineering.md
   § *The audit agent*. Judgement, so a delegated pass rather than a check.
 

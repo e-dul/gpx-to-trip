@@ -22,6 +22,7 @@ from typing import Any
 
 from .geo import Point, project_onto_track
 from .places import Category, CategoryResult, Place, TagFilter
+from .text import fold
 
 # A stretch without a given service longer than this is worth the caller's
 # attention rather than being left in the figures.
@@ -499,3 +500,42 @@ class PlaceSurvey:
             ),
             "places": [place.to_dict() for place in self.places],
         }
+
+
+def query_places(
+    places: Iterable[Place],
+    *,
+    categories: Sequence[str] = (),
+    from_km: float | None = None,
+    to_km: float | None = None,
+    name: str | None = None,
+    tags: Sequence[tuple[str, str | None]] = (),
+) -> list[Place]:
+    """The places of a pass matching every filter given, along the route.
+
+    A view for the agent's questions -- the candidates near a point or along a
+    stretch (procedure §3), the shops near a kilometre, a candidate's tags for a
+    brief -- so no run answers them with its own script over the whole pass.
+    It selects and never ranks or matches: ``name`` is the folded words of a
+    name occurring in it, which D-55 refuses for a match and a reader asking
+    "which palaces are there" needs. A tag filter is ``(key, value)``, or
+    ``(key, None)`` for any value.
+    """
+    wanted = fold(name) if name else None
+    matched: list[Place] = []
+    for place in places:
+        if categories and place.category not in categories:
+            continue
+        if from_km is not None and place.at_km < from_km:
+            continue
+        if to_km is not None and place.at_km > to_km:
+            continue
+        if wanted is not None and wanted not in fold(place.name or ""):
+            continue
+        if any(
+            key not in place.tags or (value is not None and place.tags[key] != value)
+            for key, value in tags
+        ):
+            continue
+        matched.append(place)
+    return sorted(matched, key=lambda place: (place.at_km, place.key))

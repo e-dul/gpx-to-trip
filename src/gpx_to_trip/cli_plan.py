@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-import re
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -39,6 +38,7 @@ from .research import (
     latest_research_plan,
     merge_worker_results,
     not_delegated_result,
+    numbered_documents,
     place_reference,
     review_research_plan,
     spend_issues,
@@ -57,6 +57,7 @@ from .runs import (
     superseded_inputs,
 )
 from .stops import discovered_places
+from .text import slug
 from .validate import ValidationReport, validate_plan
 
 __all__ = ["add_subcommands"]
@@ -260,7 +261,7 @@ def _write_not_delegated(run: Any, plan: ResearchPlan, places_path: Path) -> lis
 
 def _research_plan_count(run_path: Path) -> int:
     """How many research plans this run already holds."""
-    return len(list((run_path / "workers").glob("research-plan-*.json")))
+    return len(numbered_documents(run_path, "research-plan"))
 
 
 def _add_save_worker_result(subparsers: Any) -> None:
@@ -694,7 +695,7 @@ def _worker_result_count(run_path: Path, worker: str) -> int:
 
 def _slug(value: str) -> str:
     """Reduce ``value`` to a lowercase, filesystem-safe slug."""
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "worker"
+    return slug(value, "worker")
 
 
 def _add_merge_research(subparsers: Any) -> None:
@@ -907,10 +908,7 @@ def _research_plans(run_path: Path, strict: bool = False) -> list[ResearchPlan]:
     ``strict`` raises on an unreadable plan; otherwise it is skipped, as
     :func:`_read_research_plan` treats one.
     """
-    paths = sorted(
-        (run_path / "workers").glob("research-plan-*.json"),
-        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
-    )
+    paths = numbered_documents(run_path, "research-plan")
     plans = []
     for path in paths:
         try:
@@ -969,6 +967,66 @@ def _add_save_plan(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_save_plan)
 
 
+def _run_sources(run: Run) -> dict[str, Source]:
+    """Every source record the run holds, by id: discovery's registers, then the workers'.
+
+    The first record of an id is kept. Discovery's ids are per pass and
+    category, a worker's are its own, so a repeated id is the same record
+    read twice rather than two claims under one name.
+    """
+    found: dict[str, Source] = {}
+    paths = [run.path / str(row["path"]) for row in run.documents("sources")]
+    for path in paths:
+        try:
+            records = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for record in records if isinstance(records, list) else []:
+            try:
+                source = Source.model_validate(record)
+            except ValueError:
+                continue
+            found.setdefault(source.id, source)
+    for path in _worker_result_paths(run.path):
+        try:
+            result = WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for source in result.sources:
+            found.setdefault(source.id, source)
+    return found
+
+
+def _fill_sources(run: Run, plan: Plan) -> tuple[Plan, list[str]]:
+    """The plan with every source its days cite and its register lacks, from the run.
+
+    Slice 7f's closing run and both runs of slice 8 failed
+    ``source_ids_resolve`` on the discovery records the stops carry, and every
+    run merged them, and the workers' sources, into the draft by a script. An
+    id the run does not hold is left out, so the check still fails on it: a
+    source is never made up to close a reference.
+    """
+    cited = {
+        source_id
+        for day in plan.days
+        for source_id in (
+            *(sid for stop in day.stops for sid in stop.source_ids),
+            *(day.overnight.source_ids if day.overnight is not None else ()),
+        )
+    }
+    missing = sorted(cited - plan.source_ids())
+    if not missing:
+        return plan, []
+    held = _run_sources(run)
+    filled = [held[source_id] for source_id in missing if source_id in held]
+    if not filled:
+        return plan, []
+    return (
+        plan.model_copy(update={"sources": [*plan.sources, *filled]}),
+        [source.id for source in filled],
+    )
+
+
 def _handle_save_plan(args: argparse.Namespace) -> Result:
     """Validate a plan against the model, then save it as a new version.
 
@@ -1007,8 +1065,6 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             "selection. Run select-variant, and leave the days out of the plan.",
         )
 
-    submitted = Plan.model_validate(document)
-
     # A judgement and the request documents are the run's, so one from
     # elsewhere would put text in the plan this run cannot show (task 10).
     outside = inputs_outside(
@@ -1046,6 +1102,14 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             "request_unreadable",
             f"Could not read the request record {request_read.path}: {exc}",
         )
+    # The request is the record's, copied by the tool rather than retyped by
+    # the agent (slice 8: every run so far copied it into the draft by hand).
+    # A draft that carries one is still compared with the record.
+    if "request" not in document:
+        document["request"] = record.request.model_dump(mode="json")
+    submitted = Plan.model_validate(document)
+    submitted, sources_filled = _fill_sources(run, submitted)
+
     candidates_read = document_read(run, "stop-candidates", args.candidates)
     candidates_request = None
     if candidates_read.path is not None:
@@ -1138,6 +1202,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "adjustment": adjustment_path,
         "request_record": request_read.to_dict(),
         "stop_candidates": candidates_read.to_dict(),
+        "sources_filled": sources_filled,
         "note": (
             "Saving checks the plan's structure, not its truth. Run validate-plan for the "
             "constraint and consistency checks."

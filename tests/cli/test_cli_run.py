@@ -436,3 +436,30 @@ def test_the_saved_request_reports_the_resolved_track(capsys, tmp_path):
     assert track["given"] == "example/single-day.gpx"
     assert Path(track["resolved"]).is_absolute()
     assert Path(track["resolved"]).is_file()
+
+
+def test_a_version_that_drops_a_lock_is_refused_and_writes_nothing(capsys, tmp_path):
+    """D-72: save-request compares the new version with the run's newest."""
+    run = _new_run(capsys, tmp_path)
+    lock = "lunch stays in the km 48 village"
+    first = _record_document()
+    first["request"] = {**first["request"], "locked_decisions": [lock]}
+    first["stated"] = {**first["stated"], "locked_decisions": lock}
+    _run(capsys, "save-request", _write(tmp_path / "v1.json", first), "--run", run)
+
+    code, envelope = _run(
+        capsys, "save-request", _write(tmp_path / "v2.json", _record_document()), "--run", run
+    )
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "request_lock_dropped" in _issue_codes(envelope)
+    assert not (Path(run) / "input" / "request-record-v2.json").exists()
+
+    released = _record_document(released=[{"line": lock, "words": "eat wherever, km 48 is off"}])
+    code, envelope = _run(
+        capsys, "save-request", _write(tmp_path / "v2b.json", released), "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert envelope["data"]["released"] == [lock]
+    assert envelope["data"]["locks_checked_against"] == "input/request-record-v1.json"

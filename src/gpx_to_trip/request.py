@@ -26,6 +26,7 @@ from .result import Issue
 __all__ = [
     "RequestReview",
     "accounted_fields",
+    "lock_issues",
     "plan_input_issues",
     "review_request",
     "set_fields",
@@ -430,6 +431,76 @@ def plan_input_issues(
                 f"plan answers {record_path}. Run resolve-stops against the request the plan "
                 "answers, or name that version with --request.",
                 {"request_record": record_path, "candidates_request_record": candidates_request},
+            )
+        )
+    return issues
+
+
+def lock_issues(
+    previous: RequestRecord | None,
+    record: RequestRecord,
+    previous_path: str | None = None,
+) -> list[Issue]:
+    """Whether a new request version keeps every lock of the one before it (D-72).
+
+    A locked decision is one the rider accepted, and a correction must preserve
+    it (procedure §10, R-06). So each ``locked_decisions`` line of the previous
+    version is either carried verbatim or named in ``released`` with the
+    rider's words, and anything else is refused: a lock dropped without the
+    rider saying so is a constraint the planner relaxed. A release naming no
+    lock of the previous version is reported, and so is one naming a lock the
+    new version still carries, which says two things about one line.
+
+    Lines are compared verbatim. A lock reworded is a lock dropped and a new one
+    added, and the rider's release of the old wording is what makes that
+    visible rather than a paraphrase passing for the same decision.
+    """
+    issues: list[Issue] = []
+    kept = set(record.request.locked_decisions)
+    released = {release.line for release in record.released}
+    previous_locks = list(previous.request.locked_decisions) if previous is not None else []
+    where = previous_path or "the previous request version"
+
+    dropped = [line for line in previous_locks if line not in kept and line not in released]
+    if dropped:
+        issues.append(
+            Issue(
+                code="request_lock_dropped",
+                severity="error",
+                message=(
+                    f"{len(dropped)} locked decision(s) of {where} are missing from this "
+                    f"version and not released: {'; '.join(repr(line) for line in dropped)}. "
+                    "Carry each line verbatim, or name it in released with the rider's own "
+                    "words giving it up. A lock is never dropped by the planner (R-06)."
+                ),
+                detail={"previous": previous_path, "dropped": dropped},
+            )
+        )
+    for line in sorted(released & kept):
+        issues.append(
+            Issue(
+                code="request_lock_released_and_kept",
+                severity="error",
+                message=(
+                    f"{line!r} is both released and still in locked_decisions. Either the "
+                    "rider kept it, and released does not name it, or they gave it up, and "
+                    "the line leaves locked_decisions."
+                ),
+                detail={"line": line},
+            )
+        )
+    stale = sorted(released - set(previous_locks) - kept)
+    if stale:
+        issues.append(
+            Issue(
+                code="request_release_names_no_lock",
+                severity="warning",
+                message=(
+                    f"released names {len(stale)} line(s) that are not locked decisions of "
+                    f"{where}: {'; '.join(repr(line) for line in stale)}. A release answers "
+                    "the version before it; one carried over from an earlier version can go."
+                ),
+                detail={"previous": previous_path, "lines": stale},
             )
         )
     return issues

@@ -23,7 +23,6 @@ validated in code -- a fact that affects the plan belongs in a model.
 from __future__ import annotations
 
 import json
-import re
 import shutil
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -33,6 +32,7 @@ from typing import Any, Literal
 
 from . import __version__
 from .output import dumps
+from .text import slug
 
 DEFAULT_RUNS_DIR = "runs"
 
@@ -756,8 +756,7 @@ def slug_for_track(track_path: str | Path) -> str:
 
 def _slugify(value: str) -> str:
     """Reduce ``value`` to a lowercase, filesystem-safe slug."""
-    slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
-    return slug or "run"
+    return slug(value, "run")
 
 
 def _first_line(text: str) -> str:

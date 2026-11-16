@@ -19,6 +19,7 @@ from gpx_to_trip.survey import (
     gaps,
     longest_gap,
     place_from_element,
+    query_places,
     query_radius_for,
     vertex_spacing_for,
     within_radius,
@@ -464,3 +465,34 @@ def test_the_nearest_covering_candidate_is_the_one_nearest_the_track():
 
     assert covering[0]["nearest_km"] == pytest.approx(50.0)
     assert covering[0]["nearest_offset_m"] == pytest.approx(12.0)
+
+
+# --- the places query (slice 8) ------------------------------------------------
+
+
+def _pass_for_query():
+    return [
+        _place(65.0, "supplies", 1, name="Dino", tags={"shop": "supermarket"}),
+        _place(64.5, "supplies", 2, name="Żabka", tags={"shop": "convenience"}),
+        _place(64.6, "rest", 3, tags={"amenity": "bench"}),
+        _place(64.7, "rest", 4, name="Wiata", tags={"amenity": "shelter"}),
+        _place(82.5, "supplies", 5, name="Sklep", tags={"shop": "convenience"}),
+    ]
+
+
+def test_a_query_lists_a_stretch_along_the_route():
+    places = query_places(_pass_for_query(), from_km=64.0, to_km=70.0)
+
+    assert [p.osm_id for p in places] == [2, 3, 4, 1]
+
+
+def test_a_query_filters_by_category_folded_name_and_tag():
+    places = _pass_for_query()
+
+    def ids(**filters):
+        return [p.osm_id for p in query_places(places, **filters)]
+
+    assert ids(categories=["supplies"]) == [2, 1, 5]
+    assert ids(name="zabka") == [2]
+    assert ids(tags=[("shop", "convenience")]) == [2, 5]
+    assert ids(tags=[("shop", None)]) == [2, 1, 5]

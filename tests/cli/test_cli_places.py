@@ -31,6 +31,7 @@ from gpx_to_trip.models import (
 from gpx_to_trip.overpass import DEFAULT_ENDPOINT, OverpassError
 from gpx_to_trip.overpass_cache import FileCache
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.runs import open_run
 
 # --- find-places-along-route -------------------------------------------------
@@ -1158,6 +1159,26 @@ def test_save_stop_candidates_records_the_choice_against_what_v1_read(
     assert data["supersedes"] == "stops/stop-candidates-v1.json"
 
 
+def test_resolve_stops_keeps_what_save_stop_candidates_decided(capsys, tmp_path, single_day_gpx):
+    """Slice 8, second route: every resolve-stops call dropped the decided outcomes."""
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _, resolved = _resolve(capsys, tmp_path, run)
+    draft, chosen_id = _edited_draft(tmp_path, resolved, 3)
+    _run(capsys, "save-stop-candidates", draft, "--run", run)
+
+    code, envelope = _resolve(capsys, tmp_path, run)
+
+    assert code == EXIT_OK
+    assert _issue_codes(envelope) == set()
+    data = envelope["data"]
+    assert data["carried"] == [chosen_id]
+    chosen = next(c for c in data["candidates"] if c["candidate_id"] == chosen_id)
+    assert chosen["outcome"]["osm_id"] == 3
+    assert Path(data["path"]).name == "stop-candidates-v3.json"
+    row = open_run(run).latest_document("stop-candidates")
+    assert row["derived_from"][-1] == "stops/stop-candidates-v2.json"
+
+
 def test_save_stop_candidates_refuses_a_place_the_pass_does_not_hold(
     capsys, tmp_path, single_day_gpx
 ):
@@ -1169,3 +1190,110 @@ def test_save_stop_candidates_refuses_a_place_the_pass_does_not_hold(
 
     assert _issue_codes(envelope) == {"stop_place_not_in_pass"}
     assert open_run(run).latest_document("stop-candidates")["number"] == 1
+
+
+# --- query-places (slice 8) --------------------------------------------------------
+
+
+def test_query_places_lists_a_stretch_without_the_pass_read_whole(capsys, tmp_path, single_day_gpx):
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found("Dino", 64.7, category="supplies", osm_id=1, tags={"shop": "supermarket"}),
+            _found("Wiata", 64.6, category="rest", osm_id=2, tags={"amenity": "shelter"}),
+            _found("Sklep", 82.5, category="supplies", osm_id=3),
+        ],
+        {"supplies": 1500.0, "rest": 600.0},
+    )
+
+    code, envelope = _run(capsys, "query-places", "--run", run, "--from-km", "60", "--to-km", "70")
+
+    assert code == EXIT_OK, envelope
+    data = envelope["data"]
+    assert [p["name"] for p in data["places"]] == ["Wiata", "Dino"]
+    assert (data["matched"], data["listed"]) == (2, 2)
+    assert "lat" not in data["places"][0]
+    assert data["places_read"]["chosen"] == "newest"
+
+
+def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(
+    capsys, tmp_path, single_day_gpx
+):
+    """A cut drops the farthest off the track, never the end of the stretch."""
+    count = MAX_REPORTED_ITEMS + 2
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found(f"Shop {i}", 1.0 + i, category="supplies", osm_id=i, offset_m=10.0 * i)
+            for i in range(1, count + 1)
+        ],
+        {"supplies": 1500.0},
+    )
+    run_far = _found("Far off, first", 0.5, category="supplies", osm_id=99, offset_m=1400.0)
+    places_path = Path(open_run(run).latest_document("places")["path"])
+    document = json.loads((Path(run) / places_path).read_text(encoding="utf-8"))
+    document["places"].append(run_far)
+    (Path(run) / places_path).write_text(json.dumps(document), encoding="utf-8")
+
+    _, envelope = _run(capsys, "query-places", "--run", run)
+
+    data = envelope["data"]
+    assert (data["matched"], data["listed"]) == (count + 1, MAX_REPORTED_ITEMS)
+    names = [p["name"] for p in data["places"]]
+    assert "Far off, first" not in names and names[0] == "Shop 1"
+    assert [p["at_km"] for p in data["places"]] == sorted(p["at_km"] for p in data["places"])
+
+
+def test_query_places_from_a_point_ranks_by_reach_cost(capsys, tmp_path, single_day_gpx):
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [
+            _found("Dino", 47.97, category="supplies", osm_id=1, offset_m=690.0),
+            _found("Rabat", 48.08, category="supplies", osm_id=2, offset_m=430.0),
+            _found("Out of range", 52.0, category="supplies", osm_id=3, offset_m=10.0),
+        ],
+        {"supplies": 1500.0},
+    )
+
+    _, envelope = _run(capsys, "query-places", "--run", run, "--at-km", "48", "--within-km", "2")
+
+    data = envelope["data"]
+    assert [p["name"] for p in data["places"]] == ["Dino", "Rabat"]
+    assert [p["reach_cost_m"] for p in data["places"]] == [1386.0, 876.0]
+    assert (data["filters"]["from_km"], data["filters"]["to_km"]) == (46.0, 50.0)
+
+
+def test_query_places_refuses_a_point_and_a_stretch_together(capsys, tmp_path, single_day_gpx):
+    run = _searched_run(capsys, tmp_path, single_day_gpx, [], {"supplies": 1500.0})
+
+    _, both = _run(
+        capsys,
+        "query-places",
+        "--run",
+        run,
+        "--at-km",
+        "48",
+        "--within-km",
+        "2",
+        "--from-km",
+        "40",
+    )
+    _, alone = _run(capsys, "query-places", "--run", run, "--at-km", "48")
+
+    assert _issue_codes(both) == {"query_point_and_stretch"}
+    assert _issue_codes(alone) == {"query_point_needs_reach"}
+
+
+def test_query_places_refuses_a_category_that_does_not_exist(capsys, tmp_path, single_day_gpx):
+    run = _searched_run(capsys, tmp_path, single_day_gpx, [], {"supplies": 1500.0})
+
+    code, envelope = _run(capsys, "query-places", "--run", run, "--category", "shops")
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"unknown_category"}

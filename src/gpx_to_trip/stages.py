@@ -19,12 +19,13 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import ceil
 from typing import Any
 
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS
+from .clock import SUN_TIMES_METHOD, add_hours, finish_window_h, sun_times, zone
 from .models import (
     BreakAdjustment,
     DailyLimits,
@@ -49,7 +50,6 @@ from .schedule import (
     Leg,
     StopAddition,
     absorb_breaks,
-    add_hours,
     day_load,
     derive_stop_plan,
     evaluate_day,
@@ -173,7 +173,10 @@ def _fits_duration(span_km: float, ascent_m: float | None, pacing: TripPacing, l
 
 
 def minimum_days(
-    view: Sequence[ViewBin], limits: DailyLimits, pacing: TripPacing
+    view: Sequence[ViewBin],
+    limits: DailyLimits,
+    pacing: TripPacing,
+    start_time: dt.time | None = None,
 ) -> dict[str, int | None]:
     """Per hard limit, the fewest days an even split of the route meets it with.
 
@@ -198,6 +201,17 @@ def minimum_days(
                 found = days
                 break
         minimum["max_day_duration_h"] = found
+    # A finish time bounds the whole day from its start (D-74); with no
+    # activity off the bike known yet, that is the riding day.
+    window = None if start_time is None else finish_window_h(limits.max_finish_time, start_time)
+    if window is not None:
+        found = None
+        for days in range(1, MAX_MINIMUM_SEARCH + 1):
+            ascent = None if total_ascent is None else total_ascent / days
+            if _fits_duration(total_km / days, ascent, pacing, window):
+                found = days
+                break
+        minimum["max_finish_time"] = found
     return minimum
 
 
@@ -278,16 +292,20 @@ def _nearest_end(
     return index
 
 
-def _fits(span: Span, limits: DailyLimits, pacing: TripPacing) -> bool:
+def _fits(
+    span: Span, limits: DailyLimits, pacing: TripPacing, window_h: float | None = None
+) -> bool:
     if limits.max_distance_km is not None and span.distance_km > limits.max_distance_km:
         return False
     ascent = span.ascent_m
     if limits.max_ascent_m is not None and ascent is not None and ascent > limits.max_ascent_m:
         return False
-    if limits.max_day_duration_h is not None:
+    if limits.max_day_duration_h is not None or window_h is not None:
         plan = derive_stop_plan(span.legs(), pacing)
         load = day_load(span.distance_km, ascent, pacing=pacing, stop_plan=plan)
-        if load.riding_day_h > limits.max_day_duration_h:
+        if limits.max_day_duration_h is not None and load.riding_day_h > limits.max_day_duration_h:
+            return False
+        if window_h is not None and load.total_h > window_h:
             return False
     return True
 
@@ -299,6 +317,7 @@ def _split(
     strategy: StageStrategy,
     limits: DailyLimits,
     pacing: TripPacing,
+    window_h: float | None = None,
 ) -> tuple[int, ...] | None:
     """The bin indexes each day but the last ends after, or None where no split exists."""
     if days == 1:
@@ -306,7 +325,7 @@ def _split(
     if strategy == "short-first":
         mirrored = _mirror(view)
         mirrored_ends = [(len(view) - 2 - index, area) for index, area in ends]
-        split = _split(mirrored, mirrored_ends, days, "long-first", limits, pacing)
+        split = _split(mirrored, mirrored_ends, days, "long-first", limits, pacing, window_h)
         return None if split is None else tuple(sorted(len(view) - 2 - i for i in split))
 
     route_end = view[-1].to_km
@@ -318,7 +337,8 @@ def _split(
             fitting = [
                 index
                 for index, _ in ends
-                if index > after and _fits(Span(tuple(view[after + 1 : index + 1])), limits, pacing)
+                if index > after
+                and _fits(Span(tuple(view[after + 1 : index + 1])), limits, pacing, window_h)
             ]
             nearest = [index for index, _ in ends if index > after]
             index = max(fitting) if fitting else (min(nearest) if nearest else None)
@@ -507,8 +527,13 @@ def _assess(
     )
     violations = list(day.violations)
     time_known = not (span.ascent_m is None and pacing.speed.reads_ascent)
-    passed_duration = not any(v.code == "max_duration_exceeded" for v in violations)
-    if span.ascent_m is None and request.limits.max_day_duration_h is not None and passed_duration:
+    passed_duration = not any(
+        v.code in ("max_duration_exceeded", "max_finish_exceeded") for v in violations
+    )
+    bounded = (
+        request.limits.max_day_duration_h is not None or request.limits.max_finish_time is not None
+    )
+    if span.ascent_m is None and bounded and passed_duration:
         # Unmeasured climbing leaves A-12's surcharge unknown under any speed
         # model, and the riding time too under one that reads the climbing, so
         # a duration that passed is an understatement, not a pass.
@@ -830,8 +855,11 @@ def propose_variants(
     windows = route_windows(view, context.discovered) if context is not None else []
     for days in counts:
         found: dict[tuple[int, ...], list[StageStrategy]] = {}
+        # The split reads day 1's start for every day; each day's own start is
+        # what its schedule checks the finish against.
+        window = finish_window_h(request.limits.max_finish_time, request.start_time_for(1))
         for strategy in STRATEGIES:
-            split = _split(view, ends, days, strategy, request.limits, pacing)
+            split = _split(view, ends, days, strategy, request.limits, pacing, window)
             if split is not None:
                 found.setdefault(split, []).append(strategy)
         for split, strategies in found.items():
@@ -982,6 +1010,16 @@ def adjust_variant(
         route_windows(view, context.discovered),
         by_day,
     )
+    # A settle past the reach budget is recorded in the day's placement, and
+    # the response is what the agent reads: slice 8's second route settled Dino
+    # at 1410 m against 1000 m and nothing on the wire said so.
+    issues += [
+        Issue(**found)
+        for day in adjusted.days
+        for found in ((day.schedule or {}).get("placement") or {}).get("issues") or []
+        if found.get("code") == "decided_stop_beyond_reach_budget"
+        and found.get("detail", {}).get("document") is None
+    ]
     return adjusted, issues
 
 
@@ -1039,7 +1077,8 @@ def _move_issue(
 def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any]]:
     """Each day's room before its deadline, and whether the rider is asked about it.
 
-    The deadline is the whole day's: the day's start plus ``max_day_duration_h``,
+    The deadline is the whole day's: the rider's ``max_finish_time``, or the
+    day's start plus ``max_day_duration_h``, the nearer where both are set,
     against the time the rider is free -- ``day_end_time``, which holds time off
     the bike at either end (D-39) and the buffer -- because an activity after
     the ride is still the rider's time. The room is what is left with the
@@ -1048,13 +1087,12 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
     (*how much a day holds is the rider's*); less is close to the contingency,
     and the report may suggest a use for it. No constant is fitted to a route.
 
-    Nothing is returned without a duration limit -- a deadline nobody stated
+    Nothing is returned without a finish time or a duration limit -- a deadline nobody stated
     is not invented -- nor for a day with no room, whose verdict is the limit
     check's. A day whose climbing is unmeasured has an understated duration, so
     its room is unknown and said to be, never computed.
     """
-    limit = limits.max_day_duration_h
-    if limit is None:
+    if limits.max_day_duration_h is None and limits.max_finish_time is None:
         return []
     found = []
     for day in variant.days:
@@ -1070,6 +1108,22 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
             "room_minutes": None,
             "outcome": "unknown",
         }
+        # The hours from the day's start to its deadline: the finish time the
+        # rider gave where there is one (D-74), else the start plus the
+        # duration limit, and the nearer of the two where both are set.
+        windows = [
+            hours
+            for hours in (
+                limits.max_day_duration_h,
+                None
+                if day.start_time is None
+                else finish_window_h(limits.max_finish_time, day.start_time),
+            )
+            if hours is not None
+        ]
+        if not windows:
+            continue
+        limit = min(windows)
         if day.start_time is not None:
             deadline, offset = add_hours(day.start_time, limit)
             entry["deadline"] = deadline.isoformat(timespec="minutes") + (
@@ -1083,6 +1137,106 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
             entry["outcome"] = "ask" if room_h >= buffer else "suggest"
         found.append(entry)
     return found
+
+
+# Where a day is along the route, as a position the sun's times are read at:
+# the kilometre to (lat, lon), or None where the track cannot say.
+Locate = Callable[[float], "tuple[float, float] | None"]
+
+
+def with_daylight(
+    variant: StageVariant, request: TripRequest, locate: Locate | None
+) -> StageVariant:
+    """Each day with the sun's times on its date, and a warning where it ends after dusk.
+
+    ``schedule.daylight`` holds sunrise at the day's start and sunset and the
+    end of civil twilight at its end, in the request's ``time_zone`` (A-03,
+    computed by :func:`clock.sun_times`). Riding that ends after civil dusk is
+    ``finish_after_dusk``, a warning: whether a day has to end in daylight is
+    not decided (docs/plan/engineering.md § *Daylight*), and an unstated rule
+    is not a hard limit. ``finish_time`` is read, the riding day's end with its
+    buffer, so the warning is the cautious reading; a walk after the ride is
+    off the bike and not counted.
+
+    Unknown, never guessed, where a figure it rests on is missing: no
+    ``time_zone``, no date, no track position, or a sun that does not set.
+    """
+    if request.time_zone is None:
+        reason = "the request names no time_zone, so the route's clock is unknown (A-03)"
+    elif locate is None:
+        reason = "the track could not be read, so the days have no position"
+    else:
+        reason = None
+    days = []
+    for day in variant.days:
+        schedule = dict(day.schedule or {})
+        reading, issues = _day_daylight(day, request, locate, reason)
+        schedule["daylight"] = reading
+        schedule["violations"] = [
+            *(schedule.get("violations") or []),
+            *(issue.to_dict() for issue in issues),
+        ]
+        days.append(day.model_copy(update={"schedule": schedule}))
+    return variant.model_copy(update={"days": days})
+
+
+def _day_daylight(
+    day: DayPlan, request: TripRequest, locate: Locate | None, reason: str | None
+) -> tuple[dict[str, Any], list[Issue]]:
+    on = (
+        request.start_date + dt.timedelta(days=day.day - 1)
+        if request.start_date is not None
+        else None
+    )
+    if reason is None and on is None:
+        reason = "the request names no start_date, so the day has no date"
+    start = end = None
+    if reason is None and locate is not None:
+        start, end = locate(day.start_km), locate(day.end_km)
+        if start is None or end is None:
+            reason = "the day's ends have no position on the track"
+    if reason is not None or on is None or start is None or end is None:
+        return {"known": False, "reason": reason}, []
+    local = zone(str(request.time_zone))
+    morning, evening = sun_times(*start, on, local), sun_times(*end, on, local)
+
+    def clock(value: dt.time | None) -> str | None:
+        return None if value is None else value.isoformat(timespec="minutes")
+
+    reading = {
+        "known": True,
+        "date": on.isoformat(),
+        "time_zone": request.time_zone,
+        "sunrise": clock(morning.sunrise),
+        "sunset": clock(evening.sunset),
+        "civil_dusk": clock(evening.civil_dusk),
+        "method": SUN_TIMES_METHOD,
+    }
+    finish = (day.schedule or {}).get("finish_time")
+    offset = (day.schedule or {}).get("finish_date_offset_days") or 0
+    dusk = evening.civil_dusk
+    if not isinstance(finish, str) or dusk is None:
+        return reading, []
+    if offset == 0 and dt.time.fromisoformat(finish) <= dusk:
+        return reading, []
+    return reading, [
+        Issue(
+            code="finish_after_dusk",
+            severity="warning",
+            message=(
+                f"Day {day.day}'s riding ends at {finish}, buffer included, after civil dusk "
+                f"at {clock(dusk)} (sunset {clock(evening.sunset)}) at km {day.end_km:.1f} on "
+                f"{on.isoformat()}. The last stretch is ridden in the dark unless the buffer "
+                "goes unused: lights, or an earlier start."
+            ),
+            detail={
+                "day": day.day,
+                "finish_time": finish,
+                "civil_dusk": clock(dusk),
+                "sunset": clock(evening.sunset),
+            },
+        )
+    ]
 
 
 def summary_issues(

@@ -448,10 +448,9 @@ designed: an item is a finding, and where it may land is a proposal.
       `claims_verified_or_leads` flags 3-minute rule breaks at a viaduct or a
       palace. Both are true, and both teach a reader to skip warnings. Exempt
       rider-given positions, and rule breaks carrying no time-critical claim.
-- [ ] **Daylight, again.** On 15 November the plan's riding ends at 15:44
-      including the buffer, and the rider walks on after; the plan could only
-      carry "check sunset". Sunrise and sunset are computable offline from
-      the track and the date (§ *Daylight*).
+- [x] **Daylight, again.** On 15 November the plan's riding ends at 15:44
+      including the buffer, and the plan could only carry "check sunset".
+      Built: D-75 (§ *Daylight*).
 - [ ] **State the ride date's weekday.** The agent computed it by hand, and
       it is what exposed the Sunday problem. A-11's derived date could carry
       its weekday in the request response and the plan.
@@ -866,19 +865,41 @@ tip a meal between two candidates in reach.
 
 ### Daylight
 
-- [ ] Decide whether a riding day has to end in daylight, and make it
-      checkable. The slice-3 plan finishes at 16:17 on 3 November at 50.8°N and
-      passes every check, including an 8 h limit it uses 7.3 h of; it would be
-      ridden to its end after dusk. The figures confirm the day fits its stated
-      limits and say nothing about the light, because the project has no notion
-      of sunset.
-- [ ] Choose where it lands before building it: a check in `validate` that
-      needs a date and a location for the day, a field on the request, or a
-      stated non-goal that leaves it to the rider. The first two change what
-      counts as a feasible day, so this is not a reporting change.
-- [ ] Until then, say it in the report. The slice-3 report foregrounds the
-      finish time and states that no daylight check exists, which is the most
-      the procedure can do without a model.
+Each day carries sunrise, sunset and civil dusk at its ends on its date, and
+riding that ends after civil dusk is `finish_after_dusk`, a warning (D-75,
+`clock.sun_times`). What is left:
+
+- [ ] Decide whether a riding day has to end in daylight. The slice-3 plan
+      finishes at 16:17 on 3 November at 50.8°N and passes every check; D-75
+      now says so, as a warning in the day's schedule. A hard limit, a request
+      field (a rider who carries lights), or the warning as the whole answer
+      — the first two change what counts as a feasible day. Whichever it is,
+      `validate-plan` re-checks it from the plan's own figures, as
+      `hard_limits_respected` does: today the warning is only in the stage
+      documents the plan was built from.
+- [ ] **Weather as an optional external service** (owner, 2026-11-16). A step
+      with the procedure's shape: it takes the days' spans and the date and
+      gives a `conditions` run document, per day a forecast with each figure
+      a `Source` carrying `retrieved_at`, `applies_to` and a forecast tier.
+      Code owns `save-conditions`, which validates and stores what the agent
+      hands it, as `save-worker-result` does; the agent owns the call. The
+      service is an MCP server declared in `.claude/`, and the step is
+      optional by its presence: absent, or the date past the forecast horizon,
+      it records `conditions_not_available` once and the plan carries the
+      verification task. The package never calls it (AGENTS.md § Code
+      boundaries). It sends coordinates and a date to a new third party, so it
+      needs the owner's authorisation and a decision like D-19 naming the
+      service; Open-Meteo is a candidate (no key, 16 days, sun times too).
+
+### The ascent figure a GPX input carries
+
+- [ ] Read the ascent figure the GPX's creator states, where it states one
+      (for example VeloPlanner), and use it to calibrate A-06's threshold:
+      adjust the threshold until `inspect-route`'s ascent matches it. The
+      figure is never taken as the ascent itself, because per-day and per-bin
+      ascents would no longer add up to it. Until then, the report notes the
+      discrepancy. Slice 8's second route: 241 m at the 3 m threshold, 342 m
+      with none (owner, 2026-11-16; not a priority).
 
 ### Does the cache extend to research?
 
@@ -1463,6 +1484,15 @@ What a review has to settle, together rather than one rule at a time:
 - **What it changes**: every day's budget and finish time, and so every limit
   verdict in `propose-stages` and `validate-plan`; D-14, D-39, A-12 and the
   `derived_stop_outside_the_ride` warning move together.
+
+**The first hour is the same question from the other end** (slice 8's second
+route, both runs). The hourly mark places nothing before the first riding hour
+however dense the start is, and the second route's densest stretch was its
+first 3 km — Żmigród castle and park, `peak_ratio` rest 7.68 and natural 7.59 —
+offered to nobody; the rider added a before-ride walk themselves in the second
+run. A review of the final hour reviews the first with it: what places a break
+should be what the stretch holds and what has accrued, not a fixed mark at
+either end.
 
 A-12 is provisional and this is a reason of the kind its trigger names. It is
 not decided here: the review needs a real ride's evidence or a rider's stated

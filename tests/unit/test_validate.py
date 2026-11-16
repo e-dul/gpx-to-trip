@@ -195,6 +195,18 @@ def test_preference_breach_warns_but_does_not_fail():
     assert _checks(report)["hard_limits_respected"] == "warn"
 
 
+def test_a_day_ending_after_the_hard_finish_time_fails():
+    """D-74: the finish is a clock time, checked against the whole day from its start."""
+    plan = _plan(
+        [_day(start_km=0, end_km=85, distance_km=85, ascent_m=600)],
+        request=_request(max_finish_time=time(11, 0)),
+    )
+    report = validate_plan(plan)
+    assert _checks(report)["hard_limits_respected"] == "fail"
+    (check,) = [c for c in report.checks if c.code == "hard_limits_respected"]
+    assert {v["code"] for v in check.detail["violations"]} == {"max_finish_exceeded"}
+
+
 def test_duration_limit_is_rechecked_from_the_plans_own_numbers():
     """Validation recomputes the budget rather than trusting a stored figure."""
     plan = _plan(

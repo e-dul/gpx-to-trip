@@ -56,10 +56,12 @@ from .overpass_cache import FileCache, cache_key
 from .places import CATEGORIES, CategoryResult
 from .resolve import Resolution, resolve_stops, revise_candidates
 from .result import Issue, Result
+from .route import MAX_REPORTED_ITEMS
 from .route_table import route_bins
 from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from .stops import (
     DEFAULT_REACH_BUDGET_M,
+    cheapest_to_reach,
     discovered_places,
 )
 from .survey import (
@@ -70,6 +72,7 @@ from .survey import (
     centre_tolerance_for,
     dedupe,
     place_from_element,
+    query_places,
     query_radius_for,
     vertex_spacing_for,
     within_radius,
@@ -932,6 +935,29 @@ def _write_candidates(
     return Result.from_issues(command, message, data, resolution.issues)
 
 
+def _previous_candidates(
+    command: str, run: Run
+) -> tuple[DocumentRead | None, StopCandidates | None] | Result:
+    """The run's newest stop candidates, whose decided outcomes a new call keeps.
+
+    None where the run holds none yet. An unreadable version is refused rather
+    than skipped: skipping it would drop its decisions in silence (D-55).
+    """
+    read = document_read(run, "stop-candidates")
+    if read.path is None:
+        return None, None
+    try:
+        previous = StopCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            command,
+            "stop_candidates_unreadable",
+            f"Could not read the previous stop candidates {read.path}, whose decisions this "
+            f"call keeps: {exc}",
+        )
+    return read, previous
+
+
 def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     command = "resolve-stops"
     run = open_run(args.run)
@@ -952,6 +978,10 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     if isinstance(found, Result):
         return found
     places_read, places = found
+    found_previous = _previous_candidates(command, run)
+    if isinstance(found_previous, Result):
+        return found_previous
+    previous_read, previous = found_previous
 
     resolution = resolve_stops(
         readings.readings,
@@ -959,6 +989,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         places,
         reach_budget_m=args.reach_budget_m,
         newer_request=_newer_request(run, request_read),
+        previous=previous,
     )
     return _write_candidates(
         command,
@@ -971,7 +1002,9 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         # does, so they are a parameter of the call and not a `derived_from`.
         parameters=call_parameters(args, "readings", "request", "places", "reach_budget_m"),
         derived_from=[
-            str(read.row["path"]) for read in (request_read, places_read) if read.row is not None
+            str(read.row["path"])
+            for read in (request_read, places_read, previous_read)
+            if read is not None and read.row is not None
         ],
         lead="Resolved",
         extra={},
@@ -1050,8 +1083,158 @@ def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
     )
 
 
+def _tag_filter(text: str) -> tuple[str, str | None]:
+    key, _, value = text.partition("=")
+    return key, value or None
+
+
+def _add_query_places(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "query-places",
+        "List the places a discovery pass found, by category, stretch, name or tag.",
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help="A discovery pass in the run (default: the run's newest).",
+    )
+    parser.add_argument(
+        "--category",
+        action="append",
+        default=None,
+        help="A category to list (repeatable; default: every category).",
+    )
+    parser.add_argument("--from-km", type=float, default=None, help="Start of the stretch.")
+    parser.add_argument("--to-km", type=float, default=None, help="End of the stretch.")
+    parser.add_argument(
+        "--at-km",
+        type=float,
+        default=None,
+        help="A point on the route: places are ranked by D-31's reach cost from it.",
+    )
+    parser.add_argument(
+        "--within-km",
+        type=float,
+        default=None,
+        help="With --at-km: how far along the route either side of it to look.",
+    )
+    parser.add_argument(
+        "--name",
+        default=None,
+        help="Words a place's name contains, folded for case and diacritics.",
+    )
+    parser.add_argument(
+        "--tag",
+        action="append",
+        default=None,
+        type=_tag_filter,
+        help="KEY or KEY=VALUE a place's kept tags carry (repeatable, all must hold).",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_query_places)
+
+
+def _handle_query_places(args: argparse.Namespace) -> Result:
+    """The places of one pass that answer the filters, without the pass read whole."""
+    command = "query-places"
+    run = open_run(args.run)
+    outside = inputs_outside(run, [("places", args.places)])
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues(
+            command, "Nothing was read.", None, outside_run_issues(command, outside, str(run.path))
+        )
+    read = document_read(run, "places", args.places)
+    if read.path is None:
+        return Result.input_error(
+            command,
+            "places_unreadable",
+            "This run holds no discovery pass. Run find-places-along-route first.",
+        )
+    try:
+        discovered = discovered_places(read.path)
+    except (OSError, ValueError, KeyError) as exc:
+        return Result.input_error(
+            command, "places_unreadable", f"Could not read the pass {read.path}: {exc}"
+        )
+    categories = list(args.category or [])
+    unknown = sorted(set(categories) - set(CATEGORIES))
+    if unknown:
+        return Result.input_error(
+            command,
+            "unknown_category",
+            f"No category {', '.join(unknown)}; the categories are {', '.join(CATEGORIES)}.",
+        )
+    point = args.at_km is not None
+    if point and (args.from_km is not None or args.to_km is not None):
+        return Result.input_error(
+            command,
+            "query_point_and_stretch",
+            "--at-km asks about a point and --from-km/--to-km about a stretch; give one.",
+        )
+    if point != (args.within_km is not None):
+        return Result.input_error(
+            command,
+            "query_point_needs_reach",
+            "--at-km and --within-km go together: the point, and how far either side of it.",
+        )
+    from_km = args.at_km - args.within_km if point else args.from_km
+    to_km = args.at_km + args.within_km if point else args.to_km
+    matched = query_places(
+        discovered.places,
+        categories=categories,
+        from_km=from_km,
+        to_km=to_km,
+        name=args.name,
+        tags=list(args.tag or []),
+    )
+    # As long a list as any response carries. Which places it keeps is the
+    # cheapest to reach, not the first along the route, so a cut never drops
+    # one end of a stretch or one side of a point.
+    listed = cheapest_to_reach(matched, MAX_REPORTED_ITEMS, args.at_km)
+    message = (
+        f"{len(matched)} place(s) match"
+        + (
+            f", the {len(listed)} cheapest to reach listed along the route"
+            if len(listed) < len(matched)
+            else ""
+        )
+        + "."
+    )
+    data = {
+        "places_read": read.to_dict(),
+        "filters": {
+            "categories": categories,
+            "from_km": from_km,
+            "to_km": to_km,
+            "at_km": args.at_km,
+            "name": args.name,
+            "tags": [f"{k}={v}" if v is not None else k for k, v in args.tag or []],
+        },
+        "matched": len(matched),
+        "listed": len(listed),
+        # The discovery source each listed category cites, so a brief or a
+        # plan stop names it without reading the register (engineering.md).
+        "source_ids": {
+            name: list(discovered.source_ids.get(name, []))
+            for name in sorted({place.category for place, _ in listed})
+        },
+        "places": [
+            {
+                **{k: v for k, v in place.to_dict().items() if k not in ("lat", "lon")},
+                # From the point, D-31's figure; over a stretch, the offset
+                # term alone (stops.cheapest_to_reach).
+                "reach_cost_m": round(cost, 1),
+            }
+            for place, cost in listed
+        ],
+    }
+    return Result.from_issues(command, message, data, [])
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_find_places(subparsers)
+    _add_query_places(subparsers)
     _add_resolve_stops(subparsers)
     _add_save_stop_candidates(subparsers)

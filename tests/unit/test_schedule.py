@@ -18,9 +18,11 @@ from gpx_to_trip.schedule import (
     Leg,
     StopAddition,
     absorb_breaks,
+    check_finish,
     check_limits,
     derive_stop_plan,
     evaluate_day,
+    finish_window_h,
     ride_position,
 )
 
@@ -175,6 +177,40 @@ def test_duration_limit_breach_is_an_error():
     violations = check_limits(50.0, 0, 9.0, DailyLimits(max_day_duration_h=8.0))
     assert _codes(violations) == {"max_duration_exceeded"}
     assert violations[0].severity == "error"
+
+
+def test_a_finish_time_bounds_the_whole_day_from_its_start():
+    """D-74: "finish 15:00 at latest" from an 08:00 start is a 7-hour whole day."""
+    limits = DailyLimits(preferred_finish_time=time(14, 0), max_finish_time=time(15, 0))
+
+    assert finish_window_h(time(15, 0), time(8, 0)) == 7.0
+    assert finish_window_h(None, time(8, 0)) is None
+    assert check_finish(time(8, 0), 5.9, limits) == []
+    (late,) = check_finish(time(8, 0), 6.5, limits)
+    assert (late.code, late.severity) == ("preferred_finish_exceeded", "warning")
+    codes = {(i.code, i.severity) for i in check_finish(time(8, 0), 7.25, limits)}
+    assert codes == {("preferred_finish_exceeded", "warning"), ("max_finish_exceeded", "error")}
+    assert check_finish(time(8, 0), 7.25, limits)[-1].detail["actual"] == "15:15"
+
+
+def test_time_off_the_bike_counts_against_the_finish_time():
+    """Slice 8: a 20-minute walk before the ride is inside a 15:00 train, not outside it."""
+    walk = _visit(minutes=20.0, at_km=0.0)
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(9, 0),
+        distance_km=80.0,
+        ascent_m=0,
+        stop_plan=plan,
+        pacing=_pacing(_flat_model()),
+        stop_additions=[walk],
+        ride_from_km=0.0,
+        ride_to_km=80.0,
+        limits=DailyLimits(max_finish_time=time(10, 0)),
+    )
+    (issue,) = [v for v in schedule.violations if v.code == "max_finish_exceeded"]
+    assert issue.detail["whole_day_h"] == pytest.approx(schedule.total_time_h, abs=1e-3)
 
 
 def test_no_limits_means_no_violations():

@@ -253,7 +253,7 @@ def test_the_split_of_the_example_track_is_the_one_the_cache_was_built_for():
         "attraction": [27],
         "supplies": [44],
         "water": [66],
-        "rest": [60, 30],
+        "rest": [70, 20],  # amenity=bench no longer queried (D-73)
         "toilets": [89],
         "natural": [27],
     }

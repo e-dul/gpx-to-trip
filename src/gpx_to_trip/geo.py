@@ -6,6 +6,7 @@ directly and cross-checked against an independent implementation.
 
 from __future__ import annotations
 
+import bisect
 import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -91,6 +92,24 @@ def cumulative_distances_m(points: Sequence[Point]) -> list[float]:
         total += haversine_m(previous, current)
         out.append(total)
     return out
+
+
+def point_at_km(points: Sequence[Point], cumulative_m: Sequence[float], km: float) -> Point:
+    """The track point nearest ``km`` along it, by ``cumulative_distances_m``.
+
+    The nearest recorded point rather than an interpolated one: a figure read
+    at a position is read where the track was recorded (D-07).
+    """
+    if not points:
+        raise ValueError("a track with no points has no position along it")
+    target = km * 1000.0
+    index = bisect.bisect_left(cumulative_m, target)
+    if index == 0:
+        return points[0]
+    if index >= len(points):
+        return points[-1]
+    before, after = cumulative_m[index - 1], cumulative_m[index]
+    return points[index] if after - target < target - before else points[index - 1]
 
 
 def path_length_m(points: Sequence[Point]) -> float:

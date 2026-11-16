@@ -14,7 +14,8 @@ from typing import Any, Literal
 from .models import Plan, StopCandidate, WorkerResult
 from .pacing import TripPacing
 from .result import Issue, Severity
-from .schedule import check_limits, ride_position
+from .schedule import check_finish, check_limits, ride_position
+from .text import fold
 
 CheckStatus = Literal["pass", "warn", "fail"]
 
@@ -454,13 +455,17 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         riding_h = model.riding_time_h(day.distance_km, day.ascent_m)
         total_h = riding_h + stop_h + buffer_h
 
-        for violation in check_limits(
-            day.distance_km,
-            day.ascent_m,
-            total_h,
-            plan.request.limits,
-            off_ride_h=off_ride_h,
-        ):
+        start = day.start_time or plan.request.start_time_for(day.day)
+        for violation in [
+            *check_limits(
+                day.distance_km,
+                day.ascent_m,
+                total_h,
+                plan.request.limits,
+                off_ride_h=off_ride_h,
+            ),
+            *check_finish(start, total_h + off_ride_h, plan.request.limits),
+        ]:
             entry = {"day": day.day, **asdict(violation)}
             if violation.severity == "error":
                 errors.append(entry)
@@ -513,10 +518,10 @@ def _check_overnight_is_area(plan: Plan) -> CheckResult:
     for day in plan.days:
         if day.overnight is None:
             continue
-        text = " ".join(
-            part for part in (day.overnight.area, day.overnight.rationale or "") if part
-        ).lower()
-        hits = [term for term in _OFFER_TERMS if term in text]
+        text = fold(
+            " ".join(part for part in (day.overnight.area, day.overnight.rationale or "") if part)
+        )
+        hits = [term for term in _OFFER_TERMS if fold(term) in text]
         if hits:
             suspects.append({"day": day.day, "area": day.overnight.area, "terms": hits})
 

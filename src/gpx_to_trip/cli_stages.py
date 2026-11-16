@@ -9,6 +9,8 @@ from typing import Any
 
 from . import research
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
+from .geo import cumulative_distances_m, point_at_km
+from .gpx_io import GpxError, load_track
 from .models import (
     MergedCandidates,
     RequestRecord,
@@ -32,12 +34,35 @@ from .stages import (
     propose_variants,
     spare_time,
     summary_issues,
+    with_daylight,
 )
 from .stops import discovered_places
 
 __all__ = ["add_subcommands"]
 
 COMMAND = "propose-stages"
+
+
+def _track_locator(request: TripRequest):
+    """The request's track as a kilometre-to-position lookup, or None where it cannot be read.
+
+    The track is the request's own, resolved as ``save-request`` resolves it:
+    the route bins carry kilometres and no coordinates, and the sun's times are
+    read at a position (D-75).
+    """
+    try:
+        points = load_track(request.track).points
+    except (OSError, GpxError):
+        return None
+    cumulative = cumulative_distances_m(points)
+
+    def locate(km: float) -> tuple[float, float]:
+        point = point_at_km(points, cumulative, km)
+        return point.lat, point.lon
+
+    return locate
+
+
 SELECT = "select-variant"
 ADJUST = "adjust-variant"
 
@@ -164,7 +189,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
             "route_bins_empty",
             f"{bins_read.path} holds no bins, so there is no route to stage.",
         )
-    minimum = minimum_days(view, request.limits, pacing)
+    minimum = minimum_days(view, request.limits, pacing, request.start_time_for(1))
     counts = day_counts(view[-1].to_km - view[0].from_km, request, minimum)
     variants = propose_variants(
         view,
@@ -174,6 +199,8 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         candidates,
         StopContext(discovered, priority=tuple(request.interest_categories)),
     )
+    locate = _track_locator(request)
+    variants = [with_daylight(variant, request, locate) for variant in variants]
     issues = [*summary_issues(variants, request, counts, candidates), *notes, *containment]
 
     proposal = StageProposal(
@@ -647,6 +674,8 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         ),
         draft.adjustments,
     )
+    if adjusted is not None:
+        adjusted = with_daylight(adjusted, request, _track_locator(request))
     if adjusted is None:
         errors = [issue for issue in issues if issue.severity == "error"]
         return Result.input_error(

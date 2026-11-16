@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, replace
-from datetime import date, datetime, time, timedelta
+from datetime import time
 from typing import Any
 
+from .clock import add_hours, finish_window_h
 from .models import DailyLimits
 from .pacing import TripPacing
 from .result import Issue
@@ -781,6 +782,7 @@ def evaluate_day(
     off_ride_minutes = before_minutes + after_minutes
 
     clock = load.clock(start_time)
+    load.violations.extend(check_finish(start_time, total_h, limits))
 
     # One record of how the day was paced, in place of a speed model's and a
     # rest model's: what re-derives this day reads it back whole.
@@ -1083,6 +1085,50 @@ def _derived_stop_findings(
     ]
 
 
+def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | None) -> list[Issue]:
+    """The day's end against the clock times the rider gave (D-74).
+
+    ``whole_day_h`` is the whole day from ``start_time``: riding, breaks, the
+    buffer and the time off the bike at either end, which is what a train at
+    15:00 bounds. A breached preference is a warning, a breached hard limit an
+    error, as :func:`check_limits` has them.
+    """
+    if limits is None:
+        return []
+    ends_at, offset = add_hours(start_time, whole_day_h)
+    end = ends_at.isoformat(timespec="minutes") + (f" (+{offset}d)" if offset else "")
+    issues = []
+    for limit_field, code, severity, kind in (
+        ("preferred_finish_time", "preferred_finish_exceeded", "warning", "preferred"),
+        ("max_finish_time", "max_finish_exceeded", "error", "hard"),
+    ):
+        finish = getattr(limits, limit_field)
+        window = finish_window_h(finish, start_time)
+        if finish is None or window is None or whole_day_h <= window:
+            continue
+        issues.append(
+            Issue(
+                code=code,
+                severity=severity,
+                message=(
+                    f"The day ends at {end}, after the {kind} finish of "
+                    f"{finish.isoformat(timespec='minutes')}"
+                    + (
+                        ". This is a preference, not a hard limit, but it needs an explanation."
+                        if severity == "warning"
+                        else "."
+                    )
+                ),
+                detail={
+                    "limit": finish.isoformat(timespec="minutes"),
+                    "actual": end,
+                    "whole_day_h": round(whole_day_h, 4),
+                },
+            )
+        )
+    return issues
+
+
 def check_limits(
     distance_km: float,
     ascent_m: float | None,
@@ -1217,10 +1263,3 @@ def check_limits(
             )
 
     return violations
-
-
-def add_hours(start: time, hours: float) -> tuple[time, int]:
-    """Add ``hours`` to ``start``, returning the time and any day rollover."""
-    base = datetime.combine(date(2000, 1, 1), start)
-    finished = base + timedelta(hours=hours)
-    return finished.time(), (finished.date() - base.date()).days

@@ -35,6 +35,7 @@ from typing import Any
 
 from . import hours as hours_reader
 from . import survey
+from .clock import add_hours
 from .models import (
     NearestCandidate,
     StopAlternative,
@@ -48,9 +49,9 @@ from .places import CATEGORIES, Place
 from .result import Issue
 from .schedule import (
     Leg,
-    add_hours,
     criterion_sentence,
     km_at_riding_h,
+    ride_position,
     riding_h_at_km,
 )
 from .weights import CandidateWeight, candidate_weight, is_researched
@@ -71,6 +72,7 @@ __all__ = [
     "apply_match",
     "arrival_times",
     "break_reading",
+    "cheapest_to_reach",
     "discovered_places",
     "match_cost_m",
     "match_issues",
@@ -374,6 +376,30 @@ def reach_cost_m(place: Place, at_km: float) -> float:
     return OFFSET_COST_WEIGHT * place.offset_m + ALONG_ROUTE_COST_WEIGHT * along_m
 
 
+def cheapest_to_reach(
+    places: Sequence[Place], limit: int, at_km: float | None = None
+) -> list[tuple[Place, float]]:
+    """The ``limit`` places cheapest to reach, with their cost, listed along the route.
+
+    From a point, the cost is :func:`reach_cost_m` from ``at_km``, the figure a
+    break is matched on, so a query ranks places as placement would. Over a
+    stretch there is no point, and distance along it is not the question, so
+    the cost is the offset term alone. Choosing by cost and only then ordering
+    by kilometre is what keeps a list cut short from favouring one end of the
+    stretch or one side of the point.
+    """
+
+    def cost(place: Place) -> float:
+        if at_km is None:
+            return OFFSET_COST_WEIGHT * place.offset_m
+        return reach_cost_m(place, at_km)
+
+    chosen = sorted(places, key=lambda place: (cost(place), place.key))[: max(limit, 0)]
+    return [
+        (place, cost(place)) for place in sorted(chosen, key=lambda place: (place.at_km, place.key))
+    ]
+
+
 def match_cost_m(place: Place, at_km: float, researched: bool = False, shut: bool = False) -> float:
     """The reach cost divided by what the candidate is worth (D-32).
 
@@ -625,7 +651,8 @@ def stop_search(
 
 
 def match_issues(matches: Sequence[StopMatch], reach_budget_m: float) -> list[Issue]:
-    """One finding per stop that stayed a position, so the gap is on the wire.
+    """One finding per stop that stayed a position, so the gap is on the wire,
+    and one per settled break whose place is past the reach budget.
 
     Informational, not a warning: a stretch can genuinely have nothing within
     reach, and a rule that treated that as a fault would be satisfied by
@@ -633,6 +660,35 @@ def match_issues(matches: Sequence[StopMatch], reach_budget_m: float) -> list[Is
     """
     issues: list[Issue] = []
     for match in matches:
+        cost = match.cost_m
+        if match.decided and match.place is not None and cost is not None:
+            if cost > reach_budget_m:
+                # The same warning a decided stop document raises: a break a
+                # decision settled is a decision too (slice 8's second route:
+                # Dino at 1410 m against 1000 m, silent as an adjustment).
+                issues.append(
+                    Issue(
+                        code="decided_stop_beyond_reach_budget",
+                        severity="warning",
+                        message=(
+                            f"{match.place.name or 'The place settled'} for the "
+                            f"{match.stop.kind} stop at km {match.stop.at_km:.2f} costs "
+                            f"{cost:.0f} m of equivalent riding to reach, over the "
+                            f"{reach_budget_m:.0f} m a stop may spend. The decision stands, "
+                            "and the day carries a detour no rule would have chosen."
+                        ),
+                        detail={
+                            "name": match.place.name,
+                            "stop_index": match.stop.index,
+                            "at_km": round(match.place.at_km, 3),
+                            "reach_cost_m": round(cost, 1),
+                            "reach_budget_m": reach_budget_m,
+                            "offset_m": match.place.offset_m,
+                            "document": None,
+                        },
+                    )
+                )
+            continue
         if match.place is not None:
             continue
         nearest = min(
@@ -831,18 +887,35 @@ def place_day_stops(
         reach_budget_m=reach_budget_m,
         researched=researched,
     )
-    # A settled break is reached where its place is, not at its mark: a decision
-    # may settle a place well past the mark (slice 7e run 2: km 39.4 for a
-    # break at km 36.0 kept the mark's 12:15). The day's other stops count, the
-    # break itself does not, and its place's hours are read at that arrival.
+
+    # A break is reached where its place is, not at its mark, whether the rule
+    # matched the place or a decision settled it: a decision may settle a place
+    # well past the mark (slice 7e run 2: km 39.4 for a break at km 36.0 kept
+    # the mark's 12:15), and the rule may match one up to the reach budget
+    # along (slice 8, second route: Rabat at km 48.08 for a mark at km 44.0
+    # kept the mark's 10:24, about 11 riding minutes early). The day's other
+    # stops count, the break itself does not, and the place's hours are read
+    # at that arrival. The rule ranked its candidates on hours read at the
+    # mark, which is the only time it has before it has chosen.
+    def reached_at(index: int, place: Place) -> dt.datetime | dt.time | None:
+        others = {**day, "stops": [s for i, s in enumerate(stops) if i != index]}
+        reached = _decided_arrival({"at_km": place.at_km}, others, date, legs, leg_times)
+        if reached is not None:
+            arrivals[index] = reached
+        return arrivals.get(index)
+
+    for i, match in enumerate(matches):
+        if match.place is not None:
+            at_time = reached_at(match.stop.index, match.place)
+            matches[i] = replace(
+                match,
+                stop=replace(match.stop, at_time=at_time),
+                hours=hours_reader.evaluate(match.place.tags.get("opening_hours"), at_time),
+            )
     for position in positions:
         place = settle.get(position.index)
         if place is not None:
-            others = {**day, "stops": [s for i, s in enumerate(stops) if i != position.index]}
-            reached = _decided_arrival({"at_km": place.at_km}, others, date, legs, leg_times)
-            if reached is not None:
-                arrivals[position.index] = reached
-            at_time = arrivals.get(position.index)
+            at_time = reached_at(position.index, place)
             matches.append(
                 StopMatch(
                     stop=replace(position, at_time=at_time),
@@ -898,12 +971,26 @@ def place_day_stops(
 
     issues = match_issues(matches, reach_budget_m) + _hours_issues(matches)
     placed_decided: list[DecidedStop] = []
+    before_ride_min = 0.0
     for document_path, document in decided:
         for entry in document.get("stops") or []:
             if not isinstance(entry, dict):
                 continue
             stop = dict(entry)
             decided_at = _decided_arrival(entry, day, date, legs, leg_times)
+            # A visit before the first metre of riding is reached when the day
+            # starts, not when the riding does (D-39): slice 8's second route
+            # gave a 20-minute walk from 08:00 the arrival 08:20, its end. Two
+            # such visits follow each other in the order the documents list them.
+            at_km = entry.get("at_km")
+            if (
+                legs
+                and isinstance(at_km, int | float)
+                and ride_position(float(at_km), legs[0].from_km, legs[-1].to_km) == "before_ride"
+            ):
+                decided_at = _day_start(day, date, before_ride_min)
+                minutes = entry.get("duration_min")
+                before_ride_min += float(minutes) if isinstance(minutes, int | float) else 0.0
             if decided_at is not None:
                 stop["arrival"] = decided_at.strftime("%H:%M")
             place, found = place_decided(
@@ -1564,6 +1651,20 @@ def _addition_marks(
             return None
         marks.append((float(after_h), float(minutes)))
     return marks
+
+
+def _day_start(
+    day: Mapping[str, Any], date: dt.date | None, after_min: float = 0.0
+) -> dt.datetime | dt.time | None:
+    """The day's own start, ``after_min`` later; None where the day states none."""
+    started = day.get("start_time")
+    if not isinstance(started, str):
+        return None
+    try:
+        clock, rollover = add_hours(dt.time.fromisoformat(started), after_min / 60.0)
+    except ValueError:
+        return None
+    return dt.datetime.combine(date + dt.timedelta(days=rollover), clock) if date else clock
 
 
 def _decided_arrival(
