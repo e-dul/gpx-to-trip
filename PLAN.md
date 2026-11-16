@@ -106,8 +106,11 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 8   the second route; the rider drives it, one correction
 └── 8a  the research funnel and the controlled brief
     └── 8b  the settlement as a category and a unit
-        └── 8c  engineering.md triaged, code structure   placeholder
-            └── 9   the benchmark
+        └── 8c  engineering.md triaged, code structure           placeholder
+            └── 9   the benchmark, single-day regression coverage
+                └── 10  multi-day, the overnight area            placeholder
+                    └── 11  the report emitted by code           placeholder
+                        └── 12  the demo: viewer and recording   placeholder
 ```
 
 - **8b is what is left of the settlement work**: the category and its fitted
@@ -130,9 +133,10 @@ work reaches it.
 - **§ Next action** — the active slice in one paragraph, and where its
   detail is. § Planning the next slice above is what to read when there is no
   active slice yet.
-- **Milestones 1–7** — the checklists. 1 and 2 are complete; 3's runtime
-  skeleton is complete and its §3.5 tool-interface pass is not; 4 onward is
-  not started.
+- **Milestones 1–7** — the checklists. 1 and 2 are complete; 3 is complete
+  but for its §3.5 tool-interface pass; 4 is built for a single day, and
+  multi-day, overnight areas and a report emitted by code are what is left of
+  it; 5 onward is not started.
 
 ### Where the rest of the plan lives
 
@@ -140,12 +144,14 @@ work reaches it.
   tasks, the decisions it settled, and what it hands the next one. Each
   slice's status is § Working approach § Slice order, which this list does not
   restate; a closed slice's file is emptied and deleted
-  (docs/documentation.md § How a document stays current), and the files of
-  slices closed before that rule are docs/plan/slice-7g.md's question. A
-  letter means a slice that runs after that number — before the next one, or
-  between that number's own halves, as 7a to 7g do — the numbers are
-  identity, not sequence, which is why deferring a slice renames its letter
-  and nothing else.
+  (docs/documentation.md § How a document stays current). A letter means a
+  slice that runs after that number — before the next one, or between that
+  number's own halves, as 7a to 7g did — the numbers are identity, not
+  sequence, which is why deferring a slice renames its letter and nothing
+  else.
+- **docs/plan/history.md** — one row per closed and deleted slice or planning
+  document: what it was, the commit holding its text, the decisions it
+  produced.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future.md** — V1.1 and beyond. Proposed directions, not
@@ -207,12 +213,13 @@ slice file. The evidence for each is in the decision or lesson it cites.
 - A corridor query is a **union of one circle per vertex**, not one `around`
   over a linestring. The linestring form is valid Overpass, is accepted by
   `overpass-api.de`, and matches nothing (L-05). Do not "simplify" it back.
-- **Vertex spacing is derived per category** at 0.75 of its own radius
-  (`survey.vertex_spacing_for`). `--vertex-spacing-m` overrides it for every
+- **Vertex spacing is derived per category** at 0.75 of its own radius, and a
+  small radius is queried at 1200 m and filtered back (D-52;
+  `survey.vertex_spacing_for`). `--vertex-spacing-m` overrides it for every
   category at once.
-- **A request is bounded by `--query-budget` statements, default 304** (D-24),
-  and the route length per request is derived from that and the category's own
-  spacing.
+- **A request is bounded by `--query-budget` exact-match statements, default
+  420** (D-24, D-51), and the route length per request is derived from that and
+  the category's own spacing.
 - **An empty answer is re-queried once** before it is believed (L-04). A
   confirmed empty answer still reports as a zero. A category that will not
   answer at all is `found: null`, not `0`.
@@ -251,7 +258,10 @@ slice file. The evidence for each is in the decision or lesson it cites.
   `select-variant` → `adjust-variant` where a day needs it → `save-plan`.
   Stops are placed once, by `stops.place_day_stops` (D-40), with nested
   `alternatives` (D-26); `validate` never reads a stop's `at_km`, which is why
-  that arithmetic happens only there.
+  that arithmetic happens only there. `evaluate-day`, `match-stops`,
+  `assemble-day` and `propose-areas` are retired; a note naming them is older
+  than 0.2.0.
+
 ## 1. Repository setup
 
 - [x] Add README.md, LICENSE, AGENTS.md, and this plan.
@@ -336,12 +346,9 @@ References:
 - [x] Run the skill against the public-safe example GPX.
 - [x] Save the structured route summary.
 
-The skill walks the spine — procedure §1, §2, §6, §8, §9 — on one track and
-one day, with no research and no stage boundary to choose. See § Where the
-slices got to. Of the two lessons that run recorded, the hand-written plan was
-answered by `save-plan` (D-13); that a plan with no evidence passes the four
-source checks vacuously is still unpromoted, and slice 3 is the first run whose
-plan carried enough evidence for those checks to mean anything.
+The first run walked the spine — procedure §1, §2, §6, §8, §9 — on one track
+and one day, with no research and no stage boundary to choose; the skill now
+walks every step, §0 to §10.
 
 Reference:
 
@@ -364,16 +371,8 @@ Reference:
 - [x] Preserve candidates, original source references, uncertainties,
       and any incomplete research in the saved result.
 
-The worker was `.claude/agents/research-places.md`, the single-brief worker the
-topic workers replaced in slice 6; `save-worker-result` is the only way a
-worker's output enters a run, and it refuses a result whose citations do
-not resolve. The first delegation ran deliberately with **no candidate list**,
-because place discovery is held back to the next slice: the path worth testing
-first is the one where research establishes nothing, since that is where a
-worker is most likely to invent a place and nothing downstream could detect it.
-It returned zero candidates with its reasons recorded, the day went
-provisional, and the report says nothing was looked for rather than that
-nothing is there.
+The single-brief worker of this step was replaced by the two topic workers in
+slice 6. `save-worker-result` is the only way a worker's output enters a run.
 
 Reference:
 
@@ -447,10 +446,10 @@ Reference:
       every subcommand a module registered, so a new command gets it by
       existing. slice 7a (docs/plan/history.md) task 6; the measurement that chose this
       over a text renderer or a narrower default is in that task.
-- [ ] Settle the subcommand naming convention before 4.1 adds six more tools;
-      `append-note` and `close-run` follow the existing verb-first names and
-      are part of whatever sweep this decides;
-      resource-first names group the route, schedule, and artifact families.
+- [ ] Settle the subcommand naming convention. Nineteen subcommands exist, all
+      verb-first; resource-first names would group the route, stages,
+      research and artifact families. A rename now touches the skill, the
+      procedure and every recorded run's event names.
 - [ ] Make `command` in the envelope report the subcommand on every path,
       including argparse failures (D-02 promises one vocabulary). Mostly true
       now: a missing positional and a bad argument type both report the
@@ -461,13 +460,12 @@ Reference:
 - [x] Cap or summarise `segment_point_counts`, and label truncated
       collections as truncated.
 - [x] Let `evaluate-day` take the track and a span rather than distance and
-      ascent copied from `inspect-route` (D-02c).
+      ascent copied from `inspect-route` (D-02c). The command is retired since
+      (D-61); a day is built from the track by `propose-stages`.
 - [ ] Improve interfaces based on problems observed during the experiment.
-      Partly, and the outstanding ones are named rather than open-ended: the
-      five items under *Tooling gaps the slice-3 runs exposed* in
-      docs/plan/engineering.md, of which
-      assembling a day is the one that removes a fault class rather than an
-      inconvenience.
+      Fixed where a run exposed one, slice by slice; what is left is under
+      *Tooling gaps the slice-3 runs exposed* in docs/plan/engineering.md.
+      Assembling a day, the one that removed a fault class, is done (D-61).
 - [x] Extend the milestone 2 tests to cover any changed interface. Every
       interface changed so far carries tests: `evaluate-day` from a track
       (D-02c), the truncated collections, `FetchResult` and the cache flags,
@@ -484,11 +482,9 @@ result with source references and visible uncertainties.
 
 This is a runtime skeleton, not completion of the V1 planning features.
 
-Status: every clause holds except *two* subagents. One worker does real
-research with real tools, and its result reaches a plan through
-`save-worker-result` with sources and uncertainties intact. The second worker
-is the whole of what stands between here and this milestone being done, and
-slice 6 owns it (slice 6 (docs/plan/history.md)).
+Status: every clause holds since slice 6 (docs/plan/history.md) added the
+second worker. What is left of the milestone is §3.5's interface pass, which
+blocks nothing.
 
 ### Deferred reading
 
@@ -523,25 +519,26 @@ Milestone 2 built `inspect-route`, `evaluate-day`, `validate-plan`,
 `export-days`, and `new-run`. The behavior below needs more than those, and
 each of these belongs in deterministic code rather than in model output:
 
-- [ ] `read-request` — load and validate a trip request file into the
-      `TripRequest` model, resolving default and per-day start times.
-      The model exists; nothing exposes it to an agent.
+- [x] ~~`read-request`~~ — replaced by `save-request`, which validates the
+      request the agent drafted from the rider's words into a numbered
+      `RequestRecord`, every value saying whose it is (D-42, D-69), and by
+      `schema --model` for its shape.
 - [x] An elevation profile from `inspect-route`: ascent and descent per bin
       along the route, the full resolution saved as a run artifact and a coarse
       summary in the response (D-02d, D-09). Required by R-07 — a stage
       boundary cannot trade distance against climbing from a route total.
-- [ ] `locate-on-route` — place a researched coordinate against the track and
-      report its distance along the route and its detour cost. Required by
-      R-01 and by any assignment of a candidate to a day. The arithmetic exists
-      as `geo.project_onto_track`, used by `find-places-along-route`; what is
-      missing is a subcommand and the detour cost.
+- [x] ~~`locate-on-route`~~ — not needed. A researched place must be one the
+      run discovered, which already carries its position (D-37); a place the
+      rider names is positioned by `resolve-stops` (§3.1); a detour is twice
+      the straight-line offset (D-49).
 - [x] `find-places-along-route` — the cheap discovery pass (D-10): candidate
       overnight, water, food, supplies, attraction, rest, and toilet places
       near the track with their positions along it and the service gaps between
       them, from OpenStreetMap through Overpass (D-11).
-- [ ] `propose-stages` — generate candidate stage boundaries for the whole
-      route. `evaluate-day` scores boundaries it is given; nothing proposes
-      them. Blocked on the open questions below.
+- [x] `propose-stages` — stage variants for the whole route, each day carrying
+      its stops and schedule, every variant returned (D-57, D-58); the agent
+      records its choice with `select-variant` (D-59). Exercised on single days
+      only.
 - [x] A break's position read against what is near it — each rule-placed
       break's best stretch within reach of its mark, a rider's stop read
       against its purpose, and the agent's `move` in §6. It reports; no rule
@@ -562,7 +559,11 @@ each of these belongs in deterministic code rather than in model output:
 - [ ] `render-report` — produce the readable report from a saved plan,
       including the source register, the experimental notice, and the
       verification checklist. These must be emitted by code so they cannot
-      be omitted or paraphrased away.
+      be omitted or paraphrased away. **Partly:** `save-report` writes the
+      notice and the section skeleton (`report.SECTIONS`) and warns on an
+      unvalidated plan (D-66); the register, the checklist and the day table
+      are still `TO WRITE` markers the agent fills (docs/plan/engineering.md,
+      *`save-report` emits the register, the checklist and the day table*).
 - [ ] A report that reads as the rider's document, not the planner's. The
       first spine run's report carries every §9 obligation and still reads as
       developer output: check codes, requirement ids, and run-relative paths on
@@ -590,46 +591,45 @@ each of these belongs in deterministic code rather than in model output:
 Keep each one small and in the existing response envelope (D-02). Do not add
 tools beyond what the workflow below actually calls.
 
-These follow the naming convention settled in 3.5. Tools that can return an
-unbounded collection write the artifact into the run directory and return a
-path with a bounded summary, as `export-days` does (D-02b). `locate-on-route`
-takes a list of coordinates in one call rather than one call per candidate.
+Tools that can return an unbounded collection write the artifact into the run
+directory and return a path with a bounded summary, as `export-days` does
+(D-02b).
 
 ### 4.2. Workflow behavior
 
-- [ ] Propose stage boundaries for the whole route, not a single day.
-- [ ] Give every riding day an explicit start time and a time budget that
-      includes visits, meals, other stops, and buffer (R-03).
-- [ ] Keep overnight suggestions area-based (R-04).
-- [ ] Make proposed detours from the supplied track explicit (R-01).
-- [ ] Validate the assembled plan and its recorded constraints using code,
-      and surface violations instead of relaxing them (R-02).
-- [ ] Link researched claims in the report to saved source records (R-05).
-- [ ] Handle clarification when the request is underspecified.
-- [ ] Include the experimental notice and user-verification checklist.
+- [ ] Propose stage boundaries for the whole route, not a single day. Built
+      (D-57) and run on single days only; a multi-day run has not been made.
+      docs/plan/engineering.md § *Multi-day: what to settle before it is built*
+      is to be read first.
+- [x] Give every riding day an explicit start time and a time budget that
+      includes visits, meals, other stops, and buffer (R-03; D-38–D-40, D-60).
+- [ ] Keep overnight suggestions area-based (R-04). Nothing proposes an
+      overnight area since `propose-areas` was retired (D-61); single-day runs
+      have not needed one.
+- [x] Make proposed detours from the supplied track explicit (R-01): a stop's
+      reach cost and detour, twice the offset (D-31, D-49).
+- [x] Validate the assembled plan and its recorded constraints using code,
+      and surface violations instead of relaxing them (R-02). `validate-plan`,
+      its verdict bound to the plan version (D-66).
+- [x] Link researched claims in the report to saved source records (R-05;
+      D-37, D-41, `claims_verified_or_leads`).
+- [x] Handle clarification when the request is underspecified: §1 drafts the
+      request from the rider's words (D-42), §4.1 asks before research (D-67,
+      experimental).
+- [ ] Include the experimental notice and user-verification checklist. The
+      notice is emitted by code; the checklist is written by the agent (4.1,
+      `render-report`).
 - [x] Support daily GPX exports for the selected stage boundaries.
 
-- [ ] Trade distance against climbing when proposing stages, and record the
-      reason with the boundary (R-07).
-- [ ] Settle the research budget for procedure §5 and record it as a working
-      assumption: how many candidates get deep research, how many lookups each,
-      whether the budget is per worker or per run, and what a worker returns
-      when it runs out. `WorkerResult.budget_note` and `failed_research` are
-      the fields an exhausted worker reports through, so the budget must be a
-      stated number rather than the worker's discretion. **Settled on paper
-      and not yet enforced:** D-29 makes the standard a bar per claim with a
-      cap on cost, A-17 sets the cap at 40 retrievals across all workers, and
-      slice 6 (docs/plan/history.md) is where the cap is pre-allocated between topics and
-      a run first checks that it was respected.
+- [x] Trade distance against climbing when proposing stages, and record the
+      reason with the boundary (R-07): `boundary_reason`, checked by
+      `off_preferred_days_give_a_reason`.
+- [x] Settle the research budget for procedure §5: a bar per claim with a cap
+      on cost (D-29), A-17's 40 retrievals, pre-allocated per topic and checked
+      against the spend (D-36), one budget across a run's plans (D-64).
 
-Depends on an open question:
-Stage boundary proposals need a way to cost detours. `evaluate-day` scores
-boundaries it is given but does not choose them, and `find-places-along-route`
-reports a straight-line offset, not a riding cost. That question is open in
-docs/specification.md §6 and is now the only one blocking the first item here.
-
-No longer blocking: candidate overnight areas come from the discovery pass
-(D-10) against OpenStreetMap (D-11), and the elevation profile the proposal
+Nothing blocks the rest: detour cost is D-49's, candidate overnight areas come
+from the discovery pass (D-10, D-11), and the elevation profile the proposal
 reasons over exists.
 
 Real delegation is required:

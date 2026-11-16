@@ -36,6 +36,12 @@ refactoring that changes no product behaviour, which is why it was moved out of
   docs/plan/history.md, as 7g did for thirteen. On 2026-11-14 that is
   docs/plan/slice-7g.md and docs/plan/slice-7.md, closed and not yet removed,
   and whichever slices close before this one starts.
+- **PLAN.md reviewed again for smaller tasks** (owner, 2026-11-16). The
+  milestone checklists hold open items too small to be a slice of their own —
+  §3.5's interface pass (the naming convention, `command` on an unrecognised
+  flag), and whatever else the review finds. Each is either picked up here,
+  given to the slice that touches it, or named as left; PLAN.md's checklists
+  are updated to say which.
 
 ## Not decided
 

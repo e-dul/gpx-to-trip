@@ -48,6 +48,15 @@ holds the decision.
 between them (``--pause-s``), carrying the project's own ``USER_AGENT``, and
 the default run is two queries per endpoint. Keep it that way: a bench that
 earns the project a block has measured nothing worth having.
+
+**A repeated query can be refused as a duplicate.** ``--repeats`` sends the
+same text again, and an instance may answer a query it has just run with a
+``duplicate_query`` HTML page in under a second, while ``/api/status`` still
+reports free slots. That reading is a refusal, not a latency. Slice 7f's run
+(2026-11-15) met it on the third reading of each query at the default pause.
+With ``--repeats`` above 1, raise ``--pause-s`` and check each reading's
+``error`` before quoting a median. Planning never repeats a query, so the
+package does not meet this (docs/plan/slice-8.md).
 """
 
 from __future__ import annotations
@@ -490,7 +499,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Endpoint to compare, repeatable (default: the three in ENDPOINTS).",
     )
     parser.add_argument(
-        "--repeats", type=int, default=1, help="Attempts per endpoint per query (default: 1)."
+        "--repeats",
+        type=int,
+        default=1,
+        help=(
+            "Attempts per endpoint per query (default: 1). A repeat is identical text and "
+            "may be refused as duplicate_query; raise --pause-s with it."
+        ),
     )
     parser.add_argument(
         "--pause-s",

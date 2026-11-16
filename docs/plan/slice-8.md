@@ -1,8 +1,10 @@
 # Slice 8 — a second route, and the constants fitted to one
 
-**Status: designed, not started. Needs one input only this project's owner can
-supply.** Split out of the former slice 7, whose other half was closed
-on 2026-11-11 into slice 7e (docs/plan/history.md) and D-42.
+**Status: designed; tasks 1–4 wait on one input only this project's owner can
+supply, the second track.** Meanwhile slice 7f's closing run's findings are
+fixed here (D-69–D-71, packages 0.3.4–0.4.0). Split out of the former slice 7,
+whose other half was closed on 2026-11-11 into slice 7e (docs/plan/history.md)
+and D-42.
 
 Every figure in this project was fitted to one 64.7 km track.
 
@@ -22,32 +24,36 @@ Each of these is a figure or rule whose evidence is one route. The slice's
 value is the list shrinking, whichever way each entry goes.
 
 **Complete this list before choosing the route, against the constants
-themselves rather than against memory.** There are 71 module-level constants in
-`src/gpx_to_trip/`, 49 of them carrying their own provenance in a comment above
-the line, and a figure nobody noticed cannot get a verdict. That is an hour's
+themselves rather than against memory.** Count the module-level constants in
+`src/gpx_to_trip/` afresh when the list is completed — 71 on 2026-11-09, with
+49 carrying their provenance in a comment, and more since — because a figure
+nobody noticed cannot get a verdict. That is an hour's
 reading, not a register: slice 7a (docs/plan/history.md) task 4 proposed one, and it was
 dropped on 2026-11-09 because this list is it and a table would be a third copy
 of a sentence already written at the constant and, for A-12, A-16 and A-17, in
 docs/specification.md as well.
 
-- **`DEFAULT_QUERY_BUDGET = 304`** — set from water's proven chunk on this
-  route, as [overpass.py:60](../../src/gpx_to_trip/overpass.py#L60) records.
-  A route of a different shape bounds a request differently.
+- **`DEFAULT_QUERY_BUDGET = 420`** exact-match statements — the largest
+  request measured, `rest` over 60 vertices on this route (D-24, D-51;
+  [overpass.py:71](../../src/gpx_to_trip/overpass.py#L71)). A route of a
+  different shape bounds a request differently; `natural`'s pass tags took this
+  route from 108 to 162 statements, still one chunk (package 0.3.3).
 - **The reach budget's weights** — `0.2` on along-route distance and `2 ×`
   on offset, fitted in slice 5 to three cases on this route.
 - **The kind of place a candidate is, which `candidate_weight` has no term
   for.** Assigned here on 2026-11-06, and it is the one entry in this list
   that **adds** a component rather than judging one. The reason it is here:
   slice 7b (docs/plan/history.md) refuses it as belonging with the placement weights,
-  and this is the slice that holds them. `places.candidate_weight` has seven
+  and this is the slice that holds them. `weights.candidate_weight` has seven
   components — `roofed`, `seating`, `named`, `documented`, `contactable`,
   `researched`, `shut_on_arrival` — and none is what the place *is*, so the
   `abc` shop that became pass 1's meal scored 1.5 on `named` alone, exactly
   what a petrol station scored and exactly what a restaurant with no mapped
   bench would have scored. A second route is where a kind component can be
-  fitted without encoding this route twice, and narrowing `--target
-  meal=food,supplies` to `food` is not the fix: with nothing then in reach the
-  meal reverts to a bare position, which is worse.
+  fitted without encoding this route twice, and narrowing the meal's targets
+  (`stops.DEFAULT_STOP_TARGETS`, `food` and `supplies`) to `food` is not the
+  fix: with nothing then in reach the meal reverts to a bare position, which
+  is worse.
   pass 1 (docs/plan/history.md) § *A shop and a restaurant are worth the same to a meal
   stop*.
 - **A-16's factor of 2 and the background it is measured against.** Slice 4
@@ -108,12 +114,16 @@ docs/specification.md as well.
 
 Run 2026-11-15, Bardo–Świdnica, one day, driven by the owner through
 `/plan-trip`; three request versions, two research passes, plan v3 accepted.
-Each entry is a defect or a gap the run met; the owning slice is assigned when
-this slice's tasks are written.
+The owning slice of an open entry is assigned when this slice's tasks are
+written.
 
-- **`save-research-plan` reads any `research-plan-*.json` name as a
-  version.** A draft at `workers/research-plan-draft.json` crashed it with
-  `invalid literal for int() with base 10: 'draft'`.
+**Open:**
+
+- **A draft named `research-plan-*.json` breaks the research plan reads.**
+  `workers/research-plan-draft.json` crashed `save-research-plan` with
+  `invalid literal for int() with base 10: 'draft'`. The same version parse is
+  in `research.latest_research_plan` and `cli_plan._research_plans`, and
+  `_research_plan_count` counts the draft as a version.
 - **`save-plan` does not bring in the discovery records its days cite.** The
   first plan failed `source_ids_resolve` on `osm-attraction-1`, `osm-food-1`,
   `osm-rest-1` and `osm-rest-2`, which the stops carry and only the places
@@ -121,90 +131,38 @@ this slice's tasks are written.
 - **`merge-research` cannot join a worker owning topics in two research
   plans.** After the second pass it warned `merged_worker_without_topic`, the
   pass-2 findings carry no claims, and the palace stops cite only
-  `osm-attraction-1` while their Wikipedia and study sources sit unattached in
-  the plan's register.
-- **A worker cannot find the places artifact.** `ResearchCandidate`'s
-  docstring and the services worker both name `places/places.json`; the file is
-  `places/places-<NNN>.json`, and a worker has no shell to list the run. *Worker
-  side done 2026-11-15*: the services definition names
-  `places/places-<NNN>.json`, and the brief now carries the artifact's path.
-  The docstring is left.
-- **A worker's result can be invalid JSON**, a raw control character inside a
-  string (sights, pass 2). `save-worker-result` refused it, correctly; the
-  worker had not parsed what it wrote.
-- **Overpass refuses a repeated query as `duplicate_query`**, an HTML error
-  page in under a second, while `/api/status` reports free slots.
-  `find-places-along-route` reports it as "not JSON" rather than by its name,
-  and `scripts/bench_endpoints.py --repeats` sends identical text, so its third
-  reading of each query was this refusal and not a latency.
+  `osm-attraction-1` while their sources sit unattached in the plan's register.
+  `research.topic_for` joins by candidates because "a result does not name its
+  plan", so a place shortlisted in pass 1 and asked for again in pass 2 sits in
+  both topics and the join is ambiguous (reproduced 2026-11-16 on 0.4.0).
+  D-71's `research_plan_version` is what makes the join exact; `topic_for` does
+  not read it yet.
 - **`claims_have_sources` warns on a rider's own position stops** — 30 minutes
   in Bardo before riding, the walk in Świdnica after it — in every plan
   version. They have no source by nature, so the warning is carried noise.
-- **`natural` now asks for mountain passes** (`natural=saddle`,
-  `mountain_pass=yes`; package 0.3.3), because the rider's "Przełęcz Wilcza"
-  named a pass no category retrieved. Measured on this track,
-  `ovp.dresel.systems`, exact form, two readings each: 108 statements, 7.7 s,
-  528 elements → 162 statements, 9.1–9.2 s, 537 elements, one chunk either way
-  against the budget of 420. A route with more vertices reaches the budget
-  sooner and splits into more chunks. In a discovery pass the extension finds the pass
-  the rider meant: Przełęcz Wilcza, `natural=saddle`, km 10.54, 31 m off the
-  track, among nine saddles; Przełęcz Srebrna (km 16.2) carries both tags.
 
-The agent's own review of the run, triaged with the owner on 2026-11-15. Each
-entry carries its state, so it can be picked up from here.
+**Closed:**
 
-- *The agent chained commands past a refusal.* `save-worker-result` refused
-  the pass-2 sights result, and `merge-research` and `adjust-variant` ran in the
-  same shell line anyway, writing `merged-candidates-2` and `adjustment-v2`
-  without it; both were rerun after the repair. *Done 2026-11-16 as D-71,
-  package 0.4.0*: a result is stamped with the plan it answers;
-  `merge-research` refuses a newest plan with an unanswered topic, still
-  merging every pass's results together, and `adjust-variant` refuses a
-  research plan with no merge of its own; the skill says one command per call,
-  a non-zero exit stopping the step.
-- *Report prose carried facts from model knowledge* (a sunset time, the
-  dating of historic places), removed in the agent's self-review; no check
-  reads report prose. *Skipped (owner, 2026-11-15).*
-- **The agent settled a stop on a candidate the resolver had rejected as
-  sharing a word of the name** — "Przełęcz Wilcza" on the bus stop "Wilcza".
-  *Resolved for passes* by the `natural` extension above: the name now matches
-  a discovered saddle. The pattern itself (agent-chosen place, resolver-rejected
-  name) carries no warning.
-- *Route-endpoint positions are typed by the agent.* "Starting … in Bardo"
-  and "when route finish" became `at_km` 0 and 64.65 in the readings, which
-  the readings' rule ("only where the rider gave one") neither allows nor
-  forbids. *Decided (owner, 2026-11-15): `at_km` stays a number.* A reading
-  naming "start" or "end" would be ambiguous on a multi-day trip — the route's
-  or a day's — so the agent writes the route's own kilometre: 0, or the
-  length `inspect-route` measured. The skill's §3.1 rule and the
-  `StopReading.at_km` description say so (2026-11-15).
-- *A limit derived from the rider's words is recorded as a quote.*
-  `max_day_duration_h: 8` is the agent's arithmetic from "starting around
-  9:00" and "before train ~17:00h", filed in `stated`; D-42 had only `stated`
-  and `assumed`. *Done 2026-11-15 as D-69, package 0.3.4*: a third account,
-  `derived`, field or `limits.<name>` / `rider.<name>` to the quotes and the
-  reasoning. *Left*: nothing reads it yet — the report saying "from your words"
-  rather than "yours" is the consumer it was built for.
-- *A buffer the rider states has nowhere to live.* *Recorded* in
-  docs/plan/engineering.md § *A buffer per day, flat whatever the day's
-  length*, with the two shapes.
-- *The services topic ignores a rider's request.* "Potential snack later
-  along the way, can you recomend something" got no research in either pass,
-  because the services trigger is a day's dependency and food was plentiful.
-  *Done 2026-11-15, no code*: a services candidate with `selected_by: rider`
-  is researched whatever the trigger says, for the same one claim, and its
-  outcome never makes the day provisional (the research-services definition);
-  the brief carries each candidate's `selected_by` (research-worker.md
-  § *What you are given*, skill step 5b), and step 5a says to mark a rider's
-  ask so. In this run the snack candidates went in as `planner`, which the fix
-  also closes.
-- *A services worker is delegated with nothing to do.* Pass 2's services
-  topic had no candidates, and "both briefs in one step" still sent a worker,
-  about 20k tokens, to return the dependency verdict. *Done 2026-11-15 as
-  D-70, package 0.3.5*: `save-research-plan` records a topic with no
-  candidates itself — `delegated: false`, 0 spent, the plan's reason and the
-  discovery gap figures — and the skill briefs only the topics with
-  candidates.
+- The worker cannot find the places artifact: the services definition and the
+  brief name `places/places-<NNN>.json` (2026-11-15).
+- A stop settled on a name the resolver rejected ("Przełęcz Wilcza" on the bus
+  stop "Wilcza"): resolved by `natural` retrieving passes (0.3.3).
+- A buffer the rider states: recorded in docs/plan/engineering.md § *A buffer
+  per day, flat whatever the day's length*.
+- A worker's invalid JSON: refused by `save-worker-result`, as it should be.
+- Overpass refusing a repeated query as `duplicate_query`: not relevant to
+  planning, which never repeats a query (owner, 2026-11-16). A benchmark that
+  repeats one waits between readings — `scripts/bench_endpoints.py --pause-s`
+  exists for that.
+- Report prose carrying model knowledge: skipped (owner, 2026-11-15).
+- Route-endpoint `at_km`: stays a number, the route's own kilometre (owner,
+  2026-11-15; the skill's §3.1).
+- A limit derived from the rider's words: D-69. Its reader, the report, is
+  slice 11's.
+- A rider's ask in the services topic: researched whatever the trigger (the
+  research-services definition, 2026-11-15).
+- A topic with no candidates: recorded without a worker, D-70.
+- Commands chained past a refusal: D-71.
 
 ## The tasks
 
@@ -261,9 +219,7 @@ the slice's entire output.
 - **A third route, or any suite.** Milestone 5's instruction against designing
   a large evaluation suite before the workflow works still stands; the suite
   is slice 9's question.
-- Multi-day beyond what slice 7e (docs/plan/history.md)'s variants state. Detour costing
-  no longer blocks it (D-49); docs/plan/engineering.md § *Multi-day: what to settle
-  before it is built* is to be read before it starts.
+- Multi-day — docs/plan/slice-10.md.
 - A formal statement of what a good plan contains — that is slice 9.
 
 ## What it hands slice 9

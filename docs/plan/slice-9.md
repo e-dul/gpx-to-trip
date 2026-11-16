@@ -22,6 +22,12 @@ something stable to encode.
 Its core is establishing a benchmark: a way to say whether a plan is good that
 does not depend on the reader happening to know the route.
 
+**It also guards single-day planning** (owner, 2026-11-16): regression
+coverage over recorded single-day runs, so a change that breaks a single-day
+plan fails a test rather than a later run. That is why slices 10 and 11 come
+after it — multi-day and the report change what single-day planning rests on,
+and build faster against a suite that says when they broke it.
+
 ## Why it has to happen at all
 
 Every check the project has asks whether a plan agrees with itself —
