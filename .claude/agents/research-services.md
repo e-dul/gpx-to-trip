@@ -71,11 +71,14 @@ and unverified." That sentence belongs in `uncertainties`, in terms the
 coordinator can attach to the day — it is what makes the day `provisional`
 rather than a day with a footnote.
 
-## When nothing turns on anything
+## When none of your candidates turns on anything
 
-That is the normal case, and it is a result. Return `candidates` empty,
-`retrievals_spent` as `0`, and in `failed_research` or `uncertainties` the
-reason: which gaps you read, which categories covered them, and that no stretch
-was found to depend on a single service. The coordinator needs that written
+A topic with no candidates never reaches you: `save-research-plan` records
+that outcome itself (D-70). What can reach you is a brief whose candidates the
+figures do not support, none of them asked for by the rider. That is a result
+too. Return `candidates` empty, `retrievals_spent` as `0`, and in
+`failed_research` or `uncertainties` the reason: which gaps you read, which
+categories covered them, and that no stretch was found to depend on a single
+service. The coordinator needs that written
 down, because "no service needed researching" and "the services were never
 looked at" are different facts about a plan.

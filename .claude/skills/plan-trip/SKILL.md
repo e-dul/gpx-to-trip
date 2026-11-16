@@ -373,13 +373,17 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   the day turns on one — a single shop across a long gap, one tap on a stretch —
   or where the rider asked for one ("recommend somewhere for a snack"): then
   `selected_by: rider`, and the worker researches it whatever the gaps say.
-  A quota with no candidates is a legitimate, recorded outcome.
+  A quota with no candidates is a legitimate, recorded outcome, and
+  `save-research-plan` records it itself: its response's `not_delegated` names
+  the topic and the result it wrote (D-70).
 - Where discovery found more than the budget covers, each candidate's `note`
   justifies the selection, so the run shows the choice.
 
 #### 5b. Issue both briefs in one step
 
-Delegate to `research-sights` and `research-services` **in the same message**.
+Delegate to `research-sights` and `research-services` **in the same message**
+— each topic that has candidates. A topic in `save-research-plan`'s
+`not_delegated` already has its result in the run and gets no brief.
 Each brief carries, read back from the research plan rather than composed
 afresh:
 
@@ -648,7 +652,7 @@ an inventory of it.
 - `<run>/events.jsonl` holds the `save-request`, `inspect-route`,
   `find-places-along-route`,
   `resolve-stops`, `propose-stages`, `select-variant`, `save-research-plan`,
-  `save-worker-result` (one per worker), `merge-research`, `adjust-variant`
+  `save-worker-result` (one per delegated worker), `merge-research`, `adjust-variant`
   where a day was adjusted, `save-plan`, `validate-plan`, and `export-days`
   calls, each
   with its
@@ -671,7 +675,8 @@ an inventory of it.
   the run.
 - `<run>/plans/plan-v<N>.json` validates at exit `0`.
 - `<run>/workers/` holds the research plan, **one validated result per
-  worker**, and the merged candidate list. Each result is attributable to the
+  topic** — a worker's, or `save-research-plan`'s not-delegated outcome for a
+  topic with no candidates — and the merged candidate list. Each result is attributable to the
   topic that asked for it although both workers ran at once, and the two
   reported spends show that neither topic's budget went on the other's purpose.
   A topic that returned nothing is named as such, not left to read as the

@@ -1258,6 +1258,68 @@ def test_a_candidate_outside_the_stated_span_is_a_warning(capsys, tmp_path):
     assert Path(envelope["data"]["path"]).exists()
 
 
+def _plan_without_services_candidates() -> dict:
+    document = _research_plan(notes="Food plentiful along the route; no service is a dependency.")
+    document["topics"][1]["candidates"] = []
+    return document
+
+
+def test_a_topic_with_no_candidates_is_saved_as_not_delegated(capsys, tmp_path):
+    """Slice 7f's closing run sent a worker a brief with nothing in it (D-70)."""
+    run = _discovery_run(capsys, tmp_path)
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+
+    assert code == EXIT_OK
+    [entry] = envelope["data"]["not_delegated"]
+    assert entry["worker"] == "research-services"
+    assert "research-services" in envelope["message"]
+    saved = WorkerResult.model_validate_json(Path(entry["path"]).read_text(encoding="utf-8"))
+    assert Path(entry["path"]).name == "research-services-1.json"
+    assert saved.delegated is False
+    assert saved.retrievals_spent == 0
+    assert saved.candidates == [] and saved.failed_research == []
+    assert "Food plentiful" in saved.budget_note
+    assert "water:" in saved.budget_note  # the discovery figures, read from the pass
+
+
+def test_a_not_delegated_outcome_merges_beside_a_worker_s_result(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+    result = _worker_result(
+        candidates=[_researched()],
+        sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
+        retrievals_spent=3,
+    )
+    _run(capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run)
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK, envelope["message"]
+    assert "2 worker results" in envelope["message"]
+
+
+def test_a_topic_with_candidates_is_left_for_its_worker(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    assert envelope["data"]["not_delegated"] == []
+    assert not list((Path(run) / "workers").glob("research-services-*.json"))
+
+
+def test_a_worker_cannot_claim_it_was_not_delegated(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(delegated=False, retrievals_spent=0)
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code != EXIT_OK
+    assert "worker_result_claims_not_delegated" in [i["code"] for i in envelope["issues"]]
+
+
 def test_a_second_research_plan_does_not_overwrite_the_first(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _research_plan())

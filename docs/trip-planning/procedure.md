@@ -602,7 +602,11 @@ hidden: the retrievals are already spent by the time a result exists.
 
 **Both briefs are issued in one step**, and the workers therefore run at once.
 Nothing schedules them: the briefs share no input and neither reads the other's
-output. Three obligations follow from both being in flight rather than one:
+output. **A topic the research plan gives no candidates gets no brief**:
+`save-research-plan` records its outcome itself — nothing looked for, nothing
+spent, the planner's reason and the discovery figures it rests on — so no worker
+is spent returning a verdict the planner already reached (D-70). Three
+obligations follow from both being in flight rather than one:
 
 - Each worker has its own name, because a result is filed under it. Two results
   filed under one name cannot be told apart.

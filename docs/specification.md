@@ -2850,6 +2850,30 @@ covering a whole field is what both already hold); deeper nesting (no request
 field has it). Not built: nothing downstream reads `derived` yet — a report
 saying "from your words" rather than "yours" is the reader it exists for.
 
+### D-70 — A topic with no candidates is recorded, not delegated
+
+`save-research-plan` writes a `WorkerResult` itself for each topic the plan
+gives no candidates, at the path a worker's would take
+(`workers/<worker>-<n>.json`), and names them in the response's
+`not_delegated`. The result spends 0, carries `delegated: false` — a field
+left out of the worker's contract — and in `budget_note` the planner's reason
+from the plan's `notes` beside each category's longest gap and what covers it,
+read from the discovery pass. `save-worker-result` refuses a result claiming
+`delegated: false` (`worker_result_claims_not_delegated`): only the tool
+writes one. Procedure §5's "both briefs in one step" holds for the topics with
+candidates. Package 0.3.5.
+
+Reason: slice 7f's closing run, pass 2, delegated a services brief with no
+candidates; the worker spent about 20k tokens and no retrieval to return the
+verdict the planner had written into the brief. The outcome still has to be in
+the run, attributable to its topic, and distinguishable from a worker that
+looked and found nothing (§5, *Done when*).
+
+Rejected: the coordinator writing the result through `save-worker-result`
+(figures retyped by hand, and indistinguishable from a worker's); skipping the
+topic with no result (a topic with nothing on record reads as one never
+considered).
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

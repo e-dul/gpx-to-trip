@@ -191,11 +191,11 @@ entry carries its state, so it can be picked up from here.
   also closes.
 - **A services worker is delegated with nothing to do.** Pass 2's services
   topic had no candidates, and "both briefs in one step" still sent a worker,
-  about 20k tokens, to return the dependency verdict. *Proposed, not decided*:
-  a topic with no candidates is saved as a no-research outcome the coordinator
-  writes — the verdict and the figures it rests on — without delegating, to
-  save the token budget; `save-worker-result` or `save-research-plan` accepts
-  it, and skill step 5b says when.
+  about 20k tokens, to return the dependency verdict. *Done 2026-11-15 as
+  D-70, package 0.3.5*: `save-research-plan` records a topic with no
+  candidates itself — `delegated: false`, 0 spent, the plan's reason and the
+  discovery gap figures — and the skill briefs only the topics with
+  candidates.
 
 ## The tasks
 

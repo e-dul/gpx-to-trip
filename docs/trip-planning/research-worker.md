@@ -29,9 +29,11 @@ The quota is yours alone. Another topic's quota is not available to you,
 however little of it that topic looks like needing — procedure §5 says why,
 and it is not an arrangement to be improved on from inside one brief.
 
-**A brief may carry no candidates.** That is not a malformed brief: discovery
-may not have run, may have found nothing, or — for a service topic — may already
-have answered the question the day asks. See *When you have nothing to research*.
+**A brief carries candidates.** A topic the research plan gave none is not
+briefed: `save-research-plan` records that outcome without a worker (D-70). A
+brief whose candidates turn out to need nothing — a service the figures show
+the day does not depend on — is still yours to answer; see *When you have
+nothing to research*.
 
 ## What you return
 
@@ -170,12 +172,13 @@ search.
 
 ## When you have nothing to research
 
-A brief with no candidates, or one whose candidates you cannot establish
-anything about, still produces a result. Write it with:
+A brief whose candidates you cannot establish anything about, or whose
+candidates your definition says not to research, still produces a result.
+Write it with:
 
 - `candidates` empty.
 - `failed_research` saying what you were asked and why nothing came of it —
-  that no candidate list was supplied, or which searches returned nothing.
+  which searches returned nothing, or why a candidate was not searched.
 - `uncertainties` saying what remains unknown as a consequence, in terms the
   coordinator can attach to a day.
 - `retrievals_spent` as the figure it actually was, which may be `0`. Zero

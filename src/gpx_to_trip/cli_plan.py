@@ -37,6 +37,7 @@ from .request import plan_input_issues
 from .research import (
     assign,
     merge_worker_results,
+    not_delegated_result,
     place_reference,
     review_research_plan,
     spend_issues,
@@ -159,6 +160,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     relative = f"workers/research-plan-{version}.json"
     path = run.write_json(relative, plan.model_dump(mode="json"))
     contract = _write_worker_contract(run)
+    not_delegated = _write_not_delegated(run, plan, places_path)
     run.update_manifest()
 
     topics = [
@@ -177,6 +179,13 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         f"{len(plan.topics)} topics, "
         f"{plan.allocated()} of {plan.retrieval_cap} retrievals allocated, "
         f"{sum(len(topic.candidates) for topic in plan.topics)} candidates."
+        + (
+            f" {len(not_delegated)} topic(s) with no candidates recorded as not delegated: "
+            + ", ".join(entry["worker"] for entry in not_delegated)
+            + "; brief only the others."
+            if not_delegated
+            else ""
+        )
     )
     data = {
         "path": str(path),
@@ -193,6 +202,9 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         "places": str(places_path),
         "places_read": places_read.to_dict(),
         "topics": topics,
+        # A topic with no candidates gets no worker: its outcome is written
+        # here, with the figures it rests on, and only the rest are briefed.
+        "not_delegated": not_delegated,
         "worker_contract": str(contract),
         "note": (
             "Every candidate's name, categories and position were read from the places "
@@ -220,6 +232,28 @@ def _write_worker_contract(run: Any) -> Path:
     if target.exists():
         return target
     return run.write_json(WORKER_CONTRACT, WorkerResult.model_json_schema())
+
+
+def _write_not_delegated(run: Any, plan: ResearchPlan, places_path: Path) -> list[dict[str, Any]]:
+    """Save the outcome of each topic the plan gave no candidates, without a worker.
+
+    Delegating such a brief cost a worker run to return a verdict the planner
+    had already reached from the run's own figures (slice 7f's closing run,
+    pass 2). The figures are the discovery pass's per-category gaps, so what the
+    saved result says is read rather than retyped (D-70).
+    """
+    empty = [topic for topic in plan.topics if not topic.candidates]
+    if not empty:
+        return []
+    categories = json.loads(places_path.read_text(encoding="utf-8")).get("categories") or {}
+    written = []
+    for topic in empty:
+        result = not_delegated_result(topic, plan, categories)
+        previous = _worker_result_count(run.path, result.worker)
+        relative = f"workers/{_slug(result.worker)}-{previous + 1}.json"
+        path = run.write_json(relative, result.model_dump(mode="json"))
+        written.append({"worker": result.worker, "topic": topic.name, "path": str(path)})
+    return written
 
 
 def _research_plan_count(run_path: Path) -> int:
@@ -314,6 +348,19 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         ),
         *spend_issues(result, topic),
     ]
+    if not result.delegated:
+        issues.append(
+            Issue(
+                code="worker_result_claims_not_delegated",
+                severity="error",
+                message=(
+                    "The result says no worker produced it. Only save-research-plan writes "
+                    "that outcome, for a topic it gave no candidates (D-70); a result "
+                    "arriving here came from a worker."
+                ),
+                detail={"worker": result.worker},
+            )
+        )
     if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
             "save-worker-result",

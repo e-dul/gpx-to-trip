@@ -56,6 +56,7 @@ __all__ = [
     "claim_key",
     "latest_merged_candidates",
     "merge_worker_results",
+    "not_delegated_result",
     "place_reference",
     "researched",
     "researched_from",
@@ -510,6 +511,57 @@ def _span_issues(plan: ResearchPlan) -> list[Issue]:
             detail={"candidates": outside[:20], "total": len(outside)},
         )
     ]
+
+
+def not_delegated_result(
+    topic: ResearchTopic,
+    plan: ResearchPlan,
+    categories: Mapping[str, Mapping[str, Any]],
+) -> WorkerResult:
+    """The outcome of a topic the plan gave no candidates, written without a worker.
+
+    The closest existing type is a ``WorkerResult`` a worker returns empty, and
+    it cannot hold the invariant this exists for: **nothing was looked for**,
+    as against a worker that looked and found nothing (procedure §5, *Done
+    when*). So it carries ``delegated: false``, spends nothing, and states the
+    planner's reason from the plan's ``notes`` beside the gap figures that
+    reason rests on, read from the discovery pass rather than retyped (D-70).
+    """
+    figures = []
+    for name, summary in sorted(categories.items()):
+        gap = summary.get("longest_gap")
+        if not gap:
+            figures.append(f"{name}: {summary.get('found')} found, no gap measured")
+            continue
+        covered = ", ".join(
+            f"{entry['category']} {entry['count']}"
+            for entry in summary.get("longest_gap_covered_by") or []
+        )
+        figures.append(
+            f"{name}: longest gap km {gap['from_km']}-{gap['to_km']} ({gap['length_km']} km)"
+            + (f", inside it {covered}" if covered else ", nothing else found inside it")
+        )
+    reason = plan.notes or "The plan states no reason."
+    # A places file without per-category figures says so: unknown, not an
+    # empty list that reads as a sentence cut short.
+    rests_on = (
+        "The discovery figures it rests on: " + "; ".join(figures) + "."
+        if figures
+        else "The discovery pass recorded no per-category figures, so what it rests on is unknown."
+    )
+    return WorkerResult(
+        worker=topic.worker,
+        task=(
+            f"{topic.name} topic of research plan {plan.version}: no candidates, so no worker "
+            "was delegated"
+        ),
+        retrievals_spent=0,
+        delegated=False,
+        budget_note=(
+            f"Not delegated; 0 of {topic.retrieval_quota} retrievals spent. The planner's "
+            f"reason, from the research plan: {reason} {rests_on}"
+        ),
+    )
 
 
 def assign(plan: ResearchPlan, run_id: str, version: int) -> ResearchPlan:

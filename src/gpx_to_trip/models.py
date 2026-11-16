@@ -1519,6 +1519,17 @@ class WorkerResult(StrictModel):
             "where the run holds no research plan, which is unknown and not zero."
         ),
     )
+    # Written false only by save-research-plan, for a topic it gave no
+    # candidates, and refused from a worker: a result no worker produced has to
+    # say so, or "nothing was looked for" reads as "nothing was found" (D-70).
+    delegated: SkipJsonSchema[bool] = Field(
+        default=True,
+        description=(
+            "False where no worker ran: the research plan gave the topic no candidates and "
+            "save-research-plan recorded the outcome itself, with the figures it rests on in "
+            "budget_note, so no worker was spent on a brief with nothing to research."
+        ),
+    )
     budget_note: str | None = None
 
 

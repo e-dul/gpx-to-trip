@@ -17,12 +17,15 @@ from gpx_to_trip.models import (
     CandidateFinding,
     MergedCandidate,
     MergedCandidates,
+    ResearchPlan,
+    ResearchTopic,
     WorkerResult,
 )
 from gpx_to_trip.research import (
     Researched,
     claim_key,
     latest_merged_candidates,
+    not_delegated_result,
     place_reference,
     researched,
     researched_from,
@@ -122,3 +125,42 @@ def test_researched_from_reads_a_merged_candidates_file(tmp_path):
     path.write_text(merged.model_dump_json(), encoding="utf-8")
 
     assert researched_from(path).references == frozenset({("way", 5)})
+
+
+def _plan_with_empty_services() -> tuple[ResearchTopic, ResearchPlan]:
+    topic = ResearchTopic(
+        name="services",
+        worker="research-services",
+        depth="shallow",
+        retrieval_quota=4,
+        claims=["open on the ride date"],
+    )
+    plan = ResearchPlan(day=1, from_km=0.0, to_km=64.7, topics=[topic], notes="Food plentiful.")
+    return topic, plan
+
+
+def test_a_not_delegated_result_without_figures_says_they_are_unknown():
+    topic, plan = _plan_with_empty_services()
+
+    result = not_delegated_result(topic, plan, {})
+
+    assert result.delegated is False
+    assert result.retrievals_spent == 0
+    assert "Food plentiful." in result.budget_note
+    assert "rests on is unknown" in result.budget_note
+    assert not result.budget_note.endswith(": .")
+
+
+def test_a_not_delegated_result_reads_the_gap_and_what_covers_it():
+    topic, plan = _plan_with_empty_services()
+    categories = {
+        "water": {
+            "found": 1,
+            "longest_gap": {"from_km": 18.0, "to_km": 62.0, "length_km": 44.0},
+            "longest_gap_covered_by": [{"category": "food", "count": 26}],
+        }
+    }
+
+    result = not_delegated_result(topic, plan, categories)
+
+    assert "water: longest gap km 18.0-62.0 (44.0 km), inside it food 26" in result.budget_note
