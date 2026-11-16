@@ -31,8 +31,8 @@ given it. What follows is how to tell the exception from the rule.
 
 Research a service **only where the day turns on it**: one shop across a long
 gap, a stretch whose only water is a single tap. Read the figures before
-deciding that anything turns on it — they are in the run, per category, in the
-places artifact the brief names (`places/places-<NNN>.json`):
+deciding that anything turns on it — the brief carries them, per category of
+your candidates, as the discovery pass measured them:
 
 - the category's **longest gap**, and
 - **`longest_gap_covered_by`** — every other searched category that found

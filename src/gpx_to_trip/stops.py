@@ -111,8 +111,8 @@ DEFAULT_REACH_BUDGET_M = 1000.0
 # on the slice-4 route it threw away a town 1.8 km ahead whose places were
 # nearer the track than anything the stop rejected for being off it.
 #
-# Both weights are fitted to three cases on one route and are the first thing a
-# second route has to test (docs/plan/slice-8.md).
+# Both weights are fitted to three cases on one route; slice 8's second route
+# could not discriminate them (docs/plan/slice-9.md, "not exercised").
 ALONG_ROUTE_COST_WEIGHT = 0.2
 OFFSET_COST_WEIGHT = 2.0
 
@@ -132,7 +132,7 @@ DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
 # either side is the most before two breaks share a candidate; a quarter leaves
 # a gap between neighbouring stretches as wide as each. Hours rather than
 # kilometres so the stretch follows the trip's pace: at A-05's 16 km/h it is
-# about 4 km either way. One route's reasoning, judged in docs/plan/slice-8.md.
+# about 4 km either way. One route's reasoning, judged in docs/plan/slice-9.md.
 AREA_STRETCH_H = 0.25
 
 # How many of an area's candidates it names as options, best weight first. The

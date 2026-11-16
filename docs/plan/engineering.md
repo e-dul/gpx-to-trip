@@ -799,7 +799,7 @@ bound has not finished.
    a candidate. It is also what a shallow pass over hundreds of cheap
    candidates needs (§ *Research is staged*).
 
-Where it lands: docs/plan/slice-8b.md, after docs/plan/slice-8.md and
+Where it lands: docs/plan/slice-8b.md, after slice 8 (docs/plan/history.md) and
 docs/plan/slice-8a.md. It was 6b, between 6a and 7, and was moved on the
 project owner's decision because nothing makes it critical: the one dependency
 — the placement step and the hours weight being written twice — went when both
@@ -849,7 +849,7 @@ lunch" and whose `interest_categories` is `food`. The planner settled it to a
 restaurant by hand.
 
 Two gaps meet here. `candidate_weight` has no term for what a place *is*, so a
-shop and a restaurant score alike — docs/plan/slice-8.md § *What it tests*
+shop and a restaurant score alike — docs/plan/slice-9.md § *What slice 8's second route judged*
 holds that entry. And D-53's `interest_categories` is read by §3.1 only, to
 order options; placement never sees it, so a rider's stated priority cannot
 tip a meal between two candidates in reach.
@@ -1358,7 +1358,7 @@ The tuning the rider names lives in stages 2 and 3: the cost threshold under
 D-31 and the weight under D-32 decide which candidates reach the shallow pass
 at all, and how many survive it decides whether the output is a handful or the
 list this note refuses to become. Both are figures fitted to one route, so
-docs/plan/slice-8.md has to run before either is worth tuning.
+slice 8 (docs/plan/history.md) has to run before either is worth tuning.
 
 **The dependency this inherits:** stage 4 waits on slice 7e (docs/plan/history.md)'s §3.1, so a cheap-stop
 pass that rests on the rider narrowing anything waits with it. Both halves are
@@ -1435,7 +1435,7 @@ day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
 1.0 h. A 2-hour day and an 8-hour day get the same contingency.
 
 - [ ] Whether a flat buffer per day is the right shape. The figure itself is
-      tested in docs/plan/slice-8.md § *What it tests*; the shape is decided
+      tested in docs/plan/slice-9.md § *What slice 8's second route judged*; the shape is decided
       here. Slice 7f's rule uses the buffer as its threshold, so a change of
       shape changes when the rider is asked.
 - [ ] Whether the buffer is stated only where it changes something. D-68 states
@@ -1775,7 +1775,7 @@ for this one.
 **What it would be good for, stated so it can be judged rather than assumed.**
 Three readers, and each would otherwise re-read the code: slice 7b (docs/plan/history.md)
 needs the division before it can hold the kind weight and a density term;
-docs/plan/slice-8.md needs each constant's criterion before a second route can
+slice 8 (docs/plan/history.md) needs each constant's criterion before a second route can
 give it a verdict; docs/plan/slice-9.md needs a written statement of what a
 decision was supposed to be made on, or a benchmark measures agreement with the
 last run. **What it is not good for**: it produces no better plan by itself,

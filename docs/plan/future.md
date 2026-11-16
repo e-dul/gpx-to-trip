@@ -83,7 +83,7 @@ configuring, and nothing has to be redesigned when the next group follows.
 - [ ] Migrate the route-fitted figures next, once something has tuned them:
       the reach budget, the along-route and offset cost weights, the density
       factors, the candidate weights (D-31, D-32). Moving them before
-      docs/plan/slice-8.md has measured them only relocates an unjustified
+      slice 8 (docs/plan/history.md) has measured them only relocates an unjustified
       number, so the mechanism is built to take them and they follow.
 - [ ] Separate the operator settings from the rider's while migrating: the
       Overpass endpoint, timeouts and query budget are configuration too, but

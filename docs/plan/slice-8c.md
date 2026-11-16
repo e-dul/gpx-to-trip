@@ -56,7 +56,9 @@ this list is the commitment, not a second copy of the note.
   kind, km, arrival, minutes, reach cost and hours reading, so no run opens a
   110 KB `stages-v<N>.json` to read its own stops. It is also what the agent
   quotes in a question to the rider: both runs put hand arithmetic there ("4 h
-  22 min", "~45–60 min of stops", "~10:25"), which no check reads.
+  22 min", "~45–60 min of stops", "~10:25"), which no check reads. The
+  confirmation run on 0.5.0 still read `stages-*.json` and `adjustment-*.json`
+  with Python to get past their responses.
 - **The candidates in reach of a break** — § *The candidates in reach of a
   break, from code*: per break of the selected variant, what is in reach with
   its cost, weight and hours. `query-places` (0.5.0) answers by stretch; this
@@ -103,6 +105,13 @@ first rather than last.
   `query-places` and D-73 cut the places side; what is left is reading the
   procedure by section, a plan summary in place of file dumps, and
   docs/plan/engineering.md § *Preprocess the run's large documents*.
+  **There is no baseline yet**: the confirmation run on 0.5.0 could not
+  measure the coordinator's context, because nothing in a run records it
+  (docs/plan/engineering.md § *Profile where a run's tokens go*). Its two
+  workers reported 65k and 41k tokens in their completion notices. The first
+  task here is a figure a run can record — the harness's own session usage
+  read at close, as a note — so the cuts have something to be measured
+  against.
 
 ## Not decided
 

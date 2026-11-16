@@ -967,8 +967,10 @@ def _add_save_plan(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_save_plan)
 
 
-def _run_sources(run: Run) -> dict[str, Source]:
-    """Every source record the run holds, by id: discovery's registers, then the workers'.
+def _run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
+    """Every source record the run holds, by id, and the ids a worker marked conflicting.
+
+    Discovery's registers first, then the workers'.
 
     The first record of an id is kept. Discovery's ids are per pass and
     category, a worker's are its own, so a repeated id is the same record
@@ -987,6 +989,7 @@ def _run_sources(run: Run) -> dict[str, Source]:
             except ValueError:
                 continue
             found.setdefault(source.id, source)
+    conflicting: set[str] = set()
     for path in _worker_result_paths(run.path):
         try:
             result = WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
@@ -994,11 +997,18 @@ def _run_sources(run: Run) -> dict[str, Source]:
             continue
         for source in result.sources:
             found.setdefault(source.id, source)
-    return found
+            if source.status == "conflicting":
+                conflicting.add(source.id)
+    return found, conflicting
 
 
 def _fill_sources(run: Run, plan: Plan) -> tuple[Plan, list[str]]:
-    """The plan with every source its days cite and its register lacks, from the run.
+    """The plan with the sources it owes and its register lacks, from the run.
+
+    It owes every source its days cite, and every source a worker marked
+    ``conflicting``, cited or not: a conflict is a fact the plan may not drop
+    (D-28, ``worker_findings_reach_the_plan``). Slice 8's closing run on 0.5.0
+    copied a conflicting `sights-s3` in by hand because only cited ones came.
 
     Slice 7f's closing run and both runs of slice 8 failed
     ``source_ids_resolve`` on the discovery records the stops carry, and every
@@ -1014,10 +1024,8 @@ def _fill_sources(run: Run, plan: Plan) -> tuple[Plan, list[str]]:
             *(day.overnight.source_ids if day.overnight is not None else ()),
         )
     }
-    missing = sorted(cited - plan.source_ids())
-    if not missing:
-        return plan, []
-    held = _run_sources(run)
+    held, conflicting = _run_sources(run)
+    missing = sorted((cited | conflicting) - plan.source_ids())
     filled = [held[source_id] for source_id in missing if source_id in held]
     if not filled:
         return plan, []

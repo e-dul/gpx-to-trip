@@ -10,11 +10,11 @@
 > | 3, the position of a named stop | slice 7e (docs/plan/history.md) tasks 3–4 |
 > | 3, the position of a stretch constraint | docs/specification.md §6, open |
 > | 4, a check reads a constraint from the conversation | slice 7e (docs/plan/history.md) task 4b |
-> | 5, one correction after the plan exists | docs/plan/slice-8.md task 3 |
+> | 5, one correction after the plan exists | slice 8 (docs/plan/history.md) task 3 |
 > | 6, a rider's narrowing as data | the research plan (D-36), slice 7e (docs/plan/history.md) tasks 1 and 7, D-67's subtraction checkpoint, docs/plan/slice-8a.md's addition half |
 
 **Status: in progress, and interrupted deliberately.** Split out of the former
-slice 7, whose second half is now docs/plan/slice-8.md. This half needs nothing
+slice 7, whose second half is now slice 8 (docs/plan/history.md). This half needs nothing
 nobody has: it runs on the track and the request the project already has.
 
 **Its measurement half has happened and its build half waits.** Tasks 1 and 2
@@ -134,7 +134,7 @@ plan says which topics were asked for and the results say what they spent.
 - **What a day's stop time may contain.** slice 6a (docs/plan/history.md) runs before
   this slice, so a day here keeps its derivation when the rider asks for a
   visit. This slice neither fixes nor revisits it.
-- **A second route.** docs/plan/slice-8.md, which is where every constant
+- **A second route.** slice 8 (docs/plan/history.md), which is where every constant
   fitted to one track gets a verdict. This slice deliberately stays on the
   track whose figures are known, so that anything odd in the run is the
   conversation and not the route.

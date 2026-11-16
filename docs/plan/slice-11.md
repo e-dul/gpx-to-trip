@@ -36,7 +36,10 @@ unticked items.
   16 km on"). Slice 8c's compact day (docs/plan/slice-8c.md § *Top priority*)
   is the per-day view the day table can be emitted from, and the day's
   `schedule.daylight` (D-75) is the only source of a sun time. Design the day
-  table against those two rather than against the plan's raw documents.
+  table against those two rather than against the plan's raw documents. The
+  confirmation run on 0.5.0 quoted the right sun times (07:12, 16:01, 16:38)
+  but copied them into the prose by hand: the template is what should insert
+  them.
 - **Possibly the audit pass** from the rider's side: docs/plan/engineering.md
   § *The audit agent*. Judgement, so a delegated pass rather than a check.
 

@@ -539,3 +539,23 @@ def query_places(
             continue
         matched.append(place)
     return sorted(matched, key=lambda place: (place.at_km, place.key))
+
+
+def tag_breakdown(places: Iterable[Place], keys: Iterable[str]) -> list[tuple[str, int]]:
+    """How many of ``places`` carry each ``key=value`` of the given keys, most first.
+
+    What a cut list of :func:`query_places` cannot show: what the places left
+    out *are*. "147 match, 20 listed" says only that there is more; "historic=
+    wayside_cross 61, historic=castle 9" says which ``--tag`` narrows it to the
+    nine. ``keys`` are the ones the discovery categories query on, so a name or
+    a website never reads as a kind of place. A place counts once per pair it
+    carries, so the counts may sum past the number of places.
+    """
+    wanted = set(keys)
+    counts: dict[str, int] = {}
+    for place in places:
+        for key, value in place.tags.items():
+            if key in wanted:
+                pair = f"{key}={value}"
+                counts[pair] = counts.get(pair, 0) + 1
+    return sorted(counts.items(), key=lambda item: (-item[1], item[0]))

@@ -18,7 +18,9 @@ A brief naming:
   OSM reference discovery holds it by, and who put it on the list
   (`selected_by`: `planner`, or `rider` where the rider asked for it). Your
   definition says what a rider's candidate changes for your topic.
-- The path of the places artifact the candidates were read from.
+- Each candidate's discovered tags and the discovery source id it cites. The
+  discovery pass itself is not yours to read: the brief carries what you need
+  from it, and the run resolves your citations against it (D-41).
 - The route span the brief covers. Not the track: your context is bounded to
   positions along the route, because nothing you return is placed by you.
 - Your retrieval quota and your time bound, and the output path to write to.

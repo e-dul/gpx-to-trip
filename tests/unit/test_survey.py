@@ -21,6 +21,7 @@ from gpx_to_trip.survey import (
     place_from_element,
     query_places,
     query_radius_for,
+    tag_breakdown,
     vertex_spacing_for,
     within_radius,
 )
@@ -496,3 +497,20 @@ def test_a_query_filters_by_category_folded_name_and_tag():
     assert ids(name="zabka") == [2]
     assert ids(tags=[("shop", "convenience")]) == [2, 5]
     assert ids(tags=[("shop", None)]) == [2, 1, 5]
+
+
+def test_a_tag_breakdown_counts_the_queried_keys_most_first():
+    places = [
+        *_pass_for_query(),
+        _place(70.0, "attraction", 6, tags={"historic": "castle", "website": "x"}),
+    ]
+
+    breakdown = tag_breakdown(places, {"shop", "amenity", "historic"})
+
+    assert breakdown == [
+        ("shop=convenience", 2),
+        ("amenity=bench", 1),
+        ("amenity=shelter", 1),
+        ("historic=castle", 1),
+        ("shop=supermarket", 1),
+    ]

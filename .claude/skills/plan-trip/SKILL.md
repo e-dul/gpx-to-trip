@@ -414,8 +414,11 @@ Each brief carries, read back from the research plan rather than composed
 afresh:
 
 - That topic's claims, its quota, and each candidate's OSM reference, its name
-  as the places artifact holds it, its `at_km` and its `selected_by`; and the
-  path of that places artifact.
+  as the places artifact holds it, its `at_km`, its `selected_by`, its kept
+  tags and the discovery source id it cites (`query-places` gives both). Not
+  the path of the places artifact: a worker handed it reads it whole. A
+  services brief adds, per candidate's category, the `longest_gap` and
+  `longest_gap_covered_by` from `find-places-along-route`'s response.
 - The rider's interests as stated, and the route span.
 - **A scratch output path outside the run** — a worker writing into
   `<run>/workers/` puts unvalidated output there by its own hand, beside the
@@ -459,9 +462,10 @@ What the outcome obliges:
 
 - **A worker that fails or returns nothing is its own outcome, named**, and a
   day resting on that topic is `provisional`, whatever the other returned.
-- **Candidates with sources** reach a day by settling a break to them (step 6);
-  copy the workers' `Source` records into the plan draft's `sources`. A stop
-  from research is not `derived`.
+- **Candidates with sources** reach a day by settling a break to them (step 6).
+  Their `Source` records reach the plan through `save-plan` (step 7), with
+  every source a worker marked `conflicting`; do not copy them into the draft.
+  A stop from research is not `derived`.
 - **Research that established nothing** leaves the day `provisional`, the reason
   in its `uncertainties` (D-15), the question carried into the plan; discovery
   finding candidates does not change that (D-11).
@@ -561,8 +565,8 @@ uv run gpx-to-trip save-plan <draft.json> \
 
 - **The draft carries no `days`, `request` or discovery and worker
   `sources`**: the days come from the run's selection and its adjustment, the
-  request from the record the plan answers, and every source a day cites from
-  the run's registers (`sources_filled`). `title` is yours; a source no
+  request from the record the plan answers, and every source a day cites or a
+  worker marked `conflicting` from the run's registers (`sources_filled`). `title` is yours; a source no
   register holds is yours to add, or `source_ids_resolve` fails.
 - **One judgement per day, in riding order, or none** (`schema --model
   day-judgement`), written inside the run as `plans/day-<n>-judgement.json`.

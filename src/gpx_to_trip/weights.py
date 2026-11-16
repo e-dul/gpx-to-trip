@@ -57,8 +57,8 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # ``documented``, which is a tag saying a record exists somewhere, because
     # this is a record the run has read. It orders candidates inside the budget
     # and buys no reach, for the reason the tag weights buy none (D-32); what
-    # the figure should be is docs/plan/slice-8.md's question, like every other
-    # weight here.
+    # the figure should be is docs/plan/slice-8a.md's, fitted with the kind
+    # term like every other weight here.
     "researched": 0.5,
     # The only component that subtracts, and the only one read against a
     # moment rather than off the place alone: the hours the run already holds

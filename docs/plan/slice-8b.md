@@ -1,7 +1,7 @@
 # Slice 8b — the categories discovery does not query, and the settlement as a decision's unit
 
 **Status: proposed, not designed; split 2026-11-09.** Runs after
-docs/plan/slice-8.md and docs/plan/slice-8a.md.
+slice 8 (docs/plan/history.md) and docs/plan/slice-8a.md.
 
 **The split, and what it leaves here.** The natural-feature categories moved to
 slice 7d (docs/plan/history.md) task 13 — a tag filter with no rider text sent anywhere,
@@ -13,7 +13,7 @@ names produces kilometre marks for a whole trip. That half is
 slice 7e (docs/plan/history.md) task 20, decided there or deferred explicitly. What
 remains this slice's own is the settlement **category** — the query, the
 membership radius and the design questions below — because the radius is a
-constant fitted to one track and docs/plan/slice-8.md is where a second route
+constant fitted to one track and slice 8 (docs/plan/history.md) is where a second route
 judges one. A letter rather than a number for the reason the other
 letters carry: the numbers are identity and are cited across the specification,
 docs/plan/engineering.md and the other slice files; PLAN.md § Next action
@@ -28,7 +28,7 @@ settlement to do it, and this slice's premise rests on the project owner's
 reading rather than on anything a run measured, which PLAN.md § Planning the
 next slice makes the weaker kind of candidate.
 
-Moving it past docs/plan/slice-8.md also answers the one objection its own
+Moving it past slice 8 (docs/plan/history.md) also answers the one objection its own
 design note raised. The settlement work introduces a membership radius, and a
 constant fitted to one track is exactly what slice 8 exists to test; arriving
 after it means the radius is chosen with a second route in hand instead of
@@ -177,7 +177,7 @@ is.
 - **The day summary naming the towns along the way.** That is `render-report`,
   still deferred. This slice emits the data; the prose is later.
 - **Tuning the settlement radius on this route.** A radius scaled by `place`
-  rank is a fitted constant and docs/plan/slice-8.md is where constants fitted
+  rank is a fitted constant and slice 8 (docs/plan/history.md) is where constants fitted
   to one track meet a second one.
 - **`rank-candidates`.** A settlement is a candidate generator's input, not the
   ranking rule, which stays in docs/plan/engineering.md.

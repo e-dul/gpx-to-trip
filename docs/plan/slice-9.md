@@ -61,6 +61,48 @@ faults were about. What went wrong there was a retrieval returning a plausible
 answer, so the benchmark has to be able to say "this plan is coherent and
 wrong".
 
+## What slice 8's second route judged
+
+Slice 8 (docs/plan/history.md) ran `example/single-day-alt.gpx` — Żmigród –
+Ruda Sułowska – northern Wrocław, 96.2 km, flat, drawn in a route planner —
+twice on 2026-11-16 (runs `20261116T120150Z-single-day-alt` and
+`20261116T161840Z-single-day-alt`, package 0.4.0), beside the 64.7 km
+Bardo–Świdnica track every figure had been fitted to. One verdict per figure
+whose evidence was one route, confirmed by the owner on 2026-11-16. **Not
+exercised** is this route's answer, not an omission: a later route or a
+multi-day run is what can discriminate it. None of the figures changed between
+the two routes, so every plan in both used the same values; what changed after
+them is D-73 (no bare benches in `rest`).
+
+| Entry | Verdict | What decides it |
+| --- | --- | --- |
+| `DEFAULT_QUERY_BUDGET = 420` | **Held** | Every category answered in budget-sized chunks: `rest` in 3, `food` in 2, the rest in 1. No request failed, and none was given up on. |
+| Reach budget weights, 0.2 along and 2× off | **Not exercised** | No break chose between a candidate further along and one further off. Each rule match was the nearest in its kind: km 22.34 (+0.34 km), km 48.08 (+4.08 km, 855 m), km 66.15 (+0.15 km). |
+| Kind of place, and the weights' figures | **Did not hold** | The gap the entry names showed in every break. The rest break went to an artwork ("Skrzat Milicki Stawek"), the meal to a convenience shop scored like any named place, and break 3 to a shelter. A rider asking for snack breaks joined with resupply had no way to say it, and the shops at km 64.5 lost to a shelter 1.6 km on. Second run: the rest break took a shop (Rabat, km 22.3) only because it was nearest, and it gave way to a rider viewpoint at km 24 (D-63). Zawonia was again named by the rider, not proposed. No figure follows from either run: the fault is the missing term, not a value. |
+| `DEFAULT_REACH_BUDGET_M = 1000` | **Held** for rule matches; the agent's overrun recurs | Every rule match in both runs was within budget (second run: 138 m, 855 m, 144 m). In both runs the agent chose Dino (km 47.97) at 1410 m over Rabat at 855 m for better evidence of its hours: as a `settle`, and in the second run also as the rider's fixed stop. The budget is not built to weigh evidence, and neither overrun raised an issue (§ *Open*). |
+| A-16's factor and the minimum of 6 | **Not exercised** | First run: one day and no spare time, so nothing read the windows. They did find the start cluster, km 0–3 (rest 7.68, natural 7.59), which nothing used. Second run: the rider gave 20 minutes of spare time, but the agent placed them as four 5-minute stops without reading the windows. The figure was reachable, and it was the agent that skipped it. |
+| A-18's ±15 riding minutes | **Held**, as far as exercised | The move of break 1 by 2.5 km to the Ruda Sułowska ponds fit inside it. The area variant was not chosen, so whether its options are ones a rider would choose between is not answered. |
+| Duration-balanced strategy | **Not exercised** | A single day has no split to balance. |
+| `rest` extent, "do not narrow" | **Held** on gap length; **narrowed** by the owner (D-73) | 467 rest places, longest gap 9.6 km against the first route's 8.6 km, and a shelter answered a break. Benches were most of the category and none of what a question asked for, so `amenity=bench` is no longer queried (owner, 2026-11-16). |
+| Category radii | **Did not hold** against the reach budget | Of 659 natural and 234 attraction candidates, many lay 0.8–2.3 km off, past anything a break can reach: the mounds and the palaces at Blizocin and Sucha Wielka at 1.6 km. They were searched for nothing a plan could use. Water at 400 m found one tap, out of order; a wider radius would not change that, because rural taps are not mapped. No new figure: the radius and the budget need to agree, and which one moves is a decision. |
+| `DEFAULT_GAP_WARNING_KM = 30.0` | **Held** | It flagged the food gap (56.5 km), which the day turned on. It also flagged the water gap (95.7 km), but its `covered_by` reported the 52 shops inside it, which is what let the run read that gap correctly. |
+| A-12's stop budget, meal and hourly mark | **Held** for the budget, **did not hold** for the hourly mark | One meal for 4.4 h of riding, as the rider wanted, and the rider accepted the pattern. The hourly mark put nothing in the first hour, where the route's best stretch is (Żmigród castle and park, km 0–3). Its 4-minute breaks were also shorter than the rider's 5-minute looks, so each look became a request line. Second run: the same. The first hour again had nothing, and the rider filled it with a before-ride walk themselves. Once the 5-minute looks and the fixed meal arrived as request lines, they displaced every rule break: v2's derived budget is 0, and nothing in the plan says the derived rest was replaced. |
+| `DEFAULT_ASCENT_THRESHOLD_M = 3.0` (A-06) | **Did not hold** for planner-drawn tracks | Ascent is 342 m with no threshold, 291 m at 1 m and 241 m at 3 m, on elevations from a terrain model, which do not jitter. The trusted figure A-06's revisit trigger asks for (VeloPlanner's own ascent for this route) was not retrieved, so the route gives no replacement value. It shows that the threshold should depend on where the track's elevations came from. **Owner, 2026-11-16: not a priority.** Taking VeloPlanner's figure as the ascent would break assumptions, because the per-day and per-bin ascents would no longer add up to it. The possible direction is to adjust the threshold automatically until the computed ascent matches the planner's figure (docs/plan/engineering.md § *The ascent figure a GPX input carries*). Until then, the report notes the discrepancy. |
+| `DEFAULT_GAP_THRESHOLD_M = 500` | **Not exercised** | 8 gaps were reported (largest 1.2 km), but none was checked against a map, so whether they are gaps or a planner's thinned straight roads is not known. **Owner, 2026-11-16: not a priority.** The report notes the gaps; no map check is planned. |
+| 15 km places bins, 1 km rows | **Held** | The 15 km bins showed the food absence (none in km 30–75) at a glance; the 1 km rows found the clusters at km 0–3 and km 24–25. |
+| `DEFAULT_BUFFER_H = 0.75` | **Not exercised** | First run: no deadline. Second run: a hard 15:00, but the agent set 0.5 h, so the default was not read. A 0.5 h buffer was the threshold that turned v2's room into `suggest`; the room figure itself is 20 min short (§ *Found by the second route's second run*). |
+| A-17's cap of 40, quotas 12 / 5 | Cap **not exercised**, quotas **held as bounds**; the sights quota fell short of 9 candidates in the second run | 22 of 40 spent across both passes: the cap bound nothing. Both quotas were spent in full (12, 5, then 5 in pass 2). Whether 12 was enough for 7 sights is not answered: the two viewpoints went unsearched because they had no name, not for want of quota. Second run: 12 of 40 spent, with services not delegated (D-70). The sights quota was spent in full on 9 candidates (3 fetches, 9 searches) and settled 3. Four got one failed search or none, including the heavy spend (the km 24.0 platform, no operator page opened). The quota bound the work, and 12 does not settle 9 candidates' three claims each. Whether the fix is a larger quota or fewer candidates is open. |
+| D-67 checkpoint | **Held** as a mechanism, decline by kind included | Second run: "Skip museums/skansen" was declined by kind, reached `interests` quoted, and stayed out of the research plan. First run: the rider answered in one exchange, kept the selection and declined nothing. The two places it named as the heavy spend, Żmigród tower and the Ruda Sułowska platform, both returned nothing usable. Both were framed as entry questions, so the checkpoint confirmed what research would ask, not whether that was the right question (the Żmigród entry in § *The owner's feedback*). |
+
+**Left off the list** (2026-11-16, of 102 module-level constants): definitions
+and limits of the data (tag lists, field tuples, exit codes, the notice);
+what a response carries (`MAX_REPORTED_ITEMS`, `MAX_ALTERNATIVES`,
+`AREA_OPTIONS`), sized for a reader; figures measured against the Overpass
+endpoint rather than a route (docs/plan/engineering.md § *Query cost*); D-07's
+snapping tolerances; operational figures (cache TTLs, `MAX_MINIMUM_SEARCH`);
+`MAX_DAY_COUNTS`, which a single-day route cannot test (docs/plan/slice-10.md);
+and A-05's speed model, which no route can settle while riders state a speed.
+
 ## What it rests on
 
 Slices 5 to 8 are what it rests on. Slice 5 takes the measured defects out of
@@ -69,13 +111,14 @@ with one reach budget; it also makes a day machine-assembled, so a run's
 figures come from a tool rather than from whoever walked it. Slice 6 closes
 3.4's second worker. Slice 7 is the first run a rider drives rather than
 reviews, which is the only run that can show whether the workflow answers a
-person. Slice 8 runs a second route and hands this slice the list of which
-constants turned out to be route-specific — without which a benchmark cannot
-tell a rule from a coincidence.
+person. Slice 8 ran a second route and handed this slice the list of which
+constants turned out to be route-specific, § *What slice 8's second route
+judged* above — without which a benchmark cannot tell a rule from a
+coincidence.
 
 One thing it rests on that is not a slice. A benchmark is the first thing in
 the project that depends on the code's shape not moving, and slice 8 is the
-last slice that changes what the constants mean — so the module boundaries
+last slice that changed what the constants mean — so the module boundaries
 should be settled in between, not after. Both of the questions this rested on
 are settled: where a stop lives is D-40, and `places` was split into four
 modules by slice 7e (docs/plan/history.md) task 8a, ahead of `propose-stages`. What is left

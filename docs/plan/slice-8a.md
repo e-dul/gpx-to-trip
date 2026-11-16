@@ -2,7 +2,7 @@
 
 **Status: not started, and not designed yet.** Named here so the commitment
 survives the session that made it, the way docs/plan/slice-9.md was. It runs
-after docs/plan/slice-8.md; PLAN.md § Slice order carries the sequence and says
+after slice 8 (docs/plan/history.md); PLAN.md § Slice order carries the sequence and says
 why a letter rather than a number.
 
 The design notes are written and are not copied here: the two halves are
@@ -79,7 +79,12 @@ brief a tool **emits** cannot restate a name wrongly, cannot mislabel a lead as
 an answer and cannot forget D-19; what it cannot supply is *why these
 candidates and not the others*, which is the one thing the planner must write.
 A brief a tool emits is also a brief that can be small, which is pass 2's
-shared-preamble finding answered from the same side. The questions are in
+shared-preamble finding answered from the same side. The confirmation run on
+package 0.5.0 (2026-11-16) still assembled its first brief by reading
+`places-001.json` with Python for the candidates' `wikidata` and `wikipedia`
+tags; `query-places` now returns those tags and each category's source id,
+which is the material an emitted brief draws on. Its two workers used 65k and
+41k tokens: the figures a small brief is measured against. The questions are in
 pass 1 (docs/plan/history.md) § *What a controlled brief has to answer* and are not
 restated here: derived or authored, where it lives and what names it, whether
 the result cites the brief it answers, whether the spend is a report or a
@@ -148,7 +153,7 @@ the table is the correction: neither produces minutes.
   designed as a figure. It chooses between figures and decides whether to stop;
   it produces none.
 
-**Why this slice and not an earlier one.** Row 4 is a stop of zero minutes, and
+**Why this slice and not an earlier one.** Row 3 is a stop of zero minutes, and
 § *A two-minute stop is a different kind of offer* in docs/plan/engineering.md
 is where that kind of stop is designed: every stop this project can place is a
 break of ten minutes or more or a researched visit of forty, and the cheap one
@@ -171,7 +176,7 @@ the request that makes a handful of cheap stops the right output, which is what
    no source is refused, and a figure nobody looked for is distinct from one
    that was looked for and does not exist.
 2. **A stop has no origin field.** `PlannedStop.duration_min` is a bare
-   `NonNegativeFloat`; nothing says which of the four rows produced it, so the
+   `NonNegativeFloat`; nothing says which of the three rows produced it, so the
    chain collapses back into a number nobody can trace. The origin lands with
    the precedence, here, unless slice 7c (docs/plan/history.md)'s *a reported figure comes
    from an artifact* takes it first.
@@ -198,7 +203,7 @@ the request that makes a handful of cheap stops the right output, which is what
   from*: row 1 is §3.1's `StopCandidate` and that slice's. Row 2 and the
   §1 preference landed earlier, with slice 7a (docs/plan/history.md)'s P8, so what is
   left here is row 3 and the kind of stop it needs.
-- **docs/plan/slice-8.md has run.** Both tuning knobs — the cost threshold
+- **slice 8 (docs/plan/history.md) has run.** Both tuning knobs — the cost threshold
   under D-31 and the weight under D-32 — are figures fitted to one route, and
   how many candidates survive the shallow pass is what decides whether the
   output is a handful or the list this must not become. Tuning them on the
@@ -290,14 +295,16 @@ the request that makes a handful of cheap stops the right output, which is what
   one the rider did not name, and one left out is still eligible.
 - **The funnel's results are found through the run, not a glob.**
   `research.latest_merged_candidates`
-  ([research.py:527](../../src/gpx_to_trip/research.py#L527)) picks the newest
+  ([research.py:688](../../src/gpx_to_trip/research.py#L688)) picks the newest
   `workers/merged-candidates-*.json` by its file name, so a file the manifest
   does not record can be read, and *newest* has a second definition beside
-  `runs.latest_document` (D-22, D-45). Its callers are `match-stops --research`'s
-  fallback ([cli_places.py:931](../../src/gpx_to_trip/cli_places.py#L931)) and
-  [cli_day.py:674](../../src/gpx_to_trip/cli_day.py#L674). Here because a
-  staged funnel changes what a stage's result is and how a consumer names it.
-  Done when the fallback resolves through the run and
+  `runs.latest_document` (D-22, D-45). Its one caller is `adjust-variant`
+  ([cli_stages.py:643](../../src/gpx_to_trip/cli_stages.py#L643)), and
+  `latest_research_plan` reads the research plans the same way. Package 0.5.0
+  routed both through `research.numbered_documents`, which only skips a name
+  not ending in a number: still a glob, an interim fix rather than this one.
+  Here because a staged funnel changes what a stage's result is and how a
+  consumer names it. Done when both resolve through the run and
   `tests/repo/test_architecture.py` gains the rule that a core module does not list
   a run directory. Found 2026-11-11 (docs/plan/slice-7g.md task 2).
 - **`R4` — the coordinator's permissions are set nowhere.** AGENTS.md § Code
@@ -314,9 +321,9 @@ the request that makes a handful of cheap stops the right output, which is what
   `save-research-plan`, `save-worker-result` and `merge-research` still name
   their files by a glob count and write with `run.write_json`, so none has a
   manifest row
-  ([cli_plan.py:137](../../src/gpx_to_trip/cli_plan.py#L137),
-  [:354](../../src/gpx_to_trip/cli_plan.py#L354),
-  [:791](../../src/gpx_to_trip/cli_plan.py#L791)) — three of the four writers
+  ([cli_plan.py:164](../../src/gpx_to_trip/cli_plan.py#L164),
+  [:394](../../src/gpx_to_trip/cli_plan.py#L394),
+  [:844](../../src/gpx_to_trip/cli_plan.py#L844)) — three of the four writers
   slice 7e (docs/plan/history.md) task 21 found choosing their own path, moved here on
   2026-11-12 (owner) because a staged funnel changes what each document is.
   Each takes one of the three variants, and the choice D-44 asks for is made per
@@ -325,7 +332,10 @@ the request that makes a handful of cheap stops the right output, which is what
   worker's result answers its own topic, so it may stay a numbered call;
   a merge is a revision over the results it read, with them in `derived_from`.
   Done when all three write through `write_document` or `write_revision` and the
-  layout table in docs/development.md § runs names the new paths.
+  layout table in docs/development.md § runs names the new paths. The cost of
+  the glob showed twice: an agent's `research-plan-draft.json` beside the plans
+  crashed `save-research-plan` (slice 7f, slice 8); 0.5.0 skips such a name,
+  and a manifest row is what removes the cause.
 - **A short break settles on comfort where something worth a look is in
   reach.** Run `20261114T144756Z-single-day` (the owner riding; engineering
   note § *What the Bardo–Świdnica rider run found*): breaks sit at whole riding
@@ -425,7 +435,7 @@ the request that makes a handful of cheap stops the right output, which is what
 ## Hints for this slice's run, carried from slice 8
 
 Hints for whoever drives this slice's run, not tasks. The full guide is
-docs/plan/slice-8.md § *What to say during the run, and what each one
+slice 8 (docs/plan/history.md) § *What to say during the run, and what each one
 exercises*. These are its rows that the second route's second run left
 uncovered or only partly covered (§ *What the guide asked for, and what this
 run covered* there), each stated as it stands now.
@@ -441,9 +451,12 @@ run covered* there), each stated as it stands now.
 | §9 | Nothing to say. Read the report. | The A-06 and `DEFAULT_GAP_THRESHOLD_M` rows of slice 8's verdicts: not a priority, and the report notes them (owner, 2026-11-16). | Whether the report notes the ascent's dependence on the filter and the track's straight-line gaps. |
 
 Retest what slice 8's second run failed: resupply the rider had to name
-(open, above). Fixed in package 0.5.0 and worth confirming in a run: pins kept
-across `resolve-stops` (D-55), a rule-placed stop's arrival taken at its place,
-and the report's sun times read from the plan (D-75).
+(open, above). The confirmation run on 0.5.0 (2026-11-16) showed a rule-placed
+stop arriving when its place is reached (Skrzat km 24.47 at 09:36, the meal at
+km 48.08 at 10:45), and a decided position kept across two `resolve-stops`
+calls. Not yet shown in a run: a decided **place** kept across a re-run (the
+Dino choice came after the last one), so settle a place and then correct the
+request.
 
 ## What it must not become
 

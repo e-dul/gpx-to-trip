@@ -74,6 +74,7 @@ from .survey import (
     place_from_element,
     query_places,
     query_radius_for,
+    tag_breakdown,
     vertex_spacing_for,
     within_radius,
 )
@@ -1088,6 +1089,11 @@ def _tag_filter(text: str) -> tuple[str, str | None]:
     return key, value or None
 
 
+# How many tag values a cut query-places message names. The message is what
+# the event log keeps, so it is kept to a line; the data carries the rest.
+BREAKDOWN_IN_MESSAGE = 8
+
+
 def _add_query_places(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
@@ -1192,15 +1198,25 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
     # cheapest to reach, not the first along the route, so a cut never drops
     # one end of a stretch or one side of a point.
     listed = cheapest_to_reach(matched, MAX_REPORTED_ITEMS, args.at_km)
-    message = (
-        f"{len(matched)} place(s) match"
-        + (
-            f", the {len(listed)} cheapest to reach listed along the route"
-            if len(listed) < len(matched)
-            else ""
-        )
-        + "."
+    cut = len(listed) < len(matched)
+    # What the cut left out, by the tags the categories query on, so the next
+    # query can narrow by --tag instead of guessing names. In the message too:
+    # the event log keeps the message, so a run shows what each cut held.
+    breakdown = (
+        tag_breakdown(matched, {key for c in CATEGORIES.values() for key, _ in c.tags})
+        if cut
+        else []
     )
+    message = f"{len(matched)} place(s) match"
+    if cut:
+        named = ", ".join(f"{pair} {n}" for pair, n in breakdown[:BREAKDOWN_IN_MESSAGE])
+        more = len(breakdown) - BREAKDOWN_IN_MESSAGE
+        message += (
+            f", the {len(listed)} cheapest to reach listed along the route. By tag: {named}"
+            + (f" and {more} more" if more > 0 else "")
+            + "; narrow with --tag"
+        )
+    message += "."
     data = {
         "places_read": read.to_dict(),
         "filters": {
@@ -1213,6 +1229,10 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         },
         "matched": len(matched),
         "listed": len(listed),
+        # Every match counted, not only the listed ones; empty where nothing
+        # was cut. Capped like any list a response carries, the cut declared.
+        "breakdown": [{"tag": pair, "count": n} for pair, n in breakdown[:MAX_REPORTED_ITEMS]],
+        "breakdown_omitted": max(0, len(breakdown) - MAX_REPORTED_ITEMS),
         # The discovery source each listed category cites, so a brief or a
         # plan stop names it without reading the register (engineering.md).
         "source_ids": {

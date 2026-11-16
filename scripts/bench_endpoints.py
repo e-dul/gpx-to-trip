@@ -56,7 +56,7 @@ reports free slots. That reading is a refusal, not a latency. Slice 7f's run
 (2026-11-15) met it on the third reading of each query at the default pause.
 With ``--repeats`` above 1, raise ``--pause-s`` and check each reading's
 ``error`` before quoting a median. Planning never repeats a query, so the
-package does not meet this (docs/plan/slice-8.md).
+package does not meet this (slice 8 (docs/plan/history.md)).
 """
 
 from __future__ import annotations

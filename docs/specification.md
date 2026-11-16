@@ -191,7 +191,7 @@ facts. Revisit them when evidence changes.
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 | A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
 | A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
-| A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it that the reach budget's offset term admits, the best three by D-32's weight named as options. Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/stops.py` (D-58). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-8.md). |
+| A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it that the reach budget's offset term admits, the best three by D-32's weight named as options. Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/stops.py` (D-58). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-9.md). |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
@@ -1115,7 +1115,7 @@ stop with a bench instead of an unnamed platform 40 m cheaper.
 1.307 — so the two windows keep their order and the rule's output is unchanged
 on this route. That is a real answer rather than a null one, and it is the same
 shape as A-16's core factor: a second route is the cheapest thing that can
-tell the weight from a property of Bardo–Świdnica (docs/plan/slice-8.md).
+tell the weight from a property of Bardo–Świdnica (docs/plan/slice-9.md).
 
 **Where the weights are derived matters.** `bin_candidate_weights` computes
 them where an area is *read*, never into the route-bins table, because that
@@ -1189,7 +1189,7 @@ budget and both weights, and each nearest candidate carries its own
 `reach_cost_m`. A refusal is then readable in the terms the rule decides on,
 rather than as a distance a reader has to re-weigh. Both weights are fitted to
 three cases on one route and are the first thing a second route has to test
-(docs/plan/slice-8.md).
+(docs/plan/slice-9.md).
 
 ### D-30 — A day is built by a tool from the run's own documents, and versioned
 
@@ -2323,8 +2323,9 @@ different request version than the plan answers.
 
 - **What the run holds is filled, not retyped** (amended 2026-11-16, slice 8):
   a draft with no `request` takes the record's, and every source id a day
-  cites that the draft's `sources` lack is copied from the run's discovery
-  registers and saved worker results (`sources_filled`). An id the run does
+  cites, or a worker marked `conflicting` (D-28), that the draft's `sources`
+  lack is copied from the run's discovery registers and saved worker results
+  (`sources_filled`). An id the run does
   not hold stays missing, so `source_ids_resolve` still fails on it. Slice 7f's
   closing run and both runs of slice 8 merged both into the draft by script.
 
@@ -2563,7 +2564,7 @@ counted a visit twice (D-60). Everything a rider sees now comes from a variant
 the agent chose and recorded.
 
 Rejected: keeping the flags those commands took. `--target` and
-`--reach-budget-m` are project defaults docs/plan/slice-8.md judges; `--date`
+`--reach-budget-m` are project defaults whose verdicts are in docs/plan/slice-9.md; `--date`
 is the request's; `--allowance-min` is docs/plan/slice-8b.md's *time in the
 area*; `--core-factor` became `peak_ratio` (D-58); a speed or stop-time flag is
 a rider fact (D-54). Rejected too: migrating old runs, and a duplicate-stop
@@ -2733,7 +2734,7 @@ run's `tool_version` tells a run that could read and move from one that could
 not.
 
 Rejected: a score combining the counts (D-23 keeps the dimensions apart, and a
-weight would be fitted to one route — docs/plan/slice-8.md); a rule that moves
+weight would be fitted to one route — docs/plan/slice-9.md); a rule that moves
 a break (D-31); a reading for the rider's own stop that points elsewhere on the
 route; resetting the riding clock at a moved break (D-63); a type of its own
 for the readings (`StopNearby`, built and dropped the same day: `StopAlternative`

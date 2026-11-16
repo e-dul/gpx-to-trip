@@ -588,8 +588,12 @@ has its kept tags and `reach_cost_m`: from a point, D-31's figure, the one a
 break is matched on; over a stretch, twice its offset. At most
 `MAX_REPORTED_ITEMS` are listed, the cheapest to reach, in route order;
 `matched` counts them all, so a cut drops what is farthest to reach and never
-one end of the stretch. `source_ids` names the discovery source each listed
-category cites. A name here is not a match (D-55).
+one end of the stretch. Where the list is cut, `breakdown` counts every match
+by the `key=value` tags the categories query on, most first (`historic=castle
+7`), so the next call narrows with `--tag` rather than guessing names; the
+message names the first eight, which is what the event log keeps.
+`source_ids` names the discovery source each listed category cites. A name here
+is not a match (D-55).
 
 ### resolve-stops
 
@@ -757,9 +761,9 @@ A run with no request record is refused (`request_missing`; `save-request`
 takes a rider's own file too), as are a draft whose `request` differs from the
 record (`plan_request_mismatch`) and candidates resolved against another request
 version (`plan_inputs_disagree`). A draft with no `request` takes the record's,
-and every source id a day cites that the draft's `sources` lack is copied from
-the run's discovery registers and saved worker results, listed in
-`sources_filled`; an id the run does not hold stays missing, for
+and every source id a day cites, or a worker marked `conflicting`, that the
+draft's `sources` lack is copied from the run's discovery registers and saved
+worker results, listed in `sources_filled`; an id the run does not hold stays missing, for
 `source_ids_resolve` to fail. A stop answering a rider-named line carries its
 `candidate_id`; a line no stop answers goes in `unresolved_stops` (D-56).
 

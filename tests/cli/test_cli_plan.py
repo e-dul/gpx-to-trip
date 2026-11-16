@@ -1999,6 +1999,28 @@ def test_save_plan_copies_the_request_and_the_sources_the_days_cite_from_the_run
     assert checks["source_ids_resolve"] == "fail"
 
 
+def test_save_plan_brings_in_a_conflicting_worker_source_no_stop_cites(capsys, tmp_path):
+    """Slice 8's closing run on 0.5.0: `sights-s3` was copied in by hand (D-28)."""
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    _record_request(run, plan)
+    result = WorkerResult(
+        worker="research-sights",
+        task="sights",
+        sources=[
+            Source(id="sights-s3", title="A page that disagrees", status="conflicting"),
+            Source(id="sights-s4", title="A page nobody cites", status="used"),
+        ],
+    )
+    (Path(run) / "workers" / "research-sights-1.json").write_text(
+        result.model_dump_json(), encoding="utf-8"
+    )
+
+    _, envelope = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
+
+    assert envelope["data"]["sources_filled"] == ["sights-s3"]
+
+
 def _resolved_run(capsys, tmp_path, single_day_gpx) -> tuple[str, dict, str]:
     """A run whose request names one stop, resolved by resolve-stops."""
     run = _searched_run(

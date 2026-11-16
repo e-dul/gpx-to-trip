@@ -103,14 +103,13 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-8   the second route; the rider drives it, one correction
-└── 8a  the research funnel and the controlled brief
-    └── 8b  the settlement as a category and a unit
-        └── 8c  engineering.md triaged, code structure           placeholder
-            └── 9   the benchmark, single-day regression coverage
-                └── 10  multi-day, the overnight area            placeholder
-                    └── 11  the report emitted by code           placeholder
-                        └── 12  the demo: viewer and recording   placeholder
+8a  the research funnel and the controlled brief
+└── 8b  the settlement as a category and a unit
+    └── 8c  engineering.md triaged, code structure           placeholder
+        └── 9   the benchmark, single-day regression coverage
+            └── 10  multi-day, the overnight area            placeholder
+                └── 11  the report emitted by code           placeholder
+                    └── 12  the demo: viewer and recording   placeholder
 ```
 
 - **8b is what is left of the settlement work**: the category and its fitted
@@ -650,12 +649,11 @@ report section in that path runs through a tested tool, not model prose.
 Use one manageable example trip. Avoid designing a large evaluation suite
 before the basic workflow works.
 
-"One trip" bounds the suite, not the evidence. A second single-day route is
-slice 8's work (docs/plan/slice-8.md), because every constant in the project
-was fitted to one track and nothing yet distinguishes a rule from a property
-of that track. The correction clause below is exercised in slice 8
-(docs/plan/slice-8.md task 3), the first run a rider drives on a route the
-figures were not tuned for.
+"One trip" bounds the suite, not the evidence. A second single-day route was
+slice 8's work (docs/plan/history.md), because every constant in the project
+was fitted to one track; its verdicts are docs/plan/slice-9.md § *What slice
+8's second route judged*. The correction clause below was exercised there, the
+first run a rider drove on a route the figures were not tuned for.
 
 - [ ] Run a complete planning scenario using live research.
 - [ ] Inspect worker outputs and source references.
@@ -781,13 +779,13 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-8.md**: the second route, **ready to be closed**. Its tasks
-are done, its verdicts confirmed, and its triage done (owner, 2026-11-16): the
-open entries of its two runs and slice 7f's closing run are fixed in 0.5.0
-(D-72–D-75) or assigned, in its § *The triage*. Slice 7f closed 2026-11-16
-(docs/plan/history.md). docs/plan/slice-8c.md, the
-second consolidation — engineering.md triaged, the planning load trimmed, closed
-slice files removed, the code-structure items — runs before slice 9.
+**No slice is active.** Slice 8, the second route, closed 2026-11-16
+(docs/plan/history.md): its verdicts are docs/plan/slice-9.md § *What slice
+8's second route judged*, its fixes are package 0.5.0 (D-72–D-75), and every
+open finding of its runs went to 8a, 8b, 8c, docs/plan/engineering.md or
+docs/plan/future.md. Next by § Slice order is docs/plan/slice-8a.md, not yet
+designed; docs/plan/slice-8c.md now opens with a top priority — the tools
+slice 8's runs did without — and its order against 8a and 8b is still open.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here. Passes 1 and

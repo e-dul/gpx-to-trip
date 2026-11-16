@@ -1216,6 +1216,8 @@ def test_query_places_lists_a_stretch_without_the_pass_read_whole(capsys, tmp_pa
     assert (data["matched"], data["listed"]) == (2, 2)
     assert "lat" not in data["places"][0]
     assert data["places_read"]["chosen"] == "newest"
+    assert (data["breakdown"], data["breakdown_omitted"]) == ([], 0)
+    assert "By tag" not in envelope["message"]
 
 
 def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(
@@ -1228,12 +1230,26 @@ def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(
         tmp_path,
         single_day_gpx,
         [
-            _found(f"Shop {i}", 1.0 + i, category="supplies", osm_id=i, offset_m=10.0 * i)
+            _found(
+                f"Shop {i}",
+                1.0 + i,
+                category="supplies",
+                osm_id=i,
+                offset_m=10.0 * i,
+                tags={"shop": "supermarket"},
+            )
             for i in range(1, count + 1)
         ],
         {"supplies": 1500.0},
     )
-    run_far = _found("Far off, first", 0.5, category="supplies", osm_id=99, offset_m=1400.0)
+    run_far = _found(
+        "Far off, first",
+        0.5,
+        category="supplies",
+        osm_id=99,
+        offset_m=1400.0,
+        tags={"shop": "supermarket"},
+    )
     places_path = Path(open_run(run).latest_document("places")["path"])
     document = json.loads((Path(run) / places_path).read_text(encoding="utf-8"))
     document["places"].append(run_far)
@@ -1245,6 +1261,9 @@ def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(
     assert (data["matched"], data["listed"]) == (count + 1, MAX_REPORTED_ITEMS)
     names = [p["name"] for p in data["places"]]
     assert "Far off, first" not in names and names[0] == "Shop 1"
+    # Every match is counted, the one the cut dropped included.
+    assert data["breakdown"] == [{"tag": "shop=supermarket", "count": count + 1}]
+    assert "By tag: shop=supermarket" in envelope["message"]
     assert [p["at_km"] for p in data["places"]] == sorted(p["at_km"] for p in data["places"])
 
 
