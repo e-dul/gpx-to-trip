@@ -32,6 +32,13 @@ If the request needs any of these, say so plainly and plan what is left.
 Every call takes `--run <run dir>`, so the run records it. A call without it
 goes unrecorded and did not happen as far as the run is concerned.
 
+**One command per call, and a non-zero exit stops the step.** A command chained
+after a refusal runs on whatever the refused one left on disk; repair the
+refusal and run the step again. Research is guarded by the tools as well:
+`merge-research` refuses a newest research plan with a topic no saved result
+answers (`research_topic_unanswered`), and `adjust-variant` refuses research
+planned and not merged (`research_not_merged`) (D-71).
+
 Prefix each with `uv run`. If `uv` is missing,
 `export PATH="$HOME/.local/bin:$PATH"`.
 
@@ -424,7 +431,10 @@ uv run gpx-to-trip merge-research --run <run>
   spend is unknown, not zero, and "neither worker borrowed" is a figure only
   once both reported.
 - `merge-research` writes `workers/merged-candidates-<n>.json`, one candidate
-  per place. **Take a stop's name from there**, never from a worker's string.
+  per place, from every pass's results (D-64). **Take a stop's name from
+  there**, never from a worker's string. It runs once every topic of the newest
+  research plan has a saved result; a refused result is repaired and saved
+  again first (D-71).
 
 What the outcome obliges:
 

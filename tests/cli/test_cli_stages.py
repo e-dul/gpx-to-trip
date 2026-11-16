@@ -339,6 +339,62 @@ def test_adjust_variant_applies_nothing_when_one_adjustment_is_wrong(
     assert open_run(run).latest_document("adjustment") is None
 
 
+def _empty_draft(tmp_path) -> str:
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(json.dumps({"adjustments": []}))
+    return str(draft)
+
+
+def _write_research(run: str, plans: int, merged_for: str | None) -> None:
+    """Research artifacts by name only: the check reads which plan a merge was for."""
+    workers = Path(run) / "workers"
+    workers.mkdir(exist_ok=True)
+    for version in range(1, plans + 1):
+        (workers / f"research-plan-{version}.json").write_text("{}")
+    if merged_for is not None:
+        (workers / "merged-candidates-1.json").write_text(
+            json.dumps({"research_plan": str(workers / merged_for), "candidates": []})
+        )
+
+
+def test_adjust_variant_refuses_research_planned_and_never_merged(capsys, tmp_path, single_day_gpx):
+    """Slice 8's run: a refused merge left the pass-1 list, and the adjustment read it (D-71)."""
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
+    _write_research(run, plans=2, merged_for="research-plan-1.json")
+
+    code, envelope = _run(capsys, "adjust-variant", _empty_draft(tmp_path), "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "research_not_merged")
+    assert issue["detail"]["research_plan"] == "research-plan-2.json"
+    assert issue["detail"]["merged_for"] == "research-plan-1.json"
+    assert open_run(run).latest_document("adjustment") is None
+
+
+def test_adjust_variant_refuses_a_research_plan_with_no_merge_at_all(
+    capsys, tmp_path, single_day_gpx
+):
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
+    _write_research(run, plans=1, merged_for=None)
+
+    code, envelope = _run(capsys, "adjust-variant", _empty_draft(tmp_path), "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue(envelope, "research_not_merged")["detail"]["merged_candidates"] is None
+
+
+def test_adjust_variant_reads_a_merge_of_the_newest_plan(capsys, tmp_path, single_day_gpx):
+    run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
+    _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
+    _write_research(run, plans=1, merged_for="research-plan-1.json")
+
+    code, envelope = _run(capsys, "adjust-variant", _empty_draft(tmp_path), "--run", run)
+
+    assert code == EXIT_OK, envelope
+
+
 def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
     capsys, tmp_path, single_day_gpx
 ):

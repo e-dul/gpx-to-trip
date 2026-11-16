@@ -1406,8 +1406,8 @@ What this would change, and why none of it is obvious yet:
 
 Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. When the room before
 a deadline is put to the rider, and when the buffer is named in the report, is
-docs/plan/slice-7f.md's spare-time rule, which carries that evidence. What is
-left is the buffer's shape.
+D-68's spare-time rule, which carries that evidence. What is left is the
+buffer's shape, and where the buffer is stated.
 
 `DEFAULT_BUFFER_H = 0.75` (src/gpx_to_trip/pacing.py:30) is a flat figure per
 day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
@@ -1417,6 +1417,11 @@ day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
       tested in docs/plan/slice-8.md § *What it tests*; the shape is decided
       here. Slice 7f's rule uses the buffer as its threshold, so a change of
       shape changes when the rider is asked.
+- [ ] Whether the buffer is stated only where it changes something. D-68 states
+      it once per day, because `finish_time` and `day_end_time` include it and
+      an unstated buffer is an hour the reader cannot see. Leaving it out on a
+      day where it changes nothing needs an end time without the buffer from
+      code (moved from slice 7f, 2026-11-16).
 - [ ] Where a buffer the rider states lives. Raised 2026-11-15 from slice 7f's
       closing run: the rider said "keep 20min buffer", and D-54 makes the
       buffer the planner's setting (`--buffer-h`), not a request field, so the

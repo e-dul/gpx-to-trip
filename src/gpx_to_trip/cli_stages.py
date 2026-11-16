@@ -10,6 +10,7 @@ from typing import Any
 from . import research
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .models import (
+    MergedCandidates,
     RequestRecord,
     StageAdjustment,
     StageProposal,
@@ -493,6 +494,49 @@ def _add_adjust_variant(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_adjust_variant)
 
 
+def _research_not_merged(merged_path: Path | None, plan_path: Path | None) -> Issue | None:
+    """A refusal where the run's newest research plan has no merge of its own (D-71).
+
+    The adjustment reads the newest merged list. Where that list was merged
+    before the newest plan, or none was, a chained command line runs the
+    adjustment on research the newest plan's workers never entered — slice 8's
+    run, where a refused merge left the pass-1 list in place. A run with no
+    research plan has nothing to merge and is not refused; an unreadable merged
+    list is reported by the read that follows.
+    """
+    if plan_path is None:
+        return None
+    merged_for = None
+    if merged_path is not None:
+        try:
+            merged_for = MergedCandidates.model_validate_json(
+                merged_path.read_text(encoding="utf-8")
+            ).research_plan
+        except (OSError, ValueError):
+            return None
+    if merged_for is not None and Path(merged_for).name == plan_path.name:
+        return None
+    return Issue(
+        code="research_not_merged",
+        severity="error",
+        message=(
+            f"The run's newest research plan, {plan_path.name}, has no merged research: "
+            + (
+                f"the newest merge, {merged_path.name}, was made for "
+                f"{Path(merged_for).name if merged_for else 'no research plan'}."
+                if merged_path is not None
+                else "the run holds no merge."
+            )
+            + " Save every topic's result and run merge-research first."
+        ),
+        detail={
+            "research_plan": plan_path.name,
+            "merged_candidates": merged_path.name if merged_path is not None else None,
+            "merged_for": Path(merged_for).name if merged_for else None,
+        },
+    )
+
+
 def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     """Recompute the run's selected variant with the draft's adjustments, and save it.
 
@@ -570,6 +614,11 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         )
 
     research_path = research.latest_merged_candidates(run.path)
+    unmerged = _research_not_merged(research_path, research.latest_research_plan(run.path))
+    if unmerged is not None:
+        return Result.from_issues(
+            ADJUST, "Refused to adjust: the newest research is not merged.", None, [unmerged]
+        )
     researched: dict[tuple[str, int], list[str]] = {}
     if research_path is not None:
         try:

@@ -55,6 +55,7 @@ __all__ = [
     "apply_budget",
     "claim_key",
     "latest_merged_candidates",
+    "latest_research_plan",
     "merge_worker_results",
     "not_delegated_result",
     "place_reference",
@@ -64,6 +65,7 @@ __all__ = [
     "spend_issues",
     "spend_report",
     "topic_for",
+    "unanswered_topics",
     "unknown_references",
 ]
 
@@ -556,6 +558,7 @@ def not_delegated_result(
             "was delegated"
         ),
         retrievals_spent=0,
+        research_plan_version=plan.version,
         delegated=False,
         budget_note=(
             f"Not delegated; 0 of {topic.retrieval_quota} retrievals spent. The planner's "
@@ -627,6 +630,43 @@ class Researched:
                 "was favourable: what a finding means is the coordinator's judgement."
             ),
         }
+
+
+def latest_research_plan(run_path: Path) -> Path | None:
+    """The newest research plan in the run, or None when it holds none."""
+    found = sorted(
+        (run_path / "workers").glob("research-plan-*.json"),
+        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
+    )
+    return found[-1] if found else None
+
+
+def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> list[Issue]:
+    """The topics of ``plan`` no saved result answers, as refusals (D-71).
+
+    A result answers a topic when it carries the topic's worker and the plan's
+    version, which ``save-worker-result`` stamps. A result from an earlier plan
+    by the same worker does not answer it, however its places overlap: that is
+    how a refused pass-2 result went unnoticed in slice 8's run, the merge
+    joining pass 1's result in its place. Research across plans is still merged
+    whole (D-64); only the newest plan has to be answered in full.
+    """
+    answered = {result.worker for result in results if result.research_plan_version == plan.version}
+    return [
+        Issue(
+            code="research_topic_unanswered",
+            severity="error",
+            message=(
+                f"The {topic.name} topic of research plan {plan.version} has no saved result "
+                f"from {topic.worker}. Save its result with save-worker-result first; a "
+                "refused result is repaired and saved again, a worker that found nothing "
+                "saves an empty result naming why."
+            ),
+            detail={"topic": topic.name, "worker": topic.worker, "research_plan": plan.version},
+        )
+        for topic in plan.topics
+        if topic.worker not in answered
+    ]
 
 
 def latest_merged_candidates(run_path: Path) -> Path | None:

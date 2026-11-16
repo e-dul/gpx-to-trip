@@ -11,7 +11,7 @@
 > | 3, the position of a stretch constraint | docs/specification.md §6, open |
 > | 4, a check reads a constraint from the conversation | slice 7e (docs/plan/history.md) task 4b |
 > | 5, one correction after the plan exists | docs/plan/slice-8.md task 3 |
-> | 6, a rider's narrowing as data | the research plan (D-36), slice 7e (docs/plan/history.md) tasks 1 and 7, docs/plan/slice-7f.md's subtraction checkpoint, docs/plan/slice-8a.md's addition half |
+> | 6, a rider's narrowing as data | the research plan (D-36), slice 7e (docs/plan/history.md) tasks 1 and 7, D-67's subtraction checkpoint, docs/plan/slice-8a.md's addition half |
 
 **Status: in progress, and interrupted deliberately.** Split out of the former
 slice 7, whose second half is now docs/plan/slice-8.md. This half needs nothing

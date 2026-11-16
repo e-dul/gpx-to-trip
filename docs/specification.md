@@ -2874,6 +2874,32 @@ Rejected: the coordinator writing the result through `save-worker-result`
 topic with no result (a topic with nothing on record reads as one never
 considered).
 
+### D-71 — The newest research plan is answered in full before research is used
+
+`save-worker-result` stamps each result with the version of the research plan
+it was saved against (`research_plan_version`, left out of the worker's
+contract; `save-research-plan` stamps its not-delegated results, D-70).
+`merge-research` refuses, writing nothing, where a topic of the run's newest
+research plan has no result stamped with that plan's version
+(`research_topic_unanswered`), whether the results are read from the run or
+named with `--result`. Results of every plan are still merged together
+(D-64): a later pass extends what earlier passes established. `adjust-variant`
+refuses where the run holds a research plan and its newest merge was made for
+an earlier one, or none was made (`research_not_merged`). A topic a worker
+found nothing for is answered by an empty result naming why, so the refusal
+never traps a run. Package 0.4.0.
+
+Reason: slice 8's run, pass 2. `save-worker-result` refused the sights result,
+and `merge-research` and `adjust-variant`, chained on the same shell line, ran
+on pass 1's sights result instead; nothing reported the gap. A rule in the
+skill alone is not a check.
+
+Rejected: a warning (it exits 0, so a chained line continues); matching a
+result to the newest plan by its worker and places (a pass-1 result whose
+places overlap pass 2's candidates would pass for its answer); requiring every
+candidate to be researched or named in `failed_research` (a worker may stop at
+its quota, and a skipped candidate is already reported there).
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

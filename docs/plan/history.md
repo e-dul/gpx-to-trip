@@ -1,7 +1,7 @@
 # Plan history
 
-One line per slice or planning document that closed and was deleted on
-2026-11-14 (docs/documentation.md: a slice closes by emptying its file). The
+One line per slice or planning document that closed and was deleted, from
+2026-11-14 on (docs/documentation.md: a slice closes by emptying its file). The
 text is in git at the commit named — `git show <commit>:docs/plan/<file>`
 opens it — and *Last changed* is the file's last commit date. What a closed
 slice decided is in the `D-` entries it names; what it left open moved to the
@@ -18,6 +18,7 @@ slice or document that owns it before the file was deleted.
 | `slice-7a.md` | The system reviewed and its decisions written down | 2026-11-14 | `2a69747` | D-02e, D-04a |
 | `slice-7e.md` | §3.1 resolves what the rider named, §4 proposes stages; closing run `20261114T110140Z-single-day` | 2026-11-14 | `2a69747` | D-49, D-51–D-64 |
 | `slice-7b.md` | A break's position read against what is near it; closing run `20261114T144756Z-single-day`, the owner's own request at 15 km/h rather than scenario 1: break and purpose readings reported (the lake meal listed three food places), breaks settled by the agent (no `move` used), three numbered proposals, plan v3 valid; the scenario-1 cluster is shown by `tests/test_stages.py` only | 2026-11-14 | `b3d0d0d` | D-65 |
+| `slice-7f.md` | Two decided rules (the checkpoint before research, the spare-time rule), FLW-08/09 and the test suite's layout; closing run `20261115T075629Z-single-day`, Bardo–Świdnica to a 17:00 train: closed `complete`, plan v3, two places declined by name held out of both research plans, its findings slice 8's register | 2026-11-15 | `f13372e` | D-66–D-68 |
 | `pass-1.md` | The owner plans a trip by hand against the procedure; findings sent to the slices that fixed them | 2026-11-06 | `2a69747` | — |
 | `pass-2.md` | The same track from a heavily constrained request; findings sent on likewise | 2026-11-06 | `2a69747` | — |
 | `slice-7a-map.md` | Slice 7a task 1's dependency and flow map, frozen at 2026-11-09 | 2026-11-09 | `2a69747` | — |

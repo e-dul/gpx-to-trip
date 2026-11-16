@@ -580,7 +580,7 @@ def test_the_merged_file_is_what_a_weight_reads_research_from(capsys, tmp_path):
 def test_a_finding_citing_no_source_is_not_counted_as_research(capsys, tmp_path):
     """A claim with no record behind it established nothing checkable (D-17)."""
     run = _discovery_run(capsys, tmp_path)
-    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
     _save_result(
         capsys,
         tmp_path,
@@ -666,7 +666,7 @@ def test_two_workers_on_one_place_become_one_candidate_citing_both(capsys, tmp_p
 
 def test_an_unpositioned_candidate_keeps_the_workers_name_and_is_reported(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
-    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
     _save_result(
         capsys,
         tmp_path,
@@ -713,7 +713,8 @@ def test_merging_without_a_research_plan_says_the_claims_are_unknown(capsys, tmp
 
 def test_a_worker_owning_no_topic_is_reported(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
-    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+    _save_result(capsys, tmp_path, run, _worker_result(), name="sights.json")
     _save_result(
         capsys,
         tmp_path,
@@ -774,7 +775,8 @@ def test_the_merge_reports_what_each_topic_spent_against_its_quota(capsys, tmp_p
 
 def test_reaching_the_cap_is_reported_as_a_declared_limit(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
-    document = _research_plan(retrieval_cap=12)
+    document = _plan_without_services_candidates()
+    document["retrieval_cap"] = 12
     document["topics"][0]["retrieval_quota"] = 7
     _save_research_plan(capsys, tmp_path, run, document)
     _save_result(
@@ -2166,3 +2168,64 @@ def test_the_worker_contract_is_not_merged_as_a_result(capsys, tmp_path):
 
     assert code == EXIT_OK
     assert len(envelope["data"]["results"]) == 2
+
+
+# --- D-71: the newest research plan is answered before it is merged -------------------
+
+
+def test_save_worker_result_stamps_the_plan_it_answers(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+
+    # A worker's own figure is replaced, like the elapsed time.
+    _, envelope = _save_result(
+        capsys, tmp_path, run, _worker_result(research_plan_version=1), name="sights.json"
+    )
+
+    saved = WorkerResult.model_validate_json(
+        Path(envelope["data"]["path"]).read_text(encoding="utf-8")
+    )
+    assert saved.research_plan_version == 2
+
+
+def test_a_refused_result_left_out_of_a_second_pass_stops_the_merge(capsys, tmp_path):
+    """Slice 8's run: pass 2's sights result was refused, and the merge took pass 1's."""
+    run = _researched_run(capsys, tmp_path)
+    _run(capsys, "merge-research", "--run", run)
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    issue = _issue(envelope, "research_topic_unanswered")
+    assert issue["detail"] == {
+        "topic": "sights",
+        "worker": "research-sights",
+        "research_plan": 2,
+    }
+    assert len(list((Path(run) / "workers").glob("merged-candidates-*.json"))) == 1
+
+
+def test_results_named_by_hand_are_checked_against_the_newest_plan_too(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+    earlier = sorted((Path(run) / "workers").glob("research-sights-*.json"))
+
+    code, envelope = _run(
+        capsys, "merge-research", "--run", run, *(f"--result={p}" for p in earlier)
+    )
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "research_topic_unanswered" in [i["code"] for i in envelope["issues"]]
+
+
+def test_a_second_pass_answered_in_full_merges_with_the_first(capsys, tmp_path):
+    """Research across passes is still one register (D-64); only the gate is new."""
+    run = _researched_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+    _save_result(capsys, tmp_path, run, _worker_result(), name="sights-2.json")
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK, envelope["message"]
+    assert len(envelope["data"]["results"]) == 4  # two from pass 1, two from pass 2

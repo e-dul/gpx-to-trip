@@ -1519,6 +1519,17 @@ class WorkerResult(StrictModel):
             "where the run holds no research plan, which is unknown and not zero."
         ),
     )
+    # Stamped by save-worker-result, never by the worker: which research plan
+    # the result answers. merge-research reads it to refuse a merge the newest
+    # plan's topics are not all answered in (D-71).
+    research_plan_version: SkipJsonSchema[PositiveInt | None] = Field(
+        default=None,
+        description=(
+            "The version of the research plan this result was saved against, stamped by "
+            "`save-worker-result` from the run's newest plan, or by `save-research-plan` for "
+            "a topic it recorded as not delegated. Null where the run held no research plan."
+        ),
+    )
     # Written false only by save-research-plan, for a topic it gave no
     # candidates, and refused from a worker: a result no worker produced has to
     # say so, or "nothing was looked for" reads as "nothing was found" (D-70).

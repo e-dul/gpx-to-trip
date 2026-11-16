@@ -103,7 +103,6 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-7f  two decided rules, open findings, test layout
 8   the second route; the rider drives it, one correction
 └── 8a  the research funnel and the controlled brief
     └── 8b  the settlement as a category and a unit
@@ -111,8 +110,6 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
             └── 9   the benchmark
 ```
 
-- **7f is deferrable**, and may be overtaken by 8 if a second route's verdict
-  makes a constant urgent.
 - **8b is what is left of the settlement work**: the category and its fitted
   radius, which is why it stays behind 8. Its other halves were built earlier
   (D-58's area-based variant, the natural-feature categories).
@@ -784,10 +781,9 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**docs/plan/slice-7f.md** (owner, 2026-11-14): built — the test-suite layout,
-FLW-08/09 (D-66, 0.3.1), the checkpoint before research (D-67, experimental)
-and the spare-time rule with `fee` kept (D-68, 0.3.2); `R4` moved to slice 8a. Then
-slice 8's second route (docs/plan/slice-8.md). docs/plan/slice-8c.md, the
+**docs/plan/slice-8.md**: the second route. Slice 7f closed 2026-11-16
+(docs/plan/history.md); its closing run's findings are slice 8's register,
+fixed so far as D-69–D-71 (0.4.0). docs/plan/slice-8c.md, the
 second consolidation — engineering.md triaged, the planning load trimmed, closed
 slice files removed, the code-structure items — runs before slice 9.
 

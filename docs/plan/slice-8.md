@@ -96,6 +96,13 @@ docs/specification.md as well.
   one run, which spent 21. A denser route with more candidates worth
   shortlisting is the first thing that can say whether the figure bounds
   anything real.
+- **D-67's checkpoint before research — experimental**, for slice 8a's stage
+  4 (moved from slice 7f, 2026-11-16): what a rider declines, single places or
+  kinds; whether a decline in `interests` holds through stages and
+  adjustment; whether the general question with the named heavy spend gets an
+  answer the agent can act on. Slice 7f's closing run gave one route's answer:
+  two single places declined by name, both held out of both research plans,
+  nothing declined by kind.
 
 ## Found by slice 7f's closing run, for this slice's register
 
@@ -146,13 +153,15 @@ this slice's tasks are written.
 The agent's own review of the run, triaged with the owner on 2026-11-15. Each
 entry carries its state, so it can be picked up from here.
 
-- **The agent chained commands past a refusal.** `save-worker-result` refused
+- *The agent chained commands past a refusal.* `save-worker-result` refused
   the pass-2 sights result, and `merge-research` and `adjust-variant` ran in the
   same shell line anyway, writing `merged-candidates-2` and `adjustment-v2`
-  without it; both were rerun after the repair. *Proposed, not decided*:
-  `merge-research` warns or refuses where a research plan's topic has no saved
-  result newer than the plan, rather than merging whatever is on disk; and the
-  skill says a non-`ok` status stops the step.(Research should be combined, on assumption that next calls extend the knowledge by deeper or wider research)
+  without it; both were rerun after the repair. *Done 2026-11-16 as D-71,
+  package 0.4.0*: a result is stamped with the plan it answers;
+  `merge-research` refuses a newest plan with an unanswered topic, still
+  merging every pass's results together, and `adjust-variant` refuses a
+  research plan with no merge of its own; the skill says one command per call,
+  a non-zero exit stopping the step.
 - *Report prose carried facts from model knowledge* (a sunset time, the
   dating of historic places), removed in the agent's self-review; no check
   reads report prose. *Skipped (owner, 2026-11-15).*
@@ -189,7 +198,7 @@ entry carries its state, so it can be picked up from here.
   § *What you are given*, skill step 5b), and step 5a says to mark a rider's
   ask so. In this run the snack candidates went in as `planner`, which the fix
   also closes.
-- **A services worker is delegated with nothing to do.** Pass 2's services
+- *A services worker is delegated with nothing to do.* Pass 2's services
   topic had no candidates, and "both briefs in one step" still sent a worker,
   about 20k tokens, to return the dependency verdict. *Done 2026-11-15 as
   D-70, package 0.3.5*: `save-research-plan` records a topic with no

@@ -36,12 +36,14 @@ from .report import SECTIONS, StopCounts, report_template
 from .request import plan_input_issues
 from .research import (
     assign,
+    latest_research_plan,
     merge_worker_results,
     not_delegated_result,
     place_reference,
     review_research_plan,
     spend_issues,
     spend_report,
+    unanswered_topics,
     unknown_references,
 )
 from .result import Issue, Result
@@ -340,7 +342,14 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     if plan is not None and plan.created_at is not None:
         gap = (datetime.now(UTC) - plan.created_at).total_seconds()
         elapsed = gap if gap >= 0 else None
-    result = result.model_copy(update={"elapsed_since_plan_s": elapsed})
+    result = result.model_copy(
+        update={
+            "elapsed_since_plan_s": elapsed,
+            # Which plan this answers, the tool's figure like the elapsed time:
+            # merge-research refuses a newest plan left unanswered (D-71).
+            "research_plan_version": plan.version if plan is not None else None,
+        }
+    )
 
     issues = [
         *_worker_result_issues(
@@ -781,7 +790,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             "joined to the place the run discovered, so there is nothing to join it to.",
         )
 
-    plan_path = Path(args.research_plan) if args.research_plan else _latest_research_plan(run.path)
+    plan_path = Path(args.research_plan) if args.research_plan else latest_research_plan(run.path)
     try:
         # Every plan of the run: the results merged are every result, so the
         # topics they answer and the cap they spent against are the run's (D-64).
@@ -795,6 +804,19 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             "merge-research",
             "research_plan_unreadable",
             f"Could not read the research plan from {plan_path}: {exc}",
+        )
+
+    # The newest plan must be answered in full before anything is merged: a
+    # refused result left on disk otherwise merges as whatever an earlier pass
+    # saved (slice 8's run, D-71). Checked on results passed by hand as well.
+    unanswered = unanswered_topics(results, plans[-1]) if plans else []
+    if unanswered:
+        return Result.from_issues(
+            "merge-research",
+            f"Refused to merge: research plan {plans[-1].version} has a topic no saved "
+            "result answers. Nothing was written.",
+            {"results": [str(path) for path in paths], "research_plan": str(plan_path)},
+            unanswered,
         )
 
     spend, spend_findings = spend_report(results, plans)
@@ -870,7 +892,7 @@ def _read_research_plan(run_path: Path) -> ResearchPlan | None:
     thing a result's response says, and a plan nobody can parse must not stop
     a worker's output entering the run.
     """
-    path = _latest_research_plan(run_path)
+    path = latest_research_plan(run_path)
     if path is None:
         return None
     try:
@@ -897,15 +919,6 @@ def _research_plans(run_path: Path, strict: bool = False) -> list[ResearchPlan]:
             if strict:
                 raise
     return plans
-
-
-def _latest_research_plan(run_path: Path) -> Path | None:
-    """The newest research plan in the run, or None when it holds none."""
-    plans = sorted(
-        (run_path / "workers").glob("research-plan-*.json"),
-        key=lambda path: int(path.stem.rsplit("-", 1)[-1]),
-    )
-    return plans[-1] if plans else None
 
 
 def _merged_candidates_count(run_path: Path) -> int:

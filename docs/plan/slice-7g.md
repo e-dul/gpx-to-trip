@@ -16,7 +16,7 @@ here: the retired-id index (docs/specification.md § 10) and
 docs/documentation.md § *How a document stays current* (finding lifecycle,
 slice closing, rule admission), three self-review items, PLAN.md § Next action
 cut to the active slice, and the external review triaged into
-docs/plan/slice-7f.md and deleted.
+slice 7f (docs/plan/history.md) and deleted.
 
 ## What it is for
 
@@ -143,7 +143,7 @@ sections before the load cut, so the cut measures what is left.
         map and its dossier, and slice x — 13 files, about 8,300 lines — each
         with its line in docs/plan/history.md, the full text at `2a69747`. None held an open
         item; slice x's checkboxes were the entries it had distributed. Moved
-        before deleting: the evidence behind docs/plan/slice-7f.md's three
+        before deleting: the evidence behind slice 7f's (docs/plan/history.md) three
         decided rules (from 7c), and pass 1's deferred *plan opens as a
         recommendation* (to docs/plan/future.md). The decisions they rest on are
         in their `D-` entries, kept whole by 7.1. Every path citing a deleted
