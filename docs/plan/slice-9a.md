@@ -56,6 +56,8 @@ correction, a failed research call and "a small regression check"; PLAN.md
 2. **Decide whether V1 is multi-day.** Two outcomes, each with what follows:
    - **Multi-day stays the bar.** Slice 10 is V1, and docs/vision.md
      § Success, milestone 4's *Done when* and the acceptance list stand.
+     The research budget across days (§ *Not decided*) goes to slice 10
+     with it.
    - **V1 is single-day.** Slice 10 moves to docs/plan/future.md as V1.1;
      docs/vision.md § Success, milestone 4's *Done when* and the acceptance
      items on overnight areas and the correction are rewritten to a single
@@ -127,3 +129,14 @@ to one instead.
   the owner's stated preference for a code base they can read.
 - **Whether the viewer is built before the recording**, as a development aid
   (slice 12 § *Not decided*).
+- **The research budget across the days of a trip** (owner, 2026-11-17; moved
+  from docs/plan/slice-8a.md). A-17's cap is one figure per run today, and its
+  research plans spend it in turn: slice 8's runs gave the first plan 17 of
+  40 retrievals and the second plan the 23 left. A research plan already
+  covers one day (`ResearchPlan.day`), so the code can hold a plan per day; the
+  open decision is whether the cap is per day or per trip, and how much a later
+  day's plan may take from what an earlier day left. The other half of the
+  owner's note, handling the topics so a budget buys more, is 8a's (the floor
+  and cap per candidate). Under task 2: with slice 10 if multi-day stays V1,
+  and with it to docs/plan/future.md if not. The design does not start here
+  (§ *What it deliberately leaves out*).

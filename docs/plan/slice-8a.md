@@ -125,13 +125,21 @@ optional" went to `stop_preferences`, which nothing reads. To decide:
   hours buys almost nothing. A chain's published standard hours and the
   Sunday-trading calendar are the sources that settled something; a wider
   recommendation — a stretch, a second shop — is what covers the exception.
+- **Services around the main stops and between them** (owner, 2026-11-17).
+  Two questions the rider is offered at stage 4, as an extension of the
+  experimental checkpoint: what food and supplies are near each main stop (a
+  sight, the meal), and where to resupply between main stops. Earlier runs
+  already found that food in the middle of a route is scarce and that shops
+  carry it. The rider says how far to take each, and the answer shapes the
+  services topic's candidates before anything is spent.
 
 Turning a food gap into resupply stops, and the report's resupply list, are
 placement: docs/plan/slice-8b.md.
 
 ## A floor and a cap per candidate
 
-**Owner, 2026-11-15.** D-36's quota bounds a topic and nothing inside it, so one
+**Owner, 2026-11-15; built first** (owner, 2026-11-17: simple, and what
+stabilises research). D-36's quota bounds a topic and nothing inside it, so one
 candidate can take the topic's budget and starve the rest — the table above, in
 every run. Slice 7f's closing run, pass 1, sights, 12 of 12 on eight
 candidates: the fortress 7, the Świdnica town-hall tower 2 for nothing, Fort
@@ -221,6 +229,64 @@ from the worker contract: `interests` mixes general interests and named
 places, so the brief separates the two — a named place is a rider candidate
 (`selected_by: rider`) and, under D-18, not searchable text.
 
+## The runtime texts this slice rewrites
+
+**From the owner's review notes of 2026-11-17**, taken out of the runtime
+files because a worker reads its definition and the contract on every run.
+Each text is rewritten with the code that makes it true, not before: it
+describes fields — per-candidate spend, a status per claim, the emitted brief
+— that do not exist yet.
+
+1. **Procedure §4.1 and §5 become the funnel.** §4.1's research question stops
+   being experimental (D-67) and covers both topics, services included, with
+   the tool output of stages 1 and 2 behind it, so the question is predictable
+   rather than the agent's composition. §5's four paragraphs on depth and
+   budget per purpose become the per-topic funnel, citing engineering.md's
+   stage table rather than restating it. *Agent owns* is split so §4.1 proposes
+   the selection and the rider narrows it, and §5 owns only the order inside
+   the budget and when evidence is enough. §5's "§3 already established what is
+   roughly where" says what §3 established: position and count, not what a
+   place is. A §5 result that contradicts the rider's interests or a chosen
+   boundary is put to the rider right after the merge, before §6, while
+   nothing is scheduled. The step numbers may move (§4.1 → 5.0, §5 → 5.1, owner
+   preference, not strong) only in the same change, since D-67, D-68 and the
+   slice files cite them. §5's "each worker has its own name, because a result
+   is filed under it" is reread against D-71: a result also carries its plan's
+   version, so the sentence is kept only for two workers in one plan
+   (engineering.md § *N workers on one topic*).
+   *Done when:* the steps' *Takes / Gives / Owns / Done when* name the stages
+   and the tools, every new *must* names its check or its `D-`, and the
+   paragraphs they replace are deleted.
+2. **The services worker follows the rider's need.** Its *The trigger is data*
+   section takes funnel B's order: the rider's stated need, then a long gap,
+   with water as an addition. "Usually you research nothing at all" holds only
+   where the rider stated no need. Sources follow the table in § *What it is
+   for*: a chain's standard hours and the Sunday-trading calendar first, the
+   exception covered by a wider recommendation rather than a single shop.
+   *Done when:* `.claude/agents/research-services.md` states that order, and a
+   brief carrying a rider-stated rhythm ("a shop every 25 km") is researched
+   without a gap to trigger it.
+3. **The sights worker and the contract follow the stages.**
+   - "What it is" is stage 3's claim, settled from the tags and Wikipedia
+     before any search.
+   - "No hours apply" is a status of its own (§ *A status per claim*), for a
+     place not open to the public or open without limit. A sight's hours are
+     as hard to find by web search as a shop's, so the worker's sources widen
+     the same way the services worker's do (task 2).
+   - *A cluster is not one candidate each* shrinks to how to research a cluster
+     candidate `rank-candidates` emits: what the centre offers, or one
+     representative.
+   - The contract's *What you are given* separates the rider's general
+     interests from the places the rider named (§ *The controlled brief*).
+   - *Nothing found is not nothing there* stays as it is: stage 1 keeps the
+     places where nothing would be found from reaching a worker.
+   - `budget_note` loses what the per-candidate spend records, including that
+     the quota stopped the work.
+
+   *Done when:* `.claude/agents/research-sights.md` and
+   docs/trip-planning/research-worker.md describe the fields the result now
+   carries, and nothing in them restates a rule the brief or the code holds.
+
 ## Carried in
 
 - **Research spends first on the categories the rider prioritises.**
@@ -287,9 +353,8 @@ encode one afternoon's Overpass load as a requirement.
   day (`ResearchPlan.day`) and results carry their plan's version (D-71), so
   nothing in this slice needs it; parked at docs/plan/engineering.md § *N
   workers on one topic*.
-- **A research budget per day of a multi-day trip.** The run's cap is split
-  across its research plans today (40, then the 23 left). Whether multi-day
-  gets a cap per day or per trip is docs/plan/slice-9a.md's decision.
+- **A research budget per day of a multi-day trip.** Moved to
+  docs/plan/slice-9a.md § *Not decided*, with the figures it rests on.
 
 ## Hints for this slice's run
 

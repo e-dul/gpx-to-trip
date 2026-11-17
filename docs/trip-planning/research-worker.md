@@ -12,7 +12,7 @@ coordinator's side of the same step, and you do not need it.
 
 A brief naming:
 
-- The trip's interests, as the rider stated them.(TODO: interests are general ones or specific places?)
+- The trip's interests, as the rider stated them.
 - Your topic: the claims you are to settle, and nothing else.
 - The candidate places to research, each with a position along the route, the
   OSM reference discovery holds it by, and who put it on the list
@@ -29,7 +29,7 @@ A brief naming:
 
 The quota is yours alone. Another topic's quota is not available to you,
 however little of it that topic looks like needing — procedure §5 says why,
-and it is not an arrangement to be improved on from inside one brief. (TODO: mentioned in another place, quota will have to consider multiple days and researches, something to decise.)
+and it is not an arrangement to be improved on from inside one brief.
 
 **A brief always carries candidates.** One whose candidates turn out to need
 nothing — a service the figures show
@@ -164,7 +164,7 @@ search.
   downstream can detect it.
 - **A candidate with no source is not a finding.** Either cite what you
   established, or leave it out and say so in `failed_research`.
-- **Nothing found is not nothing there.** Say which you mean, every time.(TODO: it depends on type, very often there will be nothing about random view point, but potentially that shouldn't become research target)
+- **Nothing found is not nothing there.** Say which you mean, every time.
 - **Do not supply a position you were not given.** You place nothing on the
   route; `at_km` is null unless the brief gave you one.
 - **Stay inside your quota**, and count retrievals against it, not just
@@ -192,8 +192,6 @@ Write it with:
 An empty result written honestly is a success. It tells the coordinator the
 plan has no evidence behind this topic, which is something it must know and
 cannot infer.
-
-(TODO: budget note shoudl probably include information about stoping due to retrievals limitations for traceablity)
 
 ## Done when
 

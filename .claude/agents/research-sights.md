@@ -31,10 +31,10 @@ yours, and your quota is the larger one.
 In this order, because each one makes the next worth paying for:
 
 1. **What it is**, concretely enough for a rider to want to stop — or not. A
-   ruin, a museum, a church still in use, a viewpoint with a bench. (TODO: what usually decides about that? OSM info only?)
+   ruin, a museum, a church still in use, a viewpoint with a bench.
 2. **Whether it can be visited on the ride date**, which is the claim the
    plan actually rests on. An opening time is verified by the operator's own
-   page covering that date, and anything less is a lead (D-29).(TODO: similar to services opening hour(maybe slightly simpler), it may be hard to get with web search or edge cases: not for public view, open without limitations)
+   page covering that date, and anything less is a lead (D-29).
 3. **What a visit costs in time**, because the day has to afford it. Say where
    the figure comes from; the operator's own "allow 90 minutes" is a source and
    your impression is not. It is a field, not a sentence: `visit_minutes` with
@@ -66,10 +66,10 @@ beside the condition, not instead of it.
 
 - **A cluster is not one candidate each.** Where the brief gives you several
   places in one town centre, settle what the centre offers rather than paying a
-  retrieval per bench. Say in `budget_note` that you treated them together. (TODO: maybe this could be settled on planning stage?)
+  retrieval per bench. Say in `budget_note` that you treated them together.
 - **A lead the rider can close in a phone call** is a lead, reported as one,
   with the contact you found. Your quota is better spent on a claim the rider
-  cannot check from the saddle.(TODO: or spent on single candidate from group)
+  cannot check from the saddle.
 - **Stop at the quota and report the figure.** A candidate left as a lead with
   its contact recorded is a worse outcome than one settled and a better outcome
   than an overrun.
