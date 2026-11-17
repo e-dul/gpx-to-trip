@@ -107,14 +107,20 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 └── 8b  the settlement as a category and a unit
     └── 8c  engineering.md triaged, code structure           placeholder
         └── 9   the benchmark, single-day regression coverage
-            └── 10  multi-day, the overnight area            placeholder
-                └── 11  the report emitted by code           placeholder
-                    └── 12  the demo: viewer and recording   placeholder
+            └── 9a  V1 refocused: multi-day decided, the rest cut   draft
+                └── 10  multi-day, the overnight area            placeholder
+                    └── 11  the report emitted by code           placeholder
+                        └── 12  the demo: viewer and recording   placeholder
 ```
 
 - **8b is what is left of the settlement work**: the category and its fitted
   radius, which is why it stays behind 8. Its other halves were built earlier
   (D-58's area-based variant, the natural-feature categories).
+- **9a decides whether V1 is multi-day, before slice 10 is built** (owner,
+  2026-11-16). It is a planning slice: it restates the finish line against
+  § V1 demonstration acceptance, classifies every open item as V1 or later,
+  and rewrites this order to the V1 path, so scope stops growing faster than
+  V1 closes. docs/plan/slice-9a.md.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -786,6 +792,8 @@ open finding of its runs went to 8a, 8b, 8c, docs/plan/engineering.md or
 docs/plan/future.md. Next by § Slice order is docs/plan/slice-8a.md, not yet
 designed; docs/plan/slice-8c.md now opens with a top priority — the tools
 slice 8's runs did without — and its order against 8a and 8b is still open.
+docs/plan/slice-9a.md, drafted 2026-11-16, runs after 9 and decides whether
+V1 is multi-day before slice 10.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here. Passes 1 and

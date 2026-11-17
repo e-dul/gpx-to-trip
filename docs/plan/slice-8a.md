@@ -9,32 +9,23 @@ The design notes are written and are not copied here: the two halves are
 § *Research is staged, and each stage has its own claim and its own bar* and
 § *A two-minute stop is a different kind of offer, and nothing can make one*
 in docs/plan/engineering.md. Restating them would be the duplication
-docs/vision.md forbids. What this file holds is why they are one slice and what
-has to be true before it starts.
+docs/vision.md forbids. What this file holds is why they are one slice, what
+the design has to answer, and what was carried in from earlier slices.
 
 ## What it is for
 
+(TODO: custom breaks can be scheduled now no time limit, maybe o min break as "notice when passing by" is a edge case. Focus is more about improving research effectivness)
 **Every stop this project can place is ten minutes or more, and a plan that
-offers nothing cheaper is not the plan a rider would make.** On a 64.7 km day
-with 406 attraction candidates, the slice-5 plan offered one visit and an area
-and said nothing about the hundred small things in between — a viewpoint, a
-bridge, a marker, two to five minutes and worth stopping for anyway.
+offers nothing cheaper is not the plan a rider would make**
+(docs/plan/engineering.md § *A two-minute stop*).
+
+(TODO: analyze historic data to understand usage patterns: what was scheduled? when it failed? when research was not balanced? etc. There could be more valuabe info than my intuitions and observations)
 
 ## Why the two halves are one slice
 
-The argument runs both ways, which is what makes them one piece of work rather
-than two with a dependency.
-
-**The funnel is what a cheap stop can afford.** Researching a hundred
-candidates individually is beyond A-17's cap, so the only evidence a
-two-minute stop could rest on today is a tag and a position. Stage 3 — a
-shallow confirm in bulk whose whole claim is "still operating" — is exactly the
-depth a viewpoint needs and no more. Nobody needs opening hours for a view.
-
-**The cheap stops are what the funnel's narrowing is about.** Stage 4 is the
-rider reacting to a narrowed set, and 406 candidates is not something a person
-can react to. A handful of cheap stops, each with its cost and what its tags
-say it is, is.
+Stage 3 is the only evidence a cheap stop can afford, and the cheap stops are
+what makes stage 4 something a rider can react to. Both directions are argued
+in docs/plan/engineering.md § *A two-minute stop*.
 
 ## The controlled brief, taken on here for now
 
@@ -44,6 +35,7 @@ without a destination, and the owner's own stated priority out of
 pass 1 (docs/plan/history.md). The two sides of it are that pass's § *What a controlled
 brief has to answer* and pass 2 (docs/plan/history.md) § *A worker's starting context*.
 
+(TODO: then it's more about creating justification for research plan items, rather than research summary imho)
 **What is wrong.** Nothing produces a brief, validates one, or stores it. Both
 briefs in pass 1 were prose written into a delegation prompt: the claims and
 quotas were read back from `workers/research-plan-1.json`, and everything else
@@ -55,14 +47,17 @@ result that looks wrong cannot be traced to the brief that caused it. The
 contract's § *What you are given* lists seven things a brief names and nothing
 emits them.
 
+(TODO: this suggest procedure and agents tasks need to be better specified)
 **What that already cost, measured.** Pass 2's sights topic returned 7
 candidates and 10 sources against pass 1's 3 and 7, on the same 12-retrieval
 quota over the same track and the same cached discovery — 2.3 times the yield,
 and the plausible cause is that pass 2's brief handed over `website`,
-`wikidata` and an explicit operator path per candidate. **Plausible, not
+`wikidata` and an explicit operator path per candidate.(TODO:show me example) **Plausible, not
 established**, because neither brief exists. That is the largest unexplained
 quality difference between the project's only two uncontaminated runs.
 
+(TODO: in original slice funnel suppose to narrow down found places for future research, imho things related to rest or food/resupply should be in separate "funnel". Funnel A Interesting places, B services, both groups can have overlap. I would imagine first stage funnel A removes places without name(unnamed xyz, for example lake it's still something to see but notihing to research). then based on OSM data summarize what general options are aviable and compare with request preferences/interests, but also ask user as it already happens. Finally list should be much shorter. For services overview can be more practical. Consult with user how to customize services research - experimental apprach extension. For example propose places to get supplies between main stops, research food/supplies options around stops. Previous runs already made good attempt at saying food options in middle of route are very limited and shops should be focus. So binned data can give big picture to consult with user. That will narrow down options.
+Is this right place to add per catogory bins?)
 **Why it belongs with the funnel rather than beside it.** A brief is per stage:
 stage 3's says "confirm these are still operating, here are their tagged
 links", stage 5's says "establish hours and access against the ride date".
@@ -70,7 +65,7 @@ Emitting one is nearly the same code as emitting the other, and the stage
 marker a candidate needs is the field both briefs are keyed to. The reverse
 holds too — the funnel multiplies briefs, because a stage-3 pass over hundreds
 of cheap candidates is the first thing that makes a hand-typed brief
-impossible.
+impossible(TODO: where is `rank-candidates` topic/tool planned? maybe it's something missing).
 
 **What the design owns, and what already constrains it.** Everything in both
 passes' briefs except the coordinator's own reasoning was already in the run —
@@ -91,6 +86,15 @@ the result cites the brief it answers, whether the spend is a report or a
 record, each handed-over tag's standing as a field rather than a sentence, and
 how a brief marks where the rider's words end under D-18.
 
+> **Correction note, for review (2026-11-16, not yet applied).** *Whether the
+> result cites the brief it answers* is half answered by D-71:
+> `save-worker-result` stamps each result with `research_plan_version`, so a
+> result cites the plan it was saved against. What is still open is citing the
+> brief itself, which only arises once a brief is an artifact of its own.
+> Proposed: amend that question to say so, so the design does not reopen the
+> plan-version half.
+
+(TODO: with research plan is this still relevant limitation?)
 **Two things block N workers, both naming**, and they arrive with this: a
 result's path derives from `result.worker`, `research_topic_workers_not_distinct`
 refuses two topics sharing one, and each of the two agent definitions
@@ -100,6 +104,7 @@ pass 2 (docs/plan/history.md) § *Merging already scales; naming does not*.
 
 ## Where a visit's minutes come from
 
+(TODO: currently there is much more communication with user, but also perferences are noted an included in decisions. Recovering time of potential visit doesn't make it stop time immediatly right now.)
 **Design, settled 2026-11-09, and taken on here because the fallback is this
 slice's own object: a stop of zero minutes.** The question came out of
 slice 7a (docs/plan/history.md)'s P8 — pass 1's plan carried **45 minutes** for a reduced
@@ -109,24 +114,22 @@ project had no statement of where a visit's minutes come from, which is why
 nothing could tell an estimate from an invention.
 
 **Three origins of a visit's minutes, in precedence order.** The rider's own
-figure outranks a source's, a source's outranks none, and none is zero.
+figure outranks a source's, a source's outranks none, and none is zero. Row 1
+is `StopReading.minutes` (D-55) and row 2 is `visit_minutes` with its source id
+(slice 7a's P8), both built. **Row 3, nobody gave one, is zero minutes: the
+stop is ridden past.** The floor is already applied to a rider's stop line
+with no minutes
+([stages.py:457](../../src/gpx_to_trip/stages.py#L457)); what is left is the
+kind of stop it needs (gap 2 below).
 
-| | Origin | Where it comes from | §9's label | Owned by |
-| --- | --- | --- | --- | --- |
-| 1 | the rider gave the figure | a locked decision or a mandatory stop at §1, resolved at §3.1 into a `StopCandidate` whose reading carries the minutes (`StopReading.minutes`) | user-supplied | slice 7e (docs/plan/history.md) task 4a — **built 2026-11-12** |
-| 2 | a source gave it | `visit_minutes` with its source id on a researched candidate | source-reported | slice 7a (docs/plan/history.md) P8 — **built 2026-11-09** |
-| 3 | nobody gave one | **zero minutes: the stop is ridden past** | — | **this slice** |
+(TODO: is this still true?)
+**Two things act on those origins and are not among them.** Neither produces
+minutes.
 
-**Two things act on those origins and are not among them.** Keeping them out of
-the table is the correction: neither produces minutes.
-
-- **The rider's stop preference**, recorded at §1 as `stop_preferences` —
-  slice 7a (docs/plan/history.md) P8, **built 2026-11-09**. It is a stance, not a value:
-  long visits, or mostly riding along. It may bear on whether a stop is worth
-  making and on which of several sourced figures to take; it may never scale
-  one, because a figure it adjusted is a figure no source gave. Nothing reads it
-  yet — §1 records it and the reasoning is downstream, which is where this
-  slice's handful-of-cheap-stops output is the first thing it should reach.
+- **The rider's stop preference**, `stop_preferences`: a stance, never a
+  figure (its field description,
+  [models.py:310](../../src/gpx_to_trip/models.py#L310)). Nothing reads it yet,
+  and this slice's handful of cheap stops is the first thing it should reach.
 - **The rider reading the first version of the plan.** This is what actually
   resolves row 3, and it is why zero is the floor rather than the answer —
   pass 1 (docs/plan/history.md) § *The plan opens as a recommendation and is specified by
@@ -162,58 +165,24 @@ deliverable. The hint in row 3 points the same way: *"mostly riding along"* is
 the request that makes a handful of cheap stops the right output, which is what
 § *What it must not become* bounds.
 
-**Five gaps the design closes, with where each lands.**
+**Three gaps the design closes, with where each lands.**
 
-1. **The class.** `ResearchCandidate` is the *request* side — *"one place a
-   topic is to research"* — so a figure there would be the question. The answer
-   is `Candidate`, and it has to survive `MergedCandidate` to reach the plan.
-   **`visit_minutes` goes on both, with the source id that gave it, and an
-   explicit absence is a value** — slice 7a (docs/plan/history.md) P8 adds the field,
-   because .claude/agents/research-sights.md already requires the worker to
-   report *"what a visit costs in time"* and *"say where the figure comes
-   from"* with nowhere to put either. **Built 2026-11-09**, with
-   `visit_minutes_source_id` and `visit_time_unknown` beside it: a figure with
-   no source is refused, and a figure nobody looked for is distinct from one
-   that was looked for and does not exist.
-2. **A stop has no origin field.** `PlannedStop.duration_min` is a bare
+1. **A stop has no origin field.** `PlannedStop.duration_min` is a bare
    `NonNegativeFloat`; nothing says which of the three rows produced it, so the
    chain collapses back into a number nobody can trace. The origin lands with
-   the precedence, here, unless slice 7c (docs/plan/history.md)'s *a reported figure comes
-   from an artifact* takes it first.
-3. **The §6 sentence legitimises the defect.** *"Its duration is an estimate
-   unless a source gives one, and it is labelled as such"* makes pass 1's 45
-   minutes compliant. Corrected in slice 7a (docs/plan/history.md)'s P8 rather than here,
-   because it is one sentence and the invention it permits is live today.
-4. **A zero-minute stop is a kind the schedule does not have.** The model
-   permits it — `duration_min` defaults to `0.0` — but it still takes an
-   arrival, still reads opening hours that mean nothing for riding past, and
-   `validate`'s stop-time checks would see zeroes. Admitting the kind is this
-   slice's work, and § *A two-minute stop* holds its selection rule: a cost
-   threshold under D-31 and the weight under D-32, not a new rule.
-5. **The precedence is a rule and needs a `D-`.** It will be cited from §1,
-   §3.1, §5 and §6, so it is one decision in docs/specification.md rather than
-   four paraphrases.
-
-## What has to be true before it starts
-
-- **slice 7e (docs/plan/history.md)'s §3.1 has run.** Stage 4 is a rider answering
-  mid-run, which reaches the record as another request version (D-42). Without
-  it the funnel's narrowing is driven by something only the agent knows.
-- **slice 7e (docs/plan/history.md) has run**, for § *Where a visit's minutes come
-  from*: row 1 is §3.1's `StopCandidate` and that slice's. Row 2 and the
-  §1 preference landed earlier, with slice 7a (docs/plan/history.md)'s P8, so what is
-  left here is row 3 and the kind of stop it needs.
-- **slice 8 (docs/plan/history.md) has run.** Both tuning knobs — the cost threshold
-  under D-31 and the weight under D-32 — are figures fitted to one route, and
-  how many candidates survive the shallow pass is what decides whether the
-  output is a handful or the list this must not become. Tuning them on the
-  route they were fitted to would encode that fit twice.
-- **slice 6a (docs/plan/history.md) has run.** It brings the three criteria into one step
-  and puts a research component in the candidate weight, so the selection this
-  slice makes is a threshold over an existing figure rather than a new rule.
-- **slice 6 (docs/plan/history.md) has run.** It gives a candidate an OSM identity, which
-  is what lets a shallow bulk pass report against the places discovery already
-  positioned instead of by name.
+   the precedence, here.
+2. **A zero-minute stop is a kind the schedule does not have.** The model
+   permits it — `duration_min` defaults to `0.0`, and `stages` already counts
+   a rider's unpriced line at zero — but it still takes an arrival, still reads
+   opening hours that mean nothing for riding past, and `validate`'s stop-time
+   checks would see zeroes. Admitting the kind is this slice's work, and
+   § *A two-minute stop* holds its selection rule: a cost threshold under D-31
+   and the weight under D-32, not a new rule.
+3. **The precedence is a rule and needs a `D-`.** D-55 already states row 1's
+   half — the rider's minutes *"outrank every other origin of a visit's
+   length"*. The three-row rule, the zero floor included, is one decision in
+   docs/specification.md, cited from §1, §3.1, §5 and §6, rather than four
+   paraphrases.
 
 ## What the design has to answer, and does not yet
 
@@ -255,9 +224,7 @@ the request that makes a handful of cheap stops the right output, which is what
   handed-over tags, stage 3's input, and the status per claim above — so they
   are designed with them, not beside them. With it: `save-research-plan`
   echoing `interests` and `stop_preferences` verbatim (D-62 amended: one tool
-  shows the prose, none matches it); a declined candidate as a research-plan
-  revision, which needs the `-v<N>` numbering under § Carried in; and whether a
-  declined place needs a request field of its own that placement excludes,
+  shows the prose, none matches it); and whether a declined place needs a request field of its own that placement excludes,
   where the experiment keeps it in `interests`. Slice 8's run with the
   checkpoint is the evidence.
 - **What it costs the rider to be told**, rather than what it costs to stop. A
@@ -266,7 +233,7 @@ the request that makes a handful of cheap stops the right output, which is what
   it is why "a handful per day, spread along it" is a constraint on the output
   rather than a preference.
 - **A floor and a cap per candidate, not only a quota per topic** (owner,
-  2026-11-15). D-36's quota bounds a topic and nothing inside it, so one
+  2026-11-15)(TODO: this is simple but important to stabilize research). D-36's quota bounds a topic and nothing inside it, so one
   candidate can take the topic's budget and starve the rest. Slice 7f's
   closing run, pass 1, sights, 12 of 12 spent on eight candidates: the fortress
   7 (the planned heavy spend), the Świdnica town-hall tower 2 for nothing, Fort
@@ -293,20 +260,13 @@ the request that makes a handful of cheap stops the right output, which is what
   `TripRequest.interest_categories` (D-53) is a priority, not an exclusion;
   here it orders what a stage spends on, so a named category is not starved by
   one the rider did not name, and one left out is still eligible.
-- **The funnel's results are found through the run, not a glob.**
-  `research.latest_merged_candidates`
-  ([research.py:688](../../src/gpx_to_trip/research.py#L688)) picks the newest
-  `workers/merged-candidates-*.json` by its file name, so a file the manifest
-  does not record can be read, and *newest* has a second definition beside
-  `runs.latest_document` (D-22, D-45). Its one caller is `adjust-variant`
-  ([cli_stages.py:643](../../src/gpx_to_trip/cli_stages.py#L643)), and
-  `latest_research_plan` reads the research plans the same way. Package 0.5.0
-  routed both through `research.numbered_documents`, which only skips a name
-  not ending in a number: still a glob, an interim fix rather than this one.
-  Here because a staged funnel changes what a stage's result is and how a
-  consumer names it. Done when both resolve through the run and
-  `tests/repo/test_architecture.py` gains the rule that a core module does not list
-  a run directory. Found 2026-11-11 (docs/plan/slice-7g.md task 2).
+- **The funnel's results are found through the run, not a glob.** (TODO: is this a thing?)
+  `latest_merged_candidates` and `latest_research_plan` still list
+  `workers/` through `research.numbered_documents`
+  ([research.py:636](../../src/gpx_to_trip/research.py#L636)), a second
+  *newest* beside `runs.latest_document` (D-22, D-45). Done when both resolve
+  through the run and `tests/repo/test_architecture.py` gains the rule that a
+  core module does not list a run directory.
 - **`R4` — the coordinator's permissions are set nowhere.** AGENTS.md § Code
   boundaries puts the planning workflow's permissions in `.claude/`, and there
   is no `.claude/settings.json`: the workers' tools are set in their
@@ -316,7 +276,7 @@ the request that makes a handful of cheap stops the right output, which is what
   `.claude/settings.json` allows the documented commands and the brief's
   writes, and nothing else. What it has to grant and withhold per role —
   coordinator, research worker, audit agent — is docs/plan/engineering.md
-  § *The permission surface*. Moved here on 2026-11-14 (owner).
+  § *The permission surface*. Moved here on 2026-11-14 (owner).(TODO: restrict agents from reading heavy data all over the place. Reseach folder in run, documentation + agent setup instructions should be enough for now.)
 - **The research writers take docs/development.md § cli's pattern.**
   `save-research-plan`, `save-worker-result` and `merge-research` still name
   their files by a glob count and write with `run.write_json`, so none has a
@@ -327,17 +287,18 @@ the request that makes a handful of cheap stops the right output, which is what
   slice 7e (docs/plan/history.md) task 21 found choosing their own path, moved here on
   2026-11-12 (owner) because a staged funnel changes what each document is.
   Each takes one of the three variants, and the choice D-44 asks for is made per
-  writer: a research plan for the same day that replaces the last is a
-  revision, `-v<N>`, not the numbered call `research-plan-<n>` it is today; a
-  worker's result answers its own topic, so it may stay a numbered call;
-  a merge is a revision over the results it read, with them in `derived_from`.
+  writer: a research plan stays a numbered call, because a later plan is a
+  second pass that spends what the earlier left, never a replacement (D-64,
+  D-67, D-71); a worker's result answers its own topic, so it may stay a
+  numbered call; a merge is a revision over the results it read, with them in
+  `derived_from`.
   Done when all three write through `write_document` or `write_revision` and the
   layout table in docs/development.md § runs names the new paths. The cost of
   the glob showed twice: an agent's `research-plan-draft.json` beside the plans
   crashed `save-research-plan` (slice 7f, slice 8); 0.5.0 skips such a name,
   and a manifest row is what removes the cause.
 - **A short break settles on comfort where something worth a look is in
-  reach.** Run `20261114T144756Z-single-day` (the owner riding; engineering
+  reach.** (TODO: probably places with rest category are bias here, sights/parks/shops nearby can be valid alternative) Run `20261114T144756Z-single-day` (the owner riding; engineering
   note § *What the Bardo–Świdnica rider run found*): breaks sit at whole riding
   hours with the budget split into equal shares, so v1 took a roofed shelter at
   km 16.1 and a roofed bus stop at km 44.6. Meanwhile the D-65 reading for the
@@ -384,7 +345,7 @@ the request that makes a handful of cheap stops the right output, which is what
   backups, the report's resupply list (`query-places` gives the rows), and
   `stop_preferences` as what this slice's cheap stops read first.
 - **The kind of place, and the category radii against the reach budget**
-  (slice 8's verdicts, "did not hold"). `candidate_weight` has no term for what
+  (slice 8's verdicts, "did not hold"). `candidate_weight`(TODO: lets analyze implementation and see what can be improved) has no term for what
   a place is: the rest break went to an artwork, the meal to a convenience
   shop scored like any named place, and the Zawonia shops lost to a shelter
   1.6 km on. Fit the kind term with the weights' figures and D-65's priority,
@@ -413,7 +374,7 @@ the request that makes a handful of cheap stops the right output, which is what
   searches by name, so the viewpoints at km 34.9 and 42.2 were never looked up
   though the brief carried their coordinates. The controlled brief above hands
   over the OSM reference and the position, and the worker definition says how
-  to search a place that has neither name nor website.
+  to search a place that has neither name nor website.(TODO: review viewpoint definition in OSM, it could be something that doesn't require research - always reachable)
 
 - **Research framed for the visit the rider wants** (slice 8's first run on
   the second route). Research asked whether Żmigród's tower could be climbed
@@ -460,8 +421,5 @@ request.
 
 ## What it must not become
 
-A list. Scores of two-minute suggestions is a list of places, which is what the
-density rule exists to avoid reporting (D-27). The honest output is a handful
-per day, each with its cost and what its tags say it is, and each explicitly
-**not** established to be worth the stop — because nothing researched them
-beyond "still there".
+A list: a handful per day, each explicitly not established to be worth the
+stop (docs/plan/engineering.md § *A two-minute stop*, D-27).

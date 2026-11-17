@@ -221,11 +221,7 @@ estimate therefore reports the parameters that produced it, and R-03's
   nor a visit. Its note is under *A two-minute stop is a different kind of
   offer* in docs/plan/engineering.md, and it is deferred to
   docs/plan/slice-8a.md, which needs a rider and a staged research funnel to
-  react to one. Two smaller things that run exposed are open with no slice yet:
-  a draft document left in a run's `workers/` is counted as a research plan by
-  the version glob, and a §5 brief asks a worker to check its output with a
-  command no worker has a tool for. Both are in slice 6a (docs/plan/history.md) § *What
-  the run exposed*.
+  react to one.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
   `places.CATEGORIES` does not query it, while §3 above and `survey`'s own
@@ -238,12 +234,9 @@ estimate therefore reports the parameters that produced it, and R-03's
   membership of a node-shaped settlement, what a stop's reach cost (D-31) is
   measured to, what an hours check means over a settlement that is never shut,
   and why the duration must not grow with the town. The bound on all of it:
-  mapped presence is not availability (D-11, D-29, L-08). The notes are under
-  *A settlement is a category, and may be the unit a decision is stated in* in
-  docs/plan/engineering.md and docs/plan/slice-8b.md is the slice that would
-  answer it — moved there from 6b because nothing makes it critical and
-  because its membership radius is better chosen after slice 8 has a second
-  route to test a constant against.
+  mapped presence is not availability (D-11, D-29, L-08), whose wording is
+  under *A settlement is a category* in docs/plan/engineering.md.
+  docs/plan/slice-8b.md is the slice that would answer it.
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A rider's stated minutes per hour (`rider.rest_minutes_per_hour`)
   is the only override today, which cannot say "longer lunch, fewer breaks";

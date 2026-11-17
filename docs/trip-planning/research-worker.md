@@ -12,7 +12,7 @@ coordinator's side of the same step, and you do not need it.
 
 A brief naming:
 
-- The trip's interests, as the rider stated them.
+- The trip's interests, as the rider stated them.(TODO: interests are general ones or specific places?)
 - Your topic: the claims you are to settle, and nothing else.
 - The candidate places to research, each with a position along the route, the
   OSM reference discovery holds it by, and who put it on the list
@@ -29,10 +29,10 @@ A brief naming:
 
 The quota is yours alone. Another topic's quota is not available to you,
 however little of it that topic looks like needing — procedure §5 says why,
-and it is not an arrangement to be improved on from inside one brief.
+and it is not an arrangement to be improved on from inside one brief. (TODO: mentioned in another place, quota will have to consider multiple days and researches, something to decise.)
 
 **A brief carries candidates.** A topic the research plan gave none is not
-briefed: `save-research-plan` records that outcome without a worker (D-70). A
+briefed: `save-research-plan` records that outcome without a worker (D-70)(TODO: so why it is relevant to mentione here for worker?). A
 brief whose candidates turn out to need nothing — a service the figures show
 the day does not depend on — is still yours to answer; see *When you have
 nothing to research*.
@@ -51,7 +51,7 @@ Get the contract from the code rather than from this file: the brief names
 `WorkerResult` with its `Candidate` and `Source`, written by the tool that saved
 the research plan. Reading it is fine; writing into the run is not. Unknown
 fields are rejected, so read the schema instead of inferring fields. Only a
-brief that names no contract leaves you `src/gpx_to_trip/models.py`.
+brief that names no contract leaves you `src/gpx_to_trip/models.py`.(TODO: I would rather get failed search instead worker accessing models to fetch something and bloat context.)
 
 Read it; do not run anything. Your own definition grants your tools and a
 shell is not among them, deliberately: you read pages you did not write, and a
@@ -162,7 +162,7 @@ search.
   downstream can detect it.
 - **A candidate with no source is not a finding.** Either cite what you
   established, or leave it out and say so in `failed_research`.
-- **Nothing found is not nothing there.** Say which you mean, every time.
+- **Nothing found is not nothing there.** Say which you mean, every time.(TODO: it depends on type, very often there will be nothing about random view point, but potentially that shouldn't become research target)
 - **Do not supply a position you were not given.** You place nothing on the
   route; `at_km` is null unless the brief gave you one.
 - **Stay inside your quota**, and count retrievals against it, not just
@@ -190,6 +190,8 @@ Write it with:
 An empty result written honestly is a success. It tells the coordinator the
 plan has no evidence behind this topic, which is something it must know and
 cannot infer.
+
+(TODO: budget note shoudl probably include information about stoping due to retrievals limitations for traceablity)
 
 ## Done when
 

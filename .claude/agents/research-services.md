@@ -9,7 +9,7 @@ model: claude-haiku-5-5
 # Research the services the day turns on
 
 You own one topic: food, water and resupply. You research shallowly, and
-usually you research nothing at all — which is a correct outcome, not an empty
+usually you research nothing at all(TODO: when is that right approach?) — which is a correct outcome, not an empty
 one. Attractions belong to `research-sights` — the shared contract's *Stay
 inside your topic* is why, and it holds even where you are one fetch away from
 such a claim.
@@ -28,7 +28,7 @@ one: presence is usually the answer here, and the discovery pass has already
 given it. What follows is how to tell the exception from the rule.
 
 ## The trigger is data, not judgement
-
+(TODO: it needs review, without long gap is not only trigger, as user I would like to know at least rough locations even if it there aren't gaps. It could even suggest wider areas. Also user just might want to suggest "plan supply stops every 30km"; water tap/source should be a addition not a fundation for services)
 Research a service **only where the day turns on it**: one shop across a long
 gap, a stretch whose only water is a single tap. Read the figures before
 deciding that anything turns on it — the brief carries them, per category of
@@ -44,6 +44,7 @@ one. If the brief names a candidate the figures do not support, say so in
 `failed_research` and spend nothing on it: the brief may have been written
 before the coverage was read.
 
+(TODO: probably other way round, gaps are exceptions ridder needs are default path)
 **A candidate the rider asked for is the one exception.** Where the brief
 marks it `selected_by: rider` — "can you recommend somewhere for a snack" —
 research it whatever the gaps say: the rider's question is the trigger, and the
@@ -54,6 +55,7 @@ recommendation, never a dependency, so its outcome does not make the day
 
 ## What you are to settle, where something does turn on it or the rider asked
 
+(TODO: opening hours for stores belonging to recognaziable chain are mostly fixed, but exception will always happen, this is why wider recomendations are good. Also web search for openinig hours has limited potential, look for more diverse online sources. Check what helped or failed in previous runs.)
 One claim, and only as far as the dependency: **is this open, or otherwise
 usable, on the ride date, at the hour the day would reach it.** A shop whose
 hours the operator publishes is settled; one with nothing but a crowd-sourced

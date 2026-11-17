@@ -25,27 +25,28 @@ Your `worker` name is `research-sights`.
 Procedure §5 sets the depth per purpose and makes the sights the deep one:
 for a sight, presence establishes nothing. The expensive question is therefore
 yours, which is why the quotas are not halves — on the slice-4 route the
-sights took 18 retrievals and the services 3.
+sights took 18 retrievals and the services 3.(TODO: don't hardcode numbers here!, also quote to slice is not relevant for worker)
 
 ## What you are to settle, per candidate
 
 In this order, because each one makes the next worth paying for:
 
 1. **What it is**, concretely enough for a rider to want to stop — or not. A
-   ruin, a museum, a church still in use, a viewpoint with a bench.
+   ruin, a museum, a church still in use, a viewpoint with a bench. (TODO: what usually decides about that? OSM info only?)
 2. **Whether it can be visited on the ride date**, which is the claim the
    plan actually rests on. An opening time is verified by the operator's own
-   page covering that date, and anything less is a lead (D-29).
+   page covering that date, and anything less is a lead (D-29).(TODO: similar to services opening hour(maybe slightly simpler), it may be hard to get with web search or edge cases: not for public view, open without limitations)
 3. **What a visit costs in time**, because the day has to afford it. Say where
    the figure comes from; the operator's own "allow 90 minutes" is a source and
    your impression is not. It is a field, not a sentence: `visit_minutes` with
    the `visit_minutes_source_id` that gave it, and `visit_time_unknown: true`
    where you looked and no source priced a visit. A figure with no source is
    refused, and a silence is read as nobody having asked.
-4. **Whether it is worth the detour**, in terms a rider can weigh. Not a score.
+4. **Whether it is worth the detour**, in terms a rider can weigh. Not a score.(TODO: probably not for worker to judge)
 
 ## What makes a sight unschedulable, and why that is a finding
 
+(TODO: example is partially right, should be a note in research. Another option could be quick stop and walk around park next to Palace, which could be simple for schedule.)
 A place a rider cannot simply arrive at is a finding, not a failure. The
 slice-4 run's most useful single result was that Krzyżowa is a 90–120 minute
 tour arranged by email: nothing in the discovery pass could have said so, and a
@@ -60,10 +61,10 @@ coordinator can plan around a stated condition and cannot plan around silence.
 
 - **A cluster is not one candidate each.** Where the brief gives you several
   places in one town centre, settle what the centre offers rather than paying a
-  retrieval per bench. Say in `budget_note` that you treated them together.
+  retrieval per bench. Say in `budget_note` that you treated them together. (TODO: maybe this could be settled on planning stage?)
 - **A lead the rider can close in a phone call** is a lead, reported as one,
   with the contact you found. Your quota is better spent on a claim the rider
-  cannot check from the saddle.
+  cannot check from the saddle.(TODO: or spent on single candidate from group)
 - **Stop at the quota and report the figure.** A candidate left as a lead with
   its contact recorded is a worse outcome than one settled and a better outcome
   than an overrun.

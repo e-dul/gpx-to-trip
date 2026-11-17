@@ -261,7 +261,9 @@ they would pay.
       frames them and does not restate them. Retyping is also where the
       run's arrival defect surfaced: a stop settled 3.4 km past its break
       keeps the break's arrival (run 2's lesson notes).
-- [ ] **`save-plan` fills `request` and `sources` from the run.** The draft's
+- [x] **`save-plan` fills `request` and `sources` from the run.** Built in
+      slice 8: D-56's amendment *What the run holds is filled, not retyped*
+      (`sources_filled`, 0.5.0). The draft's
       request was copied from the newest request record and its sources
       merged by script from the discovery register and every worker result —
       the helper script the skill forbids, with nothing checking it is
@@ -414,25 +416,23 @@ designed: an item is a finding, and where it may land is a proposal.
       Dino at km 34.1 is mapped `Mo-Su 06:00-23:00` against the law. Only the
       agent's background knowledge raised it, and settling the date cost
       5 retrievals. Where it lands is open: a check on a Sunday-dependent
-      stop, or a table of trading Sundays per year. Beside § *A petrol
-      station is a supplies place*: here the Orlen at km 45.2 was tagged
-      `shop=convenience` and found only by that accident.
-- [ ] **A places query, recorded in the run.** Six ad-hoc scripts filtered
-      `places/places-001.json`: supplies km 27–46, named attractions per
-      town, brief tags, food km 26–42 twice, and the Bielawa, Krzyżowa and
-      abc candidates. None is in the run, so it cannot show how the
-      Grodziszcze pavilion or the lakeside food was found. Procedure §3 makes
-      "the candidates near a given point or stretch" code's. Broader than
-      § *Code-owned work the agent did by hand*'s candidates-in-reach item:
-      by span, category and name, not only per break.
-- [ ] **A correction re-enters every earlier decision by hand.** Per round:
-      the request JSON patched from the previous record, `readings.json`
-      rewritten in full, the same four stop decisions (abc, Krzyżowa, Bardo,
-      Świdnica) re-applied through `save-stop-candidates`, and the break
-      adjustments renumbered because a rule break had disappeared. Carry
-      decisions forward by OSM reference and line, and report the ones that
-      no longer apply (§ *Reliability*, dependency tracking for local plan
-      corrections).
+      stop, or a table of trading Sundays per year. Beside
+      docs/plan/slice-8b.md task 3, a petrol station as a supplies place: here
+      the Orlen at km 45.2 was tagged `shop=convenience` and found only by
+      that accident.
+- [x] **A places query, recorded in the run.** Built: `query-places`, 0.5.0.
+      Per break remains: docs/plan/slice-8c.md.
+- [ ] **A correction rewrites `readings.json` in full.** Per round the
+      readings were retyped, lines the correction did not touch included;
+      nothing carries a reading forward between request versions. Re-reading
+      after a correction is partly intended — a reading is the agent's
+      interpretation of one request version — so what is open is carrying an
+      unchanged line's reading, not skipping the re-read. The rest of what
+      this run re-entered by hand has a home: stop decisions are kept by
+      `resolve-stops` (D-55, `stop_decision_not_carried`); break adjustments
+      keyed by number are docs/plan/slice-8a.md's; the request patched from
+      the previous record is § *A request correction as a delta*, in
+      docs/plan/slice-8c.md.
 
 #### Medium: extra work or noise, plan unchanged
 
@@ -454,12 +454,13 @@ designed: an item is a finding, and where it may land is a proposal.
 - [ ] **State the ride date's weekday.** The agent computed it by hand, and
       it is what exposed the Sunday problem. A-11's derived date could carry
       its weekday in the request response and the plan.
-- [ ] **Recurred: `save-plan` fills `sources`, `save-report` emits the
-      register.** Sources were merged by script into every draft, and the
-      register was hand-written in v1 and copied into v2 and v3
-      (§ *Code-owned work the agent did by hand*). Nothing checks report prose
-      against the plan: a hand-estimated passing time reached v1 and was
-      caught only on rereading.
+- [ ] **Nothing checks report prose against the plan.** A hand-estimated
+      passing time reached v1 and was caught only on rereading. The register,
+      hand-written in v1 and copied into v2 and v3, is slice 11's
+      (§ *Code-owned work the agent did by hand*); a day table emitted from
+      the plan there would keep a retyped time out, and whatever prose is
+      left unchecked after it is this item. The sources half is built
+      (D-56, `sources_filled`).
 - [ ] **No command renders a research brief.** The skill says a brief is read
       back from the research plan; both were assembled by hand from the
       places tags (website, mapped hours, source id).
@@ -476,7 +477,7 @@ designed: an item is a finding, and where it may land is a proposal.
       step is skipped: either a check (a rider stop with purpose alternatives
       and no stop-candidates revision after it) or the step stays judgement.
 - [ ] **Towns stay positions.** The Bardo and Świdnica walks resolved as km 0
-      and the track's end (§ *A settlement is a category*).
+      and the track's end (docs/plan/slice-8b.md § *The evidence*).
 
 #### Low: friction
 
@@ -710,135 +711,19 @@ data is still one person's reading of 406 candidates, and that is what
 
 ### A settlement is a category, and may be the unit a decision is stated in
 
-**Status: proposed by the project's owner, not designed.** The details below
-are the questions a design step has to answer, not answers. Two things are
-proposed together and a design step may well keep them together or split
-them; neither is settled here.
+**Status: proposed, not designed.** The proposal, the evidence and the tasks
+are docs/plan/slice-8b.md; only the bound on its wording is kept here, because
+every slice that names a place over an area answers to it.
 
-**The category.** OpenStreetMap carries `place=city|town|village|hamlet` as
-mapped objects, and nothing in this project queries them. `places` opens by
-saying a discovery pass exists because "a boundary picked without knowing where
-the next settlement lies cannot become an overnight area" (D-10), and
-docs/specification.md §3 says the pass "locates candidate settlements, water,
-and resupply" — so a settlement category is assumed by the text in two places
-and absent from `CATEGORIES` (src/gpx_to_trip/places.py:53). Today a settlement
-is only ever inferred from the density of other categories' candidates (D-27).
-
-**The unit.** The proposal is that a decision reads better stated over a
-settlement than over one place inside it: *Srebrna Góra — three mapped food
-options, X, Y and Z* rather than a meal stop committed to one café, and
-*Bielawa* rather than km 41.2. The same for an overnight area, where a mapped
-`place=town` names what D-27's density already selected.
-
-**What already exists, so a design step does not rebuild it.** D-26's
-`alternatives` is this shape: stops a stop could be replaced by, never taken as
-well, their time outside the day's budget — so offering three cafés in one town
-cannot inflate the day, and the exclusion is structural rather than a rule each
-check remembers. D-27 is the same idea one scale up: a stretch dense enough to
-spend an allowance *in* rather than to visit one place in, with `StopSpan`
-already modelling a stop that covers kilometres. What neither has is the
-settlement's **name**, which is the whole of what makes the decision readable.
-
-**The non-negotiable, stated first because the value of the proposal is one
-sentence and the sentence is one word from a fabricated claim.** Three mapped
-restaurants are three mapped restaurants. "You will find something to eat in
-Srebrna Góra" is a claim about availability that nothing in the run
-establishes: it asserts a place is open and trading on the ride date, which is
-exactly the verification D-11, D-29 and L-08 refuse to assume from a mapped
-tag. The honest form names what is mapped and what is unknown — *three mapped
-food options, hours unknown* — and sharpens only as far as the data goes once
-slice 6a (docs/plan/history.md)'s hours check exists: *two of three mapped as open at
-12:40, one unmapped*. A design step that cannot keep the wording inside that
+**Three mapped restaurants are three mapped restaurants.** "You will find
+something to eat in Srebrna Góra" is a claim about availability that nothing in
+the run establishes: it asserts a place is open and trading on the ride date,
+which is exactly the verification D-11, D-29 and L-08 refuse to assume from a
+mapped tag. The honest form names what is mapped and what is unknown — *three
+mapped food options, hours unknown* — and sharpens only as far as the data goes
+with slice 6a (docs/plan/history.md)'s hours check: *two of three mapped as
+open at 12:40, one unmapped*. A design that cannot keep the wording inside that
 bound has not finished.
-
-**The questions, in the order a design step meets them.**
-
-- **Membership.** `place=*` is a node, not a polygon. Which discovered places
-  belong to a settlement is the first thing the proposal needs and the thing
-  OSM makes least available cheaply: administrative boundaries are relations
-  and expensive to query, `addr:city` is sparsely tagged, and a fixed radius
-  around the node makes a hamlet and a city the same size. A radius scaled by
-  the node's own `place` rank is the cheap candidate, and it is a new fitted
-  constant of the kind D-27's factor was — so it needs the same treatment: a
-  measurement over a real route, and a check of whether the ranking is
-  load-bearing over the plausible range.
-- **Does a stop take a settlement, or a place in it?** D-25 has a stop take a
-  place in reach of its position, with the reach cost in metres. A settlement
-  stop has to say what the cost is measured to — the node, the nearest member,
-  or the member finally chosen — and the three differ by more than the budget.
-- **What the hours check means over a settlement.** A settlement is never
-  shut. slice-6a's task 6 checks a matched place against its mapped
-  `opening_hours`; over a settlement the honest claim weakens to *at least one
-  member plausibly open*, which is both softer and more defensible than the
-  per-place form, and is a different check.
-- **Duration.** A settlement stop's time is not the sum of its members, and
-  must not grow because the town is large. It stays A-12's derived break or
-  D-27's stated allowance — the same reason D-25 leaves `duration_min`
-  unchanged on a match, so that a successful match cannot inflate a day.
-- **Query cost.** A category's vertex spacing derives at 0.75 of its own radius
-  (`places.vertex_spacing_for`), so a large radius is cheap in statements; what
-  needs checking is the whole request against D-24's budget, and whether four
-  `place` values want one category or several.
-- **The empty settlement is a result.** A `place=hamlet` carrying no amenity at
-  all is the honest *nothing here*, and today it is indistinguishable from
-  unmapped road. This is the one case where the category adds information that
-  no density measure can.
-
-**What it would buy, in the order the proposal puts it.**
-
-1. A stop stated as a settlement with named options, which is a decision a
-   rider can act on rather than a committed guess.
-2. An overnight area that names the town D-27's density already found.
-3. A day's summary that lists the places along the way including the towns —
-   which is `render-report`'s, and still deferred. The slice that adds the
-   category emits the data; the prose is later.
-4. **Research direction, which is the strongest of the four.** One topic for
-   the food question in a settlement instead of eight independent cafés: fewer
-   retrievals against A-17's cap, and procedure §5's "research a service only
-   where the day turns on it" becomes a test over a settlement rather than over
-   a candidate. It is also what a shallow pass over hundreds of cheap
-   candidates needs (§ *Research is staged*).
-
-Where it lands: docs/plan/slice-8b.md, after slice 8 (docs/plan/history.md) and
-docs/plan/slice-8a.md. It was 6b, between 6a and 7, and was moved on the
-project owner's decision because nothing makes it critical: the one dependency
-— the placement step and the hours weight being written twice — went when both
-were built as D-40, and the premise rests on a reading of the code rather than
-on a run's measurement.
-
-The argument that pulled it earlier, that a rider driving a run wants to say
-*stop in Bielawa*, is real and is not a dependency: slice 7 keeps its route and
-its figures fixed, so a rider naming a settlement is a thing that slice can
-leave undone. The argument that pushed it later is stronger than it looked.
-The settlement work introduces a membership radius, and slice 8 is where a
-constant fitted to one track meets a second one — so arriving after 8 means
-choosing that radius with a second route in hand rather than fitting it to the
-first and re-examining it immediately.
-
-### A petrol station is a supplies place
-
-`supplies` matches `shop=supermarket|convenience|bakery|greengrocer` and
-`amenity=marketplace` (src/gpx_to_trip/places.py:85). A petrol station is none
-of those: it is `amenity=fuel`, and on a back road it is often the only thing
-open on a Sunday, late in the evening, or in a village with no shop at all.
-Its forecourt shop carries water, food and basic supplies, which is exactly
-what the category is asked for.
-
-- [ ] Add `amenity=fuel` to the `supplies` tags, and say so in the category
-      description — the description is what a source register row reads as
-      (D-35), so a station found under "supermarkets, convenience shops,
-      bakeries, greengrocers and markets" would be unexplained.
-- [ ] Decide whether a station is a `supplies` match or its own category.
-      Against its own: a rider asking "where can I restock" does not care
-      which it is, and a category costs a live Overpass query per run. For
-      the distinction: not every station has a shop, and `shop=convenience`
-      on the fuel node is the tag that says it does, so the kept tags have to
-      carry it or the answer overstates what is there. Same shape as `rest`
-      and the roofed bus stop — the category admits the match and the answer
-      says which kind it is.
-
-Where this lands: the tags in `CATEGORIES`, plus `KEPT_TAGS` if the shop
-distinction is kept. Not a procedure change.
 
 ### A meal break does not read the request's priority
 
@@ -1617,8 +1502,8 @@ from this list.
 - **R7, the core does no file input or output** outside `runs`, `gpx_io` and
   `overpass_cache`, added to `tests/repo/test_architecture.py`. Its violations on
   2026-11-11: `stops.py:381` and `:406`, which read a places document and find
-  its sources by renaming the file, and `research.py:530`, which is
-  docs/plan/slice-8a.md's.
+  its sources by renaming the file, and `research.numbered_documents`
+  (`research.py:636`), which lists `workers/` and is docs/plan/slice-8a.md's.
 - A handler budget of about 60 lines, in docs/plan/slice-7g.md task 5's
   warnings.
 
