@@ -565,10 +565,9 @@ def test_each_day_lists_the_windows_it_passes_with_their_strength():
 # --- §6 adjusts the selected variant (slice 7e task 15) ----------------------------
 
 
-def _adjust(action: str, osm_id: int, break_number: int = 2, **extra) -> BreakAdjustment:
+def _adjust(action: str, osm_id: int, break_id: str = "d1-meal-2.00h", **extra) -> BreakAdjustment:
     return BreakAdjustment(
-        day=1,
-        break_number=break_number,
+        break_id=break_id,
         action=action,
         osm_type="node",
         osm_id=osm_id,
@@ -578,7 +577,7 @@ def _adjust(action: str, osm_id: int, break_number: int = 2, **extra) -> BreakAd
 
 
 def _two_cafes() -> StopContext:
-    """The meal at km 40 (break 2 of an 80 km day at 20 km/h) has two places in reach."""
+    """The meal at km 40 (d1-meal-2.00h of an 80 km day at 20 km/h) has two places in reach."""
     return StopContext(_discovered(_food(40.3, 1, name="Bar"), _food(40.8, 2, name="Bistro")))
 
 
@@ -713,7 +712,7 @@ def test_an_adjustment_naming_what_the_variant_does_not_hold_applies_nothing():
         PACING,
         [],
         context,
-        [_adjust("decline", 1, break_number=9), _adjust("settle", 77)],
+        [_adjust("decline", 1, break_id="d1-rest-9.00h"), _adjust("settle", 77)],
     )
 
     assert adjusted is None
@@ -771,6 +770,40 @@ def test_a_rider_visit_takes_the_place_of_the_rest_break_beside_it():
     assert "break_absorbed_by_rider_stop" in [
         v["code"] for v in named.days[0].schedule["violations"]
     ]
+
+
+def test_a_break_keeps_its_id_when_a_rider_stop_absorbs_the_one_before_it():
+    """A number shifted here (break 2 became break 1); the id names the mark, so it holds."""
+    visit = _candidate("Twierdza", 18.0, minutes=60)
+    context = StopContext(
+        _discovered(_place(18.0, "attraction", 1, name="Twierdza"), _food(40.3, 3, name="Bar"))
+    )
+    without, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+
+    ids = [s["break_id"] for s in without.days[0].schedule["stops"]]
+    kept = [s["break_id"] for s in named.days[0].schedule["stops"]]
+    assert ids[0] == "d1-rest-1.00h" and ids[0] not in kept
+    assert set(kept) == set(ids[1:])
+    assert _meal(named).break_id == "d1-meal-2.00h"
+    assert next(s for s in named.days[0].stops if s.name == "Twierdza").break_id is None
+
+    # An adjustment written against the first proposal still lands on its break,
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [visit], context, [_adjust("decline", 3)]
+    )
+    assert issues == [] and _meal(adjusted).name != "Bar"
+    # and one about the absorbed break is refused rather than landing on another.
+    refused, issues = adjust_variant(
+        _view(80),
+        named,
+        _request(),
+        PACING,
+        [visit],
+        context,
+        [_adjust("decline", 3, break_id="d1-rest-1.00h")],
+    )
+    assert refused is None and [i.code for i in issues] == ["break_not_found"]
 
 
 def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
@@ -853,10 +886,8 @@ def test_the_riders_priority_orders_the_reading_and_excludes_nothing():
     assert _meal(prioritised).name == _meal(plain).name  # placement unchanged
 
 
-def _move(at_km: float, break_number: int = 2) -> BreakAdjustment:
-    return BreakAdjustment(
-        day=1, break_number=break_number, action="move", at_km=at_km, reason="Food is there."
-    )
+def _move(at_km: float, break_id: str = "d1-meal-2.00h") -> BreakAdjustment:
+    return BreakAdjustment(break_id=break_id, action="move", at_km=at_km, reason="Food is there.")
 
 
 def test_a_moved_break_is_placed_from_its_new_kilometre_at_its_own_minutes():
@@ -892,12 +923,17 @@ def test_a_move_beyond_the_stretch_or_outside_the_day_applies_nothing():
 
 def test_an_adjustments_fields_must_match_its_action():
     with pytest.raises(ValueError, match="at_km"):
-        BreakAdjustment(day=1, break_number=1, action="move", reason="r")
+        BreakAdjustment(break_id="d1-rest-1.00h", action="move", reason="r")
     with pytest.raises(ValueError, match="osm_type"):
-        BreakAdjustment(day=1, break_number=1, action="settle", reason="r")
+        BreakAdjustment(break_id="d1-rest-1.00h", action="settle", reason="r")
     with pytest.raises(ValueError, match="kilometre, not a place"):
         BreakAdjustment(
-            day=1, break_number=1, action="move", at_km=3.0, osm_type="node", osm_id=1, reason="r"
+            break_id="d1-rest-1.00h",
+            action="move",
+            at_km=3.0,
+            osm_type="node",
+            osm_id=1,
+            reason="r",
         )
 
 

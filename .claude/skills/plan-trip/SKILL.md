@@ -97,7 +97,8 @@ that does not resolve to a readable file — cheaper here than at §2, and far
 cheaper than after a research pass — and reports the resolved path, which is
 the track to pass to every later command that takes one.
 
-Each change they ask for is another `save-request`, so the run holds the
+Each change they ask for is another `save-request`, with `--amend` and only
+the changed fields and their words, so the run holds the
 version they corrected and the one it replaced. A `locked_decisions` line is
 carried verbatim into every later version, unless the rider gives it up: then
 it goes into `released` with their words. A version that drops a lock any
@@ -266,8 +267,8 @@ uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>
   to resolve* is a recorded answer.
 - **An unresolved line is yours or the rider's to settle.** Offer the
   considered candidates as options, or ask where the place is, and record the
-  answer — the rider's choice or yours — with `save-stop-candidates`, handing
-  back the whole document with each outcome decided. A better reading or a
+  answer — the rider's choice or yours — with `settle-stop <candidate_id>
+  --place TYPE/ID` (or `--position KM`). A better reading or a
   newer request is a new `resolve-stops` call instead; it keeps what you
   decided for a line read the same way (`carried`), and
   `stop_decision_not_carried` names a decision to make again.
@@ -299,15 +300,17 @@ uv run gpx-to-trip propose-stages --run <run>
   first. Each day is complete: its load, its clock times, its stops already
   placed (D-58), and in `day_characteristics` the figures it is compared by
   and the density windows it passes, each with its `peak_ratio` — how far its
-  densest kilometre stands above the route.
+  densest kilometre stands above the route. Read and quote a day from the
+  response's `days` — clock times, durations as text, a row per stop — never
+  by opening the document or converting a figure yourself.
 - One variant is `area_based`: the same split as the first, each break offered
   as a stretch with its best options rather than a place. It leaves the most
   room for step 6.
 - **A rider's stop whose place does not serve its purpose** — "lunch by the
   lake" names a lake — carries the places that do as its `alternatives`, and
   its note says so; the response's `readings` lists it (`rider_stop: true`). Ask the rider at step 4.1 whether to plan one; a pick
-  completes the request: `save-stop-candidates` with that line's outcome set
-  to the chosen place, then `propose-stages` again. Never offer a place
+  completes the request: `settle-stop` with the chosen place, then
+  `propose-stages` again. Never offer a place
   elsewhere on the route: the rider chose where.
 - **No variant meets the hard limits** — exit `3`, the closest miss named.
   Take it to the rider; a changed limit or day count is a new request version
@@ -508,8 +511,9 @@ worth (D-32), and a stop's `duration_min` is a share of the day's budget
   break — a place, an area, a researched visit — to a discovered place by its
   `osm_type` and `osm_id`; `move` a break to `at_km`, within 15 riding minutes
   of its mark, at its own minutes, the breaks after it keeping their marks.
-  Breaks are numbered from 1 in the day's `schedule.stops`. Each carries your
-  reason.
+  Name a break by its `break_id` (`d1-meal-2.00h`), as each response's `days`
+  rows give it; `query-break --break <break_id>` lists what it could take with
+  its cost, weight and hours. Each carries your reason.
 
   ```bash
   uv run gpx-to-trip adjust-variant <run>/stages/adjustment-draft.json --run <run>
@@ -522,7 +526,8 @@ worth (D-32), and a stop's `duration_min` is a share of the day's budget
   a request line with its minutes (`save-request`), then `resolve-stops`,
   `propose-stages` and `select-variant` again: the minutes enter the day once,
   from the request, and the rule break beside the visit gives way to it
-  (D-63) — so re-apply the run's other adjustments, numbered afresh.
+  (D-63) — so re-apply the run's other adjustments; one naming the absorbed
+  break is refused (`break_not_found`).
 - **A visit's minutes come from a source or from the rider, never from
   between them** (§6). A worker's figure arrives as `visit_minutes` on a merged
   candidate with the source that gave it; where the reduced form was priced by

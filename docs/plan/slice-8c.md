@@ -43,34 +43,39 @@ refactoring that changes no product behaviour, which is why it was moved out of
   given to the slice that touches it, or named as left; PLAN.md's checklists
   are updated to say which.
 
-## Top priority: the tools slice 8's runs did without (owner, 2026-11-16)
+## Top priority: the tools slice 8's runs did without (owner, 2026-11-16) — **done**
 
-Every run on the second route did these by ad hoc Python or by hand, and each
-is a figure or a decision the agent produced outside the tools — the class of
-fault the skill's "do not retype a figure" names. They come first, before the
-triage and the refactor. Each has its design note in docs/plan/engineering.md;
-this list is the commitment, not a second copy of the note.
+**All five built 2026-11-17, package 0.6.0**, before 8a (owner), so 8a's run
+measures research rather than hand arithmetic. Every run on the second route
+had done these by ad hoc Python or by hand — a figure or a decision the agent
+produced outside the tools, the class of fault the skill's "do not retype a
+figure" names. Each response is described in QuickStart.md, and each design
+note in docs/plan/engineering.md is ticked. **Not yet shown in a run:** that
+8a's run opens no stage or adjustment document by script and quotes no figure
+it worked out itself.
 
-- **A compact day in the stage responses** — § *A compact day in
-  `propose-stages` and `adjust-variant` responses*: per day the stop name,
-  kind, km, arrival, minutes, reach cost and hours reading, so no run opens a
-  110 KB `stages-v<N>.json` to read its own stops. It is also what the agent
-  quotes in a question to the rider: both runs put hand arithmetic there ("4 h
-  22 min", "~45–60 min of stops", "~10:25"), which no check reads. The
-  confirmation run on 0.5.0 still read `stages-*.json` and `adjustment-*.json`
-  with Python to get past their responses.
-- **The candidates in reach of a break** — § *The candidates in reach of a
-  break, from code*: per break of the selected variant, what is in reach with
-  its cost, weight and hours. `query-places` (0.5.0) answers by stretch; this
-  answers by break.
-- **`validate-plan`'s checks readable as returned** — § *`validate-plan`'s
-  check list is unreadable as returned*: the runs read
-  `validation/validation-00N.json` for the details.
-- **A request correction as a delta** — § *A request correction as a delta*:
-  request v2–v5 of the second run were built by patching the previous record.
-- **Settle one stop line** — § *Settle one stop line*: outcomes were rewritten
-  in the whole stop-candidates document three times. `resolve-stops` now keeps
-  them (D-55, 0.5.0); the edit itself is still a whole document.
+- [x] **A compact day in the stage responses.** `propose-stages` and
+  `adjust-variant` return `days`: clock times, durations in minutes and as text
+  to quote ("4 h 22 min"), and a row per stop — `break_id`, name, kind, km,
+  arrival, minutes, who placed it, reach cost, `within_budget`, hours reading.
+  A rule break is named by `break_id` (day, kind, riding-time mark), which
+  holds when a rider stop absorbs an earlier break and replaces the break
+  number adjustments used. Was: both runs read the 110 KB `stages-v<N>.json`
+  with scripts and put "4 h 22 min", "~45–60 min of stops", "~10:25" in front
+  of the rider by hand.
+- [x] **The candidates in reach of a break.** `query-break --break <break_id>`:
+  what the break could take, with reach cost, weight and hours at its arrival.
+  `query-places` answers by stretch; this answers by break.
+- [x] **`validate-plan`'s checks readable as returned.** Each check is
+  `{check, outcome, message, detail}`. Was: keyed `code` and `status`, read by
+  nobody, so the runs opened `validation/validation-00N.json`.
+- [x] **A request correction as a delta.** `save-request --amend` with a
+  `request-amendment`: only the changed fields, each with its words; a changed
+  value without them is refused (D-42, amended). Was: request v2–v5 of the
+  second run patched from the previous record.
+- [x] **Settle one stop line.** `settle-stop <candidate_id> --place TYPE/ID`
+  or `--position KM`, through `save-stop-candidates`' checks. Was: outcomes
+  rewritten in the whole stop-candidates document three times.
 
 ## High priority, from slice 8's triage (owner, 2026-11-16)
 

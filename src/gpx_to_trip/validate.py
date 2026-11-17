@@ -98,8 +98,22 @@ class ValidationReport:
 
         The overall status is left out: the response envelope carries it, and
         repeating it here in a second vocabulary invites the two to disagree.
+        Each check is keyed ``check`` and ``outcome`` on the wire, the words the
+        project uses for them: ``status`` beside the envelope's own ``status``
+        read as the envelope's, and slice 7e's run 2 read neither name nor
+        outcome out of a list keyed ``code`` (docs/plan/slice-8c.md).
         """
-        return {"checks": [asdict(check) for check in self.checks]}
+        return {
+            "checks": [
+                {
+                    "check": check.code,
+                    "outcome": check.status,
+                    "message": check.message,
+                    "detail": check.detail,
+                }
+                for check in self.checks
+            ]
+        }
 
     def issues(self) -> list[Issue]:
         """The checks needing attention. Passing checks stay in the report."""

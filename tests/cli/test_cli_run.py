@@ -463,3 +463,67 @@ def test_a_version_that_drops_a_lock_is_refused_and_writes_nothing(capsys, tmp_p
     assert code == EXIT_OK
     assert envelope["data"]["released"] == [lock]
     assert envelope["data"]["locks_checked_against"] == "input/request-record-v1.json"
+
+
+def test_an_amendment_changes_only_what_it_names_and_each_change_carries_its_words(
+    capsys, tmp_path
+):
+    """slice 8c § Top priority: a request correction as a delta, not a retyped record."""
+    run = _new_run(capsys, tmp_path)
+    lock = "lunch stays in the km 48 village"
+    first = _record_document()
+    first["request"] = {
+        **first["request"],
+        "notes": "Prefers quiet roads. Lunch around noon.",
+        "limits": {"max_distance_km": 80.0, "max_day_duration_h": 8.0},
+        "locked_decisions": [lock],
+    }
+    first["stated"] = {**first["stated"], "locked_decisions": lock, "notes": "quiet roads"}
+    code, saved = _run(capsys, "save-request", _write(tmp_path / "v1.json", first), "--run", run)
+    assert code == EXIT_OK, saved
+
+    # A change with no words of its own is refused: the old quote was about 80 km.
+    bare = {"request": {"limits": {"max_distance_km": 70.0}}}
+    code, envelope = _run(
+        capsys, "save-request", _write(tmp_path / "a.json", bare), "--amend", "--run", run
+    )
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue_codes(envelope) == {"amend_change_unaccounted"}
+    assert not (Path(run) / "input" / "request-record-v2.json").exists()
+
+    amendment = {
+        "request": {"limits": {"max_distance_km": 70.0}, "notes": None},
+        "derived": {
+            "limits.max_distance_km": {
+                "from_words": ["make it 70 km at most"],
+                "reasoning": "The rider lowered the distance limit to 70 km.",
+            }
+        },
+    }
+    code, envelope = _run(
+        capsys, "save-request", _write(tmp_path / "b.json", amendment), "--amend", "--run", run
+    )
+
+    assert code == EXIT_OK, envelope
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["request"]["limits"] == {
+        **saved["request"]["limits"],
+        "max_distance_km": 70.0,
+        "max_day_duration_h": 8.0,
+    }
+    # Carried verbatim: the lock, its quote, the start time's quote.
+    assert saved["request"]["locked_decisions"] == [lock]
+    assert saved["stated"]["default_start_time"] == "nine in the morning"
+    # Cleared, and its quote with it, so no sentence outlives the correction.
+    assert saved["request"]["notes"] is None and "notes" not in saved["stated"]
+    assert "limits.max_distance_km" in saved["derived"]
+    row = open_run(run).latest_document("request-record")
+    assert row["derived_from"] == ["input/request-record-v1.json"]
+
+
+def test_an_amendment_needs_a_request_to_amend(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "a.json", {"request": {"notes": None}})
+    code, envelope = _run(capsys, "save-request", path, "--amend", "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"amend_without_request"}

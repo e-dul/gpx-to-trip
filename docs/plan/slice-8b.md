@@ -249,14 +249,17 @@ nothing said it removed the stretch's only resupply. Whether a move, a settle
 or a rider stop that displaces a break reports the service it takes away is
 the question.
 
-### A break adjustment is keyed by its number
+### A break adjustment that no longer applies
 
-Slice 8, both runs. A draft is re-applied by break number after a
-re-proposal, and nothing checks that break *n* is still the break its reason
-was written for; `adjustment-v1`'s meal settled to Dino was orphaned when a
-rider line named that place, and only a note said so. Key an adjustment to what
-it was about — the place, the mark — and report one that no longer applies, as
-`resolve-stops` does for a decided outcome (D-55, `stop_decision_not_carried`).
+Slice 8, both runs. A draft was re-applied by break number after a
+re-proposal, and nothing checked that break *n* was still the break its reason
+was written for. **The break half is built (package 0.6.0):** an adjustment
+names its break by `break_id` — day, kind, riding-time mark — and one naming a
+break the variant no longer holds is refused (`break_not_found`). **Open: the
+place half.** `adjustment-v1`'s meal settled to Dino was orphaned when a rider
+line named that place, and only a note said so; nothing reports a settle whose
+place a rider stop now holds, as `resolve-stops` reports a decided outcome it
+cannot carry (D-55, `stop_decision_not_carried`).
 
 ### Spare time the rider gives has no typed destination
 

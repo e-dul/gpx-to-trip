@@ -1746,6 +1746,16 @@ The runtime sketch had predicted exactly this gap and carried `read-request`
 as *not built*, with the verdict "§1 cannot start from prose".
 This is that step, under the name the rest of the boundary tools use.
 
+**Amended 2026-11-17 (package 0.6.0): a correction carries the words for what
+it changes.** `save-request --amend` takes a `request-amendment` — the fields a
+correction changes, each with its provenance — applies it to the run's newest
+version and carries everything else verbatim. The previous provenance for a
+changed value is dropped, and a changed value with no words of its own in the
+amendment is refused (`amend_change_unaccounted`): an old quote never covers a
+new value. Reason: slice 7e's run 2 made each correction by editing the
+previous record, and a sentence the correction made false had to be scrubbed
+by hand.
+
 ### D-41 — A citation resolves in the result or in the run's own discovery register
 
 `save-worker-result` resolves a cited source id against the result's own
@@ -2498,7 +2508,12 @@ split, writing `stages/adjustment-v<N>.json`, a revision whose row names the
 selection and the research merge it read. `save-plan` builds from the newest
 adjustment of the current selection where there is one, else from the
 selection, and names it in its row. Three operations, each on one rule-placed
-break, numbered as the day's `schedule.stops` lists them:
+break, named by its `break_id` — its day, kind and riding-time mark, as the
+day's `schedule.stops` and each placed stop carry it (package 0.6.0). The id
+holds while the marks hold, a rider stop absorbing an earlier break included
+(D-63), and an adjustment naming a break the variant does not hold is refused
+(`break_not_found`), so one written for a break a later proposal absorbed or
+re-placed never lands on another:
 
 - **decline** a place: it leaves that day's candidates and the break is placed
   again without it, at its own minutes.

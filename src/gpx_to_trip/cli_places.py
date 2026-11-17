@@ -33,6 +33,8 @@ from .geo import (
 )
 from .gpx_io import load_track
 from .models import (
+    PlaceResolution,
+    PositionResolution,
     RequestRecord,
     Source,
     StopCandidates,
@@ -1018,13 +1020,30 @@ def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
     draft = _read_draft(command, args.candidates_draft, StopCandidates)
     if isinstance(draft, Result):
         return draft
+    revised = _revised_version(command, run, args.candidates)
+    if isinstance(revised, Result):
+        return revised
+    previous_read, previous = revised
+    return _save_revision(
+        command,
+        run,
+        previous_read,
+        previous,
+        draft,
+        call_parameters(args, "candidates_draft", "candidates"),
+    )
 
-    outside = inputs_outside(run, [("stop-candidates", args.candidates)])
+
+def _revised_version(
+    command: str, run: Run, given: str | None
+) -> tuple[DocumentRead, StopCandidates] | Result:
+    """The stop-candidates version a revision supersedes: the one named, or the newest."""
+    outside = inputs_outside(run, [("stop-candidates", given)])
     containment = outside_run_issues(command, outside, str(run.path))
     if any(row["severity"] == "error" for row in outside):
         return Result.from_issues(command, "Nothing was revised.", None, containment)
 
-    previous_read = document_read(run, "stop-candidates", args.candidates)
+    previous_read = document_read(run, "stop-candidates", given)
     if previous_read.path is None or previous_read.row is None:
         return Result.input_error(
             command,
@@ -1041,6 +1060,18 @@ def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
             "stop_candidates_unreadable",
             f"Could not read the stop candidates {previous_read.path}: {exc}",
         )
+    return previous_read, previous
+
+
+def _save_revision(
+    command: str,
+    run: Run,
+    previous_read: DocumentRead,
+    previous: StopCandidates,
+    draft: StopCandidates,
+    parameters: dict[str, Any],
+) -> Result:
+    """Write ``draft`` as the revision of ``previous``, through revise_candidates' checks."""
 
     # A revision is resolved against what the version it supersedes read: a
     # newer request or pass is a new resolve-stops call, not a revision.
@@ -1068,7 +1099,7 @@ def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
         request_read=request_read,
         places_read=places_read,
         reach_budget_m=previous.reach_budget_m,
-        parameters=call_parameters(args, "candidates_draft", "candidates"),
+        parameters=parameters,
         derived_from=[previous.request_record, previous.places, str(previous_read.row["path"])],
         lead="Revised",
         extra={
@@ -1081,6 +1112,133 @@ def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
                 if after.outcome != before[after.candidate_id]
             ],
         },
+    )
+
+
+def _add_settle_stop(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "settle-stop",
+        "Settle one stop line to a discovered place or a position, revising the stop candidates.",
+    )
+    parser.add_argument("candidate_id", help="The candidate resolve-stops assigned to the line.")
+    where = parser.add_mutually_exclusive_group(required=True)
+    where.add_argument(
+        "--place",
+        default=None,
+        help="A place of the discovery pass, as TYPE/ID (node/123, way/45, relation/6).",
+    )
+    where.add_argument(
+        "--position",
+        type=float,
+        default=None,
+        help="A kilometre along the route, for a line no single place answers.",
+    )
+    parser.add_argument(
+        "--category",
+        default=None,
+        help="With --place: the category, where the pass holds the object under several.",
+    )
+    parser.add_argument(
+        "--candidates",
+        default=None,
+        help="The candidates version revised (default: the run's newest).",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_settle_stop)
+
+
+def _handle_settle_stop(args: argparse.Namespace) -> Result:
+    """One line's outcome changed, the rest of the version carried as it was (slice 8c).
+
+    The same revision ``save-stop-candidates`` makes from a whole edited
+    document, through the same checks: the place is refilled from the pass by
+    its reference, and the outcome is marked decided so a later
+    ``resolve-stops`` keeps it (D-55).
+    """
+    command = "settle-stop"
+    run = open_run(args.run)
+    revised = _revised_version(command, run, args.candidates)
+    if isinstance(revised, Result):
+        return revised
+    previous_read, previous = revised
+    ids = [candidate.candidate_id for candidate in previous.candidates]
+    if args.candidate_id not in ids:
+        return Result.input_error(
+            command,
+            "stop_candidate_not_found",
+            f"{previous_read.row['path']} holds no candidate {args.candidate_id!r}; it holds "
+            f"{', '.join(ids) or 'none'}.",
+        )
+    outcome = _settled_outcome(command, run, previous, args)
+    if isinstance(outcome, Result):
+        return outcome
+    draft = previous.model_copy(
+        update={
+            "candidates": [
+                candidate.model_copy(update={"outcome": outcome})
+                if candidate.candidate_id == args.candidate_id
+                else candidate
+                for candidate in previous.candidates
+            ]
+        }
+    )
+    return _save_revision(
+        command,
+        run,
+        previous_read,
+        previous,
+        draft,
+        call_parameters(args, "candidate_id", "place", "position", "category", "candidates"),
+    )
+
+
+def _settled_outcome(
+    command: str, run: Run, previous: StopCandidates, args: argparse.Namespace
+) -> PlaceResolution | PositionResolution | Result:
+    """The outcome ``settle-stop`` names: a position, or one place of the version's pass."""
+    if args.position is not None:
+        if args.category is not None:
+            return Result.input_error(
+                command,
+                "settle_category_without_place",
+                "--category names the category of a --place; a position has none.",
+            )
+        return PositionResolution(at_km=args.position)
+    osm_type, _, osm_id = args.place.partition("/")
+    if osm_type not in ("node", "way", "relation") or not osm_id.isdigit():
+        return Result.input_error(
+            command,
+            "settle_place_invalid",
+            f"--place {args.place!r} is not TYPE/ID, as in node/123.",
+        )
+    found = _read_pass(command, run, run.path / previous.places)
+    if isinstance(found, Result):
+        return found
+    same = [p for p in found[1] if (p.osm_type, p.osm_id) == (osm_type, int(osm_id))]
+    matching = [p for p in same if args.category is None or p.category == args.category]
+    if len(matching) > 1:
+        return Result.input_error(
+            command,
+            "settle_place_ambiguous",
+            f"{args.place} is in the pass as {', '.join(sorted(p.category for p in same))}; "
+            "name one with --category.",
+        )
+    if not matching:
+        return Result.input_error(
+            command,
+            "stop_place_not_in_pass",
+            f"{args.place}"
+            + (f" as {args.category}" if args.category else "")
+            + f" is not in the pass {previous.places}. A place is chosen from what was found.",
+        )
+    (place,) = matching
+    return PlaceResolution(
+        osm_type=place.osm_type,
+        osm_id=place.osm_id,
+        category=place.category,
+        at_km=place.at_km,
+        offset_m=place.offset_m,
     )
 
 
@@ -1258,3 +1416,4 @@ def add_subcommands(subparsers: Any) -> None:
     _add_query_places(subparsers)
     _add_resolve_stops(subparsers)
     _add_save_stop_candidates(subparsers)
+    _add_settle_stop(subparsers)

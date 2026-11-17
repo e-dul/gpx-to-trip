@@ -146,6 +146,11 @@ def _proposed(capsys, tmp_path, single_day_gpx, **request) -> tuple[str, dict]:
     return run, envelope["data"]
 
 
+def _first_break(summary: dict) -> str:
+    """The first rule-placed break of a variant summary's first day, as an agent reads it."""
+    return next(row["break_id"] for row in summary["days"][0]["stops"] if row["break_id"])
+
+
 def _select(capsys, tmp_path, run, variant_id, **extra) -> tuple[int, dict]:
     draft = tmp_path / "selection.json"
     draft.write_text(
@@ -277,8 +282,7 @@ def test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it
             {
                 "adjustments": [
                     {
-                        "day": 1,
-                        "break_number": 1,
+                        "break_id": _first_break(proposed["data"]["variants"][0]),
                         "action": "decline",
                         "osm_type": "node",
                         "osm_id": 501,
@@ -320,8 +324,7 @@ def test_adjust_variant_applies_nothing_when_one_adjustment_is_wrong(
             {
                 "adjustments": [
                     {
-                        "day": 1,
-                        "break_number": 1,
+                        "break_id": _first_break(proposed["variants"][0]),
                         "action": "settle",
                         "osm_type": "node",
                         "osm_id": 999,
@@ -334,7 +337,7 @@ def test_adjust_variant_applies_nothing_when_one_adjustment_is_wrong(
 
     code, envelope = _run(capsys, "adjust-variant", str(draft), "--run", run)
 
-    assert code == EXIT_INPUT_ERROR
+    assert code == EXIT_INPUT_ERROR, envelope["issues"]
     assert "adjusted_place_not_discovered" in _issue_codes(envelope)
     assert open_run(run).latest_document("adjustment") is None
 
@@ -458,8 +461,7 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
             {
                 "adjustments": [
                     {
-                        "day": 1,
-                        "break_number": 1,
+                        "break_id": _first_break(proposed["data"]["variants"][0]),
                         "action": "decline",
                         "osm_type": "node",
                         "osm_id": 501,
@@ -543,3 +545,95 @@ def test_an_unreadable_track_leaves_the_suns_times_unknown(capsys, tmp_path, sin
     proposal = StageProposal.model_validate_json(Path(envelope["data"]["path"]).read_text())
     daylight = proposal.variants[0].days[0].schedule["daylight"]
     assert daylight["known"] is False and "track" in daylight["reason"]
+
+
+def test_the_stage_responses_carry_each_day_as_compact_rows(capsys, tmp_path, single_day_gpx):
+    """slice 8c § Top priority: the day's stops readable from the response, no script.
+
+    Every figure is the document's, and a break carries the id an adjustment
+    names it by, also after a decline settles it elsewhere.
+    """
+    cafes = [_found("Bar", 40.3, osm_id=501), _found("Bistro", 40.8, osm_id=502)]
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        extra=cafes,
+        limits={"max_distance_km": 80.0},
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    summary = proposed["data"]["variants"][0]
+    proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text("utf-8"))
+    document = next(v for v in proposal.variants if v.variant_id == summary["variant_id"])
+    (first, *_) = summary["days"]
+    day = document.days[0]
+    assert first["finish_time"] == day.schedule["finish_time"]
+    # Durations as the agent quotes them, from the code: no "4 h 22 min" by hand.
+    riding = round(day.schedule["riding_time_h"] * 60)
+    assert first["riding"]["minutes"] == riding
+    assert first["riding"]["text"] == f"{riding // 60} h {riding % 60} min".replace(" 0 min", "")
+    assert first["buffer"]["minutes"] == round(day.schedule["buffer_h"] * 60)
+    assert [row["name"] for row in first["stops"]] == [stop.name for stop in day.stops]
+    assert [row["arrival"] for row in first["stops"]] == [stop.arrival for stop in day.stops]
+    bar = next(row for row in first["stops"] if row["name"] == "Bar")
+    assert bar["break_id"] == "d1-meal-2.00h" and bar["placed_by"] == "rule"
+    assert bar["reach_cost_m"] == day.stops[first["stops"].index(bar)].placement.reach_cost_m
+
+    _select(capsys, tmp_path, run, summary["variant_id"])
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(
+        json.dumps(
+            {
+                "adjustments": [
+                    {
+                        "break_id": bar["break_id"],
+                        "action": "decline",
+                        "osm_type": "node",
+                        "osm_id": 501,
+                        "reason": "Closed for renovation, per the research.",
+                    }
+                ]
+            }
+        )
+    )
+    _, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
+    rows = adjusted["data"]["days"][0]["stops"]
+    bistro = next(row for row in rows if row["name"] == "Bistro")
+    assert bistro["break_id"] == bar["break_id"]
+    assert "Bar" not in [row["name"] for row in rows]
+
+
+def test_query_break_lists_what_a_break_could_take_with_its_figures(
+    capsys, tmp_path, single_day_gpx
+):
+    """slice 8c § Top priority: the candidates in reach of a break, from code."""
+    cafes = [_found("Bar", 40.3, osm_id=501), _found("Bistro", 40.8, osm_id=502)]
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        extra=cafes,
+        limits={"max_distance_km": 80.0},
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    summary = proposed["data"]["variants"][0]
+    _select(capsys, tmp_path, run, summary["variant_id"])
+    bar = next(row for row in summary["days"][0]["stops"] if row["name"] == "Bar")
+
+    code, envelope = _run(capsys, "query-break", "--break", bar["break_id"], "--run", run)
+
+    assert code == EXIT_OK, envelope
+    data = envelope["data"]
+    assert data["current"] == "Bar"
+    names = [place["name"] for place in data["places"]]
+    assert names[:2] == ["Bar", "Bistro"]
+    first = data["places"][0]
+    assert first["current"] is True and first["reach_cost_m"] == bar["reach_cost_m"]
+    assert first["weight"]["value"] >= 1.0 and first["hours"] == "unknown"
+
+    code, missing = _run(capsys, "query-break", "--break", "d9-rest-1.00h", "--run", run)
+    assert code == EXIT_INPUT_ERROR and _issue_codes(missing) == {"break_not_found"}

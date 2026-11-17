@@ -19,13 +19,17 @@ documents and this module does the checking.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
-from .models import NESTED_REQUEST_FIELDS, RequestRecord, TripRequest
+from pydantic import ValidationError
+
+from .models import NESTED_REQUEST_FIELDS, RequestAmendment, RequestRecord, TripRequest
 from .result import Issue
 
 __all__ = [
     "RequestReview",
     "accounted_fields",
+    "amend_record",
     "lock_issues",
     "plan_input_issues",
     "review_request",
@@ -504,3 +508,120 @@ def lock_issues(
             )
         )
     return issues
+
+
+def _cleared(value: Any) -> bool:
+    """Whether an amended value removes the field rather than giving it a new value."""
+    return value is None or value == [] or value == {}
+
+
+def amend_record(
+    previous: RequestRecord, amendment: RequestAmendment
+) -> tuple[RequestRecord | None, list[Issue]]:
+    """``previous`` with ``amendment`` applied, or None with why it cannot be.
+
+    A field the amendment does not name is carried verbatim, provenance
+    included. A field it names is replaced, and the previous provenance for
+    it is dropped -- for ``limits`` and ``rider``, the dotted key of each value
+    that changes, while a whole-field quote stays for the values it still
+    describes, since a dotted key takes precedence over it. Every changed value must then be
+    accounted for by the amendment itself, which is the one rule that keeps a
+    stale quote from covering a new figure; a cleared value needs nothing.
+    Whether the result is a request fit to save is ``review_request``'s and
+    ``lock_issues``', as for any record.
+    """
+    unknown = sorted(set(amendment.request) - set(TripRequest.model_fields))
+    if unknown:
+        return None, [
+            Issue(
+                code="amend_field_unknown",
+                severity="error",
+                message=(
+                    f"The amendment names {', '.join(unknown)}, which "
+                    f"{'is' if len(unknown) == 1 else 'are'} not a request field."
+                ),
+                detail={"fields": unknown},
+            )
+        ]
+    request = previous.request.model_dump(mode="json")
+    stated, assumed = dict(previous.stated), dict(previous.assumed)
+    derived = dict(previous.derived)
+    changed: list[str] = []
+    for name, value in amendment.request.items():
+        if name in NESTED_REQUEST_FIELDS and isinstance(value, dict):
+            merged = dict(request.get(name) or {})
+            for key, sub in value.items():
+                if merged.get(key) != sub:
+                    changed.append(f"{name}.{key}")
+                    derived.pop(f"{name}.{key}", None)
+                merged[key] = sub
+            # The whole-field quote stays for the values it still describes; a
+            # changed one is covered by its own dotted key, which takes
+            # precedence (RequestRecord.derived), or by a new whole-field quote.
+            request[name] = merged
+            continue
+        if request.get(name) != value:
+            changed.append(name)
+            for key in [k for k in derived if k == name or k.startswith(f"{name}.")]:
+                derived.pop(key)
+            stated.pop(name, None)
+            assumed.pop(name, None)
+        request[name] = value
+
+    stated.update(amendment.stated)
+    assumed.update(amendment.assumed)
+    derived.update(amendment.derived)
+    unaccounted = [
+        key
+        for key in changed
+        if not _cleared(_value_at(request, key))
+        and key not in amendment.derived
+        and key.split(".")[0] not in amendment.stated
+        and key.split(".")[0] not in amendment.assumed
+        and key.split(".")[0] not in amendment.derived
+    ]
+    if unaccounted:
+        return None, [
+            Issue(
+                code="amend_change_unaccounted",
+                severity="error",
+                message=(
+                    f"The amendment changes {', '.join(unaccounted)} without the words it "
+                    "came from. Give each changed value its quote in stated, its derivation "
+                    "in derived, or its reason in assumed: the previous version's provenance "
+                    "for it was about the old value."
+                ),
+                detail={"fields": unaccounted},
+            )
+        ]
+    try:
+        record = RequestRecord(
+            request=TripRequest.model_validate(request),
+            stated=stated,
+            assumed=assumed,
+            derived=derived,
+            open_questions=(
+                list(amendment.open_questions)
+                if amendment.open_questions is not None
+                else list(previous.open_questions)
+            ),
+            source=amendment.source if amendment.source is not None else previous.source,
+            released=list(amendment.released),
+        )
+    except ValidationError as exc:
+        return None, [
+            Issue(
+                code="amend_invalid",
+                severity="error",
+                message=f"The amended request is not valid: {exc.errors()[0]['msg']}",
+                detail={"errors": [error["msg"] for error in exc.errors()]},
+            )
+        ]
+    return record, []
+
+
+def _value_at(request: dict[str, Any], key: str) -> Any:
+    """The value at a field name or a one-level dotted key of a dumped request."""
+    head, _, tail = key.partition(".")
+    value = request.get(head)
+    return value.get(tail) if tail and isinstance(value, dict) else value

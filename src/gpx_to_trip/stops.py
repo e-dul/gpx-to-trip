@@ -413,6 +413,50 @@ def match_cost_m(place: Place, at_km: float, researched: bool = False, shut: boo
 
 
 @dataclass(frozen=True)
+class InReach:
+    """One place a break could take, with the three figures it would be placed on.
+
+    The closest existing type is :class:`StopMatch`, which records the one
+    place a stop *took*; this is every place it *could* take, which the match
+    discards after ranking (docs/plan/slice-8c.md § *Top priority*: slice 7e's
+    run 2 computed Tkalnia's reach cost by hand to settle a break).
+    """
+
+    place: Place
+    cost_m: float
+    weighted_cost_m: float
+    weight: CandidateWeight
+    hours: hours_reader.Verdict
+
+
+def in_reach(
+    places: Sequence[Place],
+    at_km: float,
+    categories: Sequence[str],
+    reach_budget_m: float,
+    researched: Collection[tuple[str, int]] = (),
+    at_time: dt.datetime | dt.time | None = None,
+) -> list[InReach]:
+    """The places of ``categories`` inside the reach budget from ``at_km``, best first.
+
+    The same figures ``match_stops`` decides on: admissible on the unweighted
+    cost, ordered by the weighted one, hours read at ``at_time`` (D-31, D-32,
+    D-40). Read, never applied: which one a break takes is the adjust step's.
+    """
+    found = []
+    for place in places:
+        if place.category not in categories:
+            continue
+        cost = reach_cost_m(place, at_km)
+        if cost > reach_budget_m:
+            continue
+        verdict = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
+        weight = candidate_weight(place, is_researched(place, researched), shut=verdict.shut)
+        found.append(InReach(place, cost, cost / weight.value, weight, verdict))
+    return sorted(found, key=lambda entry: (entry.weighted_cost_m, entry.place.key))
+
+
+@dataclass(frozen=True)
 class Discovered:
     """The places a run found, with the radius each category was searched at."""
 
@@ -929,6 +973,13 @@ def place_day_stops(
             )
 
     rewritten = [areas.get(index, dict(stop)) for index, stop in enumerate(stops)]
+    # The name an adjustment gives this break (BreakAdjustment.break_id),
+    # carried through the sort below so a reader never matches a break to its
+    # mark: a moved or settled break no longer sits at it, and an area break
+    # is a new record.
+    for index, stop in enumerate(rewritten):
+        if stops[index].get("break_id") is not None:
+            stop["break_id"] = stops[index]["break_id"]
     # About when the rider gets here, on the day's own figures and buffer-free
     # (P3): the report published an arrival estimated by hand because no
     # artifact in a run carried one. A stop nothing could place keeps no

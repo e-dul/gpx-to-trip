@@ -422,6 +422,16 @@ whose climbing is unmeasured; a day with no room has no entry (D-68).
 read from the request's track in its `time_zone`, or `known: false` with the
 reason; riding that ends after civil dusk is `finish_after_dusk` (D-75).
 
+Each variant's `days` is the day as the agent reads and quotes it, so no step
+opens the document with a script: start, riding start, finish and day-end
+times; `riding`, `stop_time`, `buffer` and `total` each as whole `minutes` and
+as the `text` to quote (`4 h 22 min`); sunset; and one row per stop —
+`break_id` (the name `adjust-variant` and `query-break` take, null for a stop
+no rule placed), name, kind, `at_km`, `arrival`, `minutes`, `placed_by`
+(`rule`, `decision`, `rider` or `position`), `reach_cost_m`, `within_budget`,
+the `hours` reading and the stretch of an area stop. Every figure is copied
+from the document; none is computed for the response.
+
 Every variant is returned, one that breaks a limit included, compliant ones
 first. Where none meets the hard limits the call exits `3`, names the closest
 miss, and still writes the document: ask the rider whether the limit or the
@@ -456,7 +466,8 @@ uv run gpx-to-trip adjust-variant adjustment.json --run <run>
 The draft (`schema --model stage-adjustment`) lists every adjustment, the whole
 set each time; the variant is recomputed from its own split and written as
 `stages/adjustment-v<N>.json`, which `save-plan` then builds from. Each names a
-day, a rule-placed break by its number in that day's `schedule.stops`, a place
+rule-placed break by its `break_id` — day, kind and riding-time mark, as in
+`d1-meal-2.00h`, which the `days` rows and `schedule.stops` carry — a place
 by `osm_type` and `osm_id`, and a reason:
 
 - `decline` — the place leaves that day's candidates and the break is placed
@@ -469,7 +480,25 @@ by `osm_type` and `osm_id`, and a reason:
 Neither changes a day's time or a boundary. A draft naming a day, a break or a
 place the variant and the pass do not hold applies nothing (exit `1`). The run's
 newest research merge weighs the candidates (D-60). The response carries the
-adjusted variant's `spare_time`, as `propose-stages` does (D-68).
+adjusted variant's `spare_time` and `days`, as `propose-stages` does (D-68).
+
+### query-break
+
+List the places one break of the selected variant could take.
+
+```bash
+uv run gpx-to-trip query-break --break d1-meal-2.00h --run <run>
+```
+
+The break is read off the run's newest adjustment of the selection, or the
+selected variant where nothing adjusted it yet, so a moved break is asked
+about where it stands. Each place of the categories the break's kind admits,
+inside its reach budget, comes with the figures placement decides on (D-31,
+D-32, D-40): `reach_cost_m`, `weighted_cost_m`, the `weight` and the tags that
+gave it, and the `hours` reading at the break's arrival; `current` marks the
+place it takes now. Best first, at most `MAX_REPORTED_ITEMS`, with `in_reach`
+counting them all. Nothing is written: a choice is a `settle` or a `decline` in
+`adjust-variant`.
 
 ### export-days
 
@@ -570,6 +599,20 @@ Writes `input/request-record-v<N>.json`, one version per correction, and reports
 the rider's own spelling of the track beside the resolved path to pass to later
 calls.
 
+A correction is `--amend` with a `request-amendment` file: the request fields
+it changes (`limits` and `rider` one level in, a field not named carried
+verbatim, null or an empty list clearing one) and the words for each changed
+value in `stated`, `derived` or `assumed`. The previous version's provenance
+for a changed value is dropped, and a changed value with no words of its own is
+refused (`amend_change_unaccounted`), so a quote never outlives the value it
+was about. `open_questions` replaces the list where given; `released` is as for
+a whole record. The result goes through the same review and lock check (D-72),
+and the new version names the one it amends in `derived_from`.
+
+```bash
+uv run gpx-to-trip save-request correction.json --amend --run <run>
+```
+
 ### query-places
 
 List what a discovery pass found, without reading the pass whole (procedure §3,
@@ -638,6 +681,21 @@ a better reading or a newer request is a new `resolve-stops` call. Each outcome 
 changes is marked `decided`, which the draft cannot set, and a later
 `resolve-stops` keeps it. The same structural checks run, and the next version is
 written with the one it supersedes in `derived_from`.
+
+### settle-stop
+
+Settle one line, without handing back the whole document.
+
+```bash
+uv run gpx-to-trip settle-stop <candidate_id> --place node/123 --run <run>
+uv run gpx-to-trip settle-stop <candidate_id> --position 41.2 --run <run>
+```
+
+The same revision as `save-stop-candidates`, of the same version (`--candidates`,
+default the newest), with that one outcome changed: a place of the version's
+pass by `TYPE/ID` (`--category` where the pass holds the object under several),
+refilled from the pass, or a position. Every other candidate is carried as it
+was, and the outcome is `decided`.
 
 ### save-worker-result
 
@@ -843,6 +901,10 @@ unverifiable.
 ```bash
 uv run gpx-to-trip validate-plan <run>/plans/plan-v1.json --run <run>
 ```
+
+Each entry of `data.checks` is `{check, outcome, message, detail}`: the
+check's name, its `pass`, `warn` or `fail`, and what it found. The ones that
+did not pass are also `issues`.
 
 With `--run` and a plan the run saved, the verdict is also written as
 `validation/validation-<NNN>.json`, bound to that plan version, and

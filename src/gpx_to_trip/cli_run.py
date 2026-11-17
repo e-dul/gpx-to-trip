@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from .cli_support import add_command, add_run_option, call_parameters
-from .models import RequestRecord
-from .request import lock_issues, review_request, set_fields
+from .models import RequestAmendment, RequestRecord
+from .request import amend_record, lock_issues, review_request, set_fields
 from .result import Issue, Result
 from .runs import (
     DEFAULT_RUNS_DIR,
@@ -243,6 +243,14 @@ def _add_save_request(subparsers: Any) -> None:
             "A bare request is accepted too, and is then a request nothing accounts for."
         ),
     )
+    parser.add_argument(
+        "--amend",
+        action="store_true",
+        help=(
+            "The file is a correction of the run's newest request record: only the fields it "
+            "changes, each with its words. See schema --model request-amendment."
+        ),
+    )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_save_request)
 
@@ -266,11 +274,35 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
             "save-request", "request_unreadable", f"Could not read the request record: {exc}"
         )
     payload = document.get("data", document) if isinstance(document, dict) else document
-    if isinstance(payload, dict) and "request" not in payload:
-        # A bare TripRequest, which a rider who wrote their own file hands over.
-        # It is accepted and accounted for by nothing, which the review says.
-        payload = {"request": payload, "source": str(args.record)}
-    record = RequestRecord.model_validate(payload)
+    # The previous version is the run's newest, read before this one is
+    # written: an amendment applies to it, and a new version keeps its locks.
+    previous_row = run.latest_document("request-record")
+    previous = previous_path = None
+    if previous_row is not None:
+        previous_path = previous_row["path"]
+        previous = RequestRecord.model_validate(
+            json.loads((run.path / previous_path).read_text(encoding="utf-8"))
+        )
+    if args.amend:
+        if previous is None:
+            return Result.input_error(
+                "save-request",
+                "amend_without_request",
+                "This run holds no request record to amend. Save the whole record first.",
+            )
+        amended, refused = amend_record(previous, RequestAmendment.model_validate(payload))
+        if amended is None:
+            return Result.from_issues(
+                "save-request", "Refused to amend the request. Nothing was written.", None, refused
+            )
+        record = amended
+    else:
+        if isinstance(payload, dict) and "request" not in payload:
+            # A bare TripRequest, which a rider who wrote their own file hands
+            # over. It is accepted and accounted for by nothing, which the
+            # review says.
+            payload = {"request": payload, "source": str(args.record)}
+        record = RequestRecord.model_validate(payload)
 
     # Whether the track resolves is decided here, where the filesystem is, and
     # refused here too: a path that resolves to nothing fails at §2 and at
@@ -280,15 +312,7 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
     resolved = track if track.is_absolute() else Path.cwd() / track
     review = review_request(record, track_found=resolved.is_file())
     # A new version keeps every lock of the one before it, or names the lock
-    # the rider released (D-72). The previous version is the run's newest,
-    # read before this one is written.
-    previous_row = run.latest_document("request-record")
-    previous = previous_path = None
-    if previous_row is not None:
-        previous_path = previous_row["path"]
-        previous = RequestRecord.model_validate(
-            json.loads((run.path / previous_path).read_text(encoding="utf-8"))
-        )
+    # the rider released (D-72).
     issues = [*review.issues, *lock_issues(previous, record, previous_path)]
     if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
@@ -308,7 +332,10 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         "request-record",
         record.model_dump(mode="json"),
         directory="input",
-        parameters=call_parameters(args, "record"),
+        parameters=call_parameters(args, *(("record", "amend") if args.amend else ("record",))),
+        # An amendment is the previous version with the correction applied, so
+        # it names that version; a whole record stands on its own.
+        derived_from=[previous_path] if args.amend and previous_path else (),
     )
     path = document.path
     relative = document.relative

@@ -382,7 +382,7 @@ def test_validate_plan_reports_every_check_in_data(capsys, tmp_path):
     path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
 
     _, envelope = _run(capsys, "validate-plan", str(path))
-    codes = {check["code"] for check in envelope["data"]["checks"]}
+    codes = {check["check"] for check in envelope["data"]["checks"]}
     assert "explicit_start_times" in codes
     assert len(envelope["data"]["checks"]) > len(envelope["issues"])
 
@@ -423,9 +423,9 @@ def test_validate_plan_reads_the_runs_worker_results(capsys, tmp_path):
     check = next(
         entry
         for entry in envelope["data"]["checks"]
-        if entry["code"] == "worker_findings_reach_the_plan"
+        if entry["check"] == "worker_findings_reach_the_plan"
     )
-    assert check["status"] == "pass"
+    assert check["outcome"] == "pass"
 
 
 def test_validate_plan_without_worker_results_says_so_rather_than_passing(capsys, tmp_path):
@@ -1995,7 +1995,7 @@ def test_save_plan_copies_the_request_and_the_sources_the_days_cite_from_the_run
     assert [source["id"] for source in saved["sources"]] == ["s1"]
     # An id the run does not hold is not made up: validate-plan still fails on it.
     _, checked = _run(capsys, "validate-plan", envelope["data"]["path"], "--run", run)
-    checks = {check["code"]: check["status"] for check in checked["data"]["checks"]}
+    checks = {check["check"]: check["outcome"] for check in checked["data"]["checks"]}
     assert checks["source_ids_resolve"] == "fail"
 
 
@@ -2062,7 +2062,7 @@ def test_a_saved_plan_names_its_candidates_and_validate_reads_them_back(
     assert row["derived_from"] == ["input/request-record-v1.json", "stops/stop-candidates-v1.json"]
 
     _, envelope = _run(capsys, "validate-plan", saved["data"]["path"], "--run", run)
-    checks = {check["code"]: check["status"] for check in envelope["data"]["checks"]}
+    checks = {check["check"]: check["outcome"] for check in envelope["data"]["checks"]}
     assert checks["request_reaches_the_plan"] == "pass"
     assert checks["plan_inputs_are_current"] == "pass"
 

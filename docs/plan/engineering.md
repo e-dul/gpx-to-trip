@@ -270,7 +270,8 @@ they would pay.
       complete: plan v2 needed round 2's worker sources added by hand. The
       draft would then carry only `title`, `assumptions`, `open_questions` and
       `verification_tasks`.
-- [ ] **The candidates in reach of a break, from code.** When the faster pace
+- [x] **The candidates in reach of a break, from code.** Built in 0.6.0 as
+      `query-break` (slice 8c § *Top priority*). When the faster pace
       moved the meal break to km 36, the agent scanned the places file and
       computed D-31's reach cost itself (Tkalnia 1150 by hand, 1149.6 by the
       tool). The area-based variant holds each break's options, but nothing
@@ -280,14 +281,17 @@ they would pay.
 
 #### Responses too thin to act on
 
-- [ ] **A compact day in `propose-stages` and `adjust-variant` responses.**
+- [x] **A compact day in `propose-stages` and `adjust-variant` responses.**
+      Built in 0.6.0: each response's `days`; `within_budget: false` was
+      already the warning `decided_stop_beyond_reach_budget` (0.5.0).
       `propose-stages` returns per-variant figures only, so the day's stops
       were read out of `stages-v<N>.json` (227–254 KB, six variants, three of
       them degenerate) in four scripts; `adjust-variant` returns one line, so
       the adjusted day was read out of `adjustment-v<N>.json`. Per day: stop
       name, kind, km, arrival, minutes, reach cost, hours reading — and
       `within_budget: false` as an issue (Tkalnia's overrun was silent).
-- [ ] **`validate-plan`'s check list is unreadable as returned.** A script
+- [x] **`validate-plan`'s check list is unreadable as returned.** Built in
+      0.6.0: each check is `{check, outcome, message, detail}`. A script
       reading `data.checks` printed nothing for any check's name or outcome;
       only `issues` was read. Shape it `[{check, outcome}]` or document it in
       `schema`.
@@ -303,7 +307,8 @@ food near the moved break, the twenty Żabkas in Świdnica the five
 
 #### Writes that take a whole document
 
-- [ ] **A request correction as a delta.** v2 and v3 were made by loading v1,
+- [x] **A request correction as a delta.** Built in 0.6.0 as
+      `save-request --amend` (`request-amendment`). v2 and v3 were made by loading v1,
       editing `rider`, `mandatory_stops`, `notes` and `stated`, and saving;
       `notes` grew by concatenation and a sentence made false by the
       correction had to be scrubbed by hand. `save-request --amend` taking the
@@ -311,7 +316,7 @@ food near the moved break, the twenty Żabkas in Świdnica the five
       rather than edited away. Separately, "finish ~17:00, preference" had no
       field and lived in `notes`, where nothing reads it — a model gap, not a
       tool gap.
-- [ ] **Settle one stop line.** Two unresolved lines were settled by editing
+- [x] **Settle one stop line.** Built in 0.6.0 as `settle-stop`. Two unresolved lines were settled by editing
       `outcome` in the whole `stop-candidates-v<N>` document, building a full
       `PlaceResolution` the tool then refills from the pass.
       `settle-stop <candidate_id> --place node/ID` or `--position KM`.

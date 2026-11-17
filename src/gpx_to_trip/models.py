@@ -441,6 +441,49 @@ class LockRelease(StrictModel):
         return value
 
 
+class RequestAmendment(StrictModel):
+    """A correction to the run's newest request record: the fields it changes, and why.
+
+    The closest existing type is :class:`RequestRecord`, and it cannot hold the
+    invariant this exists for: **a partial request, whose every changed value
+    carries its own provenance**. A whole record restates what did not change,
+    and slice 7e's run 2 made each correction by loading the previous record
+    and editing it: ``notes`` grew by concatenation, and a quote the correction
+    made false survived beside the new value. Here a field not named is carried
+    verbatim, a field named is replaced -- ``limits`` and ``rider`` one level
+    into them -- and ``save-request --amend`` refuses a changed value whose
+    words are not in the amendment, so an old quote never covers a new figure.
+    """
+
+    request: dict[str, Any] = Field(
+        description=(
+            "The request fields this correction changes, each with its whole new value; "
+            "limits and rider take only the keys that change. A field not named keeps the "
+            "previous version's value. null or an empty list clears a field."
+        )
+    )
+    stated: dict[str, str] = Field(
+        default_factory=dict, description="As RequestRecord.stated, for the changed fields."
+    )
+    assumed: dict[str, str] = Field(
+        default_factory=dict, description="As RequestRecord.assumed, for the changed fields."
+    )
+    derived: dict[str, Derivation] = Field(
+        default_factory=dict, description="As RequestRecord.derived, for the changed fields."
+    )
+    open_questions: OneLineList | None = Field(
+        default=None,
+        description="The open questions now, replacing the previous list; null keeps it.",
+    )
+    released: list[LockRelease] = Field(
+        default_factory=list, description="As RequestRecord.released (D-72)."
+    )
+    source: str | None = Field(
+        default=None,
+        description="Where the correction's words arrived; null keeps the previous source.",
+    )
+
+
 class RequestRecord(StrictModel):
     """The request as §1 established it, with where every value came from.
 
@@ -966,6 +1009,15 @@ class PlannedStop(StrictModel):
     kind: StopKind = "other"
     duration_min: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None
+    break_id: str | None = Field(
+        default=None,
+        description=(
+            "The rule-placed break this stop is, as the day's schedule.stops names it (day, "
+            "kind, riding-time mark): what an adjustment and query-break name it by, and what "
+            "a tool call or a plan stop is traced to. Assigned by placement; None for a stop "
+            "no rule placed."
+        ),
+    )
     candidate_id: str | None = Field(
         default=None,
         description=(
@@ -2210,11 +2262,13 @@ class BreakAdjustment(StrictModel):
     the reason recorded; no rule moves a break (D-31, D-65).
     """
 
-    day: PositiveInt
-    break_number: PositiveInt = Field(
+    break_id: OneLine = Field(
         description=(
-            "Which rule-placed break of the day: its number, from 1, in the variant day's "
-            "schedule.stops."
+            "Which rule-placed break: its break_id, as the variant day's schedule.stops and "
+            "the stage responses' days rows carry it -- day, kind and riding-time mark, as "
+            "in d1-meal-2.00h. One the variant does not hold is refused, so an adjustment "
+            "written for a break a later proposal absorbed or re-placed never lands on "
+            "another."
         )
     )
     action: Literal["decline", "settle", "move"] = Field(
@@ -2314,6 +2368,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "planned-stop": PlannedStop,
     "manifest": RunManifest,
     "manifest-document": ManifestDocument,
+    "request-amendment": RequestAmendment,
     "request-record": RequestRecord,
     "research-plan": ResearchPlan,
     # The two of the seven unpublished contracts the agent writes itself.

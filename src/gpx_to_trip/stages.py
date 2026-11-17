@@ -641,12 +641,13 @@ def _place(
     decided = _decided(span, candidates, last)
     places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
     exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}
+    index_of = {stop.get("break_id"): i for i, stop in enumerate(schedule["stops"])}
     settle = {
-        a.break_number - 1: places[(a.osm_type, a.osm_id)]
+        index_of[a.break_id]: places[(a.osm_type, a.osm_id)]
         for a in adjustments
         if a.action == "settle"
     }
-    move = {a.break_number - 1: a.at_km for a in adjustments if a.action == "move"}
+    move = {index_of[a.break_id]: a.at_km for a in adjustments if a.action == "move"}
     placed = place_day_stops(
         day,
         legs,
@@ -736,6 +737,7 @@ def _variant(
         schedule, violations, time_known = _assess(
             span, area, request, pacing, candidates, last, number
         )
+        name_breaks(schedule["stops"], number)
         errors += sum(1 for v in violations if v.severity == "error")
         unverifiable += sum(1 for v in violations if v.code in LIMIT_UNVERIFIABLE)
         breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
@@ -898,6 +900,33 @@ def propose_variants(
     return variants
 
 
+def break_id(day: int, stop: Mapping[str, Any]) -> str:
+    """A rule-placed break's name: its day, its kind and its riding-time mark.
+
+    Derived from what defines the break, as a stop candidate's id is derived
+    from its line (D-55), so it holds while the rule's marks hold -- a rider
+    stop absorbing an earlier break (D-63) or a break moved, settled or
+    declined leaves it as it was -- and changes when the marks do, a new pace
+    or a new split, which is a different break. Riding time excludes stops, so
+    a stop added before the mark does not move it. The position along the
+    route is the fallback for a break with no mark.
+    """
+    kind = str(stop.get("kind", "other"))
+    mark = stop.get("after_h")
+    if isinstance(mark, int | float):
+        return f"d{day}-{kind}-{float(mark):.2f}h"
+    return f"d{day}-{kind}-km{float(stop.get('at_km') or 0.0):.2f}"
+
+
+def name_breaks(stops: Sequence[dict[str, Any]], day: int) -> None:
+    """Give each of a day's rule-placed breaks its ``break_id``, made unique if two coincide."""
+    seen: dict[str, int] = {}
+    for stop in stops:
+        name = break_id(day, stop)
+        seen[name] = seen.get(name, 0) + 1
+        stop["break_id"] = name if seen[name] == 1 else f"{name}-{seen[name]}"
+
+
 def adjust_variant(
     view: Sequence[ViewBin],
     variant: StageVariant,
@@ -920,7 +949,6 @@ def adjust_variant(
     the variant and the pass do not hold: the set is applied whole or not at all.
     """
     issues: list[Issue] = []
-    days = {day.day: day for day in variant.days}
     places = {(p.osm_type, p.osm_id) for p in context.discovered.places}
     # A day's end_km is the bin's own end, rounded as DayPlan records it.
     index_at = {round(b.to_km, 3): i for i, b in enumerate(view)}
@@ -930,26 +958,33 @@ def adjust_variant(
         number: Span(tuple(view[a + 1 : b + 1]))
         for number, (a, b) in enumerate(itertools.pairwise(bounds), start=1)
     }
+    located: dict[str, tuple[int, dict[str, Any]]] = {
+        str(stop.get("break_id")): (day.day, stop)
+        for day in variant.days
+        for stop in (day.schedule or {}).get("stops") or []
+    }
+    by_day: dict[int, list[BreakAdjustment]] = {}
     for adjustment in adjustments:
-        where = {"day": adjustment.day, "break_number": adjustment.break_number}
-        day = days.get(adjustment.day)
-        breaks = list((day.schedule or {}).get("stops") or []) if day else []
-        if day is None or adjustment.break_number > len(breaks):
+        where = {"break_id": adjustment.break_id}
+        if adjustment.break_id not in located:
             issues.append(
                 Issue(
                     code="break_not_found",
                     severity="error",
                     message=(
-                        f"{variant.variant_id} has no break {adjustment.break_number} on day "
-                        f"{adjustment.day}. A break is numbered from 1 in the day's "
-                        "schedule.stops."
+                        f"{variant.variant_id} has no break {adjustment.break_id!r}. A break is "
+                        "named by the break_id its day's schedule.stops carries; one that is "
+                        "gone was absorbed or re-placed by a later proposal, so the adjustment "
+                        "is about a break this variant does not have."
                     ),
-                    detail={**where, "breaks": len(breaks)},
+                    detail={**where, "breaks": sorted(located)},
                 )
             )
             continue
+        number, rule_stop = located[adjustment.break_id]
+        by_day.setdefault(number, []).append(adjustment)
         if adjustment.action == "move":
-            issue = _move_issue(adjustment, breaks[adjustment.break_number - 1], spans, pacing)
+            issue = _move_issue(adjustment, number, rule_stop, spans, pacing)
             if issue is not None:
                 issues.append(issue)
             continue
@@ -966,7 +1001,7 @@ def adjust_variant(
                 )
             )
             continue
-        minutes = float(breaks[adjustment.break_number - 1].get("duration_min") or 0.0)
+        minutes = float(rule_stop.get("duration_min") or 0.0)
         if (
             adjustment.action == "settle"
             and adjustment.minutes is not None
@@ -977,8 +1012,8 @@ def adjust_variant(
                     code="visit_exceeds_break",
                     severity="warning",
                     message=(
-                        f"The place settled for day {adjustment.day}'s break "
-                        f"{adjustment.break_number} asks for {adjustment.minutes:.0f} minutes "
+                        f"The place settled for break {adjustment.break_id} asks for "
+                        f"{adjustment.minutes:.0f} minutes "
                         f"and the break holds {minutes:.0f}. The break takes it at its own "
                         f"minutes; the other {adjustment.minutes - minutes:.0f} are the "
                         "rider's to approve, as a request line with its minutes."
@@ -994,9 +1029,6 @@ def adjust_variant(
     if any(issue.severity == "error" for issue in issues):
         return None, issues
 
-    by_day: dict[int, list[BreakAdjustment]] = {}
-    for adjustment in adjustments:
-        by_day.setdefault(adjustment.day, []).append(adjustment)
     adjusted = _variant(
         view,
         _ends(view, overnight_areas(view)),
@@ -1025,6 +1057,7 @@ def adjust_variant(
 
 def _move_issue(
     adjustment: BreakAdjustment,
+    number: int,
     rule_stop: Mapping[str, Any],
     spans: Mapping[int, Span],
     pacing: TripPacing,
@@ -1035,8 +1068,8 @@ def _move_issue(
     the break's mark: further than that changes where the day's time goes,
     which is a request change, not an adjustment (D-60).
     """
-    where = {"day": adjustment.day, "break_number": adjustment.break_number}
-    span = spans.get(adjustment.day)
+    where = {"break_id": adjustment.break_id}
+    span = spans.get(number)
     mark = rule_stop.get("after_h")
     to_km = float(adjustment.at_km or 0.0)
     if span is None or not isinstance(mark, int | float):
@@ -1051,7 +1084,7 @@ def _move_issue(
             code="move_outside_the_day",
             severity="error",
             message=(
-                f"km {to_km:g} is outside day {adjustment.day} (km {span.from_km:g}-"
+                f"km {to_km:g} is outside day {number} (km {span.from_km:g}-"
                 f"{span.to_km:g}); a break moves inside its day."
             ),
             detail={**where, "at_km": to_km},

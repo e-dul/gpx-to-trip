@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +25,7 @@ from .models import (
 )
 from .pacing import TripPacing, trip_pacing
 from .result import Issue, Result
+from .route import MAX_REPORTED_ITEMS
 from .route_table import ViewBin, route_view
 from .runs import DocumentRead, Run, document_read, inputs_outside, open_run
 from .stages import (
@@ -36,7 +39,7 @@ from .stages import (
     summary_issues,
     with_daylight,
 )
-from .stops import discovered_places
+from .stops import discovered_places, in_reach
 
 __all__ = ["add_subcommands"]
 
@@ -65,6 +68,7 @@ def _track_locator(request: TripRequest):
 
 SELECT = "select-variant"
 ADJUST = "adjust-variant"
+QUERY_BREAK = "query-break"
 
 
 def _add_propose_stages(subparsers: Any) -> None:
@@ -247,8 +251,9 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         "pacing": pacing.assumptions(),
         "minimum_days": minimum,
         "day_counts": counts,
-        # A summary per variant; every day's figures are in the document, which
-        # is sized for the next step rather than for a model's context (D-02d).
+        # A summary per variant with its days as compact rows; every other
+        # figure is in the document, which is sized for the next step rather
+        # than for a model's context (D-02d).
         "variants": [
             {
                 "variant_id": v.variant_id,
@@ -264,11 +269,91 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
                 "detour_m": v.detour_m,
                 "readings": _readings(v),
                 "spare_time": spare_time(v, request.limits),
+                "days": _days(v),
             }
             for v in variants
         ],
     }
     return Result.from_issues(COMMAND, message, data, issues)
+
+
+def _days(variant: StageVariant) -> list[dict[str, Any]]:
+    """Each day of ``variant`` as the agent reads it: clock times and one row per stop.
+
+    What slice 8's runs opened a 110-250 KB stages or adjustment document for
+    with a script (docs/plan/slice-8c.md § *Top priority*), and what the agent
+    quotes to the rider instead of its own arithmetic. Every figure is copied
+    from the document, none is computed here -- a duration is only rounded to
+    the minute and written out -- and one a stop does not carry is null. ``break_id`` is the name an adjustment and ``query-break`` give a
+    rule-placed break, and null for any other stop.
+    """
+    return [_day(day) for day in variant.days]
+
+
+def _day(day: Any) -> dict[str, Any]:
+    schedule = day.schedule or {}
+    return {
+        "day": day.day,
+        "date": day.date.isoformat() if day.date else None,
+        "start_km": day.start_km,
+        "end_km": day.end_km,
+        "distance_km": day.distance_km,
+        "ascent_m": day.ascent_m,
+        "start_time": schedule.get("start_time"),
+        "riding_start_time": schedule.get("riding_start_time"),
+        "finish_time": schedule.get("finish_time"),
+        "day_end_time": schedule.get("day_end_time"),
+        "riding": _duration(schedule.get("riding_time_h")),
+        "stop_time": _duration(schedule.get("stop_time_h")),
+        "buffer": _duration(schedule.get("buffer_h")),
+        "total": _duration(schedule.get("total_time_h")),
+        "sunset": (schedule.get("daylight") or {}).get("sunset"),
+        "provisional": day.provisional,
+        "stops": [_stop(stop) for stop in day.stops],
+    }
+
+
+def _stop(stop: Any) -> dict[str, Any]:
+    placement = stop.placement
+    hours = placement.hours if placement is not None else None
+    return {
+        "break_id": stop.break_id,
+        "name": stop.name,
+        "kind": stop.kind,
+        "at_km": stop.at_km,
+        "arrival": stop.arrival,
+        "minutes": stop.duration_min,
+        "placed_by": (
+            "rider"
+            if stop.candidate_id is not None
+            else placement.placed_by
+            if placement is not None
+            else "position"
+            if stop.derived
+            else None
+        ),
+        "reach_cost_m": placement.reach_cost_m if placement is not None else None,
+        "within_budget": placement.within_budget if placement is not None else None,
+        "hours": hours.reading if hours is not None else None,
+        "area_km": [stop.span.from_km, stop.span.to_km] if stop.span is not None else None,
+        "alternatives": len(stop.alternatives),
+    }
+
+
+def _duration(hours: Any) -> dict[str, Any] | None:
+    """A duration in whole minutes and as the agent quotes it, or None where it is unknown.
+
+    The text is the code's so the agent never converts a figure itself: slice
+    8's runs put "4 h 22 min" in front of the rider by hand (docs/plan/slice-8c.md).
+    """
+    if not isinstance(hours, int | float):
+        return None
+    minutes = round(hours * 60)
+    whole, rest = divmod(minutes, 60)
+    text = " ".join(
+        part for part in (f"{whole} h" if whole else "", f"{rest} min" if rest else "") if part
+    )
+    return {"minutes": minutes, "text": text or "0 min"}
 
 
 def _readings(variant: StageVariant) -> list[dict[str, Any]]:
@@ -564,35 +649,28 @@ def _research_not_merged(merged_path: Path | None, plan_path: Path | None) -> Is
     )
 
 
-def _handle_adjust_variant(args: argparse.Namespace) -> Result:
-    """Recompute the run's selected variant with the draft's adjustments, and save it.
+@dataclass(frozen=True)
+class _Selected:
+    """What the run's selection names, read once for every command that acts on it."""
 
-    Everything is read from what the selection names: its proposal, and through
-    the proposal the request, the pass and the candidates the variant was built
-    from, so the adjusted days are the proposed days with only the adjustments
-    differing. The run's newest research merge weighs the candidates (D-32).
+    selection_read: DocumentRead
+    proposal: StageProposal
+    request: TripRequest
+    discovered: Any
+    candidates: list[Any]
+    variant: StageVariant
+
+
+def _selected(run: Run, command: str) -> _Selected | Result:
+    """The selection's variant, and the proposal, request, pass and candidates behind it.
+
+    Read from what the selection names rather than from the run's newest of
+    each, so a later proposal or pass never mixes into the variant chosen.
     """
-    run = open_run(args.run)
-    try:
-        draft = StageAdjustment.model_validate_json(
-            Path(args.adjustment).read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            ADJUST, "adjustment_invalid", f"Could not read the adjustment draft: {exc}"
-        )
-    if draft.variant is not None:
-        return Result.input_error(
-            ADJUST,
-            "adjustment_draft_has_variant",
-            "The draft carries a variant. The adjusted variant is this tool's to compute; "
-            "the draft lists the adjustments only.",
-        )
-
     selection_read = document_read(run, "selection")
     if selection_read.path is None or selection_read.row is None:
         return Result.input_error(
-            ADJUST,
+            command,
             "selection_missing",
             "This run holds no selection to adjust. Run select-variant first.",
         )
@@ -628,17 +706,54 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         )
     except (OSError, ValueError, KeyError, IndexError) as exc:
         return Result.input_error(
-            ADJUST,
+            command,
             "selection_inputs_unreadable",
             f"Could not read what the selection {selection_read.path} rests on: {exc}",
         )
     variant = next((v for v in proposal.variants if v.variant_id == selection.variant_id), None)
     if variant is None:
         return Result.input_error(
-            ADJUST,
+            command,
             "variant_not_found",
             f"{stages_path} holds no variant {selection.variant_id!r}, which the selection names.",
         )
+    return _Selected(selection_read, proposal, request, discovered, candidates, variant)
+
+
+def _handle_adjust_variant(args: argparse.Namespace) -> Result:
+    """Recompute the run's selected variant with the draft's adjustments, and save it.
+
+    Everything is read from what the selection names: its proposal, and through
+    the proposal the request, the pass and the candidates the variant was built
+    from, so the adjusted days are the proposed days with only the adjustments
+    differing. The run's newest research merge weighs the candidates (D-32).
+    """
+    run = open_run(args.run)
+    try:
+        draft = StageAdjustment.model_validate_json(
+            Path(args.adjustment).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            ADJUST, "adjustment_invalid", f"Could not read the adjustment draft: {exc}"
+        )
+    if draft.variant is not None:
+        return Result.input_error(
+            ADJUST,
+            "adjustment_draft_has_variant",
+            "The draft carries a variant. The adjusted variant is this tool's to compute; "
+            "the draft lists the adjustments only.",
+        )
+
+    selected = _selected(run, ADJUST)
+    if isinstance(selected, Result):
+        return selected
+    selection_read, proposal, request = (
+        selected.selection_read,
+        selected.proposal,
+        selected.request,
+    )
+    discovered, candidates, variant = selected.discovered, selected.candidates, selected.variant
 
     research_path = research.latest_merged_candidates(run.path)
     unmerged = _research_not_merged(research_path, research.latest_research_plan(run.path))
@@ -713,8 +828,181 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "meets_hard_limits": adjusted.meets_hard_limits,
         "readings": _readings(adjusted),
         "spare_time": spare_time(adjusted, request.limits),
+        "days": _days(adjusted),
     }
     return Result.from_issues(ADJUST, message, data, issues)
+
+
+def _add_query_break(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        QUERY_BREAK,
+        "List the places one break of the selected variant could take, with cost, weight and hours.",
+    )
+    parser.add_argument(
+        "--break",
+        dest="break_id",
+        required=True,
+        help="The break's break_id, as the stage responses' days rows give it (d1-meal-2.00h).",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_query_break)
+
+
+def _handle_query_break(args: argparse.Namespace) -> Result:
+    """The candidates in reach of one break, read off the selected variant (slice 8c).
+
+    The break is read from the run's newest adjustment of the selection, or the
+    selected variant itself where nothing adjusted it yet, so a moved break is
+    asked about where it now stands. Nothing is written: which place the break
+    takes is the adjust step's, through ``adjust-variant``.
+    """
+    run = open_run(args.run)
+    selected = _selected(run, QUERY_BREAK)
+    if isinstance(selected, Result):
+        return selected
+    current = _current_variant(run, selected)
+    if isinstance(current, Result):
+        return current
+    variant, source = current
+    found = _break_at(variant, args.break_id)
+    if isinstance(found, Result):
+        return found
+    day, stop, kind, at_km, placement = found
+    researched = _researched(run)
+    if isinstance(researched, Result):
+        return researched
+    arrival = stop.arrival if stop is not None else None
+    categories = list((placement.get("targets") or {}).get(kind) or [])
+    budget = float(placement.get("reach_budget_m") or 0.0)
+    reach = in_reach(
+        selected.discovered.places, at_km, categories, budget, researched, _moment(day, arrival)
+    )
+    # A placed stop keeps its place's name and kilometre, not its OSM reference
+    # (SCHEDULE_ONLY_STOP_FIELDS), so the place it took is found by those two.
+    taken = (
+        (stop.name, round(stop.at_km, 3))
+        if stop is not None and not stop.derived and stop.at_km is not None
+        else None
+    )
+    listed = reach[:MAX_REPORTED_ITEMS]
+    message = (
+        f"{len(reach)} place(s) in reach of break {args.break_id} "
+        f"({kind}, km {at_km:.2f})"
+        + (f", the best {len(listed)} listed" if len(listed) < len(reach) else "")
+        + (f"; it takes {stop.name} now" if stop is not None else "")
+        + "."
+    )
+    data = {
+        "variant_id": variant.variant_id,
+        "read_from": source,
+        "day": day.day,
+        "break_id": args.break_id,
+        "kind": kind,
+        "at_km": at_km,
+        "arrival": arrival,
+        "categories": categories,
+        "reach_budget_m": budget,
+        "current": stop.name if stop is not None else None,
+        "in_reach": len(reach),
+        "listed": len(listed),
+        "places": [_in_reach_row(entry, taken) for entry in listed],
+    }
+    return Result.from_issues(QUERY_BREAK, message, data, [])
+
+
+def _researched(run: Run) -> set[tuple[str, int]] | Result:
+    """The OSM references the run's newest research merge settled something about (D-32)."""
+    path = research.latest_merged_candidates(run.path)
+    if path is None:
+        return set()
+    try:
+        return set(research.researched_from(path).source_ids)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            QUERY_BREAK,
+            "research_unreadable",
+            f"Could not read the run's research from {path}: {exc}.",
+        )
+
+
+def _current_variant(run: Run, selected: _Selected) -> tuple[StageVariant, str] | Result:
+    """The selection's variant as the newest adjustment of it left it, and where it was read."""
+    path = selected.selection_read.row["path"]
+    adjustments = [
+        row for row in run.documents("adjustment") if (row.get("derived_from") or [None])[0] == path
+    ]
+    if not adjustments:
+        return selected.variant, str(path)
+    source = str(adjustments[-1]["path"])
+    try:
+        adjusted = StageAdjustment.model_validate_json(
+            (run.path / source).read_text(encoding="utf-8")
+        ).variant
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            QUERY_BREAK, "adjustment_unreadable", f"Could not read {source}: {exc}"
+        )
+    return adjusted or selected.variant, source
+
+
+def _break_at(variant: StageVariant, name: str) -> tuple | Result:
+    """The break named ``name``: its day, the stop holding it, its kind, where reach is
+    measured from, and the day's placement record.
+
+    Reach is measured from the break's own position -- a moved break's new
+    mark -- and the stop is None where the break placed none.
+    """
+    for day in variant.days:
+        schedule = day.schedule or {}
+        mark = next((m for m in schedule.get("stops") or [] if m.get("break_id") == name), None)
+        if mark is None:
+            continue
+        stop = next((s for s in day.stops if s.break_id == name), None)
+        at_km = (
+            stop.placement.position_at_km
+            if stop is not None
+            and stop.placement is not None
+            and stop.placement.position_at_km is not None
+            else float(mark["at_km"])
+        )
+        return day, stop, str(mark.get("kind", "other")), at_km, schedule.get("placement") or {}
+    names = sorted(
+        str(m.get("break_id"))
+        for day in variant.days
+        for m in (day.schedule or {}).get("stops") or []
+    )
+    return Result.input_error(
+        QUERY_BREAK,
+        "break_not_found",
+        f"{variant.variant_id} has no break {name!r}; it has {', '.join(names) or 'none'}.",
+    )
+
+
+def _moment(day: Any, arrival: str | None) -> dt.datetime | dt.time | None:
+    """The arrival on the day's date, the hour alone without one, or None without either."""
+    if not arrival:
+        return None
+    hour = dt.time.fromisoformat(arrival)
+    return dt.datetime.combine(day.date, hour) if day.date else hour
+
+
+def _in_reach_row(entry: Any, taken: tuple[str | None, float] | None) -> dict[str, Any]:
+    place = entry.place
+    return {
+        "name": place.name,
+        "category": place.category,
+        "osm_type": place.osm_type,
+        "osm_id": place.osm_id,
+        "at_km": place.at_km,
+        "offset_m": place.offset_m,
+        "reach_cost_m": round(entry.cost_m, 1),
+        "weighted_cost_m": round(entry.weighted_cost_m, 1),
+        "weight": entry.weight.to_dict(),
+        "hours": entry.hours.reading,
+        "opening_hours": place.tags.get("opening_hours"),
+        "current": (place.name, round(place.at_km, 3)) == taken,
+    }
 
 
 def add_subcommands(subparsers: Any) -> None:
@@ -722,3 +1010,4 @@ def add_subcommands(subparsers: Any) -> None:
     _add_propose_stages(subparsers)
     _add_select_variant(subparsers)
     _add_adjust_variant(subparsers)
+    _add_query_break(subparsers)

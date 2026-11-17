@@ -1192,6 +1192,38 @@ def test_save_stop_candidates_refuses_a_place_the_pass_does_not_hold(
     assert open_run(run).latest_document("stop-candidates")["number"] == 1
 
 
+def test_settle_stop_revises_one_line_without_the_whole_document(capsys, tmp_path, single_day_gpx):
+    """slice 8c § Top priority: the same revision as an edited draft, one line named."""
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _, resolved = _resolve(capsys, tmp_path, run)
+    chosen_id = next(
+        c["candidate_id"]
+        for c in resolved["data"]["candidates"]
+        if c["outcome"]["resolution"] == "unresolved"
+    )
+
+    code, envelope = _run(capsys, "settle-stop", chosen_id, "--place", "node/3", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    data = envelope["data"]
+    assert data["revised"] == [chosen_id]
+    chosen = next(c for c in data["candidates"] if c["candidate_id"] == chosen_id)
+    assert (chosen["outcome"]["at_km"], chosen["outcome"]["category"]) == (64.6, "supplies")
+    assert chosen["decided"] is True
+    assert Path(data["path"]).name == "stop-candidates-v2.json"
+
+    code, moved = _run(capsys, "settle-stop", chosen_id, "--position", "30.5", "--run", run)
+    assert code == EXIT_OK, moved
+    again = next(c for c in moved["data"]["candidates"] if c["candidate_id"] == chosen_id)
+    assert again["outcome"] == {**again["outcome"], "resolution": "position", "at_km": 30.5}
+
+    _, missing = _run(capsys, "settle-stop", chosen_id, "--place", "node/999", "--run", run)
+    assert _issue_codes(missing) == {"stop_place_not_in_pass"}
+    _, unknown = _run(capsys, "settle-stop", "no-such-line", "--position", "1", "--run", run)
+    assert _issue_codes(unknown) == {"stop_candidate_not_found"}
+    assert open_run(run).latest_document("stop-candidates")["number"] == 3
+
+
 # --- query-places (slice 8) --------------------------------------------------------
 
 

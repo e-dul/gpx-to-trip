@@ -792,10 +792,10 @@ own credentials, and recognise its limitations.
 (docs/plan/history.md): its verdicts are docs/plan/slice-9.md § *What slice
 8's second route judged*, its fixes are package 0.5.0 (D-72–D-75), and every
 open finding of its runs went to 8a, 8b, 8c, docs/plan/engineering.md or
-docs/plan/future.md. **Next: docs/plan/slice-8c.md § *Top priority*, the tools
-slice 8's runs did without, built before 8a** (owner, 2026-11-17), so 8a's run
-measures research rather than the same hand arithmetic. Then
-docs/plan/slice-8a.md, designed and finalised by its run, which should show
+docs/plan/future.md. docs/plan/slice-8c.md § *Top priority*, the tools slice
+8's runs did without, was built first (owner, 2026-11-17; package 0.6.0), so
+8a's run measures research rather than the same hand arithmetic. **Next:
+docs/plan/slice-8a.md**, designed and finalised by its run, which should show
 the difference. The rest of 8c keeps its place in § Slice order.
 docs/plan/slice-9a.md, drafted 2026-11-16, runs after 9 and decides whether
 V1 is multi-day before slice 10.
