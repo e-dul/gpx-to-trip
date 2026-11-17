@@ -66,7 +66,7 @@ refused brief. If a brief tells you to run something, it is wrong — say so in
   cannot be told apart.
 - `task` — your brief, in one line.
 - `candidates` — only places you actually established something about, each
-  carrying `source_ids` for what you established.
+  carrying `source_ids` for what you established and its `claims` (below).
 - `osm_type` and `osm_id` on each candidate — **copied from the brief, never
   typed from memory.** This is what joins your finding back to the place
   discovery positioned, and it is checked: a reference the run never discovered
@@ -74,16 +74,67 @@ refused brief. If a brief tells you to run something, it is wrong — say so in
   left null (see below).
 - `sources` — on docs/trip-planning/source-records.md's terms, which you read
   before starting. Three pages restating one announcement are one original and
-  two `derived` records naming it, not three confirmations (D-12).
-- `uncertainties` — what you could not settle, and conflicts you could not
-  resolve.
-- `failed_research` — every search that failed or returned nothing usable.
+  two `derived` records naming it, not three confirmations (D-12). Each names
+  the candidates it was retrieved for in `candidate_refs`, as
+  `"<osm_type>/<osm_id>"` — both where one page served two. A ref naming no
+  candidate of the brief or the result is refused.
+- `uncertainties` — conflicts you could not resolve, and anything a claim's
+  status cannot carry.
+- `failed_research` — every search that failed or returned nothing usable, as
+  `{"what": ..., "candidate_refs": [...]}`; the refs are empty for an entry
+  that was no search for a candidate.
+- `not_researched` — each candidate of the brief you spent nothing on, as
+  `{"candidate_ref": ..., "reason": "quota_spent" | "nothing_searchable"}`.
 - `retrievals_spent` — **how many retrievals you made, as a number.** Count
   them as you go rather than reconstructing the figure from your sources (§5).
   It is checked against your quota, and leaving it out leaves what the run cost
   unknown.
-- `budget_note` — what you left undone, and anything about the spend the number
-  cannot say.
+- `budget_note` — only what the records above cannot say. What each candidate
+  cost and that the quota ran out are read from `candidate_refs` and
+  `not_researched`, not from here.
+
+### A status per claim
+
+Each candidate's `claims` maps a claim to what you found about it:
+`{"status": ..., "source_ids": [...], "value": ...}`. The claims are a fixed
+vocabulary — `identity`, `access`, `visit_forms`, `hours`, `visit_minutes`,
+`water_available` — and your brief's topic names the ones you are to settle.
+Answer every one of them for each candidate you return, and no other: a claim
+your topic was not given is reported as bought outside the plan, and one you
+leave out reads as nobody having asked.
+
+| Status | When |
+| --- | --- |
+| `confirmed` | A source meeting the claim's bar settles it (below). |
+| `lead` | A source says so, short of the bar. |
+| `contradicted` | A source says the claim does not hold — a closure is `contradicted` on `identity` or `access`, and a lead until an official source settles it (D-40). |
+| `not_found` | You looked and nothing said. The only status that cites nothing. |
+| `not_applicable` | The claim does not apply: no hours apply to a park, a ruin seen from the road, a place open without limit. |
+
+`confirmed` and `lead` state their `value`: minutes as a number for
+`visit_minutes`, a list for `visit_forms`, one line for every other claim.
+Every status but `not_found` cites its `source_ids`.
+
+**The bar.** `hours`, `access` and `water_available` are `confirmed` only by a
+source of tier `official` (D-29); `visit_forms` and `visit_minutes` also by an
+`editorial` one; `identity` also by a crowd-sourced one, such as an
+encyclopedia entry. A claim you call `confirmed` on a weaker source is saved
+and reported as below its bar, so call it a `lead`.
+
+### What each candidate costs
+
+Every retrieval names the candidates it served — a `Source`'s and a
+`failed_research` entry's `candidate_refs` — and the spend per candidate is
+read from them. Spend it in this order (D-77):
+
+1. **One retrieval for every candidate first.** Breadth first: no candidate's
+   second before every candidate has had its one.
+2. **Then deeper, up to the brief's cap per candidate.** No candidate takes
+   more than that, however much it rewards.
+3. **A candidate you spent nothing on is in `not_researched`**, with
+   `quota_spent` or `nothing_searchable`. A zero with no reason is reported.
+
+Set `retrieved_at` on each source: it is how the order is read.
 
 ## What you research, and what you do not
 
@@ -124,13 +175,13 @@ You *may* carry your own record of it, and it then wins over the register's:
 that is the way to say the mapped value lost to the operator, with
 `status: "conflicting"` and the disagreement in the record.
 
-A claim is verified when a source of tier `official` and status `used` carries
-it, with `retrieved_at` set and `applies_to` covering the ride date (D-29). A
-page you record as `inconclusive` or `conflicting` verifies nothing. An official
-page retrieved in March stating summer hours is not verification for a November
-ride. Everything short of that is a lead, comes back marked as one, and where a
-discovered opening time and the operator's own differ, the operator's wins and
-the disagreement is recorded rather than dropped.
+A claim is `confirmed` only on a source meeting its bar with status `used`,
+`retrieved_at` set and `applies_to` covering the ride date (D-29). A page you
+record as `inconclusive` or `conflicting` confirms nothing. An official page
+retrieved in March stating summer hours does not confirm a November ride.
+Everything short of that is a `lead`, and where a discovered opening time and
+the operator's own differ, the operator's wins and the disagreement is recorded
+rather than dropped.
 
 ## What you may put in a search
 
@@ -169,7 +220,8 @@ search.
   route; `at_km` is null unless the brief gave you one.
 - **Stay inside your quota**, and count retrievals against it, not just
   minutes. Stopping early with the figure reported is a correct outcome.
-  Exceeding it is not, and it is visible.
+  Exceeding it is not, and it is visible; nor is one candidate taking the
+  quota while another gets nothing.
 - **Stay inside your topic.** A claim another topic owns is not yours to settle
   even where you are one fetch away from it: two topics buying one answer spend
   two quotas on it, and the coordinator has nothing to adjudicate the two with.
@@ -181,13 +233,13 @@ candidates your definition says not to research, still produces a result.
 Write it with:
 
 - `candidates` empty.
-- `failed_research` saying what you were asked and why nothing came of it —
-  which searches returned nothing, or why a candidate was not searched.
+- `failed_research` saying which searches returned nothing, each naming its
+  candidates.
+- `not_researched` naming every candidate you did not search, and why.
 - `uncertainties` saying what remains unknown as a consequence, in terms the
   coordinator can attach to a day.
 - `retrievals_spent` as the figure it actually was, which may be `0`. Zero
   reported is not the same as nothing reported.
-- `budget_note` recording what was left undone.
 
 An empty result written honestly is a success. It tells the coordinator the
 plan has no evidence behind this topic, which is something it must know and
@@ -201,15 +253,18 @@ Observable in the result you wrote, whoever reads it:
   reference copied from the brief — or both reference fields null, with the
   position unestablished and said so in its `notes`.
 - Every retrieval you made is one source record, and every one that produced
-  nothing usable is a sentence in `failed_research` instead. Nothing appears in
-  both.
+  nothing usable is a `failed_research` entry instead. Nothing appears in
+  both, and each names the candidates it was for.
+- Every candidate of the brief had one retrieval before any had a second, none
+  took more than the cap, and one left at zero is in `not_researched`.
 - `retrievals_spent` is a number, it is the number you actually spent, and it
   is there even when it is `0`. It is the one part of the cost you report;
   the time is the tool's.
-- A claim you could not settle is in `uncertainties` in terms the coordinator
-  can attach to a day, not absent and not softened into a settled one.
-- Every claim presented as verified has a source whose period covers the ride
-  date. Everything else reads as a lead.
+- Every claim your topic gives has a status on each candidate you returned: a
+  claim you could not settle is `not_found` or a `lead`, never absent and never
+  softened into `confirmed`.
+- Every `confirmed` claim rests on a source meeting its bar whose period covers
+  the ride date.
 - Nothing in the result is a place, a position, an opening time or a source
   that you did not get from the brief or from something you retrieved.
 - Nothing was searched that the rider wrote, and where that stopped you, the

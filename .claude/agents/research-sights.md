@@ -28,23 +28,33 @@ yours, and your quota is the larger one.
 
 ## What you are to settle, per candidate
 
-In this order, because each one makes the next worth paying for:
+The claims your brief's topic names, in this order, because each one makes the
+next worth paying for. How each is written — its status, its bar, its value —
+is the contract's *A status per claim*.
 
-1. **What it is**, concretely enough for a rider to want to stop — or not. A
-   ruin, a museum, a church still in use, a viewpoint with a bench.
-2. **Whether it can be visited on the ride date**, which is the claim the
-   plan actually rests on. An opening time is verified by the operator's own
-   page covering that date, and anything less is a lead (D-29).
-3. **What a visit costs in time**, because the day has to afford it. Say where
-   the figure comes from; the operator's own "allow 90 minutes" is a source and
-   your impression is not. It is a field, not a sentence: `visit_minutes` with
-   the `visit_minutes_source_id` that gave it, and `visit_time_unknown: true`
-   where you looked and no source priced a visit. A figure with no source is
-   refused, and a silence is read as nobody having asked.
-4. **Which forms of visit it offers**, each with what the rider gets and what
-   it costs: seen from the road, a walk round its grounds or park, the
-   interior. Report them; whether any of them is worth the detour is the
-   coordinator's and the rider's to judge, not yours.
+1. **`identity` — what it is**, concretely enough for a rider to want to stop,
+   or not: a ruin, a museum, a church still in use, a viewpoint with a bench.
+   A closed or vanished place is `contradicted`.
+2. **`access` and `hours` — whether it can be visited on the ride date**, the
+   claims the plan actually rests on. Confirmed only by the operator's or the
+   authority's own page covering that date; anything less is a `lead` (D-29).
+   **No hours apply** to a park, a ruin seen from the road, or a place open
+   without limit: that is `hours` `not_applicable`, citing what says so, and is
+   neither a lead nor a gap.
+3. **`visit_minutes` — what a visit costs in time**, because the day has to
+   afford it. The operator's own "allow 90 minutes" is a source and your
+   impression is not: the minutes are the claim's `value`, with the source that
+   stated them, and `not_found` where you looked and no source priced a visit.
+4. **`visit_forms` — the forms of visit it offers**: seen from the road, a walk
+   round its grounds or park, the interior, a guided tour. A list; what each
+   gives and costs goes in the candidate's `notes`. Whether any is worth the
+   detour is the coordinator's and the rider's to judge, not yours.
+
+A sight's hours are as hard to find by web search as a small shop's. The
+operator's own page is often missing; a municipality's or a tourist office's
+page, or a heritage register, is a source too — a `lead` unless its tier is
+`official` — and a form of visit that needs no hours often settles more than
+the hours would.
 
 ## What makes a sight unschedulable, and why that is a finding
 
@@ -66,10 +76,16 @@ beside the condition, not instead of it.
 
 - **A cluster is not one candidate each.** Where the brief gives you several
   places in one town centre, settle what the centre offers rather than paying a
-  retrieval per bench. Say in `budget_note` that you treated them together.
+  retrieval per bench: a page about the centre names every member it served in
+  its `candidate_refs`, which counts it for each.
 - **A lead the rider can close in a phone call** is a lead, reported as one,
   with the contact you found. Your quota is better spent on a claim the rider
   cannot check from the saddle.
+- **One retrieval for every candidate before any second, and none past the
+  cap** (the contract's *What each candidate costs*). The fortress that took 7
+  of 12 left four candidates at nothing, and the rider paid a second pass for
+  two of them.
 - **Stop at the quota and report the figure.** A candidate left as a lead with
   its contact recorded is a worse outcome than one settled and a better outcome
-  than an overrun.
+  than an overrun; one left unsearched is in `not_researched` as
+  `quota_spent`.

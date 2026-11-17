@@ -755,8 +755,8 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     )
     discovered, candidates, variant = selected.discovered, selected.candidates, selected.variant
 
-    research_path = research.latest_merged_candidates(run.path)
-    unmerged = _research_not_merged(research_path, research.latest_research_plan(run.path))
+    research_path = document_read(run, research.MERGED_CANDIDATES).path
+    unmerged = _research_not_merged(research_path, document_read(run, research.RESEARCH_PLAN).path)
     if unmerged is not None:
         return Result.from_issues(
             ADJUST, "Refused to adjust: the newest research is not merged.", None, [unmerged]
@@ -913,7 +913,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
 
 def _researched(run: Run) -> set[tuple[str, int]] | Result:
     """The OSM references the run's newest research merge settled something about (D-32)."""
-    path = research.latest_merged_candidates(run.path)
+    path = document_read(run, research.MERGED_CANDIDATES).path
     if path is None:
         return set()
     try:

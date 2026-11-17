@@ -123,3 +123,33 @@ def test_nothing_in_the_package_calls_a_model_or_depends_on_a_harness():
     """AGENTS.md § Code boundaries: core logic is usable without an LLM."""
     users = {module: deps & MODEL_OR_HARNESS for module, deps in EXTERNAL.items()}
     assert not {module: deps for module, deps in users.items() if deps}
+
+
+LISTINGS = {"glob", "rglob", "iterdir", "listdir", "scandir", "walk"}
+
+
+def _listings(path: Path) -> set[str]:
+    """The directory-listing calls ``path`` makes, by method or function name."""
+    found = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            if name in LISTINGS:
+                found.add(name)
+    return found
+
+
+def test_only_runs_lists_a_run_directory():
+    """A core module finds a run's documents through its manifest rows, not a glob (D-22).
+
+    A second *newest* beside ``Run.latest_document`` is how an agent's draft in
+    ``workers/`` was once counted as a research plan. ``runs`` alone may list
+    the directory: it assigns the numbers the rows record.
+    """
+    listing = {
+        module: calls
+        for module in CORE - {"runs"}
+        if (calls := _listings(PACKAGE / f"{module}.py"))
+    }
+    assert not listing

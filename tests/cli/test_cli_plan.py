@@ -29,7 +29,9 @@ from gpx_to_trip.models import (
     TEST_RETRIEVAL_CAP,
     TEST_WORKER_QUOTAS,
     Candidate,
+    ClaimFinding,
     DayPlan,
+    FailedResearch,
     Plan,
     Source,
     TripRequest,
@@ -37,7 +39,7 @@ from gpx_to_trip.models import (
 )
 from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
-from gpx_to_trip.runs import open_run
+from gpx_to_trip.runs import document_read, open_run
 
 # --- export-days -------------------------------------------------------------
 
@@ -560,7 +562,36 @@ def test_merge_research_joins_two_results_on_the_osm_reference(capsys, tmp_path)
     merged = json.loads(Path(data["path"]).read_text(encoding="utf-8"))
     assert [candidate["osm_id"] for candidate in merged["candidates"]] == [11, 22]
     assert merged["run_id"] == Path(run).name
-    assert Path(data["path"]).name == "merged-candidates-1.json"
+    assert Path(data["path"]).name == "merged-candidates-v1.json"
+
+
+def test_every_research_document_has_a_manifest_row_naming_what_it_came_from(capsys, tmp_path):
+    """Slice 8a part 1, task 1: result -> plan -> places is read off the rows."""
+    run = _researched_run(capsys, tmp_path)
+    _run(capsys, "merge-research", "--run", run)
+    opened = open_run(run)
+
+    (plan,) = opened.documents(research.RESEARCH_PLAN)
+    results = opened.documents(research.WORKER_RESULT)
+    (merged,) = opened.documents(research.MERGED_CANDIDATES)
+
+    places = opened.latest_document("places")["path"]
+    assert places in plan["derived_from"]
+    assert {row["discriminator"] for row in results} == {"research-sights", "research-services"}
+    assert all(plan["path"] in row["derived_from"] for row in results)
+    assert merged["numbering"] == "version"
+    assert {row["path"] for row in results} | {plan["path"], places} <= set(merged["derived_from"])
+
+
+def test_a_draft_in_workers_is_not_a_research_plan(capsys, tmp_path):
+    """Slice 7f and slice 8: an agent's research-plan-draft.json was counted as a version."""
+    run = _discovery_run(capsys, tmp_path)
+    _write(Path(run) / "workers" / "research-plan-draft.json", _research_plan())
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    assert envelope["data"]["version"] == 1
+    assert Path(envelope["data"]["path"]).name == "research-plan-001.json"
 
 
 def test_the_merged_file_is_what_a_weight_reads_research_from(capsys, tmp_path):
@@ -570,7 +601,7 @@ def test_the_merged_file_is_what_a_weight_reads_research_from(capsys, tmp_path):
     _, envelope = _run(capsys, "merge-research", "--run", run)
 
     path = Path(envelope["data"]["path"])
-    assert research.latest_merged_candidates(Path(run)) == path
+    assert document_read(open_run(run), research.MERGED_CANDIDATES).path == path
     weighed = research.researched_from(path)
     assert weighed.references == frozenset({("node", 11), ("node", 22)})
     assert weighed.without_a_source == []
@@ -624,11 +655,8 @@ def test_a_finding_carries_the_claims_its_topic_was_given(capsys, tmp_path):
     merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
     finding = merged["candidates"][0]["findings"][0]
     assert finding["topic"] == "sights"
-    assert finding["claims"] == [
-        "exists and is visitable",
-        "opening hours on the ride date",
-    ]
-    assert merged["research_plan"].endswith("research-plan-1.json")
+    assert finding["asked"] == ["identity", "access"]
+    assert merged["research_plan"].endswith("research-plan-001.json")
 
 
 def test_two_workers_on_one_place_become_one_candidate_citing_both(capsys, tmp_path):
@@ -708,7 +736,7 @@ def test_merging_without_a_research_plan_says_the_claims_are_unknown(capsys, tmp
     assert code == EXIT_OK
     assert "merged_without_research_plan" in _issue_codes(envelope)
     merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
-    assert merged["candidates"][0]["findings"][0]["claims"] == []
+    assert merged["candidates"][0]["findings"][0]["asked"] == []
 
 
 def test_a_worker_owning_no_topic_is_reported(capsys, tmp_path):
@@ -757,7 +785,7 @@ def test_the_merge_reports_what_each_topic_spent_against_its_quota(capsys, tmp_p
         _worker_result(
             worker="research-services",
             task="The one shop the gap turns on",
-            failed_research=["The shop has no page of its own."],
+            failed_research=[FailedResearch(what="The shop has no page of its own.")],
             retrievals_spent=3,
         ),
         name="services.json",
@@ -829,7 +857,7 @@ def test_merge_research_does_not_merge_its_own_artifacts(capsys, tmp_path):
 
     assert len(envelope["data"]["results"]) == 2
     assert envelope["data"]["version"] == 2
-    assert Path(envelope["data"]["path"]).name == "merged-candidates-2.json"
+    assert Path(envelope["data"]["path"]).name == "merged-candidates-v2.json"
 
 
 def test_merge_research_records_the_call_in_the_run(capsys, tmp_path):
@@ -986,7 +1014,7 @@ def _research_plan(**overrides) -> dict:
                 "worker": "research-sights",
                 "depth": "deep",
                 "retrieval_quota": 12,
-                "claims": ["exists and is visitable", "opening hours on the ride date"],
+                "claims": ["identity", "access"],
                 "candidates": [{"osm_type": "node", "osm_id": 11, "note": "the one detour"}],
             },
             {
@@ -994,7 +1022,7 @@ def _research_plan(**overrides) -> dict:
                 "worker": "research-services",
                 "depth": "shallow",
                 "retrieval_quota": 5,
-                "claims": ["open on the ride date"],
+                "claims": ["hours"],
                 "candidates": [{"osm_type": "node", "osm_id": 22}],
             },
         ],
@@ -1019,7 +1047,7 @@ def test_a_research_plan_is_saved_with_its_quotas_and_its_cap(capsys, tmp_path):
     assert data["cap"] == 40
     assert "A-17" in data["cap_reason"]
     saved = json.loads(Path(data["path"]).read_text(encoding="utf-8"))
-    assert Path(data["path"]).name == "research-plan-1.json"
+    assert Path(data["path"]).name == "research-plan-001.json"
     assert [topic["retrieval_quota"] for topic in saved["topics"]] == [12, 5]
     assert saved["version"] == 1
     assert saved["run_id"] == Path(run).name
@@ -1186,7 +1214,7 @@ def test_two_topics_buying_one_claim_about_one_place_are_refused(capsys, tmp_pat
     run = _discovery_run(capsys, tmp_path)
     document = _research_plan()
     document["topics"][1]["candidates"] = [{"osm_type": "node", "osm_id": 11}]
-    document["topics"][1]["claims"] = ["Opening   hours on the ride date"]
+    document["topics"][1]["claims"] = ["access"]
 
     code, envelope = _save_research_plan(capsys, tmp_path, run, document)
 
@@ -1277,7 +1305,7 @@ def test_a_topic_with_no_candidates_is_saved_as_not_delegated(capsys, tmp_path):
     assert entry["worker"] == "research-services"
     assert "research-services" in envelope["message"]
     saved = WorkerResult.model_validate_json(Path(entry["path"]).read_text(encoding="utf-8"))
-    assert Path(entry["path"]).name == "research-services-1.json"
+    assert Path(entry["path"]).name == "worker-result-research-services-001.json"
     assert saved.delegated is False
     assert saved.retrievals_spent == 0
     assert saved.candidates == [] and saved.failed_research == []
@@ -1328,9 +1356,38 @@ def test_a_second_research_plan_does_not_overwrite_the_first(capsys, tmp_path):
 
     _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
 
-    assert Path(envelope["data"]["path"]).name == "research-plan-2.json"
+    assert Path(envelope["data"]["path"]).name == "research-plan-002.json"
     assert envelope["data"]["version"] == 2
     assert len(list((Path(run) / "workers").glob("research-plan-*.json"))) == 2
+
+
+def test_a_research_plan_is_saved_with_each_topics_candidate_cap(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+
+    _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    caps = {topic["name"]: topic["candidate_cap"] for topic in envelope["data"]["topics"]}
+    assert caps == {"sights": 24, "services": 10}  # max(2, 2 x ceil(quota / 1))
+
+
+def test_more_candidates_than_retrievals_is_refused(capsys, tmp_path):
+    """Slice 8a: a candidate the quota cannot reach once is a ranking not yet done."""
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan()
+    document["topics"][0]["retrieval_quota"] = 1
+    document["topics"][0]["candidates"] = [
+        {"osm_type": "node", "osm_id": 11},
+        {"osm_type": "node", "osm_id": 22},
+    ]
+    document["topics"] = document["topics"][:1]
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue(envelope, "research_candidates_over_quota")["detail"]["topics"] == [
+        {"topic": "sights", "candidates": 2, "quota": 1}
+    ]
+    assert not open_run(run).documents("research-plan")
 
 
 def test_a_research_plan_without_a_places_artifact_is_an_input_error(capsys, tmp_path):
@@ -1391,6 +1448,14 @@ def _write_result(tmp_path, result: WorkerResult):
     return path
 
 
+# Every claim _research_plan's sights topic asks, answered: a result that
+# leaves one out is reported (worker_claim_unreported).
+_SIGHTS_ANSWERED = {
+    "identity": ClaimFinding(status="confirmed", source_ids=["s1"], value="a castle"),
+    "access": ClaimFinding(status="not_found"),
+}
+
+
 def _researched(**overrides) -> Candidate:
     """A candidate joined back to discovery, which is how one normally comes back."""
     defaults = {
@@ -1417,7 +1482,45 @@ def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
     assert envelope["data"]["candidates"] == 1
     assert envelope["data"]["sources"] == 1
     assert Path(envelope["data"]["path"]).is_file()
-    assert Path(envelope["data"]["path"]).name == "research-sights-1.json"
+    assert Path(envelope["data"]["path"]).name == "worker-result-research-sights-001.json"
+
+
+def test_save_worker_result_reports_the_spend_per_candidate(capsys, tmp_path):
+    """Slice 8a part 1, task 4: the topic's candidates, each with what was spent on it."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    result = _worker_result(
+        candidates=[_researched(claims=_SIGHTS_ANSWERED)],
+        sources=[
+            Source(
+                id="s1", title="Operator's own site", tier="official", candidate_refs=["node/11"]
+            )
+        ],
+        failed_research=[FailedResearch(what="no hours page", candidate_refs=["node/11"])],
+    )
+
+    code, envelope = _save_result(capsys, tmp_path, run, result)
+
+    assert code == EXIT_OK, envelope["issues"]
+    (row,) = envelope["data"]["spend"]["per_candidate"]
+    assert row["candidate_ref"] == "node/11"
+    assert row["planned"] is True
+    assert row["retrievals"] == 2
+
+
+def test_a_record_naming_a_candidate_outside_the_brief_is_refused(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    result = _worker_result(
+        candidates=[_researched(claims=_SIGHTS_ANSWERED)],
+        sources=[Source(id="s1", title="Operator's own site", candidate_refs=["node/22"])],
+    )
+
+    code, envelope = _save_result(capsys, tmp_path, run, result)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue(envelope, "worker_candidate_ref_unknown")["detail"]["refs"] == ["node/22"]
+    assert not open_run(run).documents("worker-result")
 
 
 def test_a_candidate_naming_a_place_the_run_never_discovered_is_refused(capsys, tmp_path):
@@ -1491,7 +1594,9 @@ def test_a_reference_is_refused_when_there_is_nothing_to_check_it_against(capsys
 
 def test_half_an_osm_reference_is_rejected_by_the_model(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
-    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload = json.loads(
+        _worker_result(failed_research=[FailedResearch(what="x")]).model_dump_json()
+    )
     payload["candidates"] = [{"name": "Castle", "osm_type": "node"}]
     path = tmp_path / "worker.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
@@ -1535,7 +1640,9 @@ def test_an_empty_result_is_saved_and_says_so(capsys, tmp_path):
     """Finding nothing is a legitimate outcome, and the run must record it."""
     run = _new_run(capsys, tmp_path)
     result = _worker_result(
-        failed_research=["No candidate list was supplied, so nothing could be researched."],
+        failed_research=[
+            FailedResearch(what="No candidate list was supplied, so nothing could be researched.")
+        ],
         uncertainties=["Whether any historic site is near the route is unknown."],
         retrievals_spent=0,
         budget_note="None of the budget was spent.",
@@ -1572,8 +1679,12 @@ def test_a_result_is_checked_against_its_topics_quota(capsys, tmp_path):
     result = _worker_result(
         worker="research-sights",
         task="Sights worth the detour",
-        candidates=[_researched()],
-        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        candidates=[_researched(claims=_SIGHTS_ANSWERED)],
+        sources=[
+            Source(
+                id="s1", title="Operator's own site", tier="official", candidate_refs=["node/11"]
+            )
+        ],
         retrievals_spent=9,
     )
 
@@ -1636,18 +1747,22 @@ def test_an_unreported_spend_is_unknown_not_zero(capsys, tmp_path):
 
 def test_save_worker_result_numbers_repeated_results(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
-    path = _write_result(tmp_path, _worker_result(failed_research=["nothing found"]))
+    path = _write_result(
+        tmp_path, _worker_result(failed_research=[FailedResearch(what="nothing found")])
+    )
 
     _run(capsys, "save-worker-result", str(path), "--run", run)
     _, second = _run(capsys, "save-worker-result", str(path), "--run", run)
 
-    assert Path(second["data"]["path"]).name == "research-sights-2.json"
-    assert (Path(run) / "workers" / "research-sights-1.json").is_file()
+    assert Path(second["data"]["path"]).name == "worker-result-research-sights-002.json"
+    assert (Path(run) / "workers" / "worker-result-research-sights-001.json").is_file()
 
 
 def test_save_worker_result_rejects_an_unknown_field(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
-    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload = json.loads(
+        _worker_result(failed_research=[FailedResearch(what="x")]).model_dump_json()
+    )
     payload["confidence"] = 0.9
     path = tmp_path / "worker.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
@@ -1661,13 +1776,15 @@ def test_save_worker_result_rejects_an_unknown_field(capsys, tmp_path):
 
 def test_save_worker_result_records_the_call_in_the_run(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
-    path = _write_result(tmp_path, _worker_result(failed_research=["nothing found"]))
+    path = _write_result(
+        tmp_path, _worker_result(failed_research=[FailedResearch(what="nothing found")])
+    )
     _run(capsys, "save-worker-result", str(path), "--run", run)
     assert "save-worker-result" in (Path(run) / "events.jsonl").read_text(encoding="utf-8")
 
 
 def test_save_worker_result_requires_a_run(capsys, tmp_path):
-    path = _write_result(tmp_path, _worker_result(failed_research=["x"]))
+    path = _write_result(tmp_path, _worker_result(failed_research=[FailedResearch(what="x")]))
     code, envelope = _run_exiting(capsys, "save-worker-result", str(path))
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_arguments"}
@@ -1698,7 +1815,7 @@ def test_the_carried_record_is_copied_into_the_saved_result(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
     result = _worker_result(
         candidates=[_researched(source_ids=["osm-attraction-1"])],
-        failed_research=["Nothing found for the fort"],
+        failed_research=[FailedResearch(what="Nothing found for the fort")],
     )
 
     _, envelope = _run(
@@ -1762,6 +1879,7 @@ def test_an_id_in_neither_the_result_nor_the_register_is_still_refused(capsys, t
 def test_a_sourced_visit_time_reaches_the_merged_candidate(capsys, tmp_path):
     """P8: the worker's own figure has somewhere to live, with the source that gave it."""
     run = _discovery_run(capsys, tmp_path)
+    minutes = ClaimFinding(status="confirmed", source_ids=["s1"], value=90.0)
     _save_result(
         capsys,
         tmp_path,
@@ -1769,8 +1887,7 @@ def test_a_sourced_visit_time_reaches_the_merged_candidate(capsys, tmp_path):
         _worker_result(
             candidates=[
                 _researched(
-                    visit_minutes=90.0,
-                    visit_minutes_source_id="s1",
+                    claims={"visit_minutes": minutes},
                     notes="The operator's own page says allow 90 minutes.",
                 )
             ],
@@ -1783,10 +1900,9 @@ def test_a_sourced_visit_time_reaches_the_merged_candidate(capsys, tmp_path):
     assert code == EXIT_OK
     merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
     candidate = merged["candidates"][0]
-    assert candidate["visit_minutes"] == 90.0
-    assert candidate["visit_minutes_source_id"] == "s1"
-    assert candidate["visit_time_unknown"] is False
-    assert candidate["findings"][0]["visit_minutes"] == 90.0
+    assert candidate["claims"]["visit_minutes"] == minutes.model_dump(mode="json")
+    assert envelope["data"]["claims"] == {"visit_minutes": {"confirmed": 1}}
+    assert candidate["findings"][0]["claims"]["visit_minutes"]["value"] == 90.0
 
 
 def test_a_visit_time_nobody_established_says_so(capsys, tmp_path):
@@ -1797,7 +1913,12 @@ def test_a_visit_time_nobody_established_says_so(capsys, tmp_path):
         tmp_path,
         run,
         _worker_result(
-            candidates=[_researched(visit_time_unknown=True, notes="No source gives a duration.")],
+            candidates=[
+                _researched(
+                    claims={"visit_minutes": ClaimFinding(status="not_found")},
+                    notes="No source gives a duration.",
+                )
+            ],
             sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
         ),
     )
@@ -1807,21 +1928,17 @@ def test_a_visit_time_nobody_established_says_so(capsys, tmp_path):
     candidate = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))[
         "candidates"
     ][0]
-    assert candidate["visit_minutes"] is None
-    assert candidate["visit_time_unknown"] is True
+    assert candidate["claims"]["visit_minutes"]["status"] == "not_found"
+    assert candidate["claims"]["visit_minutes"]["value"] is None
 
 
 def test_a_figure_with_no_source_is_refused():
     """A duration nobody stated is not an estimate but an invention (§6)."""
     with pytest.raises(ValidationError):
-        _researched(visit_minutes=45.0)
-    with pytest.raises(ValidationError):
-        _researched(visit_minutes=45.0, visit_minutes_source_id="s1", visit_time_unknown=True)
-    with pytest.raises(ValidationError):
-        _researched(visit_minutes_source_id="s1")
+        _researched(claims={"visit_minutes": {"status": "confirmed", "value": 45.0}})
 
 
-def test_two_workers_disagreeing_on_a_visit_time_leave_the_merge_silent(capsys, tmp_path):
+def test_two_workers_disagreeing_on_a_visit_time_contradict_it(capsys, tmp_path):
     """The merge does not pick between workers; each figure stays on its finding."""
     run = _discovery_run(capsys, tmp_path)
     for worker, minutes, name in (
@@ -1834,7 +1951,15 @@ def test_two_workers_disagreeing_on_a_visit_time_leave_the_merge_silent(capsys, 
             run,
             _worker_result(
                 worker=worker,
-                candidates=[_researched(visit_minutes=minutes, visit_minutes_source_id="s1")],
+                candidates=[
+                    _researched(
+                        claims={
+                            "visit_minutes": ClaimFinding(
+                                status="confirmed", source_ids=["s1"], value=minutes
+                            )
+                        }
+                    )
+                ],
                 sources=[Source(id="s1", title="Operator's own site", tier="official")],
             ),
             name=name,
@@ -1845,8 +1970,39 @@ def test_two_workers_disagreeing_on_a_visit_time_leave_the_merge_silent(capsys, 
     candidate = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))[
         "candidates"
     ][0]
-    assert candidate["visit_minutes"] is None
-    assert sorted(f["visit_minutes"] for f in candidate["findings"]) == [20.0, 90.0]
+    assert candidate["claims"]["visit_minutes"] == {
+        "status": "contradicted",
+        "source_ids": ["s1"],
+        "value": None,
+    }
+    assert envelope["data"]["claims"] == {"visit_minutes": {"contradicted": 1}}
+    assert _issue(envelope, "merged_claim_contradicted")["detail"]["total"] == 1
+    assert sorted(f["claims"]["visit_minutes"]["value"] for f in candidate["findings"]) == [
+        20.0,
+        90.0,
+    ]
+
+
+def test_a_claim_confirmed_below_its_bar_is_saved_and_reported(capsys, tmp_path):
+    """D-29: hours confirmed by a blog are a lead whatever the worker called them."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    hours = ClaimFinding(status="confirmed", source_ids=["s1"], value="9-17")
+
+    code, envelope = _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            worker="research-services",
+            candidates=[_researched(osm_id=22, claims={"hours": hours})],
+            sources=[Source(id="s1", title="A travel blog", tier="editorial")],
+        ),
+        name="services.json",
+    )
+
+    assert code == EXIT_OK
+    assert _issue(envelope, "worker_claim_below_bar")["detail"]["claims"][0]["claim"] == "hours"
 
 
 def test_a_result_reports_its_cost(capsys, tmp_path):
@@ -1854,7 +2010,7 @@ def test_a_result_reports_its_cost(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
     result = _worker_result(
         candidates=[],
-        failed_research=["Nothing was found near the route."],
+        failed_research=[FailedResearch(what="Nothing was found near the route.")],
         retrievals_spent=3,
     )
 
@@ -1879,7 +2035,9 @@ def test_a_result_stating_a_retired_cost_field_is_refused(capsys, tmp_path, fiel
     field a worker can write.
     """
     run = _new_run(capsys, tmp_path)
-    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload = json.loads(
+        _worker_result(failed_research=[FailedResearch(what="x")]).model_dump_json()
+    )
     payload[field] = 1.0
 
     code, envelope = _run(
@@ -1901,8 +2059,12 @@ def test_the_run_bounds_the_duration_from_its_own_artifacts(capsys, tmp_path):
     result = _worker_result(
         worker="research-sights",
         task="Sights worth the detour",
-        candidates=[_researched()],
-        sources=[Source(id="s1", title="Operator's own site", tier="official")],
+        candidates=[_researched(claims=_SIGHTS_ANSWERED)],
+        sources=[
+            Source(
+                id="s1", title="Operator's own site", tier="official", candidate_refs=["node/11"]
+            )
+        ],
         retrievals_spent=9,
     )
 
@@ -1920,7 +2082,9 @@ def test_the_run_bounds_the_duration_from_its_own_artifacts(capsys, tmp_path):
 def test_a_duration_the_worker_wrote_is_replaced_by_the_tools(capsys, tmp_path):
     """The worker has no clock; a figure it wrote is not one anything measured."""
     run = _new_run(capsys, tmp_path)
-    payload = json.loads(_worker_result(failed_research=["x"]).model_dump_json())
+    payload = json.loads(
+        _worker_result(failed_research=[FailedResearch(what="x")]).model_dump_json()
+    )
     payload["elapsed_since_plan_s"] = 999.0
 
     _, envelope = _run(
@@ -1935,7 +2099,7 @@ def test_a_cost_of_zero_is_not_an_unreported_one(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
     result = _worker_result(
         candidates=[],
-        failed_research=["No candidate list was supplied."],
+        failed_research=[FailedResearch(what="No candidate list was supplied.")],
         retrievals_spent=0,
     )
 
@@ -2012,8 +2176,11 @@ def test_save_plan_brings_in_a_conflicting_worker_source_no_stop_cites(capsys, t
             Source(id="sights-s4", title="A page nobody cites", status="used"),
         ],
     )
-    (Path(run) / "workers" / "research-sights-1.json").write_text(
-        result.model_dump_json(), encoding="utf-8"
+    open_run(run).write_document(
+        research.WORKER_RESULT,
+        result.model_dump(mode="json"),
+        directory="workers",
+        discriminator=result.worker,
     )
 
     _, envelope = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
@@ -2114,7 +2281,7 @@ def _second_pass(**overrides) -> dict:
                 "name": "sights",
                 "worker": "research-sights",
                 "depth": "deep",
-                "claims": ["open in the afternoon on the ride date"],
+                "claims": ["hours"],
                 "candidates": [{"osm_type": "node", "osm_id": 22}],
             }
         ],
@@ -2145,7 +2312,7 @@ def test_a_second_plan_is_refused_when_the_first_used_the_whole_cap(capsys, tmp_
 
     assert code != EXIT_OK
     assert _issue(envelope, "research_cap_exhausted")["severity"] == "error"
-    assert not (Path(run) / "workers" / "research-plan-2.json").exists()
+    assert not (Path(run) / "workers" / "research-plan-002.json").exists()
 
 
 def test_a_budget_quota_is_cut_to_what_the_run_has_left(capsys, tmp_path):
@@ -2184,11 +2351,11 @@ def test_the_merge_joins_each_result_to_its_own_plans_topic(capsys, tmp_path):
     assert "merged_worker_without_topic" not in _issue_codes(envelope)
     merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
     claims = {
-        (c["osm_id"], f["worker"]): f["claims"] for c in merged["candidates"] for f in c["findings"]
+        (c["osm_id"], f["worker"]): f["asked"] for c in merged["candidates"] for f in c["findings"]
     }
     assert claims[(11, "research-sights")] == _research_plan()["topics"][0]["claims"]
-    assert claims[(22, "research-sights")] == ["open in the afternoon on the ride date"]
-    assert claims[(22, "research-services")] == ["open on the ride date"]
+    assert claims[(22, "research-sights")] == ["hours"]
+    assert claims[(22, "research-services")] == ["hours"]
 
 
 def test_a_research_plan_writes_the_worker_contract_into_the_run(capsys, tmp_path):

@@ -366,8 +366,8 @@ orders candidates; admissibility stays on the unweighted cost.
 collection of OSM references with `is_researched` as the membership test.
 `research.researched` is what reads those references out of a
 merged-candidates file — a candidate counts when a worker's finding about it
-cites at least one source — and `research.latest_merged_candidates` finds the
-run's newest one, which `adjust-variant` reads (D-60).
+cites at least one source. `adjust-variant` reads the run's newest one, found
+through the manifest row like any other document (D-60).
 
 ### route_table
 
@@ -700,9 +700,9 @@ description.
 | `validation/validation-<NNN>.json` | `validate-plan --run` | One verdict on a plan version the run saved: the plan's path, the overall status and every check. Its row's `derived_from` names the plan version it checked, which is how `save-report` finds it (D-66) |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then the selection it was built from, and its adjustment where there is one, or its days, and any judgements laid over them (D-56, D-59, D-60) |
 | `workers/contract/worker-result.schema.json` | `save-research-plan` | The `WorkerResult` schema a worker writes against, written once per run from the code; the brief names it so a worker need not read `models.py` (D-64) |
-| `workers/research-plan-<n>.json` | `save-research-plan` | One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
-| `workers/<worker>-<n>.json` | `save-worker-result` | One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |
-| `workers/merged-candidates-<n>.json` | `merge-research` | Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |
+| `workers/research-plan-<NNN>.json` | `save-research-plan` | A numbered call: a later plan spends what the earlier left rather than replacing it (D-64, D-71), and the plan's `version` is the number in its name. Its row names the discovery pass and the earlier plans. One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
+| `workers/worker-result-<worker>-<NNN>.json` | `save-worker-result`, or `save-research-plan` for a topic it gave no candidates (D-70) | One call per worker, the worker the discriminator; its row names the research plan it answers. One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |
+| `workers/merged-candidates-v<N>.json` | `merge-research` | A revision over the results it read, every one of them and the plans and pass it used in its row's `derived_from`. Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |
 | `exports/day-<n>-<NNN>.gpx` | `export-days` | One GPX per riding day, cut at recorded track points (D-07). `<NNN>` is the export call; the destination is always the run's own `exports/`, and the boundaries come from the run's current plan version unless `--boundaries-km` overrides them |
 | `exports/exports-<NNN>.json` | `export-days` | What that export call did: the boundaries, which of the two sources they came from, and the plan version it read them from |
 

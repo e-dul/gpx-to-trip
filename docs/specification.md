@@ -1050,7 +1050,7 @@ a record the run has read. The join is the OSM reference and nothing else, for
 the reason the merge joins on it (D-37): a name is the one field a worker can
 return folded or retyped, and a weight keyed on one would credit the wrong
 place. `adjust-variant` reads it from the run's newest
-`workers/merged-candidates-<n>.json` when it places a day's stops again; §4
+`workers/merged-candidates-v<N>.json` when it places a day's stops again; §4
 runs before research, so a proposal's stops carry none.
 
 **It says research happened, never that research was favourable.** A worker's
@@ -1399,7 +1399,7 @@ carry (docs/plan/slice-8a.md).
 
 A brief that exists only in the transcript leaves nothing in a run recording
 what a worker was asked, what it was allowed to spend, or what was left out.
-`save-research-plan` writes `workers/research-plan-<n>.json`: the run, the day,
+`save-research-plan` writes `workers/research-plan-<NNN>.json`: the run, the day,
 the span, the cap with its reason, and one topic per purpose carrying the
 worker that owns it, its depth, its retrieval quota, the claims it is to
 settle, and its candidate list. The planner distributes and the worker
@@ -1434,7 +1434,7 @@ sets.
 **And what it makes checkable afterwards.** A result reports
 `retrievals_spent`, counted as the retrievals happen rather than derived from
 `len(sources)`: a retrieval that produced nothing usable lands in
-`failed_research` as a sentence and not as a `Source`, so the subtraction would
+`failed_research` and not as a `Source`, so the subtraction would
 undercount the spend. `save-worker-result` reports that figure against the
 quota its topic stated, and `merge-research` reports the run's total against the
 cap. All three are warnings rather than refusals, deliberately: the retrievals
@@ -1796,7 +1796,7 @@ carry it is still right to, which is why its own record wins.
 ### D-17 — A worker's output enters a run only through `save-worker-result`
 
 It validates against the `WorkerResult` model and writes
-`workers/<worker>-<n>.json`. A result citing a source id that resolves neither
+`workers/worker-result-<worker>-<NNN>.json`. A result citing a source id that resolves neither
 in the result nor in the run's own discovery register is refused and nothing is
 written (D-41). A candidate with no source is stored with a
 warning. An empty result is `info`; the warning is reserved for an empty result
@@ -2886,7 +2886,7 @@ saying "from your words" rather than "yours" is the reader it exists for.
 
 `save-research-plan` writes a `WorkerResult` itself for each topic the plan
 gives no candidates, at the path a worker's would take
-(`workers/<worker>-<n>.json`), and names them in the response's
+(`workers/worker-result-<worker>-<NNN>.json`), and names them in the response's
 `not_delegated`. The result spends 0, carries `delegated: false` — a field
 left out of the worker's contract — and in `budget_note` the planner's reason
 from the plan's `notes` beside each category's longest gap and what covers it,
@@ -3043,6 +3043,90 @@ Rejected: a time zone derived from the track by a dependency (timezonefinder),
 which the owner declined for a request field; a fixed UTC offset, wrong across
 a daylight-saving change; sun times from a weather service, which would vanish
 whenever the service is absent.
+
+### D-76 — A claim is from a fixed vocabulary and carries one of six statuses
+
+A research topic's claims are drawn from `identity`, `access`, `visit_forms`,
+`hours`, `visit_minutes` and `water_available`, replacing free text.
+`CLAIMS` in `models.py` gives each its funnel stage (3, the shallow confirm,
+for `identity`; 5 for the rest) and its bar: the source tiers a `confirmed`
+status may rest on — `official` only for `access`, `hours` and
+`water_available` (D-29). A worker's candidate and a merged candidate carry
+`claims`, one `ClaimFinding` per claim answered: a status, the sources it
+rests on, and a value shaped by the claim (minutes, a list of forms, one line).
+
+- **Statuses**: `lead`, `confirmed`, `contradicted`, `not_found`,
+  `not_applicable` (no hours apply: a park, a ruin seen from the road). Any but
+  `not_found` cites a source; `lead` and `confirmed` state a value. `unasked`
+  is never written: it is what a claim no finding answered reads as
+  (`MergedCandidate.status`). A closure is `contradicted` on `identity` or
+  `access`, and a lead until an official source settles it (D-40).
+- **The merge never picks** (`research.merge_claims`). `not_found` gives way to
+  any other status; findings agreeing on a value are one claim, `confirmed`
+  where one confirmed it; any other difference in status or value is
+  `contradicted`, with no value, every finding kept and the newest plan's
+  first. `merge-research` reports, per claim, how many candidates stand at
+  each status (`data.claims`), and every contradicted claim
+  (`merged_claim_contradicted`, a warning).
+- **`save-worker-result` reports**, as warnings, a claim the topic did not ask
+  for, an asked claim a returned candidate leaves out, and a `confirmed` claim
+  citing no source its bar admits (`worker_claim_not_asked`,
+  `worker_claim_unreported`, `worker_claim_below_bar`).
+- `visit_minutes`, `visit_minutes_source_id` and `visit_time_unknown` are
+  retired from the candidate models: a visit's cost is the `visit_minutes`
+  claim.
+
+Reason: one boolean, or one figure per field, could not say "identity:
+confirmed, hours: unknown", the state nearly every candidate is in after a
+shallow pass, nor *no hours apply*, which the sights worker's runs kept
+meeting (docs/plan/slice-8a.md § *A status per claim*). Free-text claims were
+compared by folding and checked by nothing else.
+
+Rejected: a merge that keeps the stronger status (it picks); a confirmed claim
+below its bar rewritten to a lead at save (the worker's words are the record,
+and the warning says what they are worth); `unasked` as a status a worker may
+write (it is the absence of an answer, not one).
+
+### D-77 — Every candidate gets one retrieval before any gets a second, and none more than its cap
+
+A research topic's quota is spread inside it: every candidate gets at least
+one retrieval (the floor), every candidate's one is spent before any
+candidate's second (breadth first), and no candidate takes more than the
+topic's `candidate_cap`, X. `save-research-plan` fills X as it fills the
+quotas, `max(2, 2 × ceil(quota / candidates))`, with `candidate_cap_reason`; a
+cap the plan states itself is an override and needs its reason
+(`research_candidate_cap_unexplained`). A topic listing more candidates than
+its quota cannot meet the floor and is refused
+(`research_candidates_over_quota`), so ranking and cutting the list comes
+before the deep pass.
+
+The spend is attributed per candidate. A worker's `Source` and each
+`failed_research` entry name the candidates they served in `candidate_refs`,
+and a retrieval serving two counts for both; `research.candidate_spend`
+derives the figure from those records, leaving out what was carried in from
+the discovery register (D-41). A candidate left at zero says why in
+`not_researched`: `quota_spent` or `nothing_searchable`. A ref naming no
+candidate of the topic or the result is refused
+(`worker_candidate_ref_unknown`).
+
+`save-worker-result` reports, as warnings since the retrievals are spent,
+a planned candidate at zero with no reason (`worker_candidate_below_floor`), one
+over its cap (`worker_candidate_over_cap`), and a second retrieval while a
+candidate still owed its one had none (`worker_not_breadth_first`, from the
+counts and from `Source.retrieved_at`; a failed search has no time and counts
+for the floor only).
+
+Reason: D-36's quota bounds a topic and nothing inside it. In every run slice
+8a measured, one place took the topic's budget and 2–6 candidates got none;
+slice 7f's closing run spent 7 of 12 on the fortress, and the rider's two
+palaces then cost a second pass of 11. X is a starting figure (owner,
+2026-11-17), fitted on the first run.
+
+Rejected: a cap alone (the first candidates still take the quota before the
+last is reached); the cap as a sentence in the brief (nothing checks it); the
+spend reported by the worker beside its records (it could disagree with
+them); a singular `candidate_ref` (a page serving two candidates could count
+for one).
 
 ## 10. Retired ids
 

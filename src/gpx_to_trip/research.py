@@ -24,9 +24,9 @@ own ``places/places.json``, and no list of exceptions is needed.
 
 from __future__ import annotations
 
-import re
+import math
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -34,15 +34,18 @@ from typing import Any
 
 from . import places, survey
 from .models import (
+    CLAIMS,
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
     CandidateFinding,
+    ClaimFinding,
     MergedCandidate,
     MergedCandidates,
     ResearchBudget,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
+    Source,
     WorkerResult,
 )
 from .result import Issue
@@ -50,16 +53,23 @@ from .text import fold
 from .weights import CANDIDATE_WEIGHTS
 
 __all__ = [
+    "MERGED_CANDIDATES",
+    "RESEARCH_PLAN",
+    "WORKER_RESULT",
     "Merge",
     "ResearchPlanReview",
     "Researched",
     "apply_budget",
-    "claim_key",
-    "latest_merged_candidates",
-    "latest_research_plan",
+    "candidate_cap",
+    "candidate_ref_issues",
+    "candidate_spend",
+    "claim_counts",
+    "claim_issues",
+    "fill_candidate_caps",
+    "floor_issues",
+    "merge_claims",
     "merge_worker_results",
     "not_delegated_result",
-    "numbered_documents",
     "place_reference",
     "researched",
     "researched_from",
@@ -70,18 +80,6 @@ __all__ = [
     "unanswered_topics",
     "unknown_references",
 ]
-
-
-def claim_key(claim: str) -> str:
-    """The form two topics' claims are compared in.
-
-    Case, diacritics and spacing are not a distinction between claims -- the
-    one rule every compared name follows (``text.fold``) -- so comparing the
-    raw strings would let "Opening hours" and "opening hours" past a check
-    whose whole purpose is to notice that both topics bought the same answer.
-    The stored claim keeps the planner's own wording.
-    """
-    return fold(claim)
 
 
 @dataclass(frozen=True)
@@ -233,6 +231,106 @@ def apply_budget(
     return plan, issues
 
 
+# The floor is one retrieval per candidate, spent on every candidate before
+# any candidate's second (slice 8a § *A floor and a cap*); a stage-3 prefetched
+# summary will meet it without the quota (part 2).
+CANDIDATE_FLOOR = 1
+CANDIDATE_CAP_REASON = (
+    "max(2, 2 x ceil(quota / candidates)): a starting figure (owner, 2026-11-17), so one "
+    "candidate cannot take the topic's quota once every candidate has had its one."
+)
+
+
+def candidate_cap(quota: int, candidates: int) -> int:
+    """X, the most retrievals one candidate may take: ``max(2, 2 x ceil(quota / candidates))``."""
+    return max(2, 2 * math.ceil(quota / candidates))
+
+
+def fill_candidate_caps(plan: ResearchPlan) -> tuple[ResearchPlan, list[Issue]]:
+    """Fill each topic's per-candidate cap, and refuse what the floor cannot hold.
+
+    D-36's quota bounds a topic and nothing inside it, so one candidate took
+    the budget and starved the rest in every run slice 8a measured. A topic
+    with more candidates than retrievals cannot give each one, so it is
+    refused: ranking and cutting the list is what comes before the deep pass.
+    A cap the plan states itself overrides the figure and must say why, as an
+    overridden run cap does; one with no reason is refused.
+    """
+    issues: list[Issue] = []
+    over: list[dict[str, Any]] = []
+    unexplained: list[str] = []
+    stated: list[str] = []
+    topics: list[ResearchTopic] = []
+    for topic in plan.topics:
+        quota, count = topic.retrieval_quota, len(topic.candidates)
+        if quota is not None and count > quota * CANDIDATE_FLOOR:
+            over.append({"topic": topic.name, "candidates": count, "quota": quota})
+        if topic.candidate_cap is not None:
+            stated.append(topic.name)
+            if topic.candidate_cap_reason is None:
+                unexplained.append(topic.name)
+            topics.append(topic)
+        elif quota is None or count == 0:
+            topics.append(topic)
+        else:
+            topics.append(
+                topic.model_copy(
+                    update={
+                        "candidate_cap": candidate_cap(quota, count),
+                        "candidate_cap_reason": CANDIDATE_CAP_REASON,
+                    }
+                )
+            )
+    plan = plan.model_copy(update={"topics": topics})
+
+    if over:
+        listed = ", ".join(f"{o['topic']} lists {o['candidates']}" for o in over)
+        issues.append(
+            Issue(
+                code="research_candidates_over_quota",
+                severity="error",
+                message=(
+                    f"{listed} candidates against fewer retrievals, so not every candidate "
+                    "can have its one. Cut the list to what the quota covers, stating in "
+                    "each kept candidate's note why it was kept."
+                ),
+                detail={"topics": over, "floor": CANDIDATE_FLOOR},
+            )
+        )
+    if unexplained:
+        issues.append(
+            Issue(
+                code="research_candidate_cap_unexplained",
+                severity="error",
+                message=(
+                    f"{', '.join(unexplained)} states its own candidate_cap without "
+                    "candidate_cap_reason. An override has to say why, or the run cannot "
+                    "tell it from a typo."
+                ),
+                detail={"topics": unexplained},
+            )
+        )
+    elif stated:
+        issues.append(
+            Issue(
+                code="research_candidate_cap_stated",
+                severity="info",
+                message=(
+                    f"{', '.join(stated)} states its own candidate_cap, which overrides "
+                    f"{CANDIDATE_CAP_REASON.split(':')[0]}."
+                ),
+                detail={
+                    "topics": {
+                        t.name: [t.candidate_cap, t.candidate_cap_reason]
+                        for t in topics
+                        if t.name in stated
+                    }
+                },
+            )
+        )
+    return plan, issues
+
+
 def review_research_plan(
     submitted: ResearchPlan,
     discovered: Sequence[places.Place],
@@ -274,6 +372,8 @@ def review_research_plan(
         allocated_before,
     )
     issues.extend(budget_issues)
+    plan, cap_issues = fill_candidate_caps(plan)
+    issues.extend(cap_issues)
 
     if missing:
         issues.append(
@@ -431,7 +531,7 @@ def _claim_issues(plan: ResearchPlan) -> list[Issue]:
         for candidate in topic.candidates:
             within[(topic.name, candidate.osm_type, candidate.osm_id)] += 1
             for claim in topic.claims:
-                key = (candidate.osm_type, candidate.osm_id, claim_key(claim))
+                key = (candidate.osm_type, candidate.osm_id, claim)
                 owners.setdefault(key, []).append(topic.name)
 
     overlapping = [
@@ -633,28 +733,14 @@ class Researched:
         }
 
 
-def numbered_documents(run_path: Path, prefix: str) -> list[Path]:
-    """``workers/<prefix>-<n>.json`` in the run, by number, oldest first.
-
-    Only a file whose name ends in a number is one of them: the agent's own
-    ``research-plan-draft.json`` beside them crashed ``save-research-plan``
-    with ``int('draft')`` in slice 7f's closing run and slice 8's second run,
-    and was counted as a version. The draft is the agent's input, not a
-    document of the run.
-    """
-    pattern = re.compile(rf"{re.escape(prefix)}-(\d+)")
-    found = [
-        (int(match.group(1)), path)
-        for path in (run_path / "workers").glob(f"{prefix}-*.json")
-        if (match := pattern.fullmatch(path.stem))
-    ]
-    return [path for _, path in sorted(found)]
-
-
-def latest_research_plan(run_path: Path) -> Path | None:
-    """The newest research plan in the run, or None when it holds none."""
-    found = numbered_documents(run_path, "research-plan")
-    return found[-1] if found else None
+# The kinds of the research documents, as their manifest rows name them. A
+# reader finds them through the rows rather than a glob over ``workers/``, which
+# also holds the contract and anything an agent drops there (D-22): the
+# agent's ``research-plan-draft.json`` crashed ``save-research-plan`` twice
+# while the plans were counted off the directory.
+RESEARCH_PLAN = "research-plan"
+WORKER_RESULT = "worker-result"
+MERGED_CANDIDATES = "merged-candidates"
 
 
 def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> list[Issue]:
@@ -685,12 +771,6 @@ def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> li
     ]
 
 
-def latest_merged_candidates(run_path: Path) -> Path | None:
-    """The newest merged-candidates file in the run, or None when it holds none."""
-    found = numbered_documents(run_path, "merged-candidates")
-    return found[-1] if found else None
-
-
 def researched_from(path: Path) -> Researched:
     """Read :func:`researched` out of a merged-candidates file."""
     return researched(MergedCandidates.model_validate_json(path.read_text(encoding="utf-8")))
@@ -719,10 +799,10 @@ def researched(merged: MergedCandidates) -> Researched:
         if candidate.osm_type is None or candidate.osm_id is None:
             continue
         key = (candidate.osm_type, candidate.osm_id)
-        if any(finding.source_ids for finding in candidate.findings):
+        if any(finding.cited() for finding in candidate.findings):
             references.add(key)
             names[key] = candidate.name
-            cited[key] = sorted({i for finding in candidate.findings for i in finding.source_ids})
+            cited[key] = sorted({i for finding in candidate.findings for i in finding.cited()})
         elif candidate.findings:
             without_a_source.append(candidate.name)
     return Researched(
@@ -827,13 +907,12 @@ def merge_worker_results(
                 worker=result.worker,
                 task=result.task,
                 topic=topic.name if topic else None,
-                claims=list(topic.claims) if topic else [],
+                research_plan_version=result.research_plan_version,
+                asked=list(topic.claims) if topic else [],
+                claims=dict(candidate.claims),
                 name_as_returned=candidate.name,
                 kind=candidate.kind,
                 source_ids=list(candidate.source_ids),
-                visit_minutes=candidate.visit_minutes,
-                visit_minutes_source_id=candidate.visit_minutes_source_id,
-                visit_time_unknown=candidate.visit_time_unknown,
                 notes=candidate.notes,
                 uncertainty=candidate.uncertainty,
             )
@@ -842,8 +921,8 @@ def merge_worker_results(
                     MergedCandidate(
                         name=candidate.name,
                         name_from="worker",
-                        source_ids=list(candidate.source_ids),
-                        **_visit_time([finding]),
+                        source_ids=finding.cited(),
+                        claims=merge_claims([finding]),
                         findings=[finding],
                     )
                 )
@@ -859,11 +938,11 @@ def merge_worker_results(
             if existing is None:
                 merged[key] = _merged_from(candidate.osm_type, candidate.osm_id, found, finding)
             else:
-                findings = [*existing.findings, finding]
+                findings = _newest_first([*existing.findings, finding])
                 merged[key] = existing.model_copy(
                     update={
-                        "source_ids": _union(existing.source_ids, finding.source_ids),
-                        **_visit_time(findings),
+                        "source_ids": _union(existing.source_ids, finding.cited()),
+                        "claims": merge_claims(findings),
                         "findings": findings,
                     }
                 )
@@ -905,36 +984,76 @@ def _merged_from(
         categories=sorted({place.category for place in found}),
         at_km=first.at_km,
         offset_m=first.offset_m,
-        source_ids=list(finding.source_ids),
-        **_visit_time([finding]),
+        source_ids=finding.cited(),
+        claims=merge_claims([finding]),
         findings=[finding],
     )
 
 
-def _visit_time(findings: Sequence[CandidateFinding]) -> dict[str, Any]:
-    """What the findings agree a visit costs, with its source.
+def _newest_first(findings: Sequence[CandidateFinding]) -> list[CandidateFinding]:
+    """The findings with the newest research plan's first, otherwise in the order read.
 
-    The merge does not pick between workers. One sourced figure is carried up;
-    two that disagree leave the merged figure null, because choosing one would
-    make the plan's duration a guess the findings contradict -- each worker's
-    own figure stays on its finding either way. ``visit_time_unknown`` is true
-    where a finding looked and no source gave a figure, which is an answer and
-    not a silence.
+    Two findings on one claim about one place differ between passes, since two
+    topics may not buy one claim (``_claim_issues``), so the newer pass is what
+    a reader meets first. A finding with no plan version sorts last.
     """
-    reported = [f for f in findings if f.visit_minutes is not None]
-    figures = {f.visit_minutes for f in reported}
-    if len(figures) == 1:
-        one = reported[0]
-        return {
-            "visit_minutes": one.visit_minutes,
-            "visit_minutes_source_id": one.visit_minutes_source_id,
-            "visit_time_unknown": False,
-        }
-    return {
-        "visit_minutes": None,
-        "visit_minutes_source_id": None,
-        "visit_time_unknown": not reported and any(f.visit_time_unknown for f in findings),
-    }
+    return sorted(findings, key=lambda f: -(f.research_plan_version or 0))
+
+
+# Statuses that say something about the place. ``not_found`` says only that a
+# worker found nothing, which is not nothing there, so it gives way to them.
+_ASSERTING = ("lead", "confirmed", "contradicted", "not_applicable")
+
+
+def merge_claims(findings: Sequence[CandidateFinding]) -> dict[str, ClaimFinding]:
+    """Each claim the findings answer, merged without picking between them.
+
+    Per claim: ``not_found`` gives way to any status that asserts something.
+    Among those, findings agreeing on the value are one claim, at
+    ``confirmed`` where one of them confirmed it and ``lead`` otherwise -- a
+    lead a later pass confirmed is the staged path, not a disagreement. Any
+    other difference, in status or in value, is ``contradicted`` with no
+    value: each finding keeps its own, and choosing one would make the plan's
+    figure a guess its findings contradict (slice 8a § *A status per claim*).
+    Every source any finding cites for the claim is carried.
+    """
+    answered: dict[str, list[ClaimFinding]] = {}
+    for finding in findings:
+        for claim, found in finding.claims.items():
+            answered.setdefault(claim, []).append(found)
+
+    merged: dict[str, ClaimFinding] = {}
+    for claim, found in answered.items():
+        sources: list[str] = []
+        for entry in found:
+            sources = _union(sources, entry.source_ids)
+        asserting = [entry for entry in found if entry.status in _ASSERTING]
+        if not asserting:
+            merged[claim] = ClaimFinding(status="not_found", source_ids=sources)
+            continue
+        statuses = {entry.status for entry in asserting}
+        values = {_comparable(entry.value) for entry in asserting}
+        if len(values) == 1 and (statuses <= {"lead", "confirmed"} or len(statuses) == 1):
+            status = "confirmed" if "confirmed" in statuses else statuses.pop()
+            merged[claim] = ClaimFinding(
+                status=status, source_ids=sources, value=asserting[0].value
+            )
+        else:
+            merged[claim] = ClaimFinding(status="contradicted", source_ids=sources)
+    return merged
+
+
+def _comparable(value: Any) -> Any:
+    """A claim's value in the form two findings are compared in.
+
+    Case, diacritics and spacing are not a disagreement (``text.fold``), and
+    the order a worker listed the forms of visit in is not either.
+    """
+    if isinstance(value, str):
+        return fold(value)
+    if isinstance(value, list):
+        return frozenset(fold(item) for item in value)
+    return value
 
 
 def _union(first: Sequence[str], second: Sequence[str]) -> list[str]:
@@ -942,6 +1061,20 @@ def _union(first: Sequence[str], second: Sequence[str]) -> list[str]:
     seen: list[str] = list(first)
     seen.extend(entry for entry in second if entry not in seen)
     return seen
+
+
+def claim_counts(candidates: Sequence[MergedCandidate]) -> dict[str, dict[str, int]]:
+    """Per claim, how many merged candidates stand at each status, ``unasked`` left out.
+
+    What the merge says about its claims in figures, so a lead is reported as
+    a lead and not folded into "researched": a reader sees at once how much of
+    what was asked came back confirmed.
+    """
+    counts: dict[str, Counter[str]] = {}
+    for candidate in candidates:
+        for claim, found in candidate.claims.items():
+            counts.setdefault(claim, Counter())[found.status] += 1
+    return {claim: dict(sorted(counts[claim].items())) for claim in sorted(counts)}
 
 
 def _merge_issues(
@@ -999,13 +1132,34 @@ def _merge_issues(
             )
         )
 
+    contradicted = [
+        {"candidate": candidate.name, "osm_id": candidate.osm_id, "claim": claim}
+        for candidate in candidates
+        for claim, found in candidate.claims.items()
+        if found.status == "contradicted"
+    ]
+    if contradicted:
+        issues.append(
+            Issue(
+                code="merged_claim_contradicted",
+                severity="warning",
+                message=(
+                    f"{len(contradicted)} claims are contradicted, the first being "
+                    f"{contradicted[0]['claim']} on {contradicted[0]['candidate']}: the "
+                    "findings disagree, or a worker found the claim does not hold. The merge "
+                    "picks neither; each finding keeps its own, newest plan first."
+                ),
+                detail={"claims": contradicted[:20], "total": len(contradicted)},
+            )
+        )
+
     shared = [
         {
             "osm_type": candidate.osm_type,
             "osm_id": candidate.osm_id,
             "name": candidate.name,
             "topics": [finding.topic for finding in candidate.findings],
-            "claims": [claim for finding in candidate.findings for claim in finding.claims],
+            "claims": [claim for finding in candidate.findings for claim in finding.asked],
         }
         for candidate in candidates
         if len(candidate.findings) > 1
@@ -1024,6 +1178,280 @@ def _merge_issues(
             )
         )
     return issues
+
+
+def claim_issues(
+    result: WorkerResult, topic: ResearchTopic | None, sources: Mapping[str, Source]
+) -> list[Issue]:
+    """What a result's claims say against what its topic asked and the bar each has.
+
+    Reported rather than refused, as the spend is: the research is done by the
+    time a result exists. Three things are named. A claim the topic did not ask
+    for was bought outside the plan (part 2 refuses it against the brief). A
+    claim it asked for that a returned candidate leaves out is unanswered,
+    which reads as ``unasked`` downstream. A ``confirmed`` claim citing no
+    source of a tier its bar admits (``CLAIMS``, D-29) is a lead whatever the
+    worker called it; the result is saved as written and the merge carries the
+    worker's status, so this is where the reader learns it.
+    """
+    asked = set(topic.claims) if topic is not None else None
+    not_asked: list[str] = []
+    unreported: list[str] = []
+    below_bar: list[dict[str, Any]] = []
+    for candidate in result.candidates:
+        label = (
+            f"{candidate.osm_type}/{candidate.osm_id}"
+            if candidate.osm_type is not None
+            else candidate.name
+        )
+        if asked is not None:
+            not_asked.extend(f"{label}: {c}" for c in candidate.claims if c not in asked)
+            unreported.extend(f"{label}: {c}" for c in sorted(asked) if c not in candidate.claims)
+        for claim, found in candidate.claims.items():
+            if found.status != "confirmed":
+                continue
+            tiers = {
+                sources[i].tier
+                for i in found.source_ids
+                if i in sources and sources[i].status == "used"
+            }
+            if not tiers & CLAIMS[claim].confirmed_by:
+                below_bar.append(
+                    {
+                        "candidate": label,
+                        "claim": claim,
+                        "tiers": sorted(tiers),
+                        "bar": sorted(CLAIMS[claim].confirmed_by),
+                    }
+                )
+
+    issues: list[Issue] = []
+    if not_asked:
+        issues.append(
+            Issue(
+                code="worker_claim_not_asked",
+                severity="warning",
+                message=(
+                    f"{len(not_asked)} claims were answered that the topic "
+                    f"{topic.name if topic else ''!r} did not ask for: "
+                    f"{', '.join(not_asked[:10])}. Retrievals spent on them were spent "
+                    "outside the plan."
+                ),
+                detail={"claims": not_asked[:20], "total": len(not_asked)},
+            )
+        )
+    if unreported:
+        issues.append(
+            Issue(
+                code="worker_claim_unreported",
+                severity="warning",
+                message=(
+                    f"{len(unreported)} claims the topic asked for carry no status on a "
+                    f"candidate the worker returned: {', '.join(unreported[:10])}. Looked "
+                    "for and found nothing is not_found; left out, the claim reads as unasked."
+                ),
+                detail={"claims": unreported[:20], "total": len(unreported)},
+            )
+        )
+    if below_bar:
+        issues.append(
+            Issue(
+                code="worker_claim_below_bar",
+                severity="warning",
+                message=(
+                    f"{len(below_bar)} claims are confirmed on sources below their bar, the "
+                    f"first being {below_bar[0]['claim']} on {below_bar[0]['candidate']}. "
+                    "A claim confirmed by no source its bar admits is a lead (D-29, D-40)."
+                ),
+                detail={"claims": below_bar[:20], "total": len(below_bar)},
+            )
+        )
+    return issues
+
+
+def candidate_spend(
+    result: WorkerResult, topic: ResearchTopic | None, carried: Collection[str] = ()
+) -> dict[str, Any]:
+    """What each candidate cost, derived from the records that name it.
+
+    A retrieval is a ``Source`` or a ``failed_research`` entry, and it counts
+    for every candidate its ``candidate_refs`` names, so one serving two
+    counts for both and the per-candidate figures may sum above the records.
+    ``carried`` are the ids of records copied in from the run's discovery
+    register (D-41): no worker spent anything on them, so they count for no
+    one. The candidates are the topic's, in its order, then any the result
+    returned beyond them; a candidate at zero carries the reason its
+    ``not_researched`` entry gives, or None where it gives none.
+
+    Derived rather than reported beside the records, so the figure cannot
+    disagree with them; ``retrievals_spent`` stays the worker's own count,
+    since a retrieval that left no record is in neither.
+    """
+    planned = [candidate.ref() for candidate in topic.candidates] if topic is not None else []
+    refs = list(dict.fromkeys([*planned, *(c.ref() for c in result.candidates)]))
+    own = [source for source in result.sources if source.id not in carried]
+    reasons = {entry.candidate_ref: entry.reason for entry in result.not_researched}
+    rows = []
+    for ref in refs:
+        sources = [source.id for source in own if ref in source.candidate_refs]
+        failed = sum(1 for entry in result.failed_research if ref in entry.candidate_refs)
+        rows.append(
+            {
+                "candidate_ref": ref,
+                "planned": ref in planned,
+                "retrievals": len(sources) + failed,
+                "sources": sources,
+                "failed": failed,
+                "not_researched": reasons.get(ref),
+            }
+        )
+    return {
+        "per_candidate": rows,
+        "unattributed": {
+            "sources": [source.id for source in own if not source.candidate_refs],
+            "failed": sum(1 for entry in result.failed_research if not entry.candidate_refs),
+        },
+    }
+
+
+def floor_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issue]:
+    """The floor, the cap and the breadth-first order, read off the result's records.
+
+    Reported rather than refused, as ``worker_over_its_quota`` is: the
+    retrievals are spent by the time a result exists. Three things are named:
+
+    - **Below the floor**: a planned candidate at zero with no
+      ``not_researched`` reason. With one, the zero is accounted for.
+    - **Over the cap**: a candidate given more than the topic's
+      ``candidate_cap``.
+    - **Not breadth first**: a candidate's second retrieval while a planned
+      candidate other than a ``nothing_searchable`` one had none yet. Read from
+      the counts -- a second retrieval anywhere beside a starved candidate --
+      and, where the sources carry ``retrieved_at``, from their order. A failed
+      search has no time, so it counts towards the floor and not the order.
+    """
+    if topic is None:
+        return []
+    rows = candidate_spend(result, topic)["per_candidate"]
+    planned = [row for row in rows if row["planned"]]
+    owed = {
+        row["candidate_ref"] for row in planned if row["not_researched"] != "nothing_searchable"
+    }
+
+    below = [
+        row["candidate_ref"]
+        for row in planned
+        if row["retrievals"] < CANDIDATE_FLOOR and row["not_researched"] is None
+    ]
+    cap = topic.candidate_cap
+    over = (
+        [
+            {"candidate_ref": row["candidate_ref"], "retrievals": row["retrievals"]}
+            for row in rows
+            if row["retrievals"] > cap
+        ]
+        if cap is not None
+        else []
+    )
+
+    starved = sorted(
+        row["candidate_ref"]
+        for row in planned
+        if row["candidate_ref"] in owed and row["retrievals"] == 0
+    )
+    deepened = sorted(row["candidate_ref"] for row in rows if row["retrievals"] > CANDIDATE_FLOOR)
+    out_of_order: list[dict[str, Any]] = []
+    if starved and deepened:
+        out_of_order.append({"deepened": deepened, "left_at_zero": starved})
+    else:
+        timed = sorted(
+            (s for s in result.sources if s.retrieved_at is not None and s.candidate_refs),
+            key=lambda s: s.retrieved_at,
+        )
+        reached: dict[str, int] = {}
+        for source in timed:
+            for ref in source.candidate_refs:
+                reached[ref] = reached.get(ref, 0) + 1
+                waiting = sorted(r for r in owed if r not in reached)
+                if reached[ref] > CANDIDATE_FLOOR and waiting:
+                    out_of_order.append({"deepened": [ref], "before": waiting, "at": source.id})
+            if out_of_order:
+                break
+
+    issues: list[Issue] = []
+    if below:
+        issues.append(
+            Issue(
+                code="worker_candidate_below_floor",
+                severity="warning",
+                message=(
+                    f"{len(below)} candidates of the brief got no retrieval and no reason: "
+                    f"{', '.join(below[:10])}. Every candidate gets one, or its "
+                    "not_researched entry says the quota ran out or nothing was searchable."
+                ),
+                detail={"candidates": below[:20], "floor": CANDIDATE_FLOOR},
+            )
+        )
+    if over:
+        issues.append(
+            Issue(
+                code="worker_candidate_over_cap",
+                severity="warning",
+                message=(
+                    f"{len(over)} candidates took more than the topic's cap of {cap}: "
+                    + ", ".join(f"{o['candidate_ref']} {o['retrievals']}" for o in over[:10])
+                    + ". The retrievals are spent; the cap is what keeps one place from "
+                    "taking the quota."
+                ),
+                detail={"cap": cap, "candidates": over[:20]},
+            )
+        )
+    if out_of_order:
+        issues.append(
+            Issue(
+                code="worker_not_breadth_first",
+                severity="warning",
+                message=(
+                    f"{', '.join(out_of_order[0]['deepened'])} had a second retrieval while "
+                    f"{', '.join(out_of_order[0].get('left_at_zero') or out_of_order[0]['before'])} "
+                    "had none. Every candidate's one comes before any candidate's second."
+                ),
+                detail=out_of_order[0],
+            )
+        )
+    return issues
+
+
+def candidate_ref_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issue]:
+    """A ``candidate_refs`` entry naming no candidate of the topic or the result, refused.
+
+    A dangling ref is a dangling citation the other way round: the spend it
+    records lands on no candidate, and the floor of slice 8a could not be
+    checked against it.
+    """
+    known = {c.ref() for c in result.candidates}
+    if topic is not None:
+        known |= {c.ref() for c in topic.candidates}
+    named = [
+        *(ref for source in result.sources for ref in source.candidate_refs),
+        *(ref for entry in result.failed_research for ref in entry.candidate_refs),
+        *(entry.candidate_ref for entry in result.not_researched),
+    ]
+    unknown = sorted({ref for ref in named if ref not in known})
+    if not unknown:
+        return []
+    return [
+        Issue(
+            code="worker_candidate_ref_unknown",
+            severity="error",
+            message=(
+                f"{len(unknown)} candidate refs name no candidate of the brief or the result: "
+                f"{', '.join(unknown[:10])}. A ref is '<osm_type>/<osm_id>', or the name of a "
+                "returned candidate with no OSM reference."
+            ),
+            detail={"refs": unknown[:20], "known": sorted(known)[:40]},
+        )
+    ]
 
 
 def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issue]:
@@ -1079,7 +1507,9 @@ def spend_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
 
 
 def spend_report(
-    results: Sequence[WorkerResult], plans: Sequence[ResearchPlan]
+    results: Sequence[WorkerResult],
+    plans: Sequence[ResearchPlan],
+    carried: Collection[str] = (),
 ) -> tuple[list[dict[str, Any]], list[Issue]]:
     """What each topic spent against its quota, and what that leaves of the cap.
 
@@ -1099,6 +1529,7 @@ def spend_report(
                 "topic": topic.name if topic else None,
                 "quota": topic.retrieval_quota if topic else None,
                 "spent": result.retrievals_spent,
+                **candidate_spend(result, topic, carried),
             }
         )
 

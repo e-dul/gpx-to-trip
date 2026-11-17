@@ -394,8 +394,11 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   Never retype a name or a position; the tool reads them from the pass.
 - **`--budget test` only when the owner asks for a test run**; a plan a rider
   will ride is planned on the default. The plan records which.
-- **Two topics may research one place for different claims**, never the same
-  claim (refused).
+- **Claims come from a fixed vocabulary** — `identity`, `access`,
+  `visit_forms`, `hours`, `visit_minutes`, `water_available` (`CLAIMS` in
+  `models.py` gives each one's bar). What you want beyond them is the
+  candidate's `note`. Two topics may research one place for different claims,
+  never the same claim (refused).
 - **The services topic usually has no candidates.** Read each category's
   longest gap and `longest_gap_covered_by` first: a water gap holding 26 shops
   within 300 m of the track is not a dependency (D-35). A candidate only where
@@ -406,7 +409,10 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   `save-research-plan` records it itself: its response's `not_delegated` names
   the topic and the result it wrote (D-70).
 - Where discovery found more than the budget covers, each candidate's `note`
-  justifies the selection, so the run shows the choice.
+  justifies the selection, so the run shows the choice. **A topic may list no
+  more candidates than its quota** — each gets at least one retrieval, then at
+  most the topic's `candidate_cap`, which the tool fills (D-77); a longer list
+  is refused (`research_candidates_over_quota`).
 
 #### 5b. Issue both briefs in one step
 
@@ -455,7 +461,7 @@ uv run gpx-to-trip merge-research --run <run>
 - It reports `retrievals_spent` against the topic's quota (D-36); an unreported
   spend is unknown, not zero, and "neither worker borrowed" is a figure only
   once both reported.
-- `merge-research` writes `workers/merged-candidates-<n>.json`, one candidate
+- `merge-research` writes `workers/merged-candidates-v<N>.json`, one candidate
   per place, from every pass's results (D-64). **Take a stop's name from
   there**, never from a worker's string. It runs once every topic of the newest
   research plan has a saved result; a refused result is repaired and saved
@@ -529,9 +535,10 @@ worth (D-32), and a stop's `duration_min` is a share of the day's budget
   (D-63) — so re-apply the run's other adjustments; one naming the absorbed
   break is refused (`break_not_found`).
 - **A visit's minutes come from a source or from the rider, never from
-  between them** (§6). A worker's figure arrives as `visit_minutes` on a merged
-  candidate with the source that gave it; where the reduced form was priced by
-  nobody, ask rather than writing a number.
+  between them** (§6). A worker's figure arrives as the merged candidate's
+  `claims.visit_minutes`, with the source that gave it; `contradicted` means
+  two findings disagree and each keeps its own on `findings`. Where the reduced
+  form was priced by nobody, ask rather than writing a number.
 - **Speed and stop pattern are the rider's**: a changed pace or a stated
   pattern is `rider.avg_speed_kmh` or `rider.rest_minutes_per_hour` in a new
   request version, not an adjustment.

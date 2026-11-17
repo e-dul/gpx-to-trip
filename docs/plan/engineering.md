@@ -1525,8 +1525,9 @@ from this list.
 - **R7, the core does no file input or output** outside `runs`, `gpx_io` and
   `overpass_cache`, added to `tests/repo/test_architecture.py`. Its violations on
   2026-11-11: `stops.py:381` and `:406`, which read a places document and find
-  its sources by renaming the file, and `research.numbered_documents`
-  (`research.py:636`), which lists `workers/` and is docs/plan/slice-8a.md's.
+  its sources by renaming the file. `research.numbered_documents`, the third,
+  went with slice 8a part 1; `test_only_runs_lists_a_run_directory` holds the
+  listing half of the rule.
 - A handler budget of about 60 lines, in docs/plan/slice-7g.md task 5's
   warnings.
 

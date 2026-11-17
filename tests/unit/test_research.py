@@ -1,5 +1,5 @@
-"""The pure parts of `research`: claim comparison, joins on OSM reference, and
-what counts as researched.
+"""The pure parts of `research`: the claim vocabulary and its merge, joins on
+OSM reference, and what counts as researched.
 
 The §5 funnel itself -- budget, review, merge -- is tested through the CLI in
 `tests/cli/test_cli_plan.py`; slice 8a reshapes it, so its direct tests come
@@ -8,25 +8,28 @@ with that slice.
 
 from __future__ import annotations
 
-import json
-
+import pytest
 from helpers.place_helpers import _place
+from pydantic import ValidationError
 
 from gpx_to_trip.models import (
+    CLAIMS,
     Candidate,
     CandidateFinding,
+    Claim,
+    ClaimFinding,
     MergedCandidate,
     MergedCandidates,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
+    Source,
     WorkerResult,
 )
 from gpx_to_trip.research import (
     Researched,
-    claim_key,
-    latest_merged_candidates,
-    latest_research_plan,
+    claim_issues,
+    merge_claims,
     not_delegated_result,
     place_reference,
     researched,
@@ -45,11 +48,155 @@ def _finding(*source_ids: str) -> CandidateFinding:
     )
 
 
-def test_claim_key_follows_the_shared_fold():
-    assert claim_key("  Opening   hours ") == claim_key("opening hours")
-    assert claim_key("Godziny otwarcia zamku") == claim_key("godziny otwarcia zamku")
-    assert claim_key("Wstęp płatny") == claim_key("wstep platny")
-    assert claim_key("opening hours") != claim_key("entry fee")
+def _claimed(version: int | None = None, **claims: ClaimFinding) -> CandidateFinding:
+    return CandidateFinding(
+        worker="research-sights",
+        task="sights",
+        name_as_returned="Fort",
+        research_plan_version=version,
+        claims=claims,
+    )
+
+
+def test_every_claim_names_its_stage_and_its_bar():
+    assert set(CLAIMS) == set(Claim.__args__)
+    assert CLAIMS["identity"].stage == 3
+    assert CLAIMS["hours"].confirmed_by == {"official"}  # D-29
+
+
+def test_a_topic_claims_from_the_vocabulary_only():
+    with pytest.raises(ValidationError):
+        ResearchTopic(name="s", worker="w", depth="deep", claims=["open on the ride date"])
+    with pytest.raises(ValidationError):
+        ResearchTopic(name="s", worker="w", depth="deep", claims=["hours", "hours"])
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        {"status": "confirmed", "source_ids": [], "value": "open"},  # nothing it rests on
+        {"status": "lead", "source_ids": ["s1"]},  # says nothing it found
+        {"status": "not_applicable", "source_ids": []},
+    ],
+)
+def test_a_claim_that_asserts_cites_its_grounds(claim):
+    with pytest.raises(ValidationError):
+        ClaimFinding.model_validate(claim)
+
+
+def test_not_found_needs_no_source():
+    assert ClaimFinding(status="not_found").source_ids == []
+
+
+@pytest.mark.parametrize(
+    ("claim", "value"),
+    [("visit_minutes", "about an hour"), ("visit_forms", "seen from outside"), ("hours", 30)],
+)
+def test_a_claim_value_has_the_claims_shape(claim, value):
+    found = {"status": "confirmed", "source_ids": ["s1"], "value": value}
+    with pytest.raises(ValidationError):
+        Candidate.model_validate({"name": "Fort", "claims": {claim: found}})
+
+
+def test_the_sample_castle_validates_and_cites_every_claims_source():
+    """slice-8a.md § A status per claim, the castle from the sample run."""
+    candidate = Candidate.model_validate(
+        {
+            "name": "Zamek",
+            "osm_type": "way",
+            "osm_id": 1358292982,
+            "claims": {
+                "identity": {"status": "confirmed", "source_ids": ["wiki-1"], "value": "ruin"},
+                "access": {"status": "lead", "source_ids": ["gmina-1"], "value": "park open"},
+                "visit_forms": {
+                    "status": "confirmed",
+                    "source_ids": ["gmina-1"],
+                    "value": ["seen from outside", "walk in the park"],
+                },
+                "hours": {"status": "not_applicable", "source_ids": ["gmina-1"]},
+                "visit_minutes": {"status": "not_found", "source_ids": []},
+            },
+        }
+    )
+    assert candidate.cited() == ["wiki-1", "gmina-1"]
+
+
+def test_an_unanswered_claim_reads_as_unasked():
+    merged = MergedCandidate(name="Fort", claims=merge_claims([_claimed()]))
+    assert merged.status("hours") == "unasked"
+
+
+def test_a_lead_a_later_pass_confirmed_is_confirmed():
+    lead = ClaimFinding(status="lead", source_ids=["s1"], value="10:00-16:00")
+    confirmed = ClaimFinding(status="confirmed", source_ids=["s2"], value=" 10:00-16:00")
+
+    merged = merge_claims([_claimed(2, hours=confirmed), _claimed(1, hours=lead)])
+
+    assert merged["hours"].status == "confirmed"
+    assert merged["hours"].value == " 10:00-16:00"  # the newest finding's own wording
+    assert merged["hours"].source_ids == ["s2", "s1"]
+
+
+def test_findings_that_disagree_are_contradicted_and_the_merge_picks_neither():
+    thirty = ClaimFinding(status="confirmed", source_ids=["s1"], value=30)
+    ninety = ClaimFinding(status="confirmed", source_ids=["s2"], value=90)
+    closed = ClaimFinding(status="not_applicable", source_ids=["s3"])
+    hours = ClaimFinding(status="lead", source_ids=["s4"], value="10-16")
+
+    minutes = merge_claims([_claimed(1, visit_minutes=thirty), _claimed(2, visit_minutes=ninety)])
+    status = merge_claims([_claimed(1, hours=closed), _claimed(2, hours=hours)])
+
+    assert minutes["visit_minutes"].status == "contradicted"
+    assert minutes["visit_minutes"].value is None
+    assert minutes["visit_minutes"].source_ids == ["s1", "s2"]
+    assert status["hours"].status == "contradicted"
+
+
+def test_not_found_gives_way_to_a_finding():
+    """Nothing found is not nothing there."""
+    missing = ClaimFinding(status="not_found")
+    found = ClaimFinding(status="lead", source_ids=["s1"], value="10-16")
+
+    assert merge_claims([_claimed(1, hours=missing), _claimed(2, hours=found)])["hours"] == found
+    assert merge_claims([_claimed(1, hours=missing)])["hours"].status == "not_found"
+
+
+def test_forms_of_visit_agree_whatever_order_they_were_listed_in():
+    first = ClaimFinding(status="confirmed", source_ids=["s1"], value=["Walk", "seen from outside"])
+    second = ClaimFinding(
+        status="confirmed", source_ids=["s1"], value=["Seen from outside", "walk"]
+    )
+
+    merged = merge_claims([_claimed(1, visit_forms=first), _claimed(2, visit_forms=second)])
+
+    assert merged["visit_forms"].status == "confirmed"
+
+
+def test_claim_issues_name_what_was_not_asked_left_out_and_below_its_bar():
+    topic = ResearchTopic(name="sights", worker="w", depth="deep", claims=["identity", "hours"])
+    result = WorkerResult(
+        worker="w",
+        task="sights",
+        candidates=[
+            Candidate(
+                name="Fort",
+                osm_type="node",
+                osm_id=1,
+                claims={
+                    "hours": ClaimFinding(status="confirmed", source_ids=["blog"], value="9-17"),
+                    "access": ClaimFinding(status="not_found"),
+                },
+            )
+        ],
+    )
+    sources = {"blog": Source(id="blog", title="A blog", tier="editorial")}
+
+    codes = {issue.code: issue for issue in claim_issues(result, topic, sources)}
+
+    assert codes["worker_claim_not_asked"].detail["claims"] == ["node/1: access"]
+    assert codes["worker_claim_unreported"].detail["claims"] == ["node/1: identity"]
+    assert codes["worker_claim_below_bar"].detail["claims"][0]["claim"] == "hours"
+    assert all(issue.severity == "warning" for issue in codes.values())
 
 
 def test_place_reference_keeps_every_place_under_one_reference():
@@ -107,36 +254,13 @@ def test_an_empty_researched_counts_nothing():
     assert empty.to_dict()["merged_candidates"] is None
 
 
-def test_latest_merged_candidates_orders_versions_numerically(tmp_path):
-    assert latest_merged_candidates(tmp_path) is None
-
-    workers = tmp_path / "workers"
-    workers.mkdir()
-    for version in (2, 10, 9):
-        path = workers / f"merged-candidates-{version}.json"
-        path.write_text(json.dumps({"version": version}), encoding="utf-8")
-
-    # A string sort would put 9 after 10.
-    assert latest_merged_candidates(tmp_path) == workers / "merged-candidates-10.json"
-
-
-def test_a_draft_beside_the_research_plans_is_not_a_version(tmp_path):
-    """Slice 7f and slice 8: research-plan-draft.json crashed the read with int('draft')."""
-    workers = tmp_path / "workers"
-    workers.mkdir()
-    for name in ("research-plan-1", "research-plan-2", "research-plan-draft"):
-        (workers / f"{name}.json").write_text("{}", encoding="utf-8")
-
-    assert latest_research_plan(tmp_path) == workers / "research-plan-2.json"
-
-
 def _pass(version: int, *osm_ids: int) -> ResearchPlan:
     topic = ResearchTopic(
         name="sights",
         worker="research-sights",
         depth="deep",
         retrieval_quota=12,
-        claims=["open on the ride date"],
+        claims=["hours"],
         candidates=[ResearchCandidate(osm_type="node", osm_id=i) for i in osm_ids],
     )
     return ResearchPlan(version=version, day=1, from_km=0.0, to_km=64.7, topics=[topic])
@@ -176,7 +300,7 @@ def _plan_with_empty_services() -> tuple[ResearchTopic, ResearchPlan]:
         worker="research-services",
         depth="shallow",
         retrieval_quota=4,
-        claims=["open on the ride date"],
+        claims=["hours"],
     )
     plan = ResearchPlan(day=1, from_km=0.0, to_km=64.7, topics=[topic], notes="Food plentiful.")
     return topic, plan
@@ -207,3 +331,214 @@ def test_a_not_delegated_result_reads_the_gap_and_what_covers_it():
     result = not_delegated_result(topic, plan, categories)
 
     assert "water: longest gap km 18.0-62.0 (44.0 km), inside it food 26" in result.budget_note
+
+
+def test_the_merge_shows_the_newest_plans_finding_first():
+    """slice-8a.md § A status per claim: a disagreement is between passes."""
+    from gpx_to_trip.research import merge_worker_results
+
+    fort = _place(1.0, "attraction", osm_id=5)
+
+    def result(version: int, value: str) -> WorkerResult:
+        hours = ClaimFinding(status="lead", source_ids=["s1"], value=value)
+        return WorkerResult(
+            worker="research-sights",
+            task="sights",
+            research_plan_version=version,
+            candidates=[Candidate(name="Fort", osm_type="node", osm_id=5, claims={"hours": hours})],
+        )
+
+    merge = merge_worker_results([result(1, "10-16"), result(2, "closed")], [], [fort])
+
+    (candidate,) = merge.candidates
+    assert [f.research_plan_version for f in candidate.findings] == [2, 1]
+    assert candidate.status("hours") == "contradicted"
+
+
+def _topic_of(*osm_ids: int) -> ResearchTopic:
+    return ResearchTopic(
+        name="sights",
+        worker="research-sights",
+        depth="deep",
+        claims=["hours"],
+        candidates=[ResearchCandidate(osm_type="node", osm_id=i) for i in osm_ids],
+    )
+
+
+def test_the_spend_per_candidate_is_derived_from_the_records_that_name_it():
+    """slice-8a.md § A floor and a cap: one retrieval for two counts for both."""
+    from gpx_to_trip.models import FailedResearch, NotResearched
+    from gpx_to_trip.research import candidate_spend
+
+    result = WorkerResult(
+        worker="research-sights",
+        task="sights",
+        sources=[
+            Source(id="both", title="Town page", candidate_refs=["node/1", "node/2"]),
+            Source(id="fort", title="Fort site", candidate_refs=["node/1"]),
+            Source(id="osm-1", title="Discovery register", tier="crowd_sourced"),
+            Source(id="loose", title="A page for no one"),
+        ],
+        failed_research=[
+            FailedResearch(what="no hours page", candidate_refs=["node/2"]),
+            FailedResearch(what="the contract was missing"),
+        ],
+        not_researched=[NotResearched(candidate_ref="node/3", reason="quota_spent")],
+    )
+
+    spend = candidate_spend(result, _topic_of(1, 2, 3), carried={"osm-1"})
+
+    rows = {row["candidate_ref"]: row for row in spend["per_candidate"]}
+    assert rows["node/1"]["retrievals"] == 2
+    assert rows["node/2"]["retrievals"] == 2  # the shared page and its own failure
+    assert rows["node/3"] == {
+        "candidate_ref": "node/3",
+        "planned": True,
+        "retrievals": 0,
+        "sources": [],
+        "failed": 0,
+        "not_researched": "quota_spent",
+    }
+    # The carried register record was no one's retrieval.
+    assert spend["unattributed"] == {"sources": ["loose"], "failed": 1}
+
+
+def test_a_ref_naming_no_candidate_is_refused():
+    from gpx_to_trip.research import candidate_ref_issues
+
+    result = WorkerResult(
+        worker="research-sights",
+        task="sights",
+        candidates=[Candidate(name="Mill", claims={})],
+        sources=[Source(id="s1", title="x", candidate_refs=["node/1", "Mill", "node/9"])],
+    )
+
+    (issue,) = candidate_ref_issues(result, _topic_of(1))
+
+    assert issue.severity == "error"
+    assert issue.detail["refs"] == ["node/9"]
+
+
+# --- a floor and a cap per candidate (slice 8a part 1, task 5) ---------------
+
+
+def test_the_cap_is_twice_the_even_share_and_never_below_two():
+    from gpx_to_trip.research import candidate_cap
+
+    assert candidate_cap(12, 8) == 4  # the fortress took 7 of these
+    assert candidate_cap(12, 12) == 2
+    assert candidate_cap(5, 1) == 10
+
+
+def _budgeted(quota: int, *osm_ids: int, **topic) -> ResearchPlan:
+    plan = _pass(1, *osm_ids)
+    (only,) = plan.topics
+    return plan.model_copy(
+        update={"topics": [only.model_copy(update={"retrieval_quota": quota, **topic})]}
+    )
+
+
+def test_the_plan_is_filled_with_each_topics_cap():
+    from gpx_to_trip.research import fill_candidate_caps
+
+    plan, issues = fill_candidate_caps(_budgeted(12, *range(1, 9)))
+
+    assert plan.topics[0].candidate_cap == 4
+    assert "ceil(quota / candidates)" in plan.topics[0].candidate_cap_reason
+    assert not issues
+
+
+def test_more_candidates_than_the_quota_cannot_meet_the_floor():
+    from gpx_to_trip.research import fill_candidate_caps
+
+    _, issues = fill_candidate_caps(_budgeted(2, 1, 2, 3))
+
+    assert [issue.code for issue in issues] == ["research_candidates_over_quota"]
+    assert issues[0].severity == "error"
+
+
+def test_a_stated_cap_needs_its_reason():
+    from gpx_to_trip.research import fill_candidate_caps
+
+    _, refused = fill_candidate_caps(_budgeted(12, 1, 2, candidate_cap=8))
+    plan, stated = fill_candidate_caps(
+        _budgeted(12, 1, 2, candidate_cap=8, candidate_cap_reason="the fort is the day")
+    )
+
+    assert refused[0].code == "research_candidate_cap_unexplained"
+    assert plan.topics[0].candidate_cap == 8
+    assert stated[0].code == "research_candidate_cap_stated"
+
+
+def _spent(*sources: Source, **result) -> WorkerResult:
+    return WorkerResult(worker="research-sights", task="sights", sources=list(sources), **result)
+
+
+def _at(minute: int, *refs: str) -> Source:
+    import datetime as dt
+
+    return Source(
+        id=f"s{minute}",
+        title="page",
+        retrieved_at=dt.datetime(2026, 11, 17, 10, minute, tzinfo=dt.UTC),
+        candidate_refs=list(refs),
+    )
+
+
+def _codes(result: WorkerResult, topic: ResearchTopic) -> set[str]:
+    from gpx_to_trip.research import floor_issues
+
+    return {issue.code for issue in floor_issues(result, topic)}
+
+
+def _capped(cap: int, *osm_ids: int) -> ResearchTopic:
+    return _topic_of(*osm_ids).model_copy(update={"retrieval_quota": 12, "candidate_cap": cap})
+
+
+def test_every_candidate_once_then_deeper_is_clean():
+    topic = _capped(4, 1, 2)
+    result = _spent(_at(1, "node/1"), _at(2, "node/2"), _at(3, "node/1"))
+
+    assert _codes(result, topic) == set()
+
+
+def test_a_candidate_at_zero_needs_its_reason():
+    from gpx_to_trip.models import NotResearched
+
+    topic = _capped(4, 1, 2)
+    silent = _spent(_at(1, "node/1"))
+    searched = _spent(
+        _at(1, "node/1"),
+        not_researched=[NotResearched(candidate_ref="node/2", reason="nothing_searchable")],
+    )
+
+    assert _codes(silent, topic) == {"worker_candidate_below_floor"}
+    assert _codes(searched, topic) == set()
+
+
+def test_one_place_over_its_cap_is_reported():
+    """Slice 7f's closing run: the fortress took 7 of 12."""
+    topic = _capped(2, 1, 2)
+    result = _spent(_at(1, "node/1"), _at(2, "node/2"), _at(3, "node/1"), _at(4, "node/1"))
+
+    assert _codes(result, topic) == {"worker_candidate_over_cap"}
+
+
+def test_a_second_retrieval_before_anothers_first_is_not_breadth_first():
+    topic = _capped(4, 1, 2)
+    late = _spent(_at(1, "node/1"), _at(2, "node/1"), _at(3, "node/2"))
+
+    assert _codes(late, topic) == {"worker_not_breadth_first"}
+
+
+def test_a_deepened_candidate_beside_one_left_for_the_quota_is_not_breadth_first():
+    from gpx_to_trip.models import NotResearched
+
+    topic = _capped(4, 1, 2)
+    result = _spent(
+        Source(id="a", title="p", candidate_refs=["node/1"]),
+        Source(id="b", title="p", candidate_refs=["node/1"]),
+        not_researched=[NotResearched(candidate_ref="node/2", reason="quota_spent")],
+    )
+
+    assert _codes(result, topic) == {"worker_not_breadth_first"}

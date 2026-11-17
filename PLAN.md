@@ -788,16 +788,20 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**No slice is active.** Slice 8, the second route, closed 2026-11-16
+**Slice 8a is active: part 1 is built** (2026-11-17, package 0.7.0 — the
+research documents through the manifest, the claim vocabulary with a status
+per claim, the spend per candidate, the floor and the cap; D-76, D-77). **Next:
+its part 2**, what a worker receives (docs/plan/slice-8a.md § *Build order*).
+
+Slice 8, the second route, closed 2026-11-16
 (docs/plan/history.md): its verdicts are docs/plan/slice-9.md § *What slice
 8's second route judged*, its fixes are package 0.5.0 (D-72–D-75), and every
 open finding of its runs went to 8a, 8b, 8c, docs/plan/engineering.md or
 docs/plan/future.md. docs/plan/slice-8c.md § *Top priority*, the tools slice
 8's runs did without, was built first (owner, 2026-11-17; package 0.6.0), so
-8a's run measures research rather than the same hand arithmetic. **Next:
-docs/plan/slice-8a.md**, designed 2026-11-17 and built in the three parts of
-its § *Build order*, part 1 first; its run fits the four figures the design
-leaves open and should show the difference. The rest of 8c keeps its place in § Slice order.
+8a's run measures research rather than the same hand arithmetic. 8a's run,
+at the end of part 3, fits the four figures the design leaves open and should
+show the difference. The rest of 8c keeps its place in § Slice order.
 docs/plan/slice-9a.md, drafted 2026-11-16, runs after 9 and decides whether
 V1 is multi-day before slice 10.
 

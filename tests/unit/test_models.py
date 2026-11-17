@@ -17,6 +17,7 @@ from gpx_to_trip.models import (
     DailyLimits,
     DayJudgement,
     DayPlan,
+    FailedResearch,
     OvernightArea,
     Plan,
     PlannedStop,
@@ -154,7 +155,7 @@ def test_worker_result_records_failed_research():
         task="Find historic sites near day 1",
         candidates=[Candidate(name="Castle", kind="attraction", source_ids=["s1"])],
         sources=[Source(id="s1", title="Local heritage register")],
-        failed_research=["No opening hours found for the castle"],
+        failed_research=[FailedResearch(what="No opening hours found for the castle")],
         uncertainties=["Opening hours unverified"],
     )
     assert result.failed_research

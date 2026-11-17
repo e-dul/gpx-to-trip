@@ -928,45 +928,6 @@ def _write_bins(run: str) -> None:
     )
 
 
-def _merged_file(run: str, *references: tuple[int, str], sourced: bool = True) -> Path:
-    """A merged-candidates file in the run, as merge-research would write it."""
-    directory = Path(run) / "workers"
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / "merged-candidates-1.json"
-    path.write_text(
-        json.dumps(
-            {
-                "version": 1,
-                "candidates": [
-                    {
-                        "osm_type": "node",
-                        "osm_id": osm_id,
-                        "name": name,
-                        "findings": [
-                            {
-                                "worker": "research-sights",
-                                "task": "Sights worth the detour",
-                                "name_as_returned": name,
-                                "source_ids": ["s1"] if sourced else [],
-                                "notes": "Open 09:00-17:00 on the ride date.",
-                            }
-                        ],
-                    }
-                    for osm_id, name in references
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
-    return path
-
-
-# --- one call places every stop (D-40) ---------------------------------------
-
-
-# --- resolve-stops and save-stop-candidates (D-55, slice 7e task 4) ------------
-
-
 def _save_request(capsys, tmp_path, run: str, mandatory: list[str], name: str = "record") -> str:
     request = {
         "title": "Bardo to Swidnica",

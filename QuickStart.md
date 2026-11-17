@@ -542,11 +542,17 @@ which the document stated itself. A stated figure overrides the budget and is
 reported as an override; a topic whose worker the budget has no quota for is
 refused rather than allocated zero.
 
-Writes `workers/research-plan-<n>.json` inside the run: the day, the span, the
+Writes `workers/research-plan-<NNN>.json` inside the run: the day, the span, the
 cap with its reason, and one topic per purpose carrying the worker that owns
 it, its depth, its retrieval quota, the claims it is to settle and its
 candidate list. The planner distributes, the worker researches; this call
 retrieves nothing.
+
+The claims come from a fixed vocabulary — `identity`, `access`, `visit_forms`,
+`hours`, `visit_minutes`, `water_available` (D-76). Each topic is also given
+its `candidate_cap`, the most retrievals one candidate may take once every
+candidate has had one: `max(2, 2 × ceil(quota / candidates))`, overridable with
+a `candidate_cap_reason` (D-77).
 
 Each candidate is given as an OSM reference — `{"osm_type": "node", "osm_id":
 11}` — and its name, categories and position are read from the run's
@@ -554,9 +560,10 @@ the run's newest discovery pass. A name or position the caller states is replace
 discovered one, so a candidate list is never retyped beside discovery. A
 reference the run never discovered is **refused**.
 
-Two further refusals: quotas summing past the cap (A-17 only holds if it is
-pre-allocated — two workers in flight cannot read a shared counter), and the
-same `(osm_type, osm_id, claim)` in two topics. Two topics may research one
+Three further refusals: quotas summing past the cap (A-17 only holds if it is
+pre-allocated — two workers in flight cannot read a shared counter), a topic
+listing more candidates than its quota (not every one could have its one), and
+the same `(osm_type, osm_id, claim)` in two topics. Two topics may research one
 place for *different* claims, which is the normal case for a node that is both
 `food` and `attraction`; both buying the same claim spends two quotas on one
 answer. A candidate outside the stated span is a warning: the position came
@@ -706,7 +713,7 @@ in a run.
 uv run gpx-to-trip save-worker-result worker.json --run runs/20261031T192249Z-multi-day
 ```
 
-Writes `workers/<worker>-<n>.json` inside the run. This is the only way a
+Writes `workers/worker-result-<worker>-<NNN>.json` inside the run. This is the only way a
 worker's output enters a run: a worker writing raw JSON into the run directory
 would bypass the model boundary.
 
@@ -727,6 +734,15 @@ warning too — it is unknown, not zero.
 left out of the worker contract, and a value in a result is replaced. It is an
 upper bound — it also covers the coordinator composing the briefs, and with
 workers in flight at once it covers the others.
+
+`data.spend` is derived per candidate from the records that name it — each
+`Source`'s and `failed_research` entry's `candidate_refs`, a retrieval serving
+two counting for both — with each zero's `not_researched` reason. A ref naming
+no candidate of the topic or the result is refused. The floor, the cap and the
+breadth-first order are reported as warnings (`worker_candidate_below_floor`,
+`worker_candidate_over_cap`, `worker_not_breadth_first`, D-77), and so are the
+claims: one the topic did not ask for, one it asked for that a returned
+candidate leaves out, and one `confirmed` below its bar (D-76).
 
 A candidate joins back to discovery on its OSM reference, not on its name.
 `osm_type` and `osm_id` are given together or left null, and null is how a
@@ -761,7 +777,7 @@ reference.
 uv run gpx-to-trip merge-research --run runs/20261031T192249Z-multi-day
 ```
 
-Writes `workers/merged-candidates-<n>.json`: one candidate per
+Writes `workers/merged-candidates-v<N>.json`: one candidate per
 `(osm_type, osm_id)`, carrying the sources of every finding about it, and each
 worker's finding kept attributable to the claims its topic was given in the
 research plan. Without `--result` every worker result in the run is merged; the
@@ -777,9 +793,15 @@ warning: it is a finding, not a stop a day can be built on.
 Two workers researching one place for different claims is the normal case, and
 it merges into one candidate citing both.
 
+Each merged candidate carries `claims`, the merge of its findings' claims,
+which never picks between them: findings that disagree make a claim
+`contradicted`, reported as `merged_claim_contradicted`, with every finding kept
+and the newest plan's first (D-76). `data.claims` counts the candidates at each
+status per claim, so a lead is reported as a lead.
+
 The response also carries `data.spend`: one row per worker with its topic, its
 quota and what it spent, so "neither worker borrowed from the other" is two
-figures rather than a sentence. Where the reported spends reach the run's cap,
+figures rather than a sentence, and its `per_candidate` spend. Where the reported spends reach the run's cap,
 `research_cap_reached` says so — reaching it ends research rather than
 extending it (D-29), and every lead left unsettled stays a lead.
 

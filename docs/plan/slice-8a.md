@@ -1,6 +1,7 @@
 # Slice 8a — research that spends where it pays
 
-**Status: designed (owner, 2026-11-17), not started.** Four figures are left
+**Status: part 1 built (2026-11-17, package 0.7.0; D-76, D-77); parts 2 and 3
+not started.** Four figures are left
 to the first run to fit, each labelled where it is stated: the reach distance,
 the cluster's N, the long-gap figure and the cap X. It runs after slice 8
 (docs/plan/history.md); PLAN.md § Slice order carries the sequence. Refocused
@@ -45,6 +46,9 @@ That is the deterministic half the note says could ship alone. Its open
 question stays open: what it costs the rider to be told while riding.
 
 ## The funnel, one per topic
+
+*Part 2: stages 1–3 and the brief's inputs. Part 3: stage 4 and funnel B.
+Stage 5 is part 1's floor and cap.*
 
 **The purposes are already the topics.** A `ResearchTopic` has its own worker,
 depth, claims and quota, and two topics may research one place for different
@@ -247,6 +251,8 @@ placement: docs/plan/slice-8b.md.
 
 ## A floor and a cap per candidate
 
+*Part 1.*
+
 **Owner, 2026-11-15; built first** (owner, 2026-11-17: simple, and what
 stabilises research). D-36's quota bounds a topic and nothing inside it, so one
 candidate can take the topic's budget and starve the rest — the table above, in
@@ -271,8 +277,9 @@ quotas are and overridable visibly, never a sentence in a brief. **Decided**
   `save-research-plan` refuses it. That makes stages 1 and 2 a precondition of
   the deep pass rather than an option.
 - **The spend attributed per candidate**: `Source` and each `failed_research`
-  entry gain `candidate_ref`, and the spend per candidate is derived from them
-  rather than reported beside them. A retrieval serving two candidates counts
+  entry gain `candidate_refs`, a list since one retrieval may serve two, and
+  the spend per candidate is derived from them rather than reported beside
+  them. A retrieval serving two candidates counts
   for both. A candidate left at zero carries its reason — the quota ran out,
   or nothing was searchable — which is what the worker contract's
   `budget_note` cannot say traceably.
@@ -281,6 +288,8 @@ quotas are and overridable visibly, never a sentence in a brief. **Decided**
   The order is read from `candidate_ref` and `Source.retrieved_at`.
 
 ## A status per claim
+
+*Part 1.*
 
 One boolean cannot say "exists: confirmed, hours: unknown", the state nearly
 everything is in after a shallow pass (engineering.md § *Research is staged*;
@@ -332,6 +341,8 @@ the brief did not ask for; the merge reports a `lead` as a lead; §6 reads
 
 ## Rider preferences in one submodel
 
+*Part 3.*
+
 **Decided** (owner, 2026-11-17): `TripRequest.preferences: RiderPreferences`,
 beside `limits` and `rider`. Its rule: the rider states it, and it shapes
 what the plan offers rather than what the rider can ride (`limits`) or how
@@ -369,6 +380,8 @@ every reader moves — `resolve`, `stops`, `cli_stages`, `request.py`'s field
 list, SKILL.md, procedure §1. Requests in run directories are not migrated.
 
 ## The controlled brief
+
+*Part 2.*
 
 **Assigned to this slice on 2026-11-06**, the last finding from either
 human-driven pass without a destination (docs/plan/history.md, pass 1
@@ -476,11 +489,15 @@ The delegation prompt that is left names the worker and the brief's path.
 
 ## The runtime texts this slice rewrites
 
+*Split across parts, below.*
+
 **From the owner's review notes of 2026-11-17**, taken out of the runtime
 files because a worker reads its definition and the contract on every run.
 Each text is rewritten with the code that makes it true, not before: it
 describes fields — per-candidate spend, a status per claim, the emitted brief
-— that do not exist yet.
+— that do not exist yet. So each is done in the part whose code changes it
+(§ *Build order*): task 3a in part 1, task 3b in part 2, tasks 1 and 2 in
+part 3.
 
 1. **Procedure §4.1 and §5 become the funnel.** §4.1's research question stops
    being experimental (D-67) and covers both topics, services included, with
@@ -512,14 +529,28 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
    *Done when:* `.claude/agents/research-services.md` names no gap figure and
    no trigger, and a brief drawn from a rider-stated rhythm ("a shop every
    25 km") is researched as given.
-3. **The sights worker and the contract follow the stages.**
-   - "What it is" is stage 3's claim, `identity`, settled from the
-     prefetched summary the brief carries, before any search; with the
-     prefetch off, from the `starting_points` within the quota.
+3. **The sights worker and the contract follow the stages**, in two halves.
+
+   **3a, with part 1 — the result's fields.**
    - "No hours apply" is a status of its own (§ *A status per claim*), for a
      place not open to the public or open without limit. A sight's hours are
      as hard to find by web search as a shop's, so the worker's sources widen
      the same way the services worker's do (task 2).
+   - The forms of visit a place offers are the `visit_forms` claim
+     (§ *Carried in*, *Research framed for the visit the rider wants*).
+   - `budget_note` loses what the per-candidate spend records, including that
+     the quota stopped the work; a `Source` names its `candidate_ref`.
+   - *Nothing found is not nothing there* stays as it is: stage 1 keeps the
+     places where nothing would be found from reaching a worker.
+
+   *Done when:* docs/trip-planning/research-worker.md and
+   `.claude/agents/research-sights.md` describe the claims, their statuses
+   and the per-candidate spend the result now carries.
+
+   **3b, with part 2 — what the worker is given.**
+   - "What it is" is stage 3's claim, `identity`, settled from the
+     prefetched summary the brief carries, before any search; with the
+     prefetch off, from the `starting_points` within the quota.
    - *A cluster is not one candidate each* shrinks to how to research a cluster
      candidate `rank-candidates` emits: what the centre offers, or one
      representative.
@@ -530,25 +561,22 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
      "your time bound" goes until something sets one. Two sentences stay: a
      starting point may be opened directly, a lead is confirmed or
      contradicted and never repeated.
-   - *Nothing found is not nothing there* stays as it is: stage 1 keeps the
-     places where nothing would be found from reaching a worker.
-   - `budget_note` loses what the per-candidate spend records, including that
-     the quota stopped the work.
 
-   *Done when:* `.claude/agents/research-sights.md` and
-   docs/trip-planning/research-worker.md describe the fields the result now
-   carries, and nothing in them restates a rule the brief or the code holds.
+   *Done when:* both files cite the brief's schema, and nothing in them
+   restates a rule the brief or the code holds.
 
 ## Carried in
 
-- **Research framed for the visit the rider wants** (slice 8's first run on the
-  second route). Research asked whether Żmigród's tower could be climbed, found
+*Each item names its part.*
+
+- **Research framed for the visit the rider wants** *(part 1)* (slice 8's
+  first run on the second route). Research asked whether Żmigród's tower could be climbed, found
   no published hours, and the agent dropped the place, though the palace-park
   complex seen from outside needs no hours. The second run asked "what a rider
   sees from outside or in a 5-minute stop" by the agent's wording alone. The
   sights worker now reports the forms of visit a place offers; the stages'
   claims make it a rule rather than a wording.
-- **The funnel's results are found through the run, not a glob.**
+- **The funnel's results are found through the run, not a glob.** *(part 1)*
   `latest_merged_candidates` and `latest_research_plan` list `workers/` through
   `research.numbered_documents`
   ([research.py:636](../../src/gpx_to_trip/research.py#L636)), a second
@@ -556,6 +584,7 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
   through the run and `tests/repo/test_architecture.py` gains the rule that a
   core module does not list a run directory.
 - **The research writers take docs/development.md § cli's pattern.**
+  *(part 1)*
   `save-research-plan`, `save-worker-result` and `merge-research` name their
   files by a glob count and write with `run.write_json`, so none has a manifest
   row ([cli_plan.py:164](../../src/gpx_to_trip/cli_plan.py#L164),
@@ -569,7 +598,7 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
   docs/development.md § runs names the paths. An agent's
   `research-plan-draft.json` beside the plans crashed `save-research-plan`
   twice; 0.5.0 skips such a name, and a manifest row removes the cause.
-- **`R4` — the coordinator's permissions are set nowhere.** There is no
+- **`R4` — the coordinator's permissions are set nowhere.** *(part 3)* There is no
   `.claude/settings.json`: the workers' tools are set in their definitions, the
   coordinator's are not. Here because the brief draws the same boundary. Done
   when a tracked `.claude/settings.json` allows the documented commands and the
@@ -582,7 +611,7 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
   the places artifact. The run's research folder, the documentation and the
   agent definitions are what an agent reads. **Decided**: deny
   `Read(runs/*/places/raw-*)` and `Read(runs/*/places/places-*.json)`; that a
-  subagent inherits the denial is checked in the first build, before the
+  subagent inherits the denial is checked when R4 is built, before the
   slice relies on it.
 
 ## Done when
@@ -616,11 +645,72 @@ with `uv run pytest` and `uv run ruff check .` clean, and takes a minor
 version bump where a run's documents change shape (`pyproject.toml` is 0.6.0
 now).
 
-| Part | Builds | Changes a run's shape | Needs a run |
-| --- | --- | --- | --- |
-| 1. The accounting | C1, C2; the claim vocabulary and the status per claim; `candidate_ref` on `Source`; the floor, the cap X and the breadth-first check; the merge's statuses; the offline tests | the plan, the result, the merged candidates | no |
-| 2. What a worker receives | stage 1's cut; `rank-candidates` with its ranking document, clusters, spread and pass-by section; the plan naming its ranking; the stage-3 prefetch and its switch; the emitted brief and its check at `save-worker-result` | the ranking and the brief, new; the plan | no |
-| 3. The rider and the run | `RiderPreferences` with `declined_places` and `resupply_every`; funnel B's rules in `rank-candidates`; the stretch rollup in `query-places`; stage 4 in procedure §4.1; R4; the runtime texts | the request | yes: the run that fits the four figures |
+**Part 1 — the accounting.** Pure code, offline. Changes the plan, the
+result and the merged candidates. **Built 2026-11-17, package 0.7.0.** As
+built: the research documents are `research-plan-<NNN>`,
+`worker-result-<worker>-<NNN>` and `merged-candidates-v<N>`; `failed_research`
+entries are `{what, candidate_refs}` and a zero is a `not_researched` entry
+with its reason; the merge rule (task 6) came with task 3, since the merged
+claims cannot be filled without it, and merge-research reports `data.claims`
+and `merged_claim_contradicted`. The floor, the cap, the order and the claims
+are warnings at `save-worker-result`; an unknown candidate ref is refused.
+
+1. The research writers through `write_document` / `write_revision`
+   (§ *Carried in*), so every document after this has a manifest row.
+2. The funnel's results found through the run (§ *Carried in*).
+3. The claim vocabulary and the status per claim on `ResearchTopic`,
+   `CandidateFinding` and `MergedCandidate`, `visit_forms` among them
+   (§ *A status per claim*).
+4. `candidate_ref` on `Source` and `failed_research`; the spend per candidate
+   derived from it.
+5. The floor, the cap X and the breadth-first order: `save-research-plan`
+   fills X and refuses more candidates than the quota; `save-worker-result`
+   reports the floor, the cap and the order (§ *A floor and a cap*).
+6. The merge's statuses: it never picks, a disagreement is `contradicted`.
+7. Runtime task 3a.
+
+*Done when:* the three writers have manifest rows and the architecture test
+holds; the floor, the cap, the order and the merge are tested offline; the
+contract and the sights worker describe the result's new fields; a minor
+version bump.
+
+**Part 2 — what a worker receives.** Code, offline except the prefetch's
+live fetch. Adds the ranking and the brief; changes the plan.
+
+1. Stage 1's cut, per topic, with counts per reason (§ *The funnel*, stage 1).
+2. `rank-candidates`: the shared priority helper, spread, clusters, the
+   ranking document and its pass-by section (stage 2).
+3. The plan names its ranking; a plan with no ranking in the run is an
+   error; a departure without a note is reported (stage 2).
+4. The stage-3 prefetch command, its bounds, its monitoring and its switch
+   (stage 3).
+5. The brief, emitted by `save-research-plan` with its published schema, and
+   checked at `save-worker-result`; `elapsed_since_plan_s` measured from the
+   brief's write (§ *The controlled brief*, § *Deliberately not*).
+6. Runtime task 3b.
+
+*Done when:* stage 2's *Done when*s hold; a brief is emitted for every topic
+from a fixture plan, and a stage-5 brief asks only for the claims not yet
+settled; the prefetch's switch off gives the worker the same references as
+`starting_points`; the contract and the sights worker cite the brief's schema;
+a minor version bump.
+
+**Part 3 — the rider and the run.** Changes the request; ends with the run.
+
+1. `RiderPreferences`: the three fields moved, `declined_places` and
+   `resupply_every` added, every reader moved (§ *Rider preferences in one
+   submodel*).
+2. Funnel B's rules in `rank-candidates`: stretches per `resupply_every`, the
+   dependency, the rider's own (§ *The funnel*, funnel B).
+3. The stretch rollup in `query-places`.
+4. `save-research-plan` echoing `interests` and `stop_preferences`, and
+   refusing a declined place (stage 4).
+5. R4: `.claude/settings.json`, the subagent denial checked first.
+6. Runtime tasks 1 and 2, and the tools' changes in SKILL.md.
+7. The run: the four figures fitted and written where each is stated, and the
+   per-run figures recorded (§ *Done when*).
+
+*Done when:* the slice's § *Done when* holds; a minor version bump.
 
 **The decisions the build records** in docs/specification.md, each in the
 part that makes it true:
@@ -637,6 +727,8 @@ part that makes it true:
 | 3 | D-67: the research checkpoint is no longer experimental, and takes additions |
 
 ## How the accounting is tested
+
+*Parts 1 and 2: each test lands with the code it checks.*
 
 Given a recorded shallow pass, the continuation requests exactly the claims
 still unresolved and nothing already settled; a prefetched summary meets the

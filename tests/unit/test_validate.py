@@ -10,6 +10,7 @@ from gpx_to_trip.models import (
     Candidate,
     DailyLimits,
     DayPlan,
+    FailedResearch,
     NearestCandidate,
     OvernightArea,
     Plan,
@@ -894,7 +895,8 @@ def test_everything_a_worker_recorded_still_visible_passes():
     )
 
     report = validate_plan(
-        plan, worker_results=[_result(failed_research=["The shop has no page."])]
+        plan,
+        worker_results=[_result(failed_research=[FailedResearch(what="The shop has no page.")])],
     )
     assert _checks(report)["worker_findings_reach_the_plan"] == "pass"
 
@@ -925,7 +927,10 @@ def test_unsuccessful_searches_against_a_plan_carrying_nothing_are_a_dropped_fac
     )
 
     report = validate_plan(
-        plan, worker_results=[_result(failed_research=["Two searches returned nothing."])]
+        plan,
+        worker_results=[
+            _result(failed_research=[FailedResearch(what="Two searches returned nothing.")])
+        ],
     )
     check = _check(report, "worker_findings_reach_the_plan")
     assert check.status == "warn"

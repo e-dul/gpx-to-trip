@@ -34,11 +34,17 @@ from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, 
 from .report import SECTIONS, StopCounts, report_template
 from .request import plan_input_issues
 from .research import (
+    MERGED_CANDIDATES,
+    RESEARCH_PLAN,
+    WORKER_RESULT,
     assign,
-    latest_research_plan,
+    candidate_ref_issues,
+    candidate_spend,
+    claim_counts,
+    claim_issues,
+    floor_issues,
     merge_worker_results,
     not_delegated_result,
-    numbered_documents,
     place_reference,
     review_research_plan,
     spend_issues,
@@ -48,6 +54,7 @@ from .research import (
 )
 from .result import Issue, Result
 from .runs import (
+    Document,
     DocumentRead,
     Run,
     RunClosedError,
@@ -134,7 +141,8 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         )
 
     budget = RESEARCH_BUDGETS[args.budget]
-    earlier = _research_plans(run.path)
+    earlier_rows = run.documents(RESEARCH_PLAN)
+    earlier = _research_plans(run)
     review = review_research_plan(
         submitted,
         discovered,
@@ -158,12 +166,26 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
             review.issues,
         )
 
-    version = _research_plan_count(run.path) + 1
+    # A numbered call, not a revision: a later plan spends what the earlier
+    # left rather than replacing it (D-64, D-71). The version inside the plan
+    # is the number the run assigns its name.
+    version = run.next_number(RESEARCH_PLAN, directory="workers")
     plan = assign(review.plan, run.run_id, version)
-    relative = f"workers/research-plan-{version}.json"
-    path = run.write_json(relative, plan.model_dump(mode="json"))
+    document = run.write_document(
+        RESEARCH_PLAN,
+        plan.model_dump(mode="json"),
+        directory="workers",
+        parameters=call_parameters(args, "budget", "places"),
+        # The pass the candidates were resolved against, and the plans whose
+        # allocation this one's cap was checked beside.
+        derived_from=[
+            *_inside_the_run(run, [str(places_path)]),
+            *(str(row["path"]) for row in earlier_rows),
+        ],
+    )
+    path = document.path
     contract = _write_worker_contract(run)
-    not_delegated = _write_not_delegated(run, plan, places_path)
+    not_delegated = _write_not_delegated(run, plan, places_path, document.relative)
     run.update_manifest()
 
     topics = [
@@ -174,6 +196,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
             "retrieval_quota": topic.retrieval_quota,
             "claims": topic.claims,
             "candidates": len(topic.candidates),
+            "candidate_cap": topic.candidate_cap,
         }
         for topic in plan.topics
     ]
@@ -218,8 +241,8 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     return Result.from_issues("save-research-plan", message, data, review.issues)
 
 
-# Where a worker reads the shape of what it returns. In a subdirectory because
-# merge-research reads every workers/*.json as a worker's result.
+# Where a worker reads the shape of what it returns, written once per run and
+# not a numbered document of it.
 WORKER_CONTRACT = "workers/contract/worker-result.schema.json"
 
 
@@ -237,7 +260,9 @@ def _write_worker_contract(run: Any) -> Path:
     return run.write_json(WORKER_CONTRACT, WorkerResult.model_json_schema())
 
 
-def _write_not_delegated(run: Any, plan: ResearchPlan, places_path: Path) -> list[dict[str, Any]]:
+def _write_not_delegated(
+    run: Run, plan: ResearchPlan, places_path: Path, plan_relative: str
+) -> list[dict[str, Any]]:
     """Save the outcome of each topic the plan gave no candidates, without a worker.
 
     Delegating such a brief cost a worker run to return a verdict the planner
@@ -252,16 +277,28 @@ def _write_not_delegated(run: Any, plan: ResearchPlan, places_path: Path) -> lis
     written = []
     for topic in empty:
         result = not_delegated_result(topic, plan, categories)
-        previous = _worker_result_count(run.path, result.worker)
-        relative = f"workers/{_slug(result.worker)}-{previous + 1}.json"
-        path = run.write_json(relative, result.model_dump(mode="json"))
-        written.append({"worker": result.worker, "topic": topic.name, "path": str(path)})
+        document = _write_worker_result(
+            run, result, [plan_relative, *_inside_the_run(run, [str(places_path)])]
+        )
+        written.append({"worker": result.worker, "topic": topic.name, "path": str(document.path)})
     return written
 
 
-def _research_plan_count(run_path: Path) -> int:
-    """How many research plans this run already holds."""
-    return len(numbered_documents(run_path, "research-plan"))
+def _write_worker_result(run: Run, result: WorkerResult, derived_from: Sequence[str]) -> Document:
+    """Save one worker's result as the next call of that worker's series.
+
+    A numbered call per worker: a result answers its own plan's topic and
+    stands beside the worker's earlier ones rather than revising them (D-71).
+    The worker is the discriminator, so the name still says who answered.
+    """
+    return run.write_document(
+        WORKER_RESULT,
+        result.model_dump(mode="json"),
+        directory="workers",
+        discriminator=_slug(result.worker),
+        parameters={"worker": result.worker, "research_plan": result.research_plan_version},
+        derived_from=derived_from,
+    )
 
 
 def _add_save_worker_result(subparsers: Any) -> None:
@@ -324,7 +361,8 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     else:
         places_read = True
 
-    plan = _read_research_plan(run.path)
+    plan_row = run.latest_document(RESEARCH_PLAN)
+    plan = _read_research_plan(run)
     topic = next(
         (topic for topic in (plan.topics if plan else []) if topic.worker == result.worker),
         None,
@@ -357,6 +395,11 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
             result, references, places_read, places_path, recorded, sources_read.path
         ),
         *spend_issues(result, topic),
+        *candidate_ref_issues(result, topic),
+        *floor_issues(result, topic),
+        *claim_issues(
+            result, topic, {**recorded, **{source.id: source for source in result.sources}}
+        ),
     ]
     if not result.delegated:
         issues.append(
@@ -389,10 +432,23 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     saved = (
         result.model_copy(update={"sources": [*result.sources, *carried]}) if carried else result
     )
-    previous = _worker_result_count(run.path, result.worker)
-    relative = f"workers/{_slug(result.worker)}-{previous + 1}.json"
-    path = run.write_json(relative, saved.model_dump(mode="json"))
-    run.update_manifest()
+    document = _write_worker_result(
+        run,
+        saved,
+        [
+            # The plan this result answers when one could be read, the pass its
+            # references were checked against, and the register it cites.
+            *([str(plan_row["path"])] if plan is not None and plan_row else []),
+            *_inside_the_run(
+                run,
+                [
+                    str(places_path) if places_read else None,
+                    str(sources_read.path) if carried and sources_read.path else None,
+                ],
+            ),
+        ],
+    )
+    path = document.path
 
     message = (
         f"Saved {result.worker!r}'s result for {result.task!r}: "
@@ -428,6 +484,9 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
             "retrievals_spent": result.retrievals_spent,
             "elapsed_since_plan_s": result.elapsed_since_plan_s,
         },
+        # Per candidate, from the records that name it: the worker's own, since
+        # nothing carried in from the register was spent (slice 8a).
+        "spend": candidate_spend(result, topic),
         "budget_note": result.budget_note,
         "note": (
             "Saving checks the result's structure and that its citations resolve, in the "
@@ -439,6 +498,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
 
 
 REFUSAL_REASONS = {
+    "worker_candidate_ref_unknown": "a record names a candidate that is in neither the brief nor the result",
     "worker_source_ids_resolve": (
         "its citations resolve neither within it nor in the run's own discovery register"
     ),
@@ -496,7 +556,7 @@ def _carried_sources(result: WorkerResult, recorded: Mapping[str, Source]) -> li
     cited = {
         source_id
         for candidate in result.candidates
-        for source_id in candidate.source_ids
+        for source_id in candidate.cited()
         if source_id not in known
     }
     return [recorded[source_id] for source_id in sorted(cited) if source_id in recorded]
@@ -520,7 +580,7 @@ def _worker_result_issues(
         {
             source_id
             for candidate in result.candidates
-            for source_id in candidate.source_ids
+            for source_id in candidate.cited()
             if source_id not in known and source_id in register
         }
     )
@@ -547,7 +607,7 @@ def _worker_result_issues(
         {
             source_id
             for candidate in result.candidates
-            for source_id in candidate.source_ids
+            for source_id in candidate.cited()
             if source_id not in known and source_id not in register
         }
     )
@@ -688,11 +748,6 @@ def _candidate_reference_issues(
     return issues
 
 
-def _worker_result_count(run_path: Path, worker: str) -> int:
-    """How many results this worker has already saved in the run."""
-    return len(list((run_path / "workers").glob(f"{_slug(worker)}-*.json")))
-
-
 def _slug(value: str) -> str:
     """Reduce ``value`` to a lowercase, filesystem-safe slug."""
     return slug(value, "worker")
@@ -751,7 +806,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     """
     run = open_run(args.run)
 
-    paths = [Path(name) for name in args.result] if args.result else _worker_result_paths(run.path)
+    paths = [Path(name) for name in args.result] if args.result else _worker_result_paths(run)
     if not paths:
         return Result.input_error(
             "merge-research",
@@ -791,14 +846,16 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             "joined to the place the run discovered, so there is nothing to join it to.",
         )
 
-    plan_path = Path(args.research_plan) if args.research_plan else latest_research_plan(run.path)
+    plan_path = (
+        Path(args.research_plan) if args.research_plan else document_read(run, RESEARCH_PLAN).path
+    )
     try:
         # Every plan of the run: the results merged are every result, so the
         # topics they answer and the cap they spent against are the run's (D-64).
         plans = (
             [ResearchPlan.model_validate_json(plan_path.read_text(encoding="utf-8"))]
             if args.research_plan
-            else _research_plans(run.path, strict=True)
+            else _research_plans(run, strict=True)
         )
     except OSError as exc:
         return Result.input_error(
@@ -820,7 +877,14 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             unanswered,
         )
 
-    spend, spend_findings = spend_report(results, plans)
+    # A record carried in from the discovery register was no retrieval of the
+    # worker's, so it counts for no candidate's spend.
+    register = {
+        source_id
+        for row in run.documents("sources")
+        for source_id in _recorded_sources(run.path / str(row["path"]))
+    }
+    spend, spend_findings = spend_report(results, plans, register)
     merge = merge_worker_results(results, plans, discovered)
     if merge.refused:
         return Result.from_issues(
@@ -831,7 +895,9 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             merge.issues,
         )
 
-    version = _merged_candidates_count(run.path) + 1
+    # A revision over the results it read: a later merge supersedes the
+    # earlier one, and its row names every result and plan it was made from.
+    version = run.next_number(MERGED_CANDIDATES, directory="workers", numbering="version")
     merged = MergedCandidates(
         version=version,
         run_id=run.run_id,
@@ -840,9 +906,25 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         results=[str(path) for path in paths],
         candidates=merge.candidates,
     )
-    relative = f"workers/merged-candidates-{version}.json"
-    path = run.write_json(relative, merged.model_dump(mode="json"))
-    run.update_manifest()
+    document = run.write_revision(
+        MERGED_CANDIDATES,
+        merged.model_dump(mode="json"),
+        directory="workers",
+        parameters=call_parameters(args, "result", "research_plan", "places"),
+        derived_from=_inside_the_run(
+            run,
+            [
+                *(str(path) for path in paths),
+                *(
+                    [str(plan_path)]
+                    if args.research_plan
+                    else [str(run.path / str(row["path"])) for row in run.documents(RESEARCH_PLAN)]
+                ),
+                str(places_path),
+            ],
+        ),
+    )
+    path = document.path
 
     findings = sum(len(candidate.findings) for candidate in merge.candidates)
     message = (
@@ -862,6 +944,8 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             1 for candidate in merge.candidates if len(candidate.findings) > 1
         ),
         "unpositioned": sum(1 for candidate in merge.candidates if candidate.osm_type is None),
+        # Per claim, candidates at each status: a lead is reported as a lead.
+        "claims": claim_counts(merge.candidates),
         "spend": spend,
         "note": (
             "Every merged candidate's name, categories and position were read from the "
@@ -872,28 +956,24 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     return Result.from_issues("merge-research", message, data, [*merge.issues, *spend_findings])
 
 
-def _worker_result_paths(run_path: Path) -> list[Path]:
-    """Every worker result saved in the run, oldest name first.
+def _worker_result_paths(run: Run) -> list[Path]:
+    """Every worker result saved in the run, in the order they were saved.
 
-    The run's own artifacts are named by their writer, so the research plans
-    and the merged lists this module writes are excluded by name rather than by
-    reading each file and finding out what it is.
+    Read off the manifest rows ``save-worker-result`` and
+    ``save-research-plan`` wrote, so the contract, a plan, a merge or a draft
+    an agent left in ``workers/`` is never taken for a result (D-22).
     """
-    return sorted(
-        path
-        for path in (run_path / "workers").glob("*.json")
-        if not path.name.startswith(("research-plan-", "merged-candidates-"))
-    )
+    return [run.path / str(row["path"]) for row in run.documents(WORKER_RESULT)]
 
 
-def _read_research_plan(run_path: Path) -> ResearchPlan | None:
+def _read_research_plan(run: Run) -> ResearchPlan | None:
     """The run's latest research plan, or None when it holds none or it is unreadable.
 
     Unreadable is treated as absent on purpose: the quota check is one more
     thing a result's response says, and a plan nobody can parse must not stop
     a worker's output entering the run.
     """
-    path = latest_research_plan(run_path)
+    path = document_read(run, RESEARCH_PLAN).path
     if path is None:
         return None
     try:
@@ -902,26 +982,21 @@ def _read_research_plan(run_path: Path) -> ResearchPlan | None:
         return None
 
 
-def _research_plans(run_path: Path, strict: bool = False) -> list[ResearchPlan]:
-    """Every research plan in the run, oldest first.
+def _research_plans(run: Run, strict: bool = False) -> list[ResearchPlan]:
+    """Every research plan in the run, oldest first, off the manifest rows.
 
     ``strict`` raises on an unreadable plan; otherwise it is skipped, as
     :func:`_read_research_plan` treats one.
     """
-    paths = numbered_documents(run_path, "research-plan")
     plans = []
-    for path in paths:
+    for row in run.documents(RESEARCH_PLAN):
+        path = run.path / str(row["path"])
         try:
             plans.append(ResearchPlan.model_validate_json(path.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             if strict:
                 raise
     return plans
-
-
-def _merged_candidates_count(run_path: Path) -> int:
-    """How many merged candidate lists this run already holds."""
-    return len(list((run_path / "workers").glob("merged-candidates-*.json")))
 
 
 def _add_save_plan(subparsers: Any) -> None:
@@ -990,7 +1065,7 @@ def _run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
                 continue
             found.setdefault(source.id, source)
     conflicting: set[str] = set()
-    for path in _worker_result_paths(run.path):
+    for path in _worker_result_paths(run):
         try:
             result = WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -1432,7 +1507,7 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
     if args.worker_result:
         paths = [Path(name) for name in args.worker_result]
     elif args.run:
-        paths = _worker_result_paths(Path(args.run))
+        paths = _worker_result_paths(open_run(args.run))
 
     worker_results = None
     if paths is not None:

@@ -40,6 +40,15 @@ OsmType = Literal["node", "way", "relation"]
 ResearchDepth = Literal["deep", "shallow"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
 SourceTier = Literal["official", "crowd_sourced", "editorial", "derived", "unknown"]
+# The fixed vocabulary of what research settles about a place (slice 8a). A
+# planner's wish beyond these is a candidate's question, not a new claim: the
+# checks key on the claim, so free text would make every check a fold.
+Claim = Literal["identity", "access", "visit_forms", "hours", "visit_minutes", "water_available"]
+# What is known of one claim about one place. ``unasked`` is never written: it
+# is what a claim no finding carries reads as. ``not_applicable`` is *no hours
+# apply* -- a park, a ruin seen from the road -- which is neither a lead nor
+# verified. A closure is ``contradicted`` on identity or access.
+ClaimStatus = Literal["unasked", "lead", "confirmed", "contradicted", "not_found", "not_applicable"]
 
 
 class StrictModel(BaseModel):
@@ -141,6 +150,61 @@ RESEARCH_BUDGETS: dict[str, ResearchBudget] = {
         retrieval_cap=TEST_RETRIEVAL_CAP,
         cap_reason=TEST_RETRIEVAL_CAP_REASON,
         worker_quotas=TEST_WORKER_QUOTAS,
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ClaimRule:
+    """Where a claim is settled and what may settle it (D-29).
+
+    ``stage`` is the funnel stage that asks it (docs/plan/engineering.md
+    § *Research is staged*): 3 is the shallow confirm, 5 deep research.
+    ``confirmed_by`` is the bar: the source tiers a ``confirmed`` status may
+    rest on. A claim citing only lower tiers is a lead whatever the worker
+    called it, and ``save-worker-result`` says so.
+    """
+
+    stage: Literal[3, 5]
+    confirmed_by: frozenset[str]
+    bar: str
+
+
+CLAIMS: dict[str, ClaimRule] = {
+    "identity": ClaimRule(
+        3,
+        frozenset({"official", "editorial", "crowd_sourced"}),
+        "Still there, and what it is. An encyclopedia entry settles it; a closure is "
+        "contradicted, and a lead until an official source settles it (D-40).",
+    ),
+    "access": ClaimRule(
+        5,
+        frozenset({"official"}),
+        "Whether and how the public gets in, on the ride date: the operator's or the "
+        "authority's own word (D-29).",
+    ),
+    "visit_forms": ClaimRule(
+        5,
+        frozenset({"official", "editorial"}),
+        "The forms of visit the place offers -- seen from outside, a walk in the grounds, "
+        "a guided tour -- as a list.",
+    ),
+    "hours": ClaimRule(
+        5,
+        frozenset({"official"}),
+        "The hours that apply on the ride date, from an official source whose period "
+        "covers it (D-29). not_applicable where no hours apply.",
+    ),
+    "visit_minutes": ClaimRule(
+        5,
+        frozenset({"official", "editorial"}),
+        "What a visit costs in minutes, as a number a source states. An impression is not "
+        "a source.",
+    ),
+    "water_available": ClaimRule(
+        5,
+        frozenset({"official"}),
+        "Whether a tap gives water on the ride date; often seasonal.",
     ),
 }
 DEFAULT_BUDGET_NAME = "default"
@@ -653,6 +717,15 @@ class Source(StrictModel):
         ),
     )
     limitations: str | None = None
+    candidate_refs: list[str] = Field(
+        default_factory=list,
+        description=(
+            "In a worker's result: the candidates this retrieval served, each as "
+            "'<osm_type>/<osm_id>', or the candidate's name where it has no OSM reference. "
+            "A retrieval serving two candidates names both and counts for both. Empty on a "
+            "record no worker retrieved, such as discovery's register."
+        ),
+    )
 
     def covers(self, day: dt.date) -> bool | None:
         """Whether ``applies_to`` says this source covers ``day``.
@@ -1208,6 +1281,74 @@ class Plan(StrictModel):
         return {source.id for source in self.sources}
 
 
+class ClaimFinding(StrictModel):
+    """What is known of one claim about one place, and what it rests on.
+
+    The one shape for a worker's answer and for the merge of several: a status
+    from ``ClaimStatus``, the sources behind it, and the value it settled. A
+    boolean could not say "identity: confirmed, hours: unknown", the state
+    nearly everything is in after a shallow pass (slice 8a).
+
+    Anything but ``not_found`` asserts something about the place and cites
+    what it rests on (D-17); ``confirmed`` and ``lead`` say what they found.
+    The value's shape is the claim's -- ``visit_minutes`` a number,
+    ``visit_forms`` a list, every other claim one line -- and is checked on
+    the mapping that holds this record, where the claim is known.
+    """
+
+    status: Literal["lead", "confirmed", "contradicted", "not_found", "not_applicable"]
+    source_ids: list[str] = Field(default_factory=list)
+    value: NonNegativeFloat | OneLineList | OneLine | None = Field(
+        default=None,
+        description=(
+            "What the claim settled: minutes for visit_minutes, a list of forms for "
+            "visit_forms, one line for the others. Required with lead and confirmed."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _check_grounds(self) -> ClaimFinding:
+        if self.status != "not_found" and not self.source_ids:
+            raise ValueError(
+                f"a claim that is {self.status} cites the source it rests on; with nothing "
+                "to cite, the claim is not_found"
+            )
+        if self.status in ("lead", "confirmed") and self.value is None:
+            raise ValueError(f"a claim that is {self.status} says what was found in value")
+        return self
+
+
+def _check_claim_values(claims: dict[str, ClaimFinding]) -> dict[str, ClaimFinding]:
+    """Each claim's value has the claim's shape, so a reader need not guess it."""
+    for claim, finding in claims.items():
+        value = finding.value
+        if value is None:
+            continue
+        if claim == "visit_minutes":
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError("visit_minutes' value is a number of minutes")
+        elif claim == "visit_forms":
+            if not isinstance(value, list):
+                raise ValueError("visit_forms' value is a list of the forms of visit")
+        elif not isinstance(value, str):
+            raise ValueError(f"{claim}'s value is one line of text")
+    return claims
+
+
+def _cited(source_ids: list[str], claims: dict[str, ClaimFinding]) -> list[str]:
+    """``source_ids`` and every claim's, in order, without repeating an id."""
+    seen = list(source_ids)
+    for finding in claims.values():
+        seen.extend(i for i in finding.source_ids if i not in seen)
+    return seen
+
+
+CLAIMS_DESCRIPTION = (
+    "The status of each claim answered about this place, keyed by the claim. A claim left "
+    "out was not answered; unasked is never written."
+)
+
+
 class Candidate(StrictModel):
     """One option returned by a research worker, before the coordinator selects.
 
@@ -1221,6 +1362,11 @@ class Candidate(StrictModel):
     null and its position unestablished. What is not allowed is a reference
     nothing in the run holds, or a position without one -- ``save-worker-result``
     refuses both.
+
+    What the worker settled is in ``claims``, one status per claim. A visit's
+    cost is the ``visit_minutes`` claim: a figure is ``confirmed`` or a
+    ``lead`` with the source that stated it, and one looked for and not found
+    is ``not_found`` -- not a visit that takes no time.
     """
 
     name: str
@@ -1235,58 +1381,14 @@ class Candidate(StrictModel):
     osm_id: int | None = None
     at_km: NonNegativeFloat | None = None
     source_ids: list[str] = Field(default_factory=list)
-    visit_minutes: NonNegativeFloat | None = Field(
-        default=None,
-        description=(
-            "What a visit costs in time, as a source gave it. Null and "
-            "visit_time_unknown false means nobody established it, which is not the same "
-            "as a visit that takes no time: §6 then has a question for the rider rather "
-            "than a number for the plan."
-        ),
-    )
-    visit_minutes_source_id: str | None = Field(
-        default=None,
-        description=(
-            "Which source gave that figure. Required with visit_minutes: the operator's own "
-            '"allow 90 minutes" is a source and an impression is not, so a figure with '
-            "nothing behind it is refused rather than labelled an estimate."
-        ),
-    )
-    visit_time_unknown: bool = Field(
-        default=False,
-        description=(
-            "True where the visit's cost was looked for and no source gave one. It "
-            "distinguishes a question that was asked from one that was not, and it is "
-            "mutually exclusive with visit_minutes."
-        ),
-    )
+    claims: dict[Claim, ClaimFinding] = Field(default_factory=dict, description=CLAIMS_DESCRIPTION)
     notes: str | None = None
     uncertainty: str | None = None
 
-    @model_validator(mode="after")
-    def _check_visit_time(self) -> Candidate:
-        """A visit's cost is a sourced figure, an explicit absence, or nothing.
-
-        A figure with no source is the invention §6 refuses: pass 1's plan
-        carried 45 minutes between a worker's sourced 15-20 and its 70 + 40,
-        labelled an estimate, and nothing could tell the two apart.
-        """
-        if self.visit_minutes is not None and not self.visit_minutes_source_id:
-            raise ValueError(
-                "visit_minutes needs visit_minutes_source_id: a duration nobody stated is "
-                "not an estimate but an invention"
-            )
-        if self.visit_minutes is not None and self.visit_time_unknown:
-            raise ValueError(
-                "visit_minutes and visit_time_unknown are exclusive: a figure is either "
-                "sourced or absent"
-            )
-        if self.visit_minutes is None and self.visit_minutes_source_id:
-            raise ValueError(
-                "visit_minutes_source_id names a source for no figure; give the figure or "
-                "drop the source"
-            )
-        return self
+    @field_validator("claims")
+    @classmethod
+    def _check_claims(cls, value: dict[str, ClaimFinding]) -> dict[str, ClaimFinding]:
+        return _check_claim_values(value)
 
     @model_validator(mode="after")
     def _check_reference(self) -> Candidate:
@@ -1300,20 +1402,36 @@ class Candidate(StrictModel):
             raise ValueError("osm_type and osm_id are given together or not at all")
         return self
 
+    def cited(self) -> list[str]:
+        """Every source id this candidate cites, its own and its claims'."""
+        return _cited(self.source_ids, self.claims)
+
+    def ref(self) -> str:
+        """How a ``Source`` or a failed search names this candidate (``candidate_refs``)."""
+        return f"{self.osm_type}/{self.osm_id}" if self.osm_type is not None else self.name
+
 
 class CandidateFinding(StrictModel):
     """What one worker returned about one place, against the claims it was asked for.
 
-    The claims come from the research plan's topic rather than from the result:
+    ``asked`` comes from the research plan's topic rather than from the result:
     a worker says what it found, and what it was asked to settle is what the
-    planner distributed (D-36). Where no research plan names the worker, the
-    claims are empty rather than guessed, and the merge says so.
+    planner distributed (D-36). Where no research plan names the worker,
+    ``asked`` is empty rather than guessed, and the merge says so. ``claims``
+    is the worker's answer, per claim.
     """
 
     worker: str
     task: str
     topic: str | None = None
-    claims: OneLineList = Field(default_factory=list)
+    research_plan_version: PositiveInt | None = Field(
+        default=None,
+        description="The research plan the result answered; the merge shows the newest first.",
+    )
+    asked: list[Claim] = Field(
+        default_factory=list, description="The claims the topic was given, from the plan."
+    )
+    claims: dict[Claim, ClaimFinding] = Field(default_factory=dict, description=CLAIMS_DESCRIPTION)
     name_as_returned: str = Field(
         description=(
             "The worker's own spelling, kept for the record and never used to name a stop: "
@@ -1322,58 +1440,17 @@ class CandidateFinding(StrictModel):
     )
     kind: StopKind = "other"
     source_ids: list[str] = Field(default_factory=list)
-    visit_minutes: NonNegativeFloat | None = Field(
-        default=None,
-        description=(
-            "What a visit costs in time, as a source gave it. Null and "
-            "visit_time_unknown false means nobody established it, which is not the same "
-            "as a visit that takes no time: §6 then has a question for the rider rather "
-            "than a number for the plan."
-        ),
-    )
-    visit_minutes_source_id: str | None = Field(
-        default=None,
-        description=(
-            "Which source gave that figure. Required with visit_minutes: the operator's own "
-            '"allow 90 minutes" is a source and an impression is not, so a figure with '
-            "nothing behind it is refused rather than labelled an estimate."
-        ),
-    )
-    visit_time_unknown: bool = Field(
-        default=False,
-        description=(
-            "True where the visit's cost was looked for and no source gave one. It "
-            "distinguishes a question that was asked from one that was not, and it is "
-            "mutually exclusive with visit_minutes."
-        ),
-    )
     notes: str | None = None
     uncertainty: str | None = None
 
-    @model_validator(mode="after")
-    def _check_visit_time(self) -> CandidateFinding:
-        """A visit's cost is a sourced figure, an explicit absence, or nothing.
+    @field_validator("claims")
+    @classmethod
+    def _check_claims(cls, value: dict[str, ClaimFinding]) -> dict[str, ClaimFinding]:
+        return _check_claim_values(value)
 
-        A figure with no source is the invention §6 refuses: pass 1's plan
-        carried 45 minutes between a worker's sourced 15-20 and its 70 + 40,
-        labelled an estimate, and nothing could tell the two apart.
-        """
-        if self.visit_minutes is not None and not self.visit_minutes_source_id:
-            raise ValueError(
-                "visit_minutes needs visit_minutes_source_id: a duration nobody stated is "
-                "not an estimate but an invention"
-            )
-        if self.visit_minutes is not None and self.visit_time_unknown:
-            raise ValueError(
-                "visit_minutes and visit_time_unknown are exclusive: a figure is either "
-                "sourced or absent"
-            )
-        if self.visit_minutes is None and self.visit_minutes_source_id:
-            raise ValueError(
-                "visit_minutes_source_id names a source for no figure; give the figure or "
-                "drop the source"
-            )
-        return self
+    def cited(self) -> list[str]:
+        """Every source id this finding cites, its own and its claims'."""
+        return _cited(self.source_ids, self.claims)
 
 
 class MergedCandidate(StrictModel):
@@ -1385,9 +1462,9 @@ class MergedCandidate(StrictModel):
     the worker's own name, because nothing else holds one, and says so in
     ``name_from``.
 
-    Deliberately not a status per claim -- "exists: confirmed, hours: unknown"
-    is the state nearly everything is in, and it needs the staged research pass
-    to have a third status to carry (docs/plan/slice-8a.md).
+    ``claims`` is the merge of the findings' claims, which never picks between
+    them: findings that disagree make the claim ``contradicted`` and both stay
+    in ``findings``, newest plan first (``research.merge_claims``).
     """
 
     osm_type: OsmType | None = None
@@ -1400,20 +1477,19 @@ class MergedCandidate(StrictModel):
     source_ids: list[str] = Field(
         default_factory=list, description="Every source cited by any finding about this place."
     )
-    visit_minutes: NonNegativeFloat | None = Field(
-        default=None,
+    claims: dict[Claim, ClaimFinding] = Field(
+        default_factory=dict,
         description=(
-            "What a visit costs in time, where the findings agree on a sourced figure. Null "
-            "where none reported one or where two disagree -- each worker's own figure stays "
-            "on its finding, and the merge does not pick between them."
+            "Each claim any finding answered, merged. A claim left out is unasked. Where "
+            "findings disagree it is contradicted, with no value: each finding keeps its own."
         ),
     )
-    visit_minutes_source_id: str | None = None
-    visit_time_unknown: bool = Field(
-        default=False,
-        description="True where a finding looked for the visit's cost and no source gave one.",
-    )
     findings: list[CandidateFinding] = Field(default_factory=list)
+
+    def status(self, claim: Claim) -> ClaimStatus:
+        """This place's status on ``claim``: ``unasked`` where no finding answered it."""
+        found = self.claims.get(claim)
+        return "unasked" if found is None else found.status
 
 
 class MergedCandidates(StrictModel):
@@ -1480,6 +1556,10 @@ class ResearchCandidate(StrictModel):
     def _check_note(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _one_line(value, str(info.field_name))
 
+    def ref(self) -> str:
+        """How a worker's records name this candidate (``Source.candidate_refs``)."""
+        return f"{self.osm_type}/{self.osm_id}"
+
 
 class ResearchTopic(StrictModel):
     """One purpose, owned by one worker, with its own depth and its own quota.
@@ -1509,15 +1589,30 @@ class ResearchTopic(StrictModel):
             "gets no quota and the plan is refused -- unknown is not zero."
         ),
     )
-    claims: list[str] = Field(
+    claims: list[Claim] = Field(
         min_length=1,
         description=(
-            "The claims this topic is to settle, one per entry. The claim is part of what "
-            "makes two topics disjoint: two topics may research one place for different "
-            "claims, and may not both buy the same claim about it."
+            "The claims this topic is to settle, from the fixed vocabulary: identity, "
+            "access, visit_forms, hours, visit_minutes, water_available. The claim is part "
+            "of what makes two topics disjoint: two topics may research one place for "
+            "different claims, and may not both buy the same claim about it. What a planner "
+            "wants beyond them is the candidate's note."
         ),
     )
     candidates: list[ResearchCandidate] = Field(default_factory=list)
+    candidate_cap: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "The most retrievals any one candidate may take, after every candidate has had "
+            "one (slice 8a). Leave it out: save-research-plan fills it from the quota and the "
+            "candidates. A figure stated here overrides that and needs candidate_cap_reason."
+        ),
+    )
+    candidate_cap_reason: OneLine | None = Field(
+        default=None,
+        description="Why candidate_cap is this figure; filled with it, required with an override.",
+    )
 
     @field_validator("name", "worker")
     @classmethod
@@ -1526,8 +1621,10 @@ class ResearchTopic(StrictModel):
 
     @field_validator("claims")
     @classmethod
-    def _check_claims(cls, value: list[str], info: ValidationInfo) -> list[str]:
-        return _bounded_lines(value, str(info.field_name))
+    def _check_claims(cls, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise ValueError("a topic names each claim once")
+        return value
 
 
 class ResearchPlan(StrictModel):
@@ -1603,6 +1700,37 @@ class ResearchPlan(StrictModel):
         return sum(topic.retrieval_quota or 0 for topic in self.topics)
 
 
+class FailedResearch(StrictModel):
+    """A search that failed or returned nothing usable, and whom it was for.
+
+    A sentence stays a sentence, since some entries are not retrievals at all
+    (a missing contract, a command a worker may not run); ``candidate_refs``
+    is what lets a fruitless retrieval count towards the candidate it was spent
+    on, as a ``Source``'s does.
+    """
+
+    what: BoundedText
+    candidate_refs: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The candidates this search was for, as a Source names them. Empty where the "
+            "entry was no retrieval for a candidate."
+        ),
+    )
+
+
+class NotResearched(StrictModel):
+    """A candidate the worker spent nothing on, and why (slice 8a § *A floor and a cap*).
+
+    The reason is one of two, so a reader can count them: the quota ran out
+    before the candidate was reached, or nothing about it was searchable.
+    ``budget_note`` said this in prose nothing could trace to a candidate.
+    """
+
+    candidate_ref: str
+    reason: Literal["quota_spent", "nothing_searchable"]
+
+
 class WorkerResult(StrictModel):
     """The structured result of one bounded research task.
 
@@ -1615,9 +1743,16 @@ class WorkerResult(StrictModel):
     candidates: list[Candidate] = Field(default_factory=list)
     sources: list[Source] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
-    failed_research: list[str] = Field(
+    failed_research: list[FailedResearch] = Field(
         default_factory=list,
-        description="Searches that failed or returned nothing usable.",
+        description="Searches that failed or returned nothing usable, each with its candidates.",
+    )
+    not_researched: list[NotResearched] = Field(
+        default_factory=list,
+        description=(
+            "Each candidate of the brief this result spent nothing on, with the reason: "
+            "quota_spent or nothing_searchable."
+        ),
     )
     retrievals_spent: int | None = Field(
         default=None,
@@ -1625,7 +1760,7 @@ class WorkerResult(StrictModel):
         description=(
             "Retrievals this result cost, against the quota its topic stated (D-36). Not "
             "derived from the sources: a retrieval that produced nothing usable lands in "
-            "failed_research as a sentence and not as a Source, so counting the records "
+            "failed_research and not as a Source, so counting the Sources alone "
             "would undercount the spend. Null means the worker did not report it, which is "
             "unknown and not zero."
         ),

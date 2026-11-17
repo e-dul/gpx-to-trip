@@ -229,6 +229,25 @@ class Run:
             now=now,
         )
 
+    def next_number(
+        self,
+        kind: str,
+        *,
+        directory: str,
+        discriminator: str | None = None,
+        numbering: Literal["call", "version"] = "call",
+        suffix: str = ".json",
+    ) -> int:
+        """The number the next ``write_document`` or ``write_revision`` of this series gets.
+
+        For a document that states its own number inside it -- a research
+        plan's ``version`` -- so the figure in the document and the one in its
+        name are the same count by the same rule, not two counts kept equal.
+        """
+        stem = f"{_slugify(kind)}" + (f"-{_slugify(discriminator)}" if discriminator else "")
+        folder = "" if directory in ("", ".") else directory.strip("/")
+        return self._next_number(folder, stem, suffix, numbering)
+
     def documents(self, kind: str | None = None, discriminator: str | None = None) -> list[dict]:
         """The manifest's rows, oldest first, optionally narrowed to one series.
 
@@ -274,7 +293,13 @@ class Run:
         # The run's own root is the empty directory, so a document that belongs
         # beside the manifest is not named "./x" in every row that cites it.
         folder = "" if directory in ("", ".") else directory.strip("/")
-        number = self._next_number(folder, stem, suffix, numbering)
+        number = self.next_number(
+            kind,
+            directory=directory,
+            discriminator=discriminator,
+            numbering=numbering,
+            suffix=suffix,
+        )
         counter = f"v{number}" if numbering == "version" else f"{number:03d}"
         relative = f"{folder}/{stem}-{counter}{suffix}" if folder else f"{stem}-{counter}{suffix}"
 
