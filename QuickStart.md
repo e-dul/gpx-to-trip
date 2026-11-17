@@ -521,6 +521,49 @@ of the two it used — a silent override would reintroduce the retyping. They
 snap to the nearest recorded track point, so exported distances differ slightly
 from the requested figures; the output reports both.
 
+### rank-candidates
+
+Cut and order a day's discovered candidates per research topic — stages 1
+and 2 of the research funnel (D-78).
+
+```bash
+uv run gpx-to-trip rank-candidates --run runs/20261031T192249Z-multi-day \
+  --day 1 --from-km 0 --to-km 64.6
+```
+
+Writes `places/ranking-v<N>.json`, a revision over the run's newest discovery
+pass. Per topic — `research-sights` over `attraction` and `natural`,
+`research-services` over `food`, `supplies` and `water` — it holds every place
+of the day's span with its rank, or the stage-1 reason it was cut
+(`out_of_reach` past 500 m, `minor_kind`, `unnamed` for the sights), and the
+clusters, each ranked once through a representative. The order is the
+request's `interest_categories`, then spread: one equal span per retrieval of
+the `--budget`'s quota, filled round-robin. A cluster is a run of kilometres
+whose in-reach count is at least three times the day's median, with two or
+more places stage 1 kept. The response gives the cut counts per reason and per
+minor kind, what sits between 500 and 800 m, the clusters with
+`cluster_threshold` and `cluster_bins` (each dense or near-miss kilometre's
+counts), the top of each order and the day's pass-by list. Computation only, so a
+re-rank costs no query.
+
+### prefetch-references
+
+Fetch the ranked candidates' own references — stage 3 (D-80).
+
+```bash
+uv run gpx-to-trip prefetch-references --run runs/20261031T192249Z-multi-day --limit 20
+```
+
+For the newest ranking's candidates in rank order, up to `--limit`: the
+Wikipedia summary by the `wikipedia` tag (or the `wikidata` tag's sitelink in
+`--lang`, by default the ranking's commonest article language) and the
+`website`. Writes each raw response under `workers/prefetch/`, and
+`workers/prefetch-<NNN>.json` with a `Source` per fetch, each fetch's first
+line, the failures and the elapsed time. The only command beside
+`find-places-along-route` that uses the network: one user agent, a 10 s
+timeout, a 1 s pause between fetches. Not counted against A-17's cap, which
+bounds the workers; `made`, `failed` and `elapsed_s` are reported beside it.
+
 ### save-research-plan
 
 Distribute the run's retrieval cap across research topics and save the
@@ -541,6 +584,13 @@ They come from the named research budget — `--budget default` (A-17's cap) or
 which the document stated itself. A stated figure overrides the budget and is
 reported as an override; a topic whose worker the budget has no quota for is
 refused rather than allocated zero.
+
+A plan selects from a ranking: **one with no ranking in the run is refused**
+(`research_plan_without_ranking`), as is one whose newest ranking is of another
+day. The plan names the ranking it selected from (`ranking`,
+`ranking_version`) and each candidate's `rank` and `cluster`; a candidate taken
+out of the ranked order, cut, or absorbed into a cluster without a `note` is a
+warning (`research_departure_unexplained`, D-78).
 
 Writes `workers/research-plan-<NNN>.json` inside the run: the day, the span, the
 cap with its reason, and one topic per purpose carrying the worker that owns
@@ -568,6 +618,18 @@ place for *different* claims, which is the normal case for a node that is both
 `food` and `attraction`; both buying the same claim spends two quotas on one
 answer. A candidate outside the stated span is a warning: the position came
 from discovery, so the span is the figure in doubt.
+
+**One brief per topic with candidates** is written beside the plan,
+`workers/brief-<worker>-v<N>.json`, its schema in
+`workers/contract/worker-brief.schema.json`, and `data.briefs` names each with
+its size in bytes (D-79). It is derived from the plan, the ranking, the
+newest prefetch and the newest merged candidates, and never edited: each
+candidate's tags as `starting_points` and `leads`, its note as its `question`,
+its prefetched summary, and only the claims not yet settled. The delegation
+names the worker and the brief's path. `--no-prefetch` leaves the prefetched
+summaries out, for comparison; each brief records which. A prefetch made from
+another ranking than the plan's is left out with a warning
+(`research_prefetch_other_ranking`).
 
 ### save-request
 
@@ -728,12 +790,20 @@ warning too — it is unknown, not zero.
 | Figure | Comes from | Missing means |
 | --- | --- | --- |
 | `retrievals_spent` | the worker's own count | a warning; it is countable by construction |
-| `elapsed_since_plan_s` | **the tool**: the gap between the research plan being saved and this result | unknown, where the run holds no research plan |
+| `elapsed_since_plan_s` | **the tool**: the gap between the worker's brief (or, with none, the research plan) being written and this result | unknown, where the run holds no research plan |
 
 `elapsed_since_plan_s` needs no flag and is not the worker's to write: it is
 left out of the worker contract, and a value in a result is replaced. It is an
-upper bound — it also covers the coordinator composing the briefs, and with
-workers in flight at once it covers the others.
+upper bound — with workers in flight at once it covers the others.
+
+Against the worker's brief for the newest plan (D-79): the result is stamped
+with `brief`, and one naming another brief is refused
+(`worker_brief_mismatch`); a claim the brief did not ask of that candidate is
+**refused** (`worker_claim_not_asked`); a candidate the brief does not hold is
+an addition (`worker_candidate_not_in_brief`, a warning); the floor is checked
+against the brief's candidates, and a prefetched summary counts as a
+candidate's one; a prefetched record the result cites is carried in, as the
+discovery register's is.
 
 `data.spend` is derived per candidate from the records that name it — each
 `Source`'s and `failed_research` entry's `candidate_refs`, a retrieval serving

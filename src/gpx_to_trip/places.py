@@ -13,6 +13,7 @@ live in ``overpass``; the artifacts are written by the ``cli_`` modules.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -220,6 +221,19 @@ class CategoryResult:
 # the sky -- forty-five of the ninety-five on the example track say nothing
 # either way (D-04).
 SHELTER_TAGS: tuple[tuple[str, str], ...] = (("shelter", "yes"), ("covered", "yes"))
+
+
+def priority_rank(category: str, priority: Sequence[str]) -> int:
+    """0 for a category the rider prioritises, 1 for any other (D-53).
+
+    The one priority helper every ordering reads -- ``stops``, ``resolve`` and
+    ``ranking`` (slice 8a stage 2) -- so the rule cannot drift between three
+    copies. Binary on purpose: ``interest_categories`` is a priority, not an
+    exclusion and not a ranking among the named ones, so a category the rider
+    left out still sorts after, never away, and each caller breaks the tie on
+    its own terms.
+    """
+    return 0 if category in priority else 1
 
 
 def is_sheltered(place: Place) -> bool:

@@ -1120,6 +1120,23 @@ seconds per chunk with three gateway failures on 2026-11-03
 load as a requirement. The honest form is accounting tests plus a cost figure
 measured per run and copied into the slice file.
 
+### The prefetch fetches one URL at a time
+
+Measured 2026-11-17 (docs/plan/slice-8a.md, part 2): a live prefetch of 12
+route-2 candidates made 8 fetches in 50 s, about 10 s of it one chain store
+locator (marketdino.pl) timing out. `prefetch.prefetch` fetches in order with
+a 1 s pause between any two fetches, whatever their hosts. It already runs in
+the background beside §4.1's question, so the wait is usable; two changes
+would shorten it, neither built:
+
+- **Concurrent across hosts, polite per host.** Wikipedia, a chain's site and
+  an operator's page share no server, so the pause belongs per host: a small
+  thread pool keyed by host brings a call near its slowest host's time. The
+  transport is already a parameter, so the accounting stays testable offline.
+- **A shorter timeout for websites than for Wikipedia** (about 5 s against
+  10 s): the slow ones are chain locators, which slice 8a's runs show settle
+  nothing.
+
 ### Wikipedia as a funnel stage, not a deep retrieval
 
 Raised 2026-11-15 (owner: "a funneled research topic"; tool undecided), for

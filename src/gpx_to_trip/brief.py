@@ -1,0 +1,193 @@
+"""The worker's brief: derived from the research plan, stored, and never edited.
+
+Every brief so far was prose retyped by hand from the plan (slice 8a § *The
+controlled brief*). Everything in it is already in the run -- the plan's
+topics and candidates, discovery's tags and positions, the ranking's clusters,
+stage 3's prefetched summaries, and the claims the run's research has already
+settled -- so a brief derived from those cannot restate a name wrongly,
+mislabel a lead or forget D-19. It carries what to do and nothing about why:
+no rider text and no planner's notes, only each candidate's question.
+
+Pure: the caller reads the documents and writes the brief.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from .models import (
+    BriefCandidate,
+    BriefCluster,
+    BriefPrefetched,
+    CandidateRanking,
+    MergedCandidates,
+    Prefetch,
+    ResearchCandidate,
+    ResearchPlan,
+    ResearchTopic,
+    WorkerBrief,
+)
+from .places import Place
+from .research import CANDIDATE_FLOOR, label_for
+
+__all__ = ["SETTLED", "STARTING_POINT_TAGS", "BriefInputs", "derive_brief", "prefetched_refs"]
+
+# The tags a worker opens directly: references OpenStreetMap holds, so D-19 is
+# not in play. Every other tag is a lead to confirm or contradict.
+STARTING_POINT_TAGS: tuple[str, ...] = ("website", "wikipedia", "wikidata")
+# A claim at one of these needs no more research (slice 8a § *A status per claim*).
+SETTLED = ("confirmed", "not_applicable")
+# The members a cluster's candidate names, so a centre's brief stays small.
+MAX_CLUSTER_MEMBERS = 30
+
+
+@dataclass(frozen=True)
+class BriefInputs:
+    """The documents a brief is derived from, read by the caller."""
+
+    plan: ResearchPlan
+    plan_path: str
+    discovered: Mapping[tuple[str, int], Sequence[Place]]
+    source_ids: Mapping[str, Sequence[str]]
+    ranking: CandidateRanking | None
+    prefetch: Prefetch | None
+    prefetch_state: str
+    prefetch_path: str | None
+    merged: MergedCandidates | None
+    ride_date: dt.date | None
+    contract: str
+
+
+def prefetched_refs(prefetch: Prefetch | None) -> set[str]:
+    """The candidates a prefetch fetched something for, which meets their floor."""
+    if prefetch is None:
+        return set()
+    return {entry.candidate_ref for entry in prefetch.fetched if entry.ok}
+
+
+def _settled(merged: MergedCandidates | None) -> dict[str, set[str]]:
+    """Per candidate ref, the claims the run's research has already settled."""
+    if merged is None:
+        return {}
+    return {
+        f"{c.osm_type}/{c.osm_id}": {claim for claim, f in c.claims.items() if f.status in SETTLED}
+        for c in merged.candidates
+        if c.osm_type is not None
+    }
+
+
+def _candidate(
+    candidate: ResearchCandidate, topic: ResearchTopic, inputs: BriefInputs, claims: list[str]
+) -> BriefCandidate:
+    found = inputs.discovered.get((candidate.osm_type, candidate.osm_id), [])
+    first = min(found, key=lambda place: place.category) if found else None
+    tags: dict[str, str] = {}
+    for place in found:
+        tags.update(place.tags)
+    ref = candidate.ref()
+
+    cluster = None
+    ranked = inputs.ranking.topic(topic.worker) if inputs.ranking else None
+    if candidate.cluster and ranked is not None:
+        entry = next((c for c in ranked.clusters if c.id == candidate.cluster), None)
+        if entry is not None:
+            names = [
+                (ranked.place(member).name if ranked.place(member) else None) or member
+                for member in entry.members
+                if member != ref
+            ]
+            cluster = BriefCluster(
+                id=entry.id,
+                from_km=entry.from_km,
+                to_km=entry.to_km,
+                members=names[:MAX_CLUSTER_MEMBERS],
+            )
+
+    prefetched = []
+    if inputs.prefetch is not None and inputs.prefetch_state == "used":
+        prefetched = [
+            BriefPrefetched(
+                source_id=entry.source_id,
+                kind=entry.kind,
+                url=entry.url,
+                title=entry.title,
+                first_line=entry.first_line,
+                extract=entry.extract,
+            )
+            for entry in inputs.prefetch.fetched
+            if entry.candidate_ref == ref and entry.ok and entry.source_id
+        ]
+
+    return BriefCandidate(
+        ref=ref,
+        osm_type=candidate.osm_type,
+        osm_id=candidate.osm_id,
+        name=candidate.name or (label_for(found) if found else ref),
+        at_km=candidate.at_km,
+        lat=first.lat if first else None,
+        lon=first.lon if first else None,
+        rank=candidate.rank,
+        selected_by=candidate.selected_by,
+        source_ids=sorted(
+            {i for place in found for i in inputs.source_ids.get(place.category, ())}
+        ),
+        starting_points={k: v for k, v in tags.items() if k in STARTING_POINT_TAGS},
+        leads={k: v for k, v in tags.items() if k not in STARTING_POINT_TAGS},
+        question=candidate.note,
+        claims=claims,  # type: ignore[arg-type]
+        prefetched=prefetched,
+        cluster=cluster,
+    )
+
+
+def derive_brief(
+    topic: ResearchTopic, inputs: BriefInputs, output_path: str
+) -> tuple[WorkerBrief, list[str]]:
+    """One topic's brief, and the candidates left out because nothing is left to settle.
+
+    A candidate is asked only the topic's claims the run's merged research has
+    not yet ``confirmed`` or found ``not_applicable``; one with none left is
+    not in the brief at all.
+    """
+    settled = _settled(inputs.merged)
+    candidates: list[BriefCandidate] = []
+    left_out: list[str] = []
+    for candidate in topic.candidates:
+        done = settled.get(candidate.ref(), set())
+        claims = [claim for claim in topic.claims if claim not in done]
+        if not claims:
+            left_out.append(candidate.ref())
+            continue
+        candidates.append(_candidate(candidate, topic, inputs, claims))
+
+    cited = {p.source_id for c in candidates for p in c.prefetched}
+    sources = (
+        [s for s in inputs.prefetch.sources if s.id in cited] if inputs.prefetch is not None else []
+    )
+    plan = inputs.plan
+    return (
+        WorkerBrief(
+            research_plan=inputs.plan_path,
+            research_plan_version=plan.version,
+            ranking=plan.ranking,
+            worker=topic.worker,
+            topic=topic.name,
+            depth=topic.depth,
+            ride_date=inputs.ride_date,
+            from_km=plan.from_km,
+            to_km=plan.to_km,
+            retrieval_quota=topic.retrieval_quota or 0,
+            candidate_floor=CANDIDATE_FLOOR,
+            candidate_cap=topic.candidate_cap,
+            contract=inputs.contract,
+            output_path=output_path,
+            prefetch=inputs.prefetch_state,  # type: ignore[arg-type]
+            prefetch_document=inputs.prefetch_path if inputs.prefetch_state == "used" else None,
+            candidates=candidates,
+            settled=left_out,
+            sources=sources,
+        ),
+        left_out,
+    )

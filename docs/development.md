@@ -58,8 +58,8 @@ finds an entry's earlier text.
 
 Each module depends only on those above it. Nothing imports `cli`. The rules
 the table follows — no cycle, the core never imports the CLI, a `cli_<group>`
-imports no other group, only `overpass` touches the network, `geo` stands
-alone, and nothing calls a model — are asserted by `tests/repo/test_architecture.py`.
+imports no other group, only `overpass` and `prefetch` touch the network, `geo`
+stands alone, and nothing calls a model — are asserted by `tests/repo/test_architecture.py`.
 Today's import graph, line counts, models and checks are not kept here: `uv run
 python scripts/state_summary.py` writes them as an untracked snapshot of the
 current commit.
@@ -90,6 +90,9 @@ current commit.
 | `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places |
+| `ranking` | Stages 1 and 2 of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78) |
+| `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
+| `prefetch` | Stage 3: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80) |
 | `runs` | Run directories and manifests |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version |
 | `cli_support` | The envelope, the parser that reports a usage error in it, `--run` |
@@ -100,16 +103,22 @@ current commit.
 that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
-`overpass` is the only module that uses the network, and only `cli_places`
-imports it. That is what keeps the rest of the package runnable, and the test
-suite runnable, without a connection.
+`overpass` and `prefetch` are the only modules that use the network:
+`cli_places` alone imports the first, `cli_research` alone the second, and
+neither reaches through the other (D-80). That is what keeps the rest of the
+package runnable, and the test suite runnable, without a connection; both take
+their HTTP call as a parameter.
 
-`research` has the widest `cli_` fan-out of any module: `cli_stages` and
-`cli_plan` both import it, so a change to the §5 funnel reaches two groups.
+`research` has the widest `cli_` fan-out of any module: `cli_stages`,
+`cli_research` and `cli_plan` import it, so a change to the §5 funnel reaches
+three groups.
 
 The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_stages`,
-`cli_plan` and `cli_run`. They are a layer, not a level: none imports another,
-each imports `cli_support`, and `cli` imports all five. `cli_stages` holds the
+`cli_research`, `cli_plan` and `cli_run`. They are a layer, not a level: none
+imports another, each imports `cli_support`, and `cli` imports all six.
+`cli_research` holds the funnel's commands before a plan, `rank-candidates`
+and `prefetch-references`; the plan, the results and the merge stay in
+`cli_plan`. `cli_stages` holds the
 whole-route commands, `propose-stages` and `select-variant` (§4) and
 `adjust-variant` (§6); the one-day tools of `cli_day` went with slice 7e
 task 11. A handler belongs to the
@@ -396,9 +405,10 @@ what the score says without changing its shape.
 
 ### overpass
 
-Query building and HTTP, and the only module in the package that uses the
-network. Imported by `cli_places` alone, so nothing else can acquire a
-dependency on a remote service.
+Query building and HTTP for discovery, one of the two network modules (the
+other is `prefetch`, stage 3's fetch of a place's own references). Imported by
+`cli_places` alone, so nothing else can acquire a dependency on a remote
+service.
 
 One request covers a corridor as a union of one `around` per thinned vertex.
 The linestring form of `around` is valid Overpass and matches nothing against
@@ -692,6 +702,7 @@ description.
 | `places/places-<NNN>.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources-<NNN>.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
 | `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category and terrain, with no time: the trip's pace is applied by `route_view` where the request is known (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
+| `places/ranking-v<N>.json` | `rank-candidates` | A revision over the discovery pass in its row: per research topic over one day, every place with its rank or its stage-1 cut, the clusters, and the pass-by list (D-78) |
 | `stops/stop-candidates-v<N>.json` | `resolve-stops`, then `save-stop-candidates` or `settle-stop` | One candidate per request line §3.1 read: the line verbatim, the agent's reading, the outcome (a place, a position, or unresolved with the options it considered), the request version and the pass it was resolved against (D-55). `-v1` is the tool's match; a later version is the agent's choice or a re-run against a newer request |
 | `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area, `boundary_reason` and provisional state: what no tool can calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `save-plan --judgement` records the path it was given |
 | `stages/stages-v<N>.json` | `propose-stages` | Every stage variant for the whole route and what they were computed from: the request version, the pass and the route table read, the trip's pacing, the minimum days per hard limit, the day counts tried, the overnight areas and the route view at the trip's pace. Each variant's days are `DayPlan`s carrying their load, violations and placed stops, with its `day_characteristics` — the density windows each day passes among them — and its verdict; one variant is area-based (D-57, D-58). A revision: a new proposal replaces the current one |
@@ -700,6 +711,9 @@ description.
 | `validation/validation-<NNN>.json` | `validate-plan --run` | One verdict on a plan version the run saved: the plan's path, the overall status and every check. Its row's `derived_from` names the plan version it checked, which is how `save-report` finds it (D-66) |
 | `plans/plan-v<N>.json` | `save-plan` | One plan version; the version is assigned by the tool and never overwritten (D-13). Its row names the request record and the stop candidates it answers, then the selection it was built from, and its adjustment where there is one, or its days, and any judgements laid over them (D-56, D-59, D-60) |
 | `workers/contract/worker-result.schema.json` | `save-research-plan` | The `WorkerResult` schema a worker writes against, written once per run from the code; the brief names it so a worker need not read `models.py` (D-64) |
+| `workers/contract/worker-brief.schema.json` | `save-research-plan` | The `WorkerBrief` schema, beside the result's, so a worker reads what its brief holds from the code (D-79) |
+| `workers/prefetch-<NNN>.json`, `workers/prefetch/prefetch-raw-<kind>-<ref>-<NNN>.*` | `prefetch-references` | One call: each fetch of a ranked candidate's own reference with its first line, a `Source` per fetch, the failures and the elapsed time; and each raw response unaltered (D-80) |
+| `workers/brief-<worker>-v<N>.json` | `save-research-plan` | One per delegated topic, derived from the plan in its row with the ranking, the prefetch and the merged candidates it read: what the worker is to settle about which place, and nothing about why (D-79) |
 | `workers/research-plan-<NNN>.json` | `save-research-plan` | A numbered call: a later plan spends what the earlier left rather than replacing it (D-64, D-71), and the plan's `version` is the number in its name. Its row names the discovery pass and the earlier plans. One run's retrieval cap distributed across topics: the day, the span, the cap with its reason, and per topic the worker that owns it, its depth, its quota, its claims and its candidate list, each candidate named and positioned from the run's newest discovery pass rather than retyped (D-36) |
 | `workers/worker-result-<worker>-<NNN>.json` | `save-worker-result`, or `save-research-plan` for a topic it gave no candidates (D-70) | One call per worker, the worker the discriminator; its row names the research plan it answers. One validated worker result: candidates with their OSM references, sources, uncertainties, and unsuccessful searches, plus any discovery-register record a citation resolved against, copied in verbatim (D-41) |
 | `workers/merged-candidates-v<N>.json` | `merge-research` | A revision over the results it read, every one of them and the plans and pass it used in its row's `derived_from`. Every worker result joined on the OSM reference: one candidate per place, named and positioned from the discovery pass the response names, with each worker's finding against the claims its topic was given (D-37) |

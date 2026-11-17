@@ -45,7 +45,7 @@ from .models import (
     StopSpan,
     StopWeight,
 )
-from .places import CATEGORIES, Place
+from .places import CATEGORIES, Place, priority_rank
 from .result import Issue
 from .schedule import (
     Leg,
@@ -1095,7 +1095,7 @@ def _within_reach(place: Place, reach_budget_m: float) -> bool:
 
 def _ordered_categories(categories: Sequence[str], priority: Sequence[str]) -> list[str]:
     """``categories`` with the rider's prioritised ones first, the order kept otherwise (D-53)."""
-    return [c for c in categories if c in priority] + [c for c in categories if c not in priority]
+    return sorted(categories, key=lambda category: priority_rank(category, priority))
 
 
 def break_reading(

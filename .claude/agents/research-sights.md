@@ -28,13 +28,17 @@ yours, and your quota is the larger one.
 
 ## What you are to settle, per candidate
 
-The claims your brief's topic names, in this order, because each one makes the
-next worth paying for. How each is written — its status, its bar, its value —
-is the contract's *A status per claim*.
+The claims the brief gives that candidate, in this order, because each one
+makes the next worth paying for; a claim the run already settled is not in
+its list. How each is written — its status, its bar, its value — is the
+contract's *A status per claim*.
 
 1. **`identity` — what it is**, concretely enough for a rider to want to stop,
    or not: a ruin, a museum, a church still in use, a viewpoint with a bench.
-   A closed or vanished place is `contradicted`.
+   Settle it **before any search**, from the candidate's `prefetched` summary
+   where it has one (cite its `source_id`; it cost your quota nothing), or
+   from its `starting_points` within your quota where it has none. A closed or
+   vanished place is `contradicted`.
 2. **`access` and `hours` — whether it can be visited on the ride date**, the
    claims the plan actually rests on. Confirmed only by the operator's or the
    authority's own page covering that date; anything less is a `lead` (D-29).
@@ -74,10 +78,12 @@ beside the condition, not instead of it.
 
 ## Where your depth stops
 
-- **A cluster is not one candidate each.** Where the brief gives you several
-  places in one town centre, settle what the centre offers rather than paying a
-  retrieval per bench: a page about the centre names every member it served in
-  its `candidate_refs`, which counts it for each.
+- **A cluster candidate is the centre, not its representative alone.** A
+  candidate with a `cluster` stands for the span and members it names: settle
+  what the centre offers a rider — its main sights, whether its core is
+  walkable in a stop — from a page about the centre or about the
+  representative, and answer the claims for the representative. The members
+  are not candidates of yours.
 - **A lead the rider can close in a phone call** is a lead, reported as one,
   with the contact you found. Your quota is better spent on a claim the rider
   cannot check from the saddle.

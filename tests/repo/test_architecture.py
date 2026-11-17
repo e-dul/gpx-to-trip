@@ -105,12 +105,19 @@ def test_the_cli_is_a_layer_and_not_a_level():
     assert not importers_of_cli
 
 
-def test_only_overpass_touches_the_network():
-    """The rest of the package, and the test suite, run without a connection."""
+def test_only_overpass_and_prefetch_touch_the_network():
+    """The rest of the package, and the test suite, run without a connection.
+
+    Two network modules, each fetching what OpenStreetMap holds -- discovery's
+    queries, and stage 3's fetch of a place's own tagged references (D-80) --
+    each imported by one command group and neither through the other.
+    """
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
-    assert users == {"overpass"}
+    assert users == {"overpass", "prefetch"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
     assert importers <= {"cli_places", "overpass_cache"}
+    importers = {module for module, deps in GRAPH.items() if "prefetch" in deps}
+    assert importers <= {"cli_research"}
 
 
 def test_geo_stands_alone():

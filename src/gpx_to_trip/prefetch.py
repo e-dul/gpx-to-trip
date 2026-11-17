@@ -1,0 +1,255 @@
+"""Stage 3's prefetch: a ranked candidate's own tagged references, fetched by code.
+
+The second module that touches the network, beside ``overpass``, and for the
+same reason: what it fetches is a reference OpenStreetMap holds -- a
+``wikipedia`` or ``wikidata`` tag, a ``website`` -- so D-19 is not in play, and
+a fetch made by code is recorded by the run where an agent's would only be
+asserted (D-80). It asserts nothing about what a page says: the summary is
+handed to the worker as a source the run holds, and the claim stays the
+worker's (D-11, L-08).
+
+Bounded the way discovery's queries are: one user agent, a timeout per fetch,
+a pause between fetches, a limit on candidates per call. Not counted against
+A-17's cap, which bounds the agents' retrievals; reported beside it instead.
+
+The HTTP call is a parameter, so the suite runs offline.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from html.parser import HTMLParser
+
+from . import __version__
+from .models import RankedPlace
+
+__all__ = [
+    "DEFAULT_LIMIT",
+    "FETCH_TIMEOUT_S",
+    "MIN_INTERVAL_S",
+    "Fetched",
+    "Transport",
+    "host",
+    "http_get",
+    "prefetch",
+    "references",
+]
+
+# The same identification discovery's queries send, without importing the
+# Overpass client: two network modules, neither reaching through the other.
+USER_AGENT = f"gpx-to-trip/{__version__} (experimental cycling trip planner)"
+# Per fetch. A summary answers in well under a second; a slow operator site is
+# given up on rather than waited for, and the failure is recorded.
+FETCH_TIMEOUT_S = 10.0
+# Between two fetches of one call: a stranger's server, asked politely.
+MIN_INTERVAL_S = 1.0
+# Candidates per call, in rank order: a quota's worth and a little more.
+DEFAULT_LIMIT = 20
+# What is read of a response, so a large page cannot fill the run.
+MAX_BODY_BYTES = 1_000_000
+# What the brief carries of an extract.
+MAX_EXTRACT_CHARS = 600
+
+Transport = Callable[[str, float], tuple[int, str, str]]
+
+
+def http_get(url: str, timeout_s: float = FETCH_TIMEOUT_S) -> tuple[int, str, str]:
+    """GET ``url``: the HTTP status, the content type and the body as text."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout_s) as response:
+        body = response.read(MAX_BODY_BYTES)
+        charset = response.headers.get_content_charset() or "utf-8"
+        return (
+            response.status,
+            response.headers.get_content_type(),
+            body.decode(charset, errors="replace"),
+        )
+
+
+@dataclass(frozen=True)
+class Fetched:
+    """One fetch and what it returned. ``body`` is None where nothing came back.
+
+    ``candidate_refs`` are every candidate the fetch served: two shops of one
+    chain share a website, which is fetched once (``prefetch``).
+    """
+
+    candidate_refs: list[str]
+    kind: str
+    url: str
+    ok: bool
+    body: str | None
+    content_type: str | None
+    title: str | None
+    first_line: str | None
+    extract: str | None
+    error: str | None
+    elapsed_s: float
+    retrieved_at: datetime
+
+
+def host(url: str) -> str:
+    """The site a URL is on, which is what a website source's publisher reads as."""
+    return urllib.parse.urlparse(url).netloc
+
+
+def _summary_url(lang: str, title: str) -> str:
+    quoted = urllib.parse.quote(title.replace(" ", "_"), safe="")
+    return f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quoted}"
+
+
+def references(place: RankedPlace, lang: str) -> list[tuple[str, str]]:
+    """The fetches stage 3 makes for ``place``: ``(kind, url)``, Wikipedia first.
+
+    A ``wikipedia`` tag is ``lang:Title``. A ``wikidata`` tag alone is resolved
+    through its entity's sitelink in ``lang`` (``wikidata:`` marks that two-step
+    fetch). A ``website`` is fetched as it is, when it is a web address.
+    """
+    found: list[tuple[str, str]] = []
+    tag = place.tags.get("wikipedia")
+    if tag and ":" in tag:
+        code, _, title = tag.partition(":")
+        found.append(("wikipedia", _summary_url(code.strip(), title.strip())))
+    elif place.tags.get("wikidata", "").startswith("Q"):
+        qid = place.tags["wikidata"].split(";")[0].strip()
+        found.append(
+            (
+                "wikipedia",
+                f"wikidata:{lang}:https://www.wikidata.org/wiki/Special:EntityData/{qid}.json",
+            )
+        )
+    website = place.tags.get("website", "").split(";")[0].strip()
+    if website.startswith(("http://", "https://")):
+        found.append(("website", website))
+    return found
+
+
+class _Head(HTMLParser):
+    """A page's title and meta description, which is all stage 3 reads of it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.title: str | None = None
+        self.description: str | None = None
+        self._in_title = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "title":
+            self._in_title = True
+        elif tag == "meta" and (values.get("name") or "").lower() == "description":
+            self.description = (values.get("content") or "").strip() or None
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title and data.strip():
+            self.title = ((self.title or "") + " " + data.strip()).strip()
+
+
+def _first_sentence(text: str) -> str:
+    match = re.match(r"(.+?[.!?])(\s|$)", text.strip())
+    return (match.group(1) if match else text.strip())[:300]
+
+
+def _read(kind: str, body: str) -> tuple[str | None, str | None, str | None]:
+    """The title, the first line and the extract a response carries."""
+    if kind == "wikipedia":
+        document = json.loads(body)
+        extract = (document.get("extract") or "").strip() or None
+        # The extract's first sentence says what the place is -- "ruins of a
+        # baroque palace and a Gothic tower" -- where Wikidata's description
+        # is often a register label ("immovable monument in Lower Silesia").
+        first = (extract and _first_sentence(extract)) or document.get("description")
+        return document.get("title"), first or None, extract and extract[:MAX_EXTRACT_CHARS]
+    head = _Head()
+    head.feed(body[:200_000])
+    return head.title, head.description, head.description
+
+
+def _one(ref: str, kind: str, url: str, transport: Transport, timeout_s: float) -> Fetched:
+    started = time.perf_counter()
+    retrieved = datetime.now(UTC)
+    try:
+        if url.startswith("wikidata:"):
+            _, lang, entity_url = url.split(":", 2)
+            status, _, body = transport(entity_url, timeout_s)
+            entity = next(iter(json.loads(body)["entities"].values()))
+            link = entity.get("sitelinks", {}).get(f"{lang}wiki")
+            if not link:
+                raise LookupError(f"the Wikidata entity has no {lang} Wikipedia article")
+            url = _summary_url(lang, link["title"])
+        status, content_type, body = transport(url, timeout_s)
+        if status >= 400:
+            raise LookupError(f"HTTP {status}")
+        title, first, extract = _read(kind, body)
+    except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError) as exc:
+        return Fetched(
+            [ref],
+            kind,
+            url,
+            False,
+            None,
+            None,
+            None,
+            None,
+            None,
+            f"{type(exc).__name__}: {exc}",
+            round(time.perf_counter() - started, 3),
+            retrieved,
+        )
+    return Fetched(
+        [ref],
+        kind,
+        url,
+        True,
+        body,
+        content_type,
+        title,
+        first,
+        extract,
+        None,
+        round(time.perf_counter() - started, 3),
+        retrieved,
+    )
+
+
+def prefetch(
+    places: Sequence[RankedPlace],
+    *,
+    lang: str,
+    transport: Transport | None = None,
+    sleep: Callable[[float], None] | None = None,
+    timeout_s: float = FETCH_TIMEOUT_S,
+) -> list[Fetched]:
+    """Fetch every reference of ``places``, in their order, one pause between each.
+
+    A URL is fetched once per call: a second candidate naming it is added to
+    the first fetch's ``candidate_refs``.
+    """
+    get = transport or http_get
+    pause = sleep or time.sleep
+    fetched: list[Fetched] = []
+    by_url: dict[str, Fetched] = {}
+    for place in places:
+        for kind, url in references(place, lang):
+            if url in by_url:
+                if place.ref not in by_url[url].candidate_refs:
+                    by_url[url].candidate_refs.append(place.ref)
+                continue
+            if fetched:
+                pause(MIN_INTERVAL_S)
+            one = _one(place.ref, kind, url, get, timeout_s)
+            by_url[url] = one
+            fetched.append(one)
+    return fetched

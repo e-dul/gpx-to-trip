@@ -3128,6 +3128,142 @@ spend reported by the worker beside its records (it could disagree with
 them); a singular `candidate_ref` (a page serving two candidates could count
 for one).
 
+### D-78 — Code ranks a day's candidates by priority and spread, and the plan cites the ranking
+
+`rank-candidates` is stages 1 and 2 of the research funnel, per topic over
+one day's span, and writes `places/ranking-v<N>.json` as a revision over the
+discovery pass (`ranking.rank_candidates`). The topics are the funnels:
+`research-sights` reads `attraction` and `natural`, `research-services` reads
+`food`, `supplies` and `water`.
+
+- **Stage 1 cuts on facts discovery holds**: off the track by more than D-31's
+  budget with no along-route term (500 m), a minor kind
+  (`historic=wayside_cross`, `wayside_shrine`, `memorial`, `tourism=artwork`;
+  sights only), or unnamed (sights only — an unnamed shop stays and ranks
+  below a named one). A cut place is kept in the ranking with its reason,
+  counted per reason and per minor kind, and the out-of-reach ones within
+  800 m are listed so the figure can be fitted.
+- **Stage 2 orders by the rider's priority, then spread**, never by a tag
+  score. The priority is `interest_categories` (D-53) through
+  `places.priority_rank`, the one helper `stops` and `resolve` also read. The
+  day is cut into one equal span per retrieval of the topic's budgeted quota
+  and the spans are filled round-robin. A run of consecutive 1 km bins each
+  holding at least `CLUSTER_FACTOR` (3) times the day's median per occupied
+  kilometre, **counted in reach** (cut by kind or name or not), is a cluster
+  when stage 1 kept at least two of its places: one ranking entry with its
+  span, its members and a representative, which carries its rank — the first
+  member in the order that carries a `wikipedia` or `wikidata` tag stage 3
+  can fetch, else the first. The ranking reports the dense and near-miss bins
+  with their counts, so the factor is fitted from it.
+- **The pass-by list** is the ranking's: unnamed viewpoints, peaks and passes
+  in reach, at most five per day, spread over it (D-27).
+
+`save-research-plan` refuses a plan when the run holds no ranking
+(`research_plan_without_ranking`) or the newest ranks another day
+(`research_ranking_other_day`), fills `ranking` and `ranking_version` and each
+candidate's `rank` and `cluster`, and reports a planner's candidate taken from
+outside the ranked order — cut, absorbed into a cluster, not held, or ahead of
+one it skipped — without a `note` (`research_departure_unexplained`). A
+rider's candidate is its own reason.
+
+Reason: the plan's candidate list was one person's reading of hundreds of
+places, and in every run slice 8a measured the rider added the places research
+missed at a second pass's cost. A tag score put the fortress 39th
+(docs/plan/engineering.md § *Systematic candidate selection*), so the ranking
+is read and departed from, never trusted. The reach, the cluster factor and
+the minor kinds are starting figures, fitted at slice 8a's run.
+
+Rejected: ranking inside `find-places-along-route` (re-ranking would cost a
+live query); a tag-prominence score; dropping cut places from the document
+(the pass-by list and a rider's interest both read them); a request field
+restoring a minor kind (the plan's note is the departure); density over every
+place the corridor holds (off-track hills raised route 1's median to 9.5, made
+a pass a cluster and left the fortress out at every factor).
+
+### D-79 — A worker's brief is derived from the research plan, stored, and carries no why
+
+`save-research-plan` emits one brief per topic with candidates,
+`workers/brief-<worker>-v<N>.json` through `write_revision`, with the plan,
+the ranking, the prefetch and the merged candidates it read in
+`derived_from`, and `research_plan_version` inside (`brief.derive_brief`).
+Its schema is `workers/contract/worker-brief.schema.json`, beside the
+result's. Nothing edits a brief: a wrong one is fixed in the plan and emitted
+again. The delegation names the worker and the brief's path.
+
+Per candidate it carries the OSM reference, discovery's name, `at_km`,
+`lat`/`lon`, the rank, `selected_by`, the discovery source ids, the tags in
+two maps — `starting_points` (`website`, `wikipedia`, `wikidata`, opened
+directly, D-19 not in play) and `leads` (every other tag, to confirm or
+contradict) — the planner's `note` as its `question`, a cluster's span and
+members, stage 3's prefetched summary, and **only the claims the run's merged
+research has not yet `confirmed` or found `not_applicable`**; a candidate with
+none left is out of the brief and named in `settled`. The brief also carries
+the ride date, never a passing time, the quota, the floor, the cap, the
+contract, an output path beside the run, and whether the prefetch was used.
+
+It carries no rider text and none of the plan's `notes`: the rider's
+preferences reach the worker as the claims and the questions, which retires
+D-18's question of where the rider's words end inside a brief.
+
+`save-worker-result` reads the worker's brief for the newest plan: it stamps
+`WorkerResult.brief` and refuses a result naming another
+(`worker_brief_mismatch`); refuses a claim the brief did not ask of that
+candidate (`worker_claim_not_asked`, an error against a brief and a warning
+against a topic); flags a candidate the brief does not hold as an addition
+(`worker_candidate_not_in_brief`); checks the floor against the brief's
+candidates; resolves the brief's prefetched records as it does the discovery
+register's (D-41); and measures `elapsed_since_plan_s` from the brief's
+write.
+
+Reason: every brief so far was prose retyped from the plan, so a result that
+looked wrong could not be traced to what the worker was asked
+(docs/plan/history.md, passes 1 and 2). Everything a brief needs is in the
+run, so a derived one cannot restate a name wrongly or mislabel a lead.
+
+Rejected: an authored brief checked after the fact (two copies of one
+selection); the rider's quotes in the brief (the worker is the simpler model
+and needs only the task); passing times (whether the rider passes inside the
+hours is §6's reading).
+
+### D-80 — Stage 3's prefetch is code, bounded and monitored, outside A-17's cap
+
+`prefetch-references` fetches each ranked candidate's own references, in
+rank order up to `--limit` (20): the Wikipedia REST summary by its
+`wikipedia` tag, or by its `wikidata` tag's sitelink, and its `website`. It
+saves each raw response under `workers/prefetch/`, a `Source` per fetch
+(Wikipedia `crowd_sourced`, a website `unknown`, each naming its
+`candidate_refs`), and `workers/prefetch-<NNN>.json` with what was fetched,
+each fetch's first line, what failed, and the elapsed time. It asserts
+nothing: the summary reaches the worker as a source the run holds, and the
+claim stays the worker's (D-11). A prefetched summary meets its candidate's
+floor (D-77) without spending the quota, and the merge counts it as no
+worker's spend.
+
+Bounded as discovery is: one user agent, a 10 s timeout per fetch, a 1 s
+pause between fetches, the limit per call. Not counted against A-17, which
+bounds the agents' retrievals; monitored instead, the call in `events.jsonl`
+and its fetches and time in the response. `save-research-plan --no-prefetch`
+switches it off for comparison: the briefs then carry the same references as
+`starting_points` only, and each records which way it went. A prefetch made
+from another ranking than the plan's is left out of the briefs
+(`research_prefetch_other_ranking`). The call may run in the background while
+the rider is asked §4.1's question; the plan is saved after it.
+
+**`prefetch` is the second module that touches the network**, imported only
+by `cli_research` and not through `overpass`
+(`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
+holds, so D-19 is not in play.
+
+Reason: slice 7f's closing run spent 11 retrievals learning from Wikipedia
+that two palaces are ruins, the claim a structured lookup makes for nothing.
+A fetch by code is in the run — raw response, `Source`, a spend that is
+counted rather than asserted — and testable offline.
+
+Rejected: an MCP server (the run sees no call, no response and no source
+until a hook records it; docs/plan/engineering.md § *Wikipedia as a funnel
+stage*); the worker's fetch counted against its quota (what the prefetch
+exists to avoid); counting the prefetch against A-17 (the cap is the agents').
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held

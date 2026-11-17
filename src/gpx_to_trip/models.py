@@ -1551,6 +1551,22 @@ class ResearchCandidate(StrictModel):
         ),
     )
 
+    rank: PositiveInt | None = Field(
+        default=None,
+        description=(
+            "Assigned from the run's ranking (rank-candidates): the candidate's position in "
+            "its topic's order. Null for one the ranking cut or never held, which is a "
+            "departure the note explains."
+        ),
+    )
+    cluster: OneLine | None = Field(
+        default=None,
+        description=(
+            "Assigned from the ranking: the cluster this candidate stands for or belongs to, "
+            "so a town centre is researched as one candidate."
+        ),
+    )
+
     @field_validator("note")
     @classmethod
     def _check_note(cls, value: str | None, info: ValidationInfo) -> str | None:
@@ -1668,6 +1684,16 @@ class ResearchPlan(StrictModel):
     notes: BoundedText | None = Field(
         default=None, description="What this distribution deliberately leaves out."
     )
+    ranking: str | None = Field(
+        default=None,
+        description=(
+            "The ranking the candidates were selected from, assigned by save-research-plan "
+            "from the run's newest; not for the caller to state."
+        ),
+    )
+    ranking_version: PositiveInt | None = Field(
+        default=None, description="That ranking's version, assigned with it."
+    )
 
     @field_validator("cap_reason")
     @classmethod
@@ -1772,11 +1798,11 @@ class WorkerResult(StrictModel):
     elapsed_since_plan_s: SkipJsonSchema[NonNegativeFloat | None] = Field(
         default=None,
         description=(
-            "Seconds between the run's research plan being saved and this result being "
-            "saved, computed by `save-worker-result` from the two artifacts. An upper "
-            "bound on the worker's own time: it also covers the coordinator composing the "
-            "briefs, and with workers in flight at once it covers the others too. Null "
-            "where the run holds no research plan, which is unknown and not zero."
+            "Seconds between the worker's brief being written -- or, with no brief, the "
+            "run's research plan -- and this result being saved, computed by "
+            "`save-worker-result`. An upper bound on the worker's own time: with workers in "
+            "flight at once it covers the others too. Null where the run holds no research "
+            "plan, which is unknown and not zero."
         ),
     )
     # Stamped by save-worker-result, never by the worker: which research plan
@@ -1801,7 +1827,344 @@ class WorkerResult(StrictModel):
             "budget_note, so no worker was spent on a brief with nothing to research."
         ),
     )
+    brief: str | None = Field(
+        default=None,
+        description=(
+            "The path of the brief this result answers, as the delegation named it. "
+            "save-worker-result stamps the run's own and refuses a result naming another."
+        ),
+    )
     budget_note: str | None = None
+
+
+class RankedPlace(StrictModel):
+    """One discovery candidate as a topic's ranking holds it: ranked, cut or absorbed.
+
+    The closest existing type is ``places.Place``, and it cannot hold what this
+    exists for: where the place stands in one topic's funnel -- its rank, the
+    stage-1 reason it was cut, the cluster it belongs to. One object matched in
+    two of the topic's categories is one entry with both, as a research
+    candidate is.
+    """
+
+    ref: str
+    osm_type: OsmType
+    osm_id: int
+    name: str | None = None
+    categories: list[str]
+    at_km: NonNegativeFloat
+    offset_m: NonNegativeFloat
+    lat: float
+    lon: float
+    tags: dict[str, str] = Field(default_factory=dict)
+    source_ids: list[str] = Field(
+        default_factory=list, description="The discovery sources its categories cite (D-41)."
+    )
+    rank: PositiveInt | None = Field(
+        default=None,
+        description=(
+            "Its position in the topic's order. Null for a place stage 1 cut and for a "
+            "cluster member its representative stands for."
+        ),
+    )
+    span: int | None = Field(
+        default=None, description="The equal span of the day it was spread into, from 0."
+    )
+    cut: Literal["unnamed", "out_of_reach", "minor_kind"] | None = Field(
+        default=None,
+        description=(
+            "Why stage 1 kept it out of research. A cut place stays a discovery candidate, "
+            "eligible for placement and for the pass-by list."
+        ),
+    )
+    cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")
+
+
+class RankedCluster(StrictModel):
+    """A run of dense kilometres, ranked as one candidate (slice 8a stage 2).
+
+    The closest existing type is ``StopSpan``, an area a stop covers; it holds
+    a placed stop's density and cannot hold what a ranking needs of a cluster:
+    the members it absorbed and the one that stands for it in a brief.
+    """
+
+    id: str
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    count: int = Field(ge=0, description="The topic's discovered places in reach inside the span.")
+    bins: list[int] = Field(description="The in-reach count per 1 km bin of the span (D-23).")
+    threshold: float = Field(
+        description=(
+            "The count a bin had to reach: cluster_factor times the day's median in-reach "
+            "count per occupied kilometre."
+        )
+    )
+    members: list[str] = Field(
+        default_factory=list, description="The refs stage 1 kept, researched as one."
+    )
+    representative: str | None = Field(
+        default=None,
+        description=(
+            "The member that carries the cluster's rank and reaches a brief, its question "
+            "being what the centre offers. Null where stage 1 kept no member."
+        ),
+    )
+
+
+class ClusterBin(StrictModel):
+    """One kilometre's counts as the cluster rule read them, for fitting its factor."""
+
+    km: NonNegativeFloat
+    all: int = Field(ge=0, description="Every discovered place of the topic, any offset.")
+    in_reach: int = Field(ge=0, description="What the density counts: within the reach.")
+    kept: int = Field(ge=0, description="What stage 1 kept, which a cluster's members are.")
+    dense: bool
+    too_few_members: bool = Field(
+        default=False,
+        description="Dense, but its run kept fewer members than a cluster needs.",
+    )
+
+
+class TopicRanking(StrictModel):
+    """One topic's funnel over one day: what stage 1 cut, and stage 2's order."""
+
+    worker: str
+    funnel: Literal["places_to_see", "services"]
+    categories: list[str]
+    quota: int | None = Field(
+        default=None, description="The budget's quota for the worker, which sets the spans."
+    )
+    spans: PositiveInt
+    places: list[RankedPlace] = Field(default_factory=list)
+    clusters: list[RankedCluster] = Field(default_factory=list)
+    cluster_threshold: float | None = Field(
+        default=None, description="The in-reach count a bin had to reach; null with no clusters."
+    )
+    cluster_bins: list[ClusterBin] = Field(
+        default_factory=list,
+        description="The dense bins and the near-misses (half the threshold or more).",
+    )
+    cut_counts: dict[str, int] = Field(default_factory=dict)
+    minor_kinds_cut: dict[str, int] = Field(
+        default_factory=dict, description="Per tag of a minor kind, how many were cut."
+    )
+    near_reach: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Refs cut as out of reach that sit within near_reach_offset_m, so the reach "
+            "figure can be fitted from what it cut."
+        ),
+    )
+    outside_span: int = Field(
+        default=0, ge=0, description="The topic's discovered places outside the day's span."
+    )
+
+    def ranked(self) -> list[RankedPlace]:
+        """The ranked entries, in rank order."""
+        return sorted((p for p in self.places if p.rank is not None), key=lambda p: p.rank or 0)
+
+    def place(self, ref: str) -> RankedPlace | None:
+        """The entry for ``ref``, ranked or not."""
+        return next((p for p in self.places if p.ref == ref), None)
+
+
+class CandidateRanking(StrictModel):
+    """What rank-candidates wrote: each topic's funnel over one day, and the pass-by list.
+
+    Code ranks and the planner selects: a research plan names the ranking it
+    selected from, and a candidate it carries out of order or from outside
+    states why in its note (slice 8a stage 2). ``version``, ``run_id`` and
+    ``created_at`` are the tool's.
+    """
+
+    version: PositiveInt = 1
+    run_id: str | None = None
+    created_at: dt.datetime | None = None
+    day: PositiveInt
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    places: str = Field(description="The discovery pass ranked.")
+    budget: str
+    priority: list[str] = Field(
+        default_factory=list, description="The request's interest_categories (D-53)."
+    )
+    reach_offset_m: float
+    near_reach_offset_m: float
+    cluster_factor: float
+    topics: list[TopicRanking]
+    pass_by: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Refs of places stage 1 kept out of research that a day may still offer as a "
+            "pass-by, unresearched (D-27): a handful, spread along the day."
+        ),
+    )
+    pass_by_omitted: int = Field(default=0, ge=0)
+
+    def topic(self, worker: str) -> TopicRanking | None:
+        """The ranking of ``worker``'s topic, or None where it has none."""
+        return next((t for t in self.topics if t.worker == worker), None)
+
+
+class PrefetchedReference(StrictModel):
+    """One fetch of a candidate's own tagged reference (slice 8a stage 3).
+
+    The closest existing type is ``Source``, which a fetch also writes; it
+    cannot hold what the fetch returned for a reader to act on -- the first
+    line and the extract -- or which candidate and tag it was fetched for, and
+    a fetch that failed has no source at all.
+    """
+
+    candidate_ref: str
+    kind: Literal["wikipedia", "website"]
+    url: str
+    ok: bool
+    source_id: str | None = None
+    raw: str | None = Field(default=None, description="The saved response, inside the run.")
+    title: str | None = None
+    first_line: str | None = None
+    extract: str | None = None
+    error: str | None = None
+    elapsed_s: NonNegativeFloat | None = None
+
+
+class Prefetch(StrictModel):
+    """One prefetch-references call: what was fetched, what failed, what it took.
+
+    Code, as discovery's queries are, so it is bounded and monitored rather
+    than counted against A-17's cap (slice 8a stage 3).
+    """
+
+    version: PositiveInt = 1
+    run_id: str | None = None
+    created_at: dt.datetime | None = None
+    ranking: str
+    ranking_version: PositiveInt | None = None
+    limit: PositiveInt
+    fetched: list[PrefetchedReference] = Field(default_factory=list)
+    sources: list[Source] = Field(default_factory=list)
+    made: int = Field(ge=0, description="Fetches made; a URL two candidates share is one.")
+    failed: int = Field(ge=0)
+    elapsed_s: NonNegativeFloat
+    skipped: list[str] = Field(
+        default_factory=list,
+        description="Ranked candidates past the limit, or carrying no reference, by ref.",
+    )
+
+
+class BriefCluster(StrictModel):
+    """The span and members of a cluster a brief's candidate stands for."""
+
+    id: str
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    members: list[str] = Field(description="Member names, as discovery names them.")
+
+
+class BriefPrefetched(StrictModel):
+    """A prefetched reference the brief hands over, as a source the run already holds."""
+
+    source_id: str
+    kind: Literal["wikipedia", "website"]
+    url: str
+    title: str | None = None
+    first_line: str | None = None
+    extract: str | None = None
+
+
+class BriefCandidate(StrictModel):
+    """One candidate as a worker is given it: what to settle about which place.
+
+    The closest existing type is ``ResearchCandidate``, the planner's entry;
+    it cannot hold what the worker needs and the planner does not write -- the
+    claims still open, the tags sorted into starting points and leads, the
+    prefetched summary -- and it carries the planner's reasoning, which a
+    brief leaves out.
+    """
+
+    ref: str
+    osm_type: OsmType
+    osm_id: int
+    name: str
+    at_km: NonNegativeFloat | None = None
+    lat: float | None = None
+    lon: float | None = None
+    rank: PositiveInt | None = None
+    selected_by: Literal["planner", "rider"] = "planner"
+    source_ids: list[str] = Field(
+        default_factory=list, description="The discovery sources to cite for its tags (D-41)."
+    )
+    starting_points: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "References OpenStreetMap holds -- website, wikipedia, wikidata -- to open "
+            "directly; D-19 is not in play."
+        ),
+    )
+    leads: dict[str, str] = Field(
+        default_factory=dict,
+        description="Every other tag: a claim to confirm or contradict, never to repeat.",
+    )
+    question: str | None = Field(
+        default=None, description="The planner's question about this place; answer it in notes."
+    )
+    claims: list[Claim] = Field(description="The claims to settle: only those still open.")
+    prefetched: list[BriefPrefetched] = Field(default_factory=list)
+    cluster: BriefCluster | None = None
+
+
+class WorkerBrief(StrictModel):
+    """What one worker is given, derived from the research plan and never edited.
+
+    The plan stays the one source: a wrong brief is fixed in the plan and
+    emitted again (slice 8a § *The controlled brief*). It carries what to do
+    and nothing about why -- no rider text, no planner's notes.
+    """
+
+    version: PositiveInt = 1
+    run_id: str | None = None
+    created_at: dt.datetime | None = None
+    research_plan: str
+    research_plan_version: PositiveInt
+    ranking: str | None = None
+    worker: str
+    topic: str
+    stage: Literal[5] = 5
+    depth: ResearchDepth
+    ride_date: dt.date | None = Field(
+        default=None,
+        description="The date the claims are to hold on (D-29). Null where the request has none.",
+    )
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    retrieval_quota: int = Field(ge=0)
+    candidate_floor: int = Field(ge=0)
+    candidate_cap: int | None = None
+    contract: str = Field(description="The WorkerResult schema to write against, in the run.")
+    output_path: str = Field(description="Where to write the result: outside the run.")
+    prefetch: Literal["used", "off", "not_run", "other_ranking"] = Field(
+        description=(
+            "Whether stage 3's prefetched summaries are in the candidates (used), were "
+            "switched off for this plan (off), the run held none (not_run), or the newest "
+            "was made from another ranking and was left out (other_ranking)."
+        )
+    )
+    prefetch_document: str | None = None
+    candidates: list[BriefCandidate]
+    settled: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The plan's candidates left out because the run's research already settled "
+            "every claim the topic asks."
+        ),
+    )
+    sources: list[Source] = Field(
+        default_factory=list,
+        description=(
+            "The prefetched records the candidates cite: sources the run already holds, cited "
+            "by id and not fetched again."
+        ),
+    )
 
 
 class DayJudgement(StrictModel):
@@ -2524,4 +2887,8 @@ MODELS: dict[str, type[StrictModel]] = {
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,
+    # What a worker is given, published beside worker-result in the run's
+    # contract folder (slice 8a § *The controlled brief*).
+    "worker-brief": WorkerBrief,
+    "candidate-ranking": CandidateRanking,
 }

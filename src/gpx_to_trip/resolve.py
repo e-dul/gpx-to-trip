@@ -33,7 +33,7 @@ from .models import (
     UnresolvedResolution,
     candidate_id,
 )
-from .places import Place
+from .places import Place, priority_rank
 from .result import Issue
 from .stops import DEFAULT_REACH_BUDGET_M, reach_cost_m
 from .text import fold
@@ -157,7 +157,6 @@ def _ordered(
     sentence for the reason, so a cluster past the cut is visible without the
     places file (slice 7e run 2); empty where nothing was left out.
     """
-    rank = {category: index for index, category in enumerate(priority)}
     unique: dict[tuple[str, int, str], tuple[Place, str]] = {}
     for place, why in options:
         unique.setdefault(place.key, (place, why))
@@ -165,7 +164,7 @@ def _ordered(
         unique.values(),
         key=lambda item: (
             0.0 if at_km is None else abs(item[0].at_km - at_km),
-            rank.get(item[0].category, len(rank)),
+            priority_rank(item[0].category, priority),
             item[0].at_km,
             item[0].name or "",
         ),

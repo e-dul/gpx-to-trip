@@ -1,0 +1,173 @@
+"""The brief, derived from the plan (slice 8a § *The controlled brief*)."""
+
+from __future__ import annotations
+
+import datetime as dt
+
+from helpers.place_helpers import _place
+
+from gpx_to_trip.brief import BriefInputs, derive_brief, prefetched_refs
+from gpx_to_trip.models import (
+    ClaimFinding,
+    MergedCandidate,
+    MergedCandidates,
+    Prefetch,
+    PrefetchedReference,
+    ResearchCandidate,
+    ResearchPlan,
+    ResearchTopic,
+    Source,
+)
+from gpx_to_trip.research import place_reference
+
+TAGS = {
+    "historic": "castle",
+    "wikipedia": "pl:Zamek w Żmigrodzie",
+    "website": "https://example.org",
+    "opening_hours": "Mo-Su 10:00-16:00",
+}
+
+
+def _topic(claims=("identity", "access", "hours")) -> ResearchTopic:
+    return ResearchTopic(
+        name="sights",
+        worker="research-sights",
+        depth="deep",
+        retrieval_quota=4,
+        candidate_cap=2,
+        claims=list(claims),
+        candidates=[
+            ResearchCandidate(
+                osm_type="node",
+                osm_id=1,
+                name="Zamek",
+                at_km=1.6,
+                rank=1,
+                note="Ruin, park, tower: which can be walked without a tour?",
+            )
+        ],
+    )
+
+
+def _prefetch() -> Prefetch:
+    return Prefetch(
+        ranking="places/ranking-v1.json",
+        limit=20,
+        fetched=[
+            PrefetchedReference(
+                candidate_ref="node/1",
+                kind="wikipedia",
+                url="https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek",
+                ok=True,
+                source_id="prefetch-1-1",
+                first_line="ruined castle",
+            )
+        ],
+        sources=[Source(id="prefetch-1-1", title="Zamek", tier="crowd_sourced")],
+        made=1,
+        failed=0,
+        elapsed_s=0.4,
+    )
+
+
+def _inputs(topic, prefetch=None, state="not_run", merged=None) -> BriefInputs:
+    plan = ResearchPlan(version=3, day=1, from_km=0.0, to_km=60.0, topics=[topic])
+    return BriefInputs(
+        plan=plan,
+        plan_path="workers/research-plan-003.json",
+        discovered=place_reference([_place(1.6, "attraction", 1, name="Zamek", tags=TAGS)]),
+        source_ids={"attraction": ["osm-attraction-1"]},
+        ranking=None,
+        prefetch=prefetch,
+        prefetch_state=state,
+        prefetch_path="workers/prefetch-001.json",
+        merged=merged,
+        ride_date=dt.date(2026, 11, 20),
+        contract="workers/contract/worker-result.schema.json",
+    )
+
+
+def test_the_brief_sorts_the_tags_into_starting_points_and_leads():
+    brief, _ = derive_brief(_topic(), _inputs(_topic()), "/tmp/out.json")
+    candidate = brief.candidates[0]
+
+    assert set(candidate.starting_points) == {"wikipedia", "website"}
+    assert candidate.leads == {"historic": "castle", "opening_hours": "Mo-Su 10:00-16:00"}
+    assert candidate.source_ids == ["osm-attraction-1"]
+    assert candidate.question.startswith("Ruin, park, tower")
+    assert brief.ride_date == dt.date(2026, 11, 20)
+    assert (brief.candidate_cap, brief.retrieval_quota) == (2, 4)
+
+
+def test_the_brief_carries_no_rider_text_and_no_planner_notes():
+    topic = _topic()
+    inputs = _inputs(topic)
+    inputs = BriefInputs(
+        **{
+            **inputs.__dict__,
+            "plan": inputs.plan.model_copy(update={"notes": "Izba left out: indoor."}),
+        }
+    )
+    brief, _ = derive_brief(topic, inputs, "/tmp/out.json")
+
+    assert "Izba" not in brief.model_dump_json()
+
+
+def test_a_stage_five_brief_asks_only_the_claims_not_yet_settled():
+    merged = MergedCandidates(
+        candidates=[
+            MergedCandidate(
+                osm_type="node",
+                osm_id=1,
+                name="Zamek",
+                claims={
+                    "identity": ClaimFinding(status="confirmed", source_ids=["w"], value="ruin"),
+                    "hours": ClaimFinding(status="not_applicable", source_ids=["g"]),
+                    "access": ClaimFinding(status="lead", source_ids=["g"], value="park open"),
+                },
+            )
+        ]
+    )
+    brief, settled = derive_brief(_topic(), _inputs(_topic(), merged=merged), "/tmp/out.json")
+
+    assert brief.candidates[0].claims == ["access"]
+    assert settled == []
+
+
+def test_a_candidate_with_every_claim_settled_is_left_out_and_named():
+    merged = MergedCandidates(
+        candidates=[
+            MergedCandidate(
+                osm_type="node",
+                osm_id=1,
+                name="Zamek",
+                claims={
+                    "identity": ClaimFinding(status="confirmed", source_ids=["w"], value="ruin")
+                },
+            )
+        ]
+    )
+    topic = _topic(claims=("identity",))
+    brief, settled = derive_brief(topic, _inputs(topic, merged=merged), "/tmp/out.json")
+
+    assert brief.candidates == []
+    assert settled == brief.settled == ["node/1"]
+
+
+def test_a_prefetched_summary_reaches_the_brief_as_a_source_the_run_holds():
+    brief, _ = derive_brief(_topic(), _inputs(_topic(), _prefetch(), state="used"), "/tmp/out.json")
+
+    assert brief.prefetch == "used"
+    assert brief.candidates[0].prefetched[0].source_id == "prefetch-1-1"
+    assert [s.id for s in brief.sources] == ["prefetch-1-1"]
+    assert prefetched_refs(_prefetch()) == {"node/1"}
+
+
+def test_the_prefetch_switched_off_gives_the_same_references_as_starting_points():
+    on, _ = derive_brief(_topic(), _inputs(_topic(), _prefetch(), state="used"), "/tmp/o.json")
+    off, _ = derive_brief(_topic(), _inputs(_topic(), _prefetch(), state="off"), "/tmp/o.json")
+
+    assert off.prefetch == "off"
+    assert off.candidates[0].prefetched == []
+    assert off.sources == []
+    assert off.candidates[0].starting_points == on.candidates[0].starting_points

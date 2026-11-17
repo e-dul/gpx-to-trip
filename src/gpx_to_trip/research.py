@@ -53,7 +53,10 @@ from .text import fold
 from .weights import CANDIDATE_WEIGHTS
 
 __all__ = [
+    "BRIEF",
     "MERGED_CANDIDATES",
+    "PREFETCH",
+    "RANKING",
     "RESEARCH_PLAN",
     "WORKER_RESULT",
     "Merge",
@@ -67,6 +70,7 @@ __all__ = [
     "claim_issues",
     "fill_candidate_caps",
     "floor_issues",
+    "label_for",
     "merge_claims",
     "merge_worker_results",
     "not_delegated_result",
@@ -233,7 +237,7 @@ def apply_budget(
 
 # The floor is one retrieval per candidate, spent on every candidate before
 # any candidate's second (slice 8a § *A floor and a cap*); a stage-3 prefetched
-# summary will meet it without the quota (part 2).
+# summary meets it without the quota.
 CANDIDATE_FLOOR = 1
 CANDIDATE_CAP_REASON = (
     "max(2, 2 x ceil(quota / candidates)): a starting figure (owner, 2026-11-17), so one "
@@ -408,7 +412,7 @@ def _resolved(candidate: ResearchCandidate, found: Sequence[places.Place]) -> Re
     first = min(found, key=lambda place: place.category)
     return candidate.model_copy(
         update={
-            "name": _label(found),
+            "name": label_for(found),
             "categories": sorted({place.category for place in found}),
             "at_km": first.at_km,
             "offset_m": first.offset_m,
@@ -416,7 +420,7 @@ def _resolved(candidate: ResearchCandidate, found: Sequence[places.Place]) -> Re
     )
 
 
-def _label(found: Sequence[places.Place]) -> str:
+def label_for(found: Sequence[places.Place]) -> str:
     """How discovery names this object: its own name, or what its tags say it is.
 
     One object may have matched several categories; the label is taken from the
@@ -741,6 +745,12 @@ class Researched:
 RESEARCH_PLAN = "research-plan"
 WORKER_RESULT = "worker-result"
 MERGED_CANDIDATES = "merged-candidates"
+# The funnel's documents before a plan, and the brief a plan emits per topic
+# (slice 8a): ``places/ranking-v<N>``, ``workers/prefetch-<NNN>`` and
+# ``workers/brief-<worker>-v<N>``.
+RANKING = "ranking"
+PREFETCH = "prefetch"
+BRIEF = "brief"
 
 
 def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> list[Issue]:
@@ -979,7 +989,7 @@ def _merged_from(
     return MergedCandidate(
         osm_type=osm_type,
         osm_id=osm_id,
-        name=_label(found),
+        name=label_for(found),
         name_from="discovery",
         categories=sorted({place.category for place in found}),
         at_km=first.at_km,
@@ -1181,7 +1191,10 @@ def _merge_issues(
 
 
 def claim_issues(
-    result: WorkerResult, topic: ResearchTopic | None, sources: Mapping[str, Source]
+    result: WorkerResult,
+    topic: ResearchTopic | None,
+    sources: Mapping[str, Source],
+    asked_per_candidate: Mapping[str, Sequence[str]] | None = None,
 ) -> list[Issue]:
     """What a result's claims say against what its topic asked and the bar each has.
 
@@ -1193,6 +1206,11 @@ def claim_issues(
     source of a tier its bar admits (``CLAIMS``, D-29) is a lead whatever the
     worker called it; the result is saved as written and the merge carries the
     worker's status, so this is where the reader learns it.
+
+    With ``asked_per_candidate`` -- the brief's claims per candidate ref -- a
+    claim the brief did not ask for is refused rather than reported: the
+    brief is what the worker was given (slice 8a § *The controlled brief*).
+    A candidate the brief does not hold is checked against the topic.
     """
     asked = set(topic.claims) if topic is not None else None
     not_asked: list[str] = []
@@ -1204,9 +1222,14 @@ def claim_issues(
             if candidate.osm_type is not None
             else candidate.name
         )
-        if asked is not None:
-            not_asked.extend(f"{label}: {c}" for c in candidate.claims if c not in asked)
-            unreported.extend(f"{label}: {c}" for c in sorted(asked) if c not in candidate.claims)
+        own = (
+            set(asked_per_candidate[candidate.ref()])
+            if asked_per_candidate is not None and candidate.ref() in asked_per_candidate
+            else asked
+        )
+        if own is not None:
+            not_asked.extend(f"{label}: {c}" for c in candidate.claims if c not in own)
+            unreported.extend(f"{label}: {c}" for c in sorted(own) if c not in candidate.claims)
         for claim, found in candidate.claims.items():
             if found.status != "confirmed":
                 continue
@@ -1230,12 +1253,18 @@ def claim_issues(
         issues.append(
             Issue(
                 code="worker_claim_not_asked",
-                severity="warning",
+                severity="error" if asked_per_candidate is not None else "warning",
                 message=(
-                    f"{len(not_asked)} claims were answered that the topic "
-                    f"{topic.name if topic else ''!r} did not ask for: "
+                    f"{len(not_asked)} claims were answered that the "
+                    + ("brief" if asked_per_candidate is not None else "topic")
+                    + f" {topic.name if topic else ''!r} did not ask for: "
                     f"{', '.join(not_asked[:10])}. Retrievals spent on them were spent "
                     "outside the plan."
+                    + (
+                        " Remove them and save again; a claim already settled is not asked."
+                        if asked_per_candidate is not None
+                        else ""
+                    )
                 ),
                 detail={"claims": not_asked[:20], "total": len(not_asked)},
             )
@@ -1270,13 +1299,19 @@ def claim_issues(
 
 
 def candidate_spend(
-    result: WorkerResult, topic: ResearchTopic | None, carried: Collection[str] = ()
+    result: WorkerResult,
+    topic: ResearchTopic | None,
+    carried: Collection[str] = (),
+    planned: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """What each candidate cost, derived from the records that name it.
 
     A retrieval is a ``Source`` or a ``failed_research`` entry, and it counts
     for every candidate its ``candidate_refs`` names, so one serving two
     counts for both and the per-candidate figures may sum above the records.
+    ``planned`` are the brief's candidates where the result answers one (a
+    candidate whose claims were all settled is in the plan and not the
+    brief), otherwise the topic's.
     ``carried`` are the ids of records copied in from the run's discovery
     register (D-41): no worker spent anything on them, so they count for no
     one. The candidates are the topic's, in its order, then any the result
@@ -1287,7 +1322,9 @@ def candidate_spend(
     disagree with them; ``retrievals_spent`` stays the worker's own count,
     since a retrieval that left no record is in neither.
     """
-    planned = [candidate.ref() for candidate in topic.candidates] if topic is not None else []
+    if planned is None:
+        planned = [c.ref() for c in topic.candidates] if topic is not None else []
+    planned = list(planned)
     refs = list(dict.fromkeys([*planned, *(c.ref() for c in result.candidates)]))
     own = [source for source in result.sources if source.id not in carried]
     reasons = {entry.candidate_ref: entry.reason for entry in result.not_researched}
@@ -1314,7 +1351,12 @@ def candidate_spend(
     }
 
 
-def floor_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issue]:
+def floor_issues(
+    result: WorkerResult,
+    topic: ResearchTopic | None,
+    planned: Sequence[str] | None = None,
+    prefetched: Collection[str] = (),
+) -> list[Issue]:
     """The floor, the cap and the breadth-first order, read off the result's records.
 
     Reported rather than refused, as ``worker_over_its_quota`` is: the
@@ -1329,19 +1371,27 @@ def floor_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
       the counts -- a second retrieval anywhere beside a starved candidate --
       and, where the sources carry ``retrieved_at``, from their order. A failed
       search has no time, so it counts towards the floor and not the order.
+
+    ``prefetched`` are the candidates stage 3 fetched a reference for: the
+    prefetch is their one, so the worker's first retrieval on one is its
+    second, and the floor is met without the quota (slice 8a stage 3).
     """
     if topic is None:
         return []
-    rows = candidate_spend(result, topic)["per_candidate"]
-    planned = [row for row in rows if row["planned"]]
+    rows = candidate_spend(result, topic, planned=planned)["per_candidate"]
+    for row in rows:
+        row["reached"] = row["retrievals"] + (1 if row["candidate_ref"] in prefetched else 0)
+    planned_rows = [row for row in rows if row["planned"]]
     owed = {
-        row["candidate_ref"] for row in planned if row["not_researched"] != "nothing_searchable"
+        row["candidate_ref"]
+        for row in planned_rows
+        if row["not_researched"] != "nothing_searchable"
     }
 
     below = [
         row["candidate_ref"]
-        for row in planned
-        if row["retrievals"] < CANDIDATE_FLOOR and row["not_researched"] is None
+        for row in planned_rows
+        if row["reached"] < CANDIDATE_FLOOR and row["not_researched"] is None
     ]
     cap = topic.candidate_cap
     over = (
@@ -1356,10 +1406,10 @@ def floor_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
 
     starved = sorted(
         row["candidate_ref"]
-        for row in planned
-        if row["candidate_ref"] in owed and row["retrievals"] == 0
+        for row in planned_rows
+        if row["candidate_ref"] in owed and row["reached"] == 0
     )
-    deepened = sorted(row["candidate_ref"] for row in rows if row["retrievals"] > CANDIDATE_FLOOR)
+    deepened = sorted(row["candidate_ref"] for row in rows if row["reached"] > CANDIDATE_FLOOR)
     out_of_order: list[dict[str, Any]] = []
     if starved and deepened:
         out_of_order.append({"deepened": deepened, "left_at_zero": starved})
@@ -1368,7 +1418,7 @@ def floor_issues(result: WorkerResult, topic: ResearchTopic | None) -> list[Issu
             (s for s in result.sources if s.retrieved_at is not None and s.candidate_refs),
             key=lambda s: s.retrieved_at,
         )
-        reached: dict[str, int] = {}
+        reached: dict[str, int] = dict.fromkeys(prefetched, 1)
         for source in timed:
             for ref in source.candidate_refs:
                 reached[ref] = reached.get(ref, 0) + 1

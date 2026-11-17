@@ -988,9 +988,13 @@ def test_save_plan_rejects_a_directory_that_is_not_a_run(capsys, tmp_path):
 # --- save-research-plan ------------------------------------------------------
 
 
-def _discovery_run(capsys, tmp_path) -> str:
-    """A run whose discovery pass found one attraction and one shop."""
-    return _searched_run(
+def _discovery_run(capsys, tmp_path, rank: bool = True) -> str:
+    """A run whose discovery pass found one attraction and one shop, ranked for day 1.
+
+    Ranked because a research plan selects from a ranking (slice 8a stage 2);
+    ``rank=False`` is the run that has none.
+    """
+    run = _searched_run(
         capsys,
         tmp_path,
         None,
@@ -1001,6 +1005,9 @@ def _discovery_run(capsys, tmp_path) -> str:
         ],
         {"attraction": 2500.0, "food": 300.0, "water": 300.0},
     )
+    if rank:
+        _run(capsys, "rank-candidates", "--run", run)
+    return run
 
 
 def _research_plan(**overrides) -> dict:

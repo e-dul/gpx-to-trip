@@ -1,7 +1,7 @@
 # Slice 8a — research that spends where it pays
 
-**Status: part 1 built (2026-11-17, package 0.7.0; D-76, D-77); parts 2 and 3
-not started.** Four figures are left
+**Status: parts 1 and 2 built (2026-11-17; part 1 package 0.7.0, D-76, D-77;
+part 2 package 0.8.0, D-78–D-80); part 3 not started.** Four figures are left
 to the first run to fit, each labelled where it is stated: the reach distance,
 the cluster's N, the long-gap figure and the cap X. It runs after slice 8
 (docs/plan/history.md); PLAN.md § Slice order carries the sequence. Refocused
@@ -675,7 +675,77 @@ contract and the sights worker describe the result's new fields; a minor
 version bump.
 
 **Part 2 — what a worker receives.** Code, offline except the prefetch's
-live fetch. Adds the ranking and the brief; changes the plan.
+live fetch. Adds the ranking and the brief; changes the plan. **Built
+2026-11-17, package 0.8.0.** As built, where it differs from or settles the
+design above:
+
+- `rank-candidates` is a new group, `cli_research`, with
+  `prefetch-references`; the plan, the results and the merge stay in
+  `cli_plan`. The day's span is `--from-km`/`--to-km` (default the whole
+  route), the spans per topic come from `--budget`'s quota, and the priority
+  from the newest request record. `places.priority_rank` is the one helper,
+  binary as D-53 is: a prioritised category sorts first, ties broken by each
+  caller.
+- Funnel B in part 2 is the cut (reach only) and priority, a name, then
+  spread; the need and the gap order are part 3's. Clusters are funnel A's
+  only. A cluster's density counts the funnel's places cut or not (Bardo's
+  wayside chapels are what make it a centre); its members are the kept ones,
+  and its representative carries its rank: the first in the order carrying a
+  `wikipedia` or `wikidata` tag, else the first — on route 2 the nearest
+  member, a tower, stood for Żmigród while the castle held the article.
+  `CLUSTER_FACTOR` starts at 3 (the cluster's N).
+- The pass-by list: unnamed viewpoints, peaks, saddles and passes in reach, at
+  most five per day, spread over five spans.
+- "Out of the ranking's order" is a planner's candidate ranked past the number
+  of planner candidates the plan takes from the ranking. A rider's candidate
+  is never a departure. An unexplained departure is a warning.
+- The brief is `workers/brief-<worker>-v<N>.json`: N counts that worker's
+  briefs, and the plan's version is inside. The prefetch switch is
+  `save-research-plan --no-prefetch`, recorded per brief as `prefetch: used |
+  off | not_run`. A brief leaves out a candidate whose every claim the merged
+  research settled, naming it in `settled`. The output path is
+  `<run>-results/<worker>-plan-<v>.json` beside the run.
+- `save-worker-result` stamps `WorkerResult.brief` and refuses a result naming
+  another; a claim the brief did not ask is now refused, a candidate it lacks
+  is a warning, and the brief's prefetched records resolve as the discovery
+  register's do and count as no worker's spend in the merge.
+- `save-research-plan` leaves out a prefetch made from another ranking than
+  the plan's (`research_prefetch_other_ranking`); the prefetch runs in the
+  background beside §4.1, and its one-URL-at-a-time fetching is
+  docs/plan/engineering.md § *The prefetch fetches one URL at a time*.
+- A website's prefetched `Source` is tier `unknown`: whose site it is stays
+  the worker's claim (L-08).
+- **Measured on copies of two recorded passes** (2026-11-17, whole route as
+  one day, default budget), for part 3's fit. Route 1
+  (`20261115T075629Z`): sights 69 ranked, cut 534 out of reach, 235 unnamed,
+  70 minor (memorial 31, artwork 20, shrine 11, cross 8); 95 between 500 and
+  800 m; clusters at factor 3: Bardo km 0–1, Przełęcz Wilcza km 10–11,
+  Krzyżowa km 56–57, Świdnica km 64–64.65 (194 places) — not the fortress,
+  whose parts rank one by one. **Changed the same day** (owner): the density
+  counted every place to 2.5 km, so off-track hills set the median at 9.5,
+  made Przełęcz Wilcza a cluster and left the fortress out at every factor
+  from 2 to 5. Counted in reach (median 3, threshold 9) and with at least two
+  kept members: route 1 gives Bardo, the fortress km 19–20, Srebrna Góra km
+  22–23, Krzyżowa and Świdnica km 63–64.65; route 2 gives Żmigród, km 24–25
+  and km 56–57, with Skarszyn and Pałac Kornów dense but one kept member each,
+  so ranked as places. By factor, in reach: ×2–2.5 gives 7–11 clusters per
+  route; ×4 keeps route 1's four centres and drops Srebrna Góra; ×5 drops
+  route 2's km 56–57 too. The ranking now reports each dense and near-miss
+  kilometre (`cluster_bins`), for the fit. Expect adjustments after the
+  first test runs. Not built: bridging a one-kilometre gap between dense
+  runs (the fortress with Ostróg at km 16–17). Route 2 (`20261116T191702Z`): sights 28
+  ranked, 853 cut, 106 between 500 and 800 m, six clusters (Żmigród km 0–2,
+  Pałac Kornów km 90–92 among them); services 42 ranked, 30 between 500 and
+  800 m. Of the ranked sights, 12 on route 1 carry a `wikipedia`/`wikidata`
+  tag; on route 2 none did until a cluster's representative preferred a
+  tagged member, and then two (Zamek w Żmigrodzie, Pałac Kornów). A live prefetch of 12 route-2
+  candidates: 8 fetches, 50 s, marketdino.pl timing out at 10 s. The briefs
+  of a 12 + 5 plan were 7.1 KB and 5.2 KB.
+- Moved forward from part 3 because the brief no longer carries gap figures:
+  the services worker's *The trigger is data* is replaced by *the trigger is
+  the plan's* (task 2's first half), and SKILL.md 5a/5b and one procedure §5
+  sentence name the new commands and the brief. The rest of tasks 1 and 2 —
+  §4.1 and §5 as the funnel, the services sources — stays in part 3.
 
 1. Stage 1's cut, per topic, with counts per reason (§ *The funnel*, stage 1).
 2. `rank-candidates`: the shared priority helper, spread, clusters, the

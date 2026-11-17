@@ -788,10 +788,10 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8a is active: part 1 is built** (2026-11-17, package 0.7.0 — the
-research documents through the manifest, the claim vocabulary with a status
-per claim, the spend per candidate, the floor and the cap; D-76, D-77). **Next:
-its part 2**, what a worker receives (docs/plan/slice-8a.md § *Build order*).
+**Slice 8a is active: parts 1 and 2 are built** (2026-11-17; 0.7.0, D-76,
+D-77: the accounting; 0.8.0, D-78–D-80: the ranking, the prefetch, the
+derived brief). **Next: its part 3**, the rider and the run
+(docs/plan/slice-8a.md § *Build order*).
 
 Slice 8, the second route, closed 2026-11-16
 (docs/plan/history.md): its verdicts are docs/plan/slice-9.md § *What slice
