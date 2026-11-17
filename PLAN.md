@@ -104,7 +104,7 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 
 ```
 8a  the research funnel and the controlled brief
-└── 8b  the settlement as a category and a unit
+└── 8b  the settlement as a category and a unit; stop placement
     └── 8c  engineering.md triaged, code structure           placeholder
         └── 9   the benchmark, single-day regression coverage
             └── 9a  V1 refocused: multi-day decided, the rest cut   draft
@@ -115,7 +115,10 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 
 - **8b is what is left of the settlement work**: the category and its fitted
   radius, which is why it stays behind 8. Its other halves were built earlier
-  (D-58's area-based variant, the natural-feature categories).
+  (D-58's area-based variant, the natural-feature categories). Since
+  2026-11-17 it also holds stop placement — break settling, resupply stops,
+  the kind term, a visit's minutes — moved from 8a when 8a was refocused on
+  research effectiveness.
 - **9a decides whether V1 is multi-day, before slice 10 is built** (owner,
   2026-11-16). It is a planning slice: it restates the finish line against
   § V1 demonstration acceptance, classifies every open item as V1 or later,

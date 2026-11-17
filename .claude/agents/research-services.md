@@ -75,9 +75,7 @@ rather than a day with a footnote.
 
 ## When none of your candidates turns on anything
 
-A topic with no candidates never reaches you: `save-research-plan` records
-that outcome itself (D-70). What can reach you is a brief whose candidates the
-figures do not support, none of them asked for by the rider. That is a result
+What can reach you is a brief whose candidates the figures do not support, none of them asked for by the rider. That is a result
 too. Return `candidates` empty, `retrievals_spent` as `0`, and in
 `failed_research` or `uncertainties` the reason: which gaps you read, which
 categories covered them, and that no stretch was found to depend on a single

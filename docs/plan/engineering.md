@@ -398,8 +398,8 @@ designed: an item is a finding, and where it may land is a proposal.
       *Owner's observation: borderline, since asking for everything up front
       annoys.*
 - [ ] **The break model makes average decisions.** Moved to
-      docs/plan/slice-8a.md § *Carried in* (owner, 2026-11-14), with the
-      evidence. *Owner's observation.*
+      docs/plan/slice-8b.md § *Stop placement, taken from 8a* (owner,
+      2026-11-14; from 8a on 2026-11-17), with the evidence. *Owner's observation.*
 - [ ] **"5 min per hour" became 3-minute breaks.** The budget was
       3.31 counted h × 5 = 16.6 min, plus a climbing surcharge of about
       19 min, for 36; the 30-minute meal came out of it, leaving 6, split
@@ -430,7 +430,7 @@ designed: an item is a finding, and where it may land is a proposal.
       unchanged line's reading, not skipping the re-read. The rest of what
       this run re-entered by hand has a home: stop decisions are kept by
       `resolve-stops` (D-55, `stop_decision_not_carried`); break adjustments
-      keyed by number are docs/plan/slice-8a.md's; the request patched from
+      keyed by number are docs/plan/slice-8b.md's; the request patched from
       the previous record is § *A request correction as a delta*, in
       docs/plan/slice-8c.md.
 
@@ -1127,6 +1127,17 @@ are ruins, which is the claim a structured lookup could make for nothing.
 Whether it is an MCP server, a fetch by the stage-3 tool above, or a third
 topic is the design's.
 See https://github.com/cyanheads/wikipedia-mcp-server as potential optimization to fetch summary then more content if required.
+
+### N workers on one topic
+
+Parked from docs/plan/slice-8a.md on 2026-11-17: nothing there needs it. A
+result's path derives from `result.worker`, `research_topic_workers_not_distinct`
+refuses two topics sharing one, and each agent definition hard-codes its own
+name, so splitting one topic across workers in one research plan — by route
+span, say — needs new definition files or a parameterised worker name (pass 2,
+docs/plan/history.md, § *Merging already scales; naming does not*). Research
+plans are per day (`ResearchPlan.day`) and a result carries its plan's version
+(D-71), so a second day or a second pass does not collide.
 
 ## What a day's stop time may contain
 

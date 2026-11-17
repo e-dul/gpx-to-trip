@@ -2940,8 +2940,8 @@ dropped lock would still reach a plan. A lock matched by meaning, which would
 be a paraphrase passing for the rider's decision.
 
 Not settled here: a lock on a stop that is already placed. A locked line naming
-a place is read as a stop, and a stop line with no minutes takes slice 8a's
-zero floor (docs/plan/slice-8a.md § *Carried in*).
+a place is read as a stop, and a stop line with no minutes takes the
+zero floor (docs/plan/slice-8b.md § *Stop placement, taken from 8a*).
 
 ### D-73 — Discovery does not query a bare bench
 

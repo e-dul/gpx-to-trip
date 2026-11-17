@@ -1,9 +1,11 @@
-# Slice 8b — the settlement as a category and a unit
+# Slice 8b — the settlement as a category and a unit, and stop placement
 
 **Status: proposed, not designed.** Runs after docs/plan/slice-8a.md
-(PLAN.md § Slice order). Its earlier halves — the natural-feature categories
-(slice 7d task 13) and the area-based variant (slice 7e task 20, D-58) — are
-built; how it came to be this slice is in docs/plan/history.md.
+(PLAN.md § Slice order). Two halves: the settlement, below, and stop
+placement, taken from 8a on 2026-11-17 (§ *Stop placement, taken from 8a*).
+The settlement work's earlier parts — the natural-feature categories (slice 7d
+task 13) and the area-based variant (slice 7e task 20, D-58) — are built; how
+it came to be this slice is in docs/plan/history.md.
 
 This file is a placeholder with a premise, not a brief. A slice's file is
 written as the work starts and records what the slice turned out to be; what is
@@ -127,6 +129,163 @@ of the design points, and nothing here decides them again:
    at all is the honest *nothing here*, today indistinguishable from unmapped
    road — the one case where the category adds information no density measure
    can.
+
+## Stop placement, taken from 8a
+
+**Moved from docs/plan/slice-8a.md on 2026-11-17 (owner)**, when 8a was
+refocused on research. These items change where a stop is placed or how long
+it is, which is `place_day_stops`, `candidate_weight`, `adjust-variant` and §6
+rather than the research funnel. They share this slice with the settlement
+because both change what a stop is stated over; the two halves can be split
+again at the design stage. 8a's funnel hands this half its inputs — the
+stage-1 cut, the per-stretch services rollup, the pass-by list — and reads
+nothing back.
+
+### Where a visit's minutes come from
+
+**Design, settled 2026-11-09**, out of slice 7a's P8: pass 1's plan carried
+45 minutes for a reduced visit, a figure between the worker's sourced 15–20 and
+its 70 + 40, labelled an estimate and passing every check.
+
+**Three origins, in precedence order.** The rider's own figure outranks a
+source's, a source's outranks none, and none is zero. Row 1 is
+`StopReading.minutes` (D-55), row 2 is `visit_minutes` with its source id (P8),
+both built. Row 3, nobody gave one, is zero: the stop is ridden past. The floor
+is already applied to a rider's stop line with no minutes
+([stages.py:457](../../src/gpx_to_trip/stages.py#L457)).
+
+**Two things act on those origins and are not among them**: the rider's
+`stop_preferences`, a stance and never a figure, which nothing reads yet
+(verified 2026-11-17: no reader in `src/`); and the rider reading the first
+version of the plan, which is what actually resolves row 3. The fallback is
+zero and not A-12's day budget, because a researched visit is an addition
+beside that budget (D-38).
+
+**What is left** (owner, 2026-11-17: the run now talks with the rider more, and
+a visit's recovered minutes do not become stop time by themselves, so the
+rider's answer resolves most of row 3):
+
+1. **A stop has no origin field.** `PlannedStop.duration_min` is a bare
+   figure; nothing says which row produced it.
+2. **The precedence needs a `D-`.** D-55 states row 1's half; the three-row
+   rule, the zero floor included, is one decision in docs/specification.md,
+   cited from §1, §3.1, §5 and §6.
+3. **A zero-minute stop as a kind of its own**, lower value now: it still takes
+   an arrival and reads opening hours that mean nothing for riding past, and
+   `validate`'s stop-time checks would see zeroes. 8a's pass-by list is the
+   first thing that would emit one.
+
+### A short break settles on comfort where something worth a look is in reach
+
+Run `20261114T144756Z-single-day` (the owner riding; engineering note § *What
+the Bardo–Świdnica rider run found*): breaks sit at whole riding hours with the
+budget split into equal shares, so v1 took a roofed shelter at km 16.1 and a
+roofed bus stop at km 44.6, while the D-65 reading for the first break said
+"km 16-17 holds 5 attraction, 3 rest … against none at km 15-16". The rider
+rejected both breaks and the agent settled them by hand to the Srebrna Góra
+viaduct and Pieszyce palace. Rule breaks also ignore the rider's own stops: in
+v3 one falls 2.8 km before the fortress visit and another 4 km after a
+40-minute meal, and D-63 makes only the meal give way.
+
+To consider: a window of ±15 riding minutes around each mark (A-18) in which
+the break takes the best-valued spot; the priority entering the weight, which
+revisits D-65's choice (owner); a rider stop inside the window absorbing the
+break; and fewer, longer breaks, decided with the meaning of
+`rest_minutes_per_hour`, whose equal shares produced the three-minute breaks.
+
+**Absorption has a second case, where the zero floor does harm** (run
+`20261116T161840Z-single-day-alt`). The rider fixed a break already placed —
+"stop at 48.0 is obligatory, don't move it", the meal at Dino. As a request
+line with no minutes that is row 3's zero, and D-63 makes the rule meal beside
+it give way, so the meal's 30 minutes would vanish. The minutes exist and are
+the break's; the agent joined the line with the rider's earlier "~30min" to
+keep them. The same holds for any `locked_decisions` line naming a placed stop,
+since `resolve-stops` reads those lines as stops too (D-72).
+
+### What `candidate_weight` measures, and the kind of place
+
+[weights.py:75](../../src/gpx_to_trip/weights.py#L75) sums how completely a
+place is mapped, not what it is (read 2026-11-17):
+
+- **Rest places win breaks.** `roofed` and `seating` (+0.75 together) only ever
+  apply to rest places, so a named shelter (2.0) outweighs a named viewpoint
+  (1.5). That is the shelter-over-viaduct result above: a sight, a park or a
+  shop in reach is as valid a break.
+- **`contactable` rewards services.** On route 2, 18 supplies places carry a
+  `website` and one attraction does.
+- **No term for the kind of place.** Slice 8's verdicts ("did not hold"): the
+  rest break went to an artwork, the meal to a convenience shop scored like any
+  named place, and the Zawonia shops lost to a shelter 1.6 km on. D-65's
+  priority does not reach the weight either.
+
+Proposal: a weight per purpose — comfort for a break, value for a sight, what
+it sells for a meal or resupply — rather than one figure fitted to all, with
+the kind term, D-65's priority and the `researched` figure fitted together, not
+one route at a time.
+
+**The category radii against the reach budget.** Of route 2's 659 natural and
+234 attraction candidates many lay 0.8–2.3 km off, past anything a break can
+reach (the palaces at Blizocin and Sucha Wielka at 1.6 km), searched for
+nothing a plan could use. The radius and the budget have to agree; which one
+moves is the decision. 8a's stage-1 cut uses the same reach figure.
+
+### Resupply against a long food gap
+
+Slice 8's triage, 2026-11-16, both runs on the second route: the food gap was
+56.5 km and the longest supplies gap 25.6 km, and the rider named Zawonia
+(km 64.5, 5 shops) and Siedlec (km 82.5, 2 shops) both times, though discovery
+held both. "Snack breaks joined with resupply or viewpoint" and "resupply about
+every 30 min as optional" went to `stop_preferences`, which nothing reads. The
+optional resupply list was a scratch script: shops within 400 m per 11 km.
+8a's funnel B decides what is researched and what the rider is shown; this
+half decides what becomes a stop: a rule that turns a long food gap or the
+rider's stated rhythm into resupply stops or backups, and the report's resupply
+list (`query-places` gives the rows).
+
+**A move that takes away the only service.** In the first run on the second
+route the agent moved break 1 from Rabat (km 22.3), the only shop between km 0
+and the meal at km 48, to a pond shore at km 24.5. The move fit A-18's window;
+nothing said it removed the stretch's only resupply. Whether a move, a settle
+or a rider stop that displaces a break reports the service it takes away is
+the question.
+
+### A break adjustment is keyed by its number
+
+Slice 8, both runs. A draft is re-applied by break number after a
+re-proposal, and nothing checks that break *n* is still the break its reason
+was written for; `adjustment-v1`'s meal settled to Dino was orphaned when a
+rider line named that place, and only a note said so. Key an adjustment to what
+it was about — the place, the mark — and report one that no longer applies, as
+`resolve-stops` does for a decided outcome (D-55, `stop_decision_not_carried`).
+
+### Spare time the rider gives has no typed destination
+
+Slice 8's second run. "Yes, 20 min" became four `mandatory_stops` lines
+`derived` from the answer (km 24.0, 42.2, 68.1, 90.5), spread along the route
+rather than at the dense stretch the day ends in, onto places research had not
+settled, and the rider saw them only in the final stop table. §4.1 may ask only
+whether and how many (D-68), §6's adjustments keep minutes fixed, and no step
+reads the §6 proposal back before `save-plan`. Belongs with
+docs/plan/engineering.md § *A rule-derived break is a proposal*, whose analysis
+is the same question.
+
+### Hints for the run, carried from slice 8
+
+Rows of slice 8's guide (docs/plan/history.md § *What to say during the run*)
+that its second route's second run left uncovered; 8a's rows are in its own
+file.
+
+| When | What to say | What it exercises now | Observe |
+| --- | --- | --- | --- |
+| §1 | **A locked decision that names a place**, for example "lunch stays in the km 48 village". Say it at §1, not as a correction. | D-72's lock check, and `resolve-stops` reading the lock as a stop. | Whether the lock keeps the meal's minutes or takes the zero floor (absorption, above). |
+| §10 | **A correction that moves or releases the lock.** | D-72: refused unless carried verbatim or named in `released` with your words. | The refusal, or the release in your words, in the new request version. |
+| §4 | Ask for the **area-based variant**. | A-18's ±15 minutes and `AREA_OPTIONS = 3`. | Whether each break's three options are ones you would choose between. |
+| §4.1 | **Yes to spare time, with a figure.** | D-68; where the minutes go is §6's proposal. | Whether the proposal is shown before the plan is saved, and whether it starts from the dense stretch the day ends in. |
+| §9 | Nothing to say. Read the report. | The A-06 and `DEFAULT_GAP_THRESHOLD_M` rows of slice 8's verdicts: not a priority, noted in the report (owner, 2026-11-16). | Whether the report notes the ascent's dependence on the filter and the track's straight-line gaps. |
+
+Retest what slice 8's second run failed: resupply the rider had to name. Not
+yet shown in a run: a decided **place** kept across a re-run, so settle a place
+and then correct the request.
 
 ## Deliberately not in this slice
 
