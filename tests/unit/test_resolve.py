@@ -5,6 +5,7 @@ from __future__ import annotations
 from gpx_to_trip.models import (
     PlaceResolution,
     PositionResolution,
+    RiderPreferences,
     StopCandidates,
     StopReading,
     TripRequest,
@@ -41,7 +42,7 @@ def _request(mandatory=(), locked=(), interest_categories=()) -> TripRequest:
         default_start_time="08:00",
         mandatory_stops=list(mandatory),
         locked_decisions=list(locked),
-        interest_categories=list(interest_categories),
+        preferences={"interest_categories": list(interest_categories)},
     )
 
 
@@ -422,7 +423,9 @@ def test_a_revision_marks_only_what_it_changed_as_decided_and_a_draft_cannot():
 def test_a_tools_outcome_is_made_afresh_when_the_request_changes():
     """The order of an unresolved line's options follows interest_categories (D-53)."""
     request, places, previous = _decided_biedronka()
-    reordered = request.model_copy(update={"interest_categories": ["attraction"]})
+    reordered = request.model_copy(
+        update={"preferences": RiderPreferences(interest_categories=["attraction"])}
+    )
 
     resolution = resolve_stops(
         [c.reading for c in previous.candidates], reordered, places, previous=previous

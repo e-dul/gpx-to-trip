@@ -1,8 +1,9 @@
 # The research worker's contract
 
 Read by any agent doing procedure §5 research for one bounded brief, whatever
-topic it owns. Its own definition says what that topic is, how deep to go, and
-what triggers research at all; everything below holds for all of them.
+topic it owns. Its own definition says what that topic is and how deep to go;
+what is researched at all is the brief's. Everything below holds for all of
+them.
 
 Beside your brief and the contract it names, this file and
 docs/trip-planning/source-records.md are all you read. Procedure §5 is the

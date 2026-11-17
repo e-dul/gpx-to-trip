@@ -38,20 +38,19 @@ __all__ = [
 
 # Fields a rider decides and the agent may not. A mandatory stop or a locked
 # decision is the rider's statement of what this trip is for; assuming one
-# would be inventing the request rather than reading it (§1). A priority among
-# categories is the same: one the rider never stated ranks the trip by a
-# preference nobody gave (D-53). A rider fact is the rider's by definition: an
-# assumed average speed is a figure nobody gave, and the project's own model is
-# already the default (D-54). A stop
-# preference is the same: a rider who said nothing about what stops are for has
-# no preference, and supposing one would plan a trip they did not ask for.
+# would be inventing the request rather than reading it (§1). A rider fact is
+# the rider's by definition: an assumed average speed is a figure nobody gave,
+# and the project's own model is already the default (D-54). A preference is
+# the same, every field of it: a priority among categories the rider never
+# stated ranks the trip by a preference nobody gave (D-53), and a rider who
+# said nothing about stops, declined places or resupply has no preference --
+# supposing one would plan a trip they did not ask for. A dotted key is its
+# field's: assuming 'preferences.interests' is assuming a preference.
 RIDER_ONLY_FIELDS: tuple[str, ...] = (
     "mandatory_stops",
     "locked_decisions",
-    "interests",
-    "interest_categories",
+    "preferences",
     "rider",
-    "stop_preferences",
     "notes",
 )
 
@@ -112,25 +111,36 @@ def accounted_fields(record: RequestRecord) -> set[str]:
     """The request fields the record accounts for, in any of its three accounts.
 
     A field is accounted for when an account names it, or -- for a field with
-    fields of its own -- when ``derived`` names every one of those that carries
-    a value, so a limit worked out from the rider's words beside one they
-    stated needs no quote standing in for both.
+    fields of its own -- when the accounts name every one of those that
+    carries a value by its dotted key, so a limit worked out from the rider's
+    words beside one they stated needs no quote standing in for both, and each
+    preference keeps its own quote.
     """
     named = {*record.stated, *record.assumed, *record.derived}
     accounted = {key for key in named if "." not in key}
     for field in NESTED_REQUEST_FIELDS:
         if field in accounted:
             continue
-        values = getattr(record.request, field).model_dump()
-        carrying = [name for name, value in values.items() if value is not None]
-        if carrying and all(f"{field}.{name}" in record.derived for name in carrying):
+        carrying = _carrying(record.request, field)
+        if carrying and all(f"{field}.{name}" in named for name in carrying):
             accounted.add(field)
     return accounted
 
 
+def _carrying(request: TripRequest, field: str) -> list[str]:
+    """The fields of a nested request field that differ from their default."""
+    nested = getattr(request, field)
+    default = type(nested)().model_dump()
+    return [
+        name
+        for name, value in nested.model_dump().items()
+        if value is not None and value != default.get(name)
+    ]
+
+
 def _subfield_set(request: TripRequest, key: str) -> bool:
     field, _, sub = key.partition(".")
-    return getattr(getattr(request, field), sub) is not None
+    return sub in _carrying(request, field)
 
 
 def review_request(record: RequestRecord, track_found: bool | None = None) -> RequestReview:
@@ -177,6 +187,13 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
         )
 
     unset = sorted(key for key in record.derived if "." in key and not _subfield_set(request, key))
+    # A dotted quote or assumption naming no value is the same as a whole
+    # field accounted for and empty, reported with it below.
+    unset_quoted = sorted(
+        key
+        for key in {*record.stated, *record.assumed}
+        if "." in key and not _subfield_set(request, key)
+    )
     if unset:
         issues.append(
             Issue(
@@ -209,7 +226,9 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
             )
         )
 
-    assumed_decisions = sorted(field for field in record.assumed if field in RIDER_ONLY_FIELDS)
+    assumed_decisions = sorted(
+        field for field in record.assumed if field.split(".")[0] in RIDER_ONLY_FIELDS
+    )
     if assumed_decisions:
         issues.append(
             Issue(
@@ -233,7 +252,7 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
         field
         for field in accounted
         if field not in set_fields(request) and field not in HANDED_OVER_FIELDS
-    ]
+    ] + unset_quoted
     if empty:
         issues.append(
             Issue(
@@ -338,8 +357,8 @@ def _timing_issues(record: RequestRecord) -> list[Issue]:
 def _limit_issues(record: RequestRecord) -> list[Issue]:
     """A preference and a hard limit are different statements (D-03, R-02)."""
     limits = record.request.limits
-    stated = record.stated.get("limits", "")
-    assumed = record.assumed.get("limits", "")
+    stated = " ".join(v for k, v in record.stated.items() if k.split(".")[0] == "limits")
+    assumed = " ".join(v for k, v in record.assumed.items() if k.split(".")[0] == "limits")
     set_limits = [
         name
         for name, value in limits.model_dump().items()
@@ -522,9 +541,9 @@ def amend_record(
 
     A field the amendment does not name is carried verbatim, provenance
     included. A field it names is replaced, and the previous provenance for
-    it is dropped -- for ``limits`` and ``rider``, the dotted key of each value
-    that changes, while a whole-field quote stays for the values it still
-    describes, since a dotted key takes precedence over it. Every changed value must then be
+    it is dropped -- for ``limits``, ``rider`` and ``preferences``, the dotted
+    key of each value that changes, while a whole-field quote stays for the
+    values it still describes, since a dotted key takes precedence over it. Every changed value must then be
     accounted for by the amendment itself, which is the one rule that keeps a
     stale quote from covering a new figure; a cleared value needs nothing.
     Whether the result is a request fit to save is ``review_request``'s and
@@ -553,7 +572,8 @@ def amend_record(
             for key, sub in value.items():
                 if merged.get(key) != sub:
                     changed.append(f"{name}.{key}")
-                    derived.pop(f"{name}.{key}", None)
+                    for account in (stated, assumed, derived):
+                        account.pop(f"{name}.{key}", None)
                 merged[key] = sub
             # The whole-field quote stays for the values it still describes; a
             # changed one is covered by its own dotted key, which takes
@@ -562,10 +582,9 @@ def amend_record(
             continue
         if request.get(name) != value:
             changed.append(name)
-            for key in [k for k in derived if k == name or k.startswith(f"{name}.")]:
-                derived.pop(key)
-            stated.pop(name, None)
-            assumed.pop(name, None)
+            for account in (stated, assumed, derived):
+                for key in [k for k in account if k == name or k.startswith(f"{name}.")]:
+                    account.pop(key)
         request[name] = value
 
     stated.update(amendment.stated)
@@ -576,6 +595,8 @@ def amend_record(
         for key in changed
         if not _cleared(_value_at(request, key))
         and key not in amendment.derived
+        and key not in amendment.stated
+        and key not in amendment.assumed
         and key.split(".")[0] not in amendment.stated
         and key.split(".")[0] not in amendment.assumed
         and key.split(".")[0] not in amendment.derived

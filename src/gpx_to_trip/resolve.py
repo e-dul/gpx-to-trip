@@ -449,7 +449,7 @@ def resolve_stops(
             candidate_id=candidate_id(reading.field, reading.line),
             reading=reading,
             outcome=_resolve_one(
-                reading, places, list(request.interest_categories), reach_budget_m
+                reading, places, list(request.preferences.interest_categories), reach_budget_m
             ),
         )
         for reading in ordered

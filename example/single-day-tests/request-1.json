@@ -12,22 +12,24 @@
       "max_ascent_m": null,
       "max_day_duration_h": 8.0
     },
-    "interests": [
-      "time outside and activity instead of guided tours",
-      "castles",
-      "nice viewpoints"
-    ],
     "mandatory_stops": [],
     "locked_decisions": [],
-    "notes": "Rider stated: \"We can assume around 20km/h average.\" Rider stated the finish constraint as: \"I should finish around 17h in the afternoon in Swidnica to catch train\"."
+    "notes": "Rider stated: \"We can assume around 20km/h average.\" Rider stated the finish constraint as: \"I should finish around 17h in the afternoon in Swidnica to catch train\".",
+    "preferences": {
+      "interests": [
+        "time outside and activity instead of guided tours",
+        "castles",
+        "nice viewpoints"
+      ]
+    }
   },
   "stated": {
     "days": "plan full day trip",
     "start_date": "The coming Saturday",
     "default_start_time": "09:00",
     "limits": "I should finish around 17h in the afternoon in Swidnica to catch train",
-    "interests": "I prefer time outside and activity instead of guided tours. Also castles and nice viewpoints would be welcome.",
-    "notes": "We can assume around 20km/h average."
+    "notes": "We can assume around 20km/h average.",
+    "preferences.interests": "I prefer time outside and activity instead of guided tours. Also castles and nice viewpoints would be welcome."
   },
   "assumed": {},
   "open_questions": [

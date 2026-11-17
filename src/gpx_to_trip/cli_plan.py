@@ -49,6 +49,7 @@ from .research import (
     candidate_spend,
     claim_counts,
     claim_issues,
+    declined_issues,
     floor_issues,
     merge_worker_results,
     not_delegated_result,
@@ -182,8 +183,15 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     ranked_plan, ranking_issues = apply_ranking(
         review.plan, ranking, str(ranking_read.row["path"]) if ranking_read.row else None
     )
-    issues = [*review.issues, *ranking_issues]
-    if review.refused or any(issue.severity == "error" for issue in ranking_issues):
+    # The rider's preferences: a declined place refuses the plan, and the prose
+    # is echoed for the planner to read beside it -- no tool matches it (D-62).
+    record, request_path = _read_model(run, "request-record", RequestRecord)
+    preferences = record.request.preferences if record is not None else None
+    declined = declined_issues(
+        review.plan, preferences.declined_places if preferences else [], request_path
+    )
+    issues = [*review.issues, *ranking_issues, *declined]
+    if review.refused or any(issue.severity == "error" for issue in [*ranking_issues, *declined]):
         refused = review.plan
         return Result.from_issues(
             "save-research-plan",
@@ -277,6 +285,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         # controlled brief*). The delegation names the worker and the path.
         "briefs": briefs,
         "ranking": plan.ranking,
+        "preferences": _echoed_preferences(preferences, request_path),
         "worker_contract": str(contract),
         "note": (
             "Every candidate's name, categories and position were read from the places "
@@ -285,6 +294,23 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         ),
     }
     return Result.from_issues("save-research-plan", message, data, issues)
+
+
+def _echoed_preferences(preferences: Any, request_path: str | None) -> dict[str, Any] | None:
+    """The rider's prose verbatim, beside the plan it is read against (D-62 amended).
+
+    One tool shows the prose and none matches it: whether a candidate answers
+    "castles and nice viewpoints" is the planner's reading, and the echo puts
+    the words in front of it at the step that spends on them.
+    """
+    if preferences is None:
+        return None
+    return {
+        "request_record": request_path,
+        "interests": list(preferences.interests),
+        "stop_preferences": list(preferences.stop_preferences),
+        "declined_places": list(preferences.declined_places),
+    }
 
 
 # Where a worker reads the shape of what it returns, written once per run and

@@ -19,6 +19,7 @@ from .cli_support import (
     add_command,
     add_run_option,
     call_parameters,
+    newest_request,
     outside_run_issues,
     progress,
 )
@@ -56,10 +57,11 @@ from .overpass import (
 )
 from .overpass_cache import FileCache, cache_key
 from .places import CATEGORIES, CategoryResult
+from .ranking import FUNNELS, interval_km
 from .resolve import Resolution, resolve_stops, revise_candidates
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
-from .route_table import route_bins
+from .route_table import STRETCH_BREAK_KM, density_bins_from_rows, route_bins, service_stretches
 from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from .stops import (
     DEFAULT_REACH_BUDGET_M,
@@ -1295,6 +1297,15 @@ def _add_query_places(subparsers: Any) -> None:
         type=_tag_filter,
         help="KEY or KEY=VALUE a place's kept tags carry (repeatable, all must hold).",
     )
+    parser.add_argument(
+        "--stretches",
+        action="store_true",
+        help=(
+            "Roll the route bins up into stretches that hold a service and stretches that "
+            "hold none, with the rider's resupply_every beside them (default categories: "
+            "food, supplies, water)."
+        ),
+    )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_query_places)
 
@@ -1303,6 +1314,8 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
     """The places of one pass that answer the filters, without the pass read whole."""
     command = "query-places"
     run = open_run(args.run)
+    if args.stretches:
+        return _service_stretches(args, run)
     outside = inputs_outside(run, [("places", args.places)])
     if any(row["severity"] == "error" for row in outside):
         return Result.from_issues(
@@ -1408,6 +1421,105 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         ],
     }
     return Result.from_issues(command, message, data, [])
+
+
+# The services a stretch is rolled up over by default: funnel B's.
+SERVICE_CATEGORIES: tuple[str, ...] = FUNNELS["research-services"].categories
+
+
+def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
+    """Where along the route a rider can resupply, and where not (slice 8a funnel B).
+
+    A view over the route bins (D-23), read at the rider's checkpoint beside
+    their ``resupply_every``: *km 0-30: 4 shops; km 30-64: none*. A stretch
+    with none longer than the rider's rhythm is named, so the gap the rider
+    cares about is the one shown first.
+    """
+    command = "query-places"
+    if args.name or args.tag or args.at_km is not None:
+        return Result.input_error(
+            command,
+            "query_stretches_and_filters",
+            "--stretches rolls up every place of its categories; --name, --tag and --at-km "
+            "ask about places, so give one or the other.",
+        )
+    categories = list(args.category or SERVICE_CATEGORIES)
+    unknown = sorted(set(categories) - set(CATEGORIES))
+    if unknown:
+        return Result.input_error(
+            command,
+            "unknown_category",
+            f"No category {', '.join(unknown)}; the categories are {', '.join(CATEGORIES)}.",
+        )
+    read = document_read(run, "route-bins")
+    if read.path is None:
+        return Result.input_error(
+            command,
+            "route_bins_missing",
+            "This run holds no route-bins table, which the stretches are rolled up from. "
+            "find-places-along-route writes one where the track carries elevations.",
+        )
+    try:
+        rows = json.loads(read.path.read_text(encoding="utf-8"))["bins"]
+    except (OSError, ValueError, KeyError) as exc:
+        return Result.input_error(
+            command, "route_bins_unreadable", f"Could not read {read.path}: {exc}"
+        )
+    bins = [
+        b
+        for b in density_bins_from_rows(rows)
+        if (args.from_km is None or b.to_km > args.from_km)
+        and (args.to_km is None or b.from_km < args.to_km)
+    ]
+    stretches = service_stretches(bins, categories)
+
+    request, request_path = newest_request(run)
+    every = request.preferences.resupply_every if request is not None else None
+    every_km, speed = interval_km(every, request.rider.avg_speed_kmh if request else None)
+    unserved = [s for s in stretches if not s.served]
+    over = [s for s in unserved if every_km is not None and s.length_km > every_km]
+
+    def line(stretch: Any) -> str:
+        held = ", ".join(f"{n} {c}" for c, n in stretch.counts.items() if n)
+        return f"km {stretch.from_km:g}-{stretch.to_km:g}: {held or 'none'}"
+
+    message = "; ".join(line(s) for s in stretches[:BREAKDOWN_IN_MESSAGE]) + (
+        f"; and {len(stretches) - BREAKDOWN_IN_MESSAGE} more"
+        if len(stretches) > BREAKDOWN_IN_MESSAGE
+        else ""
+    )
+    data = {
+        "route_bins_read": read.to_dict(),
+        "categories": categories,
+        "break_km": STRETCH_BREAK_KM,
+        "resupply_every": every.model_dump(exclude_none=True) if every else None,
+        "resupply_every_km": every_km,
+        "resupply_speed_kmh": speed,
+        "request_record": request_path,
+        "stretches": [s.to_dict() for s in stretches[:MAX_REPORTED_ITEMS]],
+        "stretches_omitted": max(0, len(stretches) - MAX_REPORTED_ITEMS),
+        "longest_without": max((s.length_km for s in unserved), default=0.0) if stretches else None,
+        "note": (
+            "Counts are what discovery found within each category's radius per kilometre "
+            "(D-23), not what is in reach or open on the ride date."
+        ),
+    }
+    issues: list[Issue] = []
+    if over:
+        issues.append(
+            Issue(
+                code="stretch_longer_than_resupply_every",
+                severity="info",
+                message=(
+                    f"{len(over)} stretch(es) with no {'/'.join(categories)} are longer than "
+                    f"the rider's {every_km:g} km rhythm: "
+                    + ", ".join(f"km {s.from_km:g}-{s.to_km:g}" for s in over)
+                    + "."
+                ),
+                detail={"stretches": [s.to_dict() for s in over], "resupply_every_km": every_km},
+            )
+        )
+    return Result.from_issues(command, message or "No route bins in the span.", data, issues)
 
 
 def add_subcommands(subparsers: Any) -> None:

@@ -13,8 +13,10 @@ import argparse
 import sys
 from typing import Any, NoReturn
 
+from .models import RequestRecord, TripRequest
 from .output import dumps
 from .result import EXIT_INPUT_ERROR, Issue, Result
+from .runs import Run, document_read
 
 __all__ = [
     "FieldPathError",
@@ -229,3 +231,19 @@ def add_run_option(parser: argparse.ArgumentParser, required: bool = False) -> N
             "event log" + ("." if required else ", and goes unrecorded when omitted.")
         ),
     )
+
+
+def newest_request(run: Run) -> tuple[TripRequest | None, str | None]:
+    """The run's newest ``TripRequest`` and its record's path; ``(None, None)`` where none reads.
+
+    For a command that reads the request where the run holds one and works
+    without it -- rank-candidates, the stretch view -- and says so itself.
+    """
+    read = document_read(run, "request-record")
+    if read.path is None:
+        return None, None
+    try:
+        record = RequestRecord.model_validate_json(read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, None
+    return record.request, str(read.row["path"]) if read.row else None

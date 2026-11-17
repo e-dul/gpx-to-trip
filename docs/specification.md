@@ -1717,9 +1717,9 @@ the rider stated are the same field in a `TripRequest`, and §1's whole
 instruction is not to plan around a silence — so without the record the
 distinction does not exist, and "the agent did not invent a limit" is a promise
 rather than a check. Also refused: a field recorded as both stated and assumed;
-a decision only the rider can make recorded as an assumption — `interests`,
-`interest_categories`, `rider`, `stop_preferences`, `mandatory_stops`,
-`locked_decisions`, `notes`, because an
+a decision only the rider can make recorded as an assumption — `preferences`
+and any field of it (D-81), `rider`, `mandatory_stops`, `locked_decisions`,
+`notes`, because an
 invented interest is a request the rider never made and a supposed preference
 plans a trip nobody asked for; a preferred limit past its own maximum, which
 is one of the two read as the other (D-03); and a `track` that does not resolve
@@ -2180,7 +2180,7 @@ default spacing, so the floor never adds vertices.
 
 ### D-53 — The categories a rider prioritises are a request field of discovery's own names
 
-`TripRequest.interest_categories` lists the place categories the rider
+`TripRequest.preferences.interest_categories` (D-81) lists the place categories the rider
 prioritises, as `places.CATEGORIES` names them. The agent maps the rider's
 words onto the vocabulary — *lakes* is `natural` — and the words stay in
 `stated`; code holds the vocabulary and the schema publishes it as an enum. A
@@ -2581,11 +2581,13 @@ check in `validate-plan` against a mechanism that no longer exists.
 ### D-62 — A preference that names no place lives in `interests`, and no tool matches it
 
 A rider's preference — *point out anything worth a look, as a reminder rather
-than a stop* — is `interests`, their words in `stated`, and where it names
-kinds of place, `interest_categories` too (D-53). No new field. A tool reads
-only `interest_categories`, as an order and never a filter: `resolve-stops`
-orders the options it offers by it. The free text is the agent's to read and
-plan by; no tool matches it.
+than a stop* — is `preferences.interests`, their words in `stated`, and where
+it names kinds of place, `interest_categories` too (D-53). A tool reads
+`interest_categories`, as an order and never a filter: `resolve-stops` orders
+the options it offers by it. The free text is the agent's to read and plan by;
+no tool matches it, and one shows it: `save-research-plan` echoes `interests`
+and `stop_preferences` verbatim beside the plan it saved (amended
+2026-11-17, slice 8a).
 
 A `mandatory_stops` or `locked_decisions` line that names no place comes back
 from `resolve-stops` unresolved, as a name nothing matched does: the tool does
@@ -2606,8 +2608,12 @@ and a field per kind of preference would grow the request without a tool to
 read it. Keeping the free text the agent's, and the categories an order, is
 what D-53 already decided for matching.
 
-Rejected: a field of its own for placeless preferences; matching free text
-against discovered places; a check that each interest was served.
+**A preference field a tool reads is admitted** (amended 2026-11-17, D-81):
+`resupply_every` and `declined_places` each have a reader, which is what this
+decision's reason asked of a field.
+
+Rejected: a field per kind of preference that no tool reads; matching free
+text against discovered places; a check that each interest was served.
 
 ### D-63 — A rider's longer stop takes the place of the rule break beside it
 
@@ -2778,35 +2784,34 @@ plan version is in the row, as for every other derived document); reading the
 verdict off `events.jsonl` (the event records the call, not which version it
 checked).
 
-### D-67 — Before research, the rider hears what it would spend on — experimental
+### D-67 — Before research, the rider hears what it would spend on, and narrows and adds to it
 
-After §4 and before `save-research-plan`, the agent tells the rider in their
-terms what research would cover and names the few places it would spend most
-on, with what it would establish about them, and asks what to leave out or what
-kind of place the rider is not interested in (procedure §4.1). Nothing is
-ranked: both parts describe the planner's own selection. A declined place or
-kind is left out of the selection before the plan is saved — a second save is
-a second pass under D-64, not a replacement — and is written to `interests` in
-a new request version with the rider's words (D-42), so every later step reads
-it and not only research. A rider who keeps the selection, and any reason
-given, is a note.
+After §4 and before `save-research-plan`, the agent shows the rider the
+selection it would research, from the tools' output rather than its own
+composition (procedure §4.1, the funnel's stage 4): the counts per category the
+ranking left (D-78), the ranked names with stage 3's first line labelled
+*Wikipedia* (D-80), the claims each would settle and each claim's lead; for
+the services, the stretch view beside the rider's `resupply_every` (D-82).
+It asks what to leave out and what to add. **An addition** is a new request
+version naming the place, and the plan carries it as `selected_by: rider` — in
+the first research plan, not a second pass. **A declined place** is
+`preferences.declined_places` in a new request version with the rider's words
+(D-42, D-81), and `save-research-plan` refuses a plan carrying one
+(`research_plan_declined_place`). A declined kind is the rider's words in
+`interests`. A rider who keeps the selection, and any reason given, is a note.
 
 That the question was asked is the agent's judgement; no check reads it. The
-run shows it in the request versions or the note.
-
-**`interests` admits a declined place, for this experiment.** D-62 puts there a
-preference that names no place; a declined one goes there too, until slice 8a
-decides whether it needs a field of its own that placement excludes. No tool
-enforces a decline: a break that lands on a declined place is caught only by
-the agent reading `interests`.
+run shows it in the request versions or the note. No longer experimental
+(2026-11-17, slice 8a part 3): slice 8's verdict was that subtraction held, and
+the tool output now behind the question makes it predictable.
 
 Reason: pass 1 spent 4 of 12 retrievals on the Świdnica tower and dropped it
 once research came back, while three free outdoor candidates matching the
 rider's interest in viewpoints got none. The general question alone would not
 have caught it — the rider likes viewpoints — and the named heavy spend does.
 
-Rejected: showing per candidate what is not known (moved to slice 8a, where
-the leads are the brief's handed-over tags and the status per claim); a
+Rejected: the agent's own prose as what is shown (nothing checks it); the
+topic's claims once per topic (they tell no candidate from another); a
 category counterpart to `interest_categories` (too broad — the tower is a kind
 the rider likes); recording a decline as a note alone (no later step reads it),
 as the research plan's omission alone (it does not say why, and the place stays
@@ -3263,6 +3268,85 @@ Rejected: an MCP server (the run sees no call, no response and no source
 until a hook records it; docs/plan/engineering.md § *Wikipedia as a funnel
 stage*); the worker's fetch counted against its quota (what the prefetch
 exists to avoid); counting the prefetch against A-17 (the cap is the agents').
+
+### D-81 — The rider's preferences are one submodel, each field saying who reads it
+
+`TripRequest.preferences: RiderPreferences`, beside `limits` and `rider`. Its
+rule: the rider states it, and it shapes what the plan offers rather than what
+the rider can ride (`limits`) or how they ride (`rider`, D-54).
+
+| Field | Read by |
+| --- | --- |
+| `interests` | the agent (D-62); echoed by `save-research-plan` |
+| `interest_categories` | `resolve-stops`, `propose-stages`, `rank-candidates` (D-53) |
+| `stop_preferences` | the agent; echoed by `save-research-plan` |
+| `declined_places` | `save-research-plan`, which refuses a plan carrying one (D-67) |
+| `resupply_every` | `rank-candidates`' services trigger and `query-places --stretches` (D-82) |
+
+`declined_places` holds OpenStreetMap refs (`way/123`), each once, read by the
+agent from the rider's words, which stay in `stated`. `resupply_every` is a
+`RouteInterval`, `km` or `minutes`, exactly one: the unit the rider used, since the runs said
+both; a reader turns minutes into a distance where it needs one and says at
+what speed. Every field is the rider's: `save-request` refuses any of them
+assumed (`request_decision_assumed`).
+
+**A provenance key may reach one level into `limits`, `rider` or
+`preferences`** in `stated` and `assumed` as it already could in `derived`
+(D-69): `"preferences.interests": "castles would be nice"`, so each preference
+keeps its own quote and an amendment drops only the changed one's.
+
+Requests in run directories are not migrated: a run recorded before 0.9.0
+reads under its own `tool_version`.
+
+Reason: three top-level fields read by different steps, two more that slice 8a
+needed, and nothing saying which a tool reads. `resupply_every` was the rider's
+"resupply about every 30 min" landing in `stop_preferences`, which nothing
+reads; a decline lived in `interests` (D-67's experiment), which no tool could
+enforce.
+
+Rejected: the new fields at the top level (the request grows a field per
+need with no grouping saying whose it is); `resupply_every` as one figure in
+km (a rider in minutes would have the agent convert it, a figure nobody gave);
+a declined place by name (a name matches several objects; the ref is what a
+plan's candidate is).
+
+### D-82 — The services are ranked by the rider's need, then the long gap
+
+`rank-candidates`' services funnel has two triggers of its own, and the trigger
+is the ranking's, not the worker's (`ranking.rank_candidates`):
+
+- **The rider's need.** With `resupply_every` stated, the day is cut into
+  stretches of that length (minutes at the rider's `avg_speed_kmh`, else the
+  project's flat speed, reported as `ranking_resupply_from_minutes`), the
+  spans are the stretches rather than the quota's, and the best of each stretch
+  ranks first, `trigger: need`. Inside a stretch the order is the rider's
+  priority, then a shop (`food`, `supplies`) before a tap, a name, the nearer.
+- **The long gap.** A gap in one service among the places in reach longer than
+  `LONG_GAP_KM` (30 km, a starting figure fitted at slice 8a's run) that the
+  other services cover with one place makes that place a `dependency`, ranked
+  after the need's first round; one with none is reported in `dependencies`
+  with `covered_by: null`, a finding with nothing to research.
+- The rest is `spread`, round-robin as D-78's.
+
+`query-places --stretches` rolls the route bins (D-23) into stretches that hold
+a service and stretches that hold none, a run of fewer than 5 km with none
+staying inside the stretch around it, with the rider's `resupply_every` beside
+them; a stretch with none longer than the rhythm is reported
+(`stretch_longer_than_resupply_every`). It is what the rider is shown at §4.1.
+
+The services worker researches its brief as given: it no longer reads gap
+figures or decides whether to spend (`.claude/agents/research-services.md`).
+
+Reason: slice 8's runs on route 2 had the rider name Zawonia and Siedlec both
+times, though discovery held both, and "resupply about every 30 min" reached no
+tool. Across 14 runs, web research settled a service only from a chain's
+standard hours and the Sunday-trading calendar, so what a services retrieval
+buys is decided by where it is spent, which is the ranking's.
+
+Rejected: the gaps as the default trigger (the rider's stated need is what the
+runs asked for, the gap the safety net); the worker deciding from gap figures
+in its brief (selection inside the worker, invisible to the ranking); a
+settlement as the stretch's unit (slice 8b's).
 
 ## 10. Retired ids
 

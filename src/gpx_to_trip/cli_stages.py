@@ -201,7 +201,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         pacing,
         counts,
         candidates,
-        StopContext(discovered, priority=tuple(request.interest_categories)),
+        StopContext(discovered, priority=tuple(request.preferences.interest_categories)),
     )
     locate = _track_locator(request)
     variants = [with_daylight(variant, request, locate) for variant in variants]
@@ -785,7 +785,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         StopContext(
             discovered,
             researched=researched,
-            priority=tuple(request.interest_categories),
+            priority=tuple(request.preferences.interest_categories),
         ),
         draft.adjustments,
     )

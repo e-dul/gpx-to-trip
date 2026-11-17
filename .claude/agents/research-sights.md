@@ -4,6 +4,12 @@ description: Research the attractions on a cycling route in depth — what a pla
 omitClaudeMd: true
 tools: Read, Write, WebSearch, WebFetch
 model: claude-haiku-5-5
+hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/worker-paths.py" research-sights
 ---
 
 # Research the sights, in depth

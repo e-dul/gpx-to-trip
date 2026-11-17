@@ -1778,8 +1778,7 @@ its own with a model behind it.
 
 ### The permission surface
 
-No settings file exists yet; when one is written, this is what it has to
-express, and two of the three rows are restrictions rather than grants. That
+What each role has to be granted and withheld, and two of the three rows are restrictions rather than grants. That
 is the load-bearing part: a worker that can write a plan, or an auditor that
 can fix what it found, removes the boundary its role exists to create.
 
@@ -1789,9 +1788,13 @@ can fix what it found, removes the boundary its role exists to create.
 | Research worker | web search and fetch; write only its own result file | any subcommand that writes the plan; read access to another worker's result, which would make two briefs one |
 | Audit agent | read `runs/`; the deterministic checks | any write path to the plan, the request, or the report it is judging |
 
-The research row is already enforced by the two worker definitions' `tools:`
-frontmatter, which grants `Read`, `Write`, `WebSearch` and `WebFetch` and no
-shell. The other two rows are unenforced.
+The research row is enforced in the two worker definitions: `tools:` grants
+`Read`, `Write`, `WebSearch` and `WebFetch` and no shell, and a `PreToolUse`
+hook (`.claude/hooks/worker-paths.py`) narrows `Read` and `Write` to the brief,
+the contract, the shared documents and the worker's own result (slice 8a R4).
+The other two rows are unenforced. The coordinator's cannot be a settings
+deny: a project settings file binds development sessions too, and a session
+deny on the web tools would most likely reach the workers it delegates to.
 
 ### A gap between the procedure and the code, recorded nowhere else
 

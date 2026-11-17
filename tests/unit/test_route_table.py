@@ -487,3 +487,49 @@ def test_a_short_final_bin_reports_its_own_density():
     # bins carry 10 and both score the same ratio. That is the inconsistency
     # the per-bin table exposes, pinned here so a fix is a deliberate change.
     assert scan.bins[0].ratio_to_background == scan.bins[1].ratio_to_background
+
+
+# --- service stretches (slice 8a funnel B) -----------------------------------
+
+
+def _service_bins(food: dict[int, int], length_km: int, missing: frozenset = frozenset()):
+    from gpx_to_trip.route_table import DensityBin
+
+    return [
+        DensityBin(
+            from_km=float(km),
+            to_km=float(km + 1),
+            counts={
+                **({"food": food.get(km, 0)} if km not in missing else {}),
+                "water": 0,
+            },
+        )
+        for km in range(length_km)
+    ]
+
+
+def test_a_service_stretch_spans_short_empty_runs_and_breaks_at_long_ones():
+    """'km 0-30: 4 shops; km 30-64: none' -- two villages close together are one stretch."""
+    from gpx_to_trip.route_table import service_stretches
+
+    bins = _service_bins({1: 2, 4: 2, 20: 1}, 30)
+    stretches = service_stretches(bins, ["food", "water"], break_km=5.0)
+
+    assert [(s.from_km, s.to_km, s.served) for s in stretches] == [
+        (0.0, 5.0, True),
+        (5.0, 20.0, False),
+        (20.0, 21.0, True),
+        (21.0, 30.0, False),
+    ]
+    assert stretches[0].counts == {"food": 4, "water": 0}
+    assert stretches[1].length_km == 15.0
+
+
+def test_a_stretch_with_a_bin_never_counted_says_which_category_is_unknown():
+    from gpx_to_trip.route_table import service_stretches
+
+    bins = _service_bins({0: 1}, 10, missing=frozenset({7}))
+    stretches = service_stretches(bins, ["food", "water"])
+
+    assert stretches[-1].unknown == ("food",)
+    assert stretches[0].unknown == ()

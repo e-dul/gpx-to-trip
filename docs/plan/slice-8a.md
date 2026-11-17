@@ -1,7 +1,8 @@
 # Slice 8a — research that spends where it pays
 
-**Status: parts 1 and 2 built (2026-11-17; part 1 package 0.7.0, D-76, D-77;
-part 2 package 0.8.0, D-78–D-80); part 3 not started.** Four figures are left
+**Status: parts 1 to 3 built in code (2026-11-17; part 1 package 0.7.0,
+D-76, D-77; part 2 package 0.8.0, D-78–D-80; part 3 package 0.9.0, D-81,
+D-82); R4 done; the run is left (§ *Build order*, part 3).** Four figures are left
 to the first run to fit, each labelled where it is stated: the reach distance,
 the cluster's N, the long-gap figure and the cap X. It runs after slice 8
 (docs/plan/history.md); PLAN.md § Slice order carries the sequence. Refocused
@@ -598,21 +599,39 @@ part 3.
   docs/development.md § runs names the paths. An agent's
   `research-plan-draft.json` beside the plans crashed `save-research-plan`
   twice; 0.5.0 skips such a name, and a manifest row removes the cause.
-- **`R4` — the coordinator's permissions are set nowhere.** *(part 3)* There is no
-  `.claude/settings.json`: the workers' tools are set in their definitions, the
-  coordinator's are not. Here because the brief draws the same boundary. Done
-  when a tracked `.claude/settings.json` allows the documented commands and the
-  brief's writes, and nothing else; what each role is granted and withheld is
-  docs/plan/engineering.md § *The permission surface*. **It also withholds the
-  heavy documents** (owner, 2026-11-17): no agent reads `places/raw-*`,
-  `places/places-*.json` or other large run documents directly — the
-  coordinator goes through `query-places`, a worker through its brief. In
-  `20261115T075629Z-single-day` a services worker spent effort trying to read
-  the places artifact. The run's research folder, the documentation and the
-  agent definitions are what an agent reads. **Decided**: deny
-  `Read(runs/*/places/raw-*)` and `Read(runs/*/places/places-*.json)`; that a
-  subagent inherits the denial is checked when R4 is built, before the
-  slice relies on it.
+- **`R4` — the research workers' permissions are set by tool, not by path.**
+  *(part 3)* A worker's definition grants `Read`, `Write`, `WebSearch` and
+  `WebFetch` and no shell; nothing narrows `Read` and `Write` to the files the
+  brief draws its boundary around. In `20261115T075629Z-single-day` a services
+  worker spent effort trying to read the places artifact. **Scoped to the
+  workers** (owner, 2026-11-17), not the session: a project settings file
+  binds development sessions too, and the coordinator is no agent definition.
+  **Decided**: a `PreToolUse` hook in each worker's frontmatter,
+  `.claude/hooks/worker-paths.py <worker>`, an allow-list — read the brief,
+  `workers/contract/*.schema.json`, research-worker.md, source-records.md and
+  the agent definitions; read and write only its own result under
+  `<run>-results/`. Everything else is refused, the heavy run documents and
+  another worker's result among it. Done when the hook is tested offline and a
+  live worker meets its refusals. **Done, 2026-11-17.** **Live check**: in the
+  session that added the hook, a worker was refused nothing — agent
+  definitions load at session start. Repeated in a session that started with
+  the hook (Claude Code 2.1.311), a `research-sights` worker (haiku) on a copy
+  of `20261116T191702Z-single-day-alt`, one call each: read the contract
+  schema and research-worker.md, allowed; read `places/raw-water-1-001.json`,
+  the research plan and `research-services-*` under `-results/`, refused
+  ("reads its brief"); write into `workers/`, refused ("writes only its own
+  result"); write its own `-results/research-sights-*.json`, allowed. All
+  seven as expected: frontmatter hooks are honoured. That check read no brief
+  (the run predates them) and showed `brief-*.json` admitting the other
+  worker's brief; the hook now matches only `brief-<worker>-v*.json`, and a
+  read of another worker's brief or result is refused as such ("not another
+  worker's"). **Repeated the same day** with stub briefs in the copy: read its
+  own brief and its own result, allowed; read the `research-services` brief
+  and result, refused ("not another worker's"); read
+  `places/raw-water-1-001.json`, refused ("reads its brief"); write its own
+  result, allowed. All six as expected. The coordinator's *no web access*
+  (docs/plan/engineering.md § *The permission surface*) stays a rule in the
+  skill with no check behind it.
 
 ## Done when
 
@@ -766,6 +785,39 @@ settled; the prefetch's switch off gives the worker the same references as
 a minor version bump.
 
 **Part 3 — the rider and the run.** Changes the request; ends with the run.
+**Built in code 2026-11-17, package 0.9.0.** As built, where it differs from or
+settles the design above:
+
+- `RiderPreferences` holds the five fields; `resupply_every` is `{km}` or
+  `{minutes}`, exactly one, and `declined_places` OSM refs. A provenance key
+  in `stated` and `assumed` now reaches one level into `limits`, `rider` and
+  `preferences`, as `derived`'s did, so each preference keeps its own quote
+  and an amendment drops only the changed one's. Every preference field is
+  rider-only. The tracked example requests are migrated; run directories are
+  not, so an old run's request no longer reads (`rank-candidates` then ranks
+  without a priority and says so).
+- Funnel B: with `resupply_every`, the services' spans are its stretches
+  (minutes at the rider's speed, else the flat 16 km/h, reported) and each
+  stretch's best ranks first, `trigger: need`; then each long gap's single
+  cover, `dependency`; then `spread`. Inside a span a shop ranks before a tap.
+  A gap is between kept places of one service, the day's ends included, and
+  its cover is the kept places of the other services inside it.
+  `LONG_GAP_KM` starts at 30, discovery's gap warning — the fourth figure.
+- The stretch rollup is `query-places --stretches`, over the route bins; an
+  empty run under 5 km (`STRETCH_BREAK_KM`, a starting figure) stays inside the
+  stretch around it, at the route's ends too.
+- The rider's addition at stage 4 is named in the new request version's
+  `interests` and carried as `selected_by: rider`; no field of its own.
+- The step numbers stay (§4.1, §5).
+- **Measured on a copy of `20261116T191702Z`** with "a shop every 25 km":
+  four stretches; the needs rank Gospoda 8 ryb km 24.5, Rabat km 48.1, ABC
+  km 50.6 and the Siedlec shop km 82.5, and Zawonia's Dino km 64.7 ranks 7th —
+  both places the rider named by hand in slice 8. No dependency at 30 km. The
+  stretch view: *km 0–2 served; km 2–18 none; … km 25–47 none*, the longest
+  without 22 km.
+- **R4 is the workers' path hook** (§ *Carried in*): `.claude/hooks/worker-paths.py`,
+  run from both definitions' frontmatter, tested in
+  `tests/repo/test_worker_hook.py`. Done: its live check passed 2026-11-17.
 
 1. `RiderPreferences`: the three fields moved, `declined_places` and
    `resupply_every` added, every reader moved (§ *Rider preferences in one
@@ -775,7 +827,7 @@ a minor version bump.
 3. The stretch rollup in `query-places`.
 4. `save-research-plan` echoing `interests` and `stop_preferences`, and
    refusing a declined place (stage 4).
-5. R4: `.claude/settings.json`, the subagent denial checked first.
+5. R4: the workers' path hook, checked on a live worker first.
 6. Runtime tasks 1 and 2, and the tools' changes in SKILL.md.
 7. The run: the four figures fitted and written where each is stated, and the
    per-run figures recorded (§ *Done when*).

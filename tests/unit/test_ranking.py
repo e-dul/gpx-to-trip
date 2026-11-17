@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from helpers.place_helpers import _place
 
-from gpx_to_trip.models import ResearchCandidate, ResearchPlan, ResearchTopic
+from gpx_to_trip.models import ResearchCandidate, ResearchPlan, ResearchTopic, RouteInterval
 from gpx_to_trip.ranking import (
     PASS_BY_PER_DAY,
     REACH_OFFSET_M,
     apply_ranking,
+    interval_km,
     rank_candidates,
 )
 
@@ -236,3 +237,117 @@ def test_a_dense_kilometre_with_one_kept_member_is_no_cluster_and_is_reported():
     assert reported[55.0].dense and reported[55.0].too_few_members
     assert (reported[55.0].in_reach, reported[55.0].kept) == (11, 1)
     assert topic.cluster_threshold == 3.0
+
+
+# --- funnel B: the rider's need, then the long gap ---------------------------
+
+
+def _services(ranking):
+    return ranking.topic("research-services")
+
+
+def test_the_riders_rhythm_cuts_the_services_into_stretches_and_ranks_each_ones_best_first():
+    """'A shop every 25 km' over 60 km is three stretches, each with its best shop first."""
+    places = [
+        _place(2.0, "food", 1, name="Bar A"),
+        _place(3.0, "food", 2, name="Bar B"),
+        _place(30.0, "supplies", 3, name="Sklep"),
+        _place(55.0, "food", 4, name="Bar C"),
+    ]
+    services = _services(_rank(places, resupply_every=RouteInterval(km=25)))
+
+    assert services.stretch_km == 25
+    assert services.spans == 3
+    ranked = services.ranked()
+    assert [(p.ref, p.trigger) for p in ranked[:3]] == [
+        ("node/1", "need"),
+        ("node/3", "need"),
+        ("node/4", "need"),
+    ]
+    assert (ranked[3].ref, ranked[3].trigger) == ("node/2", "spread")
+
+
+def test_a_shop_ranks_before_a_tap_inside_a_stretch():
+    places = [
+        _place(5.0, "water", 1, name="Źródło", offset_m=10.0),
+        _place(6.0, "food", 2, name="Bar", offset_m=300.0),
+    ]
+    services = _services(_rank(places, resupply_every=RouteInterval(km=60)))
+
+    assert [p.ref for p in services.ranked()] == ["node/2", "node/1"]
+
+
+def test_a_long_gap_covered_once_makes_that_place_a_dependency():
+    """No food for 60 km and one shop of supplies: the day depends on that shop."""
+    places = [
+        _place(1.0, "supplies", 1, name="Sklep A"),
+        _place(2.0, "supplies", 2, name="Sklep B"),
+        _place(40.0, "supplies", 3, name="Sklep C"),
+        _place(45.0, "water", 4, name=None, tags={"amenity": "drinking_water"}),
+    ]
+    services = _services(_rank(places, quotas={"research-services": 1}))
+
+    gaps = {(g.category, g.covered_by) for g in services.dependencies}
+    # Food: none all day, covered by three shops and a tap -- no dependency.
+    assert not any(category == "food" for category, _ in gaps)
+    # Supplies: km 2-40 is 38 km, covered by nothing; km 40-60 is under the figure.
+    assert ("supplies", None) in gaps
+    # Water: km 0-45 is covered by three shops; km 45-60 is short.
+    ranked = services.ranked()
+    assert all(p.trigger in ("spread", "dependency") for p in ranked)
+
+
+def test_the_single_cover_of_a_long_gap_ranks_before_the_spread():
+    places = [
+        _place(1.0, "food", 1, name="Bar A"),
+        _place(2.0, "food", 2, name="Bar B"),
+        _place(45.0, "supplies", 3, name="Sklep"),
+        _place(59.0, "food", 4, name="Bar C"),
+    ]
+    services = _services(_rank(places, quotas={"research-services": 1}))
+
+    # Food: km 2-59 is 57 km with one shop inside it.
+    assert [(g.category, g.covered_by) for g in services.dependencies] == [("food", "node/3")]
+    first = services.ranked()[0]
+    assert (first.ref, first.trigger) == ("node/3", "dependency")
+
+
+def test_the_need_ranks_before_the_dependency():
+    places = [
+        _place(1.0, "food", 1, name="Bar A"),
+        _place(45.0, "supplies", 3, name="Sklep"),
+        _place(59.0, "food", 4, name="Bar C"),
+    ]
+    services = _services(_rank(places, resupply_every=RouteInterval(km=30)))
+
+    assert [(p.ref, p.trigger) for p in services.ranked()] == [
+        ("node/1", "need"),
+        ("node/3", "need"),
+        ("node/4", "spread"),
+    ]
+    # Bar A alone covers supplies' km 0-45, Sklep alone food's km 1-59.
+    assert {(g.category, g.covered_by) for g in services.dependencies} == {
+        ("supplies", "node/1"),
+        ("food", "node/3"),
+    }
+
+
+def test_a_rhythm_in_minutes_is_cut_at_the_riders_speed_and_says_so():
+    every, speed = interval_km(RouteInterval(minutes=30), 20.0)
+    assert (every, speed) == (10.0, 20.0)
+    every, speed = interval_km(RouteInterval(minutes=60), None)
+    assert (every, speed) == (16.0, 16.0)
+    assert interval_km(RouteInterval(km=25), 20.0) == (25, None)
+
+    ranking = _rank([], resupply_every=RouteInterval(minutes=30), speed_kmh=20.0)
+    assert ranking.resupply_every_km == 10.0
+    assert ranking.resupply_speed_kmh == 20.0
+    assert _services(ranking).spans == 6
+
+
+def test_places_to_see_carry_no_trigger():
+    places = [_place(5.0, "attraction", 1, name="Zamek")]
+    ranking = _rank(places, resupply_every=RouteInterval(km=10))
+
+    assert _sights(ranking).ranked()[0].trigger is None
+    assert _sights(ranking).stretch_km is None

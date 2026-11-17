@@ -515,3 +515,99 @@ def route_view(
             )
         )
     return view
+
+
+# The empty run of kilometres that breaks a service stretch. A village a
+# kilometre or two from the next is one stretch to a rider; five kilometres
+# with nothing is where "no shop" starts to matter. A starting figure.
+STRETCH_BREAK_KM = 5.0
+
+
+@dataclass(frozen=True)
+class ServiceStretch:
+    """A run of route that holds a service, or one that holds none (slice 8a funnel B).
+
+    Deliberately not a ``DensityWindow``: a window is a dense run of one
+    category, and this is the opposite question asked of several -- where a
+    rider can resupply and where they cannot -- so it holds a count per
+    category and the kilometres that could not be counted.
+    """
+
+    from_km: float
+    to_km: float
+    served: bool
+    counts: Mapping[str, int]
+    # Categories some bin of the stretch never counted: a failed query, which
+    # is unknown and not zero.
+    unknown: tuple[str, ...] = ()
+
+    @property
+    def length_km(self) -> float:
+        return round(self.to_km - self.from_km, 3)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "from_km": self.from_km,
+            "to_km": self.to_km,
+            "length_km": self.length_km,
+            "served": self.served,
+            "counts": dict(self.counts),
+            "unknown": list(self.unknown),
+        }
+
+
+def service_stretches(
+    bins: Sequence[DensityBin],
+    categories: Sequence[str],
+    break_km: float = STRETCH_BREAK_KM,
+) -> list[ServiceStretch]:
+    """The route cut at its gaps in service: stretches that hold one, and those that hold none.
+
+    A bin holds a service when any of ``categories`` counts one there. A run of
+    empty bins shorter than ``break_km`` stays inside the stretch around it;
+    a longer one is a stretch of its own, ``served`` false. Rolled up from the
+    route bins (D-23), so the counts are what discovery found within each
+    category's radius, not in reach.
+    """
+    if not bins:
+        return []
+    runs: list[list[DensityBin]] = []
+    for bin_ in bins:
+        served = any(bin_.counts.get(c, 0) > 0 for c in categories)
+        if runs and _served(runs[-1], categories) == served:
+            runs[-1].append(bin_)
+        else:
+            runs.append([bin_])
+    # A short empty run joins the served stretch beside it -- the one before,
+    # or at the route's start the one after -- and served neighbours join up.
+    merged: list[list[DensityBin]] = []
+    carried: list[DensityBin] = []
+    for run in runs:
+        served = _served(run, categories)
+        short = run[-1].to_km - run[0].from_km < break_km
+        if not served and short and len(runs) > 1:
+            if merged and _served(merged[-1], categories):
+                merged[-1].extend(run)
+            else:
+                carried.extend(run)
+        elif served and merged and _served(merged[-1], categories):
+            merged[-1].extend(run)
+        else:
+            merged.append([*carried, *run])
+            carried = []
+    if carried:
+        merged.append(carried)
+    return [
+        ServiceStretch(
+            from_km=run[0].from_km,
+            to_km=run[-1].to_km,
+            served=_served(run, categories),
+            counts={c: sum(b.counts.get(c, 0) for b in run) for c in categories},
+            unknown=tuple(c for c in categories if any(c not in b.counts for b in run)),
+        )
+        for run in merged
+    ]
+
+
+def _served(run: Sequence[DensityBin], categories: Sequence[str]) -> bool:
+    return any(b.counts.get(c, 0) > 0 for b in run for c in categories)

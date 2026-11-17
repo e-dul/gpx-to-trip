@@ -318,6 +318,102 @@ class RiderFacts(StrictModel):
 # what is accepted rather than learning it from a refusal (D-53).
 CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
 
+# An OpenStreetMap object as a ranking and a research candidate name it.
+PLACE_REF_PATTERN = r"^(node|way|relation)/[1-9][0-9]*$"
+
+
+class RouteInterval(StrictModel):
+    """A spacing along the route, as a distance or as riding time: exactly one.
+
+    The closest existing type is ``DailyLimits``' pairs of figures, and it
+    cannot hold the invariant this exists for: **exactly one unit, the one the
+    rider used**. Riders state a spacing both ways ("a shop every 25 km",
+    "resupply about every 30 min"); turning one into the other is a reader's
+    arithmetic, done where a speed is known and reported there, never stored as
+    if stated. Used by ``RiderPreferences.resupply_every``; any other "every
+    so often" the rider states takes the same shape.
+    """
+
+    km: PositiveFloat | None = None
+    minutes: PositiveFloat | None = None
+
+    @model_validator(mode="after")
+    def _one_unit(self) -> RouteInterval:
+        if (self.km is None) == (self.minutes is None):
+            raise ValueError(
+                "an interval takes km or minutes, exactly one: the unit the rider used"
+            )
+        return self
+
+
+class RiderPreferences(StrictModel):
+    """What the rider wants the plan to offer, as they stated it (slice 8a part 3).
+
+    The rule for a field here: the rider states it, and it shapes what the plan
+    offers -- not what the rider can ride (``limits``) or how they ride
+    (``rider``, D-54). Which fields a tool reads and which only the agent does:
+
+    - ``interests``, ``stop_preferences``: the agent only (D-62). No tool
+      matches the prose; ``save-research-plan`` echoes it.
+    - ``interest_categories``: ``resolve-stops``, ``rank-candidates`` and the
+      stop proposals order by it (D-53).
+    - ``declined_places``: ``save-research-plan`` refuses a plan carrying one.
+    - ``resupply_every``: ``rank-candidates``' funnel B trigger, and the
+      stretch view of ``query-places``.
+    """
+
+    interests: OneLineList = Field(default_factory=list)
+    interest_categories: list[CategoryName] = Field(
+        default_factory=list,
+        description=(
+            "The place categories the rider prioritises, as the discovery vocabulary names "
+            "them: the agent maps the rider's words onto them ('lakes' is natural) and the "
+            "words stay in 'stated'. A priority, not an exclusion -- a category left out is "
+            "still searched and still eligible -- and it does not steer discovery, which "
+            "searches the whole vocabulary (D-53). Empty means no priority."
+        ),
+    )
+    stop_preferences: OneLineList = Field(
+        default_factory=list,
+        description=(
+            "What the rider wants out of the stops themselves, in their own words: long "
+            "visits, or mostly riding along. §1 records it; no step here reasons about it. "
+            "It is not a figure and never becomes one -- it bears on whether to stop and on "
+            "which of several sourced durations to take, and a duration it scaled would be "
+            "a figure no source gave. A resupply rhythm is resupply_every, not a line here."
+        ),
+    )
+    declined_places: list[Annotated[str, Field(pattern=PLACE_REF_PATTERN)]] = Field(
+        default_factory=list,
+        max_length=MAX_LIST_ITEMS,
+        description=(
+            "Places the rider said they do not want, as OpenStreetMap refs ('way/123') the "
+            "agent read from their words, which stay in 'stated'. Kept across request "
+            "versions; save-research-plan refuses a plan carrying one."
+        ),
+    )
+    resupply_every: RouteInterval | None = Field(
+        default=None,
+        description=(
+            "How often the rider wants a shop within reach, in the unit they used: "
+            "rank-candidates ranks one services stretch per interval (funnel B's trigger). "
+            "None means the rider stated no rhythm, and only a long gap triggers."
+        ),
+    )
+
+    @field_validator("interests", "stop_preferences")
+    @classmethod
+    def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        return _bounded_lines(value, str(info.field_name))
+
+    @field_validator("interest_categories", "declined_places")
+    @classmethod
+    def _check_distinct(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        repeated = sorted({name for name in value if value.count(name) > 1})
+        if repeated:
+            raise ValueError(f"{info.field_name} names {', '.join(repeated)} more than once")
+        return value
+
 
 class TripRequest(StrictModel):
     """The user's request: route, dates, limits, and fixed decisions.
@@ -355,25 +451,11 @@ class TripRequest(StrictModel):
             "Rider facts that a tool reads, each one stated by the rider and never assumed (D-54)."
         ),
     )
-    interests: OneLineList = Field(default_factory=list)
-    interest_categories: list[CategoryName] = Field(
-        default_factory=list,
+    preferences: RiderPreferences = Field(
+        default_factory=RiderPreferences,
         description=(
-            "The place categories the rider prioritises, as the discovery vocabulary names "
-            "them: the agent maps the rider's words onto them ('lakes' is natural) and the "
-            "words stay in 'stated'. A priority, not an exclusion -- a category left out is "
-            "still searched and still eligible -- and it does not steer discovery, which "
-            "searches the whole vocabulary (D-53). Empty means no priority."
-        ),
-    )
-    stop_preferences: OneLineList = Field(
-        default_factory=list,
-        description=(
-            "What the rider wants out of the stops themselves, in their own words: long "
-            "visits, or mostly riding along. §1 records it; no step here reasons about it. "
-            "It is not a figure and never becomes one -- it bears on whether to stop and on "
-            "which of several sourced durations to take, and a duration it scaled would be "
-            "a figure no source gave."
+            "What the rider wants the plan to offer: interests, priorities, declined places, "
+            "a resupply rhythm. Each stated by the rider and never assumed."
         ),
     )
     mandatory_stops: OneLineList = Field(default_factory=list)
@@ -395,7 +477,7 @@ class TripRequest(StrictModel):
     def _check_line(cls, value: str, info: ValidationInfo) -> str:
         return _one_line(value, str(info.field_name))
 
-    @field_validator("interests", "stop_preferences", "mandatory_stops", "locked_decisions")
+    @field_validator("mandatory_stops", "locked_decisions")
     @classmethod
     def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
         return _bounded_lines(value, str(info.field_name))
@@ -418,24 +500,18 @@ class TripRequest(StrictModel):
     def _check_text(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _bounded_text(value, str(info.field_name))
 
-    @field_validator("interest_categories")
-    @classmethod
-    def _check_categories(cls, value: list[str]) -> list[str]:
-        repeated = sorted({name for name in value if value.count(name) > 1})
-        if repeated:
-            raise ValueError(f"interest_categories names {', '.join(repeated)} more than once")
-        return value
-
     def start_time_for(self, day: int) -> dt.time:
         """Start time for ``day``, falling back to the default."""
         return self.start_time_overrides.get(day, self.default_start_time)
 
 
-# The request fields a ``derived`` key may reach one level into: the ones whose
-# values are figures the agent can work out from the rider's words.
+# The request fields a provenance key may reach one level into, as in
+# 'limits.max_day_duration_h' or 'preferences.interests': the ones holding
+# several values the rider states separately.
 NESTED_REQUEST_FIELDS: dict[str, type[StrictModel]] = {
     "limits": DailyLimits,
     "rider": RiderFacts,
+    "preferences": RiderPreferences,
 }
 
 
@@ -514,15 +590,15 @@ class RequestAmendment(StrictModel):
     and slice 7e's run 2 made each correction by loading the previous record
     and editing it: ``notes`` grew by concatenation, and a quote the correction
     made false survived beside the new value. Here a field not named is carried
-    verbatim, a field named is replaced -- ``limits`` and ``rider`` one level
-    into them -- and ``save-request --amend`` refuses a changed value whose
+    verbatim, a field named is replaced -- ``limits``, ``rider`` and
+    ``preferences`` one level into them -- and ``save-request --amend`` refuses a changed value whose
     words are not in the amendment, so an old quote never covers a new figure.
     """
 
     request: dict[str, Any] = Field(
         description=(
             "The request fields this correction changes, each with its whole new value; "
-            "limits and rider take only the keys that change. A field not named keeps the "
+            "limits, rider and preferences take only the keys that change. A field not named keeps the "
             "previous version's value. null or an empty list clears a field."
         )
     )
@@ -548,6 +624,29 @@ class RequestAmendment(StrictModel):
     )
 
 
+def _check_request_key(key: str, account: str) -> None:
+    """A provenance key names a request field, or one level into a nested one."""
+    field, _, sub = key.partition(".")
+    if field not in TripRequest.model_fields:
+        raise ValueError(
+            f"{account} names {key!r}, which is not a request field. "
+            f"Known: {', '.join(sorted(TripRequest.model_fields))}."
+        )
+    if not sub:
+        return
+    nested = NESTED_REQUEST_FIELDS.get(field)
+    if nested is None or sub not in nested.model_fields:
+        known = ", ".join(
+            f"{name}.{inner}"
+            for name, model in NESTED_REQUEST_FIELDS.items()
+            for inner in model.model_fields
+        )
+        raise ValueError(
+            f"{account} names {key!r}, which is not a field one level into a request "
+            f"field. Known: {known}."
+        )
+
+
 class RequestRecord(StrictModel):
     """The request as §1 established it, with where every value came from.
 
@@ -569,15 +668,17 @@ class RequestRecord(StrictModel):
     stated: dict[str, str] = Field(
         default_factory=dict,
         description=(
-            "Request field name to the rider's own words it came from, quoted rather than "
-            "paraphrased. §1 records a constraint as given, and a paraphrase is the agent's "
-            "reading of it."
+            "Request field name -- or one level into limits, rider or preferences, as in "
+            "'preferences.interests' -- to the rider's own words it came from, quoted rather "
+            "than paraphrased. §1 records a constraint as given, and a paraphrase is the "
+            "agent's reading of it."
         ),
     )
     assumed: dict[str, str] = Field(
         default_factory=dict,
         description=(
-            "Request field name to why this value was assumed, as the labelled assumption "
+            "Request field name, or a dotted key as in 'stated', to why this value was "
+            "assumed, as the labelled assumption "
             "it has to become in the plan (R-03, A-11). A value with no reason is the "
             "silence §1 forbids planning around."
         ),
@@ -585,7 +686,7 @@ class RequestRecord(StrictModel):
     derived: dict[str, Derivation] = Field(
         default_factory=dict,
         description=(
-            "Request field name -- or one level into limits or rider, as in "
+            "Request field name -- or one level into limits, rider or preferences, as in "
             "'limits.max_day_duration_h' -- to the rider's words a value was worked out from "
             "and how (D-69): '09:00 start' and 'train ~17:00' give an 8 h day, which is the "
             "agent's arithmetic on the rider's words, neither a quote nor an assumption. A "
@@ -621,11 +722,7 @@ class RequestRecord(StrictModel):
     @classmethod
     def _check_provenance(cls, value: dict[str, str], info: ValidationInfo) -> dict[str, str]:
         for field, text in value.items():
-            if field not in TripRequest.model_fields:
-                raise ValueError(
-                    f"{info.field_name} names {field!r}, which is not a request field. "
-                    f"Known: {', '.join(sorted(TripRequest.model_fields))}."
-                )
+            _check_request_key(field, str(info.field_name))
             if not text.strip():
                 raise ValueError(
                     f"{info.field_name}[{field!r}] is empty. A field is accounted for by "
@@ -638,25 +735,7 @@ class RequestRecord(StrictModel):
     @classmethod
     def _check_derived_keys(cls, value: dict[str, Derivation]) -> dict[str, Derivation]:
         for key in value:
-            field, _, sub = key.partition(".")
-            if field not in TripRequest.model_fields:
-                raise ValueError(
-                    f"derived names {key!r}, which is not a request field. "
-                    f"Known: {', '.join(sorted(TripRequest.model_fields))}."
-                )
-            if not sub:
-                continue
-            nested = NESTED_REQUEST_FIELDS.get(field)
-            if nested is None or sub not in nested.model_fields:
-                known = ", ".join(
-                    f"{name}.{inner}"
-                    for name, model in NESTED_REQUEST_FIELDS.items()
-                    for inner in model.model_fields
-                )
-                raise ValueError(
-                    f"derived names {key!r}, which is not a field one level into a request "
-                    f"field. Known: {known}."
-                )
+            _check_request_key(key, "derived")
         return value
 
     @field_validator("open_questions")
@@ -1878,6 +1957,36 @@ class RankedPlace(StrictModel):
         ),
     )
     cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")
+    trigger: Literal["need", "dependency", "spread"] | None = Field(
+        default=None,
+        description=(
+            "Services only: why it ranks where it does. need -- the best of its "
+            "resupply_every stretch; dependency -- the one place covering a long gap; spread "
+            "-- the rest, round-robin over the spans. Null for places to see and unranked "
+            "entries."
+        ),
+    )
+
+
+class DependencyGap(StrictModel):
+    """A long gap in one service the other services cover once or not at all.
+
+    The closest existing type is ``survey.Gap``, a gap in one category over the
+    whole route; it cannot hold what funnel B ranks on: the day's gap among the
+    places in reach, and the single place standing in it (slice 8a funnel B).
+    """
+
+    category: str
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    length_km: NonNegativeFloat
+    covered_by: str | None = Field(
+        default=None,
+        description=(
+            "The one place of another service inside the gap, ranked as a dependency. Null "
+            "where none is: nothing to research, and a finding for placement."
+        ),
+    )
 
 
 class RankedCluster(StrictModel):
@@ -1958,6 +2067,17 @@ class TopicRanking(StrictModel):
     outside_span: int = Field(
         default=0, ge=0, description="The topic's discovered places outside the day's span."
     )
+    stretch_km: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "Services only: the resupply_every stretch the spans are cut by. Null where the "
+            "rider stated no rhythm and the spans are the quota's."
+        ),
+    )
+    dependencies: list[DependencyGap] = Field(
+        default_factory=list,
+        description="Services only: the long gaps covered once or not at all.",
+    )
 
     def ranked(self) -> list[RankedPlace]:
         """The ranked entries, in rank order."""
@@ -1987,6 +2107,24 @@ class CandidateRanking(StrictModel):
     budget: str
     priority: list[str] = Field(
         default_factory=list, description="The request's interest_categories (D-53)."
+    )
+    resupply_every: RouteInterval | None = Field(
+        default=None, description="The request's resupply_every, as the rider stated it."
+    )
+    resupply_every_km: PositiveFloat | None = Field(
+        default=None,
+        description=("resupply_every as a distance: as stated, or minutes at resupply_speed_kmh."),
+    )
+    resupply_speed_kmh: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "The speed a rhythm in minutes was turned into km at: the rider's avg_speed_kmh, "
+            "else the project's flat speed. A flat-ground figure, labelled as such; null "
+            "where the rider gave km."
+        ),
+    )
+    long_gap_km: PositiveFloat | None = Field(
+        default=None, description="The gap length past which a single cover is a dependency."
     )
     reach_offset_m: float
     near_reach_offset_m: float

@@ -68,6 +68,7 @@ __all__ = [
     "candidate_spend",
     "claim_counts",
     "claim_issues",
+    "declined_issues",
     "fill_candidate_caps",
     "floor_issues",
     "label_for",
@@ -616,6 +617,40 @@ def _span_issues(plan: ResearchPlan) -> list[Issue]:
                 "span is wrong or the day does not ride past them."
             ),
             detail={"candidates": outside[:20], "total": len(outside)},
+        )
+    ]
+
+
+def declined_issues(
+    plan: ResearchPlan, declined: Sequence[str], request_path: str | None
+) -> list[Issue]:
+    """Refuse a plan carrying a place the rider declined (slice 8a stage 4).
+
+    A declined place is the request's, kept across plan versions, so a later
+    plan cannot bring it back by forgetting a note: a rider who changed their
+    mind says so in a new request version.
+    """
+    refused = set(declined)
+    carried = [
+        {"topic": topic.name, "candidate_ref": candidate.ref(), "name": candidate.name}
+        for topic in plan.topics
+        for candidate in topic.candidates
+        if candidate.ref() in refused
+    ]
+    if not carried:
+        return []
+    return [
+        Issue(
+            code="research_plan_declined_place",
+            severity="error",
+            message=(
+                f"The plan carries {len(carried)} place(s) the rider declined in "
+                f"{request_path or 'the request'}: "
+                + ", ".join(c["name"] or c["candidate_ref"] for c in carried)
+                + ". Take them out, or record the rider taking the decline back in a new "
+                "request version."
+            ),
+            detail={"request_record": request_path, "candidates": carried},
         )
     ]
 

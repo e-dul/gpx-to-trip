@@ -9,8 +9,10 @@
     "max_ascent_m": 1000.0,
     "max_day_duration_h": 8.0
   },
-  "interests": [
-    "historic sites"
-  ],
-  "notes": "The smallest realistic request: one track, one day, no stage boundary to choose. No trip dates are set, so this is an undated planning scenario."
+  "notes": "The smallest realistic request: one track, one day, no stage boundary to choose. No trip dates are set, so this is an undated planning scenario.",
+  "preferences": {
+    "interests": [
+      "historic sites"
+    ]
+  }
 }

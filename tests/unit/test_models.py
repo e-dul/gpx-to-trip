@@ -22,6 +22,7 @@ from gpx_to_trip.models import (
     Plan,
     PlannedStop,
     ResearchCandidate,
+    RiderPreferences,
     Source,
     TripRequest,
     WorkerResult,
@@ -243,8 +244,9 @@ def test_a_length_bound_travels_with_the_field_into_the_schema():
     properties = TripRequest.model_json_schema()["properties"]
 
     assert properties["title"]["maxLength"] == MAX_LINE_CHARS
-    assert properties["interests"]["maxItems"] == MAX_LIST_ITEMS
-    assert properties["interests"]["items"]["maxLength"] == MAX_LINE_CHARS
+    interests = RiderPreferences.model_json_schema()["properties"]["interests"]
+    assert interests["maxItems"] == MAX_LIST_ITEMS
+    assert interests["items"]["maxLength"] == MAX_LINE_CHARS
     assert any(option.get("maxLength") == MAX_TEXT_CHARS for option in properties["notes"]["anyOf"])
     # The validator still runs: what no keyword states is a line break or a
     # control character.
@@ -270,12 +272,12 @@ def test_notes_reject_control_characters():
 
 def test_a_list_field_is_count_bounded():
     with pytest.raises(ValidationError, match="at most 50 items"):
-        TripRequest(**_request(interests=["x"] * (MAX_LIST_ITEMS + 1)))
+        RiderPreferences(interests=["x"] * (MAX_LIST_ITEMS + 1))
 
 
 def test_a_rejected_field_is_named_with_its_index():
     with pytest.raises(ValidationError, match=r"interests\[1\]"):
-        TripRequest(**_request(interests=["historic sites", "river\nviews"]))
+        RiderPreferences(interests=["historic sites", "river\nviews"])
 
 
 def test_accepted_text_is_kept_exactly_as_given():
@@ -343,20 +345,22 @@ def test_what_the_agent_writes_is_published_and_what_a_tool_writes_is_not():
 def test_an_interest_category_is_a_discovery_category_name():
     """The vocabulary is the one `places` owns; a name outside it is refused (D-53)."""
     base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
-    assert TripRequest.model_validate({**base, "interest_categories": ["natural"]})
+    assert TripRequest.model_validate({**base, "preferences": {"interest_categories": ["natural"]}})
     with pytest.raises(ValidationError):
-        TripRequest.model_validate({**base, "interest_categories": ["lakes"]})
+        TripRequest.model_validate({**base, "preferences": {"interest_categories": ["lakes"]}})
 
 
 def test_an_interest_category_is_named_once():
     base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
     with pytest.raises(ValidationError, match="more than once"):
-        TripRequest.model_validate({**base, "interest_categories": ["food", "food"]})
+        TripRequest.model_validate(
+            {**base, "preferences": {"interest_categories": ["food", "food"]}}
+        )
 
 
 def test_the_schema_publishes_the_category_vocabulary():
     """A caller reads the accepted names from `schema` rather than from a refusal."""
-    schema = TripRequest.model_json_schema()
+    schema = RiderPreferences.model_json_schema()
     items = schema["properties"]["interest_categories"]["items"]
     assert items["enum"] == list(CATEGORIES)
 

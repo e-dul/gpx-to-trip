@@ -17,7 +17,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
-from .cli_support import add_command, add_run_option, call_parameters
+from .cli_support import add_command, add_run_option, call_parameters, newest_request
 from .models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -25,14 +25,13 @@ from .models import (
     Prefetch,
     PrefetchedReference,
     RankedPlace,
-    RequestRecord,
     Source,
 )
 from .prefetch import DEFAULT_LIMIT, host, prefetch, references
 from .ranking import rank_candidates, read_ranking
 from .research import PREFETCH, RANKING
 from .result import Issue, Result
-from .runs import Run, document_read, open_run
+from .runs import document_read, open_run
 from .stops import discovered_places
 
 __all__ = ["add_subcommands"]
@@ -73,18 +72,6 @@ def _add_rank_candidates(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_rank_candidates)
 
 
-def _priority(run: Run) -> tuple[list[str], str | None]:
-    """The request's interest_categories, and the record they were read from."""
-    read = document_read(run, "request-record")
-    if read.path is None:
-        return [], None
-    try:
-        record = RequestRecord.model_validate_json(read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return [], None
-    return list(record.request.interest_categories), str(read.row["path"]) if read.row else None
-
-
 def _handle_rank_candidates(args: argparse.Namespace) -> Result:
     """Rank the day's candidates per topic and save the ranking as a revision over places."""
     command = "rank-candidates"
@@ -113,7 +100,9 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         )
 
     budget = RESEARCH_BUDGETS[args.budget]
-    priority, request_path = _priority(run)
+    request, request_path = newest_request(run)
+    preferences = request.preferences if request is not None else None
+    priority = list(preferences.interest_categories) if preferences else []
     places_relative = str(read.row["path"]) if read.row else str(read.path)
     ranking = rank_candidates(
         discovered.places,
@@ -125,6 +114,8 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         budget=budget.name,
         places_path=places_relative,
         priority=priority,
+        resupply_every=preferences.resupply_every if preferences else None,
+        speed_kmh=request.rider.avg_speed_kmh if request is not None else None,
     )
     version = run.next_number(RANKING, directory="places", numbering="version")
     ranking = ranking.model_copy(
@@ -151,6 +142,24 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                 detail={},
             )
         )
+    if ranking.resupply_speed_kmh is not None:
+        issues.append(
+            Issue(
+                code="ranking_resupply_from_minutes",
+                severity="info",
+                message=(
+                    f"The rider's rhythm of {ranking.resupply_every.minutes:g} min "  # type: ignore[union-attr]
+                    f"was cut into {ranking.resupply_every_km:g} km stretches at "
+                    f"{ranking.resupply_speed_kmh:g} km/h, a flat-ground speed; on climbs a "
+                    "stretch takes longer than the rider asked."
+                ),
+                detail={
+                    "minutes": ranking.resupply_every.minutes,  # type: ignore[union-attr]
+                    "km": ranking.resupply_every_km,
+                    "speed_kmh": ranking.resupply_speed_kmh,
+                },
+            )
+        )
     topics = []
     for topic in ranking.topics:
         ranked = topic.ranked()
@@ -163,6 +172,10 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                 "ranked": len(ranked),
                 "cut": topic.cut_counts,
                 "minor_kinds_cut": topic.minor_kinds_cut,
+                # Funnel B: the stretches the rider's rhythm cut, and the long
+                # gaps a single place covers.
+                "stretch_km": topic.stretch_km,
+                "dependencies": [d.model_dump() for d in topic.dependencies],
                 "near_reach": {
                     "count": len(topic.near_reach),
                     "places": [
@@ -186,7 +199,13 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                     for c in topic.clusters
                 ],
                 "top": [
-                    {**_named(p), "rank": p.rank, "categories": p.categories, "cluster": p.cluster}
+                    {
+                        **_named(p),
+                        "rank": p.rank,
+                        "categories": p.categories,
+                        "cluster": p.cluster,
+                        **({"trigger": p.trigger} if p.trigger else {}),
+                    }
                     for p in ranked[:RANKED_IN_RESPONSE]
                 ],
             }
@@ -200,6 +219,12 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         "to_km": to_km,
         "budget": budget.name,
         "priority": priority,
+        "resupply_every": (
+            ranking.resupply_every.model_dump(exclude_none=True) if ranking.resupply_every else None
+        ),
+        "resupply_every_km": ranking.resupply_every_km,
+        "resupply_speed_kmh": ranking.resupply_speed_kmh,
+        "long_gap_km": ranking.long_gap_km,
         "places_read": read.to_dict(),
         "reach_offset_m": ranking.reach_offset_m,
         "cluster_factor": ranking.cluster_factor,

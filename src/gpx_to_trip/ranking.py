@@ -15,13 +15,22 @@ topic, over one day's span:
    priority order, so the order bites where the ranking holds more than the
    quota admits. A run of dense kilometres is a cluster, ranked once.
 
-Three figures here are starting figures, fitted at slice 8a's run:
-``REACH_OFFSET_M`` (from D-31), ``CLUSTER_FACTOR`` and the minor kinds.
+Funnel B, the services, has two rules of its own (§ *Funnel B*): the
+rider's ``resupply_every`` cuts the day into stretches and the best of each
+ranks first (``need``), and a long gap in one service that the others cover
+once makes that one place a ``dependency``. The trigger is the ranking's,
+not the worker's.
+
+Four figures here are starting figures, fitted at slice 8a's run:
+``REACH_OFFSET_M`` (from D-31), ``CLUSTER_FACTOR``, ``LONG_GAP_KM`` and the
+minor kinds.
 Pure but for ``read_ranking``: no network.
 """
 
 from __future__ import annotations
 
+import itertools
+import math
 import statistics
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -32,12 +41,15 @@ from typing import Any
 from .models import (
     CandidateRanking,
     ClusterBin,
+    DependencyGap,
     RankedCluster,
     RankedPlace,
     ResearchPlan,
     ResearchTopic,
+    RouteInterval,
     TopicRanking,
 )
+from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import Place, priority_rank
 from .result import Issue
 from .stops import DEFAULT_REACH_BUDGET_M, OFFSET_COST_WEIGHT
@@ -45,12 +57,14 @@ from .stops import DEFAULT_REACH_BUDGET_M, OFFSET_COST_WEIGHT
 __all__ = [
     "CLUSTER_FACTOR",
     "FUNNELS",
+    "LONG_GAP_KM",
     "MINOR_KINDS",
     "NEAR_REACH_OFFSET_M",
     "PASS_BY_PER_DAY",
     "REACH_OFFSET_M",
     "Funnel",
     "apply_ranking",
+    "interval_km",
     "rank_candidates",
     "read_ranking",
 ]
@@ -90,6 +104,16 @@ CLUSTER_REPORT_SHARE = 0.5
 # chooses the member that stands for the cluster.
 REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
 
+# A gap in one service longer than this, which the other services cover with
+# one place or none, makes that place a dependency (funnel B). The starting
+# figure is discovery's gap warning (survey.DEFAULT_GAP_WARNING_KM); route 2's
+# food gap was 56.5 km and its supplies gap 25.6 km. Fitted at the run.
+LONG_GAP_KM = 30.0
+
+# The services that are a shop. Water is an addition beside them, not the
+# base: inside a stretch a shop ranks before a tap.
+SHOP_CATEGORIES = frozenset({"food", "supplies"})
+
 # What a pass-by is: a place with a view and nothing to settle. Unnamed, so
 # stage 1 kept it from research, and in reach, so the day passes it.
 PASS_BY_KINDS: tuple[tuple[str, str], ...] = (
@@ -115,6 +139,9 @@ class Funnel:
     unnamed_is_cut: bool
     minor_kinds: bool
     clusters: bool
+    # Funnel B: the rider's resupply rhythm and the long gaps trigger, and a
+    # shop ranks before a tap.
+    resupply: bool = False
 
 
 # Keyed by the worker, as the research budget is: the identity a plan already
@@ -133,8 +160,26 @@ FUNNELS: dict[str, Funnel] = {
         unnamed_is_cut=False,
         minor_kinds=False,
         clusters=False,
+        resupply=True,
     ),
 }
+
+
+def interval_km(
+    every: RouteInterval | None, speed_kmh: float | None
+) -> tuple[float | None, float | None]:
+    """An interval as a distance, and the speed minutes were turned at.
+
+    Minutes are turned at the rider's own average speed where they gave one,
+    else the project's flat speed: a figure for spacing stretches, not a
+    schedule, and the caller records which speed it took.
+    """
+    if every is None:
+        return None, None
+    if every.km is not None:
+        return every.km, None
+    speed = speed_kmh or DEFAULT_FLAT_SPEED_KMH
+    return round(speed * (every.minutes or 0) / 60.0, 3), speed
 
 
 def rank_candidates(
@@ -149,13 +194,20 @@ def rank_candidates(
     places_path: str,
     priority: Sequence[str] = (),
     cluster_factor: float = CLUSTER_FACTOR,
+    resupply_every: RouteInterval | None = None,
+    speed_kmh: float | None = None,
+    long_gap_km: float = LONG_GAP_KM,
 ) -> CandidateRanking:
     """Each funnel's cut and order over the day's span, and the day's pass-by list.
 
     ``quotas`` is the budget's quota per worker: a topic's spans are one per
-    retrieval, so the spread is the quota's. ``source_ids`` are the discovery
-    sources per category, carried so a brief cites them (D-41).
+    retrieval, so the spread is the quota's -- except for the services when
+    the rider stated ``resupply_every``, whose spans are its stretches.
+    ``source_ids`` are the discovery sources per category, carried so a brief
+    cites them (D-41). ``speed_kmh`` is the rider's own, for a rhythm in
+    minutes.
     """
+    every_km, speed = interval_km(resupply_every, speed_kmh)
     topics = [
         _rank_topic(
             worker,
@@ -167,6 +219,8 @@ def rank_candidates(
             quota=quotas.get(worker),
             priority=priority,
             cluster_factor=cluster_factor,
+            stretch_km=every_km if funnel.resupply else None,
+            long_gap_km=long_gap_km,
         )
         for worker, funnel in FUNNELS.items()
     ]
@@ -179,6 +233,10 @@ def rank_candidates(
         places=places_path,
         budget=budget,
         priority=list(priority),
+        resupply_every=resupply_every,
+        resupply_every_km=every_km,
+        resupply_speed_kmh=speed,
+        long_gap_km=long_gap_km,
         reach_offset_m=REACH_OFFSET_M,
         near_reach_offset_m=NEAR_REACH_OFFSET_M,
         cluster_factor=cluster_factor,
@@ -242,10 +300,15 @@ def _cut(entry: RankedPlace, funnel: Funnel) -> str | None:
     return None
 
 
-def _key(entry: RankedPlace, priority: Sequence[str]) -> tuple[Any, ...]:
-    """Stage 2's order inside a span: the rider's priority, a name, then the nearer."""
+def _key(entry: RankedPlace, priority: Sequence[str], shops_first: bool = False) -> tuple[Any, ...]:
+    """Stage 2's order inside a span: the rider's priority, a name, then the nearer.
+
+    For the services a shop comes before a tap after the priority: water is an
+    addition beside the shops, not the base.
+    """
     return (
         min(priority_rank(c, priority) for c in entry.categories),
+        0 if not shops_first or SHOP_CATEGORIES & set(entry.categories) else 1,
         0 if entry.name else 1,
         entry.offset_m,
         entry.at_km,
@@ -264,6 +327,8 @@ def _rank_topic(
     quota: int | None,
     priority: Sequence[str],
     cluster_factor: float,
+    stretch_km: float | None = None,
+    long_gap_km: float = LONG_GAP_KM,
 ) -> TopicRanking:
     everything = _entries(discovered, funnel.categories, source_ids)
     inside = [e for e in everything if from_km <= e.at_km <= to_km]
@@ -294,25 +359,58 @@ def _rank_topic(
         e for e in entries if e.cut is None and (e.cluster is None or e.ref in representatives)
     ]
 
-    spans = max(1, quota or 1)
-    width = (to_km - from_km) / spans if to_km > from_km else 1.0
+    if stretch_km and to_km > from_km:
+        spans = max(1, math.ceil((to_km - from_km) / stretch_km - 1e-9))
+        width = stretch_km
+    else:
+        spans = max(1, quota or 1)
+        width = (to_km - from_km) / spans if to_km > from_km else 1.0
     by_span: dict[int, list[RankedPlace]] = {}
+    span_of: dict[str, int] = {}
     for unit in units:
         index = min(int((unit.at_km - from_km) / width), spans - 1) if width else 0
         by_span.setdefault(index, []).append(unit)
+        span_of[unit.ref] = index
     for members in by_span.values():
-        members.sort(key=lambda e: _key(e, priority))
+        members.sort(key=lambda e: _key(e, priority, funnel.resupply))
 
+    dependencies = (
+        _dependencies(entries, funnel.categories, from_km, to_km, long_gap_km)
+        if funnel.resupply
+        else []
+    )
     ranks: dict[str, tuple[int, int]] = {}
+    triggers: dict[str, str] = {}
+
+    def take(entry: RankedPlace, trigger: str) -> None:
+        if entry.ref not in ranks:
+            ranks[entry.ref] = (len(ranks) + 1, span_of[entry.ref])
+            triggers[entry.ref] = trigger
+
+    # Funnel B: the rider's stated need first, the best of each stretch; then
+    # the safety trigger, each long gap's one cover along the route.
+    if funnel.resupply and stretch_km:
+        for index in sorted(by_span):
+            take(by_span[index][0], "need")
+    by_ref = {u.ref: u for u in units}
+    for gap in dependencies:
+        if gap.covered_by in by_ref:
+            take(by_ref[gap.covered_by], "dependency")
     depth = 0
     while len(ranks) < len(units):
         for index in sorted(by_span):
             if depth < len(by_span[index]):
-                ranks[by_span[index][depth].ref] = (len(ranks) + 1, index)
+                take(by_span[index][depth], "spread")
         depth += 1
 
     entries = [
-        e.model_copy(update={"rank": ranks[e.ref][0], "span": ranks[e.ref][1]})
+        e.model_copy(
+            update={
+                "rank": ranks[e.ref][0],
+                "span": ranks[e.ref][1],
+                "trigger": triggers[e.ref] if funnel.resupply else None,
+            }
+        )
         if e.ref in ranks
         else e
         for e in entries
@@ -331,7 +429,49 @@ def _rank_topic(
         minor_kinds_cut=dict(sorted(minor.items())),
         near_reach=near,
         outside_span=len(everything) - len(inside),
+        stretch_km=stretch_km if funnel.resupply else None,
+        dependencies=dependencies,
     )
+
+
+def _dependencies(
+    entries: Sequence[RankedPlace],
+    categories: Sequence[str],
+    from_km: float,
+    to_km: float,
+    long_gap_km: float,
+) -> list[DependencyGap]:
+    """Each service's long gaps among the kept places, and their single cover.
+
+    A gap runs between consecutive kept places of one service, the day's ends
+    included. Past ``long_gap_km``, the kept places of the other services
+    inside it are D-35's coverage; one is a dependency, none is a gap nothing
+    covers -- reported, with nothing to research.
+    """
+    kept = [e for e in entries if e.cut is None]
+    found: list[DependencyGap] = []
+    for category in categories:
+        marks = sorted(e.at_km for e in kept if category in e.categories)
+        bounds = [from_km, *marks, to_km]
+        for lo, hi in itertools.pairwise(bounds):
+            if hi - lo <= long_gap_km:
+                continue
+            covering = sorted(
+                (e for e in kept if category not in e.categories and lo < e.at_km < hi),
+                key=lambda e: e.at_km,
+            )
+            if len(covering) > 1:
+                continue
+            found.append(
+                DependencyGap(
+                    category=category,
+                    from_km=round(lo, 3),
+                    to_km=round(hi, 3),
+                    length_km=round(hi - lo, 3),
+                    covered_by=covering[0].ref if covering else None,
+                )
+            )
+    return sorted(found, key=lambda g: (g.from_km, g.category))
 
 
 def _clusters(

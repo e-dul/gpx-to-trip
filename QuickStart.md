@@ -538,7 +538,10 @@ of the day's span with its rank, or the stage-1 reason it was cut
 (`out_of_reach` past 500 m, `minor_kind`, `unnamed` for the sights), and the
 clusters, each ranked once through a representative. The order is the
 request's `interest_categories`, then spread: one equal span per retrieval of
-the `--budget`'s quota, filled round-robin. A cluster is a run of kilometres
+the `--budget`'s quota, filled round-robin. The services rank by the rider's
+`resupply_every` first — its stretches are their spans, the best of each
+`trigger: need` — then a long gap's one cover, `dependency` (D-82); the
+response gives each topic's `stretch_km` and `dependencies`. A cluster is a run of kilometres
 whose in-reach count is at least three times the day's median, with two or
 more places stage 1 kept. The response gives the cut counts per reason and per
 minor kind, what sits between 500 and 800 m, the clusters with
@@ -650,11 +653,19 @@ planner supplied and a limit the rider stated are the same field in a
 `TripRequest`, and §1's whole instruction is not to plan around a silence, so
 the distinction has to be recorded beside it (D-42). It also refuses a field
 recorded as both stated and assumed, a decision only the rider can make
-(`interests`, `interest_categories`, `rider`, `mandatory_stops`,
+(`preferences` and any field of it, `rider`, `mandatory_stops`,
 `locked_decisions`, `notes`) recorded as an
 assumption, a preferred limit past its own maximum, and a `track` that does not
 resolve to a readable file — that last one is caught here rather than at §2,
 before the run has spent a query or a retrieval on a path that leads nowhere.
+
+The `preferences` group holds what the rider wants the plan to offer, each
+field saying which tool reads it (D-81): `interests` and `stop_preferences`,
+the agent's to read; `interest_categories`, an order (D-53);
+`declined_places`, OSM refs `save-research-plan` refuses a plan carrying; and
+`resupply_every`, `km` or `minutes`, the services' trigger (D-82). A
+provenance key may reach one level in, `"preferences.interests"`, so each
+keeps its own quote.
 
 The `rider` group holds what the rider says about themselves that a tool
 computes with: `avg_speed_kmh`, which replaces the speed model, and
@@ -669,7 +680,7 @@ the rider's own spelling of the track beside the resolved path to pass to later
 calls.
 
 A correction is `--amend` with a `request-amendment` file: the request fields
-it changes (`limits` and `rider` one level in, a field not named carried
+it changes (`limits`, `rider` and `preferences` one level in, a field not named carried
 verbatim, null or an empty list clearing one) and the words for each changed
 value in `stated`, `derived` or `assumed`. The previous version's provenance
 for a changed value is dropped, and a changed value with no words of its own is
@@ -706,6 +717,15 @@ by the `key=value` tags the categories query on, most first (`historic=castle
 message names the first eight, which is what the event log keeps.
 `source_ids` names the discovery source each listed category cites. A name here
 is not a match (D-55).
+
+`--stretches` is a view over the run's route bins instead (D-82): the route cut
+into stretches that hold a service and stretches that hold none — *km 0–30: 4
+food; km 30–64: none* — over `food`, `supplies` and `water` unless
+`--category` names others, `--from-km`/`--to-km` bounding it. A run of fewer
+than 5 km with none stays inside the stretch around it. The request's
+`resupply_every` is given beside them, and a stretch with none longer than it
+is reported (`stretch_longer_than_resupply_every`). The counts are discovery's
+per kilometre within each category's radius, not what is in reach or open.
 
 ### resolve-stops
 

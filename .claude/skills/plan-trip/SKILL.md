@@ -117,21 +117,26 @@ other way is refused (`request_lock_dropped`, D-72).
   figure (D-69).
 - **An assumption says why.** `assumed` is field to reason, and it has to reach
   the plan's `assumptions` as well — a record is not the plan.
-- **A decision is never assumed.** `interests`, `interest_categories`,
-  `rider`, `stop_preferences`, `mandatory_stops`, `locked_decisions` and `notes` are the
-  rider saying what the trip is for. Ask, or leave the field empty and record
-  the question.
+- **A decision is never assumed.** `preferences` (every field of it),
+  `rider`, `mandatory_stops`, `locked_decisions` and `notes` are the rider
+  saying what the trip is for. Ask, or leave the field empty and record the
+  question.
+- **Each preference keeps its own quote**: `stated` takes a dotted key,
+  `"preferences.interests": "castles would be nice"`, as `derived` does.
 - **A value the rider states that a tool computes with goes in its typed
   field, mapped by you; their words stay in `stated`.** `schema --model
   trip-request` lists the fields and the values each accepts. *"Lakes and old
-  churches"* is `interest_categories: ["natural", "attraction"]`, a priority
-  and not an exclusion (D-53); *"I ride about 20"* is
+  churches"* is `preferences.interest_categories: ["natural", "attraction"]`,
+  a priority and not an exclusion (D-53); *"a shop at least every 25 km"* is
+  `preferences.resupply_every: {"km": 25}` and *"resupply about every 30
+  min"* is `{"minutes": 30}`, the rider's unit kept; *"I ride about 20"* is
   `rider.avg_speed_kmh: 20` (D-54). Never assumed; an empty field means the
   project's default.
-- **`stop_preferences` is what the rider wants out of the stops**, in their own
-  words — long visits, or mostly riding along. Record it and plan nothing
-  around it: nothing reads it yet, and a silence is a rider with no
-  preference.
+- **`preferences.stop_preferences` is what the rider wants out of the stops**,
+  in their own words — long visits, or mostly riding along. Record it and plan
+  nothing around it: no tool reads it, `save-research-plan` echoes it, and a
+  silence is a rider with no preference. A resupply rhythm is
+  `resupply_every`, not a line here.
 - **Distinguish preferred from max limits.** Never restate one as the other,
   and never relax a hard limit later to make a plan fit (R-02).
 - **No start date means tomorrow, labelled as an assumption** (A-11), in the
@@ -273,8 +278,9 @@ uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>
   decided for a line read the same way (`carried`), and
   `stop_decision_not_carried` names a decision to make again.
 - **A line that names no place** comes back unresolved like a name nothing
-  matched. Decide what it is: a preference moves to `interests` (and
-  `interest_categories` where it maps) in a new request version, the quote kept;
+  matched. Decide what it is: a preference moves to `preferences.interests`
+  (and `interest_categories` where it maps) in a new request version, the
+  quote kept;
   a stop stays a named unresolved constraint, and step 4 marks every day it
   could fall in provisional.
 - **An answer the rider gives here completes the request**, it does not
@@ -335,15 +341,15 @@ is never cut to fit**: split it over two questions, or name what you left out
 in the question itself (slice 8: Żmigród dropped from a five-way choice
 without a word). Judgement; nothing checks it.
 
-- **What research spends on — experimental (D-67).** Pick the candidates you
-  mean to research (step 5a's selection, not yet saved). Tell the rider, in
-  their terms, the kinds of place it covers — "the fortress, two palaces, ridge
-  viewpoints, Świdnica's old town" — and **name the few places it would spend
-  most on**, with what research would establish: "most of it goes on Srebrna
-  Góra fortress and the Świdnica tower: hours and entry on your date". Read the
-  request's `interests` and `stop_preferences` first; they are easy to lose in
-  a long run. Then ask what to leave out, or what kind of place they are not
-  interested in. Nothing is ranked.
+- **What research spends on** (D-67), from step 5a's ranking and prefetch
+  (run them first). Show the counts per category the ranking left, then the
+  names you would take from its top, each with its prefetched `first_line`
+  labelled *Wikipedia*, the claims it would settle and each claim's lead or
+  *no lead*. For the services, show `query-places --stretches --run <run>`
+  beside the rider's `resupply_every`, and ask what to find near each main
+  stop (a sight, the meal) and where to resupply between them. Read the
+  request's `preferences` first; they are easy to lose in a long run. Then ask
+  what to leave out and what to add.
 - **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
   buffer of room before its deadline. Ask *whether* to fill it and with how
@@ -354,11 +360,14 @@ without a word). Judgement; nothing checks it.
 
 Where the answers go:
 
-- A declined place or kind: leave it out of the selection you save in 5a — a
-  second `save-research-plan` is a second pass under D-64, not a replacement —
-  and write it to `interests` in a new request version, the rider's words
-  quoted in `stated` (`save-request`). Never to `locked_decisions`:
+- A declined place: its OSM ref to `preferences.declined_places` in a new
+  request version (`save-request --amend`), the rider's words quoted in
+  `stated`; `save-research-plan` refuses a plan carrying it. A declined kind:
+  the words to `preferences.interests`. Never to `locked_decisions`:
   `resolve-stops` reads those lines as stops.
+- An added place: name it in the same new request version's
+  `preferences.interests`, and carry it in the research plan as
+  `selected_by: rider` — in the first plan, not a second pass.
 - Every answer, including "keep it as it is" and a reason the rider gave:
 
   ```bash
@@ -378,7 +387,8 @@ definition holds its own topic; do not restate either in a brief.
 #### 5a. Distribute the budget before any of it is spent
 
 Rank the day's candidates, then prefetch their references, before §4.1's
-question — both are code, and the first lines help the rider decide:
+question — both are code, and the first lines help the rider decide. A
+changed request (§4.1's answers) is a new rank:
 
 ```bash
 uv run gpx-to-trip rank-candidates --run <run> --day <n> --from-km <a> --to-km <b>
@@ -418,15 +428,17 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   `models.py` gives each one's bar). What you want beyond them is the
   candidate's `note`. Two topics may research one place for different claims,
   never the same claim (refused).
-- **The services topic usually has no candidates.** Read each category's
-  longest gap and `longest_gap_covered_by` first: a water gap holding 26 shops
-  within 300 m of the track is not a dependency (D-35). A candidate only where
-  the day turns on one — a single shop across a long gap, one tap on a stretch —
-  or where the rider asked for one ("recommend somewhere for a snack"): then
-  `selected_by: rider`, and the worker researches it whatever the gaps say.
-  A quota with no candidates is a legitimate, recorded outcome, and
-  `save-research-plan` records it itself: its response's `not_delegated` names
-  the topic and the result it wrote (D-70).
+- **The services' candidates are the ranking's triggers.** Each ranked
+  service carries one: `need`, the best of a `resupply_every` stretch;
+  `dependency`, the one place covering a long gap (`dependencies` names the
+  gap, and one with `covered_by: null` is a finding for step 6, nothing to
+  research); `spread`, the rest. Take the `need` and `dependency` entries, and
+  what the rider asked for at §4.1 as `selected_by: rider`. With none of them,
+  the topic has no candidates — a legitimate, recorded outcome
+  `save-research-plan` writes itself (`not_delegated`, D-70).
+- **Read its `preferences` echo**: the rider's `interests` and
+  `stop_preferences` verbatim, beside the plan you just saved. No tool matched
+  them to a candidate; that reading is yours.
 - **A topic may list no
   more candidates than its quota** — each gets at least one retrieval, then at
   most the topic's `candidate_cap`, which the tool fills (D-77); a longer list

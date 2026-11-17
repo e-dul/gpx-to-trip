@@ -9,7 +9,17 @@ import pytest
 from helpers.cli_helpers import _found, _issue_codes, _run, _searched_run, _write
 
 from gpx_to_trip import prefetch as prefetch_module
-from gpx_to_trip.models import Candidate, ClaimFinding, Source, WorkerBrief, WorkerResult
+from gpx_to_trip.models import (
+    Candidate,
+    ClaimFinding,
+    RequestRecord,
+    RiderFacts,
+    RiderPreferences,
+    Source,
+    TripRequest,
+    WorkerBrief,
+    WorkerResult,
+)
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_OK
 from gpx_to_trip.runs import open_run
 
@@ -291,3 +301,79 @@ def test_a_prefetch_of_another_ranking_is_not_handed_over(capsys, tmp_path, offl
     assert "research_prefetch_other_ranking" in _issue_codes(envelope)
     assert envelope["data"]["briefs"][0]["prefetch"] == "other_ranking"
     assert envelope["data"]["briefs"][0]["prefetched"] == 0
+
+
+def test_the_riders_resupply_rhythm_is_read_from_the_request_and_reported(capsys, tmp_path):
+    """Funnel B's trigger is the ranking's, from a field a tool reads (slice 8a part 3)."""
+    run = _run_with_places(capsys, tmp_path)
+    trip = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        rider=RiderFacts(avg_speed_kmh=20.0),
+        preferences=RiderPreferences(resupply_every={"minutes": 60}),
+    )
+    open_run(run).write_revision(
+        "request-record",
+        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+
+    code, envelope = _run(capsys, "rank-candidates", "--run", run, "--to-km", "60")
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    assert data["resupply_every"] == {"minutes": 60}
+    assert data["resupply_every_km"] == 20.0
+    assert "ranking_resupply_from_minutes" in _issue_codes(envelope)
+    services = next(t for t in data["topics"] if t["worker"] == "research-services")
+    assert services["stretch_km"] == 20.0
+    assert services["top"][0]["trigger"] == "need"
+
+
+def test_query_places_rolls_the_route_bins_into_service_stretches(capsys, tmp_path):
+    """The rider's checkpoint sees where a shop is and where none is (slice 8a funnel B)."""
+    run = _run_with_places(capsys, tmp_path)
+    opened = open_run(run)
+    rows = [
+        {"from_km": float(km), "to_km": float(km + 1), "counts": {"food": 1 if km < 3 else 0}}
+        for km in range(40)
+    ]
+    opened.write_document(
+        "route-bins",
+        {"bin_km": 1.0, "bins": rows},
+        directory="places",
+        derived_from=[opened.latest_document("places")["path"]],
+    )
+    trip = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        preferences=RiderPreferences(resupply_every={"km": 25}),
+    )
+    opened.write_revision(
+        "request-record",
+        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+
+    code, envelope = _run(capsys, "query-places", "--stretches", "--category", "food", "--run", run)
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    assert [(s["from_km"], s["to_km"], s["served"]) for s in data["stretches"]] == [
+        (0.0, 3.0, True),
+        (3.0, 40.0, False),
+    ]
+    assert data["resupply_every_km"] == 25
+    assert "km 0-3: 3 food" in envelope["message"]
+    assert "stretch_longer_than_resupply_every" in _issue_codes(envelope)
+
+
+def test_query_places_stretches_without_route_bins_is_an_input_error(capsys, tmp_path):
+    run = _run_with_places(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "query-places", "--stretches", "--run", run)
+
+    assert code != EXIT_OK
+    assert "route_bins_missing" in _issue_codes(envelope)

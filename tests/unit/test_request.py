@@ -10,9 +10,16 @@ from __future__ import annotations
 import datetime as dt
 
 import pytest
+from pydantic import ValidationError
 
-from gpx_to_trip.models import RequestRecord
-from gpx_to_trip.request import lock_issues, set_fields
+from gpx_to_trip.models import (
+    RequestAmendment,
+    RequestRecord,
+    RiderPreferences,
+    RouteInterval,
+    TripRequest,
+)
+from gpx_to_trip.request import amend_record, lock_issues, set_fields
 from gpx_to_trip.request import review_request as _review_request
 
 
@@ -95,21 +102,33 @@ def test_a_field_cannot_be_both_stated_and_assumed():
 
 
 @pytest.mark.parametrize(
-    "field", ["mandatory_stops", "locked_decisions", "interests", "stop_preferences"]
+    ("field", "key"),
+    [
+        ("mandatory_stops", "mandatory_stops"),
+        ("locked_decisions", "locked_decisions"),
+        ("interests", "preferences.interests"),
+        ("stop_preferences", "preferences.stop_preferences"),
+        ("interests", "preferences"),
+    ],
 )
-def test_a_decision_only_the_rider_can_make_is_never_assumed(field):
+def test_a_decision_only_the_rider_can_make_is_never_assumed(field, key):
     """An invented interest or mandatory stop is a request the rider never made."""
+    value = ["something the rider never said"]
     request = {
         "title": "T",
         "track": "example/single-day.gpx",
         "default_start_time": "09:00",
-        field: ["something the rider never said"],
+        **(
+            {field: value}
+            if key in ("mandatory_stops", "locked_decisions")
+            else {"preferences": {field: value}}
+        ),
     }
     review = review_request(
         _record(
             request=request,
             stated={"default_start_time": "nine"},
-            assumed={field: "it seemed likely from the route"},
+            assumed={key: "it seemed likely from the route"},
         )
     )
 
@@ -257,17 +276,19 @@ def test_a_stated_stop_preference_is_recorded_as_given():
                 "title": "T",
                 "track": "example/single-day.gpx",
                 "default_start_time": "09:00",
-                "stop_preferences": ["Rather ride than stand in a museum."],
+                "preferences": {"stop_preferences": ["Rather ride than stand in a museum."]},
             },
             stated={
                 "default_start_time": "nine",
-                "stop_preferences": "I'd rather ride than stand in a museum",
+                "preferences.stop_preferences": "I'd rather ride than stand in a museum",
             },
         )
     )
 
     assert not review.refused
-    assert review.record.request.stop_preferences == ["Rather ride than stand in a museum."]
+    assert review.record.request.preferences.stop_preferences == [
+        "Rather ride than stand in a museum."
+    ]
 
 
 def _categories_request(categories: list[str]) -> dict:
@@ -275,7 +296,7 @@ def _categories_request(categories: list[str]) -> dict:
         "title": "T",
         "track": "example/single-day.gpx",
         "default_start_time": "09:00",
-        "interest_categories": categories,
+        "preferences": {"interest_categories": categories},
     }
 
 
@@ -286,13 +307,13 @@ def test_a_stated_category_priority_is_recorded_as_given():
             request=_categories_request(["natural", "attraction"]),
             stated={
                 "default_start_time": "nine",
-                "interest_categories": "lakes and old churches, mostly",
+                "preferences.interest_categories": "lakes and old churches, mostly",
             },
         )
     )
 
     assert not review.refused
-    assert review.record.request.interest_categories == ["natural", "attraction"]
+    assert review.record.request.preferences.interest_categories == ["natural", "attraction"]
 
 
 def test_a_category_priority_is_never_assumed():
@@ -301,7 +322,7 @@ def test_a_category_priority_is_never_assumed():
         _record(
             request=_categories_request(["attraction"]),
             stated={"default_start_time": "nine"},
-            assumed={"interest_categories": "riders usually like sights"},
+            assumed={"preferences.interest_categories": "riders usually like sights"},
         )
     )
 
@@ -314,8 +335,108 @@ def test_no_category_priority_needs_no_provenance():
     review = review_request(_record())
 
     assert not review.refused
-    assert review.record.request.interest_categories == []
-    assert "interest_categories" not in set_fields(review.record.request)
+    assert review.record.request.preferences.interest_categories == []
+    assert "preferences" not in set_fields(review.record.request)
+
+
+def test_each_preference_keeps_its_own_quote():
+    """Two preferences stated apart are accounted for apart, by dotted key."""
+    request = {
+        "title": "T",
+        "track": "example/single-day.gpx",
+        "default_start_time": "09:00",
+        "preferences": {
+            "interests": ["castles"],
+            "resupply_every": {"km": 25},
+            "declined_places": ["way/42"],
+        },
+    }
+    quoted = {
+        "default_start_time": "nine",
+        "preferences.interests": "castles would be nice",
+        "preferences.resupply_every": "a shop at least every 25 km",
+    }
+    partial = review_request(_record(request=request, stated=quoted))
+    assert partial.refused
+    assert "request_field_without_provenance" in _codes(partial)
+
+    whole = review_request(
+        _record(
+            request=request,
+            stated={**quoted, "preferences.declined_places": "skip the sugar factory"},
+        )
+    )
+    assert not whole.refused
+
+
+def test_a_dotted_quote_naming_no_value_is_a_warning():
+    review = review_request(
+        _record(
+            stated={
+                "limits": "no more than 80 km",
+                "default_start_time": "nine",
+                "preferences.interests": "castles",
+            }
+        )
+    )
+
+    assert not review.refused
+    assert "request_provenance_names_no_value" in _codes(review)
+
+
+def test_a_provenance_key_into_no_nested_field_is_refused():
+    with pytest.raises(ValidationError, match="one level into"):
+        _record(stated={"default_start_time": "nine", "preferences.wishes": "x"})
+
+
+def test_an_interval_takes_exactly_the_riders_unit():
+    """'every 25 km' and 'every 30 min' are both what riders said; one per request."""
+    assert RouteInterval(km=25).km == 25
+    assert RouteInterval(minutes=30).minutes == 30
+    for given in ({}, {"km": 25, "minutes": 30}):
+        with pytest.raises(ValidationError, match="exactly one"):
+            RouteInterval(**given)
+
+
+def test_a_declined_place_is_an_osm_ref_named_once():
+    assert RiderPreferences(declined_places=["way/1", "node/2"]).declined_places
+    with pytest.raises(ValidationError):
+        RiderPreferences(declined_places=["the sugar factory"])
+    with pytest.raises(ValidationError, match="more than once"):
+        RiderPreferences(declined_places=["way/1", "way/1"])
+
+
+def test_an_amended_preference_drops_its_old_quote_and_keeps_the_others():
+    record = RequestRecord(
+        request=TripRequest(
+            title="T",
+            track="example/single-day.gpx",
+            default_start_time="09:00",
+            preferences=RiderPreferences(interests=["castles"], resupply_every={"km": 25}),
+        ),
+        stated={
+            "default_start_time": "nine",
+            "preferences.interests": "castles",
+            "preferences.resupply_every": "a shop every 25 km",
+        },
+    )
+    unquoted, issues = amend_record(
+        record, RequestAmendment(request={"preferences": {"resupply_every": {"km": 20}}})
+    )
+    assert unquoted is None
+    assert issues[0].code == "amend_change_unaccounted"
+
+    amended, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={"preferences": {"resupply_every": {"km": 20}}},
+            stated={"preferences.resupply_every": "make it every 20 km"},
+        ),
+    )
+    assert not issues and amended is not None
+    assert amended.request.preferences.interests == ["castles"]
+    assert amended.stated["preferences.interests"] == "castles"
+    assert amended.stated["preferences.resupply_every"] == "make it every 20 km"
 
 
 def _rider_request(avg_speed_kmh: float) -> dict:

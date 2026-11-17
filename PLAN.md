@@ -788,10 +788,11 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8a is active: parts 1 and 2 are built** (2026-11-17; 0.7.0, D-76,
-D-77: the accounting; 0.8.0, D-78–D-80: the ranking, the prefetch, the
-derived brief). **Next: its part 3**, the rider and the run
-(docs/plan/slice-8a.md § *Build order*).
+**Slice 8a is active: parts 1 to 3 are built in code** (2026-11-17; 0.7.0,
+D-76, D-77: the accounting; 0.8.0, D-78–D-80: the ranking, the prefetch, the
+derived brief; 0.9.0, D-81, D-82: the rider's preferences and the services'
+triggers). **Next: the run** that fits the four figures (docs/plan/slice-8a.md § *Build order*,
+part 3).
 
 Slice 8, the second route, closed 2026-11-16
 (docs/plan/history.md): its verdicts are docs/plan/slice-9.md § *What slice

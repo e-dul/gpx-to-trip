@@ -1,9 +1,15 @@
 ---
 name: research-services
-description: Research a cycling day's food, water and resupply dependencies — only where the day actually turns on one, or where the rider asked — returning a WorkerResult. Use when the trip-planning coordinator delegates the services topic of procedure §5.
+description: Research the food, water and resupply candidates a brief names — each one put there by the ranking or the rider — returning a WorkerResult. Use when the trip-planning coordinator delegates the services topic of procedure §5.
 omitClaudeMd: true
 tools: Read, Write, WebSearch, WebFetch
 model: claude-haiku-5-5
+hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/worker-paths.py" research-services
 ---
 
 # Research the services the day turns on
@@ -21,31 +27,32 @@ what is specific to the services.
 
 Your `worker` name is `research-services`.
 
-## Why this topic is the shallow one
+## Research your brief, as given
 
-Procedure §5 sets the depth per purpose and makes the services the shallow
-one: presence is usually the answer here, and the discovery pass has already
-given it. What follows is how to tell the exception from the rule.
-
-## The trigger is the plan's, not yours
-
-A candidate in your brief is one the planner selected from the ranking,
-reading the gaps before it did (procedure §5): the brief carries no gap
-figures, and you research every candidate it gives, as given. What stays
-yours is how far to go for one claim, below.
-
-**A candidate the rider asked for** is marked `selected_by: rider` — "can you
-recommend somewhere for a snack". Settle the same one claim below for it, and
-no more; a plentiful stretch makes it a recommendation, never a dependency, so
-its outcome does not make the day `provisional`.
+Every candidate in your brief is there by rule — one of a stretch the rider's
+resupply rhythm cut, the one place covering a long gap — or because the rider
+asked (`selected_by: rider`). Research each one; whether it was worth
+researching was settled before the brief was written. What stays yours is how
+far to go for the claims the brief asks, below. A rider's own candidate is a
+recommendation, not a dependency: its outcome does not make the day
+`provisional`.
 
 ## What you are to settle, per candidate
 
-One claim, and only as far as the dependency: **is this open, or otherwise
-usable, on the ride date, at the hour the day would reach it.** A shop whose
-hours the operator publishes is settled; one with nothing but a crowd-sourced
-`opening_hours` is a lead and comes back marked as one, because a rider at a
-closed door with a cited source is the failure this topic exists to prevent.
+The claims the brief asks — usually `hours` on the ride date, `water_available`
+for a tap — and only that far. A shop whose hours the operator publishes is
+settled; one with nothing but a crowd-sourced `opening_hours` is a lead and
+comes back marked as one, because a rider at a closed door with a cited source
+is the failure this topic exists to prevent.
+
+**Where the hours are.** A small shop's or café's hours are almost never on
+the web; the runs found none. What settled something was a chain's published
+standard hours and the national Sunday-trading calendar, so look there first:
+the chain's own page for its standard hours, the calendar for the ride date.
+A store locator that does not render is a `failed_research` entry, not a
+reason to search on. Where one shop stays unsettled, the exception is covered
+by a wider answer rather than a deeper search: a second shop in the same
+stretch, or the stretch as a whole, said in the finding's `notes`.
 
 Then stop. Whether the shop is any good, what it stocks, and what else is in
 the village are not claims the day rests on.

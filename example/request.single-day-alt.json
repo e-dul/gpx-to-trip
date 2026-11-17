@@ -7,20 +7,22 @@
   "rider": {
     "avg_speed_kmh": 22.0
   },
-  "interests": [
-    "I prefer time outside and activity instead of guided tours.",
-    "quick 5min stops in interesting places and nice viewpoints would be welcome",
-    "I'm open to see what you can find along this route."
-  ],
-  "interest_categories": [
-    "natural",
-    "attraction"
-  ],
-  "stop_preferences": [
-    "I prefer time outside and activity instead of guided tours.",
-    "quick 5min stops in interesting places and nice viewpoints would be welcome",
-    "I would expect single stop for a major meal ~30min and snack breaks joined with resupply or viewpoint.",
-    "assume default pattern, if required adjust to available places"
-  ],
-  "notes": "The request as slice 8's first run on this track established it in §1 (2026-11-16), before any stop was added: the rider's words quoted, start time and date from their answers, no limits ('Tomorrow, no hard end'). Mid-run the rider added four 5-minute stops (viewpoints km 34.9 and 42.2, church ruin km 56.9, Pawłowice palace park km 90.5) and, as a correction to the plan, a 10-minute resupply/snack stop around km 64.5 with Siedlec (km 82.5) as a backup; they are left out so a run starts from what the rider arrived with."
+  "notes": "The request as slice 8's first run on this track established it in §1 (2026-11-16), before any stop was added: the rider's words quoted, start time and date from their answers, no limits ('Tomorrow, no hard end'). Mid-run the rider added four 5-minute stops (viewpoints km 34.9 and 42.2, church ruin km 56.9, Pawłowice palace park km 90.5) and, as a correction to the plan, a 10-minute resupply/snack stop around km 64.5 with Siedlec (km 82.5) as a backup; they are left out so a run starts from what the rider arrived with.",
+  "preferences": {
+    "interests": [
+      "I prefer time outside and activity instead of guided tours.",
+      "quick 5min stops in interesting places and nice viewpoints would be welcome",
+      "I'm open to see what you can find along this route."
+    ],
+    "interest_categories": [
+      "natural",
+      "attraction"
+    ],
+    "stop_preferences": [
+      "I prefer time outside and activity instead of guided tours.",
+      "quick 5min stops in interesting places and nice viewpoints would be welcome",
+      "I would expect single stop for a major meal ~30min and snack breaks joined with resupply or viewpoint.",
+      "assume default pattern, if required adjust to available places"
+    ]
+  }
 }

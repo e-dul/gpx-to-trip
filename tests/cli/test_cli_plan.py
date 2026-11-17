@@ -33,6 +33,8 @@ from gpx_to_trip.models import (
     DayPlan,
     FailedResearch,
     Plan,
+    RequestRecord,
+    RiderPreferences,
     Source,
     TripRequest,
     WorkerResult,
@@ -1059,6 +1061,53 @@ def test_a_research_plan_is_saved_with_its_quotas_and_its_cap(capsys, tmp_path):
     assert saved["version"] == 1
     assert saved["run_id"] == Path(run).name
     assert saved["created_at"]
+
+
+def _request_with_preferences(run: str, **preferences) -> None:
+    trip = TripRequest(
+        title="Test",
+        track="t.gpx",
+        default_start_time="09:00",
+        preferences=RiderPreferences(**preferences),
+    )
+    open_run(run).write_revision(
+        "request-record",
+        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+
+
+def test_a_research_plan_carrying_a_declined_place_is_refused(capsys, tmp_path):
+    """A decline is the request's and holds across plan versions (slice 8a stage 4)."""
+    run = _discovery_run(capsys, tmp_path)
+    _request_with_preferences(run, declined_places=["node/11"])
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    assert code != EXIT_OK
+    issue = _issue(envelope, "research_plan_declined_place")
+    assert issue["detail"]["candidates"][0]["candidate_ref"] == "node/11"
+    assert not list((Path(run) / "workers").glob("research-plan-*.json"))
+
+
+def test_a_research_plan_echoes_the_riders_prose_verbatim(capsys, tmp_path):
+    """One tool shows the prose, none matches it (D-62 amended)."""
+    run = _discovery_run(capsys, tmp_path)
+    _request_with_preferences(
+        run,
+        interests=["castles and nice viewpoints"],
+        stop_preferences=["quick 5 min stops"],
+        declined_places=["way/99"],
+    )
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    assert code == EXIT_OK
+    echoed = envelope["data"]["preferences"]
+    assert echoed["interests"] == ["castles and nice viewpoints"]
+    assert echoed["stop_preferences"] == ["quick 5 min stops"]
+    assert echoed["declined_places"] == ["way/99"]
+    assert echoed["request_record"] == "input/request-record-v1.json"
 
 
 def test_the_cap_reports_what_it_leaves_unallocated(capsys, tmp_path):

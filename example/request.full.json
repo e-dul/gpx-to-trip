@@ -20,19 +20,6 @@
   "rider": {
     "avg_speed_kmh": 18.0
   },
-  "interests": [
-    "historic sites",
-    "river views",
-    "local food"
-  ],
-  "interest_categories": [
-    "attraction",
-    "food"
-  ],
-  "stop_preferences": [
-    "Happy to stop properly at one or two places a day rather than briefly at many.",
-    "No interest in a long museum visit."
-  ],
   "mandatory_stops": [
     "Nowy Sacz old town",
     "Czorsztyn castle"
@@ -40,5 +27,20 @@
   "locked_decisions": [
     "Day 2 ends in Nowy Sacz."
   ],
-  "notes": "Exercises every field of TripRequest, so it is a complete template rather than the README scenario. Trip dates are set, so day dates follow from start_date."
+  "notes": "Exercises every field of TripRequest, so it is a complete template rather than the README scenario. Trip dates are set, so day dates follow from start_date.",
+  "preferences": {
+    "interests": [
+      "historic sites",
+      "river views",
+      "local food"
+    ],
+    "interest_categories": [
+      "attraction",
+      "food"
+    ],
+    "stop_preferences": [
+      "Happy to stop properly at one or two places a day rather than briefly at many.",
+      "No interest in a long museum visit."
+    ]
+  }
 }
