@@ -621,22 +621,26 @@ handful. Slice 3 chose six of 406 by hand, on criteria stated in prose, with
 nothing able to check them — the selection is the least inspectable step in the
 whole workflow, and it decides what the plan can possibly know.
 
-The data to decide it deterministically is now kept: `heritage` and `ref:nid`
-give listing status, `wikidata` and `wikipedia` give a prominence signal, and
-`name` separates a mapped object from an anonymous one. What is missing is the
-rule.
+**The rule is docs/plan/slice-8a.md's** (stage 2 of its funnel): the stage-1
+cut, cluster collapse, then an order by the rider's `interest_categories`
+(D-53) and spread along the route, per topic. Not a score on the kept tags:
+`heritage`, `ref:nid`, `wikidata` and `wikipedia` measure how completely a
+place is mapped (measured below), and stay for stage 3's lookup and the brief.
 
 - [ ] `rank-candidates` — a subcommand of its own, reading a run's
       `places/places.json` and writing the ranking back into the run. Not part
       of `find-places-along-route`: the query is the expensive, rate-limited
       part and the ranking is pure computation over its output, so re-ranking
-      with different weights or a different span must not cost a live query.
+      with a different priority or a different span must not cost a live query.
       As its own call it also lands in `events.jsonl` with its parameters,
       which is what makes the ranking a brief rests on reproducible. The name
       says the boundary: code **ranks**, the agent still **selects**, and a
       selection that departs from the ranking states why.
-- [ ] Rank from the kept tags and the geometry: listing status, whether the
-      object is named, distance from the track, and the span it falls in.
+- [ ] **Spread by a shallow pass rather than by spans.** docs/plan/slice-8a.md
+      starts with equal spans filled round-robin. The improvement (owner,
+      2026-11-17): a shallow research pass over many candidates at once,
+      excluding the ones the deep pass covers, so spread is decided by what
+      each place is rather than where it falls.
 - [ ] Detect clusters, and treat this as part of the ranking rather than a
       later tidy-up. 80 wayside chapels in the first 1.5 km around Bardo and
       about 200 objects in the last kilometre in Świdnica each say one thing,
@@ -674,8 +678,6 @@ rule.
       town mid-route it is not. Slice 4 answers the modelling half with a
       `StopSpan` submodel; what stays open here is the ranking *emitting* the
       area alongside the individual candidates.
-- [ ] Pass `website` and `opening_hours` into the brief where discovery already
-      has them, so a worker's budget goes on what is not already known.
 
 **Those two are answered, and the answer is bigger than the ranking they were
 written for.** `find-places-along-route` writes `places/route-bins-<track>.json`
@@ -701,13 +703,11 @@ completely an object is mapped, which correlates with significance and is not
 the same thing. A ranking is a candidate generator to be read, never an
 ordering to be trusted: spread along the route and cluster collapsing have to
 bind it, and the agent's departure from it is a legitimate outcome rather than
-an error to be designed out.
+an error to be designed out. That is why slice 8a orders by priority and spread
+and drops the score.
 
-Not a prerequisite for anything: a hand-built brief works, it is just not
-reproducible. This matters when a run has to be defended or repeated.
-
-**Half of that argument is answered, so a later session does not re-derive
-it.** slice 6 (docs/plan/history.md) makes the research plan a run artifact — the topics,
+**Half of the reproducibility argument is answered, so a later session does
+not re-derive it.** slice 6 (docs/plan/history.md) makes the research plan a run artifact — the topics,
 their quotas and the candidate list each one was given, by OSM id — so *which
 candidates were selected* is recorded and auditable without a ranking. What
 stays unanswered here is the *rule*: a selection nobody can reproduce from the
@@ -1100,9 +1100,12 @@ deaths at 2 retrievals that cost 4. It also makes `retrievals_spent` derived
 rather than asserted, which answers pass 1 § *Is the spend a report or a
 record?* as a side effect. Two conditions:
 
-- **Counted, not free.** A fetch spends a stranger's server rather than
-  Overpass, and code doing it changes nothing; each one counts against A-17,
-  with the usual rate limit and user agent.
+- **Bounded and monitored, not counted against A-17** (owner, 2026-11-17,
+  docs/plan/slice-8a.md stage 3). A fetch spends a stranger's server rather
+  than Overpass, so it carries the usual rate limit and user agent, a timeout
+  and a limit per call; and it is code, as discovery is, so A-17's cap stays
+  the agents'. Its fetches, failures and elapsed time are recorded beside the
+  workers' spend, since an external service is where a run's time goes.
 - **A fetch is not a finding.** `is_researched` joins on the refs a worker's
   result names, so saving bytes sets no weight -- and it must stay that way, or
   a wide pass marks everything `researched` and flattens D-32's component to
@@ -1110,8 +1113,8 @@ record?* as a side effect. Two conditions:
 
 What is testable offline is the **accounting**: given a recorded shallow pass,
 the continuation requests exactly the claims still unresolved and nothing
-already settled, and the cap of A-17 counts every stage's retrievals and not
-only the deep one. What is not testable is wall-clock. Live Overpass ran 54-88
+already settled, and the cap of A-17 counts every worker retrieval while a
+code prefetch is reported beside it. What is not testable is wall-clock. Live Overpass ran 54-88
 seconds per chunk with three gateway failures on 2026-11-03
 (slice 4 (docs/plan/history.md)), so a latency assertion would encode one afternoon's
 load as a requirement. The honest form is accounting tests plus a cost figure
@@ -1129,9 +1132,13 @@ whether it is a ruin — at a source tier of `crowd_sourced`, never hours or
 access on the ride date (D-29). Slice 7f's closing run, pass 2, spent 11
 retrievals to learn from two Wikipedia articles and one study that both palaces
 are ruins, which is the claim a structured lookup could make for nothing.
-Whether it is an MCP server, a fetch by the stage-3 tool above, or a third
-topic is the design's.
-See https://github.com/cyanheads/wikipedia-mcp-server as potential optimization to fetch summary then more content if required.
+**Decided in docs/plan/slice-8a.md** (stage 3, 2026-11-17): a fetch by the
+stage-3 CLI command, with a switch back to the worker retrieving it. What stays
+here is the MCP extension, for stage 5's depth: a server such as
+<https://github.com/cyanheads/wikipedia-mcp-server> fetches a summary, then more
+content where required. It waits on a hook that records each MCP call into the
+run, since a call the run does not see has no raw response, no `Source` and an
+asserted spend.
 
 ### N workers on one topic
 

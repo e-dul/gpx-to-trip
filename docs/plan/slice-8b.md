@@ -239,7 +239,9 @@ every 30 min as optional" went to `stop_preferences`, which nothing reads. The
 optional resupply list was a scratch script: shops within 400 m per 11 km.
 8a's funnel B decides what is researched and what the rider is shown; this
 half decides what becomes a stop: a rule that turns a long food gap or the
-rider's stated rhythm into resupply stops or backups, and the report's resupply
+rider's stated rhythm — `TripRequest.preferences.resupply_every`, defined by
+docs/plan/slice-8a.md § *Rider preferences in one submodel* — into resupply
+stops or backups, and the report's resupply
 list (`query-places` gives the rows).
 
 **A move that takes away the only service.** In the first run on the second

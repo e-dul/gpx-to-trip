@@ -1,6 +1,8 @@
 # Slice 8a — research that spends where it pays
 
-**Status: not started, and not designed yet.** It runs after slice 8
+**Status: designed (owner, 2026-11-17), not started.** Four figures are left
+to the first run to fit, each labelled where it is stated: the reach distance,
+the cluster's N, the long-gap figure and the cap X. It runs after slice 8
 (docs/plan/history.md); PLAN.md § Slice order carries the sequence. Refocused
 on 2026-11-17 (owner): the slice is about research effectiveness, and every
 item that changes where a stop is placed or how long it is went to
@@ -10,8 +12,8 @@ The design notes are written and are not copied here:
 docs/plan/engineering.md § *Research is staged, and each stage has its own
 claim and its own bar*, § *Systematic candidate selection*, § *Wikipedia as a
 funnel stage* and § *A two-minute stop is a different kind of offer*. What this
-file holds is what the runs measured, what the design has to answer, and what
-was carried in.
+file holds is what the runs measured, what the design decided, what was
+carried in, and the order it is built in (§ *Build order*).
 
 ## What it is for
 
@@ -70,6 +72,24 @@ The stages are engineering.md's table. What this slice decides per stage:
    `tourism=viewpoint` is a place with a view, normally publicly accessible,
    and an unnamed one has nothing searchable and nothing to settle — it is a
    pass-by item, not a research target.
+   **Decided** (owner, 2026-11-17), per part of the rule:
+   - *In reach.* D-31's budget with no stop yet has no along-route term, so it
+     reduces to `offset_m ≤ 500`, against the 800 m the figures above used.
+     Not settled ahead of data: the first run reports how many candidates fall
+     between 500 and 800 m and what they are, and the figure is decided from
+     that.
+   - *A minor kind.* A list of OpenStreetMap tags in code to start with —
+     `historic=wayside_cross`, `historic=wayside_shrine`, `historic=memorial`,
+     `tourism=artwork` — and the ranking reports a count per kind cut, so a
+     wrong cut is visible. A rider's interest can restore a kind ("let me know
+     of any war memorials along the way"): the planner takes such candidates
+     from the cut, which is a departure from the ranking stated in each
+     candidate's `note` (stage 2), with no request field of its own.
+   - *Named.* The name and the tags decide together, and per topic. For
+     funnel A an unnamed place leaves research. For funnel B it stays — a
+     drinking-water tap is unnamed and still the answer — but an unnamed shop
+     ranks below a named one, since a name is what makes a shop findable and
+     its hours knowable.
 2. **Stage 2, `rank-candidates`: taken on here.** engineering.md
    § *Systematic candidate selection* plans it and no slice owned it. Stage 1's
    cut is its first rule; cluster detection is its second, so a town centre
@@ -78,33 +98,105 @@ The stages are engineering.md's table. What this slice decides per stage:
    planning instead of inside the quota. Its recorded caveat binds: a tag-based
    ranking put the fortress 39th, so the ranking is read, never trusted, and the
    planner's departure from it is stated rather than refused.
-3. **Stage 3, the shallow confirm.** The claim is "still there, and what it
-   is". Candidates: fetching a candidate's own tagged links (engineering.md
-   § *Research is staged*) or a Wikipedia lookup by the tag OpenStreetMap holds
-   (§ *Wikipedia as a funnel stage*). Slice 7f's closing run spent 11
-   retrievals learning from Wikipedia that two palaces are ruins. Which tool is
-   the design's.
+   **Its order is the rider's priority, then spread along the route**, with no
+   tag-prominence score. `TripRequest.interest_categories` (D-53) is a
+   priority, not an exclusion: it orders, so a named category is not starved by
+   one the rider did not name, and one left out is still eligible. Under the
+   floor below every candidate in a plan gets a retrieval, so the order bites
+   where the ranking holds more than the quota admits — which candidates reach
+   the plan — and the brief carries the rank for the worker's order inside the
+   cap. The order is per topic: funnel B's key is the rider's stated need, then
+   gap length (below), since `food`, `supplies` and `water` are rarely named
+   categories. One priority helper serves it, `stops` and `resolve`, which
+   carry two copies today
+   ([stops.py:1096](../../src/gpx_to_trip/stops.py#L1096),
+   [resolve.py:160](../../src/gpx_to_trip/resolve.py#L160)).
+   *Done when:* `rank-candidates` orders each topic by `interest_categories`
+   then spread, the brief carries the rank, and the three callers share one
+   helper.
+   **The plan names the ranking it selected from.** `rank-candidates` writes
+   `places/ranking-<n>.json` as a revision over places, and `ResearchPlan`
+   gains the ranking's path and version, filled by `save-research-plan` from
+   the run's latest ranking as the quotas are, so the chain in § *The
+   controlled brief* reaches what the cut dropped. A candidate the plan
+   carries out of the ranking's order, or from outside it, states why in its
+   `note`. *Done when:* a saved plan names its ranking, a plan saved with no
+   ranking in the run is an error (stages 1 and 2 are the deep pass's
+   precondition, § *A floor and a cap*), and a departure without a note is
+   reported.
+   **Spread, decided** (owner, 2026-11-17, a start): the day is cut into equal
+   spans, one per retrieval of the topic's quota, and the spans are filled
+   round-robin in priority order. Deterministic and testable; its improvement
+   is engineering.md § *Systematic candidate selection*.
+   **A cluster, decided** (owner, 2026-11-17): a run of consecutive 1 km route
+   bins (D-23) each holding at least N times the day's median count. N is
+   fitted on the two routes — Bardo and Świdnica on route 1 must come out as
+   clusters — and the figure is recorded here when it is.
+   **A cluster is a ranking entry of its own**: its `from_km`/`to_km` (the
+   span `StopSpan` already models, slice 4), its member refs and its density.
+   It reaches the brief as one candidate whose question is what the centre
+   offers; its members stay in the ranking and are not researched one by one.
+   **The pass-by list is a section of the ranking document**: what stage 1
+   dropped and placement may still offer, a handful per day (D-27). Whether
+   and how it reaches the report is docs/plan/slice-8b.md's.
+3. **Stage 3, the shallow confirm.** The claim is `identity`: still there, and
+   what it is. Slice 7f's closing run spent 11 retrievals learning from
+   Wikipedia that two palaces are ruins. **Decided** (owner, 2026-11-17):
+   start simple, confirm the direction, extend later. Stage 3 is code only,
+   runs before §4.1, and adds no worker run and no plan version.
+   - **A CLI command prefetches** each ranked candidate's own references —
+     the Wikipedia REST summary by its `wikipedia` or `wikidata` tag, and its
+     `website` (engineering.md § *Research is staged*) — saving the raw
+     response and a `Source` per fetch, asserting nothing. A candidate with no
+     reference gets no stage 3; its `identity` is stage 5's.
+   - **Shared with the deep worker.** The stage-5 brief carries, per
+     candidate, the prefetched summary's extract and its source id as a
+     source the run already holds, so the worker settles `identity` from it
+     and does not fetch it again, and cites it under D-41.
+   - **Not counted against the cap** (owner, 2026-11-17). A-17 bounds the
+     agent's retrievals; a prefetch is code, as discovery's Overpass queries
+     are, and is bounded the way they are: the usual rate limit and user
+     agent, a timeout per fetch, and a limit on candidates per call. It is
+     **monitored** instead: the call lands in `events.jsonl` with its
+     parameters, and its response reports fetches made, failures and elapsed
+     time, which the run records beside the worker's spend. A prefetched
+     summary meets the candidate's floor (§ *A floor and a cap*) without
+     spending the quota.
+   - **A switch turns the prefetch off**, for testing and comparison: with
+     it off, the worker gets the same references as `starting_points` and
+     retrieves them itself within its quota, as before. Which way a run went
+     is recorded.
+   - **MCP is a later extension**, not this slice's (engineering.md
+     § *Wikipedia as a funnel stage*). Against it now: the run does not see an
+     MCP call — no raw response, no `Source`, a spend asserted again — it is
+     not testable offline, and it puts a stage behind the harness. It is worth
+     trying for stage 5's depth once a hook records each call into the run.
 4. **Stage 4, the rider's checkpoint.** Subtraction shipped as procedure §4.1's
    first question (D-67), and slice 8's verdict is that it **held**
    (docs/plan/slice-9.md, row *D-67 checkpoint*). That verdict also says the
    heavy spend was framed as entry questions and both returned nothing, so the
    checkpoint confirmed what research would ask, not whether that was the
    right question. **Addition is this slice's**: the four rider-added second
-   passes above are what it would move before research. Shown per category, not
-   per candidate: what stage 1 and 2 left, against `interests` and
-   `interest_categories`. For what is shown per candidate the options are:
-
-   | | Shown per candidate | Code | Weakness |
-   | --- | --- | --- | --- |
-   | A | The topic's claims, once per topic | the echo only | nothing tells candidates apart |
-   | B | Claims with each one's lead, or *no lead* | a claim-to-tag table | claims are free text, the table is fixed |
-   | C | The agent's prose | none | unchecked, and missed in the noise |
-
-   B's leads are the brief's handed-over tags and the status per claim below,
-   so they are designed with them. With it: `save-research-plan` echoing
-   `interests` and `stop_preferences` verbatim (D-62 amended: one tool shows the
-   prose, none matches it), and whether a declined place needs a request field
-   of its own, where the experiment keeps it in `interests`.
+   passes above are what it would move before research.
+   **Decided** (owner, 2026-11-17): stage 4 is §4.1's existing experimental
+   question (D-67), extended rather than joined by a second one, and no longer
+   experimental once tool output stands behind it:
+   - **Shown**: counts per category of what stages 1 and 2 left, then the
+     ranking's names, each with stage 3's first line where it has one
+     (labelled Wikipedia, `crowd_sourced`), its claims and each claim's lead
+     or *no lead*
+     (the brief's `leads` and the status per claim below). The other options
+     considered were the topic's claims once per topic, which tells no
+     candidate from another, and the agent's prose, which nothing checks.
+   - **An addition** is a new request version (D-42) naming the place; the
+     next plan carries it as `selected_by: rider`, in the first pass rather
+     than a second.
+   - **A declined place** is the request's: `declined_places`, references
+     the rider owns, kept across plan versions, and a plan carrying one is
+     refused (§ *Rider preferences in one submodel*). Today's experiment keeps
+     it in `interests`.
+   - **`save-research-plan` echoes** `interests` and `stop_preferences`
+     verbatim (D-62 amended: one tool shows the prose, none matches it).
 5. **Stage 5, deep research**, bounded per candidate (below).
 
 **Funnel B is shaped by the rider's need, not by the gaps.** Today a service is
@@ -112,22 +204,39 @@ researched only where a day turns on it (procedure §5, the services worker's
 *The trigger is data*). Slice 8's runs on the second route say otherwise: the
 rider named Zawonia (km 64.5, 5 shops) and Siedlec (km 82.5, 2 shops) both
 times, though discovery held both, and "resupply about every 30 min as
-optional" went to `stop_preferences`, which nothing reads. To decide:
+optional" went to `stop_preferences`, which nothing reads.
 
 - **The trigger order.** The rider's stated need is the default trigger and a
   long gap the safety one; water is an addition beside shops, not the base.
+  The stated need is a field a tool reads, `resupply_every` (§ *Rider
+  preferences in one submodel*), not prose in `stop_preferences`.
+- **The trigger is the ranking's, not the worker's** (owner, 2026-11-17).
+  Today the services worker reads the gap figures in its brief and decides
+  for itself whether to spend (`.claude/agents/research-services.md`,
+  *The trigger is data*), which is selection inside the worker.
+  `rank-candidates` emits funnel B's candidates by rule instead: one stretch
+  per `resupply_every` interval with its best-ranked shops; a **dependency** —
+  a gap longer than a figure in code where D-35's coverage shows one place or
+  none, the single shop or the one tap; and the rider's own
+  (`selected_by: rider`). The gap figure is fitted on the two routes, as the
+  cluster's N is: route 2's food gap was 56.5 km and its supplies gap
+  25.6 km. The main stops the stage-4 service questions below are asked
+  around are the meal mark and the rider's resolved stops, which
+  `propose-stages` holds from §4.
 - **What the rider is shown.** The per-category counts exist per kilometre in
   `places/route-bins-<n>.json` (D-23); what is missing is a rollup by stretch
   for the rider — *km 0–30: 4 shops in 2 villages; km 30–64: none* — read at
-  stage 4 together with `stop_preferences`. A settlement as the unit of that
+  stage 4 together with `resupply_every`. **Decided**: a view in
+  `query-places` over the route bins, broken at the gaps between kilometres
+  that hold a service; no command of its own. A settlement as the unit of that
   rollup is docs/plan/slice-8b.md's.
 - **What a retrieval buys.** By the table above, web search for a small shop's
   hours buys almost nothing. A chain's published standard hours and the
   Sunday-trading calendar are the sources that settled something; a wider
   recommendation — a stretch, a second shop — is what covers the exception.
 - **Services around the main stops and between them** (owner, 2026-11-17).
-  Two questions the rider is offered at stage 4, as an extension of the
-  experimental checkpoint: what food and supplies are near each main stop (a
+  Two questions the rider is offered at stage 4, beside the selection
+  question: what food and supplies are near each main stop (a
   sight, the meal), and where to resupply between main stops. Earlier runs
   already found that food in the middle of a route is scarce and that shops
   carry it. The rider says how far to take each, and the answer shapes the
@@ -147,20 +256,29 @@ Ostróg 2, the lake 1, and the two palaces, the viaduct and the Donżon none. Th
 rider then asked for the two palaces, which took a second pass of 11
 retrievals.
 
-The rule: **every candidate gets at least one retrieval**, for the basic facts,
-**then at most X on any one**. X is a figure in the research plan, filled by
-`save-research-plan` from the budget as the quotas are and overridable
-visibly, never a sentence in a brief. What it needs:
+The rule: **every candidate gets at least one retrieval** — or a stage-3
+prefetched summary, which needs none of the quota — for the basic facts,
+**then at most X on any one**, and **breadth first**: every candidate's floor
+is spent before any candidate's second retrieval, since a cap alone still lets
+the first candidates take the quota before the last is reached. X is a figure
+in the research plan, filled by `save-research-plan` from the budget as the
+quotas are and overridable visibly, never a sentence in a brief. **Decided**
+(owner, 2026-11-17), as a starting figure: floor 1,
+`X = max(2, 2 × ceil(quota / candidates))`, an override stating its reason as
+`cap_reason` does. What it needs:
 
 - **More candidates than the quota cannot meet the floor**, so
-  `save-research-plan` refuses or warns on it. That makes stages 1 and 2 a
-  precondition of the deep pass rather than an option.
-- **The spend reported per candidate** in the `WorkerResult`, where today it is
-  one total per topic. A candidate left at zero carries its reason — the quota
-  ran out, or nothing was searchable — which is what the worker contract's
+  `save-research-plan` refuses it. That makes stages 1 and 2 a precondition of
+  the deep pass rather than an option.
+- **The spend attributed per candidate**: `Source` and each `failed_research`
+  entry gain `candidate_ref`, and the spend per candidate is derived from them
+  rather than reported beside them. A retrieval serving two candidates counts
+  for both. A candidate left at zero carries its reason — the quota ran out,
+  or nothing was searchable — which is what the worker contract's
   `budget_note` cannot say traceably.
-- **A check of the floor and the cap at `save-worker-result`**, as the quota is
-  checked now.
+- **A check of the floor, the cap and the order at `save-worker-result`**,
+  reported as `worker_over_its_quota` is: the retrievals are spent by then.
+  The order is read from `candidate_ref` and `Source.retrieved_at`.
 
 ## A status per claim
 
@@ -172,6 +290,83 @@ to design include one the sights worker's runs keep meeting: **no hours apply**
 neither verified nor a lead. Stage 3's claim and stage 5's claims are both
 carried in it, and the floor's per-candidate spend is keyed to the same
 candidate.
+
+**Decided** (owner, 2026-11-17):
+
+- **Claims are a fixed vocabulary**, replacing `ResearchTopic.claims`' free
+  text: `identity` (stage 3), `access`, `visit_forms`, `hours`,
+  `visit_minutes`, `water_available` (stage 5). Each names its stage and its
+  bar under D-29. Funnel B uses `identity` and `hours` with a shop's own bar —
+  a chain's published standard hours and the Sunday-trading calendar are
+  sources for it — and `water_available` for a tap, often seasonal. What a
+  planner wants beyond them is the candidate's `question` (§ *The controlled
+  brief*).
+- **A claim's status** is one of `unasked`, `lead`, `confirmed`,
+  `contradicted`, `not_found`, `not_applicable` — the last is *no hours
+  apply*. A closure is `contradicted` on `identity` or `access`, and a lead
+  until an `official` source settles it (D-40).
+- **The merge never picks between statuses** (as with `visit_minutes`): two
+  findings that disagree on a claim make it `contradicted`, both kept. The
+  claim and the topic that bought it tell the findings apart, and since two
+  topics may not buy one claim about one place, a disagreement is between
+  passes; the newer plan version's finding is shown first.
+
+A finding as a result would carry it, the castle from the sample run:
+
+```json
+{"ref": "way/1358292982",
+ "claims": {
+   "identity":      {"status": "confirmed",      "source_ids": ["wiki-1"],  "value": "ruined castle in a public park"},
+   "access":        {"status": "lead",           "source_ids": ["gmina-1"], "value": "park open; tower not mentioned"},
+   "visit_forms":   {"status": "confirmed",      "source_ids": ["gmina-1"], "value": ["seen from outside", "walk in the park"]},
+   "hours":         {"status": "not_applicable", "source_ids": ["gmina-1"], "value": "public park"},
+   "visit_minutes": {"status": "not_found",      "source_ids": []}
+ }}
+```
+
+What the vocabulary makes checkable: a stage-5 brief asks only for the claims
+not yet `confirmed` or `not_applicable`; `save-worker-result` refuses a claim
+the brief did not ask for; the merge reports a `lead` as a lead; §6 reads
+`visit_forms` directly, so a palace park seen from outside needs no hours
+(§ *Carried in*, *Research framed for the visit the rider wants*).
+
+## Rider preferences in one submodel
+
+**Decided** (owner, 2026-11-17): `TripRequest.preferences: RiderPreferences`,
+beside `limits` and `rider`. Its rule: the rider states it, and it shapes
+what the plan offers rather than what the rider can ride (`limits`) or how
+they ride (`rider`, D-54). Its docstring says which fields a tool reads and
+which only the agent does.
+
+| Field | Read by | Today |
+| --- | --- | --- |
+| `interests` | the agent (D-62) | top level of `TripRequest` |
+| `interest_categories` | `resolve-stops`, `rank-candidates` (D-53) | top level |
+| `stop_preferences` | the agent | top level |
+| `declined_places` | `save-research-plan`, which refuses a plan carrying one | new; today in `interests` |
+| `resupply_every` | funnel B's trigger; docs/plan/slice-8b.md's resupply placement | new; km or minutes, the runs said both |
+
+**What the plans already hold, checked 2026-11-17:**
+
+- **D-62 rejected "a field of its own for placeless preferences"**, because "a
+  field per kind of preference would grow the request without a tool to read
+  it". `resupply_every` has a reader, so it meets D-62's reason; D-62's
+  rejection is amended to say so, in the same change.
+- **docs/plan/slice-8b.md § *Resupply against a long food gap*** turns "the
+  rider's stated rhythm" into resupply stops and names no field. 8a defines
+  the field, 8b reads it.
+- **engineering.md § *A derived budget is a floor*** asks for "a structured
+  field" for the rider's own minimum stop time, since `stop_preferences` is
+  barred from becoming a figure. A candidate for this submodel, left to that
+  note's slice: how much a day holds may instead belong in `limits`.
+- **docs/plan/future.md § *Feedback and preference memory*** (preferences
+  remembered across trips) and § *Basic group planning* (participant
+  profiles). Both are later; the submodel is per trip, and is what either
+  would fill.
+
+The cost is a request schema change: a minor version bump and a D- entry, and
+every reader moves — `resolve`, `stops`, `cli_stages`, `request.py`'s field
+list, SKILL.md, procedure §1. Requests in run directories are not migrated.
 
 ## The controlled brief
 
@@ -218,16 +413,66 @@ ride date". Emitting one is nearly the same code as emitting the other, keyed
 to the stage marker a candidate needs, and a stage-3 pass over many cheap
 candidates is what makes a hand-typed brief impossible.
 
-**The questions to answer** (pass 1 § *What a controlled brief has to answer*,
-not restated): derived or authored, where it lives and what names it, whether
-the spend is a report or a record, each handed-over tag's standing as a field
-rather than a sentence, and how it marks where the rider's words end under
-D-18. *Whether the result cites the brief* is half answered: `save-worker-result`
-stamps each result with `research_plan_version` (D-71), so a result cites its
-plan; citing the brief itself arises only once a brief is an artifact. One more,
-from the worker contract: `interests` mixes general interests and named
-places, so the brief separates the two — a named place is a rider candidate
-(`selected_by: rider`) and, under D-18, not searchable text.
+**A brief carries the ride date, not a passing time** (owner, 2026-11-17). In
+`20261116T191702Z-single-day-alt` the coordinator typed "rough buffer-free
+passing times from the schedule" into the brief (km 1.6 at about 08:10–08:30,
+km 24 around 09:30, km 66–68 around 12:00), worked out by hand before §6 had
+placed anything. The worker does not need them: its claim is the hours that
+apply on the ride date (D-29's `applies_to`), and whether the rider passes
+inside them is the planner's reading in §6, where the times exist.
+
+**The brief carries what to do, and nothing about why** (owner, 2026-11-17).
+The research worker is a simpler model doing simple things, so the brief is
+enough on its own and holds only the task. The why stays with the planner,
+who has the whole context: the rider's preferences reach the worker already
+interpreted, as the claims and as the planner's question per candidate, never
+as the rider's quotes. That also retires the D-18 question of where the
+rider's words end inside a brief: none are in it. What was left out, and why,
+is the reviewer's, recovered through the chain below rather than told to the
+worker; a closed candidate list and the check at `save-worker-result` do what
+the "left out" prose was for. The sample brief's Izba Tradycji Młynarskich
+("indoor, against the rider's preference") is therefore the plan's `notes`,
+not the brief's.
+
+**Decided** (owner, 2026-11-17), answering pass 1 § *What a controlled brief
+has to answer*:
+
+| | Decision |
+| --- | --- |
+| Derived or authored | Derived. `save-research-plan` emits one brief per topic with each plan it saves; nothing edits a brief, and a wrong one is fixed in the plan and re-emitted. It supplements the plan, which stays the one source. |
+| Stored, and where | Stored, through `write_revision`: `workers/brief-<topic>-<plan version>.json`, with the plan in `derived_from` and `research_plan_version` on the brief. The stage is the plan's, so not in the name. |
+| Format | JSON, its schema published in `workers/contract/` beside `worker-result.schema.json`. |
+| The chain | result → brief → plan → ranking → places. `rank-candidates` writes `places/ranking-<n>.json` as a revision over places; the plan names the ranking it selected from and states each departure. What the cut dropped, the pass-by list and the collapsed clusters are recovered there. |
+| Checked at `save-worker-result` | The result cites its brief; its candidates are the brief's, any other flagged as an addition; its claims are the brief's; its spend per candidate holds the floor and the cap. Tried here, and judged on the first run. |
+| Report or record | A record: the spend per candidate (§ *A floor and a cap*). |
+| A handed-over tag's standing | Two maps, the name says the standing: `starting_points` (a reference OpenStreetMap holds — `website`, `wikipedia`, `wikidata` — opened directly, D-19 not in play) and `leads` (any other tag: a claim to confirm or contradict, never to repeat). A fixed list in code sorts them. |
+| A specific question | `question`, the plan's `ResearchCandidate.note` read as the planner's question about this place; answered in the finding's `notes`. The claims stay the fixed vocabulary checks key on. |
+| Position | `at_km` for a reader, `lat`/`lon` for identifying the place, both from places. No `offset_m`: the worker places nothing. |
+| Rank | The candidate's position in the ranking, tried here. |
+| Rider text | None. A rider's candidate is `selected_by: rider`; a declined place is the request's and never reaches a brief. |
+| Size | No limit; measured on the first run against the 65k and 41k above. |
+| What the worker may read | The brief and the contract, nothing else in the run (R4 below). A worker that needs more is a missing brief field, not a read to grant. |
+
+One stage-5 candidate, as the sample run's castle would be emitted
+(coordinates illustrative):
+
+```json
+{
+  "ref": "way/1358292982",
+  "name": "Zamek w Żmigrodzie",
+  "at_km": 1.597,
+  "lat": 51.4669,
+  "lon": 16.9052,
+  "rank": 1,
+  "selected_by": "planner",
+  "source_id": "osm-attraction-1",
+  "starting_points": {"wikipedia": "pl:Zamek w Żmigrodzie", "wikidata": "Q9386775"},
+  "leads": {"historic": "castle", "alt_name": "Pałac Hatzfeldtów"},
+  "question": "Ruin, park, tower: which can be walked without a guided tour in November?"
+}
+```
+
+The delegation prompt that is left names the worker and the brief's path.
 
 ## The runtime texts this slice rewrites
 
@@ -257,18 +502,20 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
    *Done when:* the steps' *Takes / Gives / Owns / Done when* name the stages
    and the tools, every new *must* names its check or its `D-`, and the
    paragraphs they replace are deleted.
-2. **The services worker follows the rider's need.** Its *The trigger is data*
-   section takes funnel B's order: the rider's stated need, then a long gap,
-   with water as an addition. "Usually you research nothing at all" holds only
-   where the rider stated no need. Sources follow the table in § *What it is
-   for*: a chain's standard hours and the Sunday-trading calendar first, the
-   exception covered by a wider recommendation rather than a single shop.
-   *Done when:* `.claude/agents/research-services.md` states that order, and a
-   brief carrying a rider-stated rhythm ("a shop every 25 km") is researched
-   without a gap to trigger it.
+2. **The services worker researches its brief.** Its *The trigger is data*
+   section goes: the trigger is `rank-candidates`' (funnel B above), so the
+   worker no longer reads gap figures, and "if the figures do not support a
+   candidate, spend nothing" goes with them. What stays is how far to go for
+   one claim. Sources follow the table in § *What it is for*: a chain's
+   standard hours and the Sunday-trading calendar first, the exception
+   covered by a wider recommendation rather than a single shop.
+   *Done when:* `.claude/agents/research-services.md` names no gap figure and
+   no trigger, and a brief drawn from a rider-stated rhythm ("a shop every
+   25 km") is researched as given.
 3. **The sights worker and the contract follow the stages.**
-   - "What it is" is stage 3's claim, settled from the tags and Wikipedia
-     before any search.
+   - "What it is" is stage 3's claim, `identity`, settled from the
+     prefetched summary the brief carries, before any search; with the
+     prefetch off, from the `starting_points` within the quota.
    - "No hours apply" is a status of its own (§ *A status per claim*), for a
      place not open to the public or open without limit. A sight's hours are
      as hard to find by web search as a shop's, so the worker's sources widen
@@ -276,8 +523,13 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
    - *A cluster is not one candidate each* shrinks to how to research a cluster
      candidate `rank-candidates` emits: what the centre offers, or one
      representative.
-   - The contract's *What you are given* separates the rider's general
-     interests from the places the rider named (§ *The controlled brief*).
+   - The contract's *What you are given* becomes the brief's schema, cited
+     rather than listed (§ *The controlled brief*). Its items "the trip's
+     interests, as the rider stated them" and "what the brief deliberately
+     leaves out, and why" go, with the rules on rider text that hang on them;
+     "your time bound" goes until something sets one. Two sentences stay: a
+     starting point may be opened directly, a lead is confirmed or
+     contradicted and never repeated.
    - *Nothing found is not nothing there* stays as it is: stage 1 keeps the
      places where nothing would be found from reaching a worker.
    - `budget_note` loses what the per-candidate spend records, including that
@@ -289,10 +541,6 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
 
 ## Carried in
 
-- **Research spends first on the categories the rider prioritises.**
-  `TripRequest.interest_categories` (D-53) is a priority, not an exclusion;
-  here it orders what each stage spends on, so a named category is not starved
-  by one the rider did not name, and one left out is still eligible.
 - **Research framed for the visit the rider wants** (slice 8's first run on the
   second route). Research asked whether Żmigród's tower could be climbed, found
   no published hours, and the agent dropped the place, though the palace-park
@@ -332,14 +580,72 @@ describes fields — per-candidate spend, a status per claim, the emitted brief
   coordinator goes through `query-places`, a worker through its brief. In
   `20261115T075629Z-single-day` a services worker spent effort trying to read
   the places artifact. The run's research folder, the documentation and the
-  agent definitions are what an agent reads.
+  agent definitions are what an agent reads. **Decided**: deny
+  `Read(runs/*/places/raw-*)` and `Read(runs/*/places/places-*.json)`; that a
+  subagent inherits the denial is checked in the first build, before the
+  slice relies on it.
+
+## Done when
+
+Owner, 2026-11-17. Measured against § *What it is for*; one run proves no
+rate, so the figures are recorded per run and no target is set until runs
+give one.
+
+- **The brief is a traceable document**: every brief of the run is emitted,
+  none typed, and each result traces through result → brief → plan →
+  ranking → places.
+- **Research is balanced**: no candidate at zero retrievals without a reason,
+  the floor spent breadth first, no candidate over its cap.
+- **The ranking is reviewable**: a ranking document in the run that the plan
+  cites as its source, with the cut counts per reason and the derived pass-by
+  list.
+- **The rider adds before research**: no second research plan made wholly of
+  `selected_by: rider` candidates.
+- **The runtime texts follow the code**: procedure §4.1 and §5, and the tools'
+  changes propagated to SKILL.md and both agent definitions (§ *The runtime
+  texts this slice rewrites*).
+- **Recorded per run**: sources per retrieval, brief size against the 65k and
+  41k worker tokens, whether the stage-3 prefetch ran, and how many candidates
+  sit between 500 and 800 m off the track.
+
+## Build order
+
+Split once the design was complete (owner), as parts of this file rather than
+files of their own, so nothing has two copies to keep in sync. Each part ends
+with `uv run pytest` and `uv run ruff check .` clean, and takes a minor
+version bump where a run's documents change shape (`pyproject.toml` is 0.6.0
+now).
+
+| Part | Builds | Changes a run's shape | Needs a run |
+| --- | --- | --- | --- |
+| 1. The accounting | C1, C2; the claim vocabulary and the status per claim; `candidate_ref` on `Source`; the floor, the cap X and the breadth-first check; the merge's statuses; the offline tests | the plan, the result, the merged candidates | no |
+| 2. What a worker receives | stage 1's cut; `rank-candidates` with its ranking document, clusters, spread and pass-by section; the plan naming its ranking; the stage-3 prefetch and its switch; the emitted brief and its check at `save-worker-result` | the ranking and the brief, new; the plan | no |
+| 3. The rider and the run | `RiderPreferences` with `declined_places` and `resupply_every`; funnel B's rules in `rank-candidates`; the stretch rollup in `query-places`; stage 4 in procedure §4.1; R4; the runtime texts | the request | yes: the run that fits the four figures |
+
+**The decisions the build records** in docs/specification.md, each in the
+part that makes it true:
+
+| Part | Decision |
+| --- | --- |
+| 1 | New: claims are a fixed vocabulary, each with its stage and bar, and a claim carries one of six statuses; the merge never picks between them |
+| 1 | New: a floor and a cap per candidate, spent breadth first, the spend derived from `candidate_ref` |
+| 2 | New: `rank-candidates` ranks by priority and spread, never by a tag score, and the plan cites the ranking it selected from |
+| 2 | New: the brief is derived from the plan, stored, and carries what to do and nothing about why |
+| 2 | New: a code prefetch is bounded and monitored, outside A-17's cap |
+| 3 | New: `TripRequest.preferences: RiderPreferences`, with what a tool reads and what only the agent does |
+| 3 | D-62 amended: a preference field a tool reads is admitted; `save-research-plan` echoes the prose |
+| 3 | D-67: the research checkpoint is no longer experimental, and takes additions |
 
 ## How the accounting is tested
 
 Given a recorded shallow pass, the continuation requests exactly the claims
-still unresolved and nothing already settled; A-17's cap counts every stage's
-retrievals and not only the deep one; the floor and the cap are checked per
-candidate. All offline. Wall-clock is not tested: a latency assertion would
+still unresolved and nothing already settled; a prefetched summary meets the
+floor without spending the quota, and the prefetch's fetches are reported
+apart from A-17's cap, which counts the workers' retrievals; the floor, the
+cap and the breadth-first order are checked per candidate; a stage-5 brief
+asks only for claims not yet `confirmed` or `not_applicable`; a plan saved
+with no ranking in the run is an error; the prefetch switch off gives the
+worker the same references as `starting_points`. All offline. Wall-clock is not tested: a latency assertion would
 encode one afternoon's Overpass load as a requirement.
 
 ## Deliberately not in this slice
@@ -353,6 +659,11 @@ encode one afternoon's Overpass load as a requirement.
   day (`ResearchPlan.day`) and results carry their plan's version (D-71), so
   nothing in this slice needs it; parked at docs/plan/engineering.md § *N
   workers on one topic*.
+- **A time bound on research.** `WorkerResult.elapsed_since_plan_s` measures
+  how long research takes, for traceability; a limit would start from it. One
+  change is this slice's because the brief makes it possible: measure from the
+  brief's write rather than the plan's, so the figure stops counting the
+  coordinator composing the delegation.
 - **A research budget per day of a multi-day trip.** Moved to
   docs/plan/slice-9a.md § *Not decided*, with the figures it rests on.
 
@@ -364,9 +675,9 @@ exercises*; the rows that belong to placement are in docs/plan/slice-8b.md.
 
 | When | What to say | What it exercises | Observe |
 | --- | --- | --- | --- |
-| §1 | **Resupply stated as a need**, for example "a shop at least every 25 km". | Funnel B's trigger. | Whether the stage-4 question shows the stretch rollup and the research plan follows the need rather than the gaps. |
-| §4.1 | **Add a place** to the shown set. | Stage 4's addition half. | Whether the addition lands in the first research plan rather than a second pass. |
-| §5 | Nothing to say. Watch the brief and the spend. | The emitted brief, the floor and the cap. | How 12 retrievals spread over the candidates (the second run settled 3 of 9), and whether the unnamed viewpoints (km 34.9 and 42.2) are pass-by items rather than research targets. |
+| §1 | **Resupply stated as a need**, for example "a shop at least every 25 km". | `resupply_every` and funnel B's trigger in `rank-candidates`. | Whether the need lands in `preferences.resupply_every` rather than `stop_preferences`, the stage-4 question shows the stretch rollup, and the services candidates follow the need rather than the gaps. |
+| §4.1 | **Add a place** to the shown set, and **decline one**. | Stage 4's addition half, `declined_places`. | Whether the addition lands in the first research plan rather than a second pass, the decline in the request, and whether stage 3's first line helped the rider decide. |
+| §5 | Nothing to say. Watch the brief and the spend. | The emitted brief, the prefetch, the floor and the cap. | How 12 retrievals spread over the candidates (the second run settled 3 of 9), whether the floor was spent breadth first, what the prefetch fetched, failed and took in time, and whether the unnamed viewpoints (km 34.9 and 42.2) are pass-by items rather than research targets. |
 
 ## What it must not become
 
