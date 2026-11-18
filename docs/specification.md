@@ -221,7 +221,7 @@ estimate therefore reports the parameters that produced it, and R-03's
   nor a visit. Its note is under *A two-minute stop is a different kind of
   offer* in docs/plan/engineering.md. Its deterministic half is built, the
   ranking's pass-by list (D-78); whether and how it reaches the rider is
-  docs/plan/slice-8b.md's.
+  docs/plan/slice-8d.md's.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
   `places.CATEGORIES` does not query it, while §3 above and `survey`'s own
@@ -2462,7 +2462,7 @@ choosing between place and area per stop by how many candidates are in
 reach (a second rule beside the variant that already makes that choice);
 density at several core factors as a parameter, which hands the agent a
 setting to pick rather than a figure to read; and a window's time budget,
-which is docs/plan/slice-8b.md's *time in the area*.
+which is docs/plan/slice-8b.md's decision 4.
 
 ### D-59 — The agent's choice of variant is a run document, and the plan is built from it
 
@@ -2573,9 +2573,9 @@ the agent chose and recorded.
 
 Rejected: keeping the flags those commands took. `--target` and
 `--reach-budget-m` are project defaults whose verdicts are in docs/plan/slice-9.md; `--date`
-is the request's; `--allowance-min` is docs/plan/slice-8b.md's *time in the
-area*; `--core-factor` became `peak_ratio` (D-58); a speed or stop-time flag is
-a rider fact (D-54). Rejected too: migrating old runs, and a duplicate-stop
+is the request's; `--allowance-min` is docs/plan/slice-8b.md's decision 4;
+`--core-factor` became `peak_ratio` (D-58); a speed or stop-time flag is a
+rider fact (D-54). Rejected too: migrating old runs, and a duplicate-stop
 check in `validate-plan` against a mechanism that no longer exists.
 
 ### D-62 — A preference that names no place lives in `interests`, and no tool matches it
@@ -2960,7 +2960,7 @@ be a paraphrase passing for the rider's decision.
 
 Not settled here: a lock on a stop that is already placed. A locked line naming
 a place is read as a stop, and a stop line with no minutes takes the
-zero floor (docs/plan/slice-8b.md § *Stop placement, taken from 8a*).
+zero floor (docs/plan/slice-8d.md, decision 3).
 
 ### D-73 — Discovery does not query a bare bench
 

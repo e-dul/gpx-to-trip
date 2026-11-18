@@ -43,6 +43,66 @@ refactoring that changes no product behaviour, which is why it was moved out of
   given to the slice that touches it, or named as left; PLAN.md's checklists
   are updated to say which.
 
+## To consider (owner, 2026-11-18)
+
+- **The specification and the procedure by topic, behind an index.** Both have
+  grown back since 7g: docs/specification.md 3,434 lines (205 KB, 92 `D-`
+  entries), docs/trip-planning/procedure.md 1,146 lines (69 KB), the skill 806
+  lines (44 KB), measured 2026-11-18. Consolidate, or split into smaller
+  documents by topic (stages, stops, research, request, validation) with an
+  index, so the coordinator and the developer read the topic a step needs
+  rather than the whole file. Extends *the planning load trimmed further* and
+  the "reading the procedure by section" item under *The context a run spends*;
+  docs/documentation.md's layering rules and the `D-` ids hold whichever shape
+  is chosen, and the citation paths are rewritten with it.
+- **The schemas the agents read are the verbose form.** `schema --model`
+  returns pydantic's JSON Schema: `stage-adjustment` 50 KB as a response,
+  `request-record` 21 KB, `worker-result` 17 KB, and
+  `workers/contract/worker-brief.schema.json` 17 KB per run. About half is
+  descriptions; the rest is `anyOf`-with-null, titles and `$ref` scaffolding.
+  The owner's view: the code is the compact form, and after `models` is split
+  by topic a worker could read its topic's module. Measured against that: the
+  source of the classes behind `WorkerResult` is 14 KB against a 10 KB compact
+  schema, and `StageAdjustment`'s 28 KB against 31 KB, because the source
+  carries validators and docstrings a writer of the document does not need.
+  The smaller form is likely neither: a rendering generated from the models —
+  one line per field, type, required or not, one-line meaning — kept as the
+  single source by being generated. Decide after the `models` split, measured
+  by the same method on the same models.
+- **The other documents a reader loads** (measured 2026-11-18, the worker
+  inputs from that day's `single-day-alt` run). In the order to take them:
+  1. **QuickStart.md § Commands generated.** QuickStart.md is 59 KB, and about
+     1,050 of its lines describe the commands' responses by hand. Generate that
+     section from the commands' help and schemas, and keep a short setup page.
+     A generated reference cannot drift from the code, and it pairs with the
+     generated schema rendering above.
+  2. **docs/development.md § The package as a map.** 64 KB, mostly one section
+     per module (about 800 lines) that restates the module docstrings. Reduce
+     it to the dependency direction and one line per module, citing the
+     docstrings. Do it with the `models` and `cli_*` splits, which change that
+     section anyway.
+  3. **What a research worker reads.** Every worker pays it again in every
+     run: docs/trip-planning/research-worker.md (16 KB), its agent definition
+     (3–5 KB), which repeats parts of that contract, the two contract schemas
+     (17 + 15 KB, beside a 2 KB example), and a brief of 5–13 KB that embeds
+     `contract`, `ranking`, `research_plan` and `sources`. Measure which brief
+     fields a worker uses, whether it reads `prefetch-00N.json` and
+     `merged-candidates` (about 22 KB each) whole or only its own candidates,
+     and keep in the agent files only what belongs to their topic.
+  - **The skill with the procedure.** SKILL.md (44 KB) restates steps of
+    procedure.md. In the split by topic it keeps the order of the steps and
+    links to each topic.
+  - **lessons.md at review.** procedure.md § 896 reads it whole (17 KB). Each
+    lesson already says where it must land, so the review could be given only
+    the lessons that have not landed yet.
+  - **The development session's fixed load.** CLAUDE.md § Orientation repeats
+    AGENTS.md's reading list; keep one and cite it. docs/executive-summary.md
+    (29 KB) predates docs/vision.md by AGENTS.md's own account; archive it or
+    drop it from the reading list. PLAN.md (44 KB, of which Orientation and
+    Next action are about 10 KB) is covered by *PLAN.md reviewed again* above.
+    An active slice file holds its design and its working log (slice-8b.md is
+    32 KB); what is done moves to docs/plan/history.md when the slice closes.
+
 ## Top priority: the tools slice 8's runs did without (owner, 2026-11-16) — **done**
 
 **All five built 2026-11-17, package 0.6.0**, before 8a (owner), so 8a's run

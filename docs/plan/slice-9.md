@@ -156,6 +156,21 @@ One shared search is counted for each candidate it served (D-77), so a
 worker's per-candidate counts can sum past its retrievals: run 1's sights
 made 12 calls and counted 15.
 
+## A labelled set for the weight per purpose
+
+**Owner, 2026-11-18.** docs/plan/slice-8d.md decision 5 fits the weight per
+purpose to the five rider corrections already recorded — the viaduct and the
+palace over a shelter and a bus stop, the Zawonia shops over a shelter, a
+restaurant over Dino for "a proper lunch", an artwork rejected as a rest
+break. Five cases from two routes can be reproduced by weights that still
+choose badly on a third.
+
+The benchmark holds the wider set: the owner ranks the top three candidates in
+about 30 break and meal windows across both routes, kept as a fixture, and the
+weights are measured as agreement — the top pick matching in a stated share of
+the windows — rather than as cases passed. It costs one review session (1–2 h)
+and is the evidence slice 8d's five cases are not.
+
 ## What it rests on
 
 Slices 5 to 8 are what it rests on. Slice 5 takes the measured defects out of

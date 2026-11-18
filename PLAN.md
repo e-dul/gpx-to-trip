@@ -103,21 +103,24 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-8b  the settlement as a category and a unit; stop placement
+8b  the settlement as a label; the discovery request     designed
 └── 8c  engineering.md triaged, code structure           placeholder
-    └── 9   the benchmark, single-day regression coverage
-        └── 9a  V1 refocused: multi-day decided, the rest cut   draft
-            └── 10  multi-day, the overnight area            placeholder
-                └── 11  the report emitted by code           placeholder
-                    └── 12  the demo: viewer and recording   placeholder
+    └── 8d  stop placement: rhythm, merge, detour as time  designed
+        └── 9   the benchmark, single-day regression coverage
+            └── 9a  V1 refocused: multi-day decided, the rest cut   draft
+                └── 10  multi-day, the overnight area            placeholder
+                    └── 11  the report emitted by code           placeholder
+                        └── 12  the demo: viewer and recording   placeholder
 ```
 
-- **8b is what is left of the settlement work**: the category and its fitted
-  radius, which is why it stays behind 8. Its other halves were built earlier
-  (D-58's area-based variant, the natural-feature categories). Since
-  2026-11-17 it also holds stop placement — break settling, resupply stops,
-  the kind term, a visit's minutes — moved from 8a when 8a was refocused on
-  research effectiveness.
+- **8b is what is left of the settlement work**: the settlement as a label,
+  the discovery request split into tag groups and categories fetched on
+  demand, and stop lines that name a town. Its other halves were built
+  earlier (D-58's area-based variant, the natural-feature categories).
+- **8d is stop placement** — the rider's rhythm, one merge of marks, the
+  detour as time, the weight per purpose, backups between stops — moved from
+  8a to 8b on 2026-11-17 and split out of 8b on 2026-11-18 once designed. It
+  runs after 8c so the consolidation follows two feature slices (8a, 8b).
 - **9a decides whether V1 is multi-day, before slice 10 is built** (owner,
   2026-11-16). It is a planning slice: it restates the finish line against
   § V1 demonstration acceptance, classifies every open item as V1 or later,
@@ -787,12 +790,11 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8b is next** (docs/plan/slice-8b.md): the settlement as a category,
-and stop placement. Its file is a proposal, not a design: the design step
-comes first, starting from its task 1 (a label or an object) and the
-placement items the 8a runs added (the rider's rhythm placing the breaks, a
-rider stop absorbing the only service, an orphaned adjustment, the km tie in
-`resolve-stops`).
+**Slice 8b is next** (docs/plan/slice-8b.md): the settlement as a label, the
+discovery request, and stop lines that name a town. Designed 2026-11-18 (its
+§ Decisions); the build starts from its task 1, the km tie in
+`resolve-stops`. Stop placement was split out to docs/plan/slice-8d.md, also
+designed, which runs after 8c.
 
 Slice 8a, the research funnel and the controlled brief, closed 2026-11-18
 (docs/plan/history.md) after two runs on route 2, with fixes in 0.10.0 and

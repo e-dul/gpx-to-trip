@@ -403,7 +403,7 @@ designed: an item is a finding, and where it may land is a proposal.
       *Owner's observation: borderline, since asking for everything up front
       annoys.*
 - [ ] **The break model makes average decisions.** Moved to
-      docs/plan/slice-8b.md § *Stop placement, taken from 8a* (owner,
+      docs/plan/slice-8d.md (owner,
       2026-11-14; from 8a on 2026-11-17), with the evidence. *Owner's observation.*
 - [ ] **"5 min per hour" became 3-minute breaks.** The budget was
       3.31 counted h × 5 = 16.6 min, plus a climbing surcharge of about
@@ -422,9 +422,9 @@ designed: an item is a finding, and where it may land is a proposal.
       agent's background knowledge raised it, and settling the date cost
       5 retrievals. Where it lands is open: a check on a Sunday-dependent
       stop, or a table of trading Sundays per year. Beside
-      docs/plan/slice-8b.md task 3, a petrol station as a supplies place: here
-      the Orlen at km 45.2 was tagged `shop=convenience` and found only by
-      that accident.
+      docs/plan/slice-8b.md decision 7: the Orlen at km 45.2 was found
+      through its `shop=convenience` tag, which is how a station with a shop
+      is found; `amenity=fuel` alone is fetched on demand.
 - [x] **A places query, recorded in the run.** Built: `query-places`, 0.5.0.
       Per break remains: docs/plan/slice-8c.md.
 - [ ] **A correction rewrites `readings.json` in full.** Per round the
@@ -435,7 +435,7 @@ designed: an item is a finding, and where it may land is a proposal.
       unchanged line's reading, not skipping the re-read. The rest of what
       this run re-entered by hand has a home: stop decisions are kept by
       `resolve-stops` (D-55, `stop_decision_not_carried`); break adjustments
-      keyed by number are docs/plan/slice-8b.md's; the request patched from
+      keyed by number are docs/plan/slice-8d.md's; the request patched from
       the previous record is § *A request correction as a delta*, in
       docs/plan/slice-8c.md.
 
@@ -763,9 +763,9 @@ data is still one person's reading of 406 candidates, and that is what
 
 ### A settlement is a category, and may be the unit a decision is stated in
 
-**Status: proposed, not designed.** The proposal, the evidence and the tasks
-are docs/plan/slice-8b.md; only the bound on its wording is kept here, because
-every slice that names a place over an area answers to it.
+**Status: designed in docs/plan/slice-8b.md** (2026-11-18), with the evidence
+and the tasks; kept here are the bound on its wording, because every slice that
+names a place over an area answers to it, and the membership rule it left out.
 
 **Three mapped restaurants are three mapped restaurants.** "You will find
 something to eat in Srebrna Góra" is a claim about availability that nothing in
@@ -776,6 +776,40 @@ mapped food options, hours unknown* — and sharpens only as far as the data goe
 with slice 6a (docs/plan/history.md)'s hours check: *two of three mapped as
 open at 12:40, one unmapped*. A design that cannot keep the wording inside that
 bound has not finished.
+
+**A radius per `place` rank, for a town with no window: deferred.** Where a
+town carries no D-27 window, slice 8b takes its facilities as those within
+1.5 km of its node (decision 5), so a hamlet and a city take the same radius.
+A radius per rank (city > town > village > hamlet) would fit their sizes, at
+four fitted constants of the kind the label was chosen to avoid. Revisit when
+a run shows the fallback admitting a neighbouring village's shop for a hamlet,
+or leaving out a city's for a city.
+
+**Administrative boundaries as membership: deferred, not rejected.** Slice 8b
+takes a settlement as a label: a window's span says where the town is as the
+route sees it, and a facility "in Świdnica" is one inside the spans labelled
+Świdnica, or within 1.5 km of the node where the town has no window
+(docs/plan/slice-8b.md decisions 2 and 5). A boundary would replace both
+approximations with the town's own extent.
+
+- **What it would give.** Exact membership for "Żabka in Świdnica", whatever
+  the town's size, with no radius standing in for a hamlet and a city alike.
+  A locked day end — *day 2 ends in Nowy Sącz* (docs/plan/slice-10.md) —
+  checked against the area the rider named rather than a point near it. And an
+  overnight area named by the municipality it lies in.
+- **What it costs.**
+  - A boundary is a relation, and an Overpass area query over it is far
+    dearer than the `around` statements D-24 budgets. It is also a second
+    query shape beside them, with its own cost to measure.
+  - The `admin_level` to ask is country-specific. In Poland a town and the
+    rural gmina around it often share a name — gmina Świdnica holds villages
+    that are not Świdnica — so a match on the name alone would admit them.
+  - `addr:city` is no substitute: sparsely tagged, and on rural addresses it
+    names the post town rather than the village.
+- **When to revisit.** A run where span-or-radius membership puts a facility
+  in the wrong town, or leaves one out that the rider meant. Or multi-day
+  (slice 10), if a locked boundary needs the town's extent and the node is too
+  far from the track to stand for it.
 
 ### A meal break does not read the request's priority
 
@@ -1354,7 +1388,7 @@ slice 8 (docs/plan/history.md) has to run before either is worth tuning.
 pass that rests on the rider narrowing anything waits with it. The
 deterministic half is built: the ranking's pass-by list (D-78), offered with
 no research behind it. Whether and how it reaches the rider, and what it
-costs the rider to be told while riding, is docs/plan/slice-8b.md's.
+costs the rider to be told while riding, is docs/plan/slice-8d.md's.
 
 ### A derived budget is a floor, and a rider's own times go above it
 

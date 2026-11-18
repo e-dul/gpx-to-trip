@@ -455,7 +455,7 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
     """The rider's resolved stops inside the day, with the minutes they gave.
 
     A stop the rider named without a length is counted at zero -- the zero
-    floor of docs/plan/slice-8b.md: nobody gave a figure, so none is invented -- and says so.
+    floor of docs/plan/slice-8d.md: nobody gave a figure, so none is invented -- and says so.
     """
     additions = []
     for candidate in candidates:
