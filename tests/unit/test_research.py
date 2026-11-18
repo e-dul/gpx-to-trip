@@ -542,3 +542,19 @@ def test_a_deepened_candidate_beside_one_left_for_the_quota_is_not_breadth_first
     )
 
     assert _codes(result, topic) == {"worker_not_breadth_first"}
+
+
+def test_a_riders_candidate_left_at_zero_is_named_whatever_the_reason():
+    """8a run: the rider's meal shop was left at quota_spent."""
+    from gpx_to_trip.models import NotResearched
+
+    topic = _capped(4, 1, 2)
+    rider = topic.candidates[1].model_copy(update={"selected_by": "rider"})
+    topic = topic.model_copy(update={"candidates": [topic.candidates[0], rider]})
+    result = _spent(
+        _at(1, "node/1"),
+        not_researched=[NotResearched(candidate_ref="node/2", reason="quota_spent")],
+    )
+
+    assert _codes(result, topic) == {"worker_rider_candidate_unresearched"}
+    assert _codes(_spent(_at(1, "node/1"), _at(2, "node/2")), topic) == set()

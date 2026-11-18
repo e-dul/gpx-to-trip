@@ -791,8 +791,12 @@ own credentials, and recognise its limitations.
 **Slice 8a is active: parts 1 to 3 are built in code** (2026-11-17; 0.7.0,
 D-76, D-77: the accounting; 0.8.0, D-78–D-80: the ranking, the prefetch, the
 derived brief; 0.9.0, D-81, D-82: the rider's preferences and the services'
-triggers). **Next: the run** that fits the four figures (docs/plan/slice-8a.md § *Build order*,
-part 3).
+triggers). Its first run (2026-11-18) failed *research is balanced*; the
+fixes are 0.10.0 (D-77, D-79 and D-80 amended: the rider's candidates first
+and a `first_round` in the brief, an example result beside the schema, a
+prefetched website's readable text). **Next: the run again**, to judge those
+fixes and fit the four figures (docs/plan/slice-8a.md § *The run,
+2026-11-18*).
 
 Slice 8, the second route, closed 2026-11-16
 (docs/plan/history.md): its verdicts are docs/plan/slice-9.md § *What slice

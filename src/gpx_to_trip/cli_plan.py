@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .assemble import judge_variant_day
-from .brief import BriefInputs, derive_brief
+from .brief import BriefInputs, derive_brief, example_result
 from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
@@ -316,6 +316,7 @@ def _echoed_preferences(preferences: Any, request_path: str | None) -> dict[str,
 # Where a worker reads the shape of what it returns, written once per run and
 # not a numbered document of it.
 WORKER_CONTRACT = "workers/contract/worker-result.schema.json"
+WORKER_EXAMPLE = "workers/contract/worker-result.example.json"
 BRIEF_CONTRACT = "workers/contract/worker-brief.schema.json"
 
 
@@ -329,6 +330,10 @@ def _write_worker_contract(run: Any) -> Path:
     """
     if not (run.path / BRIEF_CONTRACT).exists():
         run.write_json(BRIEF_CONTRACT, WorkerBrief.model_json_schema())
+    # The shape to copy, beside the schema to consult (D-79): the 8a run's
+    # workers read the 16 KB schema before any search.
+    if not (run.path / WORKER_EXAMPLE).exists():
+        run.write_json(WORKER_EXAMPLE, example_result())
     target = run.path / WORKER_CONTRACT
     if target.exists():
         return target

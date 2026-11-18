@@ -141,6 +141,51 @@ again at the design stage. 8a's funnel hands this half its inputs — the
 stage-1 cut, the per-stretch services rollup, the pass-by list — and reads
 nothing back.
 
+### The rider's rhythm places the breaks; the rest model is a guideline
+
+**Decided** (owner, 2026-11-18), from run `20261118T073335Z-single-day-alt`.
+The rider asked for "snack breaks joined with resupply or viewpoint every 28km"
+and "quick 5min stops". Breaks were placed at whole riding hours (A-12). They
+landed near 22, 48 and 66 km only because 22 km/h × 1 h is about 22 km.
+`resupply_every` steered the services ranking alone, and the 5 minutes went to
+`stop_preferences`, which nothing reads. The rider then corrected two breaks
+from 4 minutes to 10 and 15. The report said the stops followed the rhythm,
+and no tool had read it.
+
+Where the rider states a rhythm, it places the breaks: an interval in the unit
+they used and a length, carried the way `resupply_every` is (D-54's typed rider
+field). A-12's hourly budget becomes the guideline for a day the rider said
+nothing about, and the comparison the report makes against a stated rhythm
+(too few minutes for the riding, a gap the rhythm leaves). It is no longer the
+figure a stated rhythm is cut to.
+
+To settle in the design: the field and its unit (`km` or `minutes`, one of
+them, as `RouteInterval`); whether `resupply_every` and the break rhythm are
+one field or two ("snack breaks joined with resupply" says one); how the meal
+sits in a rhythm; what becomes of `rest_minutes_per_hour` (the item *"5 min per
+hour" became 3-minute breaks* in docs/plan/engineering.md § *What the
+Bardo–Świdnica rider run found*); and D-63's absorption against rhythm-placed
+breaks. It answers part of engineering.md § *A rule-derived break is a
+proposal*: where the rider stated a pattern, the pattern is the placement.
+
+The report then says which rule placed each break: the rider's rhythm, or the
+guideline where they stated none. The report template's day table would carry
+it from the stop's `placement`, not from prose.
+
+### A meal mark that falls in a food gap
+
+Same run. The meal mark at 2 h riding fell at km 44–48, 10:15, inside a
+56.5 km stretch with no food mapped (km 24.6–81.1). Only grocery shops were in
+reach. A move reaches ±15 riding minutes, so the nearest restaurants (km 24.5,
+km 81.1) were out of reach. The agent asked the rider at §4.1 (shop meal,
+km 24 early, or a named meal at km 81), which worked but rested on the agent
+noticing. To decide:
+
+- whether §4.1 asks the meal's time or place whenever the mark's stretch holds
+  no `food`, as a reading `propose-stages` emits like D-65's;
+- or whether a rhythm-placed day (above) places the meal where the rider's
+  words put it.
+
 ### Where a visit's minutes come from
 
 **Design, settled 2026-11-09**, out of slice 7a's P8: pass 1's plan carried
@@ -268,7 +313,14 @@ cannot carry (D-55, `stop_decision_not_carried`).
 Slice 8's second run. "Yes, 20 min" became four `mandatory_stops` lines
 `derived` from the answer (km 24.0, 42.2, 68.1, 90.5), spread along the route
 rather than at the dense stretch the day ends in, onto places research had not
-settled, and the rider saw them only in the final stop table. §4.1 may ask only
+settled, and the rider saw them only in the final stop table.
+
+**The exchange half is in the runtime texts** (2026-11-18, after run
+`20261118T073335Z-single-day-alt`, where "where" cost a second question). The
+placement is proposed in the message that already follows the merge
+(procedure §5, SKILL.md step 5c), and the rider's yes is the words the stop
+lines quote. What is left here is the typed destination: minutes the rider
+gives still enter the day only as `mandatory_stops` lines. §4.1 may ask only
 whether and how many (D-68), §6's adjustments keep minutes fixed, and no step
 reads the §6 proposal back before `save-plan`. Belongs with
 docs/plan/engineering.md § *A rule-derived break is a proposal*, whose analysis

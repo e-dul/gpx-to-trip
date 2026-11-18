@@ -346,6 +346,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
     sources: list[Source] = []
     for index, fetch in enumerate(fetched, start=1):
         raw = None
+        text = None
         source_id = None
         first_ref = fetch.candidate_refs[0]
         if fetch.ok and fetch.body is not None:
@@ -357,6 +358,18 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
                 suffix=".json" if fetch.kind == "wikipedia" else ".html",
                 parameters={"url": fetch.url, "candidate_refs": fetch.candidate_refs},
             ).relative
+            if fetch.text:
+                # The same page as the raw, stripped to what a person reads on
+                # it, so the worker reads it here instead of fetching it again.
+                text = run.write_document(
+                    "prefetch-text",
+                    text=fetch.text,
+                    directory="workers/prefetch",
+                    discriminator=f"{fetch.kind}-{first_ref.replace('/', '-')}",
+                    suffix=".md",
+                    parameters={"url": fetch.url, "candidate_refs": fetch.candidate_refs},
+                    derived_from=[raw],
+                ).relative
             source_id = f"prefetch-{number}-{index}"
             served = ", ".join(names.get(ref) or ref for ref in fetch.candidate_refs)
             sources.append(
@@ -386,6 +399,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
                 ok=fetch.ok,
                 source_id=source_id,
                 raw=raw,
+                text=text,
                 title=fetch.title,
                 first_line=fetch.first_line,
                 extract=fetch.extract,
@@ -415,7 +429,10 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         document.model_dump(mode="json"),
         directory="workers",
         parameters={**call_parameters(args, "limit"), "lang": lang},
-        derived_from=[ranking_relative, *dict.fromkeys(e.raw for e in entries if e.raw)],
+        derived_from=[
+            ranking_relative,
+            *dict.fromkeys(path for e in entries for path in (e.raw, e.text) if path),
+        ],
     )
 
     issues: list[Issue] = []

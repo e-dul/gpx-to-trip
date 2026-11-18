@@ -2159,6 +2159,13 @@ class PrefetchedReference(StrictModel):
     ok: bool
     source_id: str | None = None
     raw: str | None = Field(default=None, description="The saved response, inside the run.")
+    text: str | None = Field(
+        default=None,
+        description=(
+            "A website's readable text and links, saved inside the run beside the raw "
+            "response: markup stripped, nothing extracted (D-80)."
+        ),
+    )
     title: str | None = None
     first_line: str | None = None
     extract: str | None = None
@@ -2208,6 +2215,14 @@ class BriefPrefetched(StrictModel):
     title: str | None = None
     first_line: str | None = None
     extract: str | None = None
+    text: str | None = Field(
+        default=None,
+        description=(
+            "The page's readable text and links, saved by the prefetch inside the run. "
+            "Read it instead of fetching the url: it is the same page, already paid for, "
+            "and what it says is yours to settle and cite by source_id."
+        ),
+    )
 
 
 class BriefCandidate(StrictModel):
@@ -2288,7 +2303,17 @@ class WorkerBrief(StrictModel):
         )
     )
     prefetch_document: str | None = None
-    candidates: list[BriefCandidate]
+    candidates: list[BriefCandidate] = Field(
+        description="Rider-selected candidates first, then the planner's in rank order."
+    )
+    first_round: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The candidate refs still owed their one retrieval, in the order to spend it: "
+            "one retrieval each, in this order, before any candidate's second (D-77). A "
+            "candidate with a prefetched page already had its one and is not listed."
+        ),
+    )
     settled: list[str] = Field(
         default_factory=list,
         description=(

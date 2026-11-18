@@ -1401,6 +1401,9 @@ def floor_issues(
       ``not_researched`` reason. With one, the zero is accounted for.
     - **Over the cap**: a candidate given more than the topic's
       ``candidate_cap``.
+    - **A rider's candidate at zero**, whatever the reason: the brief put it
+      first, and a stop the rider chose resting on discovery alone is what the
+      planner has to know before §6.
     - **Not breadth first**: a candidate's second retrieval while a planned
       candidate other than a ``nothing_searchable`` one had none yet. Read from
       the counts -- a second retrieval anywhere beside a starved candidate --
@@ -1463,7 +1466,28 @@ def floor_issues(
             if out_of_order:
                 break
 
+    riders = {c.ref() for c in topic.candidates if c.selected_by == "rider"}
+    rider_unresearched = [
+        row["candidate_ref"]
+        for row in planned_rows
+        if row["candidate_ref"] in riders and row["reached"] == 0
+    ]
+
     issues: list[Issue] = []
+    if rider_unresearched:
+        issues.append(
+            Issue(
+                code="worker_rider_candidate_unresearched",
+                severity="warning",
+                message=(
+                    f"{len(rider_unresearched)} candidates the rider asked for got no "
+                    f"retrieval: {', '.join(rider_unresearched[:10])}. The brief lists them "
+                    "first; a stop resting on one rests on discovery alone, so the day "
+                    "carries it as unresearched."
+                ),
+                detail={"candidates": rider_unresearched[:20]},
+            )
+        )
     if below:
         issues.append(
             Issue(

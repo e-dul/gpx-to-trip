@@ -3121,6 +3121,16 @@ candidate still owed its one had none (`worker_not_breadth_first`, from the
 counts and from `Source.retrieved_at`; a failed search has no time and counts
 for the floor only).
 
+**Amended 2026-11-18 (package 0.10.0): the order is handed over, not left to
+the worker.** The brief lists the rider's candidates first, then the
+planner's in the plan's order, and carries `first_round`: the candidates still
+owed their one retrieval, in that order, a prefetched one left out since its
+page was its one (D-80). A rider's candidate left at zero, whatever its
+`not_researched` reason, is `worker_rider_candidate_unresearched` (warning).
+Slice 8a's run: with the rule in the contract alone, both workers broke the
+order, one went over its cap, and the rider's meal shop got nothing while a
+ranked supermarket got three. Still warnings, for the reason above.
+
 Reason: D-36's quota bounds a topic and nothing inside it. In every run slice
 8a measured, one place took the topic's budget and 2–6 candidates got none;
 slice 7f's closing run spent 7 of 12 on the fortress, and the rider's two
@@ -3210,6 +3220,16 @@ It carries no rider text and none of the plan's `notes`: the rider's
 preferences reach the worker as the claims and the questions, which retires
 D-18's question of where the rider's words end inside a brief.
 
+**Amended 2026-11-18 (package 0.10.0).** The brief's candidates are in
+spending order with `first_round` (D-77), and a prefetched website's entry
+names its readable `text` (D-80). Beside the result's schema,
+`save-research-plan` writes `workers/contract/worker-result.example.json`, a
+valid `WorkerResult` built from the models (`brief.example_result`) showing
+every field a worker writes. The worker copies its shape and opens the schema
+only for a field it lacks. Slice 8a's run: each worker read the 16.6 KB schema
+before any search, and composing the result was the costliest turn (33k of the
+sights worker's 56k output tokens).
+
 `save-worker-result` reads the worker's brief for the newest plan: it stamps
 `WorkerResult.brief` and refuses a result naming another
 (`worker_brief_mismatch`); refuses a claim the brief did not ask of that
@@ -3253,6 +3273,19 @@ switches it off for comparison: the briefs then carry the same references as
 from another ranking than the plan's is left out of the briefs
 (`research_prefetch_other_ranking`). The call may run in the background while
 the rider is asked §4.1's question; the plan is saved after it.
+
+**Amended 2026-11-18 (package 0.10.0): a website is also kept as its
+readable text.** Beside the raw response, `prefetch-references` saves
+`workers/prefetch/prefetch-text-<kind>-<ref>-<NNN>.md`: the page's visible
+text with its links, scripts and markup dropped, a table row on one line,
+bounded at `MAX_TEXT_CHARS` (`prefetch.page_text`). Nothing is extracted or
+judged: what the page says about hours or access stays the worker's to read
+and settle (D-11). The brief names the file per prefetched entry, the worker
+path hook admits it, and reading it is no retrieval. Slice 8a's run: the brief
+carried only a website's first line (a name, a chain's slogan, or nothing),
+so the services worker fetched again a page the run held. A website stays
+tier `unknown`, and every URL is still fetched once per call, a chain's
+homepage included.
 
 **`prefetch` is the second module that touches the network**, imported only
 by `cli_research` and not through `overpass`

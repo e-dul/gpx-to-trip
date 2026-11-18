@@ -881,17 +881,120 @@ encode one afternoon's Overpass load as a requirement.
 - **A research budget per day of a multi-day trip.** Moved to
   docs/plan/slice-9a.md § *Not decided*, with the figures it rests on.
 
+## The run, 2026-11-18
+
+`runs/20261118T073335Z-single-day-alt` (route 2, package 0.9.0), the owner
+riding, closed complete on plan v2 after one correction (request v1 → v4). The
+run is untracked; the figures below are the evidence until the slice closes.
+
+**Against § *Done when*:**
+
+| Item | Outcome |
+| --- | --- |
+| The brief is a traceable document | Holds: both briefs emitted by `save-research-plan`, none typed. |
+| Research is balanced | **Failed.** Both workers broke breadth-first order, and services put Dino at 3 against a cap of 2. The rider-selected meal shop (km 48.1) got no retrieval (`not_researched: quota_spent`), so the one stop the rider eats at rests on map data alone. `save-worker-result` warned and saved. |
+| The ranking is reviewable | Holds, but only by opening `ranking-v1.json`: the response lists the top 15 of 29 (engineering.md § *Tooling gaps the 8a run exposed*). |
+| The rider adds before research | Holds: one research plan; the rider's addition (Platforma widokowa) and meal shop went in as `selected_by: rider`. |
+| Recorded per run | Below. |
+
+**Per-run figures.** Sources per retrieval: sights 4 new / 12 = 0.33, services
+2 new / 5 = 0.4. The prefetch ran: 11 fetches for 15 candidates in 15.3 s, 1
+failed. Candidates 500–800 m off: 106 sights, 30 services. The cluster
+threshold of 9.0 (factor 3.0) made 3 clusters.
+
+**The worker tokens are output, not the brief** (read from both transcripts).
+The 96k and 47k the completion notices report are each worker's peak context,
+against 65k and 41k before:
+
+| | Sights | Services |
+| --- | --- | --- |
+| Peak context | 96,075 | 47,246 |
+| Output tokens over the run | 55,571 | 21,892 |
+| Of which the turn writing the result | 32,880 (a 17.5 KB file) | 15,149 (7.5 KB) |
+| Turn planning the first searches | 8,763 | 2,789 |
+| Read before any search | contract 16.1 KB, brief 14.2 KB, result schema 16.6 KB, source-records.md 3.1 KB | same, brief 5.5 KB |
+
+So composing the result costs about five times the file it writes. The cost is
+reasoning to satisfy the contract (one entry per claim per candidate, the
+`not_found` ones included), not reading a brief too dense to follow. Measured
+on one run.
+
+**Accounting a shared search.** The sights worker ran 12 calls (9 searches, 3
+fetches), but its per-candidate count sums to 15. One search covered both
+palaces and one covered the chapel and the granary, and each was counted for
+both candidates. That is D-77 as decided ("a retrieval serving two counts for
+both"), not a fault.
+
+**Retrieval repeating the prefetch.** The services worker re-fetched the
+Gospoda 8 ryb page the prefetch already held (`rs-gospoda-site-1` and
+`prefetch-1-2` share one URL). The brief carries only `first_line`, which on
+that page was the restaurant's name. Prefetched website pages also come back
+with tier `unknown`, so an operator's own site leaves identity at `lead`.
+
+**Funnel A against this rider.** "Nice viewpoints" was mapped to `natural`,
+which on route 2 is ponds (634 of 659 `natural=water`), and ponds took 8 of the
+top 12. The unnamed viewpoints at km 34.9 and 42.2 were cut as `unnamed` and
+appear only in the pass-by list, as the hint table expected. The km 24 cluster
+stood for its museum, not its viewpoint, against a rider who prefers outdoor
+time. Neither the cluster's representative nor the `unnamed` cut reads
+`interest_categories`, and the vocabulary has no viewpoint category.
+
+**The four figures are not fitted** by this run. The evidence above is what it
+adds to them.
+
+**What the run asks of this slice**, as fixes:
+
+- [x] **Rider candidates first, and the first round handed over.** Built in
+      0.10.0 (D-77 amended). The brief lists the rider's candidates first and
+      carries `first_round`. A rider's candidate at zero is
+      `worker_rider_candidate_unresearched`, a warning: refusing a result
+      cannot buy back retrievals already spent, which is D-77's reason for
+      warnings.
+- [x] **The worker composes the result from an example, not the schema.**
+      Built in 0.10.0 (D-79 amended): `worker-result.example.json` beside the
+      schema, and a five-line *Before you start* at the head of
+      docs/trip-planning/research-worker.md.
+- [x] **A prefetched website as readable text.** Built in 0.10.0 (D-80
+      amended). Extracting facts from the page stays the worker's (owner,
+      2026-11-18). A chain's homepage is still fetched: whether it says
+      anything is the worker's to judge, and a URL is fetched once per call.
+      The tier stays `unknown`.
+- [x] **"Viewpoints" is `attraction`.** A SKILL.md hint. The unnamed
+      viewpoints did reach the rider, on the pass-by list, and have nothing to
+      search. A cluster representative chosen by `interest_categories` would
+      not have changed this run: the museum and the viewpoint are both
+      `attraction`, and "outdoor over guided" is prose no tool reads.
+- [ ] **Re-run, and judge the three built fixes** by the per-run figures:
+      breadth first and the cap held, no rider candidate at zero, and the
+      workers' output tokens against 56k and 22k.
+- [ ] **After that run: an asked claim left out reads as `not_found`** (owner,
+      2026-11-18: track it, decide on the next run's figures). It retires
+      `worker_claim_unreported` and amends D-76. This run measured the
+      `not_found` entries at about 1.5 KB of a 17.5 KB result.
+- [ ] **A rider's choice among offered options is quoted as the label they
+      picked** (runtime texts: SKILL.md §1 and §4.1). The coordinator put its
+      own option descriptions into `stated` ("Drop the minor ponds; keep
+      castle ruins, church ruins, palace, viewpoint, km 24 area"), so the
+      record holds the agent's words as the rider's. Judgement unless a check
+      can tell the two apart.
+
 ## Hints for this slice's run
 
 Hints for whoever drives the run, not tasks. The full guide is slice 8
 (docs/plan/history.md) § *What to say during the run, and what each one
 exercises*; the rows that belong to placement are in docs/plan/slice-8b.md.
 
+The 2026-11-18 run showed three things working, and they are no longer rows
+here: the resupply need landing in `resupply_every`, a rider's addition
+landing in the first research plan, and the unnamed viewpoints reaching the
+pass-by list.
+
 | When | What to say | What it exercises | Observe |
 | --- | --- | --- | --- |
-| §1 | **Resupply stated as a need**, for example "a shop at least every 25 km". | `resupply_every` and funnel B's trigger in `rank-candidates`. | Whether the need lands in `preferences.resupply_every` rather than `stop_preferences`, the stage-4 question shows the stretch rollup, and the services candidates follow the need rather than the gaps. |
-| §4.1 | **Add a place** to the shown set, and **decline one**. | Stage 4's addition half, `declined_places`. | Whether the addition lands in the first research plan rather than a second pass, the decline in the request, and whether stage 3's first line helped the rider decide. |
-| §5 | Nothing to say. Watch the brief and the spend. | The emitted brief, the prefetch, the floor and the cap. | How 12 retrievals spread over the candidates (the second run settled 3 of 9), whether the floor was spent breadth first, what the prefetch fetched, failed and took in time, and whether the unnamed viewpoints (km 34.9 and 42.2) are pass-by items rather than research targets. |
+| §0–§1 | Nothing to say. Answer step 1 as usual. | SKILL.md step 0: route inspection and discovery started before the read-back. | In `events.jsonl`, `inspect-route` and `find-places-along-route` come before `save-request`. A discovery failure is reported at once, not after the question. |
+| §4.1 | **Decline a place** from the shown set, and **pick a rider candidate the ranking did not list**. | `declined_places`; the rider's candidate first in the brief. | Whether the decline lands in the request and keeps the place out of the research plan, and whether the rider's candidate leads `first_round`. |
+| §4.1 | **Yes to spare time, with minutes**, and no place. | SKILL.md step 5c: the placement goes into the post-merge message. | Whether "where" arrives with the research findings in one message, as stops with minutes adding up to yours, and whether "ok" is enough to answer it. |
+| §5 | Nothing to say. Watch the brief and the spend. | 0.10.0: `first_round`, the example result, a prefetched website's text. | Did the workers spend `first_round` in order, keep under the cap, and leave no rider candidate at zero? Did they read the `prefetch-text-*.md` files and not refetch those URLs? Did they read `worker-result.example.json` and skip the schema (the transcripts show it)? Output tokens against 56k (sights) and 22k (services). For C9, how many bytes the `not_found` entries take. |
 
 ## What it must not become
 

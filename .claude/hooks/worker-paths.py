@@ -21,10 +21,14 @@ import os
 import sys
 
 # What any research worker reads beside its own brief: the contract the brief
-# names (docs/trip-planning/research-worker.md), the two shared documents, and
-# the agent definitions. A worker that needs more is a missing brief field.
+# names and its example (docs/trip-planning/research-worker.md), the prefetched
+# pages' text, the two shared documents, and the agent definitions. A worker that needs more is a missing brief field.
 READABLE = (
     "*/workers/contract/*.schema.json",
+    "*/workers/contract/*.example.json",
+    # A prefetched page stripped to its text: the brief names it per candidate,
+    # and reading it is the fetch the run already made (D-80).
+    "*/workers/prefetch/prefetch-text-*.md",
     "*/docs/trip-planning/research-worker.md",
     "*/docs/trip-planning/source-records.md",
     "*/.claude/agents/*.md",

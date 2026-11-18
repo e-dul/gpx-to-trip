@@ -55,6 +55,14 @@ from instead.
 Take the run directory from `data.path` and use it for every later call. Do
 this first: a call made before the run exists cannot be recorded into it.
 
+**Then start steps 2 and 3 at once, before step 1's read-back.** Both read the
+track and nothing the rider wrote (D-19, D-53), so nothing about the request
+is waited for: run step 2's `inspect-route` (seconds), and step 3's
+`find-places-along-route` in the background, where a cold cache takes about
+two minutes. Step 1's conversation is what fills that wait. Read both
+responses before step 3.1, and a discovery failure at once, even mid-question:
+a category that could not be seen changes what the rest of the run can claim.
+
 Everything the plan rests on goes into that directory, and comes from it.
 Procedure § Working notes states the rule and D-06d the reason; here it names
 paths: another run's `plans/`, `report-v<N>.md`, `notes.md` and `workers/` are not
@@ -127,7 +135,10 @@ other way is refused (`request_lock_dropped`, D-72).
   field, mapped by you; their words stay in `stated`.** `schema --model
   trip-request` lists the fields and the values each accepts. *"Lakes and old
   churches"* is `preferences.interest_categories: ["natural", "attraction"]`,
-  a priority and not an exclusion (D-53); *"a shop at least every 25 km"* is
+  a priority and not an exclusion (D-53); *"nice viewpoints"* is
+  `attraction`, where `tourism=viewpoint` is searched, and not `natural`,
+  which is lakes, ponds and summits: on a pond-rich route `natural` first
+  fills the ranking with ponds; *"a shop at least every 25 km"* is
   `preferences.resupply_every: {"km": 25}` and *"resupply about every 30
   min"* is `{"minutes": 30}`, the rider's unit kept; *"I ride about 20"* is
   `rider.avg_speed_kmh: 20` (D-54). Never assumed; an empty field means the
@@ -157,6 +168,8 @@ uv run gpx-to-trip append-note --run <run> --phase request --text "..."
 
 ### 2. Inspect the route — §2
 
+*Started at step 0, beside step 1.*
+
 ```bash
 uv run gpx-to-trip inspect-route <track.gpx> --run <run>
 ```
@@ -174,6 +187,8 @@ whether it plausibly is the trip the request describes — a question for the
 rider, not a finding to plan around.
 
 ### 3. Discover places along the route — §3
+
+*Started at step 0 in the background, beside step 1.*
 
 ```bash
 uv run gpx-to-trip find-places-along-route <track.gpx> --run <run>
@@ -374,8 +389,9 @@ Where the answers go:
   uv run gpx-to-trip append-note --run <run> --phase research --text "..."
   ```
 
-- A day the rider wants filled: carry it to step 6, where the time is placed
-  and a conflict it causes is reported by `adjust-variant` when it happens.
+- A day the rider wants filled: carry its minutes to the exchange right after
+  the merge (step 5c). That is where the minutes are placed, not a second
+  question about where.
 
 ### 5. Research — §5
 
@@ -450,7 +466,8 @@ Delegate to `research-sights` and `research-services` **in the same message**
 — each topic that has candidates. A topic in `save-research-plan`'s
 `not_delegated` already has its result in the run and gets no brief.
 
-`save-research-plan` wrote each brief (`data.briefs`, D-79): the delegation
+`save-research-plan` wrote each brief (`data.briefs`, D-79), with the rider's
+candidates first and a `first_round` the worker spends in order: the delegation
 names the worker and its brief's path, and nothing else. **Do not compose a
 brief**, add to one or quote the rider in the prompt — a wrong brief is fixed
 in the plan and saved again. The worker writes its result to the brief's
@@ -497,6 +514,17 @@ What the outcome obliges:
 ```bash
 uv run gpx-to-trip append-note --run <run> --phase research --text "..."
 ```
+
+**Then one message to the rider, before step 6** (procedure §5). It carries
+what research found, a merged result contradicting their interests first, and
+for a day they agreed to fill at step 4.1, **where you propose the minutes
+go**: each stop by name and kilometre with its minutes, the minutes adding up
+to theirs, first the dense stretch the day ends in. Phrase it so "ok" is an
+answer. Their reply is the words the stop lines quote: a new request version
+with each line in `mandatory_stops` and the reply in `stated`, then
+`resolve-stops`, `propose-stages` and `select-variant` again, before step 6's
+adjustment (D-60, D-63). A minute they keep back stays room, recorded in
+`stop_preferences` with their words.
 
 ### 6. Adjust the selected variant — §6
 

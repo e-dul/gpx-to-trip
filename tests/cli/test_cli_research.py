@@ -174,6 +174,9 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     assert brief.candidates[0].claims == ["identity", "access"]
     assert not Path(brief.output_path).resolve().is_relative_to(Path(run).resolve())
     assert (Path(run) / "workers/contract/worker-brief.schema.json").exists()
+    assert (Path(run) / "workers/contract/worker-result.example.json").exists()
+    # Zamek's prefetched summary was its one; the other is owed its first.
+    assert brief.first_round == ["node/12"]
     row = open_run(run).latest_document("brief", "research-sights")
     assert row["derived_from"][:2] == ["workers/research-plan-001.json", "places/ranking-v1.json"]
 
@@ -377,3 +380,38 @@ def test_query_places_stretches_without_route_bins_is_an_input_error(capsys, tmp
 
     assert code != EXIT_OK
     assert "route_bins_missing" in _issue_codes(envelope)
+
+
+def test_a_prefetched_website_reaches_the_brief_as_its_readable_text(capsys, tmp_path, monkeypatch):
+    """The 8a run's services worker re-fetched a page the prefetch held (D-80)."""
+    page = "<html><head><script>x()</script></head><body><p>Sobota 10-16</p></body></html>"
+    monkeypatch.setattr(prefetch_module, "http_get", lambda url, timeout: (200, "text/html", page))
+    monkeypatch.setattr(prefetch_module, "MIN_INTERVAL_S", 0.0)
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        None,
+        [
+            _found(
+                "Pałac",
+                40.0,
+                category="attraction",
+                osm_id=12,
+                tags={"historic": "manor", "website": "https://palac.example"},
+            )
+        ],
+        {"attraction": 2500.0},
+    )
+    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "prefetch-references", "--run", run)
+
+    code, envelope = _save_plan(capsys, tmp_path, run, _plan(12))
+
+    assert code == EXIT_OK, envelope
+    brief = WorkerBrief.model_validate_json(
+        Path(envelope["data"]["briefs"][0]["path"]).read_text("utf-8")
+    )
+    text = brief.candidates[0].prefetched[0].text
+    assert text is not None and text.startswith("workers/prefetch/prefetch-text-website-")
+    assert (Path(run) / text).read_text("utf-8") == "Sobota 10-16"
+    assert brief.first_round == []

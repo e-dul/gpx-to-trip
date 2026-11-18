@@ -35,6 +35,8 @@ def _call(tool: str, path: str | None, worker: str = "research-sights"):
     [
         f"{RUN}/workers/brief-research-sights-v1.json",
         f"{RUN}/workers/contract/worker-result.schema.json",
+        f"{RUN}/workers/contract/worker-result.example.json",
+        f"{RUN}/workers/prefetch/prefetch-text-website-node-1-001.md",
         "/work/docs/trip-planning/research-worker.md",
         "docs/trip-planning/source-records.md",
         "/work/.claude/agents/research-sights.md",
@@ -73,6 +75,7 @@ def _not_own_result(path: str) -> str:
         f"{RUN}/places/raw-attraction-1-001.json",
         f"{RUN}/places/places-001.json",
         f"{RUN}/workers/research-plan-001.json",
+        f"{RUN}/workers/prefetch/prefetch-raw-website-node-1-001.html",
         f"{RUN}/workers/../places/places-001.json",
         "/work/src/gpx_to_trip/models.py",
     ],

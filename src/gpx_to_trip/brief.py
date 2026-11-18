@@ -16,23 +16,37 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from .models import (
     BriefCandidate,
     BriefCluster,
     BriefPrefetched,
+    Candidate,
     CandidateRanking,
+    ClaimFinding,
+    FailedResearch,
     MergedCandidates,
+    NotResearched,
     Prefetch,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
+    Source,
     WorkerBrief,
+    WorkerResult,
 )
 from .places import Place
 from .research import CANDIDATE_FLOOR, label_for
 
-__all__ = ["SETTLED", "STARTING_POINT_TAGS", "BriefInputs", "derive_brief", "prefetched_refs"]
+__all__ = [
+    "SETTLED",
+    "STARTING_POINT_TAGS",
+    "BriefInputs",
+    "derive_brief",
+    "example_result",
+    "prefetched_refs",
+]
 
 # The tags a worker opens directly: references OpenStreetMap holds, so D-19 is
 # not in play. Every other tag is a lead to confirm or contradict.
@@ -115,6 +129,7 @@ def _candidate(
                 title=entry.title,
                 first_line=entry.first_line,
                 extract=entry.extract,
+                text=entry.text,
             )
             for entry in inputs.prefetch.fetched
             if entry.candidate_ref == ref and entry.ok and entry.source_id
@@ -142,6 +157,17 @@ def _candidate(
     )
 
 
+def _in_spending_order(candidates: Sequence[ResearchCandidate]) -> list[ResearchCandidate]:
+    """The rider's candidates first, then the planner's, each in the plan's order.
+
+    The first round is spent in brief order, so this is the order a quota
+    that runs out leaves candidates behind in. A rider's candidate left at zero
+    was the 8a run's outcome when the worker chose its own order: the meal shop
+    the rider eats at got nothing while a ranked supermarket got three.
+    """
+    return sorted(candidates, key=lambda c: c.selected_by != "rider")
+
+
 def derive_brief(
     topic: ResearchTopic, inputs: BriefInputs, output_path: str
 ) -> tuple[WorkerBrief, list[str]]:
@@ -149,12 +175,14 @@ def derive_brief(
 
     A candidate is asked only the topic's claims the run's merged research has
     not yet ``confirmed`` or found ``not_applicable``; one with none left is
-    not in the brief at all.
+    not in the brief at all. The candidates are in spending order, and
+    ``first_round`` lists those still owed their one retrieval (D-77): a
+    prefetched page was a candidate's one.
     """
     settled = _settled(inputs.merged)
     candidates: list[BriefCandidate] = []
     left_out: list[str] = []
-    for candidate in topic.candidates:
+    for candidate in _in_spending_order(topic.candidates):
         done = settled.get(candidate.ref(), set())
         claims = [claim for claim in topic.claims if claim not in done]
         if not claims:
@@ -186,8 +214,83 @@ def derive_brief(
             prefetch=inputs.prefetch_state,  # type: ignore[arg-type]
             prefetch_document=inputs.prefetch_path if inputs.prefetch_state == "used" else None,
             candidates=candidates,
+            first_round=[c.ref for c in candidates if not c.prefetched],
             settled=left_out,
             sources=sources,
         ),
         left_out,
     )
+
+
+# The fields of a result the tool fills, left out of the example a worker copies.
+_TOOL_FIELDS = {"elapsed_since_plan_s", "research_plan_version", "delegated"}
+
+
+def example_result() -> dict:
+    """A small, valid ``WorkerResult`` showing every field a worker writes.
+
+    Written beside the schema (``workers/contract/worker-result.example.json``)
+    so a worker copies a shape instead of reading 16 KB of JSON Schema: the 8a
+    run's workers each read the schema before any search. Built from the
+    models, so it cannot drift from what ``save-worker-result`` accepts, and a
+    test holds it to every field.
+    """
+    result = WorkerResult(
+        worker="research-sights",
+        task="Identity, access and hours on 2026-11-21 for the brief's 3 candidates, quota 4.",
+        brief="runs/<run>/workers/brief-research-sights-v1.json",
+        candidates=[
+            Candidate(
+                name="Zamek w Żmigrodzie",
+                kind="attraction",
+                osm_type="way",
+                osm_id=1358292982,
+                at_km=1.597,
+                source_ids=["prefetch-1-1", "research-sights-1-gmina"],
+                claims={
+                    "identity": ClaimFinding(
+                        status="confirmed",
+                        source_ids=["prefetch-1-1"],
+                        value="Ruins of a baroque palace with a Gothic tower, in a park",
+                    ),
+                    "access": ClaimFinding(
+                        status="lead",
+                        source_ids=["research-sights-1-gmina"],
+                        value="Park open to walk; tower by guided visit only",
+                    ),
+                    "hours": ClaimFinding(status="not_found"),
+                },
+                notes=(
+                    "Answers the brief's question: the park can be walked without a tour. "
+                    "Nothing found on tower hours in November."
+                ),
+                uncertainty="Access rests on one page with no date.",
+            )
+        ],
+        sources=[
+            Source(
+                id="research-sights-1-gmina",
+                title="Zamek w Żmigrodzie - visiting",
+                publisher="zmigrod.pl",
+                url="https://www.zmigrod.pl/zamek",
+                retrieved_at=datetime(2026, 11, 18, 8, 5, tzinfo=UTC),
+                applies_to=None,
+                claim="access to Zamek w Żmigrodzie",
+                status="used",
+                tier="official",
+                limitations="States no period, so it confirms nothing for the ride date.",
+                candidate_refs=["way/1358292982"],
+            )
+        ],
+        uncertainties=["Whether the tower is open on Saturdays in November."],
+        failed_research=[
+            FailedResearch(
+                what="Search 'Krzyż Pokutny Siedlec': nothing on this cross at this point.",
+                candidate_refs=["node/12688660425"],
+            )
+        ],
+        not_researched=[NotResearched(candidate_ref="way/396611093", reason="quota_spent")],
+        retrievals_spent=2,
+        budget_note=None,
+    )
+    return result.model_dump(mode="json", exclude=_TOOL_FIELDS)

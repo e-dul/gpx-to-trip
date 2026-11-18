@@ -1,6 +1,6 @@
 # Trip-planning operating procedure
 
-Version: 1.7v
+Version: 1.8v
 Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
 slice 7e (D-57 to D-61; docs/plan/history.md). §9 condensed 2026-11-14 to cite
 the report template, its obligations unchanged. 1.4v adds §6's reading of
@@ -13,7 +13,9 @@ for the minutes with a yes to spare time (L-12). 1.7v makes research a funnel
 per topic: §4.1's research question is its stage 4, shown from what the first
 stages left, no longer experimental, and taking additions and declines as well
 as subtractions (D-67, D-82); §5 is its stage 5 (D-77–D-79), and a result
-contradicting the rider's interests goes to the rider before §6. Where docs/specification.md or
+contradicting the rider's interests goes to the rider before §6. 1.8v puts
+the placement of a day's agreed spare minutes into that same message, so
+placing them costs no separate exchange. Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -635,7 +637,12 @@ docs/trip-planning/research-worker.md § *What the brief already hands you*.
 
 A merged result that contradicts the rider's interests — a castle that is a
 fenced ruin, a palace park closed on the date — is put to the rider right
-after the merge, before §6, while nothing is scheduled.
+after the merge, before §6, while nothing is scheduled. The same message
+carries the proposal for a day the rider agreed to fill at §4.1: where the
+minutes go, as stops with their minutes, starting from the dense stretch the
+day ends in, and phrased so a yes is an answer. The yes is the rider's words
+the request lines quote, since a day's minutes reach it only from the request
+(D-60). So placing them costs no exchange of its own.
 
 Research that undermines a chosen stage boundary does not send planning back
 to §4. Put it to the rider at the same moment. Keep the boundary, record what research found as an uncertainty on that

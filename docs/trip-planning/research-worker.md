@@ -11,13 +11,24 @@ coordinator's side of the same step, and you do not need it. Nothing else in
 the run is yours to read: a field you find missing is a fault in the brief,
 to report, not a file to go looking in.
 
+## Before you start
+
+1. **Spend `first_round` first**: one retrieval for each ref it lists, in its
+   order, before any candidate's second. The rider's candidates lead it.
+2. **No candidate past `candidate_cap`**, however much it rewards.
+3. **A `prefetched` page is already yours**: read its `text` file and cite
+   its `source_id`. Do not fetch its `url` again; it is not a retrieval.
+4. **Copy the shape from `worker-result.example.json`**, beside the contract.
+   Open the schema only for a field the example does not show.
+5. **Write the result at the brief's `output_path`**, and nowhere else.
+
 ## What you are given
 
 A brief, `workers/brief-<worker>-v<N>.json`: the delegation names its path.
 A tool derived it from the research plan (D-79), so what it holds is described
 by its schema, `workers/contract/worker-brief.schema.json`, and not repeated
-here. Read the schema's field descriptions once; they are the brief's
-instructions. The brief says what to do and nothing about why: each
+here. The brief's own fields are named plainly; open that schema only where
+one is unclear. The brief says what to do and nothing about why: each
 candidate's `claims` are the only ones you settle about it, its `question` is
 the planner's, answered in the candidate's `notes`, and its `selected_by`
 says who asked for it — your definition says what a rider's candidate changes
@@ -31,10 +42,14 @@ Two fields carry a standing, and the standing is the rule:
   confirm or contradict, never one to repeat as found.
 
 A candidate's **`prefetched`** entries are pages the run already fetched for
-it — its Wikipedia summary, its website's title — each with the `source_id`
-the brief's `sources` hold. Settle `identity` from them and cite that id; do
-not fetch the page again, and do not count it among your retrievals. That
-prefetch was the candidate's one retrieval (*What each candidate costs*).
+it — its Wikipedia summary, its website — each with the `source_id` the
+brief's `sources` hold. A website's entry names a `text` file: the page as a
+person reads it, markup stripped, links kept, nothing extracted. Read that
+file for what the page says — hours, access, a contact — and cite the
+`source_id`; do not fetch the page again, and do not count it among your
+retrievals. That prefetch was the candidate's one retrieval (*What each
+candidate costs*), which is why `first_round` leaves it out. Following a link
+from the text to another page is a retrieval of its own.
 
 The quota is yours alone. Another topic's quota is not available to you,
 however little of it that topic looks like needing — procedure §5 says why,
@@ -57,8 +72,11 @@ report that you did, and why.
 Get the contract from the code rather than from this file: the brief names
 `workers/contract/worker-result.schema.json` in the run, the JSON Schema of
 `WorkerResult` with its `Candidate` and `Source`, written by the tool that saved
-the research plan. Reading it is fine; writing into the run is not. Unknown
-fields are rejected, so read the schema instead of inferring fields. A brief
+the research plan, and beside it `worker-result.example.json`, a valid result
+showing every field you write. Copy the example's shape; open the schema only
+for a field the example does not show. Reading them is fine; writing into the
+run is not. Unknown fields are rejected, so take fields from the example or
+the schema rather than inferring them. A brief
 that names no contract, or one that is not there, is a brief you cannot
 fulfil: write the empty result (*When you have nothing to research*) with the
 missing contract in `failed_research`, and do not go looking for the models in
@@ -139,7 +157,9 @@ Every retrieval names the candidates it served — a `Source`'s and a
 read from them. Spend it in this order (D-77):
 
 1. **One retrieval for every candidate first.** Breadth first: no candidate's
-   second before every candidate has had its one.
+   second before every candidate has had its one. The brief's `first_round`
+   lists the candidates still owed theirs, in the order to spend it; the
+   rider's come first, so a quota that runs out leaves the planner's behind.
 2. **Then deeper, up to the brief's cap per candidate.** No candidate takes
    more than that, however much it rewards.
 3. **A candidate you spent nothing on is in `not_researched`**, with

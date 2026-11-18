@@ -503,6 +503,66 @@ What worked: the rule meal gave way to the rider's meal cleanly (D-63), and
 the versioning kept three requests, five stop-candidate revisions and three
 plans traceable.
 
+### Tooling gaps the 8a run exposed
+
+`runs/20261118T073335Z-single-day-alt`, slice 8a's run (docs/plan/slice-8a.md
+§ *The run, 2026-11-18*), read 2026-11-18. These are the ad hoc scripts the
+coordinator wrote that no item above covers. The ones already covered gained
+evidence and stay where they are:
+
+- `save-report`'s register, checklist and day table (§ *Code-owned work the
+  agent did by hand*): both reports' registers and checklists were typed, and
+  v2's prose was patched from v1's by script.
+- The places pass read as a whole (§ *Preprocess the run's large documents*).
+
+- [ ] **A ranking view.** `rank-candidates` returns the top 15 of each topic.
+      Finding ranks 16–29 to refill the slots the rider's "fewer ponds" freed,
+      and why a named viewpoint (Platforma widokowa) was absent, took two
+      scripts over `ranking-v1.json`: it sat in cluster `cluster-km-24-25`,
+      represented by the museum. Wanted: the whole order per topic, and per
+      ref its rank, cut reason, cluster and representative. `query-places`
+      already has the shape (`--name`, `--tag`, `--field`).
+- [ ] **What research returned, per candidate.** `merge-research` and
+      `save-worker-result` return counts. Each candidate's claim statuses,
+      the workers' `failed_research`, `not_researched` and the per-candidate
+      spend were read out of `merged-candidates-v1.json` and both results by
+      script, for the rider's summary and the report. Per candidate: name,
+      km, each claim's status and value, sources, and the failures naming it.
+- [ ] **`plan_inputs_are_current` names a root, not the path.** It flagged
+      request v1 and v3 against a plan on v4. Finding that `ranking-v1` (on
+      v1) and the stop-candidate lineage (through v3) were the cause took a
+      script over `manifest.json`. And a recorded reason cannot clear the
+      warning, so it carried into round 2. It belongs with § *Two warnings
+      carried every round*, in § *What the Bardo–Świdnica rider run found*.
+      Wanted: the chain from the plan to each stale document, and a check that
+      a revision changed a field the stale document's tool reads
+      (`rank-candidates` reads `interest_categories` and `resupply_every`, not
+      `interests`).
+- [ ] **`save-request --amend` compares raw values.** It refused
+      `default_start_time: "08:00"` against the stored `"08:00:00"`, and
+      `resupply_every: {"km": 28}` against `{"km": 28.0, "minutes": null}`, as
+      changes needing a quote. Compare the validated values instead.
+- [ ] **A list field has one quote.** `stated` is a string per field, so each
+      amendment to `stop_preferences`, `interests` or `mandatory_stops`
+      re-quoted the previous version's words joined with " / ", built by
+      script. Which quote stands for which item is lost. Options: a quote per
+      item, or `--amend` appending to a list field's quote.
+- [ ] **The worker's result is expensive to compose, not the brief to read.**
+      The example and the checklist are built (0.10.0, D-79 amended); absent
+      claims as `not_found` waits for the next run (docs/plan/slice-8a.md).
+      Measured in docs/plan/slice-8a.md § *The run, 2026-11-18*: the
+      result-writing turn alone is 33k of 56k output tokens for sights. Three
+      directions, untested:
+      - Absent claims read as `not_found` rather than each written out.
+      - A short worked example result in place of the 16.6 KB JSON schema.
+      - The contract rules a worker broke this run (breadth first, the cap,
+        rider candidates first) as a checklist at the head of the brief.
+      With § *Profile where a run's tokens go*.
+
+Not a tool gap, recorded so it is not re-found: `find-places-along-route`
+prints progress on stderr, and the run's one unreadable response was the
+coordinator merging the two streams.
+
 ### Preprocess the run's large documents in the tools
 
 Measured 2026-11-13 on runs 1 and 2 of slice 7e. The run's large documents are
@@ -582,23 +642,6 @@ queries: Overpass's usage policy asks for minimal concurrency against the
 public endpoint, this repository commits to respecting third-party service
 terms, and the saving would now be under a minute once per track.
 
-- [ ] **Start discovery before §1 finishes, and spend the wait on the
-      request.** Discovery needs the track, which §0 has. It needs the category
-      list, which depends on the rider's interests — but only for `attraction`.
-      A riding day turns on `food`, `water`, `supplies` and `rest` whatever the
-      rider is interested in, so those four can be sent on the track alone
-      while §1 establishes the interests that decide the fifth. At current
-      figures the four take ~80 s and `attraction` ~10 s, so the data would
-      usually be in before §1's questions are answered. The wait is
-      spent on the conversation that was going to happen anyway, no query is
-      wasted, and the ordering is forced by the data rather than chosen for the
-      interface. The mechanism is a background call; no new infrastructure.
-- [ ] **Define what happens when a query fails mid-conversation.** The cost of
-      interleaving: Overpass failing on chunk 2 of 3 while the rider is
-      answering a question about preferred daily distance. Surface it
-      immediately rather than finishing the question first — a failed category
-      changes what the rest of the run can claim, and a run that buries that
-      under a conversation ends with a gap nobody noticed.
 - [ ] **Say what is happening, and never imply work that is not.** Per-chunk
       progress on stderr already states the category, the chunk, the vertex
       count and the radius, which is a true statement about a call in flight.
@@ -607,9 +650,8 @@ terms, and the saving would now be under a minute once per track.
       is the one interface move this project cannot make, given that its whole
       posture is that unknown is reported as unknown.
 
-Where this lands: the interleaving is a step-ordering change in
-docs/trip-planning/procedure.md §3 and in the skill, not a code change. The
-cache-age line is `cli_places`. If cold-start latency ever genuinely matters beyond
+The interleaving and a failure surfaced mid-conversation are SKILL.md step 0
+(2026-11-18). The cache-age line is `cli_places`. If cold-start latency ever genuinely matters beyond
 this, the answer is a local Overpass instance or a regional extract, not
 concurrency — milliseconds per query, no policy question, no staleness. That is
 a real option for a project that only ever asks about one region.

@@ -171,3 +171,56 @@ def test_the_prefetch_switched_off_gives_the_same_references_as_starting_points(
     assert off.candidates[0].prefetched == []
     assert off.sources == []
     assert off.candidates[0].starting_points == on.candidates[0].starting_points
+
+
+def _two() -> ResearchTopic:
+    """Two candidates, the planner's ranked first and the rider's after it."""
+    topic = _topic()
+    rider = ResearchCandidate(osm_type="node", osm_id=2, name="Sklep", selected_by="rider")
+    return topic.model_copy(update={"candidates": [*topic.candidates, rider]})
+
+
+def test_the_riders_candidates_come_first_and_lead_the_first_round():
+    """8a run: the rider's meal shop got nothing while a ranked shop got three."""
+    topic = _two()
+    inputs = _inputs(topic)
+    inputs = BriefInputs(
+        **{
+            **inputs.__dict__,
+            "discovered": place_reference(
+                [
+                    _place(1.6, "attraction", 1, name="Zamek", tags=TAGS),
+                    _place(48.1, "supplies", 2, name="Sklep"),
+                ]
+            ),
+        }
+    )
+
+    brief, _ = derive_brief(topic, inputs, "/tmp/out.json")
+
+    assert [c.ref for c in brief.candidates] == ["node/2", "node/1"]
+    assert brief.first_round == ["node/2", "node/1"]
+
+
+def test_a_prefetched_candidate_already_had_its_one_and_is_not_in_the_first_round():
+    brief, _ = derive_brief(_topic(), _inputs(_topic(), _prefetch(), state="used"), "/tmp/o.json")
+    off, _ = derive_brief(_topic(), _inputs(_topic(), _prefetch(), state="off"), "/tmp/o.json")
+
+    assert brief.first_round == []
+    assert off.first_round == ["node/1"]
+
+
+def test_the_example_result_is_valid_and_shows_every_field_a_worker_writes():
+    from gpx_to_trip.brief import example_result
+    from gpx_to_trip.models import Candidate, ClaimFinding, WorkerResult
+
+    example = example_result()
+    WorkerResult.model_validate(example)
+
+    schema = WorkerResult.model_json_schema()
+    assert set(example) == set(schema["properties"])
+    assert set(example["candidates"][0]) == set(Candidate.model_fields)
+    assert set(example["sources"][0]) == set(Source.model_fields)
+    statuses = {f["status"] for f in example["candidates"][0]["claims"].values()}
+    assert {"confirmed", "lead", "not_found"} <= statuses
+    assert set(ClaimFinding.model_fields) <= set(example["candidates"][0]["claims"]["access"])

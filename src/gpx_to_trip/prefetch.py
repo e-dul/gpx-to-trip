@@ -39,6 +39,7 @@ __all__ = [
     "Transport",
     "host",
     "http_get",
+    "page_text",
     "prefetch",
     "references",
 ]
@@ -94,6 +95,9 @@ class Fetched:
     error: str | None
     elapsed_s: float
     retrieved_at: datetime
+    # A website's readable text and links (``page_text``); None for a
+    # Wikipedia summary, whose extract already is its text.
+    text: str | None = None
 
 
 def host(url: str) -> str:
@@ -157,6 +161,100 @@ class _Head(HTMLParser):
             self.title = ((self.title or "") + " " + data.strip()).strip()
 
 
+# What a page's readable text keeps: enough for a café's hours page, not a
+# shop chain's whole catalogue.
+MAX_TEXT_CHARS = 20_000
+# Elements whose content is never something a person reads on the page.
+_SKIPPED = frozenset(
+    {"script", "style", "noscript", "svg", "template", "head", "iframe", "canvas", "form"}
+)
+# Elements that end a line of text.
+_BLOCKS = frozenset(
+    {
+        "p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6",
+        "section", "article", "header", "footer", "nav", "main", "aside", "table",
+        "ul", "ol", "dl", "dt", "dd", "address", "blockquote", "pre", "hr",
+    }
+)  # fmt: skip
+
+
+class _Text(HTMLParser):
+    """A page's visible text and its links, with the markup dropped.
+
+    The worker reads the page as a person would, links kept as ``[text](url)``
+    so it can follow one; what it says is still the worker's to read (D-11).
+    """
+
+    def __init__(self, base_url: str) -> None:
+        super().__init__(convert_charrefs=True)
+        self.base_url = base_url
+        self.lines: list[str] = []
+        self._line: list[str] = []
+        self._skip = 0
+        self._href: str | None = None
+        self._anchor: list[str] = []
+
+    def _end_line(self) -> None:
+        text = " ".join(" ".join(self._line).split())
+        if text:
+            self.lines.append(text)
+        self._line = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _SKIPPED:
+            self._skip += 1
+        elif self._skip:
+            return
+        elif tag == "a":
+            href = (dict(attrs).get("href") or "").strip()
+            if href and not href.startswith(("#", "javascript:", "mailto:", "tel:")):
+                self._href = urllib.parse.urljoin(self.base_url, href)
+                self._anchor = []
+        elif tag in ("td", "th"):
+            # A table row stays one line, its cells kept apart: an hours table
+            # reads "Sobota | 10-16", never two lines a reader has to pair.
+            if self._line:
+                self._line.append("|")
+        elif tag in _BLOCKS:
+            self._end_line()
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _SKIPPED:
+            self._skip = max(0, self._skip - 1)
+        elif self._skip:
+            return
+        elif tag == "a" and self._href is not None:
+            anchor = " ".join(" ".join(self._anchor).split())
+            self._line.append(f"[{anchor}]({self._href})" if anchor else f"<{self._href}>")
+            self._href = None
+        elif tag in _BLOCKS:
+            self._end_line()
+
+    def handle_data(self, data: str) -> None:
+        if self._skip or not data.strip():
+            return
+        (self._anchor if self._href is not None else self._line).append(data.strip())
+
+
+def page_text(html: str, base_url: str) -> str:
+    """The readable text of an HTML page, links kept, markup and scripts dropped.
+
+    Only stripping: nothing is extracted or judged, so what the page says about
+    hours or access is still the worker's to read. A line repeated straight
+    after itself is kept once; a repeat elsewhere is kept, since "10-16" on two
+    days of an hours list is two facts. The text is cut at ``MAX_TEXT_CHARS``.
+    """
+    parser = _Text(base_url)
+    parser.feed(html[:MAX_BODY_BYTES])
+    parser.close()
+    parser._end_line()
+    kept = [line for i, line in enumerate(parser.lines) if i == 0 or line != parser.lines[i - 1]]
+    text = "\n".join(kept)
+    if len(text) > MAX_TEXT_CHARS:
+        text = text[:MAX_TEXT_CHARS].rsplit("\n", 1)[0] + "\n[cut: the page continues]"
+    return text
+
+
 def _first_sentence(text: str) -> str:
     match = re.match(r"(.+?[.!?])(\s|$)", text.strip())
     return (match.group(1) if match else text.strip())[:300]
@@ -193,6 +291,7 @@ def _one(ref: str, kind: str, url: str, transport: Transport, timeout_s: float) 
         if status >= 400:
             raise LookupError(f"HTTP {status}")
         title, first, extract = _read(kind, body)
+        text = page_text(body, url) if kind == "website" else None
     except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError) as exc:
         return Fetched(
             [ref],
@@ -221,6 +320,7 @@ def _one(ref: str, kind: str, url: str, transport: Transport, timeout_s: float) 
         None,
         round(time.perf_counter() - started, 3),
         retrieved,
+        text,
     )
 
 
