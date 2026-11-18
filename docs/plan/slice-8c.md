@@ -93,7 +93,7 @@ first rather than last.
   skip warnings. Exempting a rider's line by inference (a `candidate_id` and no
   discovered place) is one more assumption about what a stop is; to consider:
   a rider's line as a source of its own kind, against an exemption in the
-  check (owner, 2026-11-14; moved here from docs/plan/slice-8a.md).
+  check (owner, 2026-11-14; moved here from slice 8a (docs/plan/history.md)).
 - **A stop's name falls back to the request line or the reading.** The plan
   carried "5 min at the viewpoint at km 42.2", and "Zawonia" for a Dino.
 - **A worker's sources carry `retrieved_at: null`, and Wikipedia is tier

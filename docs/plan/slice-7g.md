@@ -81,7 +81,7 @@ sections before the load cut, so the cut measures what is left.
       Each was shown to fail on a deliberate violation. The sixth rule — a run
       document is resolved only through `runs` — does not hold today
       (`research.latest_merged_candidates` globs the run directory) and is
-      docs/plan/slice-8a.md's, with its fix.
+      slice 8a (docs/plan/history.md)'s, with its fix.
 - [x] **3. A generated state summary, on demand** — done 2026-11-14:
       `scripts/state_summary.py`, output in the gitignored `docs/generated/`;
       docs/development.md lost its dependency column and its check list. One command — a script

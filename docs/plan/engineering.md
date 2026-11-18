@@ -1185,7 +1185,7 @@ would shorten it, neither built:
 
 ### Services research for small shops
 
-Moved from docs/plan/slice-8a.md on 2026-11-18 (owner). Web search for a small
+Moved from slice 8a (docs/plan/history.md) on 2026-11-18 (owner). Web search for a small
 shop's hours buys almost nothing: across slice 8a's 14 measured runs only a
 chain's standard hours and the Sunday-trading calendar settled anything, and
 its second run settled none of 5 services candidates. About 24k output tokens and 5 retrievals bought one chain-level
@@ -1224,7 +1224,7 @@ asserted spend.
 
 ### N workers on one topic
 
-Parked from docs/plan/slice-8a.md on 2026-11-17: nothing there needs it. A
+Parked from slice 8a (docs/plan/history.md) on 2026-11-17: nothing there needs it. A
 result's path derives from `result.worker`, `research_topic_workers_not_distinct`
 refuses two topics sharing one, and each agent definition hard-codes its own
 name, so splitting one topic across workers in one research plan — by route

@@ -130,7 +130,7 @@ to one instead.
 - **Whether the viewer is built before the recording**, as a development aid
   (slice 12 § *Not decided*).
 - **The research budget across the days of a trip** (owner, 2026-11-17; moved
-  from docs/plan/slice-8a.md). A-17's cap is one figure per run today, and its
+  from slice 8a (docs/plan/history.md)). A-17's cap is one figure per run today, and its
   research plans spend it in turn: slice 8's runs gave the first plan 17 of
   40 retrievals and the second plan the 23 left. A research plan already
   covers one day (`ResearchPlan.day`), so the code can hold a plan per day; the

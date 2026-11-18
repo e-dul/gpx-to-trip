@@ -132,7 +132,7 @@ of the design points, and nothing here decides them again:
 
 ## Stop placement, taken from 8a
 
-**Moved from docs/plan/slice-8a.md on 2026-11-17 (owner)**, when 8a was
+**Moved from slice 8a (docs/plan/history.md) on 2026-11-17 (owner)**, when 8a was
 refocused on research. These items change where a stop is placed or how long
 it is, which is `place_day_stops`, `candidate_weight`, `adjust-variant` and §6
 rather than the research funnel. They share this slice with the settlement
