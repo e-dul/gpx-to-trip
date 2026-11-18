@@ -2500,7 +2500,7 @@ choosing between place and area per stop by how many candidates are in
 reach (a second rule beside the variant that already makes that choice);
 density at several core factors as a parameter, which hands the agent a
 setting to pick rather than a figure to read; and a window's time budget,
-which is docs/plan/slice-8b.md's decision 4.
+which comes from the rider only (D-83).
 
 ### D-59 — The agent's choice of variant is a run document, and the plan is built from it
 
@@ -2611,7 +2611,7 @@ the agent chose and recorded.
 
 Rejected: keeping the flags those commands took. `--target` and
 `--reach-budget-m` are project defaults whose verdicts are in docs/plan/slice-9.md; `--date`
-is the request's; `--allowance-min` is docs/plan/slice-8b.md's decision 4;
+is the request's; `--allowance-min` is a time nobody gave (D-83);
 `--core-factor` became `peak_ratio` (D-58); a speed or stop-time flag is a
 rider fact (D-54). Rejected too: migrating old runs, and a duplicate-stop
 check in `validate-plan` against a mechanism that no longer exists.
@@ -3528,6 +3528,11 @@ from. On
 route 1 *"snack in Żabka in Świdnica"* offers Świdnica's 18 Żabkas and none
 from the route's start, and *"lunch in Bielawa"* resolves to Bielawa at km
 38.2 with its food places.
+
+**A window's time comes from the rider only**: a stop line (*an hour in
+Świdnica*) or a spare-time answer (D-68). A-16's sixty minutes stay a density
+threshold and never become stop time; an allowance derived from a window would
+be a time nobody gave.
 
 Rejected: an administrative boundary or `addr:city` as membership
 (docs/plan/engineering.md § *A settlement is a category*).

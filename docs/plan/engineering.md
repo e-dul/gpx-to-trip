@@ -43,7 +43,7 @@ unverified; none blocks single-day planning.
   converting it must never put a guessed position into a boundary.
 - **A locked boundary** — *day 2 ends in Nowy Sacz* (example/request.full.json).
   §3.1 reads a locked line only as a stop, and a boundary is not one; and a town
-  is unresolved until docs/plan/slice-8b.md gives discovery a settlement. The
+  resolves since D-83 gave discovery a settlement, as a position. The
   owner's idea (2026-11-12): read it as a stop candidate of category
   `overnight` that stands for an *area*, and let `propose-stages` treat a
   resolved one as a fixed day end. Until this is settled, `propose-stages`
@@ -480,8 +480,9 @@ designed: an item is a finding, and where it may land is a proposal.
       carried them as a verification task instead. Nothing fails when the
       step is skipped: either a check (a rider stop with purpose alternatives
       and no stop-candidates revision after it) or the step stays judgement.
-- [ ] **Towns stay positions.** The Bardo and Świdnica walks resolved as km 0
-      and the track's end (docs/plan/slice-8b.md § *The evidence*).
+- [x] **Towns stay positions.** The Bardo and Świdnica walks resolved as km 0
+      and the track's end. Built: a town line resolves to the town (D-83),
+      0.12.0, and a kilometre beside it wins, 0.13.0.
 
 #### Low: friction
 
@@ -762,9 +763,9 @@ data is still one person's reading of 406 candidates, and that is what
 
 ### A settlement is a category, and may be the unit a decision is stated in
 
-**Status: designed in docs/plan/slice-8b.md** (2026-11-18), with the evidence
-and the tasks; kept here are the bound on its wording, because every slice that
-names a place over an area answers to it, and the membership rule it left out.
+**Status: built in slice 8b** (closed 2026-11-18, docs/plan/history.md; D-83,
+D-84). Kept here are the bound on its wording, because every slice that names
+a place over an area answers to it, and what it left out.
 
 **Three mapped restaurants are three mapped restaurants.** "You will find
 something to eat in Srebrna Góra" is a claim about availability that nothing in
@@ -788,7 +789,7 @@ or leaving out a city's for a city.
 takes a settlement as a label: a window's span says where the town is as the
 route sees it, and a facility "in Świdnica" is one inside the spans labelled
 Świdnica, or within 1.5 km of the node where the town has no window
-(docs/plan/slice-8b.md decisions 2 and 5). A boundary would replace both
+(D-83). A boundary would replace both
 approximations with the town's own extent.
 
 - **What it would give.** Exact membership for "Żabka in Świdnica", whatever
@@ -816,7 +817,7 @@ In run `20261118T172107Z-single-day` the lunch at Przystań. Tu (km 39.94) lies
 inside the Bielawa window (km 36–40) but 1.7 km from the node, so it carries
 no label though the rider wrote "lunch in Bielawa"; Twierdza Srebrna Góra
 likewise (node at km 22.75). Kept as it is (owner, 2026-11-18,
-docs/plan/pass-8b-1.md P1-09): span-first labelling may cost more later. Revisit
+pass 8b-1 P1-09): span-first labelling may cost more later. Revisit
 when a run's report or a rider correction turns on a stop missing the town
 the rider named.
 
@@ -829,7 +830,7 @@ are part of the answer: listed after the ranked sights at low priority, or
 first where the rider asks for them (a memorial, a statue). Evidence: run
 `20261118T172107Z-single-day`, where Świdnica's attraction names were
 memorials and the walk's suggestions came from the agent reading the pass by
-hand; docs/plan/pass-8b-1.md P1-10 (owner, 2026-11-18). Needs a home for
+hand; pass 8b-1 P1-10 (owner, 2026-11-18). Needs a home for
 "what to see in this town" first. Today a town walk is a position whose
 `considered` list is every category's named places by offset, minor kinds
 included: replayed offline on 0.13.0, Świdnica's walk lists *Tomasz Stańko* and

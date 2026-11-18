@@ -16,9 +16,8 @@ could have answered for free, and to a second retrieval on one candidate while
 the rider's own stop had none. The worker spent 100.6k tokens doing it (the
 services worker 38.4k), much of it writing each fact up to three times.
 
-Evidence and the triage are in docs/plan/pass-8b-1.md P1-15–P1-21 until that
-file is emptied; what each item needs is restated here so it does not depend
-on it.
+Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
+(docs/plan/history.md); what each item needs is restated here.
 
 ## The items (decided, owner, 2026-11-18)
 

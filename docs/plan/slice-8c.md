@@ -100,8 +100,9 @@ refactoring that changes no product behaviour, which is why it was moved out of
     (29 KB) predates docs/vision.md by AGENTS.md's own account; archive it or
     drop it from the reading list. PLAN.md (44 KB, of which Orientation and
     Next action are about 10 KB) is covered by *PLAN.md reviewed again* above.
-    An active slice file holds its design and its working log (slice-8b.md is
-    32 KB); what is done moves to docs/plan/history.md when the slice closes.
+    An active slice file holds its design and its working log (slice-8b.md
+    reached 32 KB); what is done moves to docs/plan/history.md when the slice
+    closes.
 
 ## Top priority: the tools slice 8's runs did without (owner, 2026-11-16) — **done**
 
@@ -181,7 +182,7 @@ first rather than last.
 ## From pass 8b-1 (owner, 2026-11-18)
 
 Decided in the triage of run `20261118T172107Z-single-day`
-(docs/plan/pass-8b-1.md, which holds the evidence until it is emptied).
+(pass 8b-1, deleted 2026-11-18: docs/plan/history.md; each item restates its evidence).
 
 - **Code and schema text cite the specification, never a slice** (P1-24, P1-25).
   165 references to a slice or `docs/plan/*` under `src/` against 385 to `D-`;

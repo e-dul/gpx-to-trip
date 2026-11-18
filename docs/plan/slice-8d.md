@@ -1,7 +1,7 @@
 # Slice 8d — stop placement: the rider's rhythm, one merge of marks, and the detour as time
 
 **Status: designed in its decisions, not started** (owner, 2026-11-18). Split
-out of docs/plan/slice-8b.md on 2026-11-18, after the design; it runs after
+out of slice 8b on 2026-11-18, after the design; it runs after
 slice 8c (PLAN.md § Slice order), which keeps the consolidation cadence after
 8a and 8b. Its items came to 8b from slice 8a on 2026-11-17 (owner), when 8a
 was refocused on research: they change where a stop is placed or how long it
@@ -109,12 +109,11 @@ day's time. It is replaced by:
    its minutes**, ordered by value per purpose and then by the smaller detour;
    one past that is offered as an option and never placed silently. The
    warning's threshold is the bound, with no new constant. A stop over a
-   settlement (docs/plan/slice-8b.md decision 5) carries no detour.
+   settlement (D-83) carries no detour.
 5. **Along the route**: no cost for a stop the rider named; for a rule break,
    bounded by the merge window. D-31's 0.2 weight goes.
 6. **`resolve-stops`'** "within reach of km X" becomes "inside the window
-   around km X". Its tie fix (docs/plan/slice-8b.md task 1) ships first on the
-   current budget.
+   around km X". Its tie fix (D-55, built in 8b) stays.
 
 This supersedes D-31 and changes A-18's options and 8a's stage-1 cut. It also
 answers *The category radii against the reach budget* (below) by deleting one
@@ -174,8 +173,7 @@ its own is deferred; 8a's pass-by list is the first thing that would emit one.
   a plan that drops it (owner, 2026-11-18). The answer is kept in the request
   as `spare_time_taken: [{day, minutes, stated}]` rather than only as the
   `mandatory_stops` lines derived from it (D-68). The destination is a stop
-  line naming a settlement ("20 min in Świdnica", docs/plan/slice-8b.md
-  decision 5); `propose-stages` lists each day's labelled windows with the
+  line naming a settlement ("20 min in Świdnica", D-83); `propose-stages` lists each day's labelled windows with the
   room left, and the agent proposes one. A plan holding no line for minutes the
   rider agreed is refused, `spare_time_not_placed`, unless the rider's release
   is recorded in their words, as D-72 takes a released lock.
@@ -183,10 +181,10 @@ its own is deferred; 8a's pass-by list is the first thing that would emit one.
 ## From pass 8b-1 (owner, 2026-11-18)
 
 Decided in the triage of run `20261118T172107Z-single-day`
-(docs/plan/pass-8b-1.md, which holds the evidence until it is emptied).
+(pass 8b-1, deleted 2026-11-18: docs/plan/history.md; each item restates its evidence).
 
 - **A placed break timed by where it was placed** (P1-13) moved to
-  docs/plan/slice-8b.md task 16 and is built: a decided stop is reached after
+  slice 8b task 16 and is built: a decided stop is reached after
   the day's breaks at the places they took. The merge of marks (decision 3)
   inherits it.
 - **A decided stop survives an edit that keeps its place** (P1-12), beside
@@ -397,4 +395,4 @@ and then correct the request.
 - **A meal stated by the clock alone** ("lunch around 13:00", decision 1).
 - **The labelled set for the weights**: docs/plan/slice-9.md.
 - **`toilets` as a first-pass reader** (owner, 2026-11-06); it is fetched on
-  demand (docs/plan/slice-8b.md decision 8).
+  demand (D-84).
