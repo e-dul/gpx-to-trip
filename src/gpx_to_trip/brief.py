@@ -71,6 +71,7 @@ class BriefInputs:
     prefetch_path: str | None
     merged: MergedCandidates | None
     ride_date: dt.date | None
+    example: str
     contract: str
 
 
@@ -209,6 +210,7 @@ def derive_brief(
             retrieval_quota=topic.retrieval_quota or 0,
             candidate_floor=CANDIDATE_FLOOR,
             candidate_cap=topic.candidate_cap,
+            example=inputs.example,
             contract=inputs.contract,
             output_path=output_path,
             prefetch=inputs.prefetch_state,  # type: ignore[arg-type]
@@ -234,62 +236,67 @@ def example_result() -> dict:
     run's workers each read the schema before any search. Built from the
     models, so it cannot drift from what ``save-worker-result`` accepts, and a
     test holds it to every field.
+
+    Every place in it is a placeholder -- an ``Example`` name, an id below 100,
+    an ``example.org`` page -- so nothing in it can be mistaken for a place on
+    a route. Drawn from a real run, its "Krzyż Pokutny Siedlec" became a
+    worker's search query on that run's route (slice 8a, second run).
     """
     result = WorkerResult(
         worker="research-sights",
-        task="Identity, access and hours on 2026-11-21 for the brief's 3 candidates, quota 4.",
+        task="Identity, access and hours on 2026-06-06 for the brief's 3 candidates, quota 4.",
         brief="runs/<run>/workers/brief-research-sights-v1.json",
         candidates=[
             Candidate(
-                name="Zamek w Żmigrodzie",
+                name="Example Castle",
                 kind="attraction",
                 osm_type="way",
-                osm_id=1358292982,
-                at_km=1.597,
-                source_ids=["prefetch-1-1", "research-sights-1-gmina"],
+                osm_id=11,
+                at_km=12.0,
+                source_ids=["prefetch-1-1", "research-sights-1-town"],
                 claims={
                     "identity": ClaimFinding(
                         status="confirmed",
                         source_ids=["prefetch-1-1"],
-                        value="Ruins of a baroque palace with a Gothic tower, in a park",
+                        value="Ruins of a castle with a tower, in a park",
                     ),
                     "access": ClaimFinding(
                         status="lead",
-                        source_ids=["research-sights-1-gmina"],
+                        source_ids=["research-sights-1-town"],
                         value="Park open to walk; tower by guided visit only",
                     ),
                     "hours": ClaimFinding(status="not_found"),
                 },
                 notes=(
                     "Answers the brief's question: the park can be walked without a tour. "
-                    "Nothing found on tower hours in November."
+                    "Nothing found on tower hours in June."
                 ),
                 uncertainty="Access rests on one page with no date.",
             )
         ],
         sources=[
             Source(
-                id="research-sights-1-gmina",
-                title="Zamek w Żmigrodzie - visiting",
-                publisher="zmigrod.pl",
-                url="https://www.zmigrod.pl/zamek",
-                retrieved_at=datetime(2026, 11, 18, 8, 5, tzinfo=UTC),
+                id="research-sights-1-town",
+                title="Example Castle - visiting",
+                publisher="example.org",
+                url="https://example.org/castle",
+                retrieved_at=datetime(2026, 6, 1, 8, 5, tzinfo=UTC),
                 applies_to=None,
-                claim="access to Zamek w Żmigrodzie",
+                claim="access to Example Castle",
                 status="used",
                 tier="official",
                 limitations="States no period, so it confirms nothing for the ride date.",
-                candidate_refs=["way/1358292982"],
+                candidate_refs=["way/11"],
             )
         ],
-        uncertainties=["Whether the tower is open on Saturdays in November."],
+        uncertainties=["Whether the tower is open on Saturdays in June."],
         failed_research=[
             FailedResearch(
-                what="Search 'Krzyż Pokutny Siedlec': nothing on this cross at this point.",
-                candidate_refs=["node/12688660425"],
+                what="Search 'Example Cross': nothing on this cross at this point.",
+                candidate_refs=["node/12"],
             )
         ],
-        not_researched=[NotResearched(candidate_ref="way/396611093", reason="quota_spent")],
+        not_researched=[NotResearched(candidate_ref="way/13", reason="quota_spent")],
         retrievals_spent=2,
         budget_note=None,
     )

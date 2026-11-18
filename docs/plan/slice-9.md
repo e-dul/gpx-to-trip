@@ -103,6 +103,40 @@ snapping tolerances; operational figures (cache TTLs, `MAX_MINIMUM_SEARCH`);
 `MAX_DAY_COUNTS`, which a single-day route cannot test (docs/plan/slice-10.md);
 and A-05's speed model, which no route can settle while riders state a speed.
 
+## A benchmark for the research workers
+
+**Owner, 2026-11-18:** the slice covers controlled tests of the research
+workers too, not only plans. Today a worker is judged only inside a whole
+rider run, so a change to its definition, the contract, the brief or the
+model is measured once, on whatever the web returned that afternoon, with the
+rest of the run varying around it. The two slice 8a runs on route 2
+(docs/plan/slice-8a.md § *The run, 2026-11-18* and § *The second run,
+2026-11-18*) are that comparison, and the figures they give mostly cannot say
+which change caused what.
+
+What a controlled test holds fixed: one brief, emitted from a recorded run's
+research plan, and the same contract. What it varies is the one thing under
+test: the worker definition, the contract text, the example result, the
+model. What it measures is the per-run figures 8a already records: spend
+order and cap (`save-worker-result`'s warnings), sources per retrieval,
+candidates returned, output tokens and peak context, the result-writing turn,
+the files the worker read (the schema read the example was meant to replace),
+and queries carrying terms the brief does not hold ("Siedlec" from the
+example, second run).
+
+This falls under the constraint in § *Two constraints on its design*: web
+search and fetch answers change between runs, and recording them means a stub
+that replays a recorded retrieval to the worker; nothing in the repository
+does that yet. Without that stub, the behavioural half (order, cap, reads,
+off-brief queries, tokens) can still be compared across repeated live runs on
+one brief, with what was found reported beside it and not scored. Which of
+the two the slice builds is part of its design.
+
+**Its first case, handed over by slice 8a** (2026-11-18): does naming the
+example in the brief (0.11.0, D-79 amended) stop the workers reading the
+16.6 KB schema, and what does that save against the second run's 57.8k and
+23.7k output tokens? Slice 8a closed its token target as not met.
+
 ## What it rests on
 
 Slices 5 to 8 are what it rests on. Slice 5 takes the measured defects out of

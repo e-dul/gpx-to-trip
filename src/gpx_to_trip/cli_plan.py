@@ -441,6 +441,7 @@ def _write_briefs(
         prefetch_path=prefetch_path,
         merged=merged,
         ride_date=_ride_date(run, plan.day),
+        example=WORKER_EXAMPLE,
         contract=WORKER_CONTRACT,
     )
     written = []

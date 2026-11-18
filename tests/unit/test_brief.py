@@ -83,6 +83,7 @@ def _inputs(topic, prefetch=None, state="not_run", merged=None) -> BriefInputs:
         prefetch_path="workers/prefetch-001.json",
         merged=merged,
         ride_date=dt.date(2026, 11, 20),
+        example="workers/contract/worker-result.example.json",
         contract="workers/contract/worker-result.schema.json",
     )
 
@@ -224,3 +225,30 @@ def test_the_example_result_is_valid_and_shows_every_field_a_worker_writes():
     statuses = {f["status"] for f in example["candidates"][0]["claims"].values()}
     assert {"confirmed", "lead", "not_found"} <= statuses
     assert set(ClaimFinding.model_fields) <= set(example["candidates"][0]["claims"]["access"])
+
+
+def test_the_example_result_names_no_real_place():
+    """Slice 8a's second run: the example's 'Siedlec' became a worker's search query."""
+    import json
+    import re
+    from pathlib import Path
+    from urllib.parse import urlparse
+
+    from gpx_to_trip.brief import example_result
+
+    example = example_result()
+    names = [c["name"] for c in example["candidates"]]
+    assert names and all(n.startswith("Example") for n in names)
+    refs = [f"{c['osm_type']}/{c['osm_id']}" for c in example["candidates"]]
+    refs += [r for s in example["sources"] for r in s["candidate_refs"]]
+    refs += [r for f in example["failed_research"] for r in f["candidate_refs"]]
+    refs += [n["candidate_ref"] for n in example["not_researched"]]
+    assert all(int(ref.split("/")[1]) < 100 for ref in refs)
+    assert all(urlparse(s["url"]).hostname == "example.org" for s in example["sources"])
+    # No word of a tracked example route's name or request reaches the example.
+    root = Path(__file__).resolve().parents[2] / "example"
+    tracked = " ".join(p.read_text("utf-8") for p in root.glob("*.gpx"))
+    route_words = set(re.findall(r"<name>([^<]*)</name>", tracked))
+    words = {w for name in route_words for w in re.split(r"[-\s]+", name) if len(w) > 3}
+    text = json.dumps(example, ensure_ascii=False)
+    assert not [w for w in words if w in text]

@@ -1,10 +1,10 @@
 # Slice 8a — research that spends where it pays
 
-**Status: parts 1 to 3 built in code (2026-11-17; part 1 package 0.7.0,
-D-76, D-77; part 2 package 0.8.0, D-78–D-80; part 3 package 0.9.0, D-81,
-D-82); R4 done; the run is left (§ *Build order*, part 3).** Four figures are left
-to the first run to fit, each labelled where it is stated: the reach distance,
-the cluster's N, the long-gap figure and the cap X. It runs after slice 8
+**Status: closed 2026-11-18.** Its content has moved out: the decisions to
+D-76–D-82 and their amendments, the run baseline to docs/plan/slice-9.md, the
+open items to docs/plan/slice-8b.md and docs/plan/engineering.md. This file
+is deleted in the commit after the one that holds this text, which
+docs/plan/history.md names. It runs after slice 8
 (docs/plan/history.md); PLAN.md § Slice order carries the sequence. Refocused
 on 2026-11-17 (owner): the slice is about research effectiveness, and every
 item that changes where a stop is placed or how long it is went to
@@ -642,8 +642,13 @@ give one.
 - **The brief is a traceable document**: every brief of the run is emitted,
   none typed, and each result traces through result → brief → plan →
   ranking → places.
-- **Research is balanced**: no candidate at zero retrievals without a reason,
-  the floor spent breadth first, no candidate over its cap.
+- **Research is balanced, checked and reported**: no candidate at zero
+  retrievals without a reason, and the floor, the cap and the breadth-first
+  order checked at `save-worker-result` and reported as warnings (D-77).
+  Amended 2026-11-18 (owner): the order cannot be enforced, since a refusal
+  cannot buy back retrievals already spent. So the slice's outcome is that a
+  broken order is reported, not that it never happens. Both runs broke it, the
+  second run once.
 - **The ranking is reviewable**: a ranking document in the run that the plan
   cites as its source, with the cut counts per reason and the derived pass-by
   list.
@@ -830,7 +835,11 @@ settles the design above:
 5. R4: the workers' path hook, checked on a live worker first.
 6. Runtime tasks 1 and 2, and the tools' changes in SKILL.md.
 7. The run: the four figures fitted and written where each is stated, and the
-   per-run figures recorded (§ *Done when*).
+   per-run figures recorded (§ *Done when*). **Closed 2026-11-18 without a
+   fit** (owner): two runs on one route fit nothing, so each figure is kept as
+   a starting figure, with what the runs showed and what would revise it, in
+   D-77 (X), D-78 (reach, cluster factor, minor kinds) and D-82
+   (`LONG_GAP_KM`).
 
 *Done when:* the slice's § *Done when* holds; a minor version bump.
 
@@ -939,7 +948,8 @@ stood for its museum, not its viewpoint, against a rider who prefers outdoor
 time. Neither the cluster's representative nor the `unnamed` cut reads
 `interest_categories`, and the vocabulary has no viewpoint category.
 
-**The four figures are not fitted** by this run. The evidence above is what it
+**The four figures are not fitted** by this run (see task 7, closed without a
+fit after the second run). The evidence above is what it
 adds to them.
 
 **What the run asks of this slice**, as fixes:
@@ -964,19 +974,106 @@ adds to them.
       search. A cluster representative chosen by `interest_categories` would
       not have changed this run: the museum and the viewpoint are both
       `attraction`, and "outdoor over guided" is prose no tool reads.
-- [ ] **Re-run, and judge the three built fixes** by the per-run figures:
+- [x] **Re-run, and judge the three built fixes** by the per-run figures:
       breadth first and the cap held, no rider candidate at zero, and the
-      workers' output tokens against 56k and 22k.
-- [ ] **After that run: an asked claim left out reads as `not_found`** (owner,
-      2026-11-18: track it, decide on the next run's figures). It retires
-      `worker_claim_unreported` and amends D-76. This run measured the
-      `not_found` entries at about 1.5 KB of a 17.5 KB result.
-- [ ] **A rider's choice among offered options is quoted as the label they
-      picked** (runtime texts: SKILL.md §1 and §4.1). The coordinator put its
-      own option descriptions into `stated` ("Drop the minor ponds; keep
-      castle ruins, church ruins, palace, viewpoint, km 24 area"), so the
-      record holds the agent's words as the rider's. Judgement unless a check
-      can tell the two apart.
+      workers' output tokens against 56k and 22k. Judged in § *The second
+      run, 2026-11-18*: the cap held, breadth first and the token figures did
+      not.
+- [x] **After that run: an asked claim left out reads as `not_found`.**
+      Decided 2026-11-18 (owner): not built. The second run measured the
+      `not_found` entries at 0.8 KB of an 18.9 KB result, too little to pay
+      for a rule. D-76 and `worker_claim_unreported` stay as they are.
+- [x] **A rider's choice among offered options is quoted as the label they
+      picked.** Moved out 2026-11-18 (owner): a line in SKILL.md §1's *Quote,
+      do not paraphrase*, labelled judgement.
+
+## The second run, 2026-11-18
+
+`runs/20261118T111127Z-single-day-alt` (route 2, package 0.10.0, workers on
+haiku), the owner riding, closed complete on plan v2 after one correction
+(request v1 → v4). The run is untracked, so its figures are kept here.
+
+**Against the first run:**
+
+| Figure | First run | Second run |
+| --- | --- | --- |
+| Sources per retrieval, sights | 4 / 12 = 0.33 | 8 / 12 = 0.67 |
+| Sources per retrieval, services | 2 / 5 = 0.4 | 0 / 5 = 0, one chain-level lead from the prefetch |
+| Candidates returned, sights / services | — | 7 of 12 / 1 of 5 |
+| Output tokens, sights / services | 55.6k / 21.9k | 57.8k / 23.7k |
+| Peak context, sights / services | 96k / 47k | 102k / 59k |
+| The turn writing the sights result | 32.9k for 17.5 KB | 36.0k for 20.4 KB |
+| Brief, sights / services | 14.2 / 5.5 KB | 12.6 / 5.5 KB |
+| `not_found` entries (C9) | ~1.5 KB of 17.5 KB | 0.8 KB of 18.9 KB |
+| Over the cap | Dino 3 against 2 | none |
+| Breadth first | broken by both | broken once by sights |
+| Rider candidate at zero | the meal shop | the two unnamed viewpoints (`nothing_searchable`) |
+| Prefetch | 11 fetches, 15.3 s | 11 fetches, 14.7 s, 1 failed |
+
+Candidates 500–800 m off: 106 sights and 30 services, as in the first run.
+Cluster threshold 9.0 (factor 3.0), 3 clusters.
+
+**Owner's reading:** research still costs a lot, and that may be justified by
+the number of candidates it now processes. The sights side bears that out:
+evidence per retrieval doubled across 12 candidates. The services side does
+not: about 24k output tokens and 5 retrievals bought one chain-level lead, the
+§ *What it is for* pattern again.
+
+**What the transcripts show:**
+
+- **The example result introduced an off-brief query.** The sights worker
+  searched "Krzyż Pokutny Siedlec". "Siedlec" comes from
+  `worker-result.example.json`, which is drawn from this route's earlier run.
+  The worker flagged the search off-brief, and the retrieval bought nothing.
+  An example drawn from the route being researched leaks its places into the
+  queries.
+- **Both workers still read `worker-result.schema.json`** (16.6 KB):
+  sights before its first search, services before writing. So the example did
+  not replace the schema. Services also wrote its result, read it back and
+  wrote it again.
+- **The prefetched page was read, not refetched.** Services read
+  `prefetch-text-website-way-442941542-002.md` for the rider's Dino
+  (way/396073834). The file is named after the first Dino sharing the chain's
+  URL, and the worker reported that as a wrong mapping. The source id is
+  shared correctly; the file name misleads.
+- **Services spent its deeper retrieval on `marketdino.pl/map`**, the store
+  locator the table above already records as not rendering.
+- **Unnamed viewpoints reached the deep topic.** The coordinator put the
+  km 34.9 and 42.2 viewpoints in the research plan as `selected_by: rider`,
+  against stage 1's rule that an unnamed viewpoint is a pass-by item.
+  `save-research-plan` accepted them, and only `save-worker-result`'s
+  `worker_rider_candidate_unresearched` reported it, after the spend.
+- **The rider's choice quoted as the agent's label** (the open item above)
+  held partly. `stated` quoted the rider's replies verbatim, but the
+  coordinator's own wording went into `interests` and `mandatory_stops` lines,
+  for example "Viewpoints over ponds: … taken instead".
+
+**What the run asks of this slice**, as fixes:
+
+- [x] **The worker example comes from another route**, or uses placeholder
+      names, so none of its places can reach a query. Built in 0.11.0 (D-79
+      amended): placeholder places, held by a test to no word of a tracked
+      route's name.
+- [x] **Decide why the schema is still read.** Found 2026-11-18: the brief
+      named the schema as its `contract` and the example nowhere, and
+      research-worker.md called the schema the contract a brief cannot do
+      without. Fixed in 0.11.0 (D-79 amended): the brief's `example` field,
+      named ahead of `contract`, and research-worker.md written from the
+      example. **The token target is closed as not met** (owner,
+      2026-11-18): whether the fix stops the schema read, and what it saves,
+      is measured in docs/plan/slice-9.md § *A benchmark for the research
+      workers*, not by this slice.
+- [x] **A rider candidate the ranking cut as `unnamed` is reported at
+      `save-research-plan`**, before any retrieval is spent, not at
+      `save-worker-result`. Built in 0.11.0 (D-78 amended):
+      `research_candidate_unsearchable`, a warning, for either kind of
+      candidate.
+- [x] **A prefetched text file shared by several candidates is named for the
+      fetch**, not for the first candidate that used it. Built in 0.11.0 (D-80
+      amended): `prefetch-<raw|text>-<kind>-<call>-<fetch>-<NNN>`, matching
+      the source id.
+- [x] **Services research for small shops.** Moved out 2026-11-18 (owner) to
+      docs/plan/engineering.md § *Services research for small shops*.
 
 ## Hints for this slice's run
 

@@ -3135,7 +3135,11 @@ Reason: D-36's quota bounds a topic and nothing inside it. In every run slice
 8a measured, one place took the topic's budget and 2–6 candidates got none;
 slice 7f's closing run spent 7 of 12 on the fortress, and the rider's two
 palaces then cost a second pass of 11. X is a starting figure (owner,
-2026-11-17), fitted on the first run.
+2026-11-17). **Kept after slice 8a's two runs on route 2** (2026-11-18): X
+was 2 in both topics. The first run's services worker took 3 for one Dino;
+the second run's workers kept every candidate at 2 or under. Revisit when a
+topic's quota is well above its candidate count, where the formula first
+gives more than 2.
 
 Rejected: a cap alone (the first candidates still take the quota before the
 last is reached); the cap as a sentence in the brief (nothing checks it); the
@@ -3181,12 +3185,33 @@ outside the ranked order — cut, absorbed into a cluster, not held, or ahead of
 one it skipped — without a `note` (`research_departure_unexplained`). A
 rider's candidate is its own reason.
 
+**Amended 2026-11-18 (package 0.11.0).** A candidate of either kind that
+the ranking cut as `unnamed` is reported at `save-research-plan`
+(`research_candidate_unsearchable`, a warning): it has nothing a worker can
+search, so the report comes before the spend instead of after it, as
+`worker_rider_candidate_unresearched`. Slice 8a's second run: the rider's two
+unnamed viewpoints reached the sights brief and came back
+`nothing_searchable`.
+
 Reason: the plan's candidate list was one person's reading of hundreds of
 places, and in every run slice 8a measured the rider added the places research
 missed at a second pass's cost. A tag score put the fortress 39th
 (docs/plan/engineering.md § *Systematic candidate selection*), so the ranking
 is read and departed from, never trusted. The reach, the cluster factor and
-the minor kinds are starting figures, fitted at slice 8a's run.
+the minor kinds were starting figures. **Kept after slice 8a's two runs on
+route 2** (2026-11-18), unfitted, because two runs on one route can fit
+nothing:
+
+- *Reach, 500 m.* Both runs left 106 sights and 30 services between 500 and
+  800 m, against 95 sights on route 1. The ones listed were unnamed ponds and
+  parks, the dragon sculptures and the shops of Żmigród's centre. No plan
+  wanted one, and the rider named none. Revisit when a rider names a place in
+  that band.
+- *`CLUSTER_FACTOR`, 3.* Both runs gave Żmigród km 0–2, km 24–25 and
+  km 56–57, the three centres expected. The km 24 cluster stood for its
+  museum rather than its viewpoint, a choice of representative, not of factor.
+- *The minor kinds.* 52 cut on route 2 (wayside crosses 15, shrines 15,
+  artworks 14, memorials 8); neither rider asked for one.
 
 Rejected: ranking inside `find-places-along-route` (re-ranking would cost a
 live query); a tag-prominence score; dropping cut places from the document
@@ -3229,6 +3254,16 @@ every field a worker writes. The worker copies its shape and opens the schema
 only for a field it lacks. Slice 8a's run: each worker read the 16.6 KB schema
 before any search, and composing the result was the costliest turn (33k of the
 sights worker's 56k output tokens).
+**Amended again 2026-11-18 (package 0.11.0): the example names no real
+place.** Its places are placeholders: an `Example` name, an id below 100, an
+`example.org` page. Drawn from route 2's run, its "Krzyż Pokutny Siedlec" was
+searched by a sights worker on route 2 (slice 8a, second run). A test holds it
+to no word of a tracked example route's name. **And the brief names it**, as
+`example`, ahead of `contract`, the schema, which is now described as the
+place for a field the example does not show. In the same run both workers
+still read the schema: the brief named it as the contract and the example
+nowhere, and the contract text said a brief whose contract was missing could
+not be fulfilled.
 
 `save-worker-result` reads the worker's brief for the newest plan: it stamps
 `WorkerResult.brief` and refuses a result naming another
@@ -3276,7 +3311,7 @@ the rider is asked §4.1's question; the plan is saved after it.
 
 **Amended 2026-11-18 (package 0.10.0): a website is also kept as its
 readable text.** Beside the raw response, `prefetch-references` saves
-`workers/prefetch/prefetch-text-<kind>-<ref>-<NNN>.md`: the page's visible
+`workers/prefetch/prefetch-text-<kind>-<call>-<fetch>-<NNN>.md`: the page's visible
 text with its links, scripts and markup dropped, a table row on one line,
 bounded at `MAX_TEXT_CHARS` (`prefetch.page_text`). Nothing is extracted or
 judged: what the page says about hours or access stays the worker's to read
@@ -3285,7 +3320,10 @@ path hook admits it, and reading it is no retrieval. Slice 8a's run: the brief
 carried only a website's first line (a name, a chain's slogan, or nothing),
 so the services worker fetched again a page the run held. A website stays
 tier `unknown`, and every URL is still fetched once per call, a chain's
-homepage included.
+homepage included. The raw and the text are named for the fetch, as its source
+id `prefetch-<call>-<fetch>` is (amended 2026-11-18, package 0.11.0): named
+after the first candidate it served, a chain's page shared by every store read
+to the worker of another store as a wrong mapping (slice 8a, second run).
 
 **`prefetch` is the second module that touches the network**, imported only
 by `cli_research` and not through `overpass`
@@ -3355,7 +3393,8 @@ is the ranking's, not the worker's (`ranking.rank_candidates`):
   ranks first, `trigger: need`. Inside a stretch the order is the rider's
   priority, then a shop (`food`, `supplies`) before a tap, a name, the nearer.
 - **The long gap.** A gap in one service among the places in reach longer than
-  `LONG_GAP_KM` (30 km, a starting figure fitted at slice 8a's run) that the
+  `LONG_GAP_KM` (30 km, a starting figure; kept unexercised after slice 8a's
+  runs, where no gap on route 2 passed it and no dependency fired) that the
   other services cover with one place makes that place a `dependency`, ranked
   after the need's first round; one with none is reported in `dependencies`
   with `covered_by: null`, a finding with nothing to research.

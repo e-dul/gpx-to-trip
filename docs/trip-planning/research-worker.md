@@ -18,8 +18,10 @@ to report, not a file to go looking in.
 2. **No candidate past `candidate_cap`**, however much it rewards.
 3. **A `prefetched` page is already yours**: read its `text` file and cite
    its `source_id`. Do not fetch its `url` again; it is not a retrieval.
-4. **Copy the shape from `worker-result.example.json`**, beside the contract.
-   Open the schema only for a field the example does not show.
+4. **Write from the brief's `example`**, `worker-result.example.json`: copy
+   its shape, never its places, which are placeholders. Do not open the
+   brief's `contract`, the schema, unless you need a field the example does
+   not show.
 5. **Write the result at the brief's `output_path`**, and nowhere else.
 
 ## What you are given
@@ -69,18 +71,16 @@ wrote there yourself would be indistinguishable from one that was checked. If
 the brief gives you such a path, write beside the run instead and say in your
 report that you did, and why.
 
-Get the contract from the code rather than from this file: the brief names
-`workers/contract/worker-result.schema.json` in the run, the JSON Schema of
-`WorkerResult` with its `Candidate` and `Source`, written by the tool that saved
-the research plan, and beside it `worker-result.example.json`, a valid result
-showing every field you write. Copy the example's shape; open the schema only
-for a field the example does not show. Reading them is fine; writing into the
-run is not. Unknown fields are rejected, so take fields from the example or
-the schema rather than inferring them. A brief
-that names no contract, or one that is not there, is a brief you cannot
-fulfil: write the empty result (*When you have nothing to research*) with the
-missing contract in `failed_research`, and do not go looking for the models in
-the source tree.
+Get the result's shape from the code rather than from this file. The brief's
+`example` names `workers/contract/worker-result.example.json` in the run: a
+valid result, written by the tool that saved the research plan, showing every
+field you write. Write yours from it. Its `contract` names the JSON Schema of
+`WorkerResult` beside it, which you need only for a field the example does
+not show. Reading them is fine; writing into the run is not. Unknown fields
+are rejected, so take fields from the example rather than inferring them. A
+brief whose example is missing is a brief you cannot fulfil: write the empty
+result (*When you have nothing to research*) with the missing example in
+`failed_research`, and do not go looking for the models in the source tree.
 
 Read it; do not run anything. Your own definition grants your tools and a
 shell is not among them, deliberately: you read pages you did not write, and a

@@ -348,13 +348,17 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         raw = None
         text = None
         source_id = None
-        first_ref = fetch.candidate_refs[0]
+        # Named for the fetch, which is what the source id names, not for the
+        # first candidate it served: one chain's page serves every store of
+        # it, and a file named after one store read as a wrong mapping to a
+        # worker researching another (slice 8a, second run).
+        series = f"{fetch.kind}-{number}-{index}"
         if fetch.ok and fetch.body is not None:
             raw = run.write_document(
                 "prefetch-raw",
                 text=fetch.body,
                 directory="workers/prefetch",
-                discriminator=f"{fetch.kind}-{first_ref.replace('/', '-')}",
+                discriminator=series,
                 suffix=".json" if fetch.kind == "wikipedia" else ".html",
                 parameters={"url": fetch.url, "candidate_refs": fetch.candidate_refs},
             ).relative
@@ -365,7 +369,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
                     "prefetch-text",
                     text=fetch.text,
                     directory="workers/prefetch",
-                    discriminator=f"{fetch.kind}-{first_ref.replace('/', '-')}",
+                    discriminator=series,
                     suffix=".md",
                     parameters={"url": fetch.url, "candidate_refs": fetch.candidate_refs},
                     derived_from=[raw],

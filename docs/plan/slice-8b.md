@@ -168,6 +168,12 @@ Bardo–Świdnica rider run found*); and D-63's absorption against rhythm-placed
 breaks. It answers part of engineering.md § *A rule-derived break is a
 proposal*: where the rider stated a pattern, the pattern is the placement.
 
+**Repeated in `20261118T111127Z-single-day-alt`** (same request, same route).
+`resupply_every: {km: 28}` steered the ranking only, and the breaks again sat
+at whole riding hours. The 28 km held because the rider's own stops filled the
+gaps. The rider again corrected a break's minutes: the Dino snack at km 64.7,
+from 4 to 10.
+
 The report then says which rule placed each break: the rider's rhythm, or the
 guideline where they stated none. The report template's day table would carry
 it from the stop's `placement`, not from prose.
@@ -296,6 +302,11 @@ nothing said it removed the stretch's only resupply. Whether a move, a settle
 or a rider stop that displaces a break reports the service it takes away is
 the question.
 
+**The absorption case, `20261118T111127Z-single-day-alt`.** The rider's 5-min
+stop at Platforma widokowa (km 24.0) absorbed the rule rest at Rabat km 22.3
+(D-63), the only shop between km 2 and km 47. No tool reported it; the
+coordinator noticed it only while writing the selection reason.
+
 ### A break adjustment that no longer applies
 
 Slice 8, both runs. A draft was re-applied by break number after a
@@ -306,7 +317,24 @@ break the variant no longer holds is refused (`break_not_found`). **Open: the
 place half.** `adjustment-v1`'s meal settled to Dino was orphaned when a rider
 line named that place, and only a note said so; nothing reports a settle whose
 place a rider stop now holds, as `resolve-stops` reports a decided outcome it
-cannot carry (D-55, `stop_decision_not_carried`).
+cannot carry (D-55, `stop_decision_not_carried`). **Repeated in
+`20261118T111127Z-single-day-alt`:** `adjustment-v1` settled `d1-rest-3.00h`
+to Dino km 64.7. The rider's later Dino line absorbed that break, and
+`save-plan` built plan v2 without the adjustment and without a word; only a
+note said so.
+
+### `resolve-stops` with a kilometre that should settle a name tie
+
+`20261118T111127Z-single-day-alt`, request v4. "Dino, km 64.7 (snack and
+resupply): 10 min", read with `at_km: 64.7`, came back unresolved: "one of 9
+places with this name". Only one Dino (way/396073834, km 64.697, 246 m off) is
+within reach of km 64.7; every other Dino in the list is 2.9 km of reach or
+more away. D-55 says a kilometre the rider gave settles the match, so this
+looks like a bug in `resolve`. The coordinator settled it with `settle-stop`.
+
+Same run: a line that resolves to an **unnamed** place gives the plan stop the
+line's own text as its name. The report's stop read "Viewpoint, km 42.2:
+5 min".
 
 ### Spare time the rider gives has no typed destination
 

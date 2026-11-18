@@ -114,6 +114,9 @@ other way is refused (`request_lock_dropped`, D-72).
 
 - **Quote, do not paraphrase.** `stated` carries their own words for each
   field. §1 records a constraint as given; a paraphrase is your reading of it.
+  A pick among options you offered is quoted as their reply, the labels they
+  chose included, never as your option's description. Judgement; nothing
+  checks it.
 - **A finish is a clock time** (D-74). "Finish 15:00 at latest" is
   `limits.max_finish_time` under `stated`; a soft one is
   `limits.preferred_finish_time`. Never turn a finish into
@@ -429,6 +432,9 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   cluster another candidate stands for is a departure: its `note` says why,
   or the response warns (`research_departure_unexplained`). A plan with no
   ranking in the run is refused.
+- **An unnamed place is not a research candidate**, the rider's included: it
+  has nothing to search (`research_candidate_unsearchable`). An unnamed
+  viewpoint the rider wants is a stop line for §3.1, not a candidate here.
 
 - **Leave `retrieval_cap` and every `retrieval_quota` out.** The budget is the
   tool's (`RESEARCH_BUDGETS`, D-36) and the response says where each figure came

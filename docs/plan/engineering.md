@@ -537,7 +537,9 @@ evidence and stay where they are:
       Wanted: the chain from the plan to each stale document, and a check that
       a revision changed a field the stale document's tool reads
       (`rank-candidates` reads `interest_categories` and `resupply_every`, not
-      `interests`).
+      `interests`). Repeated in `20261118T111127Z-single-day-alt`: request v4
+      changed only one stop line's minutes, and plan v2 still carried the
+      warning against request v1 and v3.
 - [ ] **`save-request --amend` compares raw values.** It refused
       `default_start_time: "08:00"` against the stored `"08:00:00"`, and
       `resupply_every: {"km": 28}` against `{"km": 28.0, "minutes": null}`, as
@@ -549,15 +551,15 @@ evidence and stay where they are:
       item, or `--amend` appending to a list field's quote.
 - [ ] **The worker's result is expensive to compose, not the brief to read.**
       The example and the checklist are built (0.10.0, D-79 amended); absent
-      claims as `not_found` waits for the next run (docs/plan/slice-8a.md).
+      claims as `not_found` was decided against on the second run's figures
+      (docs/plan/slice-8a.md).
       Measured in docs/plan/slice-8a.md § *The run, 2026-11-18*: the
-      result-writing turn alone is 33k of 56k output tokens for sights. Three
-      directions, untested:
-      - Absent claims read as `not_found` rather than each written out.
-      - A short worked example result in place of the 16.6 KB JSON schema.
-      - The contract rules a worker broke this run (breadth first, the cap,
-        rider candidates first) as a checklist at the head of the brief.
-      With § *Profile where a run's tokens go*.
+      result-writing turn alone is 33k of 56k output tokens for sights. Both
+      directions it named are built in 0.10.0 — a short worked example in
+      place of the 16.6 KB JSON schema, and the rules a worker broke as a
+      checklist — and the second run measured no reduction: 36k of 58k, with
+      the schema still read (docs/plan/slice-8a.md § *The second run,
+      2026-11-18*). With § *Profile where a run's tokens go*.
 
 Not a tool gap, recorded so it is not re-found: `find-places-along-route`
 prints progress on stderr, and the run's one unreadable response was the
@@ -1178,6 +1180,25 @@ would shorten it, neither built:
 - **A shorter timeout for websites than for Wikipedia** (about 5 s against
   10 s): the slow ones are chain locators, which slice 8a's runs show settle
   nothing.
+
+### Services research for small shops
+
+Moved from docs/plan/slice-8a.md on 2026-11-18 (owner). Web search for a small
+shop's hours buys almost nothing (slice 8a § *What it is for*), and slice 8a's
+second run (§ *The second run, 2026-11-18*) settled none of 5 services
+candidates. About 24k output tokens and 5 retrievals bought one chain-level
+lead, and that lead came from the prefetch, not from a search. To decide,
+for funnel B:
+
+- whether a chain's published standard hours, taken by the prefetch, settle
+  `hours` as a lead with no worker retrieval;
+- whether an unnamed or unchained shop gets any web retrieval at all, or goes
+  straight to a verification task;
+- whether the services topic is delegated only where a day turns on a single
+  shop (a `dependency`), and the rest is the stretch rollup.
+
+docs/plan/slice-9.md § *A benchmark for the research workers* is how a
+change here would be measured.
 
 ### Wikipedia as a funnel stage, not a deep retrieval
 

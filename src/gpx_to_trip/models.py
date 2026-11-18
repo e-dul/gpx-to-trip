@@ -2293,7 +2293,18 @@ class WorkerBrief(StrictModel):
     retrieval_quota: int = Field(ge=0)
     candidate_floor: int = Field(ge=0)
     candidate_cap: int | None = None
-    contract: str = Field(description="The WorkerResult schema to write against, in the run.")
+    example: str = Field(
+        description=(
+            "A valid WorkerResult to write yours from, in the run: copy its shape. Placeholder "
+            "places only (D-79)."
+        )
+    )
+    contract: str = Field(
+        description=(
+            "The WorkerResult schema, in the run: open it only for a field the example does "
+            "not show."
+        )
+    )
     output_path: str = Field(description="Where to write the result: outside the run.")
     prefetch: Literal["used", "off", "not_run", "other_ranking"] = Field(
         description=(

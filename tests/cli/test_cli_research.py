@@ -175,6 +175,12 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     assert not Path(brief.output_path).resolve().is_relative_to(Path(run).resolve())
     assert (Path(run) / "workers/contract/worker-brief.schema.json").exists()
     assert (Path(run) / "workers/contract/worker-result.example.json").exists()
+    # The example is what the worker writes from, named ahead of the schema: the
+    # second 8a run's workers opened the schema the brief named as the contract.
+    assert brief.example == "workers/contract/worker-result.example.json"
+    assert (Path(run) / brief.example).exists()
+    keys = list(json.loads(Path(briefs[0]["path"]).read_text("utf-8")))
+    assert keys.index("example") < keys.index("contract")
     # Zamek's prefetched summary was its one; the other is owed its first.
     assert brief.first_round == ["node/12"]
     row = open_run(run).latest_document("brief", "research-sights")
@@ -415,3 +421,68 @@ def test_a_prefetched_website_reaches_the_brief_as_its_readable_text(capsys, tmp
     assert text is not None and text.startswith("workers/prefetch/prefetch-text-website-")
     assert (Path(run) / text).read_text("utf-8") == "Sobota 10-16"
     assert brief.first_round == []
+
+
+def test_a_page_two_candidates_share_is_one_file_named_for_the_fetch(capsys, tmp_path, monkeypatch):
+    """Slice 8a's second run: a chain's page filed under one store read as a wrong mapping."""
+    page = "<html><body><p>Pn-Sb 06:00-22:30</p></body></html>"
+    calls: list[str] = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        return 200, "text/html", page
+
+    monkeypatch.setattr(prefetch_module, "http_get", transport)
+    monkeypatch.setattr(prefetch_module, "MIN_INTERVAL_S", 0.0)
+    chain = {"shop": "supermarket", "website": "https://chain.example"}
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        None,
+        [
+            _found("Dino", 10.0, category="food", osm_id=31, tags=chain),
+            _found("Dino", 50.0, category="food", osm_id=32, tags=chain),
+        ],
+        {"food": 300.0},
+    )
+    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+
+    code, envelope = _run(capsys, "prefetch-references", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert calls == ["https://chain.example"]
+    entries = envelope["data"]["fetched"]
+    assert {e["candidate_ref"] for e in entries} == {"node/31", "node/32"}
+    texts = {e["text"] for e in json.loads(Path(envelope["data"]["path"]).read_text())["fetched"]}
+    assert len(texts) == 1
+    (text,) = texts
+    assert text.startswith("workers/prefetch/prefetch-text-website-1-1-")
+    assert "node" not in text
+
+
+def test_an_unnamed_candidate_in_the_plan_is_reported_before_the_spend(capsys, tmp_path):
+    """Slice 8a's second run: two unnamed viewpoints reached the brief as the rider's."""
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    document = _plan(11)
+    document["topics"][0]["candidates"].append(
+        {"osm_type": "node", "osm_id": 14, "selected_by": "rider"}
+    )
+
+    code, envelope = _save_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_OK, envelope
+    issue = next(i for i in envelope["issues"] if i["code"] == "research_candidate_unsearchable")
+    assert issue["severity"] == "warning"
+    assert issue["detail"]["candidates"] == [
+        {"topic": "sights", "candidate_ref": "node/14", "selected_by": "rider"}
+    ]
+
+
+def test_a_named_candidate_raises_no_unsearchable_warning(capsys, tmp_path):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+
+    _, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
+
+    assert "research_candidate_unsearchable" not in _issue_codes(envelope)

@@ -21,7 +21,8 @@ ranks first (``need``), and a long gap in one service that the others cover
 once makes that one place a ``dependency``. The trigger is the ranking's,
 not the worker's.
 
-Four figures here are starting figures, fitted at slice 8a's run:
+Four figures here are starting figures, kept unfitted after slice 8a's two
+runs on route 2 (D-78 and D-82 record what the runs showed):
 ``REACH_OFFSET_M`` (from D-31), ``CLUSTER_FACTOR``, ``LONG_GAP_KM`` and the
 minor kinds.
 Pure but for ``read_ranking``: no network.
@@ -72,7 +73,8 @@ __all__ = [
 # D-31's reach budget with no stop yet has no along-route term, so it reduces
 # to the offset term alone: 2 x offset_m <= 1000, so offset_m <= 500. The runs
 # slice 8a measured used 800 m; the ranking reports what sits between the two
-# (``near_reach``) so the figure is decided from what it cut.
+# (``near_reach``) so the figure is decided from what it cut. Kept at 500 m
+# after route 2's two runs: nothing in the band was wanted (D-78).
 REACH_OFFSET_M = DEFAULT_REACH_BUDGET_M / OFFSET_COST_WEIGHT
 NEAR_REACH_OFFSET_M = 800.0
 
@@ -90,7 +92,7 @@ MINOR_KINDS: tuple[tuple[str, str], ...] = (
 # many times the day's median count per occupied kilometre, counted in reach.
 # A starting figure, measured on two routes (slice 8a): x3 to x4 holds Bardo,
 # the fortress, Krzyżowa and Świdnica on route 1; above x3 route 2 loses
-# Skarszyn, then Pałac Kornów. The test runs fit it.
+# Skarszyn, then Pałac Kornów. Kept at x3 after route 2's two runs (D-78).
 CLUSTER_FACTOR = 3.0
 CLUSTER_BIN_KM = 1.0
 # A centre is several places to see, not one: a dense kilometre whose places
@@ -107,7 +109,8 @@ REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
 # A gap in one service longer than this, which the other services cover with
 # one place or none, makes that place a dependency (funnel B). The starting
 # figure is discovery's gap warning (survey.DEFAULT_GAP_WARNING_KM); route 2's
-# food gap was 56.5 km and its supplies gap 25.6 km. Fitted at the run.
+# food gap was 56.5 km and its supplies gap 25.6 km. Kept, unexercised, after
+# route 2's two runs: no dependency fired (D-82).
 LONG_GAP_KM = 30.0
 
 # The services that are a shop. Water is an addition beside them, not the
@@ -620,6 +623,7 @@ def apply_ranking(
         ]
 
     departures: list[dict[str, Any]] = []
+    unsearchable: list[dict[str, Any]] = []
     topics: list[ResearchTopic] = []
     for topic in plan.topics:
         ranked = ranking.topic(topic.worker)
@@ -635,6 +639,14 @@ def apply_ranking(
                 "cluster": held.cluster if held else None,
             }
             candidates.append(candidate.model_copy(update=update))
+            if held and held.cut == "unnamed":
+                unsearchable.append(
+                    {
+                        "topic": topic.name,
+                        "candidate_ref": candidate.ref(),
+                        "selected_by": candidate.selected_by,
+                    }
+                )
             if candidate.selected_by != "planner":
                 continue
             if entry is None:
@@ -689,6 +701,22 @@ def apply_ranking(
                     "note: " + ", ".join(d["candidate_ref"] for d in departures[:10]) + "."
                 ),
                 detail={"departures": departures[:20], "total": len(departures)},
+            )
+        )
+    if unsearchable:
+        refs = ", ".join(u["candidate_ref"] for u in unsearchable[:10])
+        issues.append(
+            Issue(
+                code="research_candidate_unsearchable",
+                severity="warning",
+                message=(
+                    f"{len(unsearchable)} candidates the ranking cut as unnamed are in the "
+                    f"plan: {refs}. An unnamed place has nothing to search, so a worker "
+                    "spends nothing on it and reports it nothing_searchable. A rider who "
+                    "wants the stop gets it through resolve-stops and placement; the "
+                    "ranking's pass_by list offers such places unresearched."
+                ),
+                detail={"candidates": unsearchable[:20], "total": len(unsearchable)},
             )
         )
     return plan, issues
