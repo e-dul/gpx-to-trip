@@ -11,8 +11,11 @@ from gpx_to_trip.models import (
     BreakAdjustment,
     DailyLimits,
     PlaceResolution,
+    PlannedStop,
+    PositionResolution,
     StopCandidate,
     StopReading,
+    StopSpan,
     TripRequest,
     UnresolvedResolution,
     candidate_id,
@@ -26,9 +29,11 @@ from gpx_to_trip.stages import (
     StopContext,
     adjust_variant,
     day_counts,
+    label_stops,
     minimum_days,
     overnight_areas,
     propose_variants,
+    route_windows,
     spare_time,
     summary_issues,
     with_daylight,
@@ -510,6 +515,27 @@ def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
     assert stop.resolution == "place"
 
 
+def test_a_stop_resolved_to_an_unnamed_place_is_named_by_category_and_kilometre():
+    """Run `20261118T111127Z-single-day-alt`: the stop was named "Viewpoint, km 42.2: 5 min"."""
+    line = "Viewpoint, km 42.2: 5 min"
+    viewpoint = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops", line=line, kind="attraction", at_km=42.2, minutes=5
+        ),
+        outcome=PlaceResolution(
+            osm_type="node", osm_id=7, category="attraction", at_km=42.21, offset_m=80.0
+        ),
+    )
+    context = StopContext(_discovered(_place(42.21, "attraction", 7)))
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], [viewpoint], context)
+
+    (stop,) = [s for s in named.days[0].stops if s.candidate_id == viewpoint.candidate_id]
+    assert stop.name == "attraction at km 42.2"
+    (addition,) = named.days[0].schedule["stop_additions"]
+    assert addition["name"] == "attraction at km 42.2"
+
+
 def test_a_stop_research_settled_cites_the_research_sources():
     """Slice 7e run 1: the verified fortress cited only the discovery query (D-64)."""
     visit = _candidate("Zamek Grodno", 20.0, minutes=120)
@@ -987,3 +1013,104 @@ def test_the_suns_times_are_unknown_without_a_zone_a_date_or_a_track():
     undated = zoned.model_copy(update={"start_date": None})
     no_date = with_daylight(variant, undated, _ZMIGROD).days[0].schedule["daylight"]
     assert "start_date" in no_date["reason"]
+
+
+def test_a_settlement_names_a_window_and_never_makes_one():
+    """Slice 8b decision 3: a label category is left out of route_windows."""
+    dense = {"food": 6, "settlement": 6}
+    view = [
+        ViewBin(
+            from_km=float(km),
+            to_km=float(km + 1),
+            ascent_m=10.0,
+            counts=dense if 20 <= km < 23 else {"food": 0, "settlement": 0},
+            riding_min=3.0,
+            overnight_offset_m=None,
+        )
+        for km in range(60)
+    ]
+    found = route_windows(view, Discovered(places=[], radius_m={}, source_ids={}))
+
+    assert {w.category for w in found} == {"food"}
+
+
+def test_a_window_is_called_by_the_settlement_in_it_and_unlabelled_where_none_was_searched():
+    """Slice 8b decision 2: the label is span membership; not searched is None, not no town."""
+    view = [
+        ViewBin(
+            from_km=float(km),
+            to_km=float(km + 1),
+            ascent_m=10.0,
+            counts={"food": 6} if 20 <= km < 23 else {"food": 0},
+            riding_min=3.0,
+            overnight_offset_m=None,
+        )
+        for km in range(60)
+    ]
+    town = _place(21.5, "settlement", 9, name="Bielawa", tags={"place": "town"})
+    bar = _food(21.2, 1, name="Bar")
+    searched = Discovered(
+        places=[town, bar],
+        radius_m={"food": 1200.0, "settlement": 1500.0},
+        source_ids={},
+    )
+
+    (window,) = route_windows(view, searched)
+    assert window.settlements == ["Bielawa"]
+    assert window.near["food"].count == 1 and window.near["food"].names == ["Bar"]
+    assert "settlement" not in window.near
+
+    unsearched = Discovered(places=[bar], radius_m={"food": 1200.0}, source_ids={})
+    (window,) = route_windows(view, unsearched)
+    assert window.settlements is None
+
+
+def test_a_point_stop_takes_the_nearest_town_and_an_area_break_its_span():
+    town = _place(30.2, "settlement", 9, name="Pieszyce", tags={"place": "town"})
+    village = _place(34.0, "settlement", 8, name="Kamionki", tags={"place": "village"})
+    discovered = Discovered(
+        places=[town, village, _food(30.1, 1, name="Bar")],
+        radius_m={"food": 1200.0, "settlement": 1500.0},
+        source_ids={},
+    )
+    point = PlannedStop(name="Bar", kind="meal", at_km=30.1)
+    area = PlannedStop(
+        name="Area",
+        kind="rest",
+        at_km=32.0,
+        span=StopSpan(from_km=29.0, to_km=35.0, category="food", count=1),
+    )
+
+    labelled_point, labelled_area = label_stops([point, area], discovered)
+
+    assert labelled_point.settlements == ["Pieszyce"]
+    assert labelled_point.near["food"].names == ["Bar"]
+    assert labelled_area.settlements == ["Pieszyce", "Kamionki"]
+
+
+def test_a_stop_in_a_settlement_with_nothing_mapped_says_so_in_its_notes():
+    discovered = Discovered(
+        places=[_place(30.2, "settlement", 9, name="Jemna", tags={"place": "village"})],
+        radius_m={"food": 1200.0, "supplies": 1500.0, "settlement": 1500.0},
+        source_ids={},
+    )
+    stop = PlannedStop(name="rest at km 30", kind="rest", at_km=30.0, derived=True, notes="x.")
+
+    (labelled,) = label_stops([stop], discovered)
+
+    assert labelled.notes == "x. Jemna: a mapped settlement, nothing mapped in it."
+    assert labelled.near["food"].count == 0
+
+
+def test_a_stop_resolved_to_a_town_is_called_by_the_town():
+    town = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", "lunch in Bielawa"),
+        reading=StopReading(
+            field="mandatory_stops", line="lunch in Bielawa", kind="meal", settlement="Bielawa"
+        ),
+        outcome=PositionResolution(at_km=44.6, settlement="Bielawa"),
+    )
+    (variant,) = propose_variants(_view(80), _request(), PACING, [1], candidates=[town])
+
+    (addition,) = variant.days[0].schedule["stop_additions"]
+    assert addition["name"] == "Bielawa"

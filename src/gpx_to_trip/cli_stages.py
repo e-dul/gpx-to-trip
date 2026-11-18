@@ -28,6 +28,7 @@ from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
 from .route_table import ViewBin, route_view
 from .runs import DocumentRead, Run, document_read, inputs_outside, open_run
+from .settlements import empty_reading
 from .stages import (
     StopContext,
     adjust_variant,
@@ -176,6 +177,18 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         return Result.input_error(
             COMMAND, "places_unreadable", f"Could not read {places_read.path}: {exc}"
         )
+    # Where a day can end is read from overnight, fetched for any request that
+    # is not a single day (slice 8b decision 8). A pass without it knows
+    # nothing about where to stay, which is not the same as nowhere.
+    if request.days != 1 and "overnight" not in discovered.radius_m:
+        return Result.input_error(
+            COMMAND,
+            "overnight_not_searched",
+            f"{places_read.path} did not search overnight, and this request is not a single "
+            "day, so where a day can end is unknown. Run find-places-along-route again: it "
+            "fetches overnight for this request.",
+            detail={"places": str(places_read.path)},
+        )
 
     candidates_read = document_read(run, "stop-candidates", args.candidates)
     candidates, notes = _candidates(candidates_read, request_read, request)
@@ -287,10 +300,11 @@ def _days(variant: StageVariant) -> list[dict[str, Any]]:
     the minute and written out -- and one a stop does not carry is null. ``break_id`` is the name an adjustment and ``query-break`` give a
     rule-placed break, and null for any other stop.
     """
-    return [_day(day) for day in variant.days]
+    characteristics = {c.day: c for c in variant.day_characteristics}
+    return [_day(day, characteristics.get(day.day)) for day in variant.days]
 
 
-def _day(day: Any) -> dict[str, Any]:
+def _day(day: Any, characteristics: Any = None) -> dict[str, Any]:
     schedule = day.schedule or {}
     return {
         "day": day.day,
@@ -309,6 +323,12 @@ def _day(day: Any) -> dict[str, Any]:
         "total": _duration(schedule.get("total_time_h")),
         "sunset": (schedule.get("daylight") or {}).get("sunset"),
         "provisional": day.provisional,
+        # The day's windows by the settlement they are in, each name once
+        # however many categories' windows carry it (slice 8b decision 2).
+        "settlements": [
+            {"names": g.settlements, "km": [g.from_km, g.to_km], "categories": g.categories}
+            for g in (characteristics.settlements if characteristics is not None else [])
+        ],
         "stops": [_stop(stop) for stop in day.stops],
     }
 
@@ -336,6 +356,9 @@ def _stop(stop: Any) -> dict[str, Any]:
         "within_budget": placement.within_budget if placement is not None else None,
         "hours": hours.reading if hours is not None else None,
         "area_km": [stop.span.from_km, stop.span.to_km] if stop.span is not None else None,
+        "settlements": stop.settlements,
+        # Read from the stop's own label and counts, never computed afresh.
+        "settlement_reading": empty_reading(stop.settlements, stop.near),
         "alternatives": len(stop.alternatives),
     }
 

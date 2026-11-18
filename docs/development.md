@@ -85,6 +85,7 @@ current commit.
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
 | `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through |
 | `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind |
+| `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40); what serves a stop's purpose near it, read and never applied (D-65) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |

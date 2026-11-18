@@ -187,7 +187,7 @@ facts. Revisit them when evidence changes.
 | A-07 | Claude Code provides sufficient runtime capabilities for the first multi-agent demonstration. | Provisional | A required behavior cannot be implemented reliably with the available tools and configuration. |
 | A-08 | One trip is planned at a time, so runs need no grouping above the run directory. | Provisional | Two trips are planned in parallel, or runs for different tracks become hard to tell apart. |
 | A-09 | One-kilometre profile bins in the artifact, and twelve coarse bins in the response, are enough to choose stage boundaries. | Provisional | A real route's boundary falls where the response's resolution cannot see the climb. |
-| A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies, 2.5 km attractions and natural features, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
+| A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies and settlements, 2.5 km attractions and natural features, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 | A-12 | Where the user states no stop time, a day's whole stop budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes up to 30 minutes of that budget rather than adding to it, and the remainder spreads over the other breaks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
 | A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
@@ -223,20 +223,14 @@ estimate therefore reports the parameters that produced it, and R-03's
   ranking's pass-by list (D-78); whether and how it reaches the rider is
   docs/plan/slice-8d.md's.
 - Is a settlement a discovered category, and is it the unit a stop's decision
-  is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
-  `places.CATEGORIES` does not query it, while §3 above and `survey`'s own
-  docstring both say the discovery pass locates settlements, and D-27 infers
-  one from the density of other categories' candidates instead. Two questions
-  arrive together and may not have the same answer: whether the category is
-  added, and whether a stop is then stated over a settlement with its places
-  as D-26 alternatives — *three mapped food options in Srebrna Góra* — rather
-  than committed to one place inside it. What a design step has to settle is
-  membership of a node-shaped settlement, what a stop's reach cost (D-31) is
-  measured to, what an hours check means over a settlement that is never shut,
-  and why the duration must not grow with the town. The bound on all of it:
-  mapped presence is not availability (D-11, D-29, L-08), whose wording is
-  under *A settlement is a category* in docs/plan/engineering.md.
-  docs/plan/slice-8b.md is the slice that would answer it.
+  is stated in? **Answered on 2026-11-18, in D-83 and D-84 (slice 8b).** It is a
+  category, `settlement`, and a label rather than an object: a window, an area
+  break or a stop is called by the settlements its span holds or its nearest
+  node, with no membership radius, no reach point and no reach cost of its
+  own. A stop stated over a settlement is procedure §6's *time in the area*
+  rule with a name on the area, so the duration does not grow with the town
+  and no hours check applies; a rider's line names a town in a field of its
+  own. Mapped presence is still not availability (D-11, D-29, L-08).
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A rider's stated minutes per hour (`rider.rest_minutes_per_hour`)
   is the only override today, which cannot say "longer lunch, fewer breaks";
@@ -933,6 +927,21 @@ The nearest candidate is the one nearest the track, not the one nearest a
 point inside the gap: a gap has no reference position, and what a rider can
 act on is how far off the route the closest of them is.
 
+**Water's cover is its answer** (amended 2026-11-18, slice 8b decision 9).
+Route 2 (`20261118T111127Z`) reported a 95.7 km water gap from its one water
+place, a tap at km 0.5 mapped as out of order, while 52 supplies and 32 food
+places stood inside it. Water is now one row of its own, `water` beside
+`categories` in the pass and the response: `answered_from` the sources it was
+answered from — `supplies`, `food`, and `water` points once fetched (D-84) —
+the `longest_gap` over their union, `unknown_categories` for a source that
+failed or was not searched, and `water_points`, the taps' status. The message
+reads *Water: from supplies and food, longest gap 23.4 km, water points not
+searched* on route 2. Water points keep their count and have no gap of their
+own; `long_service_gap` for water is the row's. Which stretch the row leaves
+thin enough to research `water_available` on is the agent's judgement
+(procedure §5); a route with no shops is what a later trigger fetches water
+points for.
+
 **And the summary reaches the artifact, not only the response.** The slice-5
 run exposed this: the pass's own places document carried radius, status and
 found per category and no gap at all, while `events.jsonl` records an issue's code
@@ -1595,6 +1604,18 @@ would change every query's text — and with it every cache key.
 A budget too small to hold two vertices of a category's filters is refused
 rather than quietly sending a single circle, which is not a corridor.
 
+**The query unit is a tag group** (amended 2026-11-18, slice 8b decision 6). A
+category is one or more `places.TagGroup`s at the category's radius and
+spacing, and each group is chunked from its own filter count
+(`overpass.group_queries`), so `filter_count` above is the group's. A group
+added to a category adds its own requests and changes no other group's query
+text or chunk boundaries, and so strands no cache entry; what the groups find
+is one category's places, merged by `survey.dedupe`. A category's first group
+is named after it, any other `<category>-<what it adds>`, and that name is what
+the group's evidence files and source ids carry. Every category existing at the
+amendment is one group with its filters as before, so its queries are
+byte-identical and no entry was stranded.
+
 ### D-23 — Terrain and candidate density share one table
 
 `find-places-along-route` writes `places/route-bins-<NNN>.json`, numbered by call
@@ -2192,8 +2213,9 @@ the default and means no priority.
 §3.1 offers when a name is ambiguous — it never settles a match, which
 procedure §3.1 leaves to the rider — and what research spends on first (§5);
 one left out is still searched and still eligible. **It does not steer discovery**:
-procedure §3 searches the whole vocabulary beside §1 and sends nothing that
-came from the rider (D-19).
+procedure §3 searches its first pass beside §1, what it fetches beyond that is
+`extra_categories`' (amended 2026-11-18, D-84), and it sends nothing that came
+from the rider (D-19).
 
 Reason: `interests` is free text with no relation to the categories, so what
 the rider cares about reached matching and research only through the agent
@@ -2266,15 +2288,19 @@ agent's or the rider's choice afterwards.
 - **A kilometre settles a match and never excludes a candidate.** One object
   answering the name is a match when no kilometre was given, or when it is
   within D-31's reach budget of it; otherwise every option is offered, sorted
-  by distance from the kilometre.
+  by distance from the kilometre. **It settles a name tie** (amended
+  2026-11-18, slice 8b task 1): of several objects answering the name, the
+  one alone within reach of the kilometre is the match.
 - **A category disqualifies only where the reading states one.**
   `interest_categories` (D-53) orders the options offered and never makes a
   match.
-- **More than one object is a judgement**: the line is unresolved, with up to
-  five alternatives — the name's matches, places sharing a whole word of it,
+- **More than one object is a judgement** — none or two or more of them in
+  reach where a kilometre was given, and the reason counts those in reach: the
+  line is unresolved, with up to five alternatives — the name's matches, places sharing a whole word of it,
   places of the category within reach — and the total.
-- **A town is unresolved** until discovery has a settlement category
-  (docs/plan/slice-8b.md).
+- **A town is read apart from the place** (amended 2026-11-18, D-83): a
+  reading's `settlement` narrows a named facility to the town's places, and a
+  line naming only a town resolves to it as a position.
 - **Structural checks, run on creation and on every revision**: each reading's
   line is verbatim in its field of the request version read, every
   `mandatory_stops` line has a reading, every place is in the pass by OSM
@@ -3418,6 +3444,106 @@ Rejected: the gaps as the default trigger (the rider's stated need is what the
 runs asked for, the gap the safety net); the worker deciding from gap figures
 in its brief (selection inside the worker, invisible to the ranking); a
 settlement as the stretch's unit (slice 8b's).
+
+### D-83 — A settlement is a category that labels the route, not a service
+
+Discovery queries `place=city|town|village|hamlet` as the category
+`settlement`, at 1.5 km (the `supplies` radius, a starting figure), with
+`place` kept as a tag so the rank is read from the place. It is the one
+category with `Category.service` false (`places.LABEL_CATEGORIES`), and that
+flag keeps it out of every reading a service feeds: it has no gap of its own,
+covers no other category's gap (`survey.gap_coverage`), gets no density window
+(`stages.route_windows`, beside `overnight`), and is no stop line's match in
+`resolve-stops`. Three mapped restaurants in a town are still three mapped
+restaurants (D-11, D-29, L-08); the town's name adds no promise.
+
+Cost (slice 8b task 4, D-24's budget of 420): one request on each single-day
+route — 176 statements over 64.7 km, 284 over 96.2 km — and two over the
+180.9 km multi-day track (420 + 80), about a tenth of each pass's statements.
+
+**The label is span membership** (slice 8b task 7). A D-27 window is called by
+every named `place` node whose `at_km` falls inside its span, by rank (city,
+town, village, hamlet) and then route order — *Świdnica*, or *Rudnica,
+Grodziszcze* — and an area break the same way over its span; a point stop by
+the nearest node within the settlement radius (`settlements.label_point`, the
+straight line `hypot(along, offset_m)` from the stop's point on the route). No
+node, no label: an empty `settlements` is a kilometre range, never a town; a
+pass that did not search settlements leaves it None. Beside it, `near` gives
+each searched service category a count and up to three names — inside the
+span, or within the radius of a point stop, nearest first. A window keeps its
+span, its `at_km` and its cost: the label adds no reach point and no radius.
+A day's windows carrying one label are grouped under one name
+(`DayCharacteristics.settlements`, the stage responses' `settlements` rows):
+route 1's Świdnica windows of four categories read once, at km 63–64.7.
+
+**The empty settlement is a result** (slice 8b task 8): a labelled stop whose
+every searched service category counts nothing around it reads *Jemna: a
+mapped settlement, nothing mapped in it.*, in its notes and the stage
+responses' `settlement_reading` — a village whose shop nobody mapped, not road
+with nothing there, which reads *Nothing mapped here, not even a settlement.*
+(`settlements.empty_reading`). Where something is mapped the counts say it, and
+where nothing was searched nothing is said.
+
+**A town in a stop line is a field of its own** (slice 8b task 9):
+`StopReading.settlement`, the agent's reading, never split out of a name in
+code — that would guess at the rider's words. The town is the `place` node
+answering the name, folded as every match is (D-55); two nodes of one name are
+a judgement. Its places are those inside the D-27 windows labelled with it,
+computed by `resolve-stops` from the pass's own route-bins table, or, where it
+has no window, those within 1.5 km of its node — a hamlet and a city alike; a
+radius per `place` rank is the alternative kept in docs/plan/engineering.md.
+A line naming a facility is matched among the town's places only, by D-55's
+rule. A line naming no facility resolves to a position at the node's `at_km`,
+with `settlement` set and what of its category is in the town listed, with no
+reach test and no detour: the name stands for the route's stretch through the
+town, not for the node. A planned stop resolved so is called by the town. On
+route 1 *"snack in Żabka in Świdnica"* offers Świdnica's 18 Żabkas and none
+from the route's start, and *"lunch in Bielawa"* resolves to Bielawa at km
+38.2 with its food places.
+
+Rejected: an administrative boundary or `addr:city` as membership
+(docs/plan/engineering.md § *A settlement is a category*).
+
+### D-84 — Discovery searches a first pass; the request fetches the rest, and an unfetched category is not searched
+
+`find-places-along-route` searches the first pass — `food`, `supplies`,
+`rest`, `attraction`, `natural`, `settlement` — whatever the request says, and
+before one exists. The rest is fetched on demand, and **the trigger is the
+request record, never a flag** (D-54's rule for a rider-owned fact; the
+`--categories` option is removed): `overnight` for any request that is not a
+single day (`days != 1`), and the categories in
+`preferences.extra_categories`, which the agent maps the rider's words onto
+(*water every 20 km*, *toilet stops*), the words in `stated`. The schema accepts
+only the on-demand categories there (`places.ON_DEMAND`).
+
+**A call carries what the run's newest pass answered and fetches what is
+missing**, into a new pass: a category it answered (`ok`) with the same track,
+radius overrides, spacing, query budget and endpoint is carried with its
+source records; one that failed, was not searched or was searched otherwise is
+fetched. The row names `fetched` and `carried_from`, and the pass is derived
+from the carried pass and the request record. `--refresh` carries nothing.
+
+**A category not searched reads as not searched, never as none found** (D-04):
+`CategoryResult.searched` false, `status: not_searched` with no figure in the
+pass and the route-bins table; listed in every gap's
+`longest_gap_unknown_categories` and said apart from a failure in the gap's
+sentence; named in the response's message; left out of `discovered_places`'
+categories, so a break searching it says *not searched*; left out of
+`rank-candidates`' long-gap dependencies and `query-places --stretches`, which
+name it. `propose-stages` refuses a request that is not a single day over a
+pass without `overnight` (`overnight_not_searched`).
+
+Reason: route 2 (`20261118T111127Z`) reported a 95.7 km water gap from one
+broken tap while 52 shops and 32 food places stood inside it, and queried 10
+toilets nothing reads; every run re-used one track and single-day requests,
+where `overnight` is not read. A later trigger from a reading — a long gap on a
+hot day — needs a weather or season input that does not exist.
+
+Rejected: a tool flag for the categories (the request is where a rider-owned
+fact lives, and a flag is a second path to the same choice); a pass that
+re-queries what the previous one answered (the cache serves it, but an expired
+or disabled cache would send it again for nothing); a no-op without a new pass
+when nothing is missing (one path, and every pass names what it holds).
 
 ## 10. Retired ids
 

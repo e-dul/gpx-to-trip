@@ -8,12 +8,15 @@ than the moment it was served.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from gpx_to_trip import overpass_cache
-from gpx_to_trip.overpass import OverpassError, fetch_cached
+from gpx_to_trip.geo import cumulative_distances_m, decimate_indices
+from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.overpass import OverpassError, fetch_cached, group_queries
 from gpx_to_trip.overpass_cache import (
     CACHE_FORMAT_VERSION,
     TTL_EMPTY,
@@ -22,6 +25,8 @@ from gpx_to_trip.overpass_cache import (
     MemoryCache,
     cache_key,
 )
+from gpx_to_trip.places import CATEGORIES, TagGroup
+from gpx_to_trip.survey import query_radius_for, vertex_spacing_for
 
 ENDPOINT = "https://example.invalid/api"
 QUERY = "[out:json][timeout:120];\n(\n  nwr[amenity](around:400,50.000000,16.000000);\n);\nout;"
@@ -304,3 +309,36 @@ def test_a_live_query_is_asked_once_and_then_served_locally(tmp_path):
     assert hit.parsed == miss.parsed
     assert hit.body == miss.body
     assert hit.retrieved_at == miss.retrieved_at
+
+
+def test_a_tag_group_added_to_a_category_misses_only_its_own_chunks():
+    """Slice 8b decision 6: the query unit is a tag group, chunked from its own
+    filter count, so one more group re-queries that group and nothing else."""
+    track = load_track("example/single-day.gpx").points
+    route_m = cumulative_distances_m(track)
+    supplies = CATEGORIES["supplies"]
+    kept = decimate_indices(track, min_spacing_m=vertex_spacing_for(supplies.radius_m))
+    points, positions = [track[i] for i in kept], [route_m[i] for i in kept]
+    radius_m = query_radius_for(supplies.radius_m)
+    fuel = TagGroup("supplies-fuel", [("amenity", ["fuel"])])
+    widened = replace(supplies, groups=(*supplies.groups, fuel))
+
+    cache = MemoryCache()
+    transport, calls = _counting_transport(FOUND)
+
+    def run(category):
+        for request in group_queries(category, points, positions, radius_m=radius_m):
+            fetch_cached(ENDPOINT, request.query, cache=cache, transport=transport, sleep=_no_sleep)
+
+    run(supplies)
+    first = len(calls)
+    run(widened)
+
+    fuel_queries = [
+        r.query
+        for r in group_queries(widened, points, positions, radius_m=radius_m)
+        if r.group is fuel
+    ]
+    assert first == len(group_queries(supplies, points, positions, radius_m=radius_m))
+    assert calls[first:] == fuel_queries
+    assert len(fuel_queries) >= 1

@@ -203,33 +203,101 @@ In the order that makes each next one safe.
    are cut to those within reach before the single-match test; two or more
    left stay a judgement. Done when: a regression test of nine same-named
    places with one in reach resolves it, and one with two in reach does not.
+   **Done 2026-11-18**: tests/unit/test_resolve.py's Dino pair; the earlier
+   test that the kilometre only orders a shared name (owner, 2026-11-12) is
+   replaced, and D-55 amended.
 2. **An unnamed place is not named after the line.** A line resolving to an
    unnamed place names the stop by its category and kilometre, or leaves the
    name null and the report says so. Done when: the *Viewpoint, km 42.2: 5 min*
-   case is a test.
+   case is a test. **Done 2026-11-18**: by category and kilometre
+   (*attraction at km 42.2*), since `PlannedStop.name` and `StopAddition.name`
+   are required; `stages._stop_name`. A position outcome has no place and keeps
+   the line.
 3. **The query unit is a tag group** (decision 6). Done when: a test with
    `MemoryCache` shows a tag group added to a category misses only that
    group's chunks; the first cold run after the change is the only full miss.
+   **Done 2026-11-18**: tests/unit/test_overpass_cache.py
+   `test_a_tag_group_added_to_a_category_misses_only_its_own_chunks`, and D-24
+   amended. Every existing category became one group with its filters
+   unchanged, so there is no full miss at all: the 34 query texts over the
+   three example tracks hash the same before and after.
 4. **The settlement category** (decision 3), with the whole request's cost
    checked against D-24's budget and recorded here.
+   **Done 2026-11-18**: D-83; `Category.service` false keeps it out of gaps,
+   gap cover, `route_windows` and `resolve-stops`. Cost at the 420 budget, all
+   categories, by `overpass.group_queries`:
+
+   | Track | km | settlement requests (statements) | pass requests | pass statements |
+   | --- | --- | --- | --- | --- |
+   | example/single-day.gpx (route 1) | 64.7 | 1 (176) | 10 | 1970 |
+   | example/single-day-alt.gpx (route 2) | 96.2 | 1 (284) | 11 | 3051 |
+   | example/multi-day.gpx | 180.9 | 2 (420, 80) | 17 | 5348 |
+
+   No chunk of any category passes 420. At D-24's 0.05–0.075 s a statement,
+   settlement adds about 9–21 s to a cold route 2 pass; not yet measured live.
 5. **First pass and on demand** (decisions 7, 8). Done when: a run that never
    fetched water reports no water gap and no "no water"; a fetch writes a new
    places version.
+   **Done 2026-11-18**: D-84; `Category.first_pass`, `places.searched_categories`,
+   `RiderPreferences.extra_categories` (on-demand names only), `--categories`
+   removed, a call carrying what the newest pass answered. Tests:
+   `test_a_pass_without_a_request_is_the_first_pass_and_water_reads_not_searched`
+   and `test_a_category_the_request_adds_is_fetched_alone_into_a_new_pass`
+   (tests/cli/test_cli_places.py). Not done here: `amenity=fuel` (decision 7),
+   which a stop line naming a station triggers and so waits for task 9; and a
+   *not searched* row in `places/sources-<N>.json`, which stays a list of
+   retrievals — the report's Source register section is told to name each
+   unsearched category instead.
 6. **Water from supplies and food** (decision 9). Done when: the route 2
    fixture carries no 95.7 km water gap and reads *water points not searched*.
+   **Done 2026-11-18**: D-35 amended; `PlaceSurvey.water_summary`, the `water`
+   row in the pass and the response, `long_service_gap` for water from it.
+   tests/fixtures/places/route-2-services.json (route 2's 56 supplies, 34 food
+   and 1 water place, positions only) reads *Water: from supplies and food,
+   longest gap 23.4 km, water points not searched*: km 24.6–48.0, against
+   95.7 km before.
 7. **The label, and the services around a stop** (decision 2). Each labelled
    window, area break and planned stop carries its settlement names and what
    is in reach: a count and up to three names per category. Done when:
    `propose-stages` on route 1 labels the Świdnica windows once, grouped.
+   **Done 2026-11-18**: D-83 amended; `settlements` module, `StopSpan` and
+   `PlannedStop` `settlements`/`near`, `DayCharacteristics.settlements`, the
+   stage responses' rows. Run `20261118T165839Z-single-day-8b7` (route 1,
+   single day): `settlement` one cold query, 28 nodes in 52 s, the rest
+   cached except `rest`, which timed out at 121 s on the public endpoint. The
+   day's settlements read *Świdnica, km 63–64.7: attraction, food, natural,
+   supplies* once, with nine more groups (Bardo, Bielawa km 36–40, …); the
+   stops read Wilcza, Srebrna Góra and Ostroszowice. Seven of the ten groups
+   are `natural` windows alone — ponds — which a reader of the day may find
+   noisy; whether `natural` windows belong in the groups is open.
 8. **The empty settlement is a result.** A `place` node with nothing mapped in
    reach reads *a mapped settlement, nothing mapped in it*, distinct from
    unmapped road — the one case where the category adds information no
    density measure can.
+   **Done 2026-11-18**: D-83 amended; `settlements.empty_reading`, appended to
+   a labelled stop's notes by `stages.label_stops` and shown as the stage
+   responses' `settlement_reading`. Route 1 has no such stop — every stop of
+   both variants in `20261118T165839Z-single-day-8b7` has something mapped
+   around it — so the case is tests only until a sparser route shows one.
 9. **A stop line's town** (decision 5). `StopReading.settlement`;
    `resolve-stops` narrows a facility to the named town's, and resolves a line
    naming only a town to the settlement. `_SETTLEMENT_NOTE` is retired. Done
    when: "Żabka in Świdnica" offers only Świdnica's Żabkas, and "lunch in
    Bielawa" resolves to Bielawa.
+   **Done 2026-11-18**: D-83 and D-55 amended, the open question at
+   docs/specification.md § 6 answered. `StopReading.settlement`,
+   `PositionResolution.settlement`, `resolve._town`; `resolve-stops` reads the
+   windows from the pass's route-bins table. Run
+   `20261118T165839Z-single-day-8b7`, request v2 with both lines, offline:
+   *Żabka in Świdnica* offers 18 Żabkas, all inside Świdnica's windows
+   (km 63–64.7) and none from the start — still a judgement among 18; *lunch in
+   Bielawa* resolves to a position at Bielawa's node, km 38.2, listing its food
+   places. Żabkas at km 62.x fall outside the windows, which are the town's
+   extent as the route sees it (decision 2). `amenity=fuel` on demand
+   (decision 7) is not built: nothing reads a station from a line yet.
+
+The package is 0.12.0 for the slice (tasks 1–9). The closing run below is
+still to be driven.
 
 The package takes a minor version: the places document, the request
 (`extra_categories`), the stop reading (`settlement`), the variant's windows

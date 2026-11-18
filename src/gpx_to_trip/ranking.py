@@ -34,7 +34,7 @@ import itertools
 import math
 import statistics
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -200,6 +200,7 @@ def rank_candidates(
     resupply_every: RouteInterval | None = None,
     speed_kmh: float | None = None,
     long_gap_km: float = LONG_GAP_KM,
+    searched: Collection[str] | None = None,
 ) -> CandidateRanking:
     """Each funnel's cut and order over the day's span, and the day's pass-by list.
 
@@ -208,7 +209,9 @@ def rank_candidates(
     the rider stated ``resupply_every``, whose spans are its stretches.
     ``source_ids`` are the discovery sources per category, carried so a brief
     cites them (D-41). ``speed_kmh`` is the rider's own, for a rhythm in
-    minutes.
+    minutes. ``searched`` is the categories the pass searched, None for all: a
+    service it did not search has no gap, since none of its places is known
+    (slice 8b decision 8).
     """
     every_km, speed = interval_km(resupply_every, speed_kmh)
     topics = [
@@ -224,6 +227,7 @@ def rank_candidates(
             cluster_factor=cluster_factor,
             stretch_km=every_km if funnel.resupply else None,
             long_gap_km=long_gap_km,
+            searched=searched,
         )
         for worker, funnel in FUNNELS.items()
     ]
@@ -332,6 +336,7 @@ def _rank_topic(
     cluster_factor: float,
     stretch_km: float | None = None,
     long_gap_km: float = LONG_GAP_KM,
+    searched: Collection[str] | None = None,
 ) -> TopicRanking:
     everything = _entries(discovered, funnel.categories, source_ids)
     inside = [e for e in everything if from_km <= e.at_km <= to_km]
@@ -378,7 +383,13 @@ def _rank_topic(
         members.sort(key=lambda e: _key(e, priority, funnel.resupply))
 
     dependencies = (
-        _dependencies(entries, funnel.categories, from_km, to_km, long_gap_km)
+        _dependencies(
+            entries,
+            [c for c in funnel.categories if searched is None or c in searched],
+            from_km,
+            to_km,
+            long_gap_km,
+        )
         if funnel.resupply
         else []
     )

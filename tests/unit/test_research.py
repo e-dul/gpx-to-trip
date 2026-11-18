@@ -306,6 +306,23 @@ def _plan_with_empty_services() -> tuple[ResearchTopic, ResearchPlan]:
     return topic, plan
 
 
+def test_a_not_delegated_result_reads_water_from_the_water_row():
+    """Slice 8b decision 9: water points have no gap of their own to quote."""
+    topic, plan = _plan_with_empty_services()
+    water = {
+        "answered_from": ["supplies", "food"],
+        "water_points": "not_searched",
+        "longest_gap": {"from_km": 24.6, "to_km": 48.0, "length_km": 23.4},
+    }
+
+    result = not_delegated_result(topic, plan, {"water": {"found": 1}, "food": {"found": 3}}, water)
+
+    assert (
+        "water: from supplies, food, longest gap km 24.6-48.0 (23.4 km), water points not searched"
+        in result.budget_note
+    )
+
+
 def test_a_not_delegated_result_without_figures_says_they_are_unknown():
     topic, plan = _plan_with_empty_services()
 

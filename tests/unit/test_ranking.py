@@ -297,6 +297,18 @@ def test_a_long_gap_covered_once_makes_that_place_a_dependency():
     assert all(p.trigger in ("spread", "dependency") for p in ranked)
 
 
+def test_a_service_the_pass_did_not_search_has_no_gap():
+    """Slice 8b decision 8: water never fetched is not 60 km without water."""
+    # One shop all day: every other service's gap is covered once by it.
+    places = [_place(30.0, "supplies", 1, name="Sklep A")]
+
+    everything = _services(_rank(places, quotas={"research-services": 1}))
+    searched = _services(_rank(places, quotas={"research-services": 1}, searched={"supplies"}))
+
+    assert any(g.category == "water" for g in everything.dependencies)
+    assert not any(g.category == "water" for g in searched.dependencies)
+
+
 def test_the_single_cover_of_a_long_gap_ranks_before_the_spread():
     places = [
         _place(1.0, "food", 1, name="Bar A"),

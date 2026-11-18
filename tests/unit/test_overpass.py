@@ -256,6 +256,7 @@ def test_the_split_of_the_example_track_is_the_one_the_cache_was_built_for():
         "rest": [70, 20],  # amenity=bench no longer queried (D-73)
         "toilets": [89],
         "natural": [27],
+        "settlement": [44],  # slice 8b task 4
     }
 
     for name, counts in expected.items():
@@ -267,6 +268,17 @@ def test_the_split_of_the_example_track_is_the_one_the_cache_was_built_for():
             positions_m=[route_m[index] for index in kept],
         )
         assert [len(chunk.line) for chunk in chunks] == counts, name
+
+
+def test_a_tag_group_is_named_after_its_category():
+    """A source id is ``osm-<group>-<chunk>`` and is read back to its category by
+    the prefix ``osm-<category>-`` (``stops.discovered_places``)."""
+    names = [group.name for category in CATEGORIES.values() for group in category.groups]
+    assert len(names) == len(set(names))
+    for name, category in CATEGORIES.items():
+        assert category.groups[0].name == name
+        for group in category.groups[1:]:
+            assert group.name.startswith(f"{name}-"), group.name
 
 
 # --- fetching ----------------------------------------------------------------

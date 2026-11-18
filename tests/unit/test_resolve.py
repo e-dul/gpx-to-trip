@@ -8,6 +8,7 @@ from gpx_to_trip.models import (
     RiderPreferences,
     StopCandidates,
     StopReading,
+    StopSpan,
     TripRequest,
     UnresolvedResolution,
     candidate_id,
@@ -132,14 +133,118 @@ def test_a_category_the_reading_states_disqualifies_a_place_of_another():
     assert outcome.considered == []
 
 
-def test_a_name_nothing_answers_points_a_town_at_the_settlement_slice():
-    outcome = (
-        _one([_reading("Lunch in Bielawa", name="Bielawa", category="food")], [])
-        .candidates[0]
-        .outcome
+def _town(name: str, at_km: float, osm_id: int, lat: float = 0.0) -> Place:
+    return Place(
+        osm_type="node",
+        osm_id=osm_id,
+        category="settlement",
+        name=name,
+        lat=lat,
+        lon=0.0,
+        at_km=at_km,
+        offset_m=300.0,
+        tags={"place": "town"},
     )
+
+
+def _labelled(name: str, from_km: float, to_km: float) -> StopSpan:
+    return StopSpan(from_km=from_km, to_km=to_km, category="supplies", count=20, settlements=[name])
+
+
+def test_a_facility_in_a_town_is_matched_among_the_towns_places_only():
+    """Run `20261113T203317Z`: 26 Żabkas, five offered from the start, none in Świdnica."""
+    zabkas = [
+        _place("Żabka", km, osm_id=i, category="supplies")
+        for i, km in enumerate([1.0, 2.5, 4.0, 62.4, 63.8, 64.5], 1)
+    ]
+    places = [*zabkas, _town("Świdnica", 64.0, 99)]
+    line = "short stop 10min for snack in Żabka in Świdnica"
+    reading = _reading(
+        line, name="Żabka", settlement="Świdnica", category="supplies", kind="resupply"
+    )
+
+    resolution = _one([reading], places, windows=[_labelled("Świdnica", 61.5, 64.7)])
+
+    outcome = resolution.candidates[0].outcome
     assert isinstance(outcome, UnresolvedResolution)
-    assert "slice-8b" in outcome.reason
+    assert {p.osm_id for p in outcome.considered} == {4, 5, 6}
+    assert "3 places in Świdnica are called 'Żabka' as supplies" in outcome.reason
+
+
+def test_the_one_facility_of_its_name_in_the_town_is_a_match():
+    places = [
+        _place("Żabka", 2.0, osm_id=1, category="supplies"),
+        _place("Żabka", 63.0, osm_id=2, category="supplies"),
+        _town("Świdnica", 64.0, 99),
+    ]
+    reading = _reading("Żabka in Świdnica", name="Żabka", settlement="Świdnica", kind="resupply")
+
+    outcome = (
+        _one([reading], places, windows=[_labelled("Świdnica", 61.5, 64.7)]).candidates[0].outcome
+    )
+
+    assert isinstance(outcome, PlaceResolution) and outcome.osm_id == 2
+
+
+def test_a_town_with_no_window_holds_the_places_near_its_node():
+    """About 1.1 km of latitude is 0.01 degree: inside the 1.5 km radius, 3.3 km is not."""
+    near = Place(
+        osm_type="node",
+        osm_id=1,
+        category="food",
+        name="Bar",
+        lat=50.01,
+        lon=0.0,
+        at_km=40.0,
+        offset_m=50.0,
+        tags={},
+    )
+    far = Place(
+        osm_type="node",
+        osm_id=2,
+        category="food",
+        name="Bar",
+        lat=50.03,
+        lon=0.0,
+        at_km=42.0,
+        offset_m=50.0,
+        tags={},
+    )
+    reading = _reading("Bar in Bielawa", name="Bar", settlement="Bielawa", kind="food")
+
+    outcome = _one([reading], [near, far, _town("Bielawa", 40.5, 99, lat=50.0)]).candidates[0]
+
+    assert isinstance(outcome.outcome, PlaceResolution) and outcome.outcome.osm_id == 1
+
+
+def test_a_line_naming_only_a_town_resolves_to_the_town_with_what_is_in_it():
+    """Slice 7e task 5's *lunch in Bielawa*: the town is the stop, its places are listed."""
+    places = [
+        _place("Bar Pod Lipami", 44.2, osm_id=1, category="food"),
+        _place("Pizzeria", 44.9, osm_id=2, category="food"),
+        _place("Biedronka", 44.5, osm_id=3, category="supplies"),
+        _place("Bar Daleki", 20.0, osm_id=4, category="food"),
+        _town("Bielawa", 44.6, 99),
+    ]
+    reading = _reading("lunch in Bielawa", settlement="Bielawa", category="food", kind="meal")
+
+    resolution = _one([reading], places, windows=[_labelled("Bielawa", 43.5, 45.5)])
+
+    outcome = resolution.candidates[0].outcome
+    assert isinstance(outcome, PositionResolution)
+    assert outcome.settlement == "Bielawa"
+    assert outcome.at_km == 44.6
+    assert {p.osm_id for p in outcome.considered} == {1, 2}
+    assert "stop_unresolved" not in _codes(resolution)
+
+
+def test_a_town_the_pass_does_not_hold_is_unresolved_and_says_so():
+    reading = _reading("lunch in Bielawa", settlement="Bielawa", category="food", kind="meal")
+
+    outcome = _one([reading], [_town("Pieszyce", 40.0, 1)]).candidates[0].outcome
+
+    assert isinstance(outcome, UnresolvedResolution)
+    assert outcome.reason == "No settlement in the pass is called 'Bielawa'."
 
 
 # --- the kilometre settles, never excludes -------------------------------------
@@ -170,20 +275,42 @@ def test_a_name_beyond_reach_is_offered_with_the_options_nearest_the_kilometre_f
     assert "beyond reach of km 30" in outcome.reason
 
 
-def test_several_objects_of_a_name_stay_unresolved_when_one_alone_is_within_reach():
-    """The kilometre orders, it does not settle a shared name (owner, 2026-11-12).
-
-    The rider meant the castle and misremembered the kilometre; code that let
-    the kilometre pick would settle on the restaurant of the same name.
-    """
-    places = [
-        _place("Zamek Grodno", 38.0, osm_id=1),
-        _place("Zamek Grodno", 30.4, osm_id=3, category="food"),
+def _dinos(*extra_in_reach_km: float) -> list[Place]:
+    """Run `20261118T111127Z-single-day-alt`: nine Dinos, one at km 64.697 within
+    reach of km 64.7, every other 2.9 km of reach or more away."""
+    far = [3.0, 12.5, 20.1, 33.8, 41.0, 46.2, 49.0, 80.5]
+    places = [_place("Dino", 64.697, osm_id=396073834, category="supplies", offset_m=246.0)]
+    places += [_place("Dino", km, osm_id=i, category="supplies") for i, km in enumerate(far, 1)]
+    places += [
+        _place("Dino", km, osm_id=100 + i, category="supplies")
+        for i, km in enumerate(extra_in_reach_km)
     ]
-    resolution = _one([_reading("Zamek Grodno at 30km", name="Zamek Grodno", at_km=30.0)], places)
+    return places
+
+
+def test_a_kilometre_settles_a_name_tie_when_one_object_alone_is_within_reach():
+    """*Dino, km 64.7*: one of nine Dinos is in reach, and the kilometre settles it (D-55)."""
+    line = "Dino, km 64.7 (snack and resupply): 10 min"
+    reading = _reading(line, name="Dino", category="supplies", kind="resupply", at_km=64.7)
+    resolution = _one([reading], _dinos())
+
+    outcome = resolution.candidates[0].outcome
+    assert isinstance(outcome, PlaceResolution)
+    assert outcome.osm_id == 396073834
+    assert "stop_unresolved" not in _codes(resolution)
+
+
+def test_a_name_tie_with_two_objects_within_reach_stays_a_judgement():
+    line = "Dino, km 64.7 (snack and resupply): 10 min"
+    reading = _reading(line, name="Dino", category="supplies", kind="resupply", at_km=64.7)
+    resolution = _one([reading], _dinos(65.0))
+
     outcome = resolution.candidates[0].outcome
     assert isinstance(outcome, UnresolvedResolution)
-    assert [p.osm_id for p in outcome.considered] == [3, 1]
+    assert outcome.considered_total == 10
+    assert [p.osm_id for p in outcome.considered[:2]] == [396073834, 100]
+    assert "10 places in the pass are called 'Dino' as supplies" in outcome.reason
+    assert "2 of them within reach of km 64.7" in outcome.reason
     assert "stop_unresolved" in _codes(resolution)
 
 
@@ -560,3 +687,11 @@ def test_a_revision_cannot_adjust_the_riders_minutes():
     adjusted = revise_candidates(previous, StopCandidates.model_validate(data), request, places)
     assert _codes(adjusted) == {"stop_reading_changed"}
     assert adjusted.candidates == []
+
+
+def test_a_settlement_is_no_stop_lines_match_until_a_town_line_is_read():
+    """Slice 8b task 4: a town in ``name`` is no match; the agent reads it into ``settlement``."""
+    places = [_place("Bielawa", 40.0, osm_id=1, category="settlement")]
+    outcome = _one([_reading("stop in Bielawa", name="Bielawa")], places).candidates[0].outcome
+    assert isinstance(outcome, UnresolvedResolution)
+    assert outcome.considered == []

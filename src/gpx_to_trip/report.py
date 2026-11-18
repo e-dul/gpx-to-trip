@@ -70,8 +70,9 @@ SECTIONS: tuple[tuple[str, str], ...] = (
         (
             "one row per retrieval whatever it returned (docs/trip-planning/source-records.md): the "
             "discovery queries from the pass's own register as well as anything research "
-            "established. A worker's fruitless search stays in its failed_research rather than "
-            "being merged in here. Every §3 record is crowd_sourced by construction, and "
+            "established, and each category the pass did not search, as not searched rather than "
+            "none found (D-84). A worker's fruitless search stays in its failed_research rather "
+            "than being merged in here. Every §3 record is crowd_sourced by construction, and "
             "OpenStreetMap data carries its attribution (D-11)"
         ),
     ),

@@ -655,10 +655,22 @@ def declined_issues(
     ]
 
 
+def _water_figure(water: Mapping[str, Any]) -> str:
+    """The pass's water row as a figure: its sources, its gap, what was not searched."""
+    gap = water.get("longest_gap")
+    figure = f"water: from {', '.join(water.get('answered_from') or []) or 'nothing'}" + (
+        f", longest gap km {gap['from_km']}-{gap['to_km']} ({gap['length_km']} km)" if gap else ""
+    )
+    if water.get("water_points") == "not_searched":
+        figure += ", water points not searched"
+    return figure
+
+
 def not_delegated_result(
     topic: ResearchTopic,
     plan: ResearchPlan,
     categories: Mapping[str, Mapping[str, Any]],
+    water: Mapping[str, Any] | None = None,
 ) -> WorkerResult:
     """The outcome of a topic the plan gave no candidates, written without a worker.
 
@@ -671,6 +683,13 @@ def not_delegated_result(
     """
     figures = []
     for name, summary in sorted(categories.items()):
+        if summary.get("status") == "not_searched":
+            figures.append(f"{name}: not searched")
+            continue
+        if name == "water" and water is not None:
+            # Water points have no gap of their own; the water row has it.
+            figures.append(_water_figure(water))
+            continue
         gap = summary.get("longest_gap")
         if not gap:
             figures.append(f"{name}: {summary.get('found')} found, no gap measured")

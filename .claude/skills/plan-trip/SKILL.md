@@ -105,6 +105,11 @@ that does not resolve to a readable file — cheaper here than at §2, and far
 cheaper than after a research pass — and reports the resolved path, which is
 the track to pass to every later command that takes one.
 
+After a saved version that is not a single day, or that names
+`preferences.extra_categories`, run step 3's call again: it fetches only what
+the version adds (`propose-stages` refuses a multi-day request whose pass has
+no `overnight`, `overnight_not_searched`).
+
 Each change they ask for is another `save-request`, with `--amend` and only
 the changed fields and their words, so the run holds the
 version they corrected and the one it replaced. A `locked_decisions` line is
@@ -145,7 +150,11 @@ other way is refused (`request_lock_dropped`, D-72).
   `preferences.resupply_every: {"km": 25}` and *"resupply about every 30
   min"* is `{"minutes": 30}`, the rider's unit kept; *"I ride about 20"* is
   `rider.avg_speed_kmh: 20` (D-54). Never assumed; an empty field means the
-  project's default.
+  project's default. *"water every 20 km"* or *"I'll need toilet stops"* is
+  `preferences.extra_categories: ["water"]` or `["toilets"]`: what discovery
+  fetches beside its first pass, the words in `stated`. Water is otherwise
+  answered from shops and food (D-35), and a category nobody asked for reads
+  *not searched*, never *none found*.
 - **`preferences.stop_preferences` is what the rider wants out of the stops**,
   in their own words — long visits, or mostly riding along. Record it and plan
   nothing around it: no tool reads it, `save-research-plan` echoes it, and a
@@ -206,13 +215,21 @@ repeated or replanned run may send nothing at all. The age §3 requires is in
 the source record, and `events.jsonl` marks the query `cached` with it.
 `--refresh` is the deliberate re-ask.
 
-- **Search the whole vocabulary**, which is the default: pass no
-  `--categories`. Procedure §3 runs beside §1 and §2, before the request is
-  settled, so nothing the rider wrote narrows it — `interest_categories` orders
-  later choices and never what is searched (D-53). `overnight` is what step 4
-  ends a day in, `natural` is the only category that retrieves a feature
-  itself — a lake, a summit — and every break and meal rests on the rest.
-- A category left unsearched or failed is **unknown, not empty**, and stays
+- **The first pass is what step 0 starts**: food, supplies, rest,
+  attraction, natural and settlement, before the request exists. Nothing the
+  rider wrote narrows it — `interest_categories` orders later choices and never
+  what is searched (D-53). `natural` is the only category that retrieves a
+  feature itself — a lake, a summit — `settlement` names the stretches, and
+  every break and meal rests on the rest.
+- **What the request adds is fetched by calling it again** once the request is
+  saved, with the same arguments: `overnight` for any request that is not a
+  single day — what step 4 ends a day in — and the categories in
+  `preferences.extra_categories` (water, toilets). The call carries every
+  category the run's newest pass answered and fetches only what is missing,
+  into a new pass. There is no flag for it: what is searched is the request's
+  (slice 8b decision 8, D-84).
+- A category not searched (`status: not_searched`) or failed is **unknown, not
+  empty**, and stays
   visible: a break that could have been answered by it names it (D-25).
 - How much route a request covers is derived, not chosen: a chunk holds at most
   `--query-budget` Overpass statements, one per exact tag value per vertex, and the
@@ -225,7 +242,8 @@ the source record, and `events.jsonl` marks the query `cached` with it.
   returned, which is the standing §3 gives it and no more (D-11).
 - **A second search is its own pass** (D-22, L-09). Every document a pass
   writes is numbered, so searching again writes `places-002` beside the first
-  rather than over it, and each pass's parameters are in its manifest row. Say in
+  rather than over it, and each pass's parameters are in its manifest row —
+  `fetched` and `carried_from` among them. Say in
   a note which pass the plan was built from where a run holds more than one;
   every tool's response names the pass it read.
 - **Ask the pass with `query-places`**, by category, stretch or point, name
@@ -267,6 +285,11 @@ Bardo", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would
 not say whose — a `category` from discovery's names where the words name a kind of
 place, the `kind` of stop, and `minutes` where the line states a length.
+A town the line names is its own field, `settlement`, never part of `name`:
+*"snack in Żabka in Świdnica"* is `name: "Żabka", settlement: "Świdnica"`,
+matched among Świdnica's places only; *"lunch in Bielawa"* is `settlement:
+"Bielawa"` with `category: "food"` and no name, which resolves to Bielawa
+itself, its food places listed for the choice (D-83).
 Never estimate a position: a guessed kilometre becomes a stage boundary.
 
 ```json
@@ -275,7 +298,9 @@ Never estimate a position: a guessed kilometre becomes a stage boundary.
    "name": "Zamek Grodno", "category": "attraction", "kind": "meal",
    "minutes": 60},
   {"field": "mandatory_stops", "line": "after 30 km a 15-minute break",
-   "at_km": 30, "kind": "rest", "minutes": 15}
+   "at_km": 30, "kind": "rest", "minutes": 15},
+  {"field": "mandatory_stops", "line": "lunch in Bielawa",
+   "settlement": "Bielawa", "category": "food", "kind": "meal"}
 ]}
 ```
 

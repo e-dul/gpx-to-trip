@@ -246,15 +246,15 @@ chosen: a boundary can only become an overnight area if something is there.
 
 ```bash
 uv run gpx-to-trip find-places-along-route example/multi-day.gpx \
-  --run runs/20261031T192249Z-multi-day --categories water,overnight
+  --run runs/20261031T192249Z-multi-day
 ```
 
 `--run` is required here, unlike the other tools: every query is a source
 record the plan needs, and the run is where evidence is kept. The run gains
 
 ```text
-places/query-water-1-001.overpassql  the exact query sent
-places/raw-water-1-001.json          what came back, unmodified
+places/query-food-1-001.overpassql   the exact query sent, per category and chunk
+places/raw-food-1-001.json           what came back, unmodified
 places/places-001.json               every place, with name, coordinates, at_km, and tags
 places/route-bins-001.json           one row per km: terrain, counts per category, accrued stop time
 places/sources-001.json              one source record per query
@@ -290,7 +290,16 @@ would otherwise pay a search each to rediscover. Nothing else is kept — an OSM
 object's remaining tags are not a plan's business.
 
 Categories are `overnight`, `water`, `food`, `supplies`, `attraction`, `rest`,
-`toilets` and `natural`; omit `--categories` for all of them. Each has its own
+`toilets`, `natural` and `settlement`. What a pass searches is the run's
+request, not a flag (D-84): `food`, `supplies`, `rest`, `attraction`, `natural`
+and `settlement` always; `overnight` for a request that is not a single day;
+`water` and `toilets` where `preferences.extra_categories` names them. Without a
+request, the first six. A call carries what the run's newest pass answered with
+the same parameters and fetches only what is missing; `--refresh` asks
+everything again. A category not searched reads `status: not_searched`, never
+`found: 0`.
+`settlement` is the cities, towns, villages and hamlets the route passes: a
+label for a stretch, never a service (D-83). Each has its own
 search radius, since four kilometres is a reasonable detour to a town and four
 hundred metres is the limit for a water tap. Override one with
 `--radius overnight=6000`.

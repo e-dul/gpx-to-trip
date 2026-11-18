@@ -5,7 +5,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from helpers.cli_helpers import _found, _issue, _issue_codes, _new_run, _run, _staged_run
+from helpers.cli_helpers import (
+    _bins,
+    _found,
+    _issue,
+    _issue_codes,
+    _new_run,
+    _run,
+    _searched_run,
+    _staged_run,
+)
 
 from gpx_to_trip import research
 from gpx_to_trip.models import RequestRecord, StageProposal, TripRequest
@@ -639,3 +648,30 @@ def test_query_break_lists_what_a_break_could_take_with_its_figures(
 
     code, missing = _run(capsys, "query-break", "--break", "d9-rest-1.00h", "--run", run)
     assert code == EXIT_INPUT_ERROR and _issue_codes(missing) == {"break_not_found"}
+
+
+def test_a_request_that_is_not_a_single_day_needs_a_pass_that_searched_overnight(
+    capsys, tmp_path, single_day_gpx
+):
+    """Slice 8b decision 8: no overnight searched is unknown, not nowhere to stay."""
+    run = _searched_run(
+        capsys, tmp_path, single_day_gpx, [_found("Bar", 10.0, category="food")], {"food": 1200.0}
+    )
+    opened = open_run(run)
+    opened.write_document(
+        "route-bins",
+        {"bin_km": 1.0, "bins": _bins(60, {})},
+        directory="places",
+        derived_from=[opened.latest_document("places")["path"]],
+    )
+    trip = TripRequest(title="T", track="t.gpx", default_start_time="09:00", days=2)
+    opened.write_revision(
+        "request-record",
+        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+
+    code, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"overnight_not_searched"}

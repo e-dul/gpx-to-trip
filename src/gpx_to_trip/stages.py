@@ -44,6 +44,7 @@ from .models import (
     UnresolvedResolution,
 )
 from .pacing import TripPacing
+from .places import LABEL_CATEGORIES
 from .result import Issue
 from .route_table import DensityBin, ViewBin, density_scan
 from .schedule import (
@@ -54,6 +55,14 @@ from .schedule import (
     derive_stop_plan,
     evaluate_day,
     riding_h_at_km,
+)
+from .settlements import (
+    empty_reading,
+    group_windows,
+    label_point,
+    label_span,
+    near_point,
+    near_span,
 )
 from .stops import (
     AREA_STRETCH_H,
@@ -378,15 +387,24 @@ def _mirror(view: Sequence[ViewBin]) -> list[ViewBin]:
 # --- the variants --------------------------------------------------------------
 
 
-def route_windows(view: Sequence[ViewBin], discovered: Discovered) -> list[StopSpan]:
+def route_windows(
+    view: Sequence[ViewBin] | Sequence[DensityBin], discovered: Discovered
+) -> list[StopSpan]:
     """Every density window along the route, per category, with its peak ratio.
 
+    Only the bins' extent and counts are read, so the route-bins table's own
+    rows serve as well as the view at the trip's pace (``resolve-stops``, which
+    runs before a pace is known).
+
     Overnight candidates are left out: where a day can end is the overnight
-    areas', and a window of them is not a place to stop on the way. A category
-    the table never counted has no windows rather than empty ones (D-04).
+    areas', and a window of them is not a place to stop on the way. So are the
+    label categories, whose places name a window rather than make one. A
+    category the table never counted has no windows rather than empty ones
+    (D-04).
     """
     bins = [DensityBin(from_km=b.from_km, to_km=b.to_km, counts=b.counts) for b in view]
-    categories = sorted({name for b in view for name in b.counts} - {"overnight"})
+    left_out = {"overnight"} | LABEL_CATEGORIES
+    categories = sorted({name for b in view for name in b.counts} - left_out)
     windows: list[StopSpan] = []
     for category in categories:
         scan = density_scan(bins, category, core_factor=WINDOW_CORE_FACTOR)
@@ -406,9 +424,50 @@ def route_windows(view: Sequence[ViewBin], discovered: Discovered) -> list[StopS
                     per_km2=None if per_km2 is None else round(per_km2, 2),
                     peak_ratio=round(window.peak_ratio, 2),
                     source_ids=list(discovered.source_ids.get(category, [])),
+                    settlements=(
+                        label_span(discovered.places, window.from_km, window.to_km)
+                        if "settlement" in discovered.radius_m
+                        else None
+                    ),
+                    near=near_span(
+                        discovered.places, discovered.radius_m, window.from_km, window.to_km
+                    ),
                 )
             )
     return sorted(windows, key=lambda w: (w.from_km, w.category))
+
+
+def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:
+    """Each stop with its settlement label and what is around it (slice 8b decision 2).
+
+    An area break is labelled by span membership, a point stop by the nearest
+    node within the settlement radius; a stop with no position stays
+    unlabelled. The label is None where the pass did not search settlements,
+    so it never reads as no town.
+    """
+    searched = "settlement" in discovered.radius_m
+    labelled = []
+    for stop in stops:
+        if stop.span is not None:
+            names = label_span(discovered.places, stop.span.from_km, stop.span.to_km)
+            near = near_span(
+                discovered.places, discovered.radius_m, stop.span.from_km, stop.span.to_km
+            )
+        elif stop.at_km is not None:
+            names = label_point(discovered.places, stop.at_km)
+            near = near_point(discovered.places, discovered.radius_m, stop.at_km)
+        else:
+            labelled.append(stop)
+            continue
+        settlements = names if searched else None
+        reading = empty_reading(settlements, near)
+        notes = stop.notes
+        if reading is not None:
+            notes = f"{notes} {reading}" if notes else reading
+        labelled.append(
+            stop.model_copy(update={"settlements": settlements, "near": near, "notes": notes})
+        )
+    return labelled
 
 
 def _characteristics(
@@ -428,6 +487,7 @@ def _characteristics(
         else None
     )
     ascent = span.ascent_m
+    day_windows = [w for w in windows if w.from_km < span.to_km and w.to_km > span.from_km]
     return DayCharacteristics(
         day=day,
         preferred_delta_km=delta,
@@ -440,7 +500,8 @@ def _characteristics(
         steepest_to_km=steepest.to_km if steepest else None,
         overnight=area,
         previous_area_to_km=previous_area.to_km if previous_area else None,
-        windows=[w for w in windows if w.from_km < span.to_km and w.to_km > span.from_km],
+        windows=day_windows,
+        settlements=group_windows(day_windows),
     )
 
 
@@ -449,6 +510,25 @@ def _candidate_km(candidate: StopCandidate) -> float | None:
     if isinstance(outcome, (PlaceResolution, PositionResolution)):
         return outcome.at_km
     return None
+
+
+def _stop_name(candidate: StopCandidate) -> str:
+    """What a rider's resolved stop is called in the plan.
+
+    The rider's name, else the place's; a place mapped without a name is called
+    by its category and kilometre, never by the line, whose text holds the
+    minutes and the rider's notes (slice 8b task 2). A position in a town is
+    called by the town (task 9); any other position has no place, and the line
+    is all there is to call it by.
+    """
+    reading, outcome = candidate.reading, candidate.outcome
+    if reading.name:
+        return reading.name
+    if isinstance(outcome, PlaceResolution):
+        return outcome.name or f"{outcome.category} at km {outcome.at_km:.1f}"
+    if isinstance(outcome, PositionResolution) and outcome.settlement:
+        return outcome.settlement
+    return reading.line
 
 
 def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[StopAddition]:
@@ -465,7 +545,7 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
         minutes = candidate.reading.minutes
         additions.append(
             StopAddition(
-                name=candidate.reading.name or candidate.reading.line,
+                name=_stop_name(candidate),
                 minutes=minutes or 0.0,
                 placed_by=(
                     f"the rider's line, resolved as {candidate.candidate_id}"
@@ -594,9 +674,7 @@ def _decided(span: Span, candidates: Sequence[StopCandidate], last: bool) -> lis
         reading, outcome = candidate.reading, candidate.outcome
         minutes = reading.minutes
         stop: dict[str, Any] = {
-            "name": reading.name
-            or (outcome.name if isinstance(outcome, PlaceResolution) else None)
-            or reading.line,
+            "name": _stop_name(candidate),
             "kind": reading.kind,
             "duration_min": minutes or 0.0,
             "at_km": at_km,
@@ -667,12 +745,15 @@ def _place(
         reading_h=None if area_h is not None else AREA_STRETCH_H,
         priority=context.priority,
     )
-    stops = [
-        PlannedStop.model_validate(
-            {k: v for k, v in stop.items() if k not in SCHEDULE_ONLY_STOP_FIELDS}
-        )
-        for stop in placed.stops
-    ]
+    stops = label_stops(
+        [
+            PlannedStop.model_validate(
+                {k: v for k, v in stop.items() if k not in SCHEDULE_ONLY_STOP_FIELDS}
+            )
+            for stop in placed.stops
+        ],
+        context.discovered,
+    )
     record = {
         "reach_budget_m": context.reach_budget_m,
         "targets": {kind: list(names) for kind, names in context.targets.items()},

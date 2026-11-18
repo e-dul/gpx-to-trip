@@ -103,7 +103,7 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-8b  the settlement as a label; the discovery request     designed
+8b  the settlement as a label; the discovery request     built, closing run due
 └── 8c  engineering.md triaged, code structure           placeholder
     └── 8d  stop placement: rhythm, merge, detour as time  designed
         └── 9   the benchmark, single-day regression coverage
@@ -790,10 +790,10 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8b is next** (docs/plan/slice-8b.md): the settlement as a label, the
-discovery request, and stop lines that name a town. Designed 2026-11-18 (its
-§ Decisions); the build starts from its task 1, the km tie in
-`resolve-stops`. Stop placement was split out to docs/plan/slice-8d.md, also
+**Slice 8b's closing run is next** (docs/plan/slice-8b.md § *The run that
+closes it*): route 1 with *Żabka in Świdnica* and *lunch in Bielawa*. Its nine
+tasks were built 2026-11-18 in package 0.12.0 (D-83, D-84; D-24, D-35, D-53,
+D-55 amended). Stop placement was split out to docs/plan/slice-8d.md, also
 designed, which runs after 8c.
 
 Slice 8a, the research funnel and the controlled brief, closed 2026-11-18

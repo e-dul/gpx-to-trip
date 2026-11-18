@@ -9,7 +9,8 @@ from __future__ import annotations
 import argparse
 import json
 import time as time_module
-from collections.abc import Mapping, Sequence
+from collections import Counter
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -49,20 +50,19 @@ from .overpass import (
     FetchResult,
     OverpassError,
     OverpassIncomplete,
-    build_query,
-    chunk_track,
     fetch_cached,
     filter_count,
-    max_vertices_for,
+    group_queries,
 )
 from .overpass_cache import FileCache, cache_key
-from .places import CATEGORIES, CategoryResult
+from .places import CATEGORIES, CategoryResult, TagGroup, searched_categories
 from .ranking import FUNNELS, interval_km
 from .resolve import Resolution, resolve_stops, revise_candidates
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
 from .route_table import STRETCH_BREAK_KM, density_bins_from_rows, route_bins, service_stretches
 from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
+from .stages import route_windows
 from .stops import (
     DEFAULT_REACH_BUDGET_M,
     cheapest_to_reach,
@@ -99,11 +99,6 @@ def _add_find_places(subparsers: Any) -> None:
         "Find overnight, resupply, and sightseeing candidates near the track (OpenStreetMap).",
     )
     parser.add_argument("gpx", help="Path to the GPX file.")
-    parser.add_argument(
-        "--categories",
-        default=",".join(CATEGORIES),
-        help=f"Comma-separated categories to search (default: all of {', '.join(CATEGORIES)}).",
-    )
     parser.add_argument(
         "--radius",
         action="append",
@@ -197,9 +192,18 @@ def _add_find_places(subparsers: Any) -> None:
 
 
 def _handle_find_places(args: argparse.Namespace) -> Result:
-    categories = _selected_categories(args)
     track = load_track(args.gpx)
     run = open_run(args.run)
+    # What is searched is the request's, never a flag's (slice 8b decision 8):
+    # the first pass always, and what the run's newest request adds to it.
+    request, request_path = newest_request(run)
+    wanted = searched_categories(
+        request.days if request is not None else None,
+        request.preferences.extra_categories if request is not None else [],
+        has_request=request is not None,
+    )
+    categories = _selected_categories(wanted, args.radius)
+    carried, carried_from = _carried(run, args)
 
     cache = _places_cache(args, run)
     route_distances_m = cumulative_distances_m(track.points)
@@ -208,9 +212,33 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     sources: list[Source] = []
     discarded: dict[str, int] = {}
     # What the pass's own document is derived from, in the order it was
-    # written: every query sent and every answer kept.
-    evidence: list[str] = []
-    for name, category in categories.items():
+    # written: the pass it carries, the request, every query sent and every
+    # answer kept.
+    evidence: list[str] = [
+        *([carried_from] if carried_from else []),
+        *([request_path] if request_path else []),
+    ]
+    fetched: list[str] = []
+    for name in CATEGORIES:
+        if name in carried:
+            # The previous pass answered it with the same parameters: carried,
+            # not asked again.
+            result, carried_sources = carried[name]
+            results.append(result)
+            sources.extend(carried_sources)
+            continue
+        if name not in categories:
+            results.append(
+                CategoryResult(
+                    name=name,
+                    radius_m=CATEGORIES[name].radius_m,
+                    places=None,
+                    searched=False,
+                )
+            )
+            continue
+        category = categories[name]
+        fetched.append(name)
         # Each category is thinned and chunked for its own radius: a four-
         # hundred-metre water search needs the track followed closely, while a
         # four-kilometre overnight search does not, and sending it the close
@@ -223,16 +251,20 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         # Each chunk reports where it is on the route, not how long the thinned
         # geometry it sent was: those differ by several kilometres, and by a
         # different amount per category, so the span is read from the original
-        # track's distances.
-        chunks = chunk_track(
+        # track's distances. Each tag group is chunked from its own filter
+        # count (slice 8b decision 6).
+        requests = group_queries(
+            category,
             [track.points[index] for index in kept],
-            max_vertices=max_vertices_for(category, args.query_budget),
-            positions_m=[route_distances_m[index] for index in kept],
+            [route_distances_m[index] for index in kept],
+            radius_m=query_radius_m,
+            query_budget=args.query_budget,
         )
+        in_group = Counter(request.group.name for request in requests)
         places = []
         failure: str | None = None
-        for chunk in chunks:
-            query = build_query(category, chunk.line, radius_m=query_radius_m)
+        for request in requests:
+            group, chunk, query = request.group, request.chunk, request.query
             # The query and the answer are the pass's evidence, numbered per
             # call like everything else it writes: a second pass adds its own
             # and the first one's stays readable (7d-1).
@@ -241,14 +273,14 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                     "query",
                     text=query,
                     directory="places",
-                    discriminator=f"{name}-{chunk.index}",
+                    discriminator=f"{group.name}-{chunk.index}",
                     suffix=".overpassql",
                     parameters={"category": name, "chunk": chunk.index},
                 ).relative
             )
             progress(
-                f"{name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
-                f"({chunk.index}/{len(chunks)}), {len(chunk.line)} points "
+                f"{group.name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
+                f"({chunk.index}/{in_group[group.name]}), {len(chunk.line)} points "
                 f"within {query_radius_m:.0f} m"
                 + (
                     f", kept within {category.radius_m:.0f} m"
@@ -276,22 +308,22 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 # part of the route would report gaps that are artefacts of the
                 # missing chunk rather than of the route.
                 elapsed = time_module.perf_counter() - started
-                progress(f"{name}: failed after {elapsed:.0f}s: {exc}")
-                _log_query(run, args, name, category, chunk, query, elapsed, error=exc)
+                progress(f"{group.name}: failed after {elapsed:.0f}s: {exc}")
+                _log_query(run, args, name, category, group, chunk, query, elapsed, error=exc)
                 failure = str(exc)
                 break
             elapsed = time_module.perf_counter() - started
             progress(
-                f"{name}: {answer.elements} elements in {elapsed:.0f}s"
+                f"{group.name}: {answer.elements} elements in {elapsed:.0f}s"
                 + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
             )
-            _log_query(run, args, name, category, chunk, query, elapsed, answer=answer)
+            _log_query(run, args, name, category, group, chunk, query, elapsed, answer=answer)
             evidence.append(
                 run.write_document(
                     "raw",
                     text=answer.body,
                     directory="places",
-                    discriminator=f"{name}-{chunk.index}",
+                    discriminator=f"{group.name}-{chunk.index}",
                     parameters={
                         "category": name,
                         "chunk": chunk.index,
@@ -300,7 +332,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                     },
                 ).relative
             )
-            sources.append(_overpass_source(args, name, chunk.index, answer))
+            sources.append(_overpass_source(args, name, group, chunk.index, answer))
             places.extend(
                 place
                 for element in answer.parsed["elements"]
@@ -328,12 +360,13 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
             )
         )
 
-    if all(result.places is None for result in results):
+    searched = [result for result in results if result.searched]
+    if all(result.places is None for result in searched):
         return Result.input_error(
             "find-places-along-route",
             "overpass_unreachable",
             "No category could be retrieved, so nothing is known about places along this "
-            f"route: {results[0].error}",
+            f"route: {searched[0].error}",
             detail={"endpoint": args.endpoint},
         )
 
@@ -349,18 +382,14 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     # the document's row rather than in its name (7d-1, 7d-3). A second search
     # of the same run is another pass beside this one, not a replacement of it,
     # which is what lifted D-22's refusal.
-    parameters = call_parameters(
-        args,
-        "gpx",
-        "categories",
-        "radius",
-        "bin_km",
-        "gap_warning_km",
-        "vertex_spacing_m",
-        "query_budget",
-        "endpoint",
-        "refresh",
-    )
+    parameters = {
+        **call_parameters(args, "gpx", *_CARRY_PARAMETERS, "bin_km", "gap_warning_km", "refresh"),
+        # What this pass holds and how it came by each: searched, fetched by
+        # this call, or carried from the pass named.
+        "categories": ",".join(result.name for result in searched),
+        "fetched": ",".join(fetched),
+        "carried_from": carried_from,
+    }
     places_doc = run.write_document(
         "places",
         survey.detail_dict(),
@@ -487,22 +516,65 @@ def _discarded_issues(discarded: dict[str, int], categories: dict[str, Any]) -> 
     ]
 
 
-def _selected_categories(args: argparse.Namespace) -> dict[str, Any]:
-    """The categories to search, with any radius overrides applied."""
-    names = [name.strip() for name in args.categories.split(",") if name.strip()]
-    unknown = [name for name in names if name not in CATEGORIES]
-    if unknown:
-        raise ValueError(
-            f"Unknown categories {', '.join(unknown)}. Available: {', '.join(CATEGORIES)}."
-        )
-    if not names:
-        raise ValueError("Pass at least one category.")
+# The parameters a pass's places depend on: a previous pass is carried only
+# where every one of them matches this call's.
+_CARRY_PARAMETERS: tuple[str, ...] = ("radius", "vertex_spacing_m", "query_budget", "endpoint")
 
+
+def _carried(
+    run: Run, args: argparse.Namespace
+) -> tuple[dict[str, tuple[CategoryResult, list[Source]]], str | None]:
+    """The categories the run's newest pass already answered, to carry into this one.
+
+    Only a category it answered (``ok``) is carried, never one that failed or
+    was not searched, and only where that pass searched the same track with
+    the same parameters; ``--refresh`` carries nothing. The second return is
+    the carried pass's path, None where nothing is carried.
+    """
+    row = run.latest_document("places")
+    if row is None or args.refresh:
+        return {}, None
+    previous = row.get("parameters") or {}
+    if previous.get("gpx") != args.gpx or any(
+        previous.get(name) != getattr(args, name, None) for name in _CARRY_PARAMETERS
+    ):
+        return {}, None
+    path = run.path / str(row["path"])
+    document = json.loads(path.read_text(encoding="utf-8"))
+    places = discovered_places(path).places
+    register_path = path.with_name(path.name.replace("places-", "sources-", 1))
+    try:
+        register = [
+            Source.model_validate(entry)
+            for entry in json.loads(register_path.read_text(encoding="utf-8"))
+        ]
+    except (OSError, ValueError):
+        register = []
+    carried: dict[str, tuple[CategoryResult, list[Source]]] = {}
+    for name, entry in (document.get("categories") or {}).items():
+        if name not in CATEGORIES or entry.get("status") != "ok":
+            continue
+        result = CategoryResult(
+            name=name,
+            radius_m=entry["radius_m"],
+            places=[place for place in places if place.category == name],
+            vertex_spacing_m=entry.get("vertex_spacing_m"),
+            query_radius_m=entry.get("query_radius_m"),
+        )
+        carried[name] = (result, [s for s in register if s.id.startswith(f"osm-{name}-")])
+    return carried, str(row["path"])
+
+
+def _selected_categories(names: Sequence[str], radius: Sequence[str]) -> dict[str, Any]:
+    """The categories to search, with any radius overrides applied."""
     selected = {name: CATEGORIES[name] for name in names}
-    for override in args.radius:
+    for override in radius:
         name, _, value = override.partition("=")
         if name not in selected:
-            raise ValueError(f"--radius {override} names a category that is not being searched.")
+            raise ValueError(
+                f"--radius {override} names a category this pass does not search; the "
+                f"request decides what is searched: {', '.join(selected)}."
+            )
         try:
             radius_m = float(value)
         except ValueError:
@@ -535,6 +607,7 @@ def _log_query(
     args: argparse.Namespace,
     name: str,
     category: Any,
+    group: TagGroup,
     chunk: Chunk,
     query: str,
     elapsed_s: float,
@@ -560,13 +633,14 @@ def _log_query(
     """
     fields: dict[str, Any] = {
         "category": name,
+        "group": group.name,
         "chunk": chunk.index,
         "from_km": round(chunk.from_km, 3),
         "to_km": round(chunk.to_km, 3),
         "vertices": len(chunk.line),
         # What the server's run time is actually bound by, and what the chunk
         # count was chosen against: one ``around`` per tag filter per vertex.
-        "statements": len(chunk.line) * filter_count(category),
+        "statements": len(chunk.line) * filter_count(group),
         "radius_m": category.radius_m,
         "query_radius_m": query_radius_for(category.radius_m),
         "digest": cache_key(args.endpoint, query)[:12],
@@ -612,6 +686,7 @@ def _age_phrase(answer: FetchResult) -> str:
 def _overpass_source(
     args: argparse.Namespace,
     category: str,
+    group: TagGroup,
     chunk_index: int,
     answer: FetchResult,
 ) -> Source:
@@ -630,7 +705,9 @@ def _overpass_source(
     radius_m = CATEGORIES[category].radius_m
     within = f"{radius_m / 1000.0:.1f} km" if radius_m >= 1000.0 else f"{radius_m:.0f} m"
     return Source(
-        id=f"osm-{category}-{chunk_index}",
+        # The group's name begins with its category's, which is how a source
+        # is read back to its category (``stops.discovered_places``).
+        id=f"osm-{group.name}-{chunk_index}",
         title=f"{described}, within {within} of the route (OpenStreetMap)",
         publisher="OpenStreetMap contributors, via the Overpass API",
         url=args.endpoint,
@@ -671,18 +748,51 @@ def _places_message(survey: PlaceSurvey) -> str:
         else ""
     )
     missing = f" Not retrieved: {', '.join(failed)}." if failed else ""
+    # Not asked for, which is neither a failure nor nothing found (D-04).
+    unasked = [name for name, entry in summary.items() if entry["status"] == "not_searched"]
+    missing += f" Not searched: {', '.join(unasked)}." if unasked else ""
 
     total = len(survey.places)
     return (
         f"{total} place{'' if total == 1 else 's'} along {survey.length_km:.1f} km"
-        f"{': ' + ', '.join(found) if found else ''}.{gap}{missing}"
+        f"{': ' + ', '.join(found) if found else ''}.{gap}{_water_sentence(survey)}{missing}"
     )
+
+
+def _water_source_names(names: Sequence[str], joiner: str = "and") -> str:
+    """``supplies, food and water points``: the sources a water row names."""
+    named = [WATER_SOURCE_NAMES.get(name, name) for name in names]
+    return named[0] if len(named) == 1 else f"{', '.join(named[:-1])} {joiner} {named[-1]}"
+
+
+# How the water row names each of its sources.
+WATER_SOURCE_NAMES = {"supplies": "supplies", "food": "food", "water": "water points"}
+
+
+def _water_sentence(survey: PlaceSurvey) -> str:
+    """The water row as the message says it (slice 8b decision 9)."""
+    row = survey.water_summary()
+    if row is None or not row["answered_from"]:
+        return ""
+    worst = row["longest_gap"]
+    sentence = f" Water: from {_water_source_names(row['answered_from'])}" + (
+        f", longest gap {worst['length_km']:.1f} km" if worst is not None else ""
+    )
+    if row["water_points"] == "not_searched":
+        sentence += ", water points not searched"
+    return sentence + "."
 
 
 def _place_issues(survey: PlaceSurvey) -> list[Issue]:
     """What the caller has to act on or must not mistake for a fact."""
     issues: list[Issue] = []
-    for name, entry in survey.category_summary().items():
+    summary = survey.category_summary()
+    unasked = {name for name, entry in summary.items() if entry["status"] == "not_searched"}
+    for name, entry in summary.items():
+        if name in unasked:
+            # Nothing to act on and nothing to mistake: the message says it
+            # was not searched, and no figure stands for it.
+            continue
         if entry["status"] == "failed":
             issues.append(
                 Issue(
@@ -723,7 +833,7 @@ def _place_issues(survey: PlaceSurvey) -> list[Issue]:
                     message=(
                         f"{worst['length_km']:.1f} km with no {name} found, from km "
                         f"{worst['from_km']:.1f} to {worst['to_km']:.1f}. "
-                        + _gap_coverage_sentence(covering, unknown)
+                        + _gap_coverage_sentence(covering, unknown, unasked)
                         + " A stage boundary in this stretch has to account for it."
                     ),
                     detail={
@@ -734,10 +844,55 @@ def _place_issues(survey: PlaceSurvey) -> list[Issue]:
                     },
                 )
             )
-    return issues
+    water = _water_gap_issue(survey, unasked)
+    return [*issues, *([water] if water is not None else [])]
 
 
-def _gap_coverage_sentence(covering: Sequence[Mapping[str, Any]], unknown: Sequence[str]) -> str:
+def _water_gap_issue(survey: PlaceSurvey, unasked: Collection[str]) -> Issue | None:
+    """A long stretch with no source of water at all: no shop, food place or tap.
+
+    The water row's gap, over the union of its sources, is the one a stage
+    boundary has to account for (slice 8b decision 9); a gap in water points
+    alone is not a gap in water.
+    """
+    row = survey.water_summary()
+    worst = row["longest_gap"] if row is not None else None
+    if row is None or worst is None or worst["length_km"] < survey.gap_warning_km:
+        return None
+    unknown = row["unknown_categories"]
+    failed = [name for name in unknown if name not in unasked]
+    not_searched = [name for name in unknown if name in unasked]
+    parts = [
+        (
+            f"{worst['length_km']:.1f} km with no "
+            f"{_water_source_names(row['answered_from'], 'or')} "
+            f"found, from km {worst['from_km']:.1f} to {worst['to_km']:.1f}: no source of "
+            "water is mapped in it."
+        )
+    ]
+    if failed:
+        parts.append(f"Unknown for {', '.join(failed)}, whose query failed in this run.")
+    if not_searched:
+        parts.append(
+            f"Not searched: {_water_source_names(not_searched)}, which may hold water there."
+        )
+    parts.append("A stage boundary in this stretch has to account for it.")
+    return Issue(
+        code="long_service_gap",
+        severity="warning",
+        message=" ".join(parts),
+        detail={
+            "category": "water",
+            **worst,
+            "answered_from": row["answered_from"],
+            "unknown_categories": unknown,
+        },
+    )
+
+
+def _gap_coverage_sentence(
+    covering: Sequence[Mapping[str, Any]], unknown: Sequence[str], unasked: Collection[str] = ()
+) -> str:
     """What else the stretch holds, so a gap in one category reads as one.
 
     The slice-4 run warned about 43.7 km of dry route as the rider passed a
@@ -757,10 +912,14 @@ def _gap_coverage_sentence(covering: Sequence[Mapping[str, Any]], unknown: Seque
         parts.append(f"The stretch does hold {listed}.")
     else:
         parts.append("No other category searched holds anything in it either.")
-    if unknown:
+    failed = [name for name in unknown if name not in unasked]
+    not_searched = [name for name in unknown if name in unasked]
+    if failed:
         parts.append(
-            f"Unknown for {', '.join(unknown)}, whose query failed in this run — not empty."
+            f"Unknown for {', '.join(failed)}, whose query failed in this run — not empty."
         )
+    if not_searched:
+        parts.append(f"Unknown for {', '.join(not_searched)}, not searched in this pass.")
     return " ".join(parts)
 
 
@@ -874,6 +1033,29 @@ def _read_pass(
             "places_unreadable",
             f"Could not read discovered places from {read.path}: {exc}",
         )
+
+
+def _pass_windows(run: Run, places_read: DocumentRead) -> list[Any]:
+    """The pass's labelled D-27 windows, from the route-bins table built from it.
+
+    What a town's extent is read from (slice 8b decision 5). Empty where the
+    pass has no table -- a track without elevations -- and a town's places are
+    then those near its node.
+    """
+    if places_read.path is None or places_read.row is None:
+        return []
+    built = [
+        row
+        for row in run.documents("route-bins")
+        if places_read.row.get("path") in (row.get("derived_from") or [])
+    ]
+    if not built:
+        return []
+    try:
+        rows = json.loads((run.path / str(built[-1]["path"])).read_text(encoding="utf-8"))["bins"]
+    except (OSError, ValueError, KeyError):
+        return []
+    return route_windows(density_bins_from_rows(rows), discovered_places(places_read.path))
 
 
 def _newer_request(run: Run, read: DocumentRead) -> str | None:
@@ -995,6 +1177,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         reach_budget_m=args.reach_budget_m,
         newer_request=_newer_request(run, request_read),
         previous=previous,
+        windows=_pass_windows(run, places_read),
     )
     return _write_candidates(
         command,
@@ -1460,11 +1643,17 @@ def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
             "find-places-along-route writes one where the track carries elevations.",
         )
     try:
-        rows = json.loads(read.path.read_text(encoding="utf-8"))["bins"]
+        table = json.loads(read.path.read_text(encoding="utf-8"))
+        rows = table["bins"]
     except (OSError, ValueError, KeyError) as exc:
         return Result.input_error(
             command, "route_bins_unreadable", f"Could not read {read.path}: {exc}"
         )
+    # A category the pass never searched holds no count, and a stretch rolled
+    # up without it would read as holding none of it (slice 8b decision 8).
+    statuses = table.get("categories") or {}
+    not_searched = [c for c in categories if statuses.get(c, {}).get("status") == "not_searched"]
+    categories = [c for c in categories if c not in not_searched]
     bins = [
         b
         for b in density_bins_from_rows(rows)
@@ -1483,14 +1672,19 @@ def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
         held = ", ".join(f"{n} {c}" for c, n in stretch.counts.items() if n)
         return f"km {stretch.from_km:g}-{stretch.to_km:g}: {held or 'none'}"
 
-    message = "; ".join(line(s) for s in stretches[:BREAKDOWN_IN_MESSAGE]) + (
-        f"; and {len(stretches) - BREAKDOWN_IN_MESSAGE} more"
-        if len(stretches) > BREAKDOWN_IN_MESSAGE
-        else ""
+    message = (
+        "; ".join(line(s) for s in stretches[:BREAKDOWN_IN_MESSAGE])
+        + (
+            f"; and {len(stretches) - BREAKDOWN_IN_MESSAGE} more"
+            if len(stretches) > BREAKDOWN_IN_MESSAGE
+            else ""
+        )
+        + (f". Not searched: {', '.join(not_searched)}" if not_searched else "")
     )
     data = {
         "route_bins_read": read.to_dict(),
         "categories": categories,
+        "not_searched": not_searched,
         "break_km": STRETCH_BREAK_KM,
         "resupply_every": every.model_dump(exclude_none=True) if every else None,
         "resupply_every_km": every_km,

@@ -377,3 +377,15 @@ def test_a_rider_fact_the_model_does_not_know_is_refused():
     base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
     with pytest.raises(ValidationError):
         TripRequest.model_validate({**base, "rider": {"avg_sped_kmh": 20}})
+
+
+def test_an_extra_category_is_one_discovery_fetches_only_on_demand():
+    """Slice 8b decision 8: the first pass is searched whatever the request says."""
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    request = TripRequest.model_validate(
+        {**base, "preferences": {"extra_categories": ["water", "toilets"]}}
+    )
+    assert request.preferences.extra_categories == ["water", "toilets"]
+    for refused in (["food"], ["settlement"], ["water", "water"]):
+        with pytest.raises(ValidationError):
+            TripRequest.model_validate({**base, "preferences": {"extra_categories": refused}})

@@ -1,0 +1,153 @@
+"""A settlement as a label: what a window, an area break or a stop is called by.
+
+Slice 8b decision 2. A window's label is every ``place`` node whose ``at_km``
+falls inside its span, by rank and then route order; a point stop's is the
+nearest node within the ``settlement`` radius. What is *in* a label is the
+places inside the span, or those within that radius of the stop, nearest
+first. No node, no label: the stretch stays a kilometre range and is never
+called a town (D-83).
+
+The distance from a stop to a place is the straight line from the stop's
+point on the route, ``hypot(along, offset_m)``: the along-route distance and
+the place's offset from the track. Not a detour -- whether a road follows it is
+unknown, as for every offset (D-11).
+
+Pure: the places come in as values.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Iterable, Sequence
+from math import hypot
+
+from .models import NearbyPlaces, SettlementGroup, StopSpan
+from .places import CATEGORIES, LABEL_CATEGORIES, Place
+
+__all__ = [
+    "MAX_NAMES",
+    "SETTLEMENT_RADIUS_M",
+    "empty_reading",
+    "group_windows",
+    "label_point",
+    "label_span",
+    "near_point",
+    "near_span",
+]
+
+SETTLEMENT_RADIUS_M = CATEGORIES["settlement"].radius_m
+
+# How many names a category's entry carries; the count carries the rest.
+MAX_NAMES = 3
+
+# The rank a label orders by: a city names a stretch before the hamlet in it.
+_RANK = {"city": 0, "town": 1, "village": 2, "hamlet": 3}
+
+
+def distance_m(place: Place, at_km: float) -> float:
+    """The straight line from the route at ``at_km`` to ``place``, in metres."""
+    return hypot((place.at_km - at_km) * 1000.0, place.offset_m)
+
+
+def _nodes(places: Iterable[Place]) -> list[Place]:
+    return [p for p in places if p.category in LABEL_CATEGORIES and p.name]
+
+
+def label_span(places: Sequence[Place], from_km: float, to_km: float) -> list[str]:
+    """Every named settlement inside the span, by rank then along the route."""
+    inside = [p for p in _nodes(places) if from_km <= p.at_km <= to_km]
+    inside.sort(key=lambda p: (_RANK.get(p.tags.get("place", ""), len(_RANK)), p.at_km))
+    names: list[str] = []
+    for place in inside:
+        if place.name not in names:
+            names.append(place.name or "")
+    return names
+
+
+def label_point(places: Sequence[Place], at_km: float) -> list[str]:
+    """The nearest named settlement within the settlement radius of a stop, or none."""
+    near = [p for p in _nodes(places) if distance_m(p, at_km) <= SETTLEMENT_RADIUS_M]
+    if not near:
+        return []
+    return [min(near, key=lambda p: (distance_m(p, at_km), p.at_km)).name or ""]
+
+
+def _summarise(
+    places: Iterable[Place], categories: Collection[str], order: dict[tuple, float]
+) -> dict[str, NearbyPlaces]:
+    """Per searched category, its count and up to three names, nearest first."""
+    by_category: dict[str, list[Place]] = {name: [] for name in sorted(categories)}
+    for place in places:
+        if place.category in by_category:
+            by_category[place.category].append(place)
+    summary = {}
+    for name, found in by_category.items():
+        found.sort(key=lambda p: (order[p.key], p.at_km))
+        named: list[str] = []
+        for place in found:
+            if place.name and place.name not in named:
+                named.append(place.name)
+        summary[name] = NearbyPlaces(count=len(found), names=named[:MAX_NAMES])
+    return summary
+
+
+def _service_categories(searched: Collection[str]) -> set[str]:
+    return {name for name in searched if name not in LABEL_CATEGORIES}
+
+
+def near_span(
+    places: Sequence[Place], searched: Collection[str], from_km: float, to_km: float
+) -> dict[str, NearbyPlaces]:
+    """What each searched category holds inside the span, nearest the track first."""
+    inside = [p for p in places if from_km <= p.at_km <= to_km]
+    return _summarise(inside, _service_categories(searched), {p.key: p.offset_m for p in inside})
+
+
+def near_point(
+    places: Sequence[Place], searched: Collection[str], at_km: float
+) -> dict[str, NearbyPlaces]:
+    """What each searched category holds within the settlement radius of a stop."""
+    inside = [p for p in places if distance_m(p, at_km) <= SETTLEMENT_RADIUS_M]
+    return _summarise(
+        inside, _service_categories(searched), {p.key: distance_m(p, at_km) for p in inside}
+    )
+
+
+def empty_reading(
+    settlements: Sequence[str] | None, near: dict[str, NearbyPlaces] | None
+) -> str | None:
+    """What a labelled stop says where nothing searched is mapped around it (slice 8b task 8).
+
+    The one case the category adds what no density measure can: *a mapped
+    settlement, nothing mapped in it* is a village whose shop, if it has one,
+    nobody mapped -- not a stretch of road with nothing there. With no node
+    either, it is the latter. None where something is mapped, which the counts
+    already say, or where nothing was searched to say it with (D-04).
+    """
+    if settlements is None or not near or any(entry.count for entry in near.values()):
+        return None
+    if settlements:
+        return f"{', '.join(settlements)}: a mapped settlement, nothing mapped in it."
+    return "Nothing mapped here, not even a settlement."
+
+
+def group_windows(windows: Sequence[StopSpan]) -> list[SettlementGroup]:
+    """The labelled windows grouped by their label: one entry per name, in route order."""
+    groups: dict[tuple[str, ...], SettlementGroup] = {}
+    for window in sorted(windows, key=lambda w: (w.from_km, w.category)):
+        if not window.settlements:
+            continue
+        key = tuple(window.settlements)
+        group = groups.get(key)
+        if group is None:
+            groups[key] = SettlementGroup(
+                settlements=list(key),
+                from_km=window.from_km,
+                to_km=window.to_km,
+                categories=[window.category],
+            )
+            continue
+        group.from_km = min(group.from_km, window.from_km)
+        group.to_km = max(group.to_km, window.to_km)
+        if window.category not in group.categories:
+            group.categories.append(window.category)
+    return list(groups.values())

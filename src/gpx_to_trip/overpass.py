@@ -30,7 +30,7 @@ from typing import Any, Protocol
 
 from . import __version__
 from .geo import Point, cumulative_distances_m
-from .places import Category
+from .places import Category, TagGroup
 from .survey import query_radius_for
 
 # Measured 2026-11-10 against `overpass-api.de`, over two runs of three
@@ -199,8 +199,10 @@ class Chunk:
     line: list[Point]
 
 
-def max_vertices_for(category: Category, query_budget: int = DEFAULT_QUERY_BUDGET) -> int:
-    """How many vertices of ``category``'s corridor fit in one request.
+def max_vertices_for(
+    category: Category | TagGroup, query_budget: int = DEFAULT_QUERY_BUDGET
+) -> int:
+    """How many vertices of a tag group's corridor fit in one request.
 
     ``build_query`` emits one ``around`` per exact filter per vertex, so a
     category with ten values reaches the budget on a tenth of the vertices a
@@ -267,13 +269,13 @@ def chunk_track(
     return chunks
 
 
-def filter_count(category: Category) -> int:
+def filter_count(category: Category | TagGroup) -> int:
     """Exact-match filters per vertex: one per value, one for a key-only filter."""
     return sum(len(values) if values else 1 for _, values in category.tags)
 
 
 def build_query(
-    category: Category,
+    category: Category | TagGroup,
     line: Sequence[Point],
     timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
     radius_m: float | None = None,
@@ -306,16 +308,19 @@ def build_query(
     if not line:
         raise ValueError("Cannot build a query for an empty line")
 
-    radius = query_radius_for(category.radius_m) if radius_m is None else radius_m
+    if radius_m is None:
+        if not isinstance(category, Category):
+            raise ValueError("A tag group's query needs its category's radius_m")
+        radius_m = query_radius_for(category.radius_m)
     statements = "\n".join(
-        f"  nwr{tag_filter}(around:{radius:.0f},{point.lat:.6f},{point.lon:.6f});"
+        f"  nwr{tag_filter}(around:{radius_m:.0f},{point.lat:.6f},{point.lon:.6f});"
         for tag_filter in _tag_filters(category)
         for point in line
     )
     return f"[out:json][timeout:{timeout_s}];\n(\n{statements}\n);\nout center tags;"
 
 
-def _tag_filters(category: Category) -> list[str]:
+def _tag_filters(category: Category | TagGroup) -> list[str]:
     """The category's filters in Overpass QL, one exact match per value.
 
     A key with no value list accepts any value, which is how ``historic=*``
@@ -326,6 +331,40 @@ def _tag_filters(category: Category) -> list[str]:
         f'["{key}"]' if values is None else f'["{key}"="{value}"]'
         for key, values in category.tags
         for value in (values or [None])
+    ]
+
+
+@dataclass(frozen=True)
+class GroupQuery:
+    """One request of a category's pass: a tag group over one chunk."""
+
+    group: TagGroup
+    chunk: Chunk
+    query: str
+
+
+def group_queries(
+    category: Category,
+    points: Sequence[Point],
+    positions_m: Sequence[float],
+    radius_m: float,
+    query_budget: int = DEFAULT_QUERY_BUDGET,
+    timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
+) -> list[GroupQuery]:
+    """Every request one category's pass sends, group by group (D-24).
+
+    ``points`` is the track already thinned for the category, and
+    ``positions_m`` each vertex's distance along the original track. Each
+    group is chunked from its own filter count, so a group's chunk boundaries
+    and query text depend on that group alone: a group added to a category
+    adds its own requests and changes no other's (slice 8b decision 6).
+    """
+    return [
+        GroupQuery(group, chunk, build_query(group, chunk.line, timeout_s, radius_m=radius_m))
+        for group in category.groups
+        for chunk in chunk_track(
+            points, max_vertices_for(group, query_budget), positions_m=positions_m
+        )
     ]
 
 

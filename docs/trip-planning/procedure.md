@@ -268,9 +268,11 @@ Before proposing stages, establish roughly where the settlements, water, and
 resupply along the track are. This pass is deliberately cheap and bounded: it
 locates candidates and their positions, nothing more.
 
-It starts as soon as the track exists, beside §1 and §2: the kinds and radii it
-is given default to the whole vocabulary, and nothing it sends comes from the
-rider. This pass is the one point in planning that reaches outside the machine,
+It starts as soon as the track exists, beside §1 and §2, on a first pass of
+kinds every day rests on; a kind only some trips need — where to stay, water
+points, toilets — is fetched once the request asks for it, and until then
+reads as not searched, never as none found (D-84). Nothing it sends comes from
+the rider. This pass is the one point in planning that reaches outside the machine,
 and what it may send is bounded. A query carries the track's coordinates and a
 category's tags, and nothing the rider wrote: not a name from the request, not a
 mandatory stop, not a preference (D-19). A rider's word is therefore resolved by
@@ -286,10 +288,12 @@ part of the evidence, and a stop that turns on something that changes is re-aske
 rather than read from it.
 
 The discovery pass does it, from OpenStreetMap. Read its service gaps,
-not only its counts: a 40 km stretch with no water found is what a stage
-boundary in §4 has to account for. A count of zero is a negative search result
+not only its counts: a 40 km stretch with no shop, food place or water point
+is what a stage boundary in §4 has to account for. Water is answered from all
+three, a tap being one source of it among them (D-35). A count of zero is a negative search result
 within a stated radius, never evidence that nothing is there, and a category
-reported as unknown means the query failed, not that the route has none.
+reported as unknown means the query failed or was not sent, not that the route
+has none.
 
 It runs here because a stage boundary chosen without knowing where the next
 settlement is cannot become an overnight area, and because researching every
@@ -590,7 +594,10 @@ own, and neither borrows from the other (D-36). Stages 1 to 4 have run by now
 (§4.1) — so this step is stage 5: the selection recorded as a research plan,
 a floor and a cap per candidate (D-77), and one brief per topic derived from
 it (D-79). A service is a candidate where the rider's rhythm or a long gap put
-it (D-82), or where the rider asked for one.
+it (D-82), or where the rider asked for one. Whether water is available is
+researched only on a stretch discovery's water row leaves thin — its sources
+are the shops and food places as well as the taps (D-35) — never as a check of
+every tap.
 
 **The shared contract is docs/trip-planning/research-worker.md**, read by every
 research worker whatever topic it owns: what a worker may search, what it

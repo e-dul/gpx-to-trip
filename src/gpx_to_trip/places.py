@@ -23,16 +23,35 @@ TagFilter = tuple[str, list[str] | None]
 
 
 @dataclass(frozen=True)
+class TagGroup:
+    """A set of tag filters queried together: the unit a query is built from.
+
+    Each group is thinned with its category and chunked from its own filter
+    count, so adding a group to a category costs that group's queries and
+    leaves every other group's query text, and so its cache entries, as they
+    were (slice 8b decision 6, D-24). A category's first group is named after
+    the category; any other is named ``<category>-<what it adds>``, which is
+    what its evidence files and source ids carry.
+    """
+
+    name: str
+    tags: list[TagFilter]
+
+
+@dataclass(frozen=True)
 class Category:
     """What one category looks for, and how far from the route it may be.
 
     The radius is part of the category because the planning tolerance is: a town
     four kilometres off the route is a legitimate overnight area, while a tap
     four kilometres away is not a water point on this ride.
+
+    One or more tag groups, every one at the category's radius; what they find
+    is one category's places, merged by ``survey.dedupe``.
     """
 
     radius_m: float
-    tags: list[TagFilter]
+    groups: tuple[TagGroup, ...]
     # What the category matches, as prose a rider can act on rather than a
     # label. It is what a source register's row reads as (D-35), so it names
     # the kinds of place the tags above actually select instead of restating
@@ -40,71 +59,118 @@ class Category:
     # inside it would read as part of what was searched for. The caveats belong
     # to the source's ``limitations``, where a reader looks for them.
     description: str
+    # False for a category whose places are labels, not somewhere to stop: a
+    # settlement names a stretch (slice 8b decision 3). Such a category has no
+    # gaps of its own, covers no other category's, gets no density windows,
+    # and is no stop line's match.
+    service: bool = True
+    # False for a category fetched on demand: only where the request asks for
+    # it, never by default (slice 8b decision 8). Until it is fetched it reads
+    # as not searched, never as none found (D-04).
+    first_pass: bool = True
+
+    @property
+    def tags(self) -> list[TagFilter]:
+        """Every group's filters, in group order: what a found place is matched
+        and labelled against, whichever group's query returned it."""
+        return [tag_filter for group in self.groups for tag_filter in group.tags]
 
 
 CATEGORIES: dict[str, Category] = {
     "overnight": Category(
         radius_m=4000.0,
-        tags=[
-            (
-                "tourism",
+        groups=(
+            TagGroup(
+                "overnight",
                 [
-                    "hotel",
-                    "guest_house",
-                    "hostel",
-                    "motel",
-                    "apartment",
-                    "chalet",
-                    "camp_site",
-                    "caravan_site",
-                    "alpine_hut",
-                    "wilderness_hut",
+                    (
+                        "tourism",
+                        [
+                            "hotel",
+                            "guest_house",
+                            "hostel",
+                            "motel",
+                            "apartment",
+                            "chalet",
+                            "camp_site",
+                            "caravan_site",
+                            "alpine_hut",
+                            "wilderness_hut",
+                        ],
+                    )
                 ],
-            )
-        ],
+            ),
+        ),
         description="Hotels, guest houses, hostels, campsites and huts",
+        first_pass=False,
     ),
     "water": Category(
         radius_m=400.0,
-        tags=[("amenity", ["drinking_water", "water_point"]), ("man_made", ["water_tap"])],
+        groups=(
+            TagGroup(
+                "water",
+                [("amenity", ["drinking_water", "water_point"]), ("man_made", ["water_tap"])],
+            ),
+        ),
         description="Drinking water: public taps, fountains and water points",
+        first_pass=False,
     ),
     "food": Category(
         radius_m=1200.0,
-        tags=[("amenity", ["restaurant", "cafe", "fast_food", "bar", "pub"])],
+        groups=(
+            TagGroup(
+                "food",
+                [("amenity", ["restaurant", "cafe", "fast_food", "bar", "pub"])],
+            ),
+        ),
         description="Restaurants, cafes, bars, pubs and takeaways",
     ),
     "supplies": Category(
         radius_m=1500.0,
-        tags=[
-            ("shop", ["supermarket", "convenience", "bakery", "greengrocer"]),
-            ("amenity", ["marketplace"]),
-        ],
+        groups=(
+            TagGroup(
+                "supplies",
+                [
+                    ("shop", ["supermarket", "convenience", "bakery", "greengrocer"]),
+                    ("amenity", ["marketplace"]),
+                ],
+            ),
+        ),
         description="Supermarkets, convenience shops, bakeries, greengrocers and markets",
     ),
     "attraction": Category(
         radius_m=2500.0,
-        tags=[("tourism", ["attraction", "viewpoint", "museum", "artwork"]), ("historic", None)],
+        groups=(
+            TagGroup(
+                "attraction",
+                [("tourism", ["attraction", "viewpoint", "museum", "artwork"]), ("historic", None)],
+            ),
+        ),
         description="Attractions, viewpoints, museums, artworks and anything tagged historic",
     ),
     "rest": Category(
         radius_m=600.0,
-        tags=[
-            # A bare bench is not queried (D-73): on both routes
-            # benches were most of the category (315 of 498 rest places on the
-            # first) and none of what a question or a break asked for. A bus
-            # stop's `bench=yes` is still kept, as what makes it a seat.
-            ("amenity", ["shelter"]),
-            ("tourism", ["picnic_site"]),
-            ("leisure", ["park", "picnic_table"]),
-            # A roofed bench by the road is the best rest spot on a back road in
-            # rain, and it is mapped as a bus stop rather than as a shelter. The
-            # pole with no roof matches too, which is why KEPT_TAGS carries
-            # shelter, covered and bench: the answer says which one it is rather
-            # than the category pretending every match is somewhere to sit.
-            ("highway", ["bus_stop"]),
-            ("public_transport", ["platform"]),
-        ],
+        groups=(
+            TagGroup(
+                "rest",
+                [
+                    # A bare bench is not queried (D-73): on both routes
+                    # benches were most of the category (315 of 498 rest places on the
+                    # first) and none of what a question or a break asked for. A bus
+                    # stop's `bench=yes` is still kept, as what makes it a seat.
+                    ("amenity", ["shelter"]),
+                    ("tourism", ["picnic_site"]),
+                    ("leisure", ["park", "picnic_table"]),
+                    # A roofed bench by the road is the best rest spot on a back road in
+                    # rain, and it is mapped as a bus stop rather than as a shelter. The
+                    # pole with no roof matches too, which is why KEPT_TAGS carries
+                    # shelter, covered and bench: the answer says which one it is rather
+                    # than the category pretending every match is somewhere to sit.
+                    ("highway", ["bus_stop"]),
+                    ("public_transport", ["platform"]),
+                ],
+            ),
+        ),
         description=(
             "Somewhere to stop without a service: shelters, picnic sites, parks and bus "
             "stops, roofed or not"
@@ -112,8 +178,14 @@ CATEGORIES: dict[str, Category] = {
     ),
     "toilets": Category(
         radius_m=600.0,
-        tags=[("amenity", ["toilets"])],
+        groups=(
+            TagGroup(
+                "toilets",
+                [("amenity", ["toilets"])],
+            ),
+        ),
         description="Public toilets",
+        first_pass=False,
     ),
     # A feature the rider names as the stop itself -- "next stop lake in
     # Bielawa ~20min" -- which no other category can retrieve: pass 2 placed
@@ -138,14 +210,56 @@ CATEGORIES: dict[str, Category] = {
     # reason this category cannot be matched by position alone.
     "natural": Category(
         radius_m=2500.0,
-        tags=[
-            ("natural", ["water", "peak", "beach", "saddle"]),
-            ("landuse", ["reservoir"]),
-            ("mountain_pass", ["yes"]),
-        ],
+        groups=(
+            TagGroup(
+                "natural",
+                [
+                    ("natural", ["water", "peak", "beach", "saddle"]),
+                    ("landuse", ["reservoir"]),
+                    ("mountain_pass", ["yes"]),
+                ],
+            ),
+        ),
         description="Lakes, reservoirs, summits, mountain passes and beaches",
     ),
+    # The settlements the route passes, as labels for its stretches and stops
+    # (slice 8b decisions 1-3): a window, an area break or a stop is called by
+    # the ``place`` nodes it holds, and never promises the services a town
+    # usually has (D-11, D-29, L-08). The radius is the ``supplies`` one, as a
+    # starting figure. ``place`` is the filter's key, so the rank is kept.
+    "settlement": Category(
+        radius_m=1500.0,
+        groups=(TagGroup("settlement", [("place", ["city", "town", "village", "hamlet"])]),),
+        description="Cities, towns, villages and hamlets",
+        service=False,
+    ),
 }
+
+# What every pass searches, and what is fetched only on demand (decision 8).
+FIRST_PASS: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if c.first_pass)
+ON_DEMAND: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if not c.first_pass)
+
+
+def searched_categories(days: int | None, extra: Sequence[str], has_request: bool) -> list[str]:
+    """The categories a pass searches, in vocabulary order (slice 8b decision 8).
+
+    The first pass always; with a request, ``overnight`` unless the request is
+    a single day -- where a day ends is read from it -- and the on-demand
+    categories the request names in ``extra_categories``. Without a request,
+    the first pass alone: discovery starts before §1 has one.
+    """
+    wanted = set(FIRST_PASS)
+    if has_request:
+        wanted.update(extra)
+        if days != 1:
+            wanted.add("overnight")
+    return [name for name in CATEGORIES if name in wanted]
+
+
+# The categories that label the route rather than serve the rider.
+LABEL_CATEGORIES: frozenset[str] = frozenset(
+    name for name, category in CATEGORIES.items() if not category.service
+)
 
 
 @dataclass(frozen=True)
@@ -189,8 +303,8 @@ class Place:
 class CategoryResult:
     """What the pass established about one category.
 
-    ``places`` is None when the query failed. That is not the same as an empty
-    list, and the difference must survive into the response: an empty list says
+    ``places`` is None when the query failed or was never sent. That is not
+    the same as an empty list, and the difference must survive into the response: an empty list says
     the route has no such service in OpenStreetMap, while None says this run
     does not know.
     """
@@ -205,9 +319,15 @@ class CategoryResult:
     # The radius actually sent, wider than ``radius_m`` under the query floor
     # (D-52); places beyond ``radius_m`` were filtered out locally.
     query_radius_m: float | None = None
+    # False for a category this pass was not asked for (slice 8b decision 8):
+    # ``places`` is None, and it reads as not searched -- neither none found
+    # nor a failure.
+    searched: bool = True
 
     @property
     def status(self) -> str:
+        if not self.searched:
+            return "not_searched"
         return "failed" if self.places is None else "ok"
 
     @property

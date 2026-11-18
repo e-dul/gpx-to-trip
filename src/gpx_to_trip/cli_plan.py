@@ -353,10 +353,11 @@ def _write_not_delegated(
     empty = [topic for topic in plan.topics if not topic.candidates]
     if not empty:
         return []
-    categories = json.loads(places_path.read_text(encoding="utf-8")).get("categories") or {}
+    document = json.loads(places_path.read_text(encoding="utf-8"))
+    categories = document.get("categories") or {}
     written = []
     for topic in empty:
-        result = not_delegated_result(topic, plan, categories)
+        result = not_delegated_result(topic, plan, categories, document.get("water"))
         document = _write_worker_result(
             run, result, [plan_relative, *_inside_the_run(run, [str(places_path)])]
         )

@@ -1,0 +1,104 @@
+"""Tests for the settlement as a label (slice 8b decision 2, D-83)."""
+
+from __future__ import annotations
+
+from helpers.place_helpers import _place
+
+from gpx_to_trip.models import NearbyPlaces, StopSpan
+from gpx_to_trip.settlements import (
+    empty_reading,
+    group_windows,
+    label_point,
+    label_span,
+    near_point,
+    near_span,
+)
+
+
+def _town(name: str, at_km: float, rank: str, osm_id: int, offset_m: float = 200.0):
+    return _place(at_km, "settlement", osm_id, name=name, offset_m=offset_m, tags={"place": rank})
+
+
+def test_a_span_is_called_by_every_node_in_it_by_rank_then_route_order():
+    places = [
+        _town("Pieszyce", 40.0, "town", 1),
+        _town("Bielawa", 44.0, "town", 2),
+        _town("Kamionki", 41.0, "village", 3),
+        _town("Owiesno", 50.0, "village", 4),
+        _place(42.0, "settlement", 5, name=None, tags={"place": "hamlet"}),
+    ]
+
+    assert label_span(places, 39.0, 45.0) == ["Pieszyce", "Bielawa", "Kamionki"]
+    assert label_span(places, 46.0, 49.0) == []
+
+
+def test_a_point_stop_takes_the_nearest_node_within_the_settlement_radius():
+    places = [_town("Bielawa", 44.0, "town", 1), _town("Owiesno", 45.0, "village", 2)]
+
+    assert label_point(places, 44.8) == ["Owiesno"]
+    assert label_point(places, 44.2) == ["Bielawa"]
+    # 1.5 km along and 200 m off is past the radius.
+    assert label_point(places, 46.6) == []
+
+
+def test_what_is_near_counts_every_place_and_names_three_nearest_first():
+    places = [
+        _place(10.0 + i * 0.1, "food", 10 + i, name=f"Bar {i}", offset_m=500.0 - i * 100)
+        for i in range(5)
+    ] + [_place(10.2, "supplies", 20, name=None), _town("Wieś", 10.1, "village", 30)]
+    searched = {"food": 1200.0, "supplies": 1500.0, "water": 400.0, "settlement": 1500.0}
+
+    near = near_span(places, searched, 9.0, 11.0)
+
+    assert set(near) == {"food", "supplies", "water"}
+    assert near["food"].count == 5
+    assert near["food"].names == ["Bar 4", "Bar 3", "Bar 2"]
+    assert near["supplies"].count == 1 and near["supplies"].names == []
+    assert near["water"].count == 0
+    # A category the pass did not search is not given a zero.
+    assert "toilets" not in near
+
+    # From the route at km 10: Bar 2 and Bar 3 are 361 m off, Bar 1 and Bar 4
+    # 412 m; a tie goes along the route.
+    around = near_point(places, searched, 10.0)
+    assert around["food"].count == 5
+    assert around["food"].names == ["Bar 2", "Bar 3", "Bar 1"]
+
+
+def _window(category: str, from_km: float, to_km: float, settlements) -> StopSpan:
+    return StopSpan(
+        from_km=from_km, to_km=to_km, category=category, count=5, settlements=settlements
+    )
+
+
+def test_windows_carrying_one_label_are_grouped_under_one_name():
+    """A city yields a window per category; the day reads it once."""
+    windows = [
+        _window("food", 62.0, 64.7, ["Świdnica"]),
+        _window("supplies", 61.5, 64.7, ["Świdnica"]),
+        _window("rest", 63.0, 64.7, ["Świdnica"]),
+        _window("attraction", 30.0, 31.0, []),
+        _window("food", 40.0, 45.0, ["Pieszyce", "Bielawa"]),
+    ]
+
+    groups = group_windows(windows)
+
+    assert [g.settlements for g in groups] == [["Pieszyce", "Bielawa"], ["Świdnica"]]
+    swidnica = groups[1]
+    assert (swidnica.from_km, swidnica.to_km) == (61.5, 64.7)
+    assert swidnica.categories == ["supplies", "food", "rest"]
+
+
+def test_an_empty_settlement_reads_as_one_and_not_as_unmapped_road():
+    """Slice 8b task 8: the one case the category adds what no density measure can."""
+    nothing = {"food": NearbyPlaces(count=0), "supplies": NearbyPlaces(count=0)}
+    something = {"food": NearbyPlaces(count=1, names=["Bar"]), "supplies": NearbyPlaces(count=0)}
+
+    assert empty_reading(["Jemna"], nothing) == (
+        "Jemna: a mapped settlement, nothing mapped in it."
+    )
+    assert empty_reading([], nothing) == "Nothing mapped here, not even a settlement."
+    # Something mapped is said by the counts; nothing searched says nothing.
+    assert empty_reading(["Jemna"], something) is None
+    assert empty_reading(None, nothing) is None
+    assert empty_reading(["Jemna"], {}) is None

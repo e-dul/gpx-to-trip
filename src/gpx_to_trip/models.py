@@ -32,7 +32,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 
 from .clock import zone
-from .places import CATEGORIES
+from .places import CATEGORIES, ON_DEMAND
 from .text import slug
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
@@ -318,6 +318,10 @@ class RiderFacts(StrictModel):
 # what is accepted rather than learning it from a refusal (D-53).
 CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
 
+# A category discovery fetches only where the request asks for it (slice 8b
+# decision 8); the first pass is searched whatever the request says.
+OnDemandCategory = Literal[ON_DEMAND]  # type: ignore[valid-type]
+
 # An OpenStreetMap object as a ranking and a research candidate name it.
 PLACE_REF_PATTERN = r"^(node|way|relation)/[1-9][0-9]*$"
 
@@ -357,6 +361,8 @@ class RiderPreferences(StrictModel):
       matches the prose; ``save-research-plan`` echoes it.
     - ``interest_categories``: ``resolve-stops``, ``rank-candidates`` and the
       stop proposals order by it (D-53).
+    - ``extra_categories``: ``find-places-along-route`` fetches them beside
+      the first pass (slice 8b decision 8).
     - ``declined_places``: ``save-research-plan`` refuses a plan carrying one.
     - ``resupply_every``: ``rank-candidates``' funnel B trigger, and the
       stretch view of ``query-places``.
@@ -370,7 +376,17 @@ class RiderPreferences(StrictModel):
             "them: the agent maps the rider's words onto them ('lakes' is natural) and the "
             "words stay in 'stated'. A priority, not an exclusion -- a category left out is "
             "still searched and still eligible -- and it does not steer discovery, which "
-            "searches the whole vocabulary (D-53). Empty means no priority."
+            "is extra_categories' (D-53, D-84). Empty means no priority."
+        ),
+    )
+    extra_categories: list[OnDemandCategory] = Field(
+        default_factory=list,
+        description=(
+            "The on-demand categories the rider's words ask discovery for, beside the first "
+            "pass it always searches: the agent maps them ('water every 20 km' is water, "
+            "'toilet stops' is toilets) and the words stay in 'stated'. overnight is fetched "
+            "for any request that is not a single day without being named. A category not "
+            "fetched reads as not searched, never as none found. Empty means the first pass."
         ),
     )
     stop_preferences: OneLineList = Field(
@@ -406,7 +422,7 @@ class RiderPreferences(StrictModel):
     def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
         return _bounded_lines(value, str(info.field_name))
 
-    @field_validator("interest_categories", "declined_places")
+    @field_validator("interest_categories", "extra_categories", "declined_places")
     @classmethod
     def _check_distinct(cls, value: list[str], info: ValidationInfo) -> list[str]:
         repeated = sorted({name for name in value if value.count(name) > 1})
@@ -1082,6 +1098,35 @@ class StopPlacement(StrictModel):
     )
 
 
+class NearbyPlaces(StrictModel):
+    """What one category holds around a labelled window or stop.
+
+    The closest existing type is :class:`StopSpan`'s ``count``, and it cannot
+    hold the invariant this exists for: **every searched category's count
+    beside the label, with names to read it by** -- a span counts the one
+    category that made it. Up to three names, the nearest first; the count is
+    every place, named or not (slice 8b decision 2). Three mapped restaurants
+    are three mapped restaurants, never a promise of food (D-11, D-29, L-08).
+    """
+
+    count: NonNegativeInt
+    names: list[str] = Field(default_factory=list, max_length=3)
+
+
+# A label's fields, shared by a window and a stop (slice 8b decision 2, D-83).
+SETTLEMENTS_DESCRIPTION = (
+    "The settlements this is called by: for a span, every place node whose at_km falls "
+    "inside it, by rank then route order; for a point stop, the nearest node within the "
+    "settlement radius. Empty where the pass searched settlements and none is there, so "
+    "the stretch is a kilometre range and never a town; None where it did not search them."
+)
+NEAR_DESCRIPTION = (
+    "What each searched category holds in it: for a span, the places inside it; for a "
+    "point stop, those within the settlement radius, the nearest first. None where no "
+    "pass was read."
+)
+
+
 class StopSpan(StrictModel):
     """The area a stop covers when it is a stretch of route rather than a point.
 
@@ -1129,6 +1174,29 @@ class StopSpan(StrictModel):
         default_factory=list,
         description="Where the count came from. An area with no provenance fails validation.",
     )
+    settlements: list[str] | None = Field(
+        default=None,
+        description=SETTLEMENTS_DESCRIPTION
+        + " Set on a D-27 window; an area stop's is the stop's.",
+    )
+    near: dict[str, NearbyPlaces] | None = Field(
+        default=None, description=NEAR_DESCRIPTION + " Set on a D-27 window."
+    )
+
+
+class SettlementGroup(StrictModel):
+    """A day's D-27 windows that carry one label, under that one name.
+
+    The closest existing type is :class:`StopSpan`, and it cannot hold the
+    invariant this exists for: **one name over several categories' windows** --
+    a city yields a window per category, and the day reads it once (slice 8b
+    decision 2).
+    """
+
+    settlements: list[str] = Field(min_length=1)
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    categories: list[str] = Field(description="The categories whose windows carry the label.")
 
 
 class StopAlternative(StrictModel):
@@ -1236,6 +1304,8 @@ class PlannedStop(StrictModel):
             "it, so every existing arithmetic path is unaffected."
         ),
     )
+    settlements: list[str] | None = Field(default=None, description=SETTLEMENTS_DESCRIPTION)
+    near: dict[str, NearbyPlaces] | None = Field(default=None, description=NEAR_DESCRIPTION)
     alternatives: list[StopAlternative] = Field(
         default_factory=list,
         description=(
@@ -2553,6 +2623,17 @@ class StopReading(StrictModel):
             "it names one. It disqualifies a match only where it is stated."
         ),
     )
+    settlement: OneLine | None = Field(
+        default=None,
+        description=(
+            "The town or village the line names, as the agent read it, kept apart from the "
+            "place: 'Żabka in Świdnica' is name Żabka, settlement Świdnica; 'lunch in "
+            "Bielawa' is settlement Bielawa alone. A facility is then matched among the "
+            "town's places only, and a line naming no facility resolves to the town "
+            "(slice 8b decision 5, D-83). None where the line names none; never split out "
+            "of a name the rider did not split."
+        ),
+    )
     kind: StopKind = Field(description="What the stop is for.")
     minutes: NonNegativeFloat | None = Field(
         default=None,
@@ -2566,7 +2647,7 @@ class StopReading(StrictModel):
         ),
     )
 
-    @field_validator("line", "name")
+    @field_validator("line", "name", "settlement")
     @classmethod
     def _check_line(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _one_line(value, str(info.field_name))
@@ -2665,11 +2746,20 @@ class PositionResolution(StrictModel):
 
     resolution: Literal["position"] = "position"
     at_km: NonNegativeFloat
+    settlement: OneLine | None = Field(
+        default=None,
+        description=(
+            "The settlement the line named and no place in it: the position is its node's "
+            "at_km, with no reach test, because the name stands for the route's stretch "
+            "through it (slice 8b decision 5). None for a kilometre the rider gave."
+        ),
+    )
     considered: list[ConsideredPlace] = Field(
         default_factory=list,
         description=(
-            "Places of the reading's category within reach of the position, listed and "
-            "never chosen: which one answers it is the agent's to settle."
+            "Places of the reading's category within reach of the position, or in the "
+            "settlement, listed and never chosen: which one answers it is the agent's to "
+            "settle."
         ),
     )
 
@@ -2839,6 +2929,14 @@ class DayCharacteristics(StrictModel):
             "category, at or above the route's background, each with its peak_ratio. Figures "
             "with no time -- which one a break or a visit uses is the adjust step's "
             "(slice 7e task 9). Empty where no pass was read."
+        ),
+    )
+    settlements: list[SettlementGroup] = Field(
+        default_factory=list,
+        description=(
+            "The windows above that carry a settlement label, grouped by it: one entry per "
+            "name, however many categories' windows carry it. A window with no node in its "
+            "span is in no group (slice 8b decision 2)."
         ),
     )
 

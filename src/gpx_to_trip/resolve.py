@@ -19,6 +19,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from .geo import Point, haversine_m
 from .models import (
     STOP_LINE_FIELDS,
     ConsideredPlace,
@@ -29,12 +30,14 @@ from .models import (
     StopCandidates,
     StopReading,
     StopResolution,
+    StopSpan,
     TripRequest,
     UnresolvedResolution,
     candidate_id,
 )
-from .places import Place, priority_rank
+from .places import LABEL_CATEGORIES, Place, priority_rank
 from .result import Issue
+from .settlements import SETTLEMENT_RADIUS_M
 from .stops import DEFAULT_REACH_BUDGET_M, reach_cost_m
 from .text import fold
 
@@ -68,11 +71,6 @@ LEFT_OUT_STRETCH_KM = 10.0
 # A word shorter than this is a preposition or an initial, and sharing one is
 # not a partial match (*w*, *na*, *St*).
 _MIN_WORD_CHARS = 3
-
-_SETTLEMENT_NOTE = (
-    "A town or village cannot be resolved until discovery has a settlement category "
-    "(docs/plan/slice-8b.md)."
-)
 
 
 def _words(folded: str) -> set[str]:
@@ -194,14 +192,93 @@ def _within_reach(places: Iterable[Place], at_km: float, reach_budget_m: float) 
     return [p for p in places if reach_cost_m(p, at_km) <= reach_budget_m]
 
 
+def _town(
+    reading: StopReading, places: Sequence[Place], windows: Sequence[StopSpan]
+) -> tuple[Place, list[Place]] | UnresolvedResolution:
+    """The settlement a reading names, and the places in it (slice 8b decision 5).
+
+    The node is the ``place`` node answering the name, folded as every match is
+    (D-55). Its places are those inside the D-27 windows labelled with it -- the
+    town's extent as the route sees it -- or, where it has no window, those
+    within the settlement radius of the node. Two nodes of the name are a
+    judgement, as two places of one name are.
+    """
+    wanted = fold(reading.settlement or "")
+    nodes = {
+        _key(p): p
+        for p in places
+        if p.category in LABEL_CATEGORIES and any(name == wanted for _, name in _names(p))
+    }
+    if not nodes:
+        return UnresolvedResolution(
+            reason=f"No settlement in the pass is called {reading.settlement!r}.",
+            considered_total=0,
+        )
+    if len(nodes) > 1:
+        considered, total, left_out = _ordered(
+            [(p, f"one of {len(nodes)} settlements with this name") for p in nodes.values()],
+            reading.at_km,
+            (),
+        )
+        return UnresolvedResolution(
+            reason=(
+                f"{len(nodes)} settlements in the pass are called {reading.settlement!r}; "
+                "which one is meant is the agent's or the rider's call." + left_out
+            ),
+            considered=considered,
+            considered_total=total,
+        )
+    (node,) = nodes.values()
+    label = fold(node.name or "")
+    spans = [w for w in windows if any(fold(name) == label for name in w.settlements or [])]
+    services = [p for p in places if p.category not in LABEL_CATEGORIES]
+    if spans:
+        members = [p for p in services if any(w.from_km <= p.at_km <= w.to_km for w in spans)]
+    else:
+        origin = Point(node.lat, node.lon)
+        members = [
+            p for p in services if haversine_m(origin, Point(p.lat, p.lon)) <= SETTLEMENT_RADIUS_M
+        ]
+    return node, members
+
+
 def _resolve_one(
     reading: StopReading,
     places: Sequence[Place],
     priority: Sequence[str],
     reach_budget_m: float,
+    windows: Sequence[StopSpan] = (),
 ) -> StopResolution:
     at_km = reading.at_km
-    pool = [p for p in places if reading.category is None or p.category == reading.category]
+    where = ""
+    if reading.settlement is not None:
+        town = _town(reading, places, windows)
+        if isinstance(town, UnresolvedResolution):
+            return town
+        node, places = town
+        where = f" in {node.name}"
+        if reading.name is None:
+            # The town itself: its node's kilometre, and what of the reading's
+            # category is in it, listed and never chosen.
+            in_town = [
+                p for p in places if reading.category is None or p.category == reading.category
+            ]
+            considered, _, _ = _ordered(
+                [(p, f"in {node.name}; which place answers it is not settled") for p in in_town],
+                node.at_km,
+                priority,
+            )
+            return PositionResolution(
+                at_km=round(node.at_km, 3), settlement=node.name, considered=considered
+            )
+    # A settlement labels the route and is no facility's match: a line naming
+    # a town reads it into ``settlement``, above.
+    pool = [
+        p
+        for p in places
+        if p.category not in LABEL_CATEGORIES
+        and (reading.category is None or p.category == reading.category)
+    ]
 
     if reading.name is None:
         if at_km is None:
@@ -230,8 +307,23 @@ def _resolve_one(
         if tag is not None:
             exact.setdefault(_key(place), []).append((place, tag))
 
-    if len(exact) == 1:
-        (entries,) = exact.values()
+    # A kilometre the rider gave settles a name tie (D-55): the objects of the
+    # name within reach of it are the ones the single-match test sees. Two or
+    # more in reach stay a judgement, offered with every object of the name.
+    matched = exact
+    in_reach_count: int | None = None
+    if at_km is not None and len(exact) > 1:
+        in_reach = {
+            key: entries
+            for key, entries in exact.items()
+            if any(reach_cost_m(p, at_km) <= reach_budget_m for p, _ in entries)
+        }
+        in_reach_count = len(in_reach)
+        if len(in_reach) == 1:
+            matched = in_reach
+
+    if len(matched) == 1:
+        (entries,) = matched.values()
         if len(entries) > 1:
             categories = ", ".join(sorted(p.category for p, _ in entries))
             considered, total, left_out = _ordered(
@@ -287,11 +379,16 @@ def _resolve_one(
 
     category = f" as {reading.category}" if reading.category else ""
     if not exact:
-        reason = f"No place in the pass is called {reading.name!r}{category}. {_SETTLEMENT_NOTE}"
+        reason = f"No place{where or ' in the pass'} is called {reading.name!r}{category}."
     elif len(exact) > 1:
+        in_reach_note = (
+            ""
+            if in_reach_count is None
+            else f", {in_reach_count} of them within reach of km {at_km:g}"
+        )
         reason = (
-            f"{len(exact)} places in the pass are called {reading.name!r}{category}; which one "
-            "is meant is the agent's or the rider's call."
+            f"{len(exact)} places{where or ' in the pass'} are called {reading.name!r}{category}"
+            f"{in_reach_note}; which one is meant is the agent's or the rider's call."
         )
     else:
         ((place, _),) = next(iter(exact.values()))
@@ -422,8 +519,12 @@ def resolve_stops(
     reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
     newer_request: str | None = None,
     previous: StopCandidates | None = None,
+    windows: Sequence[StopSpan] = (),
 ) -> Resolution:
     """Resolve each reading against the pass, or refuse the batch.
+
+    ``windows`` are the pass's labelled D-27 windows, a town's extent along
+    the route; where a town has none, its places are those near its node.
 
     The readings are refused, and nothing is resolved, when one quotes a line
     the request version does not hold or a mandatory line has none: a
@@ -449,7 +550,11 @@ def resolve_stops(
             candidate_id=candidate_id(reading.field, reading.line),
             reading=reading,
             outcome=_resolve_one(
-                reading, places, list(request.preferences.interest_categories), reach_budget_m
+                reading,
+                places,
+                list(request.preferences.interest_categories),
+                reach_budget_m,
+                windows,
             ),
         )
         for reading in ordered

@@ -116,6 +116,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         priority=priority,
         resupply_every=preferences.resupply_every if preferences else None,
         speed_kmh=request.rider.avg_speed_kmh if request is not None else None,
+        searched=set(discovered.radius_m),
     )
     version = run.next_number(RANKING, directory="places", numbering="version")
     ranking = ranking.model_copy(

@@ -6,11 +6,15 @@ Overpass output, trimmed; nothing here reaches the network.
 
 from __future__ import annotations
 
+import json
+
 import pytest
+from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.place_helpers import _candidate, _fixture, _line, _place
 
+from gpx_to_trip.cli_places import _water_sentence
 from gpx_to_trip.geo import Point
-from gpx_to_trip.places import CATEGORIES, CategoryResult
+from gpx_to_trip.places import CATEGORIES, CategoryResult, Place
 from gpx_to_trip.survey import (
     VERTEX_SPACING_FRACTION,
     PlaceSurvey,
@@ -170,9 +174,9 @@ def test_the_longest_gap_is_measured_across_bin_edges():
         length_km=100.0,
         bin_km=15.0,
         endpoint="test",
-        results=[CategoryResult(name="water", radius_m=400.0, places=places)],
+        results=[CategoryResult(name="toilets", radius_m=600.0, places=places)],
     )
-    worst = survey.category_summary()["water"]["longest_gap"]
+    worst = survey.category_summary()["toilets"]["longest_gap"]
 
     assert worst["length_km"] == pytest.approx(65.0)
     assert (worst["from_km"], worst["to_km"]) == (5.0, 70.0)
@@ -415,8 +419,8 @@ def test_the_tolerance_allows_for_measuring_to_a_vertex():
 
 def test_a_reported_gap_says_which_categories_cover_it():
     """The slice-4 run warned about 43.7 km of dry route past a supermarket."""
-    water = CategoryResult(
-        name="water", radius_m=400.0, places=[_candidate(None, 5.0, category="water")]
+    toilets = CategoryResult(
+        name="toilets", radius_m=600.0, places=[_candidate(None, 5.0, category="toilets")]
     )
     supplies = CategoryResult(
         name="supplies",
@@ -426,9 +430,9 @@ def test_a_reported_gap_says_which_categories_cover_it():
             _candidate("Shop", 40.0, offset_m=120.0, category="supplies"),
         ],
     )
-    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[water, supplies])
+    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[toilets, supplies])
 
-    entry = survey.category_summary()["water"]
+    entry = survey.category_summary()["toilets"]
 
     assert entry["longest_gap"]["length_km"] == pytest.approx(59.7)
     assert entry["longest_gap_covered_by"] == [
@@ -439,11 +443,11 @@ def test_a_reported_gap_says_which_categories_cover_it():
 
 def test_a_category_whose_query_failed_is_unknown_inside_a_gap():
     """Silence from a failed query is not absence (D-04)."""
-    water = CategoryResult(name="water", radius_m=400.0, places=[])
+    toilets = CategoryResult(name="toilets", radius_m=600.0, places=[])
     food = CategoryResult(name="food", radius_m=1200.0, places=None, error="gateway timeout")
-    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[water, food])
+    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[toilets, food])
 
-    entry = survey.category_summary()["water"]
+    entry = survey.category_summary()["toilets"]
 
     assert entry["longest_gap_covered_by"] == []
     assert entry["longest_gap_unknown_categories"] == ["food"]
@@ -451,7 +455,7 @@ def test_a_category_whose_query_failed_is_unknown_inside_a_gap():
 
 def test_the_nearest_covering_candidate_is_the_one_nearest_the_track():
     """A gap has no reference position; what a rider acts on is the offset."""
-    water = CategoryResult(name="water", radius_m=400.0, places=[])
+    toilets = CategoryResult(name="toilets", radius_m=600.0, places=[])
     rest = CategoryResult(
         name="rest",
         radius_m=600.0,
@@ -460,9 +464,9 @@ def test_the_nearest_covering_candidate_is_the_one_nearest_the_track():
             _candidate("Close bench", 50.0, offset_m=12.0, category="rest"),
         ],
     )
-    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[water, rest])
+    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[toilets, rest])
 
-    covering = survey.category_summary()["water"]["longest_gap_covered_by"]
+    covering = survey.category_summary()["toilets"]["longest_gap_covered_by"]
 
     assert covering[0]["nearest_km"] == pytest.approx(50.0)
     assert covering[0]["nearest_offset_m"] == pytest.approx(12.0)
@@ -514,3 +518,78 @@ def test_a_tag_breakdown_counts_the_queried_keys_most_first():
         ("historic=castle", 1),
         ("shop=supermarket", 1),
     ]
+
+
+def test_a_settlement_has_no_gap_and_covers_no_other_categorys():
+    """Slice 8b decision 3: a village node is a label, not a service."""
+    toilets = CategoryResult(name="toilets", radius_m=600.0, places=[])
+    settlement = CategoryResult(
+        name="settlement",
+        radius_m=1500.0,
+        places=[_candidate("Bielawa", 40.0, category="settlement")],
+    )
+    survey = PlaceSurvey(length_km=64.7, bin_km=15.0, endpoint="x", results=[toilets, settlement])
+
+    summary = survey.category_summary()
+
+    assert summary["toilets"]["longest_gap_covered_by"] == []
+    assert summary["toilets"]["longest_gap_unknown_categories"] == []
+    assert summary["settlement"]["found"] == 1
+    assert "longest_gap" not in summary["settlement"]
+
+
+def test_the_settlement_category_queries_the_place_ranks_and_keeps_the_rank():
+    query = CATEGORIES["settlement"].tags
+    assert query == [("place", ["city", "town", "village", "hamlet"])]
+    element = {
+        "type": "node",
+        "id": 7,
+        "lat": _line()[1].lat,
+        "lon": _line()[1].lon,
+        "tags": {"place": "town", "name": "Bielawa", "population": "30000"},
+    }
+    place = place_from_element(element, "settlement", query, _line())
+    assert place.tags == {"place": "town"}
+
+
+def _route_2(*, water_points: bool) -> PlaceSurvey:
+    """Route 2's supplies, food and water places (run `20261118T111127Z`, trimmed)."""
+    fixture = json.loads((TEST_FIXTURES / "places" / "route-2-services.json").read_text("utf-8"))
+    places = [Place(**entry, name=None, lat=0.0, lon=0.0, tags={}) for entry in fixture["places"]]
+    results = [
+        CategoryResult(
+            name=name,
+            radius_m=fixture["radius_m"][name],
+            places=[p for p in places if p.category == name] if searched else None,
+            searched=searched,
+        )
+        for name, searched in (("water", water_points), ("food", True), ("supplies", True))
+    ]
+    return PlaceSurvey(length_km=fixture["length_km"], bin_km=15.0, endpoint="x", results=results)
+
+
+def test_route_2_has_no_95_km_water_gap_and_reads_water_points_not_searched():
+    """Slice 8b task 6: one broken tap at km 0.5 made a 95.7 km gap past 84 shops and cafes."""
+    survey = _route_2(water_points=False)
+
+    water = survey.water_summary()
+    assert water["answered_from"] == ["supplies", "food"]
+    assert water["water_points"] == "not_searched"
+    assert water["unknown_categories"] == ["water"]
+    assert water["longest_gap"]["length_km"] < 30.0
+    assert "longest_gap" not in survey.category_summary()["water"]
+    assert _water_sentence(survey).endswith(
+        f"longest gap {water['longest_gap']['length_km']:.1f} km, water points not searched."
+    )
+    assert _water_sentence(survey).startswith(" Water: from supplies and food,")
+
+
+def test_water_points_join_the_water_row_once_fetched_and_have_no_gap_of_their_own():
+    survey = _route_2(water_points=True)
+
+    water = survey.water_summary()
+    assert water["answered_from"] == ["supplies", "food", "water"]
+    assert water["water_points"] == "ok"
+    assert water["unknown_categories"] == []
+    assert survey.category_summary()["water"]["found"] == 1
+    assert "longest_gap" not in survey.category_summary()["water"]

@@ -21,12 +21,16 @@ from math import ceil
 from typing import Any
 
 from .geo import Point, project_onto_track
-from .places import Category, CategoryResult, Place, TagFilter
+from .places import LABEL_CATEGORIES, Category, CategoryResult, Place, TagFilter
 from .text import fold
 
 # A stretch without a given service longer than this is worth the caller's
 # attention rather than being left in the figures.
 DEFAULT_GAP_WARNING_KM = 30.0
+
+# Where water is answered from, in the order a row names them: shops and food
+# places first, water points once fetched (slice 8b decision 9).
+WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
 
 
 # Query geometry is thinned to this fraction of the category's search radius.
@@ -140,14 +144,15 @@ def gap_coverage(
 ) -> tuple[list[GapCoverage], list[str]]:
     """Which other categories hold candidates inside ``gap``, and which cannot say.
 
-    The second return is the categories whose own query failed: inside this
-    stretch they are unknown rather than empty, and a reader told only about
+    The second return is the categories whose own query failed or was never
+    sent: inside this stretch they are unknown rather than empty, and a reader told only about
     the covering categories would take their silence for absence (D-04).
     """
     covering: list[GapCoverage] = []
     unknown: list[str] = []
     for result in results:
-        if result.name == exclude:
+        # A village node is not water: a label category covers nothing.
+        if result.name == exclude or result.name in LABEL_CATEGORIES:
             continue
         if result.places is None:
             unknown.append(result.name)
@@ -399,8 +404,20 @@ class PlaceSurvey:
                 "query_radius_m": result.query_radius_m,
                 "status": result.status,
             }
-            if result.places is None:
+            if not result.searched:
+                # Not asked for this pass (slice 8b decision 8): no figure of
+                # any kind, and nothing that reads as an empty search.
+                pass
+            elif result.places is None:
                 entry["error"] = result.error
+            elif result.name in LABEL_CATEGORIES:
+                # Kilometres without a settlement are not a service gap.
+                pass
+            elif result.name == "water":
+                # Water points are one source of water among three: the gap
+                # is the water row's, over all of them (D-35, slice 8b
+                # decision 9), never the taps' alone.
+                pass
             else:
                 found = gaps(result.places, self.length_km)
                 worst = longest_gap(found)
@@ -419,6 +436,37 @@ class PlaceSurvey:
                     entry["longest_gap_unknown_categories"] = unknown
             summary[result.name] = entry
         return summary
+
+    def water_summary(self) -> dict[str, Any] | None:
+        """Where water comes from along the route: one row over every source of it.
+
+        Supplies and food answer it, and water points join them once fetched
+        (D-35, slice 8b decision 9): on route 2 one broken tap made a 95.7 km
+        water gap while 52 shops and 32 food places stood inside it. The gap
+        is over the union of the sources answered; a source that failed or
+        was not searched is named, never counted as empty (D-04). None where
+        the pass holds none of the sources at all.
+        """
+        by_name = {result.name: result for result in self.results}
+        sources = [by_name[name] for name in WATER_SOURCES if name in by_name]
+        if not sources:
+            return None
+        answered = [result for result in sources if result.places is not None]
+        row: dict[str, Any] = {
+            "answered_from": [result.name for result in answered],
+            "unknown_categories": [r.name for r in sources if r.places is None],
+            "water_points": by_name["water"].status if "water" in by_name else "not_searched",
+            "found": sum(len(result.places or []) for result in answered),
+            "gap_warning_km": self.gap_warning_km,
+        }
+        if not answered:
+            row["longest_gap"] = None
+            return row
+        found = gaps([p for result in answered for p in result.places or []], self.length_km)
+        worst = longest_gap(found)
+        row["longest_gap"] = worst.to_dict() if worst is not None else None
+        row["gaps_over_warning"] = sum(1 for gap in found if gap.length_km >= self.gap_warning_km)
+        return row
 
     def bins(self) -> list[dict[str, Any]]:
         """Per-bin counts, with the nearest named place in each.
@@ -472,6 +520,7 @@ class PlaceSurvey:
             "bin_count": self.bin_count,
             "endpoint": self.endpoint,
             "categories": self.category_summary(),
+            "water": self.water_summary(),
             "bins": self.bins(),
             "detail": self.detail,
         }
@@ -493,6 +542,7 @@ class PlaceSurvey:
             "endpoint": self.endpoint,
             "gap_warning_km": self.gap_warning_km,
             "categories": self.category_summary(),
+            "water": self.water_summary(),
             "note": (
                 "offset_m is the straight-line distance to the nearest recorded track point, "
                 "not a detour distance. A count of zero means nothing with the matched tags "

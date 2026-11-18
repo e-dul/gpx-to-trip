@@ -493,10 +493,12 @@ def discovered_places(path: Path, sources_path: Path | None = None) -> Discovere
         )
         for entry in document["places"]
     ]
+    # A category the pass did not search is left out, which is how every
+    # reader of ``radius_m`` tells it apart (slice 8b decision 8).
     radius = {
         name: detail["radius_m"]
         for name, detail in (document.get("categories") or {}).items()
-        if detail.get("radius_m") is not None
+        if detail.get("radius_m") is not None and detail.get("status") != "not_searched"
     }
 
     ids: dict[str, list[str]] = {}
