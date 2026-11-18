@@ -1,6 +1,6 @@
 # Slice 8b — the settlement as a category and a unit, and stop placement
 
-**Status: proposed, not designed.** Runs after docs/plan/slice-8a.md
+**Status: proposed, not designed.** Runs next, slice 8a having closed
 (PLAN.md § Slice order). Two halves: the settlement, below, and stop
 placement, taken from 8a on 2026-11-17 (§ *Stop placement, taken from 8a*).
 The settlement work's earlier parts — the natural-feature categories (slice 7d
@@ -291,7 +291,7 @@ optional resupply list was a scratch script: shops within 400 m per 11 km.
 8a's funnel B decides what is researched and what the rider is shown; this
 half decides what becomes a stop: a rule that turns a long food gap or the
 rider's stated rhythm — `TripRequest.preferences.resupply_every`, defined by
-docs/plan/slice-8a.md § *Rider preferences in one submodel* — into resupply
+D-81 — into resupply
 stops or backups, and the report's resupply
 list (`query-places` gives the rows).
 

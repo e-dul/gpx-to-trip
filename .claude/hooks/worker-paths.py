@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse hook for a research worker: the files it may read and write.
 
-R4 of docs/plan/slice-8a.md, the research row of docs/plan/engineering.md
+Slice 8a's R4 (docs/plan/history.md), the research row of docs/plan/engineering.md
 § *The permission surface*. A worker's definition grants Read and Write; this
 narrows them to paths, as an allow-list, so a heavy run document
 (``places/raw-*``, ``places/places-*.json``) is refused without being named,

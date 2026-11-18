@@ -219,9 +219,9 @@ estimate therefore reports the parameters that produced it, and R-03's
   **One part of it is deliberately still open:** the cheap stop. Nothing can
   offer a two-minute stop at something on the way past, which is neither a rest
   nor a visit. Its note is under *A two-minute stop is a different kind of
-  offer* in docs/plan/engineering.md, and it is deferred to
-  docs/plan/slice-8a.md, which needs a rider and a staged research funnel to
-  react to one.
+  offer* in docs/plan/engineering.md. Its deterministic half is built, the
+  ranking's pass-by list (D-78); whether and how it reaches the rider is
+  docs/plan/slice-8b.md's.
 - Is a settlement a discovered category, and is it the unit a stop's decision
   is stated in? OpenStreetMap maps `place=city|town|village|hamlet`;
   `places.CATEGORIES` does not query it, while §3 above and `survey`'s own
@@ -1393,7 +1393,7 @@ never a name.
 Deliberately not built: a **status per claim** on the merged candidate —
 "exists: confirmed, hours: unknown", the state nearly every candidate is in.
 It belongs with the staged research pass, which has a third status for it to
-carry (docs/plan/slice-8a.md).
+carry. Built since: D-76.
 
 ### D-36 — A research plan is an artifact, and the cap is pre-allocated across topics
 
@@ -2693,8 +2693,7 @@ a rider's meal anywhere in the day takes the rule meal's place, so a run's
 stages hold one meal where 0.2.2's held two.
 
 Rejected: recording the plan a result answered in the result, which is the
-writers' adoption of 7d's naming mechanism (docs/plan/slice-8a.md § *Carried
-in*); merging only the newest plan's results, which drops what the first pass
+writers' adoption of 7d's naming mechanism (done since, package 0.7.0); merging only the newest plan's results, which drops what the first pass
 established.
 
 ### D-65 — A stop's purpose is read against what is near it, and the agent may move a break
@@ -3084,7 +3083,7 @@ rests on, and a value shaped by the claim (minutes, a list of forms, one line).
 Reason: one boolean, or one figure per field, could not say "identity:
 confirmed, hours: unknown", the state nearly every candidate is in after a
 shallow pass, nor *no hours apply*, which the sights worker's runs kept
-meeting (docs/plan/slice-8a.md § *A status per claim*). Free-text claims were
+meeting (slice 8a, docs/plan/history.md). Free-text claims were
 compared by folding and checked by nothing else.
 
 Rejected: a merge that keeps the stronger status (it picks); a confirmed claim

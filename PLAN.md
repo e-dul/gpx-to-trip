@@ -103,14 +103,13 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-8a  the research funnel and the controlled brief
-└── 8b  the settlement as a category and a unit; stop placement
-    └── 8c  engineering.md triaged, code structure           placeholder
-        └── 9   the benchmark, single-day regression coverage
-            └── 9a  V1 refocused: multi-day decided, the rest cut   draft
-                └── 10  multi-day, the overnight area            placeholder
-                    └── 11  the report emitted by code           placeholder
-                        └── 12  the demo: viewer and recording   placeholder
+8b  the settlement as a category and a unit; stop placement
+└── 8c  engineering.md triaged, code structure           placeholder
+    └── 9   the benchmark, single-day regression coverage
+        └── 9a  V1 refocused: multi-day decided, the rest cut   draft
+            └── 10  multi-day, the overnight area            placeholder
+                └── 11  the report emitted by code           placeholder
+                    └── 12  the demo: viewer and recording   placeholder
 ```
 
 - **8b is what is left of the settlement work**: the category and its fitted
@@ -788,25 +787,21 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8a is active: parts 1 to 3 are built in code** (2026-11-17; 0.7.0,
-D-76, D-77: the accounting; 0.8.0, D-78–D-80: the ranking, the prefetch, the
-derived brief; 0.9.0, D-81, D-82: the rider's preferences and the services'
-triggers). Its first run (2026-11-18) failed *research is balanced*; the
-fixes are 0.10.0 (D-77, D-79 and D-80 amended: the rider's candidates first
-and a `first_round` in the brief, an example result beside the schema, a
-prefetched website's readable text). **Next: the run again**, to judge those
-fixes and fit the four figures (docs/plan/slice-8a.md § *The run,
-2026-11-18*).
+**Slice 8b is next** (docs/plan/slice-8b.md): the settlement as a category,
+and stop placement. Its file is a proposal, not a design: the design step
+comes first, starting from its task 1 (a label or an object) and the
+placement items the 8a runs added (the rider's rhythm placing the breaks, a
+rider stop absorbing the only service, an orphaned adjustment, the km tie in
+`resolve-stops`).
 
-Slice 8, the second route, closed 2026-11-16
-(docs/plan/history.md): its verdicts are docs/plan/slice-9.md § *What slice
-8's second route judged*, its fixes are package 0.5.0 (D-72–D-75), and every
-open finding of its runs went to 8a, 8b, 8c, docs/plan/engineering.md or
-docs/plan/future.md. docs/plan/slice-8c.md § *Top priority*, the tools slice
-8's runs did without, was built first (owner, 2026-11-17; package 0.6.0), so
-8a's run measures research rather than the same hand arithmetic. 8a's run,
-at the end of part 3, fits the four figures the design leaves open and should
-show the difference. The rest of 8c keeps its place in § Slice order.
+Slice 8a, the research funnel and the controlled brief, closed 2026-11-18
+(docs/plan/history.md) after two runs on route 2, with fixes in 0.10.0 and
+0.11.0. It decided D-76–D-82 and amended D-62, D-67 and D-77–D-80. Its
+four figures are kept unfitted as starting figures (D-77, D-78, D-82). Its
+worker-token target was closed as not met and handed, with the two runs'
+figures as a baseline, to docs/plan/slice-9.md § *A benchmark for the
+research workers*; web research for small shops went to
+docs/plan/engineering.md § *Services research for small shops*.
 docs/plan/slice-9a.md, drafted 2026-11-16, runs after 9 and decides whether
 V1 is multi-day before slice 10.
 

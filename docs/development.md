@@ -788,9 +788,7 @@ the one nothing resolves.
 function: a save path with a weaker check is a way round the rule the compute
 path enforces. In the compute-then-revise variant that is the structural check,
 not the computation: a revision records the choice the computation exists to
-refuse to make. Where a writer does not yet follow this — the research writers
-name their files by a glob count — the gap is carried in the slice that owns
-it (docs/plan/slice-8a.md § *Carried in*).
+refuse to make.
 
 `schema` is the one subcommand that answers a question about the interface
 rather than about a trip. It takes no `--run`, for the same reason `--help` and

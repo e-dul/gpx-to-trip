@@ -110,9 +110,8 @@ workers too, not only plans. Today a worker is judged only inside a whole
 rider run, so a change to its definition, the contract, the brief or the
 model is measured once, on whatever the web returned that afternoon, with the
 rest of the run varying around it. The two slice 8a runs on route 2
-(docs/plan/slice-8a.md § *The run, 2026-11-18* and § *The second run,
-2026-11-18*) are that comparison, and the figures they give mostly cannot say
-which change caused what.
+(below, *Its first case*) are that comparison, and the figures they give
+mostly cannot say which change caused what.
 
 What a controlled test holds fixed: one brief, emitted from a recorded run's
 research plan, and the same contract. What it varies is the one thing under
@@ -136,6 +135,26 @@ the two the slice builds is part of its design.
 example in the brief (0.11.0, D-79 amended) stop the workers reading the
 16.6 KB schema, and what does that save against the second run's 57.8k and
 23.7k output tokens? Slice 8a closed its token target as not met.
+
+The baseline, from slice 8a's two runs on route 2 (`20261118T073335Z` on
+0.9.0 and `20261118T111127Z` on 0.10.0, both `single-day-alt`, workers on
+haiku). The runs are untracked, so the figures are kept here:
+
+| Figure | Run 1 | Run 2 |
+| --- | --- | --- |
+| Sources per retrieval, sights / services | 4/12 = 0.33 / 2/5 = 0.4 | 8/12 = 0.67 / 0/5 = 0 |
+| Output tokens, sights / services | 55.6k / 21.9k | 57.8k / 23.7k |
+| Peak context, sights / services | 96k / 47k | 102k / 59k |
+| The turn writing the sights result | 32.9k for 17.5 KB | 36.0k for 20.4 KB |
+| Brief, sights / services | 14.2 / 5.5 KB | 12.6 / 5.5 KB |
+| Read before any search | contract 16.1 KB, brief, result schema 16.6 KB, source-records.md 3.1 KB | the same; services read the schema before writing |
+| Over the cap | one candidate, 3 against 2 | none |
+| Breadth first | broken by both workers | broken once, by sights |
+| Off-brief query | — | one ("Siedlec", from the example result) |
+
+One shared search is counted for each candidate it served (D-77), so a
+worker's per-candidate counts can sum past its retrievals: run 1's sights
+made 12 calls and counted 15.
 
 ## What it rests on
 

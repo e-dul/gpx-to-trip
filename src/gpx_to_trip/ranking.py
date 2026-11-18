@@ -1,6 +1,6 @@
 """Stages 1 and 2 of the research funnel: what is cut, and the order of the rest.
 
-Code ranks and the planner selects (docs/plan/slice-8a.md § *The funnel*). Per
+Code ranks and the planner selects (D-78). Per
 topic, over one day's span:
 
 1. **Stage 1, a cut on facts discovery already holds.** Out of reach, a minor

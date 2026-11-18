@@ -1,6 +1,6 @@
 """The subcommands of the research funnel before a plan: rank the candidates, prefetch.
 
-``rank-candidates`` is stages 1 and 2 (docs/plan/slice-8a.md § *The funnel*):
+``rank-candidates`` is stages 1 and 2 (D-78):
 pure computation over a discovery pass, so re-ranking costs no query.
 ``prefetch-references`` is stage 3: code fetching a ranked candidate's own
 tagged references, bounded and monitored rather than counted against A-17

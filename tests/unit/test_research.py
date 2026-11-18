@@ -99,7 +99,7 @@ def test_a_claim_value_has_the_claims_shape(claim, value):
 
 
 def test_the_sample_castle_validates_and_cites_every_claims_source():
-    """slice-8a.md § A status per claim, the castle from the sample run."""
+    """D-76: a status per claim, the castle from slice 8a's sample run."""
     candidate = Candidate.model_validate(
         {
             "name": "Zamek",
@@ -334,7 +334,7 @@ def test_a_not_delegated_result_reads_the_gap_and_what_covers_it():
 
 
 def test_the_merge_shows_the_newest_plans_finding_first():
-    """slice-8a.md § A status per claim: a disagreement is between passes."""
+    """D-76: a claim's disagreement is between passes."""
     from gpx_to_trip.research import merge_worker_results
 
     fort = _place(1.0, "attraction", osm_id=5)
@@ -366,7 +366,7 @@ def _topic_of(*osm_ids: int) -> ResearchTopic:
 
 
 def test_the_spend_per_candidate_is_derived_from_the_records_that_name_it():
-    """slice-8a.md § A floor and a cap: one retrieval for two counts for both."""
+    """D-77: one retrieval for two candidates counts for both."""
     from gpx_to_trip.models import FailedResearch, NotResearched
     from gpx_to_trip.research import candidate_spend
 

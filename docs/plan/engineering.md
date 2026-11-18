@@ -505,8 +505,8 @@ plans traceable.
 
 ### Tooling gaps the 8a run exposed
 
-`runs/20261118T073335Z-single-day-alt`, slice 8a's run (docs/plan/slice-8a.md
-§ *The run, 2026-11-18*), read 2026-11-18. These are the ad hoc scripts the
+`runs/20261118T073335Z-single-day-alt`, slice 8a's first run
+(docs/plan/history.md), read 2026-11-18. These are the ad hoc scripts the
 coordinator wrote that no item above covers. The ones already covered gained
 evidence and stay where they are:
 
@@ -552,14 +552,15 @@ evidence and stay where they are:
 - [ ] **The worker's result is expensive to compose, not the brief to read.**
       The example and the checklist are built (0.10.0, D-79 amended); absent
       claims as `not_found` was decided against on the second run's figures
-      (docs/plan/slice-8a.md).
-      Measured in docs/plan/slice-8a.md § *The run, 2026-11-18*: the
+      (0.8 KB of an 18.9 KB result).
+      Measured on slice 8a's first run: the
       result-writing turn alone is 33k of 56k output tokens for sights. Both
       directions it named are built in 0.10.0 — a short worked example in
       place of the 16.6 KB JSON schema, and the rules a worker broke as a
       checklist — and the second run measured no reduction: 36k of 58k, with
-      the schema still read (docs/plan/slice-8a.md § *The second run,
-      2026-11-18*). With § *Profile where a run's tokens go*.
+      the schema still read. 0.11.0 names the example in the brief (D-79);
+      docs/plan/slice-9.md § *A benchmark for the research workers* measures
+      it. With § *Profile where a run's tokens go*.
 
 Not a tool gap, recorded so it is not re-found: `find-places-along-route`
 prints progress on stderr, and the run's one unreadable response was the
@@ -665,13 +666,13 @@ handful. Slice 3 chose six of 406 by hand, on criteria stated in prose, with
 nothing able to check them — the selection is the least inspectable step in the
 whole workflow, and it decides what the plan can possibly know.
 
-**The rule is docs/plan/slice-8a.md's** (stage 2 of its funnel): the stage-1
+**The rule is D-78's**, built in slice 8a: the stage-1
 cut, cluster collapse, then an order by the rider's `interest_categories`
 (D-53) and spread along the route, per topic. Not a score on the kept tags:
 `heritage`, `ref:nid`, `wikidata` and `wikipedia` measure how completely a
 place is mapped (measured below), and stay for stage 3's lookup and the brief.
 
-- [ ] `rank-candidates` — a subcommand of its own, reading a run's
+- [x] `rank-candidates` (built, D-78) — a subcommand of its own, reading a run's
       `places/places.json` and writing the ranking back into the run. Not part
       of `find-places-along-route`: the query is the expensive, rate-limited
       part and the ranking is pure computation over its output, so re-ranking
@@ -680,13 +681,15 @@ place is mapped (measured below), and stay for stage 3's lookup and the brief.
       which is what makes the ranking a brief rests on reproducible. The name
       says the boundary: code **ranks**, the agent still **selects**, and a
       selection that departs from the ranking states why.
-- [ ] **Spread by a shallow pass rather than by spans.** docs/plan/slice-8a.md
+- [ ] **Spread by a shallow pass rather than by spans.** D-78
       starts with equal spans filled round-robin. The improvement (owner,
       2026-11-17): a shallow research pass over many candidates at once,
       excluding the ones the deep pass covers, so spread is decided by what
       each place is rather than where it falls.
-- [ ] Detect clusters, and treat this as part of the ranking rather than a
-      later tidy-up. 80 wayside chapels in the first 1.5 km around Bardo and
+- [x] Detect clusters (built, D-78), and treat this as part of the ranking
+      rather than a later tidy-up. Not built: bridging a one-kilometre gap
+      between dense runs, which leaves route 1's fortress and Fort Ostróg
+      (km 16–17) two entries. 80 wayside chapels in the first 1.5 km around Bardo and
       about 200 objects in the last kilometre in Świdnica each say one thing,
       not hundreds; a ranked list that does not recognise them is as unusable
       as an unranked one.
@@ -1097,9 +1100,8 @@ Waiting on slice 7e (docs/plan/history.md)'s §3.1, and not before: stage 4 belo
 rider answering mid-run, which reaches the record as another request version
 (D-42). The
 rest of the staging has no value without it — the narrowing is what makes the
-deep pass affordable. Owned by **docs/plan/slice-8a.md**, which runs after
-slice 8, because both of its thresholds are
-figures fitted to one route.
+deep pass affordable. Built in slice 8a (D-76–D-80; docs/plan/history.md),
+its thresholds kept as starting figures (D-78).
 
 D-10 already separates cheap discovery from deep research, and D-29 sets what
 verification means per claim. What neither says is that the path between them
@@ -1145,7 +1147,7 @@ rather than asserted, which answers pass 1 § *Is the spend a report or a
 record?* as a side effect. Two conditions:
 
 - **Bounded and monitored, not counted against A-17** (owner, 2026-11-17,
-  docs/plan/slice-8a.md stage 3). A fetch spends a stranger's server rather
+  D-80). A fetch spends a stranger's server rather
   than Overpass, so it carries the usual rate limit and user agent, a timeout
   and a limit per call; and it is code, as discovery is, so A-17's cap stays
   the agents'. Its fetches, failures and elapsed time are recorded beside the
@@ -1166,7 +1168,7 @@ measured per run and copied into the slice file.
 
 ### The prefetch fetches one URL at a time
 
-Measured 2026-11-17 (docs/plan/slice-8a.md, part 2): a live prefetch of 12
+Measured 2026-11-17 (slice 8a, part 2): a live prefetch of 12
 route-2 candidates made 8 fetches in 50 s, about 10 s of it one chain store
 locator (marketdino.pl) timing out. `prefetch.prefetch` fetches in order with
 a 1 s pause between any two fetches, whatever their hosts. It already runs in
@@ -1184,9 +1186,9 @@ would shorten it, neither built:
 ### Services research for small shops
 
 Moved from docs/plan/slice-8a.md on 2026-11-18 (owner). Web search for a small
-shop's hours buys almost nothing (slice 8a § *What it is for*), and slice 8a's
-second run (§ *The second run, 2026-11-18*) settled none of 5 services
-candidates. About 24k output tokens and 5 retrievals bought one chain-level
+shop's hours buys almost nothing: across slice 8a's 14 measured runs only a
+chain's standard hours and the Sunday-trading calendar settled anything, and
+its second run settled none of 5 services candidates. About 24k output tokens and 5 retrievals bought one chain-level
 lead, and that lead came from the prefetch, not from a search. To decide,
 for funnel B:
 
@@ -1203,7 +1205,7 @@ change here would be measured.
 ### Wikipedia as a funnel stage, not a deep retrieval
 
 Raised 2026-11-15 (owner: "a funneled research topic"; tool undecided), for
-§ *Research is staged* above, whose owner is docs/plan/slice-8a.md.
+§ *Research is staged* above, built in slice 8a.
 
 Discovery keeps `wikipedia` and `wikidata` (`survey.KEPT_TAGS`), so an article
 is reached by the reference OpenStreetMap holds and D-19 is not in play. What
@@ -1212,7 +1214,7 @@ whether it is a ruin — at a source tier of `crowd_sourced`, never hours or
 access on the ride date (D-29). Slice 7f's closing run, pass 2, spent 11
 retrievals to learn from two Wikipedia articles and one study that both palaces
 are ruins, which is the claim a structured lookup could make for nothing.
-**Decided in docs/plan/slice-8a.md** (stage 3, 2026-11-17): a fetch by the
+**Decided in slice 8a** (stage 3, 2026-11-17, D-80): a fetch by the
 stage-3 CLI command, with a switch back to the worker retrieving it. What stays
 here is the MCP extension, for stage 5's depth: a server such as
 <https://github.com/cyanheads/wikipedia-mcp-server> fetches a summary, then more
@@ -1349,10 +1351,10 @@ list this note refuses to become. Both are figures fitted to one route, so
 slice 8 (docs/plan/history.md) has to run before either is worth tuning.
 
 **The dependency this inherits:** stage 4 waits on slice 7e (docs/plan/history.md)'s §3.1, so a cheap-stop
-pass that rests on the rider narrowing anything waits with it. Both halves are
-now docs/plan/slice-8a.md. What does not wait is the deterministic half — a cost threshold and a weight over what
-discovery already found, offered with no research behind it and labelled as
-such. That half could ship alone, and would be worth having.
+pass that rests on the rider narrowing anything waits with it. The
+deterministic half is built: the ranking's pass-by list (D-78), offered with
+no research behind it. Whether and how it reaches the rider, and what it
+costs the rider to be told while riding, is docs/plan/slice-8b.md's.
 
 ### A derived budget is a floor, and a rider's own times go above it
 
