@@ -13,7 +13,7 @@ live in ``overpass``; the artifacts are written by the ``cli_`` modules.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -254,6 +254,26 @@ def searched_categories(days: int | None, extra: Sequence[str], has_request: boo
         if days != 1:
             wanted.add("overnight")
     return [name for name in CATEGORIES if name in wanted]
+
+
+# A place of a kind that is a glance, not a visit: research spends nothing on
+# it (D-78), and a settlement's names leave it out while its counts keep it
+# (D-83). Counted per tag in the ranking, so a wrong cut is visible; a rider's
+# interest restores one through the plan's note.
+MINOR_KINDS: tuple[tuple[str, str], ...] = (
+    ("historic", "wayside_cross"),
+    ("historic", "wayside_shrine"),
+    ("historic", "memorial"),
+    ("tourism", "artwork"),
+)
+
+
+def minor_kind(tags: Mapping[str, str]) -> str | None:
+    """The minor-kind tag ``tags`` carry, as ``key=value``, or None."""
+    for key, value in MINOR_KINDS:
+        if tags.get(key) == value:
+            return f"{key}={value}"
+    return None
 
 
 # The categories that label the route rather than serve the rider.

@@ -103,11 +103,12 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-8b  the settlement as a label; the discovery request     built, closing run due
+8b  the settlement as a label; the discovery request     built, closes on commit
 └── 8c  engineering.md triaged, code structure           placeholder
     └── 8d  stop placement: rhythm, merge, detour as time  designed
         └── 9   the benchmark, single-day regression coverage
             └── 9a  V1 refocused: multi-day decided, the rest cut   draft
+                └── 9b  research spends on what the day turns on  placeholder
                 └── 10  multi-day, the overnight area            placeholder
                     └── 11  the report emitted by code           placeholder
                         └── 12  the demo: viewer and recording   placeholder
@@ -790,11 +791,14 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8b's closing run is next** (docs/plan/slice-8b.md § *The run that
-closes it*): route 1 with *Żabka in Świdnica* and *lunch in Bielawa*. Its nine
-tasks were built 2026-11-18 in package 0.12.0 (D-83, D-84; D-24, D-35, D-53,
-D-55 amended). Stop placement was split out to docs/plan/slice-8d.md, also
-designed, which runs after 8c.
+**Slice 8b is built and closes once committed**: its file moves to
+docs/plan/history.md, then slice 8c is next. Tasks 1–9 were built 2026-11-18
+in package 0.12.0. The owner's closing run, `20261118T172107Z-single-day`,
+gave tasks 10–16 (docs/plan/pass-8b-1.md), built the same day in 0.13.0 and
+checked by an offline replay of that run (docs/plan/slice-8b.md § The
+tasks). Decisions: D-83 and D-84; D-24, D-35, D-53 and D-55 amended. Stop
+placement was split out to docs/plan/slice-8d.md, also designed, which runs
+after 8c.
 
 Slice 8a, the research funnel and the controlled brief, closed 2026-11-18
 (docs/plan/history.md) after two runs on route 2, with fixes in 0.10.0 and

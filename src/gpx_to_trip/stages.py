@@ -658,13 +658,17 @@ class StopContext:
     priority: Sequence[str] = ()
 
 
-def _decided(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[dict[str, Any]]:
+def _decided(
+    span: Span, candidates: Sequence[StopCandidate], last: bool, discovered: Discovered
+) -> list[dict[str, Any]]:
     """The rider's resolved stops inside the day, as the stop documents placement takes.
 
     A place outcome names its OSM reference, so its cost and weight are reported
     against the place (D-40); a position outcome has no place and keeps the
-    rider's kilometre, its figures unknown. The minutes are the rider's, zero
-    where none was given, as the day's load counted them.
+    rider's kilometre, its figures unknown. A position in a town cites the
+    discovery source its node came from, which is what established the town is
+    there (D-83). The minutes are the rider's, zero where none was given, as
+    the day's load counted them.
     """
     stops = []
     for candidate in candidates:
@@ -686,6 +690,8 @@ def _decided(span: Span, candidates: Sequence[StopCandidate], last: bool) -> lis
         if isinstance(outcome, PlaceResolution):
             stop["osm_type"] = outcome.osm_type
             stop["osm_id"] = outcome.osm_id
+        elif isinstance(outcome, PositionResolution) and outcome.settlement:
+            stop["source_ids"] = list(discovered.source_ids.get("settlement", []))
         stops.append(stop)
     return stops
 
@@ -716,7 +722,7 @@ def _place(
         "stops": schedule["stops"],
         "stop_additions": schedule["stop_additions"],
     }
-    decided = _decided(span, candidates, last)
+    decided = _decided(span, candidates, last, context.discovered)
     places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
     exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}
     index_of = {stop.get("break_id"): i for i, stop in enumerate(schedule["stops"])}

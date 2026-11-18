@@ -1,7 +1,7 @@
 # Slice 8b — the settlement as a label, the discovery request, and stop lines that name a town
 
-**Status: designed, not started** (owner, 2026-11-18). Runs next (PLAN.md
-§ Slice order). Stop placement, held here from 2026-11-17, was split out to
+**Status: built, closing replay done** (2026-11-18): tasks 1–16, package
+0.13.0; the file leaves for docs/plan/history.md once committed. Stop placement, held here from 2026-11-17, was split out to
 docs/plan/slice-8d.md on 2026-11-18 once the design was settled: the two
 halves share only the services around a stop (task 7 here, read by 8d's
 backups), and discovery has to land first in any case.
@@ -269,7 +269,7 @@ In the order that makes each next one safe.
    supplies* once, with nine more groups (Bardo, Bielawa km 36–40, …); the
    stops read Wilcza, Srebrna Góra and Ostroszowice. Seven of the ten groups
    are `natural` windows alone — ponds — which a reader of the day may find
-   noisy; whether `natural` windows belong in the groups is open.
+   noisy; whether `natural` windows belong in the groups is task 10.
 8. **The empty settlement is a result.** A `place` node with nothing mapped in
    reach reads *a mapped settlement, nothing mapped in it*, distinct from
    unmapped road — the one case where the category adds information no
@@ -294,10 +294,125 @@ In the order that makes each next one safe.
    Bielawa* resolves to a position at Bielawa's node, km 38.2, listing its food
    places. Żabkas at km 62.x fall outside the windows, which are the town's
    extent as the route sees it (decision 2). `amenity=fuel` on demand
-   (decision 7) is not built: nothing reads a station from a line yet.
+   (decision 7) is not built: nothing reads a station from a line yet. It
+   went to docs/plan/engineering.md § *A settlement is a category* (owner,
+   2026-11-18).
+10. **A group with nothing to stop for is not listed.** A day's settlement
+    group is listed only where its span holds a service (food, supplies, rest)
+    or an attraction; a `natural`-only group is left out of
+    `DayCharacteristics.settlements`. The label itself is unchanged: stops and
+    area breaks still take it (decision 2). Evidence: run
+    `20261118T172107Z-single-day`, 5 of 11 groups `natural` alone (Żdanów,
+    Jemna, Piskorzów/Dorotka, Lutomia Dolna/Stachowiczki, Opoczka/Makowice);
+    docs/plan/pass-8b-1.md P1-02 (owner, 2026-11-18). Done when: a route 1
+    regression test lists none of those five and still lists Bardo, Bielawa
+    and Świdnica.
+    **Done 2026-11-18**: D-83 amended; `settlements.group_windows`.
+    tests/unit/test_settlements.py over stages-v4's 33 windows. There
+    Opoczka/Makowice also holds a `rest` window and stays listed; the
+    natural-only fifth is Rudnica/Grodziszcze.
+11. **The report names what was not searched.** `save-report` writes one
+    *not searched* row per category the plan's pass did not search into the
+    Source register, from `places.searched_categories`, as it writes the
+    notice: code-owned, not the agent's prose, and the register's `TO WRITE`
+    marker loses its clause asking for them. `sources-<N>.json` stays a list
+    of retrievals (task 5). Evidence: run `20261118T172107Z-single-day`, where
+    the row exists only because the agent wrote it; docs/plan/pass-8b-1.md
+    P1-03 (owner, 2026-11-18). Done when: a report test on a single-day pass
+    carries *not searched* rows for overnight, water and toilets, and none for
+    a category the pass searched. A run's report changes, so a version bump.
+    **Done 2026-11-18**: D-84 amended; `report.not_searched`, and
+    `cli_plan._plan_pass_unsearched` follows the plan's `derived_from` back to
+    its pass. tests/unit/test_report.py.
+12. **The pass says what it fetched.** The `find-places-along-route`
+    message states, beside the counts, how many categories came from the
+    cache (with the age range) and how many were queried (with their time):
+    *6 categories: 5 from cache (1 h–5 days old), 1 queried (125 s)*. The
+    per-chunk lines and `events.jsonl` already hold it; the message is what an
+    agent reads. Evidence: run `20261118T172107Z-single-day`, where `rest` was
+    queried for 125 s and the agent told the rider the pass was all cached;
+    docs/plan/pass-8b-1.md P1-04 (owner, 2026-11-18). Done when: a CLI test
+    with a partly cached pass shows both counts in the message.
+    **Done 2026-11-18**: D-84 amended; `cli_places._fetch_sentence`.
+    tests/cli/test_cli_places.py
+    `test_the_message_says_what_came_from_the_cache_and_what_was_queried`.
+13. **A kilometre given beside a town wins** (decision 5 amended, D-83). A
+    line naming only a town, read with an `at_km` — the rider's, or the
+    route's start or end — resolves to a position at that kilometre, the
+    settlement as its label. A kilometre outside the town's span (outside
+    1.5 km of its node where the town has no span) comes back unresolved,
+    the conflict between the two named. One rule with D-55, no exception for
+    the ends. Evidence: run `20261118T172107Z-single-day`, *"30min in Bardo
+    to see the Town"* read at km 0 resolved to the node's km 0.52, past
+    `OFF_RIDE_TOLERANCE_KM`, so a before-ride visit read as an in-ride break;
+    docs/plan/pass-8b-1.md P1-05 (owner, 2026-11-18). A position resolved to
+    a settlement carries the node's source id (P1-11: the Bardo and Świdnica
+    walks cited nothing although `osm-settlement-1` holds both nodes). Done
+    when: tests for Bardo at km 0 (position 0, label Bardo, before the ride,
+    citing the settlement source), a kilometre inside the span, and one
+    outside it (unresolved).
+    **Done 2026-11-18**: D-83 and D-55 amended; `resolve._Town.holds`,
+    `stages._decided` citing `osm-settlement-<N>`. Tests in
+    tests/unit/test_resolve.py and tests/unit/test_stages.py.
+14. **Options are ordered by offset, named first** (decision 2's "ordered by
+    detour", with offset standing in until docs/plan/slice-8d.md measures the
+    detour as time). One rule for every option list `resolve-stops` returns —
+    a shared name with no kilometre, and the places in a town: by offset,
+    named places listed, unnamed ones counted (*+7 unnamed*) rather than
+    listed. Evidence: run `20261118T172107Z-single-day` — the Żabka 13 m off
+    not among the five shown (route order from km 62.27); Bielawa's food led
+    by Siesta 964 m off; Świdnica's ten options all unnamed;
+    docs/plan/pass-8b-1.md P1-06–P1-08 (owner, 2026-11-18). Done when: route 1
+    fixtures show the Żabka at km 64.35 first, Przystań. Tu before Siesta, and
+    Świdnica's options named with an unnamed count.
+    **Done 2026-11-18**: D-55 amended; `resolve._ordered(by_offset=…)`,
+    `considered_unnamed` on the position and unresolved outcomes. The order
+    by kilometre is kept where the rider gave one. Tests in
+    tests/unit/test_resolve.py.
+15. **A stop's `near` names leave out the minor kinds.** The names beside a
+    stop skip D-78's minor kinds (memorials, wayside crosses and shrines,
+    artwork); the counts keep them. Evidence: run
+    `20261118T172107Z-single-day`, Świdnica's and Bardo's names led by
+    memorials; docs/plan/pass-8b-1.md P1-10 (owner, 2026-11-18). Done when: a
+    test where a memorial is nearer than a castle names the castle and counts
+    both.
+    **Done 2026-11-18**: D-83 amended; `places.MINOR_KINDS` moved from
+    `ranking` so both read one list. tests/unit/test_settlements.py.
+16. **A placed break is counted where it was placed** (pass 8b-1 P1-13,
+    moved from docs/plan/slice-8d.md task 0, owner 2026-11-18). In `stages-v2`
+    the rule meal matched at km 39.904 for its 2.00 h mark and the rider's
+    lunch at km 39.94 both read 12:14, where the lunch is 12:44. The cause
+    (read when built): `place_day_stops` probed a decided stop's arrival
+    against the day's breaks at their rule marks, not at the places they took.
+    Done when: a regression test of that layout gives the lunch the meal's
+    30 min.
+    **Done 2026-11-18**: `stops.place_day_stops` probes against the placed
+    breaks; tests/unit/test_stops.py, which reads 10:59 for both without the
+    fix.
 
-The package is 0.12.0 for the slice (tasks 1–9). The closing run below is
-still to be driven.
+Tasks 1–9 are package 0.12.0, tasks 10–16 0.13.0. The closing run was driven
+by the owner on 2026-11-18: run `20261118T172107Z-single-day`, closed
+`complete`, with the cache observation re-checked in
+`20261118T181259Z-single-day`; outcomes in docs/plan/pass-8b-1.md P1-01–P1-04.
+Tasks 10–16 came out of it.
+
+**The replay that closes tasks 10–16** (owner, 2026-11-18: offline, not a new
+driven run), on 0.13.0, over a scratch copy of that run, with every network
+call refused:
+
+- `resolve-stops` fresh, nothing carried: *30min in Bardo* reads km 0,
+  labelled Bardo; *Żabka in Świdnica* offers the one 12.9 m off first;
+  Bielawa's food is led by Przystań. Tu (38 m), with 1 unnamed counted;
+  Świdnica's walk lists named places, with 189 unnamed counted.
+- `propose-stages`: the day lists Bardo, Bielawa, Pieszyce, Krzyżowa,
+  Opoczka/Makowice and Świdnica (11 groups before); Świdnica's names lead
+  with *Pozostałości Reduty Ogrodowej* where the memorials had led; the
+  Świdnica walk cites `osm-settlement-1`. The Bardo walk still cites nothing,
+  because the run's candidates v9 carry the agent's `settle-stop --position 0`
+  decision, which has no town on it; a fresh resolution would carry Bardo.
+- `save-report`: *Not searched* rows for overnight, water and toilets.
+- `find-places-along-route` in a fresh run with the request v3: *6
+  categories: 6 from cache (2 h-5 days old)*, and nothing sent.
 
 The package takes a minor version: the places document, the request
 (`extra_categories`), the stop reading (`settlement`), the variant's windows

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.report import SECTIONS, StopCounts, report_template
+from gpx_to_trip.report import SECTIONS, StopCounts, not_searched, report_template
 
 
 def _plan(*stops: dict) -> dict:
@@ -55,3 +55,36 @@ def test_a_plan_with_no_area_has_no_refine_section():
         "## Notice",
         *(f"## {heading}" for heading, _ in SECTIONS),
     ]
+
+
+def test_the_register_names_each_category_a_single_day_pass_did_not_search():
+    """Slice 8b task 11: the row was the agent's prose; code writes it, as the notice."""
+    statuses = {
+        "overnight": "not_searched",
+        "water": "not_searched",
+        "food": "ok",
+        "supplies": "ok",
+        "attraction": "ok",
+        "rest": "ok",
+        "toilets": "not_searched",
+        "natural": "ok",
+        "settlement": "empty",
+    }
+    rows = not_searched({"categories": {name: {"status": s} for name, s in statuses.items()}})
+
+    text = report_template("run", 1, "plans/plan-v1.json", 1, [], None, rows)
+
+    register = text.split("## Source register", 1)[1].split("## ", 1)[0]
+    assert [name for name, _ in rows] == ["overnight", "water", "toilets"]
+    for name in ("overnight", "water", "toilets"):
+        assert f"- Not searched: {name} (" in register
+    for name in ("food", "supplies", "attraction", "rest", "natural", "settlement"):
+        assert f"Not searched: {name} " not in register
+    # The marker no longer asks the prose for them.
+    assert "as not searched rather than none found" not in register
+
+
+def test_a_register_whose_pass_is_not_found_says_so_rather_than_naming_none():
+    text = report_template("run", 1, None, None, [], None, None)
+
+    assert "which categories it did not search is not stated here" in text

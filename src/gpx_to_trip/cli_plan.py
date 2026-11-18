@@ -35,7 +35,7 @@ from .models import (
 )
 from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
 from .ranking import apply_ranking, read_ranking
-from .report import SECTIONS, StopCounts, report_template
+from .report import SECTIONS, StopCounts, not_searched, report_template
 from .request import plan_input_issues
 from .research import (
     BRIEF,
@@ -1998,6 +1998,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         except (OSError, ValueError):
             stops = None  # the header then states no granularity rather than a wrong one
 
+    unsearched = _plan_pass_unsearched(run, built_from)
+
     version = len(run.documents("report")) + 1
     document = run.write_revision(
         "report",
@@ -2008,6 +2010,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             plan_version,
             built_from,
             stops,
+            unsearched,
         ),
         directory="",
         suffix=".md",
@@ -2022,6 +2025,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "plan_version": plan_version,
         "validation": validation,
         "plan_derived_from": built_from,
+        "not_searched": None if unsearched is None else [name for name, _ in unsearched],
         "sections": [heading for heading, _ in SECTIONS]
         + (["To refine with the rider"] if stops is not None and stops.areas else []),
         "markers": len(SECTIONS) + (1 if stops is not None and stops.areas else 0),
@@ -2050,6 +2054,33 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         + f". {len(SECTIONS)} section(s) are left for the prose."
     )
     return Result.from_issues("save-report", message, data, issues)
+
+
+def _plan_pass_unsearched(run: Run, built_from: Sequence[str]) -> list[tuple[str, str]] | None:
+    """What the discovery pass behind the plan did not search, or None where none is found.
+
+    The pass is the one the plan's documents were derived from, followed back
+    through the manifest's ``derived_from`` -- the plan from the selection, the
+    selection from the stages, the stages from the pass -- never the run's
+    newest, which a later fetch may have written after the plan.
+    """
+    rows = {row.get("path"): row for row in run.documents()}
+    queue, seen = list(built_from), set()
+    while queue:
+        path = queue.pop(0)
+        if path in seen:
+            continue
+        seen.add(path)
+        row = rows.get(path)
+        if row is None:
+            continue
+        if row.get("kind") == "places":
+            try:
+                return not_searched(json.loads((run.path / path).read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                return None
+        queue.extend(row.get("derived_from") or [])
+    return None
 
 
 def _add_export_days(subparsers: Any) -> None:

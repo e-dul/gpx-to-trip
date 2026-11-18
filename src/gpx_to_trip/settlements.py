@@ -21,7 +21,7 @@ from collections.abc import Collection, Iterable, Sequence
 from math import hypot
 
 from .models import NearbyPlaces, SettlementGroup, StopSpan
-from .places import CATEGORIES, LABEL_CATEGORIES, Place
+from .places import CATEGORIES, LABEL_CATEGORIES, Place, minor_kind
 
 __all__ = [
     "MAX_NAMES",
@@ -74,7 +74,12 @@ def label_point(places: Sequence[Place], at_km: float) -> list[str]:
 def _summarise(
     places: Iterable[Place], categories: Collection[str], order: dict[tuple, float]
 ) -> dict[str, NearbyPlaces]:
-    """Per searched category, its count and up to three names, nearest first."""
+    """Per searched category, its count and up to three names, nearest first.
+
+    A minor kind -- a memorial, a wayside cross or shrine, an artwork (D-78) --
+    is counted and never named: a town's names led by its memorials tell a
+    rider nothing about what is there to stop for (D-83).
+    """
     by_category: dict[str, list[Place]] = {name: [] for name in sorted(categories)}
     for place in places:
         if place.category in by_category:
@@ -84,7 +89,7 @@ def _summarise(
         found.sort(key=lambda p: (order[p.key], p.at_km))
         named: list[str] = []
         for place in found:
-            if place.name and place.name not in named:
+            if place.name and place.name not in named and minor_kind(place.tags) is None:
                 named.append(place.name)
         summary[name] = NearbyPlaces(count=len(found), names=named[:MAX_NAMES])
     return summary
@@ -130,8 +135,19 @@ def empty_reading(
     return "Nothing mapped here, not even a settlement."
 
 
+# The window categories that make a settlement group worth listing in a day:
+# somewhere to stop for. A group of ``natural`` windows alone -- ponds around a
+# village -- is left out of the day's list and keeps its label (D-83).
+_NOTHING_TO_STOP_FOR = frozenset({"natural"})
+
+
 def group_windows(windows: Sequence[StopSpan]) -> list[SettlementGroup]:
-    """The labelled windows grouped by their label: one entry per name, in route order."""
+    """The labelled windows grouped by their label: one entry per name, in route order.
+
+    A group is listed only where one of its windows is of a category to stop
+    for, a service or an attraction; one of ``natural`` windows alone is left
+    out. The windows keep their labels either way.
+    """
     groups: dict[tuple[str, ...], SettlementGroup] = {}
     for window in sorted(windows, key=lambda w: (w.from_km, w.category)):
         if not window.settlements:
@@ -150,4 +166,4 @@ def group_windows(windows: Sequence[StopSpan]) -> list[SettlementGroup]:
         group.to_km = max(group.to_km, window.to_km)
         if window.category not in group.categories:
             group.categories.append(window.category)
-    return list(groups.values())
+    return [g for g in groups.values() if not set(g.categories) <= _NOTHING_TO_STOP_FOR]

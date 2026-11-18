@@ -1114,3 +1114,26 @@ def test_a_stop_resolved_to_a_town_is_called_by_the_town():
 
     (addition,) = variant.days[0].schedule["stop_additions"]
     assert addition["name"] == "Bielawa"
+
+
+def test_a_stop_resolved_to_a_town_cites_the_source_its_node_came_from():
+    """Run `20261118T172107Z` P1-11: the Bardo walk cited nothing, `claims_have_sources` warned."""
+    line = "30min in Bardo to see the Town"
+    walk = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops", line=line, kind="attraction", settlement="Bardo", at_km=0.0
+        ),
+        outcome=PositionResolution(at_km=0.0, settlement="Bardo"),
+    )
+    town = _place(0.52, "settlement", 9, name="Bardo", tags={"place": "town"})
+    context = StopContext(_discovered(town))
+
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], [walk], context)
+
+    (stop,) = [s for s in named.days[0].stops if s.candidate_id == walk.candidate_id]
+    assert (stop.name, stop.at_km) == ("Bardo", 0.0)
+    assert stop.source_ids == ["osm-settlement-1"]
+    # At the route's start, the walk is before the ride, not a break in it.
+    (addition,) = named.days[0].schedule["stop_additions"]
+    assert addition["position"] == "before_ride"

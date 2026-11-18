@@ -219,6 +219,9 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         *([request_path] if request_path else []),
     ]
     fetched: list[str] = []
+    # Per category this call fetched, each chunk's (cached, age s, elapsed s):
+    # what the message says came from the cache and what was queried.
+    fetch_log: dict[str, list[tuple[bool, float, float]]] = {}
     for name in CATEGORIES:
         if name in carried:
             # The previous pass answered it with the same parameters: carried,
@@ -309,10 +312,12 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 # missing chunk rather than of the route.
                 elapsed = time_module.perf_counter() - started
                 progress(f"{group.name}: failed after {elapsed:.0f}s: {exc}")
+                fetch_log.setdefault(name, []).append((False, 0.0, elapsed))
                 _log_query(run, args, name, category, group, chunk, query, elapsed, error=exc)
                 failure = str(exc)
                 break
             elapsed = time_module.perf_counter() - started
+            fetch_log.setdefault(name, []).append((answer.cached, _age_s(answer), elapsed))
             progress(
                 f"{group.name}: {answer.elements} elements in {elapsed:.0f}s"
                 + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
@@ -417,7 +422,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
 
     return Result.from_issues(
         "find-places-along-route",
-        _places_message(survey),
+        _places_message(survey) + _fetch_sentence(fetch_log, len(carried), carried_from),
         data,
         [
             *_place_issues(survey),
@@ -757,6 +762,45 @@ def _places_message(survey: PlaceSurvey) -> str:
         f"{total} place{'' if total == 1 else 's'} along {survey.length_km:.1f} km"
         f"{': ' + ', '.join(found) if found else ''}.{gap}{_water_sentence(survey)}{missing}"
     )
+
+
+def _fetch_sentence(
+    log: Mapping[str, Sequence[tuple[bool, float, float]]], carried: int, carried_from: str | None
+) -> str:
+    """What the call fetched, as the message says it (slice 8b task 12).
+
+    A category whose every chunk came from the cache is *from cache*, with the
+    entries' age range; one with any chunk sent to the endpoint is *queried*,
+    with the time its chunks took. The per-chunk lines and ``events.jsonl``
+    hold the detail; this is what an agent reads, and a pass it calls cached
+    must have sent nothing.
+    """
+    cached = {name: chunks for name, chunks in log.items() if all(c for c, _, _ in chunks)}
+    queried = {name: chunks for name, chunks in log.items() if name not in cached}
+    parts = []
+    if cached:
+        ages = [age for chunks in cached.values() for _, age, _ in chunks]
+        low, high = _age_words(min(ages)), _age_words(max(ages))
+        parts.append(f"{len(cached)} from cache ({low if low == high else f'{low}-{high}'} old)")
+    if queried:
+        seconds = sum(elapsed for chunks in queried.values() for _, _, elapsed in chunks)
+        parts.append(f"{len(queried)} queried ({seconds:.0f} s)")
+    if carried:
+        parts.append(f"{carried} carried from {carried_from}")
+    total = len(log) + carried
+    if not total:
+        return ""
+    return f" {total} categor{'y' if total == 1 else 'ies'}: {', '.join(parts)}."
+
+
+def _age_words(seconds: float) -> str:
+    """A cache entry's age in the unit a reader compares by."""
+    hours = seconds / 3600.0
+    if hours < 1.0:
+        return "under 1 h"
+    if hours < 48.0:
+        return f"{hours:.0f} h"
+    return f"{hours / 24.0:.0f} days"
 
 
 def _water_source_names(names: Sequence[str], joiner: str = "and") -> str:

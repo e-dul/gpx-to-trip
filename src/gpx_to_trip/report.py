@@ -23,6 +23,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from .places import CATEGORIES
+
 REQUIRED_NOTICE = (
     "GPX to Trip is an experimental project. Generated plans may contain\n"
     "errors, omissions, outdated information, and inaccurate estimates.\n"
@@ -36,6 +38,9 @@ REQUIRED_NOTICE = (
 # What the agent fills in, named so an unedited section is visible as one
 # rather than reading as an empty answer.
 MARKER = "<!-- TO WRITE: {} -->"
+
+# The register's heading, which the rows code owns are written under.
+REGISTER_HEADING = "Source register"
 
 # Each section, and what the report has to carry in it. The requirement is
 # written into the file rather than left in the instructions a run was given:
@@ -66,12 +71,12 @@ SECTIONS: tuple[tuple[str, str], ...] = (
         ),
     ),
     (
-        "Source register",
+        REGISTER_HEADING,
         (
             "one row per retrieval whatever it returned (docs/trip-planning/source-records.md): the "
             "discovery queries from the pass's own register as well as anything research "
-            "established, and each category the pass did not search, as not searched rather than "
-            "none found (D-84). A worker's fruitless search stays in its failed_research rather "
+            "established. The categories the pass did not search are listed above this marker by "
+            "the tool (D-84). A worker's fruitless search stays in its failed_research rather "
             "than being merged in here. Every §3 record is crowd_sourced by construction, and "
             "OpenStreetMap data carries its attribution (D-11)"
         ),
@@ -96,6 +101,36 @@ REFINE_SECTION = (
         "a proposition to sharpen, never as a place already chosen"
     ),
 )
+
+
+def not_searched(places_document: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """The categories a discovery pass did not search, with what each looks for.
+
+    Read from the pass's own per-category status, the record of what it
+    searched (D-84), in vocabulary order. A category not searched is unknown
+    along the route, never none found (D-04), so the report names each one.
+    """
+    rows = []
+    for name, entry in (places_document.get("categories") or {}).items():
+        if entry.get("status") == "not_searched":
+            known = CATEGORIES.get(name)
+            rows.append((name, known.description if known is not None else name))
+    return rows
+
+
+def _not_searched_lines(rows: Sequence[tuple[str, str]] | None) -> list[str]:
+    if rows is None:
+        return [
+            (
+                "- The discovery pass behind this plan was not found in the run, so which "
+                "categories it did not search is not stated here."
+            ),
+            "",
+        ]
+    return [
+        f"- Not searched: {name} ({what}). Unknown along the route, never none found (D-84)."
+        for name, what in rows
+    ] + ([""] if rows else [])
 
 
 @dataclass(frozen=True)
@@ -142,6 +177,7 @@ def report_template(
     plan_version: int | None,
     derived_from: Sequence[str],
     stops: StopCounts | None = None,
+    unsearched: Sequence[tuple[str, str]] | None = None,
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
@@ -152,6 +188,11 @@ def report_template(
     ``stops`` puts the plan's granularity in the header, so an area-level plan
     is stated as one by code rather than left to the writer to remember, and
     adds the section that puts its choices to the rider (slice 7e task 18).
+
+    ``unsearched`` is what the plan's discovery pass did not search
+    (:func:`not_searched`), written as the register's first rows the way the
+    notice is written: by code, not left to the prose. None where the pass was
+    not found, which the register says.
     """
     lines = [
         f"# Trip report — version {version}",
@@ -189,5 +230,8 @@ def report_template(
     if stops is not None and stops.areas:
         sections.insert(1, REFINE_SECTION)
     for heading, intent in sections:
-        lines += [f"## {heading}", "", MARKER.format(intent), ""]
+        lines += [f"## {heading}", ""]
+        if heading == REGISTER_HEADING:
+            lines += _not_searched_lines(unsearched)
+        lines += [MARKER.format(intent), ""]
     return "\n".join(lines)

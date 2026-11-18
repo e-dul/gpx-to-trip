@@ -695,3 +695,91 @@ def test_a_settlement_is_no_stop_lines_match_until_a_town_line_is_read():
     outcome = _one([_reading("stop in Bielawa", name="Bielawa")], places).candidates[0].outcome
     assert isinstance(outcome, UnresolvedResolution)
     assert outcome.considered == []
+
+
+# --- a kilometre beside a town, and the order of a town's options (task 13, 14) --
+
+
+def test_a_kilometre_given_beside_a_town_wins_and_the_town_labels_it():
+    """Run `20261118T172107Z`: *30min in Bardo* read at km 0 resolved to the node's km 0.52."""
+    places = [_place("Ratusz", 0.6, osm_id=1), _town("Bardo", 0.52, 99)]
+    reading = _reading("30min in Bardo to see the Town", settlement="Bardo", at_km=0.0)
+
+    outcome = _one([reading], places, windows=[_labelled("Bardo", 0.0, 1.0)]).candidates[0].outcome
+
+    assert isinstance(outcome, PositionResolution)
+    assert (outcome.at_km, outcome.settlement) == (0.0, "Bardo")
+    assert [p.osm_id for p in outcome.considered] == [1]
+
+
+def test_a_kilometre_inside_the_towns_stretch_is_the_position():
+    reading = _reading("an hour in Świdnica", settlement="Świdnica", at_km=62.5)
+
+    outcome = (
+        _one([reading], [_town("Świdnica", 64.0, 99)], windows=[_labelled("Świdnica", 61.0, 64.7)])
+        .candidates[0]
+        .outcome
+    )
+
+    assert isinstance(outcome, PositionResolution)
+    assert (outcome.at_km, outcome.settlement) == (62.5, "Świdnica")
+
+
+def test_a_kilometre_outside_the_towns_stretch_is_unresolved_naming_both():
+    reading = _reading("an hour in Świdnica", settlement="Świdnica", at_km=30.0)
+    windows = [_labelled("Świdnica", 61.0, 64.7)]
+
+    spanned = _one([reading], [_town("Świdnica", 64.0, 99)], windows=windows).candidates[0]
+    # With no window, the town is the settlement radius around its node.
+    bare = _one([reading], [_town("Świdnica", 64.0, 99)]).candidates[0]
+
+    assert isinstance(spanned.outcome, UnresolvedResolution)
+    assert "km 30 is outside Świdnica as the route sees it (km 61-64.7)" in spanned.outcome.reason
+    assert isinstance(bare.outcome, UnresolvedResolution)
+    assert "within 1500 m of its node at km 64.0" in bare.outcome.reason
+
+
+def test_a_shared_name_with_no_kilometre_is_offered_nearest_the_track_first():
+    """Run `20261118T172107Z`: the Żabka 13 m off at km 64.35 was not among the five shown."""
+    offsets = {1: 359.0, 2: 200.0, 3: 410.0, 4: 13.0, 5: 300.0, 6: 520.0}
+    zabkas = [
+        _place("Żabka", 62.0 + i * 0.4, osm_id=i, category="supplies", offset_m=offsets[i])
+        for i in offsets
+    ]
+    reading = _reading(
+        "Żabka in Świdnica", name="Żabka", settlement="Świdnica", category="supplies"
+    )
+
+    outcome = (
+        _one(
+            [reading],
+            [*zabkas, _town("Świdnica", 64.0, 99)],
+            windows=[_labelled("Świdnica", 61.0, 64.7)],
+        )
+        .candidates[0]
+        .outcome
+    )
+
+    assert [p.osm_id for p in outcome.considered] == [4, 2, 5, 1, 3]
+    assert outcome.considered_total == 6
+
+
+def test_a_towns_places_are_named_nearest_first_and_the_unnamed_counted():
+    """Run `20261118T172107Z`: Bielawa's food led by Siesta 964 m off; Świdnica's all unnamed."""
+    places = [
+        _place("Siesta", 38.5, osm_id=1, category="food", offset_m=964.0),
+        _place("Pizzeria Czapla", 39.0, osm_id=2, category="food", offset_m=86.0),
+        _place("Przystań. Tu", 39.9, osm_id=3, category="food", offset_m=38.0),
+        _place(None, 38.7, osm_id=4, category="food", offset_m=10.0),
+        _place(None, 38.9, osm_id=5, category="food", offset_m=20.0),
+        _town("Bielawa", 38.2, 99),
+    ]
+    reading = _reading("lunch in Bielawa", settlement="Bielawa", category="food", kind="meal")
+
+    outcome = (
+        _one([reading], places, windows=[_labelled("Bielawa", 36.0, 40.0)]).candidates[0].outcome
+    )
+
+    assert isinstance(outcome, PositionResolution)
+    assert [p.name for p in outcome.considered] == ["Przystań. Tu", "Pizzeria Czapla", "Siesta"]
+    assert outcome.considered_unnamed == 2

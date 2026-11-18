@@ -2298,9 +2298,22 @@ agent's or the rider's choice afterwards.
   reach where a kilometre was given, and the reason counts those in reach: the
   line is unresolved, with up to five alternatives — the name's matches, places sharing a whole word of it,
   places of the category within reach — and the total.
+- **One order for every option list** (amended 2026-11-18, slice 8b task 14).
+  Where the rider's kilometre orders the options, nearest it first. Where none
+  does — no kilometre given, or the places in a town — the rider's prioritised
+  categories, then nearest the track (`offset_m`, standing in for the detour
+  until docs/plan/slice-8d.md measures it as time), and only named places are
+  listed: an unnamed one gives a rider nothing to choose by, so it is counted
+  (`considered_unnamed`, and *N unnamed are counted, not listed* in a reason).
+  On route 1 the Żabka 13 m off at km 64.35 had not been among the five
+  listed from km 62.27, and Bielawa's food was led by Siesta, 964 m off.
 - **A town is read apart from the place** (amended 2026-11-18, D-83): a
   reading's `settlement` narrows a named facility to the town's places, and a
-  line naming only a town resolves to it as a position.
+  line naming only a town resolves to it as a position. **A kilometre given
+  beside a town wins** (slice 8b task 13), by this entry's rule and with no
+  exception for the route's ends: the position is that kilometre with the town
+  as its label, and a kilometre outside the town is unresolved with the
+  conflict named.
 - **Structural checks, run on creation and on every revision**: each reading's
   line is verbatim in its field of the request version read, every
   `mandatory_stops` line has a reading, every place is in the pass by OSM
@@ -2334,10 +2347,9 @@ the rest, because procedure §3.1 leaves a doubtful match to the rider.
 
 Rejected: substring or fuzzy matching, which settles a doubtful match in code;
 a kilometre as a gate, which hides a name the rider gave behind a kilometre
-they may have misremembered; a tie-break between two objects of one name,
-including the kilometre settling it when only one is within reach — the
-nearest is offered first instead, since a wrong kilometre beside a same-named
-place would be settled silently; and
+they may have misremembered; a tie-break between two objects of one name
+within reach of the kilometre, or with none given — the options are offered
+instead; and
 a tolerant, folded match of the request line itself, which would blur the one
 place a misreading can be traced to.
 
@@ -3470,11 +3482,19 @@ straight line `hypot(along, offset_m)` from the stop's point on the route). No
 node, no label: an empty `settlements` is a kilometre range, never a town; a
 pass that did not search settlements leaves it None. Beside it, `near` gives
 each searched service category a count and up to three names — inside the
-span, or within the radius of a point stop, nearest first. A window keeps its
+span, or within the radius of a point stop, nearest first. D-78's minor kinds
+(memorials, wayside crosses and shrines, artwork) are counted and never named
+(slice 8b task 15): Świdnica's and Bardo's names had been led by memorials. A window keeps its
 span, its `at_km` and its cost: the label adds no reach point and no radius.
 A day's windows carrying one label are grouped under one name
 (`DayCharacteristics.settlements`, the stage responses' `settlements` rows):
-route 1's Świdnica windows of four categories read once, at km 63–64.7.
+route 1's Świdnica windows of four categories read once, at km 63–64.7. A
+group is listed only where one of its windows is a service's or an
+attraction's (slice 8b task 10); a group of `natural` windows alone — ponds
+around a village — is left out of the day's list, and its windows, stops and
+area breaks keep the label. On route 1 that leaves out Żdanów, Jemna,
+Rudnica/Grodziszcze, Piskorzów/Dorotka and Lutomia Dolna/Stachowiczki, and
+keeps Bardo, Bielawa, Pieszyce, Krzyżowa, Opoczka/Makowice and Świdnica.
 
 **The empty settlement is a result** (slice 8b task 8): a labelled stop whose
 every searched service category counts nothing around it reads *Jemna: a
@@ -3493,10 +3513,18 @@ computed by `resolve-stops` from the pass's own route-bins table, or, where it
 has no window, those within 1.5 km of its node — a hamlet and a city alike; a
 radius per `place` rank is the alternative kept in docs/plan/engineering.md.
 A line naming a facility is matched among the town's places only, by D-55's
-rule. A line naming no facility resolves to a position at the node's `at_km`,
-with `settlement` set and what of its category is in the town listed, with no
-reach test and no detour: the name stands for the route's stretch through the
-town, not for the node. A planned stop resolved so is called by the town. On
+rule. A line naming no facility resolves to a position with `settlement` set
+and what of its category is in the town listed (named, nearest the track
+first, the unnamed counted: D-55), with no reach test and no detour: the name
+stands for the route's stretch through the town, not for the node. **The
+position is the kilometre the reading gave, where the town holds it** — inside
+one of its windows, or within 1.5 km of its node where it has none — and the
+node's `at_km` where none was given (amended 2026-11-18, slice 8b task 13). A
+kilometre outside the town is unresolved, the two named: *"30min in Bardo"*
+read at km 0 had resolved to the node's km 0.52, past `OFF_RIDE_TOLERANCE_KM`,
+so a walk before the ride read as a break in it. A planned stop resolved so is
+called by the town and cites the `settlement` discovery source its node came
+from. On
 route 1 *"snack in Żabka in Świdnica"* offers Świdnica's 18 Żabkas and none
 from the route's start, and *"lunch in Bielawa"* resolves to Bielawa at km
 38.2 with its food places.
@@ -3523,12 +3551,22 @@ source records; one that failed, was not searched or was searched otherwise is
 fetched. The row names `fetched` and `carried_from`, and the pass is derived
 from the carried pass and the request record. `--refresh` carries nothing.
 
+The response's message says what the call fetched beside the counts: how
+many categories came from the cache, with the entries' age range, how many
+were queried, with their time, and how many were carried (slice 8b task 12) —
+route 1 replayed offline reads *6 categories: 6 from cache (2 h-5 days old)*.
+Run `20261118T172107Z` had told the rider a pass was all cached while `rest`
+was queried for 125 s.
+
 **A category not searched reads as not searched, never as none found** (D-04):
 `CategoryResult.searched` false, `status: not_searched` with no figure in the
 pass and the route-bins table; listed in every gap's
 `longest_gap_unknown_categories` and said apart from a failure in the gap's
 sentence; named in the response's message; left out of `discovered_places`'
-categories, so a break searching it says *not searched*; left out of
+categories, so a break searching it says *not searched*; written by
+`save-report` as a *Not searched* row per category into the report's Source
+register, from the pass the plan was derived from (slice 8b task 11), not left
+to the prose; left out of
 `rank-candidates`' long-gap dependencies and `query-places --stretches`, which
 name it. `propose-stages` refuses a request that is not a single day over a
 pass without `overnight` (`overnight_not_searched`).

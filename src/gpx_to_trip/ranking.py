@@ -51,7 +51,7 @@ from .models import (
     TopicRanking,
 )
 from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import Place, priority_rank
+from .places import MINOR_KINDS, Place, minor_kind, priority_rank
 from .result import Issue
 from .stops import DEFAULT_REACH_BUDGET_M, OFFSET_COST_WEIGHT
 
@@ -77,16 +77,6 @@ __all__ = [
 # after route 2's two runs: nothing in the band was wanted (D-78).
 REACH_OFFSET_M = DEFAULT_REACH_BUDGET_M / OFFSET_COST_WEIGHT
 NEAR_REACH_OFFSET_M = 800.0
-
-# A place of a kind that is a glance, not a visit: research spends nothing on
-# it. Counted per tag in the ranking, so a wrong cut is visible; a rider's
-# interest restores one through the plan's note (slice 8a stage 1).
-MINOR_KINDS: tuple[tuple[str, str], ...] = (
-    ("historic", "wayside_cross"),
-    ("historic", "wayside_shrine"),
-    ("historic", "memorial"),
-    ("tourism", "artwork"),
-)
 
 # A cluster is a run of consecutive 1 km bins (D-23) each holding at least this
 # many times the day's median count per occupied kilometre, counted in reach.
@@ -290,10 +280,7 @@ def _entries(
 
 def _minor_kind(entry: RankedPlace) -> str | None:
     """The minor-kind tag this place carries, as ``key=value``, or None."""
-    for key, value in MINOR_KINDS:
-        if entry.tags.get(key) == value:
-            return f"{key}={value}"
-    return None
+    return minor_kind(entry.tags)
 
 
 def _cut(entry: RankedPlace, funnel: Funnel) -> str | None:

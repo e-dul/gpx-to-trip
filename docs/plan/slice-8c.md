@@ -178,6 +178,52 @@ first rather than last.
   read at close, as a note — so the cuts have something to be measured
   against.
 
+## From pass 8b-1 (owner, 2026-11-18)
+
+Decided in the triage of run `20261118T172107Z-single-day`
+(docs/plan/pass-8b-1.md, which holds the evidence until it is emptied).
+
+- **Code and schema text cite the specification, never a slice** (P1-24, P1-25).
+  165 references to a slice or `docs/plan/*` under `src/` against 385 to `D-`;
+  `models.py` alone 29. They reach the runtime agent through `schema --model`
+  (6 of 8 schemas checked: "slice 8a part 3", "slice 8b decision 8", "(task 7)"),
+  and run artifacts carry internal numbering ("(stage 3)" in every prefetched
+  source's `limitations`). A slice file is deleted when it closes, so the
+  citation dies with it. **The rule** in docs/development.md § conventions:
+  code and schema text cite `R-`/`A-`/`D-`/`L-` or a procedure section. **A
+  test** fails on `slice[- ]?\d`, `docs/plan/` or an internal "stage N" anywhere
+  under `src/`. **One sweep** of all of them; where a reference carries a reason
+  no specification entry holds, the `D-` entry is written first. Matches *The
+  specification and the procedure by topic* above, whose rewrite of citation
+  paths this precedes.
+- **The worker does not read the brief's schema** (P1-21 d). Its input is
+  validated already; `worker-brief.schema.json` is 16.9 KB of a fixed load of
+  about 78 KB per worker before the first retrieval (agent definition 5.4,
+  `research-worker.md` 16.5, the two schemas 16.9 and 14.9, example 2, brief
+  22.6). Part of *What a research worker reads* above.
+- **Fields nobody reads are removed** (P1-22), each naming the reader it no
+  longer needs. Brief candidates (12.7 KB of 22.6): `osm_type`/`osm_id` beside
+  `ref`, `lat`/`lon`, `rank`, the same `source_ids` on every candidate,
+  `prefetched.title`/`first_line`/`text`, cluster member lists (11 names for
+  the fortress), the top-level `sources` copy of the prefetch records — about
+  6 KB. Plan schedule (11 KB of 41 KB): `assumptions.pacing.rest` equals
+  `assumptions.stops`, `assumptions.stop_additions.additions` equals
+  `schedule.stop_additions` — about 4 KB. Stored shapes change: a minor version.
+- **`plan_inputs_are_current` reads the fields a document used** (P1-14). It
+  warns on every run that follows procedure §5, whose post-research reply is a
+  new request version: the ranking and the research plan then read as built
+  on superseded versions although v3 changed only `mandatory_stops`. Each
+  document kind names the request fields it reads (ranking: `interests`,
+  `interest_categories`, `resupply_every`, `declined_places`; research plan:
+  `preferences`; stop candidates: `mandatory_stops`, `locked_decisions`), and
+  a newer version makes it stale only where one of them changed. Beside
+  *Warnings carried every round* above.
+- **The form of a stop line made from an answer** (P1-23), stated once in
+  procedure § Reading user input and one line in the skill: an answer that
+  completes a line is appended as `; <rider's words>`; an accepted proposal is
+  `<what was proposed> (accepted: «<reply>»)`; `stated` holds the question and
+  the reply. Lines stay strings. The run composed three forms of its own.
+
 ## Not decided
 
 Its order against slice 8, 8a and 8b. Whether the triage and the refactor

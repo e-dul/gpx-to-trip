@@ -957,6 +957,27 @@ def test_a_source_record_carries_the_age_of_what_it_served(
     assert retrieved == fetched_at
 
 
+def test_the_message_says_what_came_from_the_cache_and_what_was_queried(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """Slice 8b task 12: run `20261118T172107Z` told the rider a pass was all cached
+    while `rest` was queried for 125 s."""
+    _fake_overpass(monkeypatch)
+    first = _wanting(capsys, tmp_path)
+    _find_water(capsys, first, multi_day_gpx)
+    first_pass = {e["category"] for e in _places_events(first)}
+
+    # Another run, which adds water: the first pass is cached, water is not.
+    again = _wanting(capsys, tmp_path, "water", slug="again")
+    envelope = _find_water(capsys, again, multi_day_gpx)
+
+    total = len(first_pass) + 1
+    assert (
+        f" {total} categories: {len(first_pass)} from cache (under 1 h old), 1 queried ("
+        in envelope["message"]
+    )
+
+
 def test_no_cache_queries_every_time_and_stores_nothing(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):

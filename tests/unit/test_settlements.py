@@ -102,3 +102,68 @@ def test_an_empty_settlement_reads_as_one_and_not_as_unmapped_road():
     assert empty_reading(["Jemna"], something) is None
     assert empty_reading(None, nothing) is None
     assert empty_reading(["Jemna"], {}) is None
+
+
+# Route 1's day windows, as run 20261118T172107Z-single-day's stages-v4 read
+# them: category, span and label (OpenStreetMap contributors, ODbL).
+_ROUTE_1_WINDOWS = [
+    ("attraction", 0.0, 1.0, ["Bardo"]),
+    ("food", 0.0, 1.0, ["Bardo"]),
+    ("natural", 0.0, 1.0, ["Bardo"]),
+    ("rest", 0.0, 1.0, ["Bardo"]),
+    ("natural", 3.0, 4.0, []),
+    ("natural", 12.0, 13.0, ["Żdanów"]),
+    ("attraction", 19.0, 20.0, []),
+    ("natural", 26.0, 27.0, ["Jemna"]),
+    ("natural", 28.0, 32.0, ["Rudnica", "Grodziszcze"]),
+    ("natural", 36.0, 40.0, ["Bielawa"]),
+    ("rest", 38.0, 40.0, ["Bielawa"]),
+    ("rest_sheltered", 38.0, 39.0, ["Bielawa"]),
+    ("supplies", 38.0, 39.0, ["Bielawa"]),
+    ("rest_sheltered", 43.0, 45.0, ["Pieszyce"]),
+    ("natural", 47.0, 48.0, ["Piskorzów", "Dorotka"]),
+    ("natural", 50.0, 52.0, ["Lutomia Dolna", "Stachowiczki"]),
+    ("attraction", 56.0, 57.0, ["Krzyżowa"]),
+    ("natural", 56.0, 57.0, ["Krzyżowa"]),
+    ("natural", 59.0, 60.0, ["Opoczka", "Makowice"]),
+    ("rest", 59.0, 60.0, ["Opoczka", "Makowice"]),
+    ("rest_sheltered", 61.0, 64.651, ["Świdnica"]),
+    ("food", 63.0, 64.651, ["Świdnica"]),
+    ("natural", 63.0, 64.651, ["Świdnica"]),
+    ("supplies", 63.0, 64.651, ["Świdnica"]),
+]
+
+
+def test_a_group_with_nothing_to_stop_for_is_not_listed():
+    """Slice 8b task 10: ponds around a village are no reason to name it in the day."""
+    windows = [_window(*row) for row in _ROUTE_1_WINDOWS]
+
+    listed = [", ".join(g.settlements) for g in group_windows(windows)]
+
+    assert listed == [
+        "Bardo",
+        "Bielawa",
+        "Pieszyce",
+        "Krzyżowa",
+        "Opoczka, Makowice",
+        "Świdnica",
+    ]
+    # The windows keep their labels: only the day's list leaves them out.
+    assert windows[5].settlements == ["Żdanów"]
+
+
+def test_a_minor_kind_is_counted_beside_a_stop_and_never_named():
+    """Slice 8b task 15: a memorial nearer than the castle does not lead the names."""
+    places = [
+        _place(10.0, "attraction", 1, name="Pomnik", offset_m=20.0, tags={"historic": "memorial"}),
+        _place(
+            10.1, "attraction", 2, name="Krzyż", offset_m=30.0, tags={"historic": "wayside_cross"}
+        ),
+        _place(10.3, "attraction", 3, name="Zamek", offset_m=200.0, tags={"historic": "castle"}),
+    ]
+    searched = {"attraction": 2500.0, "settlement": 1500.0}
+
+    around = near_point(places, searched, 10.0)
+
+    assert around["attraction"].count == 3
+    assert around["attraction"].names == ["Zamek"]

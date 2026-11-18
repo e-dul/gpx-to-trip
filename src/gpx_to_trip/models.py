@@ -2749,9 +2749,10 @@ class PositionResolution(StrictModel):
     settlement: OneLine | None = Field(
         default=None,
         description=(
-            "The settlement the line named and no place in it: the position is its node's "
-            "at_km, with no reach test, because the name stands for the route's stretch "
-            "through it (slice 8b decision 5). None for a kilometre the rider gave."
+            "The settlement the line named and no place in it, as the position's label. The "
+            "position is the kilometre the reading gave, where it lies in the town's stretch "
+            "of the route, else the town node's at_km, with no reach test: the name stands "
+            "for the route's stretch through it (D-83). None for a kilometre alone."
         ),
     )
     considered: list[ConsideredPlace] = Field(
@@ -2760,6 +2761,15 @@ class PositionResolution(StrictModel):
             "Places of the reading's category within reach of the position, or in the "
             "settlement, listed and never chosen: which one answers it is the agent's to "
             "settle."
+        ),
+    )
+    considered_unnamed: NonNegativeInt | None = Field(
+        default=None,
+        description=(
+            "How many unnamed places qualified as options and are counted rather than "
+            "listed, where the options are ordered by offset -- no kilometre given, or the "
+            "places in a town: an unnamed place gives a rider nothing to choose by (D-55). "
+            "None where none was left out for it."
         ),
     )
 
@@ -2782,6 +2792,15 @@ class UnresolvedResolution(StrictModel):
         description=(
             "How many places qualified as options before the list was cut to the first "
             "few. None where the agent wrote the outcome."
+        ),
+    )
+    considered_unnamed: NonNegativeInt | None = Field(
+        default=None,
+        description=(
+            "How many unnamed places qualified as options and are counted rather than "
+            "listed, where the options are ordered by offset -- no kilometre given, or the "
+            "places in a town: an unnamed place gives a rider nothing to choose by (D-55). "
+            "None where none was left out for it."
         ),
     )
 

@@ -422,9 +422,8 @@ designed: an item is a finding, and where it may land is a proposal.
       agent's background knowledge raised it, and settling the date cost
       5 retrievals. Where it lands is open: a check on a Sunday-dependent
       stop, or a table of trading Sundays per year. Beside
-      docs/plan/slice-8b.md decision 7: the Orlen at km 45.2 was found
-      through its `shop=convenience` tag, which is how a station with a shop
-      is found; `amenity=fuel` alone is fetched on demand.
+      § *A settlement is a category*'s petrol station item: the Orlen at
+      km 45.2 was found through its `shop=convenience` tag.
 - [x] **A places query, recorded in the run.** Built: `query-places`, 0.5.0.
       Per break remains: docs/plan/slice-8c.md.
 - [ ] **A correction rewrites `readings.json` in full.** Per round the
@@ -810,6 +809,42 @@ approximations with the town's own extent.
   in the wrong town, or leaves one out that the rider meant. Or multi-day
   (slice 10), if a locked boundary needs the town's extent and the node is too
   far from the track to stand for it.
+
+**A stop's label by the node radius, not the window: kept, watched.** Slice 8b
+decision 2 labels a planned stop with the nearest `place` node within 1.5 km.
+In run `20261118T172107Z-single-day` the lunch at Przystań. Tu (km 39.94) lies
+inside the Bielawa window (km 36–40) but 1.7 km from the node, so it carries
+no label though the rider wrote "lunch in Bielawa"; Twierdza Srebrna Góra
+likewise (node at km 22.75). Kept as it is (owner, 2026-11-18,
+docs/plan/pass-8b-1.md P1-09): span-first labelling may cost more later. Revisit
+when a run's report or a rider correction turns on a stop missing the town
+the rider named.
+
+**Minor kinds in a town itinerary: low priority, or on the rider's request.**
+Slice 8b task 15 leaves D-78's minor kinds — memorials, wayside crosses and
+shrines, artwork — out of the names beside a stop, and `rank-candidates`
+cuts them from research. When the rider asks what to see in a town ("some
+hints about things to see in bardo", "1h to walk around" in Świdnica), they
+are part of the answer: listed after the ranked sights at low priority, or
+first where the rider asks for them (a memorial, a statue). Evidence: run
+`20261118T172107Z-single-day`, where Świdnica's attraction names were
+memorials and the walk's suggestions came from the agent reading the pass by
+hand; docs/plan/pass-8b-1.md P1-10 (owner, 2026-11-18). Needs a home for
+"what to see in this town" first. Today a town walk is a position whose
+`considered` list is every category's named places by offset, minor kinds
+included: replayed offline on 0.13.0, Świdnica's walk lists *Tomasz Stańko* and
+*Uczestnikom walk o wolność…* ahead of the fort ruins.
+
+**A petrol station fetched on demand: not built.** Slice 8b decision 7 left
+`amenity=fuel` out of the first pass: a station with a shop is already in
+`supplies` through its `shop` tag (the Orlen at km 45.2 in
+`20261114T144756Z-single-day`), and the bare tag is a group fetched only when
+a line or the rider names a station, through
+`RiderPreferences.extra_categories` (D-84). What it needs: a `fuel` tag group
+or on-demand category, its place in `places.ON_DEMAND`, and a reading that
+maps "the Orlen station" or "fuel stop" onto it. Nothing reads a station from a
+line yet, and no run has asked for one (owner, 2026-11-18). Revisit when a
+request names a station `supplies` did not find.
 
 ### A meal break does not read the request's priority
 

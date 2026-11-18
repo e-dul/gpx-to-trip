@@ -947,3 +947,46 @@ def test_from_a_point_the_cost_is_the_one_a_break_is_matched_on():
     ((place, cost),) = kept
     assert place.name == "Further on, by the track"
     assert cost == pytest.approx(reach_cost_m(on_far_along, 48.0))
+
+
+def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_it():
+    """Pass 8b-1 P1-13, `stages-v2`: the rule meal matched at km 39.904 for its 2.00 h mark
+    and the rider's lunch at km 39.94 both read 12:14; the lunch is after the meal's 30 min."""
+    from gpx_to_trip.schedule import Leg
+
+    legs = [Leg(from_km=float(i), to_km=float(i + 1), ascent_m=0.0) for i in range(80)]
+    leg_times = [0.05] * len(legs)  # 20 km/h
+    bar = _candidate(None, 39.904, offset_m=30.0)
+    lake = _candidate("Przystań. Tu", 39.94, offset_m=38.0)
+    day = {
+        "day": 1,
+        "start_time": "09:00",
+        "riding_start_time": "09:00",
+        "stops": [{**_derived(40.0), "after_h": 2.0}],
+    }
+    lunch = {
+        "kind": "meal",
+        "name": "Przystań. Tu",
+        "duration_min": 20,
+        "at_km": 39.94,
+        "osm_type": lake.osm_type,
+        "osm_id": lake.osm_id,
+        "derived": False,
+        "notes": "The rider's line.",
+    }
+
+    placed = place_day_stops(
+        day,
+        legs,
+        leg_times,
+        Discovered(places=[bar], radius_m={"food": 1200.0}, source_ids={}),
+        {"meal": ["food"]},
+        decided=[("stop-candidates", {"stops": [lunch]})],
+        reach_budget_m=DEFAULT_REACH_BUDGET_M,
+    )
+
+    meal = next(stop for stop in placed.stops if stop.get("at_km") == pytest.approx(39.904))
+    rider = placed.decided[0].stop
+    # 39.904 km at 20 km/h is 1.995 h of riding; 39.94 km 1.997 h.
+    assert meal["arrival"] == "10:59"
+    assert rider["arrival"] == "11:29"

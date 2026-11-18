@@ -180,10 +180,32 @@ its own is deferred; 8a's pass-by list is the first thing that would emit one.
   rider agreed is refused, `spare_time_not_placed`, unless the rider's release
   is recorded in their words, as D-72 takes a released lock.
 
+## From pass 8b-1 (owner, 2026-11-18)
+
+Decided in the triage of run `20261118T172107Z-single-day`
+(docs/plan/pass-8b-1.md, which holds the evidence until it is emptied).
+
+- **A placed break timed by where it was placed** (P1-13) moved to
+  docs/plan/slice-8b.md task 16 and is built: a decided stop is reached after
+  the day's breaks at the places they took. The merge of marks (decision 3)
+  inherits it.
+- **A decided stop survives an edit that keeps its place** (P1-12), beside
+  decision 7's `settle_not_carried`. `resolve._carry_decisions` keeps a
+  `settle-stop` decision only for the same `candidate_id` — a hash of the
+  line's text — with an identical reading, so a correction that changed only
+  the minutes ("…; merge total 40min") dropped the lunch's place
+  (`stop_decision_not_carried`) and an agent missing the warning would plan it
+  at Bielawa's node, km 38.2, not the lake. Carried where the reading's place
+  fields are unchanged — name, settlement, category, `at_km`, kind — whatever
+  the words or minutes, reported as `info` (*carried across an edited line*);
+  a changed place field still drops it. The warning names `settle-stop`, not
+  `save-stop-candidates`.
+
 ## The tasks
 
-In the order that makes each next one safe. Each new `Issue` code, field and
-`D-` entry is named in the decisions above.
+In the order that makes each next one safe.
+
+Each new `Issue` code, field and `D-` entry is named in the decisions above.
 
 1. **The effort model's rider fields** (decision 1): the climbing field, and
    the meal beside the budget. A-12 amended.
@@ -207,6 +229,9 @@ In the order that makes each next one safe. Each new `Issue` code, field and
 9. **The visit's origin** (decision 6).
 10. **Spare time's typed record** (decision 7): `spare_time_taken`,
     `spare_time_not_placed`, and the labelled windows with their room.
+11. **A decided stop carried across an edited line** (§ *From pass 8b-1*).
+    Done when: a test where only the minutes change keeps the settled place
+    with the `info` issue, and one where the settlement changes drops it.
 
 The package takes a minor version: the request's rider fields and the plan's
 stops change shape. The run that closes it is route 2 with the request the

@@ -1025,12 +1025,18 @@ def place_day_stops(
     issues = match_issues(matches, reach_budget_m) + _hours_issues(matches)
     placed_decided: list[DecidedStop] = []
     before_ride_min = 0.0
+    # A decided stop is reached after the day's breaks as they were placed, each
+    # at the riding hour of the place it took, not at its mark: a meal matched
+    # at km 39.904 for the 2.00 h mark is reached before a rider's lunch at
+    # km 39.94, and its minutes count against the lunch's arrival (pass 8b-1
+    # P1-13: both read 12:14 where the lunch is 12:44).
+    placed_day = {**day, "stops": rewritten}
     for document_path, document in decided:
         for entry in document.get("stops") or []:
             if not isinstance(entry, dict):
                 continue
             stop = dict(entry)
-            decided_at = _decided_arrival(entry, day, date, legs, leg_times)
+            decided_at = _decided_arrival(entry, placed_day, date, legs, leg_times)
             # A visit before the first metre of riding is reached when the day
             # starts, not when the riding does (D-39): slice 8's second route
             # gave a 20-minute walk from 08:00 the arrival 08:20, its end. Two

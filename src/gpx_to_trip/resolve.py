@@ -37,7 +37,7 @@ from .models import (
 )
 from .places import LABEL_CATEGORIES, Place, priority_rank
 from .result import Issue
-from .settlements import SETTLEMENT_RADIUS_M
+from .settlements import SETTLEMENT_RADIUS_M, distance_m
 from .stops import DEFAULT_REACH_BUDGET_M, reach_cost_m
 from .text import fold
 
@@ -60,9 +60,9 @@ _NAME_TAGS: tuple[NameTag, ...] = ("alt_name", "official_name", "short_name")
 # document's size (owner, 2026-11-14).
 MAX_ALTERNATIVES = 10
 
-# Where the line gives no kilometre the options are ordered from the route's
-# start, which says nothing about which one is meant, so fewer are listed and
-# the stretch counts carry the rest.
+# Where the line gives no kilometre the options are ordered by their offset
+# from the track, which says less about which one is meant than a kilometre
+# does, so fewer are listed and the stretch counts carry the rest.
 MAX_ALTERNATIVES_WITHOUT_KM = 5
 
 # The width of a stretch the options left out are counted by.
@@ -140,36 +140,72 @@ def _considered(place: Place, at_km: float | None, rejected_because: str) -> Con
     )
 
 
+@dataclass(frozen=True)
+class _Options:
+    """The options as offered, and what the list says about the ones it left out."""
+
+    listed: list[ConsideredPlace]
+    # Every option that qualified, listed or not.
+    total: int
+    # The named options past the cut, by stretch, as a sentence for a reason.
+    left_out: str = ""
+    # The unnamed options counted rather than listed; None where none was.
+    unnamed: int | None = None
+
+    @property
+    def unnamed_sentence(self) -> str:
+        return f" {self.unnamed} unnamed are counted, not listed." if self.unnamed else ""
+
+
 def _ordered(
     options: Sequence[tuple[Place, str]],
     at_km: float | None,
     priority: Sequence[str],
-) -> tuple[list[ConsideredPlace], int]:
-    """The options as offered: nearest the rider's kilometre first, then the
-    categories the rider prioritised (D-53), then along the route, then by name.
+    *,
+    by_offset: bool = False,
+) -> _Options:
+    """The options as offered, by one rule for every list (D-55).
+
+    Where a kilometre orders them -- the rider's -- nearest it first. Where
+    none does -- no kilometre given, or the places in a town (``by_offset``)
+    -- the categories the rider prioritised (D-53), then nearest the track,
+    and only the named ones are listed: an unnamed place gives a rider nothing
+    to choose by, so it is counted. Ties go along the route, then by name.
+    ``at_km`` is still what each option's distance is measured from.
 
     ``interest_categories`` only orders. Nothing here turns an option into a
-    match.
-
-    The third value counts the options left out by stretch of the route, as a
-    sentence for the reason, so a cluster past the cut is visible without the
-    places file (slice 7e run 2); empty where nothing was left out.
+    match. The options left out past the cut are counted by stretch of the
+    route, so a cluster past it is visible without the places file (slice 7e
+    run 2).
     """
     unique: dict[tuple[str, int, str], tuple[Place, str]] = {}
     for place, why in options:
         unique.setdefault(place.key, (place, why))
+    by_offset = by_offset or at_km is None
     ordered = sorted(
         unique.values(),
         key=lambda item: (
-            0.0 if at_km is None else abs(item[0].at_km - at_km),
+            0.0 if by_offset or at_km is None else abs(item[0].at_km - at_km),
             priority_rank(item[0].category, priority),
+            item[0].offset_m if by_offset else 0.0,
             item[0].at_km,
             item[0].name or "",
         ),
     )
+    unnamed = None
+    if by_offset:
+        named = [item for item in ordered if item[0].name]
+        unnamed = (len(ordered) - len(named)) or None
+        listable = named
+    else:
+        listable = ordered
     cap = MAX_ALTERNATIVES if at_km is not None else MAX_ALTERNATIVES_WITHOUT_KM
-    listed = [_considered(p, at_km, why) for p, why in ordered[:cap]]
-    return listed, len(ordered), _left_out([p for p, _ in ordered[cap:]])
+    return _Options(
+        listed=[_considered(p, at_km, why) for p, why in listable[:cap]],
+        total=len(ordered),
+        left_out=_left_out([p for p, _ in listable[cap:]]),
+        unnamed=unnamed,
+    )
 
 
 def _left_out(places: Sequence[Place]) -> str:
@@ -192,9 +228,32 @@ def _within_reach(places: Iterable[Place], at_km: float, reach_budget_m: float) 
     return [p for p in places if reach_cost_m(p, at_km) <= reach_budget_m]
 
 
+@dataclass(frozen=True)
+class _Town:
+    """The settlement a reading names, its stretch of the route, and its places."""
+
+    node: Place
+    # The D-27 windows labelled with it; empty where it has none.
+    spans: list[StopSpan]
+    members: list[Place]
+
+    def holds(self, at_km: float) -> bool:
+        """Whether a kilometre lies in the town as the route sees it: inside one
+        of its windows, or within the settlement radius of its node where it has
+        none."""
+        if self.spans:
+            return any(w.from_km <= at_km <= w.to_km for w in self.spans)
+        return distance_m(self.node, at_km) <= SETTLEMENT_RADIUS_M
+
+    def extent(self) -> str:
+        if self.spans:
+            return f"km {min(w.from_km for w in self.spans):g}-{max(w.to_km for w in self.spans):g}"
+        return f"within {SETTLEMENT_RADIUS_M:.0f} m of its node at km {self.node.at_km:.1f}"
+
+
 def _town(
     reading: StopReading, places: Sequence[Place], windows: Sequence[StopSpan]
-) -> tuple[Place, list[Place]] | UnresolvedResolution:
+) -> _Town | UnresolvedResolution:
     """The settlement a reading names, and the places in it (slice 8b decision 5).
 
     The node is the ``place`` node answering the name, folded as every match is
@@ -215,7 +274,7 @@ def _town(
             considered_total=0,
         )
     if len(nodes) > 1:
-        considered, total, left_out = _ordered(
+        options = _ordered(
             [(p, f"one of {len(nodes)} settlements with this name") for p in nodes.values()],
             reading.at_km,
             (),
@@ -223,10 +282,10 @@ def _town(
         return UnresolvedResolution(
             reason=(
                 f"{len(nodes)} settlements in the pass are called {reading.settlement!r}; "
-                "which one is meant is the agent's or the rider's call." + left_out
+                "which one is meant is the agent's or the rider's call." + options.left_out
             ),
-            considered=considered,
-            considered_total=total,
+            considered=options.listed,
+            considered_total=options.total,
         )
     (node,) = nodes.values()
     label = fold(node.name or "")
@@ -239,7 +298,7 @@ def _town(
         members = [
             p for p in services if haversine_m(origin, Point(p.lat, p.lon)) <= SETTLEMENT_RADIUS_M
         ]
-    return node, members
+    return _Town(node=node, spans=spans, members=members)
 
 
 def _resolve_one(
@@ -255,21 +314,36 @@ def _resolve_one(
         town = _town(reading, places, windows)
         if isinstance(town, UnresolvedResolution):
             return town
-        node, places = town
+        node, places = town.node, town.members
         where = f" in {node.name}"
         if reading.name is None:
-            # The town itself: its node's kilometre, and what of the reading's
-            # category is in it, listed and never chosen.
+            # The town itself, labelling a position: the kilometre the reading
+            # gave where the town holds it, else the node's (D-83, task 13).
+            # What of the reading's category is in it is listed, never chosen.
+            if at_km is not None and not town.holds(at_km):
+                return UnresolvedResolution(
+                    reason=(
+                        f"The line names {node.name} and km {at_km:g}, and km {at_km:g} is "
+                        f"outside {node.name} as the route sees it ({town.extent()}): either "
+                        "the town or the kilometre is not the one meant."
+                    ),
+                    considered_total=0,
+                )
+            position = at_km if at_km is not None else node.at_km
             in_town = [
                 p for p in places if reading.category is None or p.category == reading.category
             ]
-            considered, _, _ = _ordered(
+            options = _ordered(
                 [(p, f"in {node.name}; which place answers it is not settled") for p in in_town],
-                node.at_km,
+                position,
                 priority,
+                by_offset=True,
             )
             return PositionResolution(
-                at_km=round(node.at_km, 3), settlement=node.name, considered=considered
+                at_km=round(position, 3),
+                settlement=node.name,
+                considered=options.listed,
+                considered_unnamed=options.unnamed,
             )
     # A settlement labels the route and is no facility's match: a line naming
     # a town reads it into ``settlement``, above.
@@ -290,7 +364,7 @@ def _resolve_one(
                 considered_total=0,
             )
         nearby = _within_reach(pool, at_km, reach_budget_m) if reading.category else []
-        considered, _, _ = _ordered(
+        options = _ordered(
             [
                 (p, f"within reach of km {at_km:g}; which place answers it is not settled")
                 for p in nearby
@@ -298,7 +372,7 @@ def _resolve_one(
             at_km,
             priority,
         )
-        return PositionResolution(at_km=at_km, considered=considered)
+        return PositionResolution(at_km=at_km, considered=options.listed)
 
     wanted = fold(reading.name)
     exact: dict[tuple[str, int], list[tuple[Place, NameTag]]] = {}
@@ -326,7 +400,7 @@ def _resolve_one(
         (entries,) = matched.values()
         if len(entries) > 1:
             categories = ", ".join(sorted(p.category for p, _ in entries))
-            considered, total, left_out = _ordered(
+            options = _ordered(
                 [(p, "the same object under another category") for p, _ in entries],
                 at_km,
                 priority,
@@ -335,10 +409,10 @@ def _resolve_one(
                 reason=(
                     f"{reading.name!r} is one OpenStreetMap object found as {categories}; "
                     "the reading states no category, and which one the stop is for is the "
-                    "agent's call." + left_out
+                    "agent's call." + options.left_out
                 ),
-                considered=considered,
-                considered_total=total,
+                considered=options.listed,
+                considered_total=options.total,
             )
         place, tag = entries[0]
         if at_km is None or reach_cost_m(place, at_km) <= reach_budget_m:
@@ -375,7 +449,7 @@ def _resolve_one(
         for place in _within_reach(pool, at_km, reach_budget_m):
             if _key(place) not in exact_keys:
                 options.append((place, f"within reach of km {at_km:g}, under another name"))
-    considered, total, left_out = _ordered(options, at_km, priority)
+    offered = _ordered(options, at_km, priority)
 
     category = f" as {reading.category}" if reading.category else ""
     if not exact:
@@ -398,7 +472,10 @@ def _resolve_one(
             "is not the one meant."
         )
     return UnresolvedResolution(
-        reason=reason + left_out, considered=considered, considered_total=total
+        reason=reason + offered.left_out + offered.unnamed_sentence,
+        considered=offered.listed,
+        considered_total=offered.total,
+        considered_unnamed=offered.unnamed,
     )
 
 
