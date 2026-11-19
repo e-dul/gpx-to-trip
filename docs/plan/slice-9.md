@@ -28,16 +28,11 @@ plan fails a test rather than a later run. That is why slices 10 and 11 come
 after it — multi-day and the report change what single-day planning rests on,
 and build faster against a suite that says when they broke it.
 
-## Why it has to happen at all
-
-Every check the project has asks whether a plan agrees with itself —
-procedure §8 is explicit that the checks "do not confirm that it agrees with
-the world". Three query faults in slice 3 passed every one of them and were
-caught by a rider who knew the area; the 54.6 km "gap" that was really a
-broken query was measured, binned, warned about and reported, all consistently
-and all wrong. That is docs/vision.md § The riskiest unknown in practice:
-whether the reasoning holds up is still unmeasured, and every slice that adds
-to a plan adds to what can be wrong in it.
+**And it settles how a change is tested** (owner, 2026-11-18): testing methods
+that keep development stable and limit the owner's role. The approach, the
+suites and the assumptions they rest on are docs/testing.md; this slice builds
+the first of them. Why a passing check is not enough, and the constraints on
+the benchmark's design, are that file's § 1 and § 9.
 
 ## What it has to produce, at minimum
 
@@ -49,17 +44,59 @@ Whether that is one reference route with a hand-written expected plan, several
 routes scored on specific properties, or a set of regression fixtures over
 recorded retrievals is exactly the design question the slice opens.
 
-## Two constraints on its design
+## Proposed scope (waits for the design stage)
 
-It cannot be a test over live retrievals, because the answers change and the
-service is free and shared. Recorded responses are the only honest fixture,
-which is the safe half of the caching question under *Does the cache extend to
-research?* in docs/plan/engineering.md.
+A proposal, not the design (2026-11-19). Each item names the docs/testing.md
+section it builds and a provisional *Done when*; the design stage confirms,
+cuts or reorders them.
 
-And a benchmark that only checks figures would miss everything slice 3's
-faults were about. What went wrong there was a retrieval returning a plausible
-answer, so the benchmark has to be able to say "this plan is coherent and
-wrong".
+1. **Offline discovery: a cache miss is an error** (testing § 5). Today
+   `fetch_cached` queries live on a miss, and the 8b replay had to patch
+   `overpass.fetch`. Done when: a CLI test with an empty cache and the
+   offline switch fails with a named issue code and sends nothing. A command
+   changes, so a version bump.
+2. **Fixture runs.** Two recorded single-day runs, one per route, trimmed to
+   the documents the command chain reads plus the raw responses, kept under
+   `tests/fixtures/runs/`. Route 1: `20261118T172107Z-single-day`. Route 2: a
+   run on the current layout, chosen at design. Needs engineering.md's
+   *Re-derive `places.json` from a run's recorded raw responses* so discovery
+   replays without the cache.
+3. **Workflow regression suite** (testing § 2, § 4, § 6). The replay as pytest:
+   the chain re-run over each fixture run, asserting properties, not
+   snapshots. The first assertions are slice 8b's tasks 10–16 before/after
+   figures and the pass-8b-1 findings routed to 8c, 8d and 9b. Done when:
+   reverting any one of 8b's fixes fails a test.
+4. **Planner evaluation** (testing § 2, § 5). A documented command that runs
+   the plan-trip skill on a fixture run's request, with discovery offline and
+   saved worker results in place of research, recording the first attempt.
+   Five scenarios: a normal plan, a known conflict, missing information, a
+   revision that must keep a locked decision, and incomplete evidence. Done
+   when: one scenario runs from that command and writes a result a test reads.
+5. **Worker evaluation**: § *A benchmark for the research workers* below,
+   live on a fixed brief. The fake (testing § 7) only if live variance hides
+   what is measured.
+6. **The labelled set**: § *A labelled set for the weight per purpose* below.
+7. **`example/single-day-tests/` retired or converted.** Its scenarios name
+   `evaluate-day`, removed in 0.2.0, and carry a hand-written date reset; no
+   test reads them (testing § 5).
+
+**Open for the design**, each with a recommendation:
+
+- *A fixture after a layout change.* D-48 migrates no run. Recommended: a
+  fixture run is rebuilt by replaying its inputs through the current commands,
+  so D-48 stands and no migration script exists. Alternative: small migration
+  scripts for test fixtures only, which amends D-48.
+- *Who starts a planner evaluation.* Each trial spends model tokens.
+  Recommended: the owner, at a slice's close or after a change to the
+  procedure, the skill, a tool contract or the model, never in the routine
+  suite.
+- *Where a trial session runs.* Outside this repository's Claude project, so
+  the development memory and CLAUDE.md stay out of it. How the skill runs
+  without a person in the loop is not checked yet.
+- *The benchmark's form*: § *What it has to produce, at minimum* above.
+
+**Out of scope**: an HTTP-recording library, a migration framework, model
+graders (testing § 4), and a separately maintained end-to-end suite.
 
 ## What slice 8's second route judged
 
@@ -123,8 +160,8 @@ the files the worker read (the schema read the example was meant to replace),
 and queries carrying terms the brief does not hold ("Siedlec" from the
 example, second run).
 
-This falls under the constraint in § *Two constraints on its design*: web
-search and fetch answers change between runs, and recording them means a stub
+This falls under docs/testing.md § 9's first assumption: web search and
+fetch answers change between runs, and recording them means a stub
 that replays a recorded retrieval to the worker; nothing in the repository
 does that yet. Without that stub, the behavioural half (order, cap, reads,
 off-brief queries, tokens) can still be compared across repeated live runs on

@@ -919,6 +919,9 @@ separate config file.
 
 ## Testing
 
+The approach — which suites exist, what a test asserts, how a fixture is kept
+— is [testing.md](testing.md). This section is the current suite's layout.
+
 The suite is offline and runs against the committed tracks in `example/`.
 Fixtures are in `tests/conftest.py`, and recorded Overpass responses are in
 `tests/fixtures/overpass/`.

@@ -33,6 +33,7 @@ for the session. QuickStart.md covers installing it.
 - docs/vision.md — the job, what makes a plan good, the non-negotiables
 - QuickStart.md — setup, the available commands, and the response contract
 - docs/development.md — code structure, module boundaries, conventions
+- docs/testing.md — the testing approach: suites, assertions, fixtures
 - docs/documentation.md — which document a rule belongs in, and how one
   document cites another instead of restating it
 - docs/specification.md — requirements, working assumptions, accepted decisions

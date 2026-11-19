@@ -21,6 +21,8 @@ executing trip planning.
   a decision rests on belongs in the slice file until the slice closes, then in
   the decision (docs/documentation.md § How a document stays current).
 - See docs/development.md for the code structure and conventions.
+- See docs/testing.md for the testing approach: the suites, what a test
+  asserts, and how fixtures are kept.
 - See docs/documentation.md for which document a rule belongs in; a rule
   stated in the wrong layer is inert or contradicted.
 - See QuickStart.md for setup and the available commands.

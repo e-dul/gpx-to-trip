@@ -105,7 +105,7 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 ```
 8c  engineering.md triaged, code structure               placeholder
     └── 8d  stop placement: rhythm, merge, detour as time  designed
-        └── 9   the benchmark, single-day regression coverage
+        └── 9   the benchmark, regression coverage, testing methods
             └── 9a  V1 refocused: multi-day decided, the rest cut   draft
                 └── 9b  research spends on what the day turns on  placeholder
                 └── 10  multi-day, the overnight area            placeholder
