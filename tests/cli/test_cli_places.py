@@ -1478,3 +1478,52 @@ def test_query_places_refuses_a_category_that_does_not_exist(capsys, tmp_path, s
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"unknown_category"}
+
+
+def _sourced_readings(tmp_path, source_ids: list[str]) -> str:
+    return _readings(
+        tmp_path,
+        [
+            {
+                "field": "mandatory_stops",
+                "line": "Zamek Grodno",
+                "name": "Zamek Grodno",
+                "kind": "attraction",
+                "minutes": 45,
+                "minutes_source_ids": source_ids,
+            },
+            {
+                "field": "mandatory_stops",
+                "line": "Biedronka",
+                "name": "Biedronka",
+                "kind": "resupply",
+            },
+        ],
+    )
+
+
+def test_sourced_minutes_citing_an_id_the_run_does_not_hold_are_refused(
+    capsys, tmp_path, single_day_gpx
+):
+    """minutes_origin: source rests on a record the run holds (slice 8d P24, D-90)."""
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+
+    code, envelope = _run(
+        capsys, "resolve-stops", _sourced_readings(tmp_path, ["web-zamek-1"]), "--run", run
+    )
+
+    assert code != EXIT_OK
+    issue = _issue(envelope, "minutes_source_not_recorded")
+    assert issue["detail"]["readings"] == [{"line": "Zamek Grodno", "source_ids": ["web-zamek-1"]}]
+    assert open_run(run).latest_document("stop-candidates") is None
+
+
+def test_sourced_minutes_citing_a_recorded_id_are_resolved(capsys, tmp_path, single_day_gpx):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+
+    code, envelope = _run(
+        capsys, "resolve-stops", _sourced_readings(tmp_path, ["osm-attraction-1"]), "--run", run
+    )
+
+    assert code == EXIT_OK, envelope
+    assert "minutes_source_not_recorded" not in _issue_codes(envelope)

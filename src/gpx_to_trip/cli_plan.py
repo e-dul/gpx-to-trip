@@ -12,7 +12,14 @@ from typing import Any
 
 from .assemble import judge_variant_day
 from .brief import BriefInputs, derive_brief, example_result
-from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
+from .cli_support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    outside_run_issues,
+    run_sources,
+    worker_result_paths,
+)
 from .geo import path_length_m
 from .gpx_io import load_track, slice_points, write_gpx
 from .models import (
@@ -44,7 +51,7 @@ from .report import (
     not_searched,
     report_template,
 )
-from .request import plan_input_issues
+from .request import plan_input_issues, spare_time_issues
 from .research import (
     BRIEF,
     MERGED_CANDIDATES,
@@ -1093,7 +1100,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     """
     run = open_run(args.run)
 
-    paths = [Path(name) for name in args.result] if args.result else _worker_result_paths(run)
+    paths = [Path(name) for name in args.result] if args.result else worker_result_paths(run)
     if not paths:
         return Result.input_error(
             "merge-research",
@@ -1257,16 +1264,6 @@ def _prefetched_source_ids(run: Run) -> set[str]:
     return ids
 
 
-def _worker_result_paths(run: Run) -> list[Path]:
-    """Every worker result saved in the run, in the order they were saved.
-
-    Read off the manifest rows ``save-worker-result`` and
-    ``save-research-plan`` wrote, so the contract, a plan, a merge or a draft
-    an agent left in ``workers/`` is never taken for a result (D-22).
-    """
-    return [run.path / str(row["path"]) for row in run.documents(WORKER_RESULT)]
-
-
 def _read_research_plan(run: Run) -> ResearchPlan | None:
     """The run's latest research plan, or None when it holds none or it is unreadable.
 
@@ -1343,41 +1340,6 @@ def _add_save_plan(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_save_plan)
 
 
-def _run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
-    """Every source record the run holds, by id, and the ids a worker marked conflicting.
-
-    Discovery's registers first, then the workers'.
-
-    The first record of an id is kept. Discovery's ids are per pass and
-    category, a worker's are its own, so a repeated id is the same record
-    read twice rather than two claims under one name.
-    """
-    found: dict[str, Source] = {}
-    paths = [run.path / str(row["path"]) for row in run.documents("sources")]
-    for path in paths:
-        try:
-            records = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for record in records if isinstance(records, list) else []:
-            try:
-                source = Source.model_validate(record)
-            except ValueError:
-                continue
-            found.setdefault(source.id, source)
-    conflicting: set[str] = set()
-    for path in _worker_result_paths(run):
-        try:
-            result = WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for source in result.sources:
-            found.setdefault(source.id, source)
-            if source.status == "conflicting":
-                conflicting.add(source.id)
-    return found, conflicting
-
-
 def _fill_sources(run: Run, plan: Plan) -> tuple[Plan, list[str]]:
     """The plan with the sources it owes and its register lacks, from the run.
 
@@ -1400,7 +1362,7 @@ def _fill_sources(run: Run, plan: Plan) -> tuple[Plan, list[str]]:
             *(day.overnight.source_ids if day.overnight is not None else ()),
         )
     }
-    held, conflicting = _run_sources(run)
+    held, conflicting = run_sources(run)
     missing = sorted((cited | conflicting) - plan.source_ids())
     filled = [held[source_id] for source_id in missing if source_id in held]
     if not filled:
@@ -1509,6 +1471,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             )
     request_relative = str(request_read.row["path"])
     refused = plan_input_issues(submitted.request, record, request_relative, candidates_request)
+    refused += spare_time_issues(record.request, submitted.days)
     if refused:
         return Result.from_issues(
             "save-plan", f"Refused: {refused[0].message} Nothing was saved.", None, refused
@@ -1887,7 +1850,7 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
     if args.worker_result:
         paths = [Path(name) for name in args.worker_result]
     elif args.run:
-        paths = _worker_result_paths(open_run(args.run))
+        paths = worker_result_paths(open_run(args.run))
 
     worker_results = None
     if paths is not None:

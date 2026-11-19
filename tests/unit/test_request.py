@@ -694,3 +694,27 @@ def test_a_lock_both_released_and_kept_is_refused():
 def test_a_release_needs_the_rider_s_words():
     with pytest.raises(ValueError):
         _locked(released=[{"line": _LOCK, "words": " "}])
+
+
+def test_agreed_spare_time_quotes_the_rider_itself_and_needs_no_stated_key():
+    """D-68: each entry carries the rider's words, so 'stated' does not repeat them."""
+    request = {
+        "title": "Bardo to Swidnica",
+        "track": "example/single-day.gpx",
+        "default_start_time": "09:00",
+        "limits": {"max_distance_km": 80.0},
+        "mandatory_stops": ["20 min in Świdnica"],
+        "spare_time_taken": [
+            {"day": 1, "minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Świdnica"]}
+        ],
+    }
+    stated = {
+        "limits": "I don't want more than 80 km",
+        "default_start_time": "nine in the morning",
+        "mandatory_stops": "Yes, 20 min — in Świdnica.",
+    }
+
+    review = review_request(_record(request=request, stated=stated))
+
+    assert "request_field_without_provenance" not in _codes(review)
+    assert "request_provenance_names_no_value" not in _codes(review)

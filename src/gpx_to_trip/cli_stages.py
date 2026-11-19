@@ -365,6 +365,8 @@ def _stop(stop: Any) -> dict[str, Any]:
         "at_km": stop.at_km,
         "arrival": stop.arrival,
         "minutes": stop.duration_min,
+        # Where the minutes came from (D-90): rider, source, effort or none.
+        "minutes_origin": stop.minutes_origin,
         # rider, or the rule that placed it (rhythm, effort) or the decision
         # that settled it (slice 8d P1). A stop that took no place has no
         # detour_min, which is what said "position" before 0.14.0.

@@ -903,3 +903,85 @@ def test_propose_stages_reports_a_fold_off_the_only_shop_once_with_its_variants(
     assert issue["detail"]["ref"] == "node/941" and issue["detail"]["day"] == 1
     assert len(issue["detail"]["variants"]) >= 1
     assert "Rabat" in issue["message"]
+
+
+# --- spare time the rider agreed (slice 8d task 10, D-68) ----------------------
+
+
+def _spare_time_run(capsys, tmp_path, single_day_gpx, taken: dict, lines=(), resolve=()) -> str:
+    """A 60 km day with room; the rider agreed 20 minutes; ``resolve`` places lines."""
+    places = [
+        _found("Rynek", 50.0, category="attraction", osm_id=951, tags={"tourism": "attraction"})
+    ]
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        60,
+        extra=places,
+        days=1,
+        limits={"max_day_duration_h": 8.0},
+        mandatory_stops=list(lines),
+        spare_time_taken=[taken],
+    )
+    candidates = [
+        StopCandidate(
+            candidate_id=candidate_id("mandatory_stops", line),
+            reading=StopReading(
+                field="mandatory_stops", line=line, name="Rynek", kind="attraction", minutes=20
+            ),
+            outcome=PlaceResolution(
+                osm_type="node", osm_id=951, category="attraction", at_km=50.0, offset_m=100.0
+            ),
+        )
+        for line in resolve
+    ]
+    open_run(run).write_revision(
+        "stop-candidates",
+        StopCandidates(
+            request_record="input/request-record-v1.json",
+            places="places/places-001.json",
+            candidates=candidates,
+        ).model_dump(mode="json"),
+        directory="stops",
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
+    return run
+
+
+AGREED = {"day": 1, "minutes": 20, "stated": "Yes, 20 min."}
+
+
+def test_save_plan_refuses_agreed_minutes_no_stop_line_holds(capsys, tmp_path, single_day_gpx):
+    """Slice 8's second run: "yes, 20 min" reached the day only as lines nothing checked."""
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+
+    code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code != EXIT_OK
+    issue = _issue(envelope, "spare_time_not_placed")
+    assert (issue["detail"]["agreed_minutes"], issue["detail"]["placed_minutes"]) == (20, 0)
+    assert not list((Path(run) / "plans").glob("plan-v*.json"))
+
+
+def test_save_plan_takes_agreed_minutes_a_stop_line_holds(capsys, tmp_path, single_day_gpx):
+    line = "20 min in Rynek"
+    taken = {**AGREED, "lines": [line]}
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, taken, lines=[line], resolve=[line])
+
+    code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert "spare_time_not_placed" not in _issue_codes(envelope)
+
+
+def test_save_plan_takes_agreed_minutes_the_rider_released_in_their_words(
+    capsys, tmp_path, single_day_gpx
+):
+    released = {**AGREED, "released": "Forget the extra 20 minutes, we'll ride on."}
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, released)
+
+    code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code == EXIT_OK, envelope

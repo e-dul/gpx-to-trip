@@ -23,7 +23,14 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from .models import NESTED_REQUEST_FIELDS, RequestAmendment, RequestRecord, TripRequest
+from .models import (
+    NESTED_REQUEST_FIELDS,
+    DayPlan,
+    RequestAmendment,
+    RequestRecord,
+    TripRequest,
+    candidate_id,
+)
 from .result import Issue
 
 __all__ = [
@@ -34,6 +41,7 @@ __all__ = [
     "plan_input_issues",
     "review_request",
     "set_fields",
+    "spare_time_issues",
 ]
 
 # Fields a rider decides and the agent may not. A mandatory stop or a locked
@@ -83,6 +91,10 @@ HANDED_OVER_FIELDS: tuple[str, ...] = ("title", "track")
 # either the rider's or an assumption, never a fact about the request.
 ALWAYS_ACCOUNTED_FIELDS: tuple[str, ...] = ("default_start_time",)
 
+# Fields whose every entry quotes the rider itself, so the field is accounted
+# for by its own entries rather than by a key in 'stated' (D-68).
+SELF_QUOTING_FIELDS: tuple[str, ...] = ("spare_time_taken",)
+
 
 def set_fields(request: TripRequest) -> list[str]:
     """The request's fields that carry a value, so each can be accounted for.
@@ -118,6 +130,7 @@ def accounted_fields(record: RequestRecord) -> set[str]:
     """
     named = {*record.stated, *record.assumed, *record.derived}
     accounted = {key for key in named if "." not in key}
+    accounted |= {field for field in SELF_QUOTING_FIELDS if getattr(record.request, field)}
     for field in NESTED_REQUEST_FIELDS:
         if field in accounted:
             continue
@@ -412,6 +425,56 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
                     "make a plan fit (R-02)."
                 ),
                 detail={"limits": set_limits},
+            )
+        )
+    return issues
+
+
+def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
+    """Each day's agreed spare minutes a plan does not place (slice 8d task 10, D-68).
+
+    The day's stops answering the entry's lines -- joined by ``candidate_id``,
+    never by name -- hold the minutes it agreed, or the plan is refused,
+    ``spare_time_not_placed``. A plan that dropped a line, or never got one,
+    reads otherwise as a plan with fewer stops. An entry the rider released in
+    their own words needs no placing (D-72's release).
+    """
+    by_day = {day.day: day for day in days}
+    issues: list[Issue] = []
+    for taken in request.spare_time_taken:
+        if taken.released is not None:
+            continue
+        ids = {candidate_id("mandatory_stops", line) for line in taken.lines}
+        day = by_day.get(taken.day)
+        placed = sum(
+            stop.duration_min
+            for stop in (day.stops if day is not None else [])
+            if stop.candidate_id in ids
+        )
+        if placed + 0.5 >= taken.minutes:
+            continue
+        issues.append(
+            Issue(
+                code="spare_time_not_placed",
+                severity="error",
+                message=(
+                    f"The rider agreed to {taken.minutes:g} more minutes on day {taken.day} "
+                    f"({taken.stated!r}), and this plan's stops answering "
+                    + (
+                        ", ".join(repr(line) for line in taken.lines)
+                        if taken.lines
+                        else "no line, since spare_time_taken names none"
+                    )
+                    + f" hold {placed:g}. Place them as stop lines (§5's proposal, the "
+                    "rider's yes), or record the rider's release in their words in "
+                    "spare_time_taken.released."
+                ),
+                detail={
+                    "day": taken.day,
+                    "agreed_minutes": taken.minutes,
+                    "placed_minutes": placed,
+                    "lines": list(taken.lines),
+                },
             )
         )
     return issues

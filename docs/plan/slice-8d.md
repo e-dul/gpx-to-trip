@@ -1,7 +1,7 @@
 # Slice 8d — stop placement: the rider's rhythm, one merge of marks, and the detour as time
 
-**Status: designed in its decisions, not started** (owner, 2026-11-18);
-§ *Proposals to settle before the build* awaits the owner's approval. Split
+**Status: built in 0.14.0** (2026-11-19), tasks 1–11, P1–P24 decided; the
+closing run, which the owner drives, is what remains. Split
 out of slice 8b on 2026-11-18, after the design; it runs before slice 8c
 (PLAN.md § Slice order, owner 2026-11-19), so 8c's triage reads the
 stop-placement notes against 8d built and its moves do not break what this
@@ -257,7 +257,7 @@ From the readiness review of 2026-11-19, each with the recommendation the build
 takes unless the owner decides otherwise. **Decided by the owner on 2026-11-19: P1, P5
 and P6 as recommended; P2 by decision 4.1, which already settles it.** P3, P4, P8,
 P10 and P12–P17 as recommended; P7, P9 (option B, which amends P1) and P11 as revised.
-P18–P23, task 7's design, put to the owner and accepted as recommended on 2026-11-19.
+P18–P23, task 7's design, put to the owner and accepted as recommended on 2026-11-19; P24, task 9's, option A.
 
 | # | Question | Recommendation | Task |
 | --- | --- | --- | --- |
@@ -284,6 +284,7 @@ P18–P23, task 7's design, put to the owner and accepted as recommended on 2026
 | P21 **decided** | "The report lists them." | `save-report` writes *Backups between stops* from the plan, a line per stretch, no marker. | 7 |
 | P22 **decided** | Research only where the day turns on it. | Option A: the services' triggers are `meal` and `sole_backup` from the selected day; `need` and `dependency` go with `LONG_GAP_KM`; D-82 superseded by D-88; `rank-candidates` refused without a selection, its span the day's, `--from-km`/`--to-km` gone. Recorded rankings load with their old triggers null. | 7 |
 | P23 **decided** | When §4.1 asks about services. | `supplies_gap` in `readings` where the request states no `resupply_every` and a day's stretch with no `supplies` place is longer than `break_every`'s interval, else an hour's riding; the food half is task 8's `meal_in_food_gap` in the same list. | 7, 8 |
+| P24 **decided** | How a source's minutes reach a stop (task 9's `source` row): no path set one. | Option A: through the request (D-60) -- the rider's yes to §5's proposal is a line whose reading carries `minutes_source_ids`; `resolve-stops` checks each against the run's register. Option B, `propose-stages` reading the merge, rejected. | 9 |
 
 ## The tasks
 
@@ -294,7 +295,7 @@ in § *Proposals to settle before the build*. **Spec** names the entries a task
 records, amends or supersedes in docs/specification.md.
 
 1. **The effort model's rider fields** (decision 1): the climbing field, and
-   the meal beside the budget. **Built 2026-11-19**, not yet versioned:
+   the meal beside the budget. **Built 2026-11-19**, versioned 0.14.0:
    `RiderFacts.rest_minutes_per_climb_step`, the meal beside the budget,
    `StopPlan.break_budget_minutes` (the floor task 4 reads), `_afford_meals`
    deleted; A-12, D-14, D-34 and D-54 amended.
@@ -306,7 +307,7 @@ records, amends or supersedes in docs/specification.md.
 2. **The break rhythm and the resupply rhythm as one `StopRhythm`** (decision
    2, P7), read by `propose-stages`.
    Spec: D-81 amended (both rhythms are preferences, not rider facts, so D-54
-   is untouched). **Built 2026-11-19**, not yet versioned: `StopRhythm`
+   is untouched). **Built 2026-11-19**, versioned 0.14.0: `StopRhythm`
    for both fields, the pre-0.14.0 bare interval read as `{every:
    <interval>}` (backups), the readers (`rank-candidates`, `query-places`) on
    `.every`. `propose-stages` reads them in task 3, which places by them;
@@ -316,7 +317,7 @@ records, amends or supersedes in docs/specification.md.
    `resupply_every: {every: {minutes: 30}}`, and `stop_preferences` holds
    neither.
 3. **The merge of marks** (decision 3), replacing `absorb_breaks`. **Built
-   2026-11-19**, not yet versioned: `derive_stop_plan` merges in one pass
+   2026-11-19**, versioned 0.14.0: `derive_stop_plan` merges in one pass
    (`_merge_marks`); the rhythms ride on `TripPacing`, so the split, the
    adjustment's replay and the validation place by them too;
    `PlannedStop.purposes` uses `StopKind` (`attraction` for a visit);
@@ -337,7 +338,7 @@ records, amends or supersedes in docs/specification.md.
    not move the meal; a rhythm with no length takes the effort budget's share;
    a mark in the final hour is placed under a rhythm (P10).
 4. **The floor** (decision 1): `stop_time_below_effort_floor`, and the
-   proposal it hands §4.1. **Built 2026-11-19**, not yet versioned:
+   proposal it hands §4.1. **Built 2026-11-19**, versioned 0.14.0:
    `schedule._effort_floor`, in the day's violations; §4.1 in the skill and
    the procedure; A-12 and L-11. Found in the build: a rider's line with no
    minutes that nothing folds into reset the break clock and left the effort
@@ -375,7 +376,7 @@ records, amends or supersedes in docs/specification.md.
    `REACH_OFFSET_M` and `NEAR_REACH_OFFSET_M` are gone from `stops`, `resolve`
    and `ranking`.
 6. **The weight per purpose** (decision 5), fitted on both routes. **Built
-   2026-11-19**, not yet versioned: A-19's figures in `weights.py`, read
+   2026-11-19**, versioned 0.14.0: A-19's figures in `weights.py`, read
    for the stop's purpose by matching, area options, readings, decided stops
    and `query-break`; a break rhythm's `prefer` rides on the rule stop; the
    rider's `interest_categories` enter the weight; D-87 supersedes D-32
@@ -421,7 +422,7 @@ records, amends or supersedes in docs/specification.md.
    rhythm.
 8. **What a move takes away, and a settle no longer carried** (decision 7:
    `only_service_removed`, `settle_not_carried`), and the `meal_in_food_gap`
-   reading. **Built 2026-11-19**, not yet versioned: D-89 for the two
+   reading. **Built 2026-11-19**, versioned 0.14.0: D-89 for the two
    findings, D-88 states the reading; the merge records where each folded mark
    was due (`folded_at_km` on `break_absorbed_by_rider_stop`). Decided within
    the go: food and supplies counted per category, so a café does not stand in
@@ -439,23 +440,43 @@ records, amends or supersedes in docs/specification.md.
    to the pond shore, the Platforma stop absorbing the Rabat rest, the meal
    mark at km 44–48 inside the km 24.6–81.1 food gap, `adjustment-v1`'s Dino
    settle on a place a rider line now holds.
-9. **The visit's origin** (decision 6, P9).
+9. **The visit's origin** (decision 6, P9). **Built 2026-11-19**, versioned 0.14.0, with P24 option A
+   (owner, 2026-11-19: a source's figure reaches the day through the request,
+   D-60 kept): `PlannedStop.minutes_origin`, set by the merge (the longer
+   length's), `StopAddition.minutes_origin`, `StopReading.minutes_source_ids`
+   (refused without minutes; `resolve-stops` refuses an id the run's register
+   does not hold, `minutes_source_not_recorded`); the compact row's
+   `minutes_origin`; `run_sources` and `worker_result_paths` moved to
+   `cli_support`. D-90 recorded, cited from procedure §1, §3.1, §5 and §6.
    Spec: one `D-` entry for the three-row rule, cited from §1, §3.1, §5 and §6.
    Done when: a stop with the rider's minutes, one with a source's, an effort
    break, and a visit with neither each carry their `minutes_origin`, and the
    last is zero, not the effort share.
 10. **Spare time's typed record** (decision 7): `spare_time_taken`,
-    `spare_time_not_placed`, and the labelled windows with their room.
+    `spare_time_not_placed`, and the labelled windows with their room. **Built 2026-11-19**, versioned 0.14.0: `SpareTimeTaken`
+    `{day, minutes, stated, lines, released}` on `TripRequest`, self-quoting
+    (no `stated` key), its lines checked against `mandatory_stops` until
+    released, one entry per day; `request.spare_time_issues` in `save-plan`,
+    joined by `candidate_id`, refusing fewer placed minutes than agreed;
+    `spare_time` entries' labelled `windows`, the one the day ends in first.
+    D-68 amended, the release citing D-72. Decided within the go: `lines` names
+    which stop lines hold the minutes, since nothing else told a spare-time
+    line from any other; a release takes the rider's words on the entry, not a
+    separate list.
     Spec: D-68 amended; the release cites D-72.
     Done when: `save-plan` refuses a plan with agreed minutes and no stop line
     holding them, and accepts it with the release in the rider's words.
-11. **A decided stop carried across an edited line** (§ *From pass 8b-1*, P6).
+11. **A decided stop carried across an edited line** (§ *From pass 8b-1*, P6). **Built 2026-11-19** in 0.14.0: `resolve._carry_decisions`
+    pairs a dropped decision with the one line reading its place fields that no
+    other decision claims, `stop_decision_carried_across_edit` (info); two such
+    lines, or a changed field, drop it; the warning names `settle-stop`. D-55
+    amended.
     Done when: a test where only the minutes change keeps the settled place
     with the `info` issue, one where the settlement changes drops it, and one
     where two new lines share the place fields drops it.
 
-The package takes a minor version, 0.13.0 to 0.14.0, once at the end unless a
-run falls between tasks: the request's rider fields and the plan's stops
+The package took a minor version, 0.13.0 to 0.14.0, once at the end (2026-11-19), since
+no run fell between tasks: the request's rider fields and the plan's stops
 change shape. A-12's meal beside the budget lengthens every default day by its
 meal's minutes, so existing expected durations change with task 1; that is
 the rule changing, recorded in the A-12 amendment, not an assertion weakened.

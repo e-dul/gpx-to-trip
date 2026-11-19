@@ -508,6 +508,38 @@ class RiderPreferences(StrictModel):
         return value
 
 
+class SpareTimeTaken(StrictModel):
+    """Minutes of a day's room the rider agreed to fill, and the lines that place them (D-68).
+
+    The closest existing type is a ``mandatory_stops`` line, and it cannot hold
+    the invariant this exists for: **an amount the rider agreed to, kept apart
+    from where it went** -- the lines say where, this says how much and in whose
+    words, so a plan that drops a line, or never gets one, is caught against the
+    figure rather than read as a plan with fewer stops (slice 8d decision 7).
+    """
+
+    day: PositiveInt
+    minutes: PositiveFloat = Field(description="The minutes the rider agreed to, their figure.")
+    stated: BoundedText = Field(
+        description="The rider's own words agreeing, quoted: 'yes, 20 min'.",
+    )
+    lines: OneLineList = Field(
+        default_factory=list,
+        description=(
+            "The mandatory_stops lines, verbatim, that place these minutes: §5's proposal "
+            "the rider said yes to (D-83's '20 min in Świdnica'). save-plan refuses a plan "
+            "whose stops answering them hold fewer minutes, spare_time_not_placed."
+        ),
+    )
+    released: BoundedText | None = Field(
+        default=None,
+        description=(
+            "The rider's own words giving the minutes up, as a released lock is given up "
+            "(D-72): with them, the plan need not place the minutes."
+        ),
+    )
+
+
 class TripRequest(StrictModel):
     """The user's request: route, dates, limits, and fixed decisions.
 
@@ -556,7 +588,33 @@ class TripRequest(StrictModel):
         default_factory=list,
         description="Decisions the user has accepted; corrections must preserve these.",
     )
+    spare_time_taken: list[SpareTimeTaken] = Field(
+        default_factory=list,
+        description=(
+            "Each day's room the rider agreed to fill at §4.1, with their figure and words "
+            "and the stop lines placing it (D-68). Each entry quotes the rider itself, so "
+            "it needs no 'stated' key of its own."
+        ),
+    )
     notes: BoundedText | None = None
+
+    @model_validator(mode="after")
+    def _spare_time_lines_are_stops(self) -> TripRequest:
+        """A line placing agreed minutes is a stop line of this request, until released."""
+        for taken in self.spare_time_taken:
+            if taken.released is not None:
+                continue
+            missing = [line for line in taken.lines if line not in self.mandatory_stops]
+            if missing:
+                raise ValueError(
+                    f"spare_time_taken for day {taken.day} names "
+                    f"{', '.join(repr(line) for line in missing)}, which mandatory_stops does "
+                    "not hold. The lines placing the minutes are stop lines, verbatim."
+                )
+        days = [taken.day for taken in self.spare_time_taken]
+        if len(days) != len(set(days)):
+            raise ValueError("spare_time_taken holds a day more than once: one entry per day")
+        return self
 
     @field_validator("time_zone")
     @classmethod
@@ -1388,6 +1446,17 @@ class PlannedStop(StrictModel):
             "rider's avg_speed_kmh or the flat speed. A straight line, so a lower bound "
             "(D-86). Zero for a stop over a settlement, which is on the route (D-83); None "
             "where no place was taken."
+        ),
+    )
+    minutes_origin: Literal["rider", "source", "effort", "none"] | None = Field(
+        default=None,
+        description=(
+            "Where duration_min came from (D-90): rider -- the rider's figure, a rhythm's "
+            "included; source -- a source's figure the rider agreed to, its ids in "
+            "source_ids; effort -- the effort model's share or A-12's meal; none -- no "
+            "figure, so zero and the stop is ridden past. After a merge, the longer "
+            "length's. placement.placed_by says where the stop is; this, how long. None on "
+            "a plan saved before 0.14.0, which is unknown."
         ),
     )
     purposes: list[StopKind] = Field(
@@ -2793,6 +2862,22 @@ class StopReading(StrictModel):
             "rider for one figure; any tolerance they add stays in the line's words."
         ),
     )
+    minutes_source_ids: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Where minutes is a source's figure the rider agreed to -- a visit_minutes "
+            "finding put to them at \u00a75 and taken as a line ('Twierdza, 45 min, as the "
+            "site states') -- the source ids it was read from, each in the run's register. "
+            "The stop's minutes_origin is then source rather than rider (D-90). Empty for "
+            "the rider's own figure; never without minutes."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _sourced_figure(self) -> StopReading:
+        if self.minutes_source_ids and self.minutes is None:
+            raise ValueError("minutes_source_ids names the sources of minutes, and none is given")
+        return self
 
     @field_validator("line", "name", "settlement")
     @classmethod

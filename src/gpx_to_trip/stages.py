@@ -39,6 +39,7 @@ from .models import (
     StageStrategy,
     StageVariant,
     StopCandidate,
+    StopReading,
     StopSpan,
     StretchBackups,
     TripRequest,
@@ -556,7 +557,8 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
         at_km = _candidate_km(candidate)
         if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
             continue
-        minutes = candidate.reading.minutes
+        reading = candidate.reading
+        minutes = reading.minutes
         additions.append(
             StopAddition(
                 name=_stop_name(candidate),
@@ -566,11 +568,26 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
                     + ("" if minutes is not None else "; no length was given, so it counts as 0")
                 ),
                 at_km=at_km,
-                kind=candidate.reading.kind,
+                source_ids=list(reading.minutes_source_ids),
+                kind=reading.kind,
                 ref=candidate.candidate_id,
+                minutes_origin=_minutes_origin(reading),
             )
         )
     return additions
+
+
+def _minutes_origin(reading: StopReading) -> str:
+    """Where a rider's line's minutes come from (D-90): theirs, a source's, or none.
+
+    A figure with the sources it was read from is the source's, put in the
+    request by the rider's yes (D-60, slice 8d P24); a figure alone is the
+    rider's, 0 included -- the rider riding past. No figure is none: zero, and
+    never the effort model's share (decision 6).
+    """
+    if reading.minutes is None:
+        return "none"
+    return "source" if reading.minutes_source_ids else "rider"
 
 
 def _assess(
@@ -700,6 +717,7 @@ def _decided(
             "name": _stop_name(candidate),
             "kind": reading.kind,
             "duration_min": duration,
+            "minutes_origin": load.get("minutes_origin") or _minutes_origin(reading),
             "at_km": at_km,
             "candidate_id": candidate.candidate_id,
             "resolution": outcome.resolution,
@@ -718,11 +736,13 @@ def _decided(
                 else "; no length was given, so it counts as 0."
             ),
         }
+        # The sources a sourced figure was read from are the stop's (D-90).
+        stop["source_ids"] = list(reading.minutes_source_ids)
         if isinstance(outcome, PlaceResolution):
             stop["osm_type"] = outcome.osm_type
             stop["osm_id"] = outcome.osm_id
         elif isinstance(outcome, PositionResolution) and outcome.settlement:
-            stop["source_ids"] = list(discovered.source_ids.get("settlement", []))
+            stop["source_ids"] += list(discovered.source_ids.get("settlement", []))
             # Over a settlement the stop is on the route: no detour (D-83, D-86).
             stop["detour_min"] = 0.0
         stops.append(stop)
@@ -1352,6 +1372,10 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
     is not invented -- nor for a day with no room, whose verdict is the limit
     check's. A day whose climbing is unmeasured has an understated duration, so
     its room is unknown and said to be, never computed.
+
+    Each entry lists the day's labelled windows (D-83), the one the day ends in
+    first, so the agent proposes where the minutes go -- "20 min in Świdnica" --
+    against the room it lists (slice 8d decision 7).
     """
     if limits.max_day_duration_h is None and limits.max_finish_time is None:
         return []
@@ -1361,6 +1385,7 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
         total, buffer = schedule.get("total_time_h"), schedule.get("buffer_h")
         if total is None or buffer is None:
             continue
+        characteristics = next((c for c in variant.day_characteristics if c.day == day.day), None)
         entry: dict[str, Any] = {
             "day": day.day,
             "deadline": None,
@@ -1368,6 +1393,18 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
             "buffer_minutes": round(buffer * 60.0),
             "room_minutes": None,
             "outcome": "unknown",
+            "windows": [
+                {
+                    "label": ", ".join(group.settlements),
+                    "from_km": group.from_km,
+                    "to_km": group.to_km,
+                    "categories": list(group.categories),
+                }
+                for group in sorted(
+                    characteristics.settlements if characteristics else [],
+                    key=lambda g: -g.to_km,
+                )
+            ],
         }
         # The hours from the day's start to its deadline: the finish time the
         # rider gave where there is one (D-74), else the start plus the

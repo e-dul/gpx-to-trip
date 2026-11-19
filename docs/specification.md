@@ -2184,9 +2184,18 @@ agent's or the rider's choice afterwards.
   the run's newest version keeps the outcome a decision gave it there, a place
   refilled from the pass; the response lists them as `carried`. A decided
   outcome is marked `decided` by `save-stop-candidates` when it changes one,
-  never by the agent's draft, and the tool's own outcomes are made afresh. A
-  decision that cannot be kept — its line gone, read differently, or its place
-  not in the pass — is `stop_decision_not_carried`, a warning.
+  never by the agent's draft, and the tool's own outcomes are made afresh. **A
+  line edited without moving its place keeps it too** (amended 2026-11-19, slice
+  8d task 11): where exactly one line of the new version reads the same place
+  fields — name, settlement, category, `at_km`, kind — whatever its words or
+  minutes, and no decision of its own claims it, the decision moves to that
+  line, `stop_decision_carried_across_edit` (info). Pass 8b-1's correction
+  "…; merge total 40min" changed only the minutes and dropped the lunch's
+  place, which an agent missing the warning would have planned at Bielawa's
+  node. A decision that cannot be kept — its line gone, read differently, two
+  lines sharing its place fields, or its place not in the pass — is
+  `stop_decision_not_carried`, a warning naming `settle-stop` to decide it
+  again.
 - **The rider's minutes travel in the reading** (`StopReading.minutes`), read
   from that line's own words. They outrank every other origin of a visit's
   length, and since a revision cannot change a reading nothing adjusts them; a
@@ -2708,6 +2717,18 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   where the time goes is the agent's proposal at §6, first the dense stretch
   the day ends in. A conflict a filled hour causes is reported when it happens,
   by `adjust-variant`'s day verdict and `off_ride_time_passes_the_day_limit`.
+- **The answer is a typed record** (amended 2026-11-19, slice 8d decision 7):
+  `TripRequest.spare_time_taken`, one entry per day — the minutes the rider
+  agreed, their words, and the `mandatory_stops` lines placing them, which
+  quote the entry itself rather than a `stated` key. Each entry lists the
+  day's labelled windows (D-83), the one the day ends in first, so the
+  proposal names a place ("20 min in Świdnica") against the room. `save-plan`
+  refuses a plan whose stops answering those lines, joined by `candidate_id`,
+  hold fewer minutes than agreed (`spare_time_not_placed`), unless the entry
+  carries the rider's release in their own words, as a released lock does
+  (D-72). Slice 8's second run turned "yes, 20 min" into four lines spread
+  along the route that the rider saw only in the final stop table, and nothing
+  read the agreement back.
 
 **A worked example, D-39's.** Run 1 of slice 7e: start 09:00, a hard finish of
 17:00 (`max_day_duration_h` 8), a buffer of 1.0 h, and the day free at 13:54.
@@ -3611,6 +3632,41 @@ break, and plan v2 was built without the adjustment and without a word.
 Rejected: refusing the change (the rider may want the pond); counting food and
 supplies as one service (a café is not the shop a rider needed); reading the
 backups' cap (the count is the category's, over everything discovered).
+
+### D-90 — A stop's minutes come from the rider, a source, the effort model, or nowhere
+
+Slice 8d decision 6 (settled 2026-11-09) and P9, P24 (owner 2026-11-19; built
+2026-11-19). Every stop says where its length came from, `PlannedStop.minutes_origin`:
+
+| Origin | The minutes are | How they reach the day |
+| --- | --- | --- |
+| `rider` | the rider's figure (D-55), a rhythm's `minutes` included, 0 a stop ridden past | a request line or rhythm |
+| `source` | a source's figure the rider agreed to, its ids in the stop's `source_ids` | a request line whose reading carries `minutes_source_ids` (§5's proposal, the rider's yes) |
+| `effort` | the effort model's share of the break budget, or A-12's meal | the merge of marks (D-85) |
+| `none` | zero: no figure, so the stop is ridden past | a rider's line with no minutes |
+
+After a merge the stop takes the longer length's origin. A visit never falls
+back to `effort`: a line with no figure is zero, not a share of the break
+budget, since a researched visit is an addition beside that budget (D-38);
+a rule mark folding into it is the merge, and gives its own origin with its
+minutes. `placement.placed_by` says where a stop is, this how long: they
+differ for a rhythm without minutes, the lock case and a merge whose longer
+length was the folded mark's. A source's figure reaches the day only through
+the request (D-60): `resolve-stops` refuses a reading citing an id the run's
+register does not hold (`minutes_source_not_recorded`), so `source` never rests
+on a retrieval nobody made (D-17). `stop_preferences` is a stance, never a
+figure, and nothing scales one. A plan saved before 0.14.0 has no origin, which
+is unknown.
+
+Reason: a stop's duration had three possible origins and nothing said which,
+so "Zamek 15 min" read the same whether the rider said it, a site stated it, or
+the budget's division produced it — and the last is a share, not a
+recommendation (D-34).
+
+Rejected: the source's figure taken from the merged research by
+`propose-stages` (P24 B: minutes the rider never approved, against D-60); the
+effort share as a visit's fallback (an invented length for a stop nobody
+timed).
 
 ## 10. Retired ids
 

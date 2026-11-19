@@ -436,7 +436,9 @@ and detour — and, where the request states `max_day_duration_h`, each day's
 `spare_time`: the deadline, `day_end_time`, the buffer, the room left with the
 buffer included, and an outcome. `ask` is a buffer's worth of room or more, a
 question for the rider; `suggest` is less, for the report; `unknown` is a day
-whose climbing is unmeasured; a day with no room has no entry (D-68).
+whose climbing is unmeasured; a day with no room has no entry (D-68). Each
+entry's `windows` are the day's labelled windows, the one it ends in first —
+where a proposal of the rider's agreed minutes starts.
 `max_finish_time` is the deadline where the request gives one (D-74). Each day's
 `schedule.daylight` holds sunrise, sunset and civil dusk at its ends on its date,
 read from the request's track in its `time_zone`, or `known: false` with the
@@ -447,7 +449,8 @@ opens the document with a script: start, riding start, finish and day-end
 times; `riding`, `stop_time`, `buffer` and `total` each as whole `minutes` and
 as the `text` to quote (`4 h 22 min`); sunset; and one row per stop —
 `break_id` (the name `adjust-variant` and `query-break` take, null for a stop
-no rule placed), name, kind, `at_km`, `arrival`, `minutes`, `placed_by`
+no rule placed), name, kind, `at_km`, `arrival`, `minutes`, `minutes_origin`
+(`rider`, `source`, `effort` or `none` at zero, D-90), `placed_by`
 (`rider`, the rule — `rhythm` or `effort` — or `decision`), `purposes` (what
 the stop serves: its kind, then each mark that folded into it, D-85),
 `detour_min` (out and back to its place, counted in the day; null for a stop
@@ -779,11 +782,16 @@ substring and never breaks a tie.
 The request version is `--request`, the discovery pass `--places`, each
 defaulting to the run's newest; the response names both. A reading of a line
 the record does not hold, or a mandatory line with no reading, refuses the
-call and writes nothing. Writes `stops/stop-candidates-v<N>.json`, and a run
+call and writes nothing, as does a reading whose `minutes_source_ids` cite an
+id the run's register does not hold (`minutes_source_not_recorded`, D-90).
+Writes `stops/stop-candidates-v<N>.json`, and a run
 with no stop lines writes an empty one: the call is required for `complete`.
 An outcome `save-stop-candidates` decided in the newest version (`decided`) is
-kept for a line read the same way, listed in `carried`; one that cannot be kept is the
-warning `stop_decision_not_carried` (D-55).
+kept for a line read the same way, or for the one line of the new version that
+reads the same place fields — name, settlement, category, `at_km`, kind — when
+only its words or minutes changed (`stop_decision_carried_across_edit`, info),
+listed in `carried`; one that cannot be kept, two lines sharing its fields
+included, is the warning `stop_decision_not_carried` (D-55).
 
 ### save-stop-candidates
 
@@ -952,7 +960,11 @@ variant marked provisional; a count other than the variant's days is refused
 from is `judgement_without_selection`. The row names the selection and the
 judgements, and the response the `variant_id` (D-59). Where `adjust-variant`
 has adjusted the current selection, the newest adjustment's variant is used and
-named instead (D-60).
+named instead (D-60). A plan whose stops on a day's `spare_time_taken.lines`
+hold fewer minutes than the rider agreed is refused, `spare_time_not_placed`,
+unless the entry carries the rider's release in their words (D-68, D-72); a
+settle of an earlier selection the plan does not carry is `settle_not_carried`
+(D-89).
 
 Saving checks the plan's structure, not its truth. A plan that saves cleanly
 has had nothing verified; run `validate-plan` for the checks.

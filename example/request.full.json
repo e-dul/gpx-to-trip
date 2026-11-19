@@ -27,6 +27,16 @@
   "locked_decisions": [
     "Day 2 ends in Nowy Sacz."
   ],
+  "spare_time_taken": [
+    {
+      "day": 2,
+      "minutes": 40,
+      "stated": "Yes, 40 minutes in the old town.",
+      "lines": [
+        "Nowy Sacz old town"
+      ]
+    }
+  ],
   "notes": "Exercises every field of TripRequest, so it is a complete template rather than the README scenario. Trip dates are set, so day dates follow from start_date.",
   "preferences": {
     "interests": [

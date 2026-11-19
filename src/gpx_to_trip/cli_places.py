@@ -23,6 +23,7 @@ from .cli_support import (
     newest_request,
     outside_run_issues,
     progress,
+    run_sources,
 )
 from .geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
@@ -1186,6 +1187,9 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     readings = _read_draft(command, args.readings, StopReadings)
     if isinstance(readings, Result):
         return readings
+    unrecorded = _unrecorded_minute_sources(run, readings)
+    if unrecorded:
+        return Result.from_issues(command, "Nothing was resolved.", None, unrecorded)
 
     outside = inputs_outside(run, [("request", args.request), ("places", args.places)])
     containment = outside_run_issues(command, outside, str(run.path))
@@ -1231,6 +1235,36 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         lead="Resolved",
         extra={},
     )
+
+
+def _unrecorded_minute_sources(run: Run, readings: StopReadings) -> list[Issue]:
+    """A reading whose sourced minutes cite an id the run's register does not hold (D-90).
+
+    A figure is the source's only where the source is a record the run holds --
+    discovery's or a worker's -- so ``minutes_origin: source`` never rests on an
+    id nobody retrieved (D-17).
+    """
+    held, _ = run_sources(run)
+    missing = [
+        {"line": reading.line, "source_ids": sorted(set(reading.minutes_source_ids) - set(held))}
+        for reading in readings.readings
+        if set(reading.minutes_source_ids) - set(held)
+    ]
+    if not missing:
+        return []
+    return [
+        Issue(
+            code="minutes_source_not_recorded",
+            severity="error",
+            message=(
+                f"{len(missing)} reading(s) give minutes from sources this run does not hold: "
+                + "; ".join(f"{m['line']!r} cites {', '.join(m['source_ids'])}" for m in missing)
+                + ". Cite the visit_minutes finding's own source ids from the merged research, "
+                "or leave minutes_source_ids out where the figure is the rider's."
+            ),
+            detail={"readings": missing},
+        )
+    ]
 
 
 def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:

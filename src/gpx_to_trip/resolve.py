@@ -662,11 +662,25 @@ def resolve_stops(
     )
 
 
+def _place_fields(reading: StopReading) -> tuple[Any, ...]:
+    """What a reading says the stop's place is, apart from its words and minutes."""
+    return (reading.name, reading.settlement, reading.category, reading.at_km, reading.kind)
+
+
 def _carry_decisions(
     candidates: list[StopCandidate], previous: StopCandidates, places: Sequence[Place]
 ) -> tuple[list[StopCandidate], list[str], list[Issue]]:
-    """Each decided outcome of ``previous`` kept on the line it was decided for."""
+    """Each decided outcome of ``previous`` kept on the line it was decided for.
+
+    The same line read the same way keeps its decision. A line edited without
+    moving its place -- the minutes corrected, the words reworded -- keeps it
+    too, where exactly one line of this version reads the same place fields
+    (name, settlement, category, ``at_km``, kind) and no decision of its own
+    claims it (slice 8d task 11, P6), reported as carried across an edited
+    line. A changed place field, or two lines sharing the fields, drops it.
+    """
     fresh = {c.candidate_id: c for c in candidates}
+    decided_ids = {c.candidate_id for c in previous.candidates if c.decided}
     kept: dict[str, StopResolution] = {}
     issues: list[Issue] = []
     for before in previous.candidates:
@@ -674,13 +688,31 @@ def _carry_decisions(
             continue  # the tool's own outcome, which this call makes afresh
         now = fresh.get(before.candidate_id)
         reason = None
-        if now is None:
-            reason = "its line is not in this request version"
-        elif now.reading != before.reading:
-            reason = "its line was read differently this time"
+        target = before.candidate_id
+        edited = False
+        if now is None or now.reading != before.reading:
+            same_place = [
+                c
+                for c in candidates
+                if _place_fields(c.reading) == _place_fields(before.reading)
+                and c.candidate_id not in kept
+                # A line whose own id is another decision's is that decision's.
+                and (c.candidate_id == before.candidate_id or c.candidate_id not in decided_ids)
+            ]
+            if len(same_place) == 1:
+                target, edited = same_place[0].candidate_id, True
+            elif len(same_place) > 1:
+                reason = (
+                    f"{len(same_place)} lines of this version read its place fields, so which "
+                    "one it was decided for is not known"
+                )
+            elif now is None:
+                reason = "its line is not in this request version"
+            else:
+                reason = "its line was read differently this time"
         outcome: StopResolution | Issue = before.outcome
         if reason is None and isinstance(outcome, PlaceResolution):
-            outcome = _refilled(outcome, places, before.candidate_id)
+            outcome = _refilled(outcome, places, target)
             if isinstance(outcome, Issue):
                 reason = "its place is not in this discovery pass"
         if reason is not None or isinstance(outcome, Issue):
@@ -690,12 +722,24 @@ def _carry_decisions(
                     "warning",
                     f"{before.candidate_id} was decided as {before.outcome.resolution} in the "
                     f"previous version, and the decision is not kept: {reason}. Decide it "
-                    "again with save-stop-candidates if it still holds.",
+                    "again with settle-stop if it still holds.",
                     {"candidate_id": before.candidate_id, "reason": reason},
                 )
             )
             continue
-        kept[before.candidate_id] = outcome
+        kept[target] = outcome
+        if edited:
+            issues.append(
+                Issue(
+                    "stop_decision_carried_across_edit",
+                    "info",
+                    f"{before.candidate_id}'s decision ({before.outcome.resolution}) is carried "
+                    f"across an edited line to {target}: its place fields -- name, settlement, "
+                    "category, at_km, kind -- are unchanged, and only its words or minutes "
+                    "differ.",
+                    {"from": before.candidate_id, "to": target, "line": fresh[target].reading.line},
+                )
+            )
     carried = [c.candidate_id for c in candidates if c.candidate_id in kept]
     return (
         [

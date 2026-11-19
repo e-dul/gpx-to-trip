@@ -289,7 +289,9 @@ one**, or where the line names the route's start or end ("starting in
 Bardo", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would
 not say whose — a `category` from discovery's names where the words name a kind of
-place, the `kind` of stop, and `minutes` where the line states a length.
+place, the `kind` of stop, and `minutes` where the line states a length —
+with `minutes_source_ids` only where the figure is a source's the rider took
+(step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
 A town the line names is its own field, `settlement`, never part of `name`:
 *"snack in Żabka in Świdnica"* is `name: "Żabka", settlement: "Świdnica"`,
 matched among Świdnica's places only; *"lunch in Bielawa"* is `settlement:
@@ -323,8 +325,10 @@ uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>
   answer — the rider's choice or yours — with `settle-stop <candidate_id>
   --place TYPE/ID` (or `--position KM`). A better reading or a
   newer request is a new `resolve-stops` call instead; it keeps what you
-  decided for a line read the same way (`carried`), and
-  `stop_decision_not_carried` names a decision to make again.
+  decided for a line read the same way, or edited only in its words or minutes
+  (`carried`, `stop_decision_carried_across_edit`, D-55), and
+  `stop_decision_not_carried` names a decision to make again with
+  `settle-stop`.
 - **A line that names no place** comes back unresolved like a name nothing
   matched. Decide what it is: a preference moves to `preferences.interests`
   (and `interest_categories` where it maps) in a new request version, the
@@ -412,8 +416,8 @@ without a word). Judgement; nothing checks it.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
   buffer of room before its deadline. Ask *whether* to fill it and with how
   many minutes, never where —
-  where is your proposal at step 6, first the dense stretch the day ends in
-  (`day_characteristics.windows`). `suggest` is not asked about; the report
+  where is your proposal at step 5c, from the entry's labelled `windows`, the
+  one the day ends in first. `suggest` is not asked about; the report
   says what that room could go to. `unknown` is not asked about either.
 - **Each day carrying `stop_time_below_effort_floor`** (D-85, A-12): its
   breaks and the rider's stops take fewer minutes than the effort model's
@@ -440,9 +444,10 @@ Where the answers go:
   uv run gpx-to-trip append-note --run <run> --phase research --text "..."
   ```
 
-- A day the rider wants filled: carry its minutes to the exchange right after
-  the merge (step 5c). That is where the minutes are placed, not a second
-  question about where.
+- A day the rider wants filled: `spare_time_taken` in a new request version —
+  `{day, minutes, stated}` with their words, no `stated` key of its own (D-68)
+  — and carry its minutes to the exchange right after the merge (step 5c).
+  That is where the minutes are placed, not a second question about where.
 
 ### 5. Research — §5
 
@@ -578,10 +583,18 @@ for a day they agreed to fill at step 4.1, **where you propose the minutes
 go**: each stop by name and kilometre with its minutes, the minutes adding up
 to theirs, first the dense stretch the day ends in. Phrase it so "ok" is an
 answer. Their reply is the words the stop lines quote: a new request version
-with each line in `mandatory_stops` and the reply in `stated`, then
+with each line in `mandatory_stops`, the reply in `stated`, and the lines named
+in that day's `spare_time_taken.lines`, then
 `resolve-stops`, `propose-stages` and `select-variant` again, before step 6's
-adjustment (D-60, D-85). A minute they keep back stays room, recorded in
-`stop_preferences` with their words.
+adjustment (D-60, D-85). `save-plan` refuses a plan whose stops on those lines
+hold fewer minutes than agreed (`spare_time_not_placed`); minutes the rider
+gives up are `spare_time_taken.released`, in their words (D-72). A minute they
+keep back stays room, recorded in `stop_preferences` with their words. **A visit's sourced duration** goes in the
+same message ("the fortress states 90 min for the tour; plan it?"); a yes is a
+line with those minutes, and its reading cites the `visit_minutes` finding's
+`source_ids` as `minutes_source_ids`, so the stop's `minutes_origin` is
+`source`, not `rider` (D-90). A visit with no figure from either is ridden past
+at zero: ask, never fill it from the break budget.
 
 ### 6. Adjust the selected variant — §6
 

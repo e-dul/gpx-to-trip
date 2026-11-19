@@ -190,7 +190,9 @@ visits, or mostly riding along. It is a preference and not a constraint: it
 names no place, so nothing here resolves it and no step reasons about it yet.
 What it may later do is bear on whether a stop is worth making and on which of
 several sourced durations to take; what it may never do is scale one, because a
-figure it adjusted is a figure no source gave.
+figure it adjusted is a figure no source gave. A stop's minutes come from the
+rider, a source the rider agreed to, the effort model, or nowhere, and each stop
+says which (D-90).
 
 Day dates follow from the start date. Where the request gives none, assume the
 trip starts tomorrow, label that as an assumption, and state that a different
@@ -367,6 +369,10 @@ Three outcomes, and they are not interchangeable:
   position, and §4 can plan around it.
 - **A position with no name.** "After 30 km, stop for fifteen minutes" is a stop
   candidate near a kilometre; which place answers it, if any, is settled later.
+
+A reading's minutes are the line's own figure; a line taking a figure a source
+gave, after the rider's yes, names that source in `minutes_source_ids`, and a
+line with no figure is ridden past at zero (D-90).
 - **Neither.** "Point out anything worth a look close to the route, as a
   reminder rather than a stop" is a planning preference. It stays in the request
   as a hint the planner reasons with, and nothing matches it — no tool is the
@@ -573,7 +579,9 @@ exist and before research spends anything:
   not where. How much a day holds is the rider's; where the time goes is §6's
   proposal, first the dense stretch the day ends in. A yes without a figure
   cannot reach the day — a stop's minutes come from the rider or a source (§6)
-  — so the figure is asked in the same question (L-12). A day whose outcome is `suggest` is not asked about:
+  — so the figure is asked in the same question (L-12). A yes is
+  `spare_time_taken` in the request — the day, the minutes, the rider's words —
+  and its lines follow from §5's proposal (D-68). A day whose outcome is `suggest` is not asked about:
   the report says what its room could go to. A day whose room is `unknown` is
   not asked about either, and its unmeasured climbing is the reason.
 
@@ -672,7 +680,15 @@ carries the proposal for a day the rider agreed to fill at §4.1: where the
 minutes go, as stops with their minutes, starting from the dense stretch the
 day ends in, and phrased so a yes is an answer. The yes is the rider's words
 the request lines quote, since a day's minutes reach it only from the request
-(D-60). So placing them costs no exchange of its own.
+(D-60). So placing them costs no exchange of its own. The proposal starts from
+the labelled windows `spare_time` lists, the one the day ends in first; the
+lines the yes makes are named in that day's `spare_time_taken.lines`, and a
+plan whose stops on them hold fewer minutes than agreed is refused
+(`spare_time_not_placed`) unless the rider's release is recorded in their words
+(D-68, D-72). A visit's sourced
+duration is proposed the same way, and the line the rider's yes makes cites the
+`visit_minutes` finding's sources, so the stop's minutes are the source's
+(D-90).
 
 Research that undermines a chosen stage boundary does not send planning back
 to §4. Put it to the rider at the same moment. Keep the boundary, record what research found as an uncertainty on that
@@ -731,7 +747,9 @@ A place is declined and the break placed again without it; a break is settled
 to another place — one of an area's options, a researched visit — at its own
 minutes; or the agent moves a break to a better stretch near its mark, within
 the reach the area stretch uses, at its own minutes and with the reason
-recorded (D-65) — no rule moves one (D-86). A move or a settle that leaves
+recorded (D-65) — no rule moves one (D-86). A stop's `minutes_origin` says
+whose its length is (D-90): quote a share of the effort budget as a share, never
+as advice. A move or a settle that leaves
 a stretch's only shop or food place to no stop comes back as
 `only_service_removed`, and goes to the rider before the plan is saved; so does
 a settle of an earlier selection the plan no longer carries

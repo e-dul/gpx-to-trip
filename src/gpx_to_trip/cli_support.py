@@ -11,19 +11,24 @@ module that imports it.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, NoReturn
 
 from .models import (
     RequestRecord,
+    Source,
     StageProposal,
     StageSelection,
     StageVariant,
     StopCandidates,
     TripRequest,
+    WorkerResult,
 )
 from .output import dumps
+from .research import WORKER_RESULT
 from .result import EXIT_INPUT_ERROR, Issue, Result
 from .runs import DocumentRead, Run, document_read
 from .stops import discovered_places
@@ -41,6 +46,8 @@ __all__ = [
     "progress",
     "project",
     "read_selected",
+    "run_sources",
+    "worker_result_paths",
 ]
 
 
@@ -330,3 +337,48 @@ def read_selected(run: Run, command: str) -> Selected | Result:
             f"{stages_path} holds no variant {selection.variant_id!r}, which the selection names.",
         )
     return Selected(selection_read, proposal, request, discovered, candidates, variant)
+
+
+def worker_result_paths(run: Run) -> list[Path]:
+    """Every worker result saved in the run, in the order they were saved.
+
+    Read off the manifest rows ``save-worker-result`` and
+    ``save-research-plan`` wrote, so the contract, a plan, a merge or a draft
+    an agent left in ``workers/`` is never taken for a result (D-22).
+    """
+    return [run.path / str(row["path"]) for row in run.documents(WORKER_RESULT)]
+
+
+def run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
+    """Every source record the run holds, by id, and the ids a worker marked conflicting.
+
+    Discovery's registers first, then the workers'.
+
+    The first record of an id is kept. Discovery's ids are per pass and
+    category, a worker's are its own, so a repeated id is the same record
+    read twice rather than two claims under one name.
+    """
+    found: dict[str, Source] = {}
+    paths = [run.path / str(row["path"]) for row in run.documents("sources")]
+    for path in paths:
+        try:
+            records = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for record in records if isinstance(records, list) else []:
+            try:
+                source = Source.model_validate(record)
+            except ValueError:
+                continue
+            found.setdefault(source.id, source)
+    conflicting: set[str] = set()
+    for path in worker_result_paths(run):
+        try:
+            result = WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for source in result.sources:
+            found.setdefault(source.id, source)
+            if source.status == "conflicting":
+                conflicting.add(source.id)
+    return found, conflicting

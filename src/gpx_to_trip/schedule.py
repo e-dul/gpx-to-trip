@@ -239,6 +239,20 @@ def derive_stop_plan(
     def rule_minutes(purposes: Sequence[str], table: dict[str, float]) -> float:
         return max((table[p] for p in purposes if p in table), default=0.0)
 
+    # Where each rule purpose's minutes come from (D-90): the rider's rhythms
+    # state theirs; the effort model's breaks and A-12's meal are the model's.
+    origins = {
+        "rest": "rider" if stated_rest is not None else "effort",
+        "meal": "effort",
+        "resupply": "rider",
+    }
+
+    def origin_of(purposes: Sequence[str]) -> str:
+        """The origin of the longest of ``purposes``' minutes, the first on a tie."""
+        timed_purposes = [p for p in purposes if p in rounded]
+        longest = max(timed_purposes, key=lambda p: rounded[p], default=None)
+        return origins[longest] if longest is not None else "none"
+
     def timed(mark: _Mark) -> list[str]:
         # A break folded into the meal is the meal's: the meal keeps its own
         # minutes, and the break's share went to the breaks the merge left.
@@ -255,7 +269,9 @@ def derive_stop_plan(
         if minutes <= 0:
             continue
         derived_total += rule_minutes(timed(mark), unrounded)
-        stops.append(_rule_stop(mark, minutes, legs, leg_times, pacing, rest_count))
+        stop = _rule_stop(mark, minutes, legs, leg_times, pacing, rest_count)
+        stop["minutes_origin"] = origin_of(timed(mark))
+        stops.append(stop)
     stops.sort(key=lambda stop: stop["after_h"])
     _state_criteria(stops, legs)
 
@@ -276,6 +292,10 @@ def derive_stop_plan(
         merged[mark.addition] = replace(
             addition,
             minutes=minutes,
+            # The longer length's origin: the folded mark's where it won (D-90).
+            minutes_origin=(
+                origin_of(folded) if held > addition.minutes else addition.minutes_origin
+            ),
             purposes=_distinct(mark.purposes),
             placed_by=(
                 f"{addition.placed_by}; it also serves the {' and '.join(folded)} mark that "
@@ -965,6 +985,10 @@ class StopAddition:
     # The stop candidate the addition was resolved from, where there is one,
     # so the placement step finds its merged minutes without matching names.
     ref: str | None = None
+    # Where ``minutes`` came from (D-90): rider, source, effort or none. A
+    # merge that gives the stop a folded mark's longer length gives it that
+    # mark's origin. None for a caller that does not say.
+    minutes_origin: str | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip():

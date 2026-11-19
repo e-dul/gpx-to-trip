@@ -15,6 +15,7 @@ from gpx_to_trip.models import (
     PositionResolution,
     StopCandidate,
     StopReading,
+    StopRhythm,
     StopSpan,
     TripRequest,
     UnresolvedResolution,
@@ -1235,3 +1236,158 @@ def test_a_rider_stop_absorbing_the_rest_beside_the_only_shop_is_a_finding():
     (issue,) = [i for i in placement["issues"] if i["code"] == "only_service_removed"]
     assert issue["detail"]["ref"] == "node/21"
     assert issue["detail"]["change"].startswith("the rest mark due at km 20.0 folded into")
+
+
+# --- where a stop's minutes come from (slice 8d task 9, D-90) ------------------
+
+
+def _line(line: str, at_km: float, osm_id: int, minutes=None, sources=()) -> StopCandidate:
+    return StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops",
+            line=line,
+            name=line,
+            kind="attraction",
+            minutes=minutes,
+            minutes_source_ids=list(sources),
+        ),
+        outcome=PlaceResolution(
+            osm_type="node", osm_id=osm_id, category="attraction", at_km=at_km, offset_m=50.0
+        ),
+    )
+
+
+def test_each_stop_says_where_its_minutes_came_from():
+    """Decision 6's three rows and the effort model, on one 120 km day at 20 km/h."""
+    lines = [
+        _line("Kościół, 20 min", 10.0, 1, minutes=20),
+        _line("Twierdza, 45 min, as the site states", 30.0, 2, minutes=45, sources=["web-1"]),
+        _line("Krzyż", 70.0, 3),
+    ]
+    context = StopContext(
+        _discovered(
+            *(
+                _place(km, "attraction", i, name=f"P{i}")
+                for i, km in ((1, 10.0), (2, 30.0), (3, 70.0))
+            )
+        )
+    )
+    (variant,) = [
+        v
+        for v in propose_variants(_view(120), _request(), PACING, [1], lines, context)
+        if not v.area_based
+    ]
+
+    by_name = {s.name: s for s in variant.days[0].stops}
+    assert (by_name["Kościół, 20 min"].minutes_origin, by_name["Kościół, 20 min"].duration_min) == (
+        "rider",
+        20.0,
+    )
+    sourced = by_name["Twierdza, 45 min, as the site states"]
+    assert (sourced.minutes_origin, sourced.duration_min) == ("source", 45.0)
+    assert "web-1" in sourced.source_ids
+    # A visit with neither figure is ridden past: zero, never the effort share.
+    assert (by_name["Krzyż"].minutes_origin, by_name["Krzyż"].duration_min) == ("none", 0.0)
+    rest = next(s for s in variant.days[0].stops if s.kind == "rest")
+    meal = next(s for s in variant.days[0].stops if s.kind == "meal")
+    assert rest.minutes_origin == "effort" and rest.duration_min > 0
+    assert meal.minutes_origin == "effort"
+
+
+def test_a_fold_gives_a_stop_the_longer_lengths_origin():
+    """A rider line with no minutes beside the meal mark keeps the meal's 30 (D-85)."""
+    context = StopContext(_discovered(_place(40.0, "attraction", 4, name="Jezioro")))
+    (variant,) = [
+        v
+        for v in propose_variants(
+            _view(80), _request(), PACING, [1], [_line("Jezioro", 40.0, 4)], context
+        )
+        if not v.area_based
+    ]
+
+    lake = next(s for s in variant.days[0].stops if s.name == "Jezioro")
+    assert "meal" in lake.purposes
+    assert (lake.minutes_origin, lake.duration_min) == ("effort", 30.0)
+
+
+def test_a_rhythm_with_minutes_is_the_riders_and_one_without_is_the_efforts():
+    stated = TripPacing(
+        speed=SpeedModel(avg_speed_kmh=20.0),
+        break_every=StopRhythm(every={"km": 25}, minutes=5),
+    )
+    unstated = TripPacing(
+        speed=SpeedModel(avg_speed_kmh=20.0), break_every=StopRhythm(every={"km": 25})
+    )
+
+    (with_minutes,) = propose_variants(_view(80), _request(), stated, [1])
+    (without,) = propose_variants(_view(80), _request(), unstated, [1])
+
+    def rests(variant):
+        return {
+            s["minutes_origin"] for s in variant.days[0].schedule["stops"] if s["kind"] == "rest"
+        }
+
+    assert rests(with_minutes) == {"rider"}
+    assert rests(without) == {"effort"}
+
+
+def test_sourced_minutes_need_a_figure():
+    with pytest.raises(ValueError, match="names the sources of minutes"):
+        StopReading(
+            field="mandatory_stops", line="Twierdza", kind="attraction", minutes_source_ids=["w"]
+        )
+
+
+# --- spare time's labelled windows and its typed record (slice 8d task 10) ------
+
+
+def test_a_days_room_lists_its_labelled_windows_the_one_it_ends_in_first():
+    """Decision 7: the agent proposes "20 min in Pieszyce" against the room listed."""
+    dense = {range(20, 23), range(50, 53)}
+    view = [
+        ViewBin(
+            from_km=float(km),
+            to_km=float(km + 1),
+            ascent_m=10.0,
+            counts={"food": 6 if any(km in r for r in dense) else 0},
+            riding_min=3.0,
+            overnight_offset_m=None,
+        )
+        for km in range(60)
+    ]
+    context = StopContext(
+        Discovered(
+            places=[
+                _place(21.5, "settlement", 9, name="Bielawa", tags={"place": "town"}),
+                _place(51.5, "settlement", 10, name="Pieszyce", tags={"place": "town"}),
+                _food(21.2, 1, name="Bar"),
+                _food(51.2, 2, name="Bistro"),
+            ],
+            radius_m={"food": 1200.0, "settlement": 1500.0},
+            source_ids={},
+        )
+    )
+    request = _request(max_day_duration_h=10.0)
+    variant = next(
+        v for v in propose_variants(view, request, PACING, [1], context=context) if not v.area_based
+    )
+
+    (entry,) = spare_time(variant, request.limits)
+
+    assert entry["outcome"] == "ask"
+    assert [w["label"] for w in entry["windows"]] == ["Pieszyce", "Bielawa"]
+    assert entry["windows"][0]["categories"] == ["food"]
+
+
+def test_agreed_minutes_are_placed_by_the_requests_own_stop_lines():
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    taken = {"day": 1, "minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Rynek"]}
+
+    with pytest.raises(ValueError, match="mandatory_stops does not hold"):
+        TripRequest(**base, spare_time_taken=[taken])
+    with pytest.raises(ValueError, match="one entry per day"):
+        TripRequest(**base, mandatory_stops=["20 min in Rynek"], spare_time_taken=[taken, taken])
+    # Released, the line may be gone with the minutes.
+    released = TripRequest(**base, spare_time_taken=[{**taken, "released": "Skip it."}])
+    assert released.spare_time_taken[0].released == "Skip it."
