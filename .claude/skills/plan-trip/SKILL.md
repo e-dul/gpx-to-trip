@@ -578,7 +578,7 @@ position carrying what was searched for there and not found (D-25) and any
 better place past that bound as an alternative, or — in the area-based
 variant — a stretch with its options. Read each stop's `placement`, `search`
 and `detour_min` rather than recomputing them (D-86): candidates are ordered by
-what their tags and the run's research are worth (D-32), then the smaller
+what their tags and the run's research are worth (D-87), then the smaller
 detour, and a stop's `duration_min` is a share of the day's budget or the
 rider's figure (D-34, D-85), never a recommended length. Quote a stop with its
 detour — "Zamek 15 min (5 min detour)" — since the day's time holds both.

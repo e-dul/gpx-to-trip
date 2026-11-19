@@ -191,7 +191,8 @@ facts. Revisit them when evidence changes.
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
 | A-12 | Where the user states no stop time, a day's break budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes 30 minutes **beside** the budget, and the budget spreads over the other breaks (amended 2026-11-19, slice 8d decision 1: a meal served out of the budget turned a rider's "5 min per hour" into 3-minute breaks). The rider's `rest_minutes_per_hour` and `rest_minutes_per_climb_step` replace the ten and the five, each where stated (D-54); one left unstated stays A-12's. **The budget is the floor** of the day's breaks: the rule's rest and resupply stops and the rider's own on the ride, a visit included, against the budget computed before the merge (D-85); a shortfall beyond the rounding, or a rider's meal under the 20-minute meal floor, is `stop_time_below_effort_floor` (warning), a proposal for §4.1 that places nothing (slice 8d decision 1, L-11). `schedule.evaluate_day`'s `stop_minutes` still replaces the whole derivation for a caller outside the request (D-14); `propose-stages` never passes it. A default day is longer by its meals' minutes than before the amendment, which the closing run of slice 8d re-checks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
 | A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
-| A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it, within the category radius discovery searched, the best three by D-32's weight named as options (amended 2026-11-19, D-86: the reach budget's offset term is gone). The same window bounds where a named break may settle and a lower mark folds (D-85, D-86). Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/schedule.py` (D-58), which is also the window of the merge of marks (D-85). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-9.md). |
+| A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it, within the category radius discovery searched, the best three by D-87's weight named as options (amended 2026-11-19, D-86: the reach budget's offset term is gone). The same window bounds where a named break may settle and a lower mark folds (D-85, D-86). Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/schedule.py` (D-58), which is also the window of the merge of marks (D-85). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-9.md). |
+| A-19 | A candidate's weight is per purpose, on a base of 1.0. **Kind**, by what the place is: for a break, a viewpoint +1.25, a historic sight +1.0, another attraction +0.75, food +0.25; for a meal, food +1.0; for a resupply, a shop +1.0, food +0.5; for a visit, a viewpoint +1.25, a historic sight +1.0, an attraction or museum +0.75. **Comfort**, for a break alone: roofed +0.5, seating +0.25. **Everywhere**: named +0.5, documented +0.25, contactable +0.25, researched +0.5, the rider's `interest_categories` +0.5, the stop's own `prefer` (a break rhythm's, or supplies for a break holding the resupply) +0.75, mapped shut on arrival −0.5. A minor kind (D-78) earns no kind, priority or preference term. Figures in `src/gpx_to_trip/weights.py` (D-87). Fitted against the five rider corrections slice 8d recorded on both example routes (`tests/fixtures/places/weight-cases.json`): each passes, case 1 with Fort Ostróg on the track ahead of the viaduct the rider took, tied second — both sights, the shelter rejected (owner, 2026-11-19). | Provisional | A rider overrules a pick the weights make on a third route, or slice 9's labelled set (docs/plan/slice-9.md) shows the five cases were reproduced by weights that still choose badly. |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
@@ -561,7 +562,7 @@ either way (D-25).
 A day's stops are placed in one call, by one module, against the same three
 criteria whatever placed them: the position (the riding-time mark the rule
 derived, or the position a decision stated), the detour to the candidate in
-minutes (D-86), and what the candidate is worth (D-32), the research
+minutes (D-86), and what the candidate is worth (D-87), the research
 component included.
 
 `stops.place_day_stops` is that step, wherever placement runs: it takes the
@@ -595,7 +596,7 @@ where the two differ by more than D-07's 100 m.
 **And the step reads the hours the run already holds.** A candidate's own
 mapped `opening_hours`, read against the hour the rider reaches that position,
 is one more component of the weight — `shut_on_arrival`, the only component
-that subtracts (D-32). A mapped closure at that hour orders the candidate
+that subtracts (D-87). A mapped closure at that hour orders the candidate
 behind an open one inside the same budget and buys or loses no reach, like
 every other weight. The arrival is derived from the day's own figures: the
 riding start, the riding hours the stop falls after, and the stops before it
@@ -1052,89 +1053,6 @@ saying what was found there: "found at a café" does not say why the break is
 there at all. The `criterion` field stays on the schedule's own stop and is
 dropped on the way into the plan like `after_h`, the plan carrying it as the
 opening of the note.
-
-### D-32 — A candidate carries one weight from its own tags and the run's research, used at both places a candidate is weighed
-
-`candidate_weight` turns a discovered place's tags into one figure on a base of
-1.0: `roofed` +0.5, `named` +0.5, `seating` +0.25, `documented` +0.25,
-`contactable` +0.25. It is used twice — a match orders candidates by it, then
-by the smaller detour (D-86), and an area break's options are ranked by it
-(D-58).
-
-**`researched` +0.5 is the one component that is not a tag.** A candidate a
-worker settled something about, citing a source, carries it. Worth more than
-`documented`, which is a tag saying a record exists somewhere, because this is
-a record the run has read. The join is the OSM reference and nothing else, for
-the reason the merge joins on it (D-37): a name is the one field a worker can
-return folded or retyped, and a weight keyed on one would credit the wrong
-place. `adjust-variant` reads it from the run's newest
-`workers/merged-candidates-v<N>.json` when it places a day's stops again; §4
-runs before research, so a proposal's stops carry none.
-
-**It says research happened, never that research was favourable.** A worker's
-note that a fort is an unschedulable ruin and one that it opens at nine are
-both findings, and telling them apart is judgement, which is the coordinator's
-(D-28). A finding citing no source earns nothing: a claim with no record behind
-it established nothing a reader can check (D-17, D-29), and the response lists
-those candidates separately so a run can see why research changed no ordering.
-Reporting is on the same footing as the tag components — the stop's note names
-the component, and `matching.research` carries what was counted and which
-matches it weighed, so a run where the rule was never exercised says so instead
-of reading like one where it passed.
-
-**The case that asked for it.** At km 10.54 of the slice-4 route a shelter and
-a picnic site sat at the same kilometre, and **7.8 metres of reach cost** chose
-between them. In rain the shelter is far the better stop, `KEPT_TAGS` already
-retained `shelter`, `covered` and `bench` so the discrimination was available,
-and match time was exactly where it did not happen.
-
-**It is not a score of how good a place is.** Each component names a tag that
-was retained at discovery and says what its presence is worth, and the weight
-travels with those component names, so it reads back as a statement about the
-place's own tags rather than as a confidence the project cannot justify. That
-is the same distinction the source tiers draw (D-12).
-
-**`opening_hours` is worth nothing, deliberately.** L-08 measured it across two
-runs of one route: both values had to be verified anyway and both were
-misleading. A crowd-sourced statement of what a place *is* ages well; one of
-when it is *open* does not. `website` is the tag that paid, so it is the one
-that carries weight.
-
-**A weight orders; it never admits.** Admissibility stays on the unweighted
-cost against the budget, and a window is still accepted on its raw count
-against the occupancy bound. Letting a weight buy reach would make the budget
-mean something different for a place carrying more tags — or for one the run
-happened to research — and letting it buy admission would promote a stretch
-that cannot fill an allowance. A researched café three kilometres off-route is
-still three kilometres off-route.
-
-Measured on slice 4's day, re-matched offline against its own `places.json`:
-
-| Stop | Took | Cost | Weight | Ordered by |
-|---|---|---|---|---|
-| rest, km 10.88 | shelter (unnamed) | 163 | 1.50 roofed | 109 |
-| meal, km 21.87 | Stodoła | 337 | 1.75 named, contactable | 193 |
-| rest, km 36.32 | Bielawa Plac Kościelny | 481 | 2.50 roofed, seating, named, contactable | 192 |
-
-All three stops changed, and each moved to a candidate the tags say more
-about: the shelter instead of the picnic site 8 m cheaper to reach, a
-restaurant with a website instead of one without, and a named sheltered bus
-stop with a bench instead of an unnamed platform 40 m cheaper.
-
-**On the window score, this route does not discriminate.** Weighting raises km
-63–65 from 193 to 248 and km 0–1 from 75 to 98, mean weights of 1.287 and
-1.307 — so the two windows keep their order and the rule's output is unchanged
-on this route. That is a real answer rather than a null one, and it is the same
-shape as A-16's core factor: a second route is the cheapest thing that can
-tell the weight from a property of Bardo–Świdnica (docs/plan/slice-9.md).
-
-**Where the weights are derived matters.** `bin_candidate_weights` computes
-them where an area is *read*, never into the route-bins table, because that
-table is per track and shared by every run over it (D-23, D-27). A bin holding
-no candidate of the category has no weight rather than 1.0, so a missing
-weight cannot be read as an average one. Where no `places.json` is available
-the window score stays the count and the response says so, rather than
-presenting an unweighted figure as a weighted one.
 
 ### D-30 — A day is built by a tool from the run's own documents, and versioned
 
@@ -2646,6 +2564,8 @@ established.
 
 ### D-65 — A stop's purpose is read against what is near it, and the agent may move a break
 
+**The rider's priority now also enters the weight** (amended 2026-11-19, D-87): the readings keep naming the prioritised categories first, and the candidates they offer are weighed with it.
+
 Two readings, reported on a stop as its `alternatives` (`StopAlternative`: a
 stop that could replace this one, its time the stop's own) and never applied,
 both from the one placement step (D-40) when it runs for a named variant
@@ -3583,7 +3503,7 @@ Supersedes D-31 (slice 8d decision 4, owner 2026-11-18; built 2026-11-19).
    with the time counted. It replaces `decided_stop_beyond_reach_budget`.
 4. **A rule break settles on its own only where the detour fits inside its
    minutes**: candidates inside the merge window (A-18) are ordered by weight
-   (D-32), then the smaller detour, and the first that fits is taken. A better
+   (D-87), then the smaller detour, and the first that fits is taken. A better
    one past that bound is offered as an alternative, never placed silently.
    The bound is the stop's own minutes, with no constant of its own. A stop
    over a settlement (D-83) carries no detour.
@@ -3608,6 +3528,43 @@ window. A routed detour (road distance) would replace the straight line, but it
 is an external service and a new data transfer: docs/plan/future.md if a run
 shows the lower bound misleads. The overnight area's detour is unchanged (D-49).
 
+### D-87 — A candidate's weight is what it is worth to the stop's purpose
+
+Supersedes D-32 (slice 8d decision 5, owner 2026-11-18; built 2026-11-19).
+`weights.candidate_weight` turns a discovered place into one figure for the
+purpose of the stop weighing it — a break, a meal, a resupply or a visit, read
+off the stop's kind — with the component names it is made of (A-19's figures).
+A match orders candidates by it, then by the smaller detour (D-86); an area
+break's options, a reading's alternatives, a decided stop's reported weight
+and `query-break` read the same figure for the same purpose.
+
+**The kind term is the purpose's.** D-32's weight summed how completely a
+place is mapped, not what it is: a named shelter (2.0) outweighed a named
+viewpoint (1.5), `contactable` rewarded services (on route 2, 18 supplies
+places carried a `website` and one attraction did), and nothing said what a
+place is for. The rule took a roofed shelter and a roofed bus stop where the
+rider took the Srebrna Góra viaduct and Pieszyce palace, Dino where they took a
+restaurant for "a proper lunch", a shelter 1.6 km past the Zawonia shops for a
+break joined with resupply, and an artwork for a rest break (A-19's five
+cases, each reproduced from its run's own places).
+
+**The rider's priority and the stop's own words enter it.** `interest_categories`
+(D-53) was an order the readings named first and nothing the weight read;
+decision 5 revisits that, and D-65's readings keep their order beside it. A
+break rhythm's `prefer` is the stop's own request and weighs more. Neither
+lifts a minor kind (D-78): an artwork is a glance, not a stop.
+
+**What carries over from D-32.** `researched` is the one component that is not
+the place's own — a worker settled something about it, citing a source,
+joined on the OSM reference alone (D-37) — and it says research happened,
+never that it was favourable. The weight is not a score of how good a place
+is: each component names what produced it, and it travels with those names.
+`opening_hours`' presence is worth nothing (L-08); what a mapped value says
+at the arrival hour is `shut_on_arrival`, the one term that subtracts.
+**A weight orders; it never admits**: the window and the category radius
+admit (D-86), and a researched café 1.5 km off is still eleven minutes out and
+back for a five-minute stop.
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held
@@ -3620,6 +3577,7 @@ entry that replaced it, not here.
 | A-04 | 2026-11-11 | Workers run concurrently (§4.4); nothing schedules them |
 | A-13 | 2026-11-11 | D-25 |
 | A-14 | 2026-11-11 | D-86 |
-| A-15 | 2026-11-11 | D-86, D-32 |
+| A-15 | 2026-11-11 | D-86, D-87 |
 | D-31 | 2026-11-19 | D-86 |
+| D-32 | 2026-11-19 | D-87 |
 | D-63 | 2026-11-19 | D-85 |

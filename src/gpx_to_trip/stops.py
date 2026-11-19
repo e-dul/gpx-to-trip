@@ -3,7 +3,7 @@
 One concern, in one module. A stop is placed against three criteria and they
 are the same three wherever a stop comes from: the position the rule derived
 from riding time, the minutes it takes to ride out to a candidate and back
-(D-86), and what the candidate is worth (D-32) -- the weight that now also carries what the
+(D-86), and what the candidate is worth (D-87) -- the weight that now also carries what the
 run's research established about it. ``place_day_stops`` applies all three in one
 pass, so the arithmetic happens once and the figures it chose on travel with
 the stop (D-40).
@@ -56,7 +56,7 @@ from .schedule import (
     ride_position,
     riding_h_at_km,
 )
-from .weights import CandidateWeight, candidate_weight, is_researched
+from .weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
     "AREA_OPTIONS",
@@ -172,6 +172,22 @@ class StopPosition:
     # settle on its own (D-86), and the stretch it may settle in, [from, to] km.
     minutes: float = 0.0
     window: tuple[float, float] | None = None
+    # What the stop is weighed with beside its purpose (A-19): the categories it
+    # asked for -- a rhythm's ``prefer``, supplies for a break that is also the
+    # resupply -- and the rider's interest_categories.
+    prefer: tuple[str, ...] = ()
+    priority: tuple[str, ...] = ()
+
+    def weight(self, place: Place, researched: bool, shut: bool) -> CandidateWeight:
+        """What ``place`` is worth to this stop, for its purpose (A-19)."""
+        return candidate_weight(
+            place,
+            researched,
+            shut,
+            purpose=purpose_of(self.kind),
+            priority=self.priority,
+            prefer=self.prefer,
+        )
 
 
 @dataclass(frozen=True)
@@ -211,8 +227,8 @@ class StopMatch:
         """What the match was worth, and which of its tags and findings said so."""
         if self.place is None:
             return None
-        return candidate_weight(
-            self.place, self.researched, shut=self.hours is not None and self.hours.shut
+        return self.stop.weight(
+            self.place, self.researched, self.hours is not None and self.hours.shut
         )
 
     @property
@@ -288,7 +304,7 @@ def match_stops(
     taken, rather than both claiming it.
 
     ``researched`` is the OSM references the run's research settled something
-    about: one more component of the candidate weight (D-32). Each candidate's
+    about: one more component of the candidate weight (D-87). Each candidate's
     own mapped ``opening_hours`` is read against ``stop.at_time`` the same way:
     a mapped closure at the hour the day arrives orders it behind an open one.
     An absent or unreadable value is unknown and weighs nothing (D-04, D-40).
@@ -320,13 +336,12 @@ def match_stops(
             place: Place,
             at_km: float = stop.at_km,
             read: Mapping[tuple[str, int, str], hours_reader.Verdict] = readings,
+            position: StopPosition = stop,
         ) -> tuple[float, float, float, tuple[str, int, str]]:
             # The weight, then the smaller detour, then -- a tie -- the nearer
             # the break's own position, so a break the agent moved takes what
             # it was moved to.
-            weight = candidate_weight(
-                place, is_researched(place, researched), shut=read[place.key].shut
-            )
+            weight = position.weight(place, is_researched(place, researched), read[place.key].shut)
             return (-weight.value, place.offset_m, abs(place.at_km - at_km), place.key)
 
         ordered = sorted(in_window, key=rank)
@@ -407,10 +422,14 @@ def in_reach(
     speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
     researched: Collection[tuple[str, int]] = (),
     at_time: dt.datetime | dt.time | None = None,
+    *,
+    kind: str = "rest",
+    priority: Collection[str] = (),
+    prefer: Collection[str] = (),
 ) -> list[InReach]:
     """The places of ``categories`` inside ``window``, best first, as ``match_stops`` orders them.
 
-    By weight, then the smaller detour, hours read at ``at_time`` (D-32, D-40,
+    By weight, then the smaller detour, hours read at ``at_time`` (D-87, D-40,
     D-86). Read, never applied: which one a break takes is the adjust step's.
     """
     low, high = window
@@ -419,7 +438,14 @@ def in_reach(
         if place.category not in categories or not low <= place.at_km <= high:
             continue
         verdict = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
-        weight = candidate_weight(place, is_researched(place, researched), shut=verdict.shut)
+        weight = candidate_weight(
+            place,
+            is_researched(place, researched),
+            verdict.shut,
+            purpose=purpose_of(kind),
+            priority=priority,
+            prefer=prefer,
+        )
         found.append(InReach(place, detour_min(place, speed_kmh), weight, verdict))
     middle = (low + high) / 2.0
     return sorted(
@@ -870,7 +896,7 @@ def place_day_stops(
 
     One pass over both kinds of stop a day has. A rule-placed position is
     resolved against the discovered places, cheapest weighted cost inside the
-    budget taking it (D-25, D-31, D-32). A stop a decision placed -- a
+    budget taking it (D-25, D-31, D-87). A stop a decision placed -- a
     researched visit, something the rider asked for, arriving in the same stop
     documents ``assemble-day`` takes -- keeps the place the decision named and
     has its cost and weight *reported* against the same budget. The decision is
@@ -934,6 +960,7 @@ def place_day_stops(
                 area_h,
                 researched,
                 arrivals.get(index),
+                priority,
             )
             if area is not None:
                 areas[index] = area
@@ -950,6 +977,8 @@ def place_day_stops(
             at_time=arrivals.get(index),
             minutes=float(stop.get("duration_min") or 0.0),
             window=window_km(at_km, speed_kmh, legs, leg_times, mark_of(stop)),
+            prefer=tuple(stop.get("prefer") or ()),
+            priority=tuple(priority),
         )
         for index, stop in enumerate(stops)
         if (at_km := stop.get("at_km")) is not None and index not in areas
@@ -1082,6 +1111,7 @@ def place_day_stops(
                 leg_times=leg_times,
                 document=document_path,
                 at_time=decided_at,
+                priority=priority,
             )
             issues.extend(found)
             if place is not None:
@@ -1270,7 +1300,11 @@ def purpose_reading(
     for candidate in found.values():
         reading = hours_reader.evaluate(candidate.tags.get("opening_hours"), at_time)
         weight = candidate_weight(
-            candidate, is_researched(candidate, researched), shut=reading.shut
+            candidate,
+            is_researched(candidate, researched),
+            reading.shut,
+            purpose=purpose_of(kind),
+            priority=priority,
         )
         rank = ordered.index(candidate.category)
         weighed.append((candidate, weight, reading, rank))
@@ -1329,13 +1363,14 @@ def _area_stop(
     area_h: float,
     researched: Collection[tuple[str, int]],
     at_time: dt.datetime | dt.time | None,
+    priority: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     """A rule-placed break as a stretch with its options, or None where it cannot be one.
 
     The stretch is ``area_h`` of riding either side of the break's mark, clipped
     to the day. A candidate counts where it lies inside it, within the category
     radius it was discovered in (D-86): along the stretch the rider rides
-    anyway. Its options are ranked by D-32's weight at
+    anyway. Its options are ranked by D-87's weight at
     the hour the rider reaches the mark, hours included, and are *offered*,
     not chosen -- their time is the break's own, outside the day's budget, as
     ``StopAlternative`` says.
@@ -1362,7 +1397,14 @@ def _area_stop(
     weighed = []
     for place in found.values():
         reading = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
-        weight = candidate_weight(place, is_researched(place, researched), shut=reading.shut)
+        weight = candidate_weight(
+            place,
+            is_researched(place, researched),
+            reading.shut,
+            purpose=purpose_of(str(stop.get("kind", "other"))),
+            priority=priority,
+            prefer=tuple(stop.get("prefer") or ()),
+        )
         weighed.append((place, weight, reading))
     weighed.sort(key=lambda item: (-item[1].value, item[0].offset_m, item[0].at_km))
     present = sorted({place.category for place in found.values()})
@@ -1436,6 +1478,7 @@ def place_decided(
     leg_times: Sequence[float] = (),
     document: str = "",
     at_time: dt.datetime | dt.time | None = None,
+    priority: Sequence[str] = (),
 ) -> tuple[Place | None, list[Issue]]:
     """Report what a decided stop's place takes to reach and is worth, rewriting the stop.
 
@@ -1492,7 +1535,13 @@ def place_decided(
     at_km = stated_km if stated_km is not None else place.at_km
     weighed = is_researched(place, researched)
     reading = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
-    weight = candidate_weight(place, weighed, shut=reading.shut)
+    weight = candidate_weight(
+        place,
+        weighed,
+        reading.shut,
+        purpose=purpose_of(str(stop.get("kind", "other"))),
+        priority=priority,
+    )
     detour = detour_min(place, speed_kmh)
     minutes = float(stop.get("duration_min") or 0.0)
     within = detour <= minutes + 1e-9

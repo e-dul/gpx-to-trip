@@ -753,7 +753,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     Everything is read from what the selection names: its proposal, and through
     the proposal the request, the pass and the candidates the variant was built
     from, so the adjusted days are the proposed days with only the adjustments
-    differing. The run's newest research merge weighs the candidates (D-32).
+    differing. The run's newest research merge weighs the candidates (D-87).
     """
     run = open_run(args.run)
     try:
@@ -907,8 +907,19 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     speed = float(placement.get("detour_speed_kmh") or DEFAULT_FLAT_SPEED_KMH)
     window = window_km(at_km, speed)
     minutes = float(stop.duration_min) if stop is not None else 0.0
+    mark = next(
+        m for m in (day.schedule or {}).get("stops") or [] if m.get("break_id") == args.break_id
+    )
     reach = in_reach(
-        selected.discovered.places, categories, window, speed, researched, _moment(day, arrival)
+        selected.discovered.places,
+        categories,
+        window,
+        speed,
+        researched,
+        _moment(day, arrival),
+        kind=kind,
+        priority=tuple(placement.get("priority") or ()),
+        prefer=tuple(mark.get("prefer") or ()),
     )
     # A placed stop keeps its place's name and kilometre, not its OSM reference
     # (SCHEDULE_ONLY_STOP_FIELDS), so the place it took is found by those two.
@@ -946,7 +957,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
 
 
 def _researched(run: Run) -> set[tuple[str, int]] | Result:
-    """The OSM references the run's newest research merge settled something about (D-32)."""
+    """The OSM references the run's newest research merge settled something about (D-87)."""
     path = document_read(run, research.MERGED_CANDIDATES).path
     if path is None:
         return set()

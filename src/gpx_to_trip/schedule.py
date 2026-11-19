@@ -677,6 +677,12 @@ def _rule_stop(
     )
     stop["purposes"] = purposes
     stop["rule"] = mark.rule
+    # What the stop asks of a place beside its purpose (A-19): a break rhythm's
+    # ``prefer``, and supplies where the resupply folded into it.
+    prefer = list(pacing.break_every.prefer) if mark.rule == "rhythm" and pacing.break_every else []
+    if "resupply" in purposes[1:] and "supplies" not in prefer:
+        prefer.append("supplies")
+    stop["prefer"] = prefer
     return stop
 
 

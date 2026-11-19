@@ -1,7 +1,11 @@
-"""What a candidate place is worth to a stop: its tag weights and its research.
+"""What a candidate place is worth to a stop: what it is for the stop's purpose,
+its tags, its research, and the rider's stated priorities.
 
-Read by stop placement (``stops``), the density rule's per-bin weights and
-research, which is why it is its own module rather than part of either.
+Read by stop placement (``stops``) and research, which is why it is its own
+module rather than part of either. The weight is per purpose (slice 8d
+decision 5): a viaduct is worth stopping at for a break and nothing for a
+meal, a restaurant the reverse. The figures are A-19's, fitted against the
+rider corrections slice 8d recorded and nothing else.
 """
 
 from __future__ import annotations
@@ -10,7 +14,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
-from .places import Place
+from .places import Place, minor_kind
 
 # What a candidate's own tags are worth, as increments on a base of 1.0. Not a
 # score of how good a place is, which nothing here could justify: each entry
@@ -42,8 +46,7 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # Somewhere to sit, where the tags say so rather than the category
     # implying it.
     "seating": 0.25,
-    # Restores what A-15's named-first precedence was written to protect, as a
-    # weight a cost can outweigh rather than an order no cost can (D-31): an
+    # Restores what A-15's named-first precedence was written to protect: an
     # unnamed bench is not somewhere a rider can be told to meet.
     "named": 0.5,
     # A candidate with a record of its own, from tags D-27 already names as
@@ -55,39 +58,119 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # The one component that does not come from a tag: a worker settled
     # something about this place against a source it cited. Worth more than
     # ``documented``, which is a tag saying a record exists somewhere, because
-    # this is a record the run has read. It orders candidates inside the budget
-    # and buys no reach, for the reason the tag weights buy none (D-32); what
-    # the figure should be is docs/plan/slice-8d.md's, fitted with the kind
-    # term like every other weight here.
+    # this is a record the run has read. It orders candidates inside a stop's
+    # window and widens nothing (D-87, D-86).
     "researched": 0.5,
+    # The rider's interest_categories: a place of a category they prioritised
+    # is worth more to any of their stops (slice 8d decision 5, revisiting
+    # D-65's choice to keep the priority out of the weight).
+    "priority": 0.5,
+    # A category the stop itself asked for: a break rhythm's ``prefer`` ("joined
+    # with resupply or viewpoint"), or supplies for a break that is also the
+    # resupply (D-85). Worth more than the priority, being this stop's words.
+    "preferred": 0.75,
     # The only component that subtracts, and the only one read against a
     # moment rather than off the place alone: the hours the run already holds
     # say this place is shut when the day reaches it. Half, not a veto: the
     # value is crowd-sourced and often wrong -- the slice-6 run met an
     # ``Apr-Oct`` that was wrong about November -- so it orders the candidate
-    # behind an open one inside the same budget and takes nothing else away.
+    # behind an open one inside the same window and takes nothing else away.
     # An absent or unreadable value is unknown and carries no component at
     # all, which is how it stays distinct from a mapped closure (D-04).
     "shut_on_arrival": -0.5,
 }
 
 
-def candidate_weight(place: Place, researched: bool = False, shut: bool = False) -> CandidateWeight:
-    """What ``place``'s tags are worth, and which of them said so.
+# What a place *is* worth to each purpose (A-19). Each class is read off the
+# place's category and tags (``place_class``); a class a purpose does not list
+# is worth nothing to it. A break is comfort and value: a view or a sight is
+# worth more than a roof, which the rider chose twice over (the Srebrna Góra
+# viaduct over a shelter, Pieszyce palace over a roofed bus stop). A meal is
+# what a place serves -- a restaurant, not a supermarket, for "a proper lunch".
+# A resupply is what a place sells. A visit is what there is to see.
+KIND_WEIGHTS: dict[str, dict[str, float]] = {
+    "rest": {"view": 1.25, "sight": 1.0, "attraction": 0.75, "eats": 0.25},
+    "visit": {"view": 1.25, "sight": 1.0, "attraction": 0.75, "museum": 0.75},
+    "meal": {"eats": 1.0},
+    "resupply": {"sells": 1.0, "eats": 0.5},
+}
 
-    ``researched`` is what the run's own research established about this place,
-    which no tag can say. ``shut`` is what the place's own mapped hours say
-    about the moment the day reaches it, which no tag says on its own either.
-    Both are the caller's to decide, because the weight is computed in a module
-    that knows nothing about worker results and nothing about when a day
-    arrives anywhere (D-32, D-40).
+# The tourism values that are a visit with a door, not something seen from a
+# break: a museum is worth a visit and nothing to a five-minute stop outside.
+_VISIT_TOURISM = frozenset({"museum", "gallery", "zoo", "aquarium", "theme_park"})
+
+# The purpose a stop's kind is weighed for. A rider's ``other`` stop is a break.
+_PURPOSE_OF_KIND = {
+    "rest": "rest",
+    "meal": "meal",
+    "food": "meal",
+    "resupply": "resupply",
+    "water": "resupply",
+    "attraction": "visit",
+}
+
+
+def purpose_of(kind: str) -> str:
+    """The purpose a stop of ``kind`` is weighed for (A-19)."""
+    return _PURPOSE_OF_KIND.get(kind, "rest")
+
+
+def place_class(place: Place) -> str | None:
+    """What a place is, in the terms ``KIND_WEIGHTS`` prices: None for a minor kind.
+
+    A minor kind -- an artwork, a wayside cross or shrine, a memorial -- is a
+    glance, not a stop (D-78, places.MINOR_KINDS): a break at an artwork was
+    the one rider verdict against a pick outright (slice 8, A-19's fifth case).
+    """
+    tags = place.tags
+    if minor_kind(tags) is not None:
+        return None
+    if place.category == "attraction":
+        if tags.get("tourism") == "viewpoint":
+            return "view"
+        if "historic" in tags:
+            return "sight"
+        if tags.get("tourism") in _VISIT_TOURISM:
+            return "museum"
+        return "attraction"
+    if place.category == "food":
+        return "eats"
+    if place.category == "supplies":
+        return "sells"
+    return None
+
+
+def candidate_weight(
+    place: Place,
+    researched: bool = False,
+    shut: bool = False,
+    *,
+    purpose: str = "rest",
+    priority: Collection[str] = (),
+    prefer: Collection[str] = (),
+) -> CandidateWeight:
+    """What ``place`` is worth to a stop of ``purpose``, and which terms said so.
+
+    The kind term is what the place is for that purpose (``KIND_WEIGHTS``);
+    comfort -- a roof, a seat -- counts for a break alone. ``priority`` is the
+    rider's ``interest_categories`` and ``prefer`` what this stop asked for;
+    neither lifts a minor kind. ``researched`` is what the run's own research
+    established about this place, which no tag can say. ``shut`` is what the
+    place's own mapped hours say about the moment the day reaches it. All are
+    the caller's to decide, because the weight is computed in a module that
+    knows nothing about worker results, requests or when a day arrives
+    anywhere (D-87, D-40, A-19).
     """
     components: list[str] = []
     tags = place.tags
-    if tags.get("amenity") == "shelter" or "yes" in (tags.get("shelter"), tags.get("covered")):
-        components.append("roofed")
-    if tags.get("bench") == "yes":
-        components.append("seating")
+    kind = place_class(place)
+    if kind is not None and kind in KIND_WEIGHTS.get(purpose, {}):
+        components.append(kind)
+    if purpose == "rest":
+        if tags.get("amenity") == "shelter" or "yes" in (tags.get("shelter"), tags.get("covered")):
+            components.append("roofed")
+        if tags.get("bench") == "yes":
+            components.append("seating")
     if place.name:
         components.append("named")
     if any(key in tags for key in ("heritage", "wikidata", "wikipedia")):
@@ -96,10 +179,22 @@ def candidate_weight(place: Place, researched: bool = False, shut: bool = False)
         components.append("contactable")
     if researched:
         components.append("researched")
+    glance = minor_kind(tags) is not None
+    if place.category in priority and not glance:
+        components.append("priority")
+    if place.category in prefer and not glance:
+        components.append("preferred")
     if shut:
         components.append("shut_on_arrival")
+    kind_table = KIND_WEIGHTS.get(purpose, {})
     return CandidateWeight(
-        value=1.0 + sum(CANDIDATE_WEIGHTS[name] for name in components),
+        value=1.0
+        + sum(
+            kind_table[name]
+            if name in kind_table and name not in CANDIDATE_WEIGHTS
+            else CANDIDATE_WEIGHTS[name]
+            for name in components
+        ),
         components=tuple(components),
     )
 

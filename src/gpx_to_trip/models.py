@@ -1052,7 +1052,7 @@ class StopWeight(StrictModel):
     research.
     """
 
-    value: float = Field(description="1.0 plus the weight of each component below (D-32).")
+    value: float = Field(description="1.0 plus the weight of each component below (D-87).")
     components: list[str] = Field(
         default_factory=list,
         description="The tags, and the research, that produced the figure. Empty is 1.0.",

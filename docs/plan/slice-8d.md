@@ -367,7 +367,18 @@ records, amends or supersedes in docs/specification.md.
    settlement has no detour; `DEFAULT_REACH_BUDGET_M`, `reach_cost_m`,
    `REACH_OFFSET_M` and `NEAR_REACH_OFFSET_M` are gone from `stops`, `resolve`
    and `ranking`.
-6. **The weight per purpose** (decision 5), fitted on both routes.
+6. **The weight per purpose** (decision 5), fitted on both routes. **Built
+   2026-11-19**, not yet versioned: A-19's figures in `weights.py`, read
+   for the stop's purpose by matching, area options, readings, decided stops
+   and `query-break`; a break rhythm's `prefer` rides on the rule stop; the
+   rider's `interest_categories` enter the weight; D-87 supersedes D-32
+   (retired), D-65 amended. The fit: `tests/fixtures/places/weight-cases.json`
+   holds every candidate inside each case's window from its run, and replays
+   D-31's pick for all five as the runs recorded it. Cases 2-5 reproduce the
+   rider's pick; case 1 takes Fort Ostróg, a fortress on the track, with the
+   viaduct tied second -- accepted as "a sight, not the shelter" (owner,
+   2026-11-19). P5 was moot: D-65's readings count places and never read the
+   weight.
    Spec: the components as an `A-` entry (P4); D-32 superseded; D-65 amended
    (P5).
    Done when: the five cases of decision 5's table pass as unit tests over

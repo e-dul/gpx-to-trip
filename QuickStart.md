@@ -506,7 +506,7 @@ The break is read off the run's newest adjustment of the selection, or the
 selected variant where nothing adjusted it yet, so a moved break is asked
 about where it stands. Each place of the categories the break's kind admits,
 inside the window around it (`window_km`, a quarter hour at the proposal's
-`detour_speed_kmh`), comes with the figures placement decides on (D-32, D-40,
+`detour_speed_kmh`), comes with the figures placement decides on (D-87, D-40,
 D-86): `detour_min`, `within_stop_time` against the break's `minutes`, the
 `weight` and the tags that gave it, and the `hours` reading at the break's
 arrival; `current` marks the

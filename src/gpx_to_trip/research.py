@@ -785,7 +785,7 @@ class Researched:
             "basis": (
                 "A candidate a worker settled something about, citing a source, carries one "
                 "more weight component. It orders the candidates inside the reach budget "
-                "and buys no reach (D-32). It says research happened, never that research "
+                "and buys no reach (D-87). It says research happened, never that research "
                 "was favourable: what a finding means is the coordinator's judgement."
             ),
         }

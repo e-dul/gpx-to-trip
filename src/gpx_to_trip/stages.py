@@ -658,7 +658,7 @@ class StopContext:
     discovered: Discovered
     targets: Mapping[str, Sequence[str]] = field(default_factory=lambda: dict(DEFAULT_STOP_TARGETS))
     # What the run's research settled something about, by OSM reference. Empty
-    # at §4, which runs before research; §6's adjustment reads the merge (D-32).
+    # at §4, which runs before research; §6's adjustment reads the merge (D-87).
     researched: Collection[tuple[str, int]] = frozenset()
     # The rider's interest_categories: what the readings name first (D-53, D-65).
     priority: Sequence[str] = ()
@@ -793,6 +793,9 @@ def _place(
     )
     record = {
         "detour_speed_kmh": detour_speed_kmh(pacing),
+        # The rider's interest_categories, which every candidate's weight read
+        # (A-19), so query-break weighs the same places the same way.
+        "priority": list(context.priority),
         "targets": {kind: list(names) for kind, names in context.targets.items()},
         "area_h": area_h,
         "date": date.isoformat() if date else None,

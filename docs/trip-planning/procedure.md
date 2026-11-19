@@ -751,7 +751,7 @@ riding either side of its mark — and the category radius discovery searched
 (D-86). Along the window a candidate costs nothing: the rider covers that
 ground either way. Off the route it costs its detour, ridden out and back, in
 minutes the day holds beside the stop's own. The candidates are ordered by what
-they are worth (D-32), then by the smaller detour, and a break takes the first
+they are worth (D-87), then by the smaller detour, and a break takes the first
 whose detour fits inside its minutes; a better one past that is offered as an
 alternative, never placed silently. The window bounds where a place is found,
 never how far the break travels: the position came from the day's riding time,
@@ -796,7 +796,7 @@ it is no longer the one stop in the day carrying no figures, and the comparison
 is not the agent's to do by hand.
 
 What §5 established orders the candidates in reach of a break and makes none of
-them reachable (D-32). A candidate a worker settled something about, citing a
+them reachable (D-87). A candidate a worker settled something about, citing a
 source, is worth one more weight component, so of two places a break could take
 the researched one answers it. The component says research happened and not
 that research was favourable — a finding that a place is unsuitable weighs the

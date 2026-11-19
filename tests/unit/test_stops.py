@@ -255,7 +255,7 @@ def test_an_unresearched_match_carries_no_research_component():
     assert matches[0].place is plain
     assert matches[0].researched is False
     assert matches[0].weight is not None
-    assert matches[0].weight.components == ("named",)
+    assert matches[0].weight.components == ("eats", "named")
 
 
 # --- one step places every stop (D-40) ---------------------------------------
@@ -304,7 +304,7 @@ def test_a_matched_stop_records_the_detour_the_weight_and_its_components():
     assert placed.stops[0]["detour_min"] == round(detour_min(cafe, 16.0), 1)
     assert placement.within_stop_time is True
     assert placement.weight is not None
-    assert placement.weight.components == ["named", "contactable"]
+    assert placement.weight.components == ["eats", "named", "contactable"]
     assert placement.candidates_in_reach == 1
     assert placement.researched is False
 
@@ -525,7 +525,8 @@ def test_a_mapped_closure_does_not_cost_a_candidate_its_reach():
     assert stop["name"] == "Restauracja"
     assert stop["placement"]["hours"]["reading"] == "shut"
     assert "shut_on_arrival" in stop["placement"]["weight"]["components"]
-    assert stop["placement"]["weight"]["value"] == pytest.approx(1.0)
+    # 1 + eats 1.0 + named 0.5 - shut 0.5, for a meal (A-19).
+    assert stop["placement"]["weight"]["value"] == pytest.approx(2.0)
     assert [issue.code for issue in placed.issues] == ["stop_place_mapped_shut_on_arrival"]
 
 
