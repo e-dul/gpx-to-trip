@@ -114,7 +114,9 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         budget=budget.name,
         places_path=places_relative,
         priority=priority,
-        resupply_every=preferences.resupply_every if preferences else None,
+        resupply_every=(
+            preferences.resupply_every.every if preferences and preferences.resupply_every else None
+        ),
         speed_kmh=request.rider.avg_speed_kmh if request is not None else None,
         searched=set(discovered.radius_m),
     )
@@ -177,12 +179,6 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                 # gaps a single place covers.
                 "stretch_km": topic.stretch_km,
                 "dependencies": [d.model_dump() for d in topic.dependencies],
-                "near_reach": {
-                    "count": len(topic.near_reach),
-                    "places": [
-                        _named(topic.place(ref)) for ref in topic.near_reach[:RANKED_IN_RESPONSE]
-                    ],
-                },
                 "outside_span": topic.outside_span,
                 "cluster_threshold": topic.cluster_threshold,
                 # The dense kilometres and the near-misses, so the factor can be
@@ -227,7 +223,6 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         "resupply_speed_kmh": ranking.resupply_speed_kmh,
         "long_gap_km": ranking.long_gap_km,
         "places_read": read.to_dict(),
-        "reach_offset_m": ranking.reach_offset_m,
         "cluster_factor": ranking.cluster_factor,
         "topics": topics,
         "pass_by": [_named(to_see.place(ref)) for ref in ranking.pass_by] if to_see else [],

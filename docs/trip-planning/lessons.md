@@ -272,14 +272,10 @@ times they state for their own stops — a few of them, or all — to come to
 more than the rule derived. Over the budget is the expected case, not a
 defect.
 
-Three things in what is built say otherwise. A-12 states the figure as the
-day's *whole* stop budget. The only override, the rider's
-`rider.rest_minutes_per_hour` (slice 7e task 11), replaces A-12's hourly figure
-and keeps the rest of the rule and its placed stops, but it is not measured
-against the figure it replaced, and cannot say "longer lunch, fewer breaks". And no check reports
-the relationship between a day's stop time and the figure the rule derived, so
-a day at the minimum and a day at twice it are indistinguishable to
-`validate`.
+Until slice 8d what was built said otherwise: A-12 stated the figure as the
+day's *whole* stop budget, the rider's `rest_minutes_per_hour` replaced A-12's
+hourly figure without being measured against it, and no check reported a
+day's stop time against the figure the rule derived.
 
 Separately, and this is the part a run showed rather than the rider: over the
 budget can still be a bad day for a reason no budget can see.
@@ -287,12 +283,17 @@ pass 1 (docs/plan/history.md) § *An addition does not displace the break next t
 records 75 minutes of stopping inside 79 minutes of clock — a defensible
 total, badly spaced. Spacing is not budget, and A-12 has no term for it.
 
-**Open.** Whether a stated figure is checked against the floor or replaces it,
-whether a stop the rider asked for satisfies the floor, and whether spacing is
-a rule of its own are all undecided. The design note is
-docs/plan/engineering.md § *A derived budget is a floor, and a rider's own
-times go above it*; the question it answers to is docs/specification.md §6's on
-A-12.
+**Landed** (slice 8d task 4, 2026-11-19) as a check in `propose-stages`:
+every day's schedule carries `stop_time_below_effort_floor` (warning), into the
+plan's day as `schedule.violations`, where its
+breaks and the rider's stops, a visit included, take fewer minutes than A-12's
+budget, or a rider's meal is under the meal floor (A-12, D-85); §4.1 puts it to
+the rider and nothing places it. A stated rhythm or stated stops are checked
+against the floor, never replace it. `validate-plan` does not re-derive a
+day and does not read it: a day changed after `propose-stages` is not
+rechecked against the floor. **Spacing stays open**: a gap check
+between breaks is not built (docs/plan/slice-8d.md § *Deliberately not in this
+slice*).
 
 ## L-12 — A yes to spare time without minutes is a second round
 

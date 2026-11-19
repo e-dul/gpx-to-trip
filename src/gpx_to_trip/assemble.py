@@ -22,7 +22,7 @@ from .models import DayJudgement, DayPlan
 # names the place it was placed against (D-40, D-37); they are the join, not a
 # citation, and a plan carrying them would assert a reference no check reads.
 SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset(
-    {"after_h", "criterion", "osm_type", "osm_id"}
+    {"after_h", "criterion", "osm_type", "osm_id", "rule"}
 )
 
 

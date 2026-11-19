@@ -147,8 +147,13 @@ other way is refused (`request_lock_dropped`, D-72).
   `attraction`, where `tourism=viewpoint` is searched, and not `natural`,
   which is lakes, ponds and summits: on a pond-rich route `natural` first
   fills the ranking with ponds; *"a shop at least every 25 km"* is
-  `preferences.resupply_every: {"km": 25}` and *"resupply about every 30
-  min"* is `{"minutes": 30}`, the rider's unit kept; *"I ride about 20"* is
+  `preferences.resupply_every: {"every": {"km": 25}}` and *"resupply about
+  every 30 min as optional"* is `{"every": {"minutes": 30}}`, the rider's unit
+  kept and no `minutes`, so the shops are backups, not stops; only *"stop to
+  shop every 25 km, 10 min"* adds `"minutes": 10`, a stop of the rider's
+  length. *"Snack breaks joined with resupply or viewpoint every 28km"* with
+  *"quick 5min stops"* is `preferences.break_every: {"every": {"km": 28},
+  "minutes": 5, "prefer": ["supplies", "attraction"]}`; *"I ride about 20"* is
   `rider.avg_speed_kmh: 20` (D-54). Never assumed; an empty field means the
   project's default. *"water every 20 km"* or *"I'll need toilet stops"* is
   `preferences.extra_categories: ["water"]` or `["toilets"]`: what discovery
@@ -158,8 +163,8 @@ other way is refused (`request_lock_dropped`, D-72).
 - **`preferences.stop_preferences` is what the rider wants out of the stops**,
   in their own words — long visits, or mostly riding along. Record it and plan
   nothing around it: no tool reads it, `save-research-plan` echoes it, and a
-  silence is a rider with no preference. A resupply rhythm is
-  `resupply_every`, not a line here.
+  silence is a rider with no preference. A break rhythm or a break's length
+  is `break_every`, a resupply rhythm `resupply_every`, not a line here.
 - **Distinguish preferred from max limits.** Never restate one as the other,
   and never relax a hard limit later to make a plan fit (R-02).
 - **No start date means tomorrow, labelled as an assumption** (A-11), in the
@@ -248,7 +253,7 @@ the source record, and `events.jsonl` marks the query `cached` with it.
   every tool's response names the pass it read.
 - **Ask the pass with `query-places`**, by category, stretch or point, name
   or tag, never with a script over `places-<NNN>.json`: the shops near a
-  kilometre (`--at-km 48 --within-km 2`, each with its D-31 `reach_cost_m`),
+  kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
   the candidates for a brief with their tags and source id.
 - An empty answer deserves one check before it is believed. The public
   endpoint, when it is at capacity, returns HTTP 200 with no elements and no
@@ -400,6 +405,14 @@ without a word). Judgement; nothing checks it.
   where is your proposal at step 6, first the dense stretch the day ends in
   (`day_characteristics.windows`). `suggest` is not asked about; the report
   says what that room could go to. `unknown` is not asked about either.
+- **Each day carrying `stop_time_below_effort_floor`** (D-85, A-12): its
+  breaks and the rider's stops take fewer minutes than the effort model's
+  budget for its riding and climbing, or a rider's meal is under the meal
+  floor. Put its message as a proposal — "this day's climbing suggests about
+  18 more minutes; lengthen the breaks at km 28 and 68?" — with the figures
+  from its `detail`. It places nothing: a yes is the rider's minutes in a new
+  request version (`break_every.minutes`, or a stop line), a no is their
+  words in `stop_preferences`.
 
 Where the answers go:
 
@@ -554,19 +567,23 @@ to theirs, first the dense stretch the day ends in. Phrase it so "ok" is an
 answer. Their reply is the words the stop lines quote: a new request version
 with each line in `mandatory_stops` and the reply in `stated`, then
 `resolve-stops`, `propose-stages` and `select-variant` again, before step 6's
-adjustment (D-60, D-63). A minute they keep back stays room, recorded in
+adjustment (D-60, D-85). A minute they keep back stays room, recorded in
 `stop_preferences` with their words.
 
 ### 6. Adjust the selected variant — §6
 
 The variant arrives with its stops placed. A rule-placed break is a place in
-reach of its riding-time mark, or a position carrying what was searched for
-there and not found (D-25), or — in the area-based variant — a stretch with
-its options. Read each stop's `placement` and `search` rather than recomputing
-them: the reach cost is `2 x offset_m + 0.2 x metres along the route` against
-1000 m (D-31), ordered by what the candidate's tags and the run's research are
-worth (D-32), and a stop's `duration_min` is a share of the day's budget
-(D-34), never a recommended length.
+the window around its riding-time mark whose detour fits its minutes, or a
+position carrying what was searched for there and not found (D-25) and any
+better place past that bound as an alternative, or — in the area-based
+variant — a stretch with its options. Read each stop's `placement`, `search`
+and `detour_min` rather than recomputing them (D-86): candidates are ordered by
+what their tags and the run's research are worth (D-32), then the smaller
+detour, and a stop's `duration_min` is a share of the day's budget or the
+rider's figure (D-34, D-85), never a recommended length. Quote a stop with its
+detour — "Zamek 15 min (5 min detour)" — since the day's time holds both.
+`detour_exceeds_stop_time` is a decided stop whose ride out and back is longer
+than the stop: put it to the rider; their yes keeps it with the time counted.
 
 - **Merge research first** (`merge-research`, step 5): the adjustment reads
   the run's newest merged candidates, which order what is already in reach and
@@ -580,7 +597,7 @@ worth (D-32), and a stop's `duration_min` is a share of the day's budget
   kilometre within reach of the mark holding more of what the break needs, as
   a `span`, its note giving the counts and the riding minutes to it. The
   response's `readings` lists the ones to act on. Moving there is your judgement, never a
-  rule's (D-31).
+  rule's (D-86).
 - **Three adjustments, the whole set each time** — write
   `<run>/stages/adjustment-draft.json` (`schema --model stage-adjustment`):
   `decline` a place, and the break is placed again without it; `settle` a
@@ -601,16 +618,18 @@ worth (D-32), and a stop's `duration_min` is a share of the day's budget
   `visit_exceeds_break` with the extra minutes — ask the rider. Approved, it is
   a request line with its minutes (`save-request`), then `resolve-stops`,
   `propose-stages` and `select-variant` again: the minutes enter the day once,
-  from the request, and the rule break beside the visit gives way to it
-  (D-63) — so re-apply the run's other adjustments; one naming the absorbed
-  break is refused (`break_not_found`).
+  from the request, and the rule break beside the visit folds into it, the
+  breaks after it counting from it (D-85) — so re-apply the run's other
+  adjustments; one naming a break the new proposal no longer holds is refused
+  (`break_not_found`).
 - **A visit's minutes come from a source or from the rider, never from
   between them** (§6). A worker's figure arrives as the merged candidate's
   `claims.visit_minutes`, with the source that gave it; `contradicted` means
   two findings disagree and each keeps its own on `findings`. Where the reduced
   form was priced by nobody, ask rather than writing a number.
 - **Speed and stop pattern are the rider's**: a changed pace or a stated
-  pattern is `rider.avg_speed_kmh` or `rider.rest_minutes_per_hour` in a new
+  pattern is `rider.avg_speed_kmh`, `rider.rest_minutes_per_hour` or
+  `rider.rest_minutes_per_climb_step` in a new
   request version, not an adjustment.
 - **An area stop** carries its `span` — count, stretch, `per_km`, sources —
   and its options as `alternatives`, whose time is outside the day's budget

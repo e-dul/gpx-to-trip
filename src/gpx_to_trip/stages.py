@@ -50,7 +50,6 @@ from .route_table import DensityBin, ViewBin, density_scan
 from .schedule import (
     Leg,
     StopAddition,
-    absorb_breaks,
     day_load,
     derive_stop_plan,
     evaluate_day,
@@ -66,9 +65,7 @@ from .settlements import (
 )
 from .stops import (
     AREA_STRETCH_H,
-    DEFAULT_REACH_BUDGET_M,
     DEFAULT_STOP_TARGETS,
-    OFFSET_COST_WEIGHT,
     Discovered,
     place_day_stops,
 )
@@ -531,11 +528,24 @@ def _stop_name(candidate: StopCandidate) -> str:
     return reading.line
 
 
+# The overnight's detour is ridden out and back, folded into its day as
+# distance (D-49): twice the straight-line offset of the nearest area. Kept
+# as it was built when the stops' reach budget gave way to their detour time
+# (slice 8d P3).
+OVERNIGHT_DETOUR_FACTOR = 2.0
+
+
+def detour_speed_kmh(pacing: TripPacing) -> float:
+    """The speed a stop's detour is timed at: the rider's own, else the flat speed (D-86)."""
+    return pacing.speed.avg_speed_kmh or pacing.speed.flat_speed_kmh
+
+
 def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[StopAddition]:
     """The rider's resolved stops inside the day, with the minutes they gave.
 
-    A stop the rider named without a length is counted at zero -- the zero
-    floor of docs/plan/slice-8d.md: nobody gave a figure, so none is invented -- and says so.
+    A stop the rider named without a length is counted at zero -- nobody gave a
+    figure, so none is invented -- and says so; the merge of marks then gives it
+    the minutes of a rule mark that folds into it (slice 8d decision 3).
     """
     additions = []
     for candidate in candidates:
@@ -553,6 +563,7 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
                 ),
                 at_km=at_km,
                 kind=candidate.reading.kind,
+                ref=candidate.candidate_id,
             )
         )
     return additions
@@ -566,6 +577,7 @@ def _assess(
     candidates: Sequence[StopCandidate],
     last: bool,
     number: int = 1,
+    detour_minutes: float = 0.0,
 ) -> tuple[dict, list[Issue], bool]:
     """One day's schedule, as ``evaluate_day`` records it, and its violations.
 
@@ -580,19 +592,13 @@ def _assess(
     never passed (D-04).
     """
     detour_m = (
-        OFFSET_COST_WEIGHT * area.nearest_offset_m
+        OVERNIGHT_DETOUR_FACTOR * area.nearest_offset_m
         if area is not None and area.nearest_offset_m is not None
         else 0.0
     )
     legs = span.legs()
-    additions = _additions(span, candidates, last)
-    plan = absorb_breaks(
-        derive_stop_plan(legs, pacing),
-        additions,
-        legs,
-        [pacing.speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs],
-        AREA_STRETCH_H,
-    )
+    plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last))
+    additions = plan.additions
     day = evaluate_day(
         number,
         request.start_time_for(number),
@@ -604,6 +610,7 @@ def _assess(
         stop_additions=additions,
         ride_from_km=span.from_km,
         ride_to_km=span.to_km,
+        detour_minutes=detour_minutes,
     )
     violations = list(day.violations)
     time_known = not (span.ascent_m is None and pacing.speed.reads_ascent)
@@ -650,7 +657,6 @@ class StopContext:
 
     discovered: Discovered
     targets: Mapping[str, Sequence[str]] = field(default_factory=lambda: dict(DEFAULT_STOP_TARGETS))
-    reach_budget_m: float = DEFAULT_REACH_BUDGET_M
     # What the run's research settled something about, by OSM reference. Empty
     # at §4, which runs before research; §6's adjustment reads the merge (D-32).
     researched: Collection[tuple[str, int]] = frozenset()
@@ -659,7 +665,11 @@ class StopContext:
 
 
 def _decided(
-    span: Span, candidates: Sequence[StopCandidate], last: bool, discovered: Discovered
+    span: Span,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+    discovered: Discovered,
+    merged: Sequence[Mapping[str, Any]] = (),
 ) -> list[dict[str, Any]]:
     """The rider's resolved stops inside the day, as the stop documents placement takes.
 
@@ -667,9 +677,11 @@ def _decided(
     against the place (D-40); a position outcome has no place and keeps the
     rider's kilometre, its figures unknown. A position in a town cites the
     discovery source its node came from, which is what established the town is
-    there (D-83). The minutes are the rider's, zero where none was given, as
-    the day's load counted them.
+    there (D-83). The minutes and purposes are the day's load's own, after the
+    merge of marks (``merged``, the schedule's additions): the rider's, zero
+    where none was given, or a folded mark's where that is longer.
     """
+    by_ref = {str(a.get("ref")): a for a in merged if a.get("ref") is not None}
     stops = []
     for candidate in candidates:
         at_km = _candidate_km(candidate)
@@ -677,21 +689,38 @@ def _decided(
             continue
         reading, outcome = candidate.reading, candidate.outcome
         minutes = reading.minutes
+        load = by_ref.get(candidate.candidate_id) or {}
+        duration = float(load.get("minutes", minutes or 0.0))
+        purposes = list(load.get("purposes") or [reading.kind])
         stop: dict[str, Any] = {
             "name": _stop_name(candidate),
             "kind": reading.kind,
-            "duration_min": minutes or 0.0,
+            "duration_min": duration,
             "at_km": at_km,
             "candidate_id": candidate.candidate_id,
             "resolution": outcome.resolution,
+            "purposes": purposes,
             "notes": f"The rider's line {reading.line!r}"
-            + ("." if minutes is not None else "; no length was given, so it counts as 0."),
+            + (
+                f"; it also serves the {' and '.join(purposes[1:])} mark that folded into it"
+                + (
+                    f", whose {duration:.0f} minutes it keeps."
+                    if duration > (minutes or 0.0)
+                    else "."
+                )
+                if len(purposes) > 1
+                else "."
+                if minutes is not None
+                else "; no length was given, so it counts as 0."
+            ),
         }
         if isinstance(outcome, PlaceResolution):
             stop["osm_type"] = outcome.osm_type
             stop["osm_id"] = outcome.osm_id
         elif isinstance(outcome, PositionResolution) and outcome.settlement:
             stop["source_ids"] = list(discovered.source_ids.get("settlement", []))
+            # Over a settlement the stop is on the route: no detour (D-83, D-86).
+            stop["detour_min"] = 0.0
         stops.append(stop)
     return stops
 
@@ -722,7 +751,9 @@ def _place(
         "stops": schedule["stops"],
         "stop_additions": schedule["stop_additions"],
     }
-    decided = _decided(span, candidates, last, context.discovered)
+    decided = _decided(
+        span, candidates, last, context.discovered, schedule.get("stop_additions") or ()
+    )
     places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
     exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}
     index_of = {stop.get("break_id"): i for i, stop in enumerate(schedule["stops"])}
@@ -739,7 +770,7 @@ def _place(
         context.discovered,
         context.targets,
         decided=[("stop-candidates", {"stops": decided})] if decided else (),
-        reach_budget_m=context.reach_budget_m,
+        speed_kmh=detour_speed_kmh(pacing),
         date=date,
         area_h=area_h,
         researched=context.researched,
@@ -761,7 +792,7 @@ def _place(
         context.discovered,
     )
     record = {
-        "reach_budget_m": context.reach_budget_m,
+        "detour_speed_kmh": detour_speed_kmh(pacing),
         "targets": {kind: list(names) for kind, names in context.targets.items()},
         "area_h": area_h,
         "date": date.isoformat() if date else None,
@@ -825,14 +856,9 @@ def _variant(
             span, area, request, pacing, candidates, last, number
         )
         name_breaks(schedule["stops"], number)
-        errors += sum(1 for v in violations if v.severity == "error")
-        unverifiable += sum(1 for v in violations if v.code in LIMIT_UNVERIFIABLE)
-        breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
-        riding_days.append(schedule["riding_day_h"] if time_known else None)
-        detour_total += schedule["detour_m"]
         stops: list[PlannedStop] = []
         if context is not None:
-            stops, schedule["placement"] = _place(
+            stops, placement = _place(
                 span,
                 schedule,
                 number,
@@ -844,6 +870,22 @@ def _variant(
                 area_h,
                 (adjust or {}).get(number, ()),
             )
+            # The ride out to the stops' places and back is known once they
+            # have places, and it is riding: the day is timed again with it,
+            # its stops and their placement kept (D-86).
+            detours = sum(stop.detour_min or 0.0 for stop in stops)
+            if detours > 0:
+                rule_stops = schedule["stops"]
+                schedule, violations, time_known = _assess(
+                    span, area, request, pacing, candidates, last, number, detours
+                )
+                schedule["stops"] = rule_stops
+            schedule["placement"] = placement
+        errors += sum(1 for v in violations if v.severity == "error")
+        unverifiable += sum(1 for v in violations if v.code in LIMIT_UNVERIFIABLE)
+        breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
+        riding_days.append(schedule["riding_day_h"] if time_known else None)
+        detour_total += schedule["detour_m"]
         days.append(
             DayPlan(
                 day=number,
@@ -991,10 +1033,10 @@ def break_id(day: int, stop: Mapping[str, Any]) -> str:
     """A rule-placed break's name: its day, its kind and its riding-time mark.
 
     Derived from what defines the break, as a stop candidate's id is derived
-    from its line (D-55), so it holds while the rule's marks hold -- a rider
-    stop absorbing an earlier break (D-63) or a break moved, settled or
-    declined leaves it as it was -- and changes when the marks do, a new pace
-    or a new split, which is a different break. Riding time excludes stops, so
+    from its line (D-55), so it holds while the rule's marks hold -- a break
+    moved, settled or declined leaves it as it was -- and changes when the
+    marks do: a new pace, a new split, or a rider stop that resets the marks
+    after it (D-85), which is a different break. Riding time excludes stops, so
     a stop added before the mark does not move it. The position along the
     route is the fallback for a break with no mark.
     """
@@ -1129,14 +1171,14 @@ def adjust_variant(
         route_windows(view, context.discovered),
         by_day,
     )
-    # A settle past the reach budget is recorded in the day's placement, and
-    # the response is what the agent reads: slice 8's second route settled Dino
-    # at 1410 m against 1000 m and nothing on the wire said so.
+    # A settle whose detour is longer than the break is recorded in the day's
+    # placement, and the response is what the agent reads: slice 8's second
+    # route settled Dino 705 m off the track and nothing on the wire said so.
     issues += [
         Issue(**found)
         for day in adjusted.days
         for found in ((day.schedule or {}).get("placement") or {}).get("issues") or []
-        if found.get("code") == "decided_stop_beyond_reach_budget"
+        if found.get("code") == "detour_exceeds_stop_time"
         and found.get("detail", {}).get("document") is None
     ]
     return adjusted, issues

@@ -20,6 +20,12 @@ refactoring that changes no product behaviour, which is why it was moved out of
 - **The triage.** Each item in docs/plan/engineering.md is deleted if done,
   sent to the slice that fixes it or to docs/plan/future.md if open, or kept
   as a design note with the slice that will need it named.
+  Three notes are answered by slice 8d, which runs first (PLAN.md § Slice
+  order): *"5 min per hour" became 3-minute breaks*, *A derived budget is a
+  floor*, and *A rule-derived break is a proposal*. docs/plan/slice-8d.md §
+  *What this slice takes from docs/plan/engineering.md* says which parts each
+  closes; the triage checks them against 8d's `D-` entries and deletes what
+  they close, keeping only P14's remainder.
 - **The code-structure items**, in that file's § Code structure: *The handlers
   take the shape* (7g's former task 10, the 7e handlers included), then *The
   `cli_*` modules become a package*, and *`models` is one file — split it into

@@ -21,10 +21,10 @@ ranks first (``need``), and a long gap in one service that the others cover
 once makes that one place a ``dependency``. The trigger is the ranking's,
 not the worker's.
 
-Four figures here are starting figures, kept unfitted after slice 8a's two
+Three figures here are starting figures, kept unfitted after slice 8a's two
 runs on route 2 (D-78 and D-82 record what the runs showed):
-``REACH_OFFSET_M`` (from D-31), ``CLUSTER_FACTOR``, ``LONG_GAP_KM`` and the
-minor kinds.
+``CLUSTER_FACTOR``, ``LONG_GAP_KM`` and the minor kinds. No offset cuts a
+place: the category radius discovery searched is the one bound (D-86).
 Pure but for ``read_ranking``: no network.
 """
 
@@ -53,16 +53,13 @@ from .models import (
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import MINOR_KINDS, Place, minor_kind, priority_rank
 from .result import Issue
-from .stops import DEFAULT_REACH_BUDGET_M, OFFSET_COST_WEIGHT
 
 __all__ = [
     "CLUSTER_FACTOR",
     "FUNNELS",
     "LONG_GAP_KM",
     "MINOR_KINDS",
-    "NEAR_REACH_OFFSET_M",
     "PASS_BY_PER_DAY",
-    "REACH_OFFSET_M",
     "Funnel",
     "apply_ranking",
     "interval_km",
@@ -70,13 +67,6 @@ __all__ = [
     "read_ranking",
 ]
 
-# D-31's reach budget with no stop yet has no along-route term, so it reduces
-# to the offset term alone: 2 x offset_m <= 1000, so offset_m <= 500. The runs
-# slice 8a measured used 800 m; the ranking reports what sits between the two
-# (``near_reach``) so the figure is decided from what it cut. Kept at 500 m
-# after route 2's two runs: nothing in the band was wanted (D-78).
-REACH_OFFSET_M = DEFAULT_REACH_BUDGET_M / OFFSET_COST_WEIGHT
-NEAR_REACH_OFFSET_M = 800.0
 
 # A cluster is a run of consecutive 1 km bins (D-23) each holding at least this
 # many times the day's median count per occupied kilometre, counted in reach.
@@ -234,8 +224,6 @@ def rank_candidates(
         resupply_every_km=every_km,
         resupply_speed_kmh=speed,
         long_gap_km=long_gap_km,
-        reach_offset_m=REACH_OFFSET_M,
-        near_reach_offset_m=NEAR_REACH_OFFSET_M,
         cluster_factor=cluster_factor,
         topics=topics,
         pass_by=pass_by,
@@ -285,8 +273,6 @@ def _minor_kind(entry: RankedPlace) -> str | None:
 
 def _cut(entry: RankedPlace, funnel: Funnel) -> str | None:
     """Stage 1's reason for keeping ``entry`` out of research, or None."""
-    if entry.offset_m > REACH_OFFSET_M:
-        return "out_of_reach"
     if funnel.minor_kinds and _minor_kind(entry) is not None:
         return "minor_kind"
     if funnel.unnamed_is_cut and not entry.name:
@@ -330,7 +316,6 @@ def _rank_topic(
 
     cut_counts: Counter[str] = Counter()
     minor: Counter[str] = Counter()
-    near: list[str] = []
     entries: list[RankedPlace] = []
     for entry in inside:
         reason = _cut(entry, funnel)
@@ -338,8 +323,6 @@ def _rank_topic(
             cut_counts[reason] += 1
             if reason == "minor_kind":
                 minor[_minor_kind(entry) or ""] += 1
-            if reason == "out_of_reach" and entry.offset_m <= NEAR_REACH_OFFSET_M:
-                near.append(entry.ref)
         entries.append(entry.model_copy(update={"cut": reason}))
 
     clusters, cluster_bins, threshold = (
@@ -428,7 +411,6 @@ def _rank_topic(
         cluster_bins=cluster_bins,
         cut_counts=dict(sorted(cut_counts.items())),
         minor_kinds_cut=dict(sorted(minor.items())),
-        near_reach=near,
         outside_span=len(everything) - len(inside),
         stretch_km=stretch_km if funnel.resupply else None,
         dependencies=dependencies,
@@ -505,8 +487,7 @@ def _clusters(
     def bin_of(entry: RankedPlace) -> int:
         return int(entry.at_km // CLUSTER_BIN_KM)
 
-    near = [e for e in entries if e.cut != "out_of_reach"]
-    counts: Counter[int] = Counter(bin_of(e) for e in near)
+    counts: Counter[int] = Counter(bin_of(e) for e in entries)
     if not counts:
         return [], [], None
     threshold = factor * statistics.median(counts.values())
@@ -525,7 +506,7 @@ def _clusters(
     for run in runs:
         lo = max(from_km, run[0] * CLUSTER_BIN_KM)
         hi = min(to_km, (run[-1] + 1) * CLUSTER_BIN_KM)
-        inside = [e for e in near if run[0] <= bin_of(e) <= run[-1]]
+        inside = [e for e in entries if run[0] <= bin_of(e) <= run[-1]]
         kept = sorted(
             (e for e in inside if e.cut is None),
             key=lambda e: (0 if REFERENCE_TAGS & e.tags.keys() else 1, *_key(e, priority)),

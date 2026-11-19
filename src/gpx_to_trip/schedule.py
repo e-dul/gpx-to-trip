@@ -13,7 +13,7 @@ from datetime import time
 from typing import Any
 
 from .clock import add_hours, finish_window_h
-from .models import DailyLimits
+from .models import DailyLimits, RouteInterval
 from .pacing import TripPacing
 from .result import Issue
 
@@ -25,6 +25,15 @@ OFF_RIDE_TOLERANCE_KM = 0.1
 
 # Two time marks are the same mark within this tolerance, in hours.
 _MARK_TOLERANCE_H = 1e-9
+
+# How far apart in riding time two marks may fall and still be one stop: a
+# lower mark inside it folds into the higher one (slice 8d decision 3), and an
+# area break offers what lies inside it either side of its mark (A-18).
+AREA_STRETCH_H = 0.25
+
+# Which mark a stop is when two fold together: the rider's own stop, then the
+# meal, then a break, then a resupply (slice 8d decision 3).
+_PRECEDENCE = {"rider": 0, "meal": 1, "rest": 2, "resupply": 3}
 
 
 @dataclass(frozen=True)
@@ -60,10 +69,11 @@ class Leg:
 class StopPlan:
     """Rest and meal stops derived for one day, and what produced them.
 
-    ``total_minutes`` is the whole budget the rule produced. ``meal_minutes``
-    and ``rest_minutes`` are the two parts it was split into, and they sum to
-    it: a meal is time off the bike like any other break, so it comes out of
-    the budget rather than being added after it.
+    ``total_minutes`` is what the day's rule-placed stops take:
+    ``rest_minutes``, ``meal_minutes`` and ``resupply_minutes`` sum to it. ``break_budget_minutes`` is A-12's budget,
+    computed from riding and climbing alone and split over the rest marks; the
+    meal takes its own minutes beside it (slice 8d decision 1), so the budget
+    is also the effort floor a day's breaks are checked against.
     """
 
     rest_minutes: float
@@ -79,35 +89,51 @@ class StopPlan:
     # still be checked against the parameters that produced it.
     derived_total_minutes: float
     rounding_min: float
+    break_budget_minutes: float
     assumptions: dict[str, Any]
     findings: list[Issue] = field(default_factory=list)
-    # Minutes of the rule's breaks a rider's own longer stop took the place of
-    # (D-63). The budget the day carries is what its stops still take, so
+    # Minutes of the rule's marks that folded into a rider's own stop, which
+    # holds them (slice 8d decision 3). The rule's stops take the rest, so
     # total = derived + rounding - absorbed.
     absorbed_minutes: float = 0.0
+    resupply_minutes: float = 0.0
+    # The day's rider stops after the merge: a rule mark folded into one adds
+    # its purpose and, where longer, its length -- a line with no minutes that
+    # names where a meal fell keeps the meal's minutes, not the zero floor.
+    additions: list[StopAddition] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["findings"] = [finding.to_dict() for finding in self.findings]
+        data["additions"] = [addition.to_dict() for addition in self.additions]
         return data
 
 
 def derive_stop_plan(
     legs: Sequence[Leg],
     pacing: TripPacing | None = None,
+    additions: Sequence[StopAddition] = (),
 ) -> StopPlan:
-    """Place rest and meal stops along a day, and budget their time.
+    """Place a day's rest, meal and resupply stops, merged with the rider's own.
 
     Ten minutes per hour ridden plus five per 200 m climbed, both measured over
-    everything but the final hour of riding. That is the day's whole stop
-    budget. A stop falls at each hour mark, and the one at every second hour is
-    the meal: eating is resting, so the meal takes its share of the budget
-    rather than adding to it. A meal takes between the floor and the ceiling the
-    rest model sets; its share is reserved first, and what remains spreads
+    everything but the final hour of riding. That is the breaks' budget. A stop
+    falls at each hour mark, and the one at every second hour is the meal, which
+    takes the rest model's meal minutes beside the budget rather than out of it
+    (A-12, slice 8d decision 1): a rider stating a rate per hour means breaks,
+    and one rule holds for the stated and the default day. The budget spreads
     evenly over the other breaks — so a day with a lot of climbing takes longer
-    breaks rather than more of them. A budget that cannot give every meal stop
-    its floor keeps fewer meal stops instead of shortening them past it, and the
-    marks it gives up become ordinary breaks.
+    breaks rather than more of them.
+
+    A rider's rhythm (``pacing.break_every``) places the breaks instead, at its
+    own minutes or at the budget's share; a resupply rhythm with minutes places
+    resupply stops; the rider's own stops (``additions``) are fixed. All of
+    them go through one merge (slice 8d decision 3): a lower mark within
+    ``AREA_STRETCH_H`` of riding of a higher one folds into it, keeping the
+    longer length and adding its purpose, and the next break counts from the
+    last stop placed, whatever it was, while the next meal counts from the
+    last meal. The budget is computed before the merge, so a merge cannot
+    hide a shortfall against it.
 
     Where the climbing inside the counted stretch is unmeasured, the surcharge
     cannot be computed. It is reported as unknown and the budget holds only the
@@ -144,223 +170,514 @@ def derive_stop_plan(
             counted_ascent_m / rest.ascent_step_m
         )
 
-    meal_marks = _meal_marks(counted_h, rest.meal_interval_h)
-    rest_marks = _rest_marks(counted_h, meal_marks)
-    if not meal_marks and not rest_marks and budget_minutes > 0 and counted_h > 0:
+    marks = _merge_marks(legs, leg_times, activity_h, counted_h, pacing, additions)
+    if (
+        pacing.break_every is None
+        and budget_minutes > 0
+        and counted_h > 0
+        and not any("rest" in mark.purposes for mark in marks)
+    ):
         # Shorter than an hour of counted riding, so no hour mark falls inside
         # it. The break is still owed; it goes in the middle.
-        rest_marks = [counted_h / 2.0]
+        _fold_or_place(marks, _Mark(counted_h / 2.0, "rest", "effort", ["rest"]))
 
-    # The meal is served out of the budget first, and never more than there is.
-    # A budget too small to give every meal its floor keeps fewer meal stops,
-    # earliest first: a stop too short to eat at is not a meal, and a rider is
-    # better served by one proper meal than by two inadequate ones.
-    meal_marks, rest_marks = _afford_meals(
-        meal_marks, rest_marks, budget_minutes, rest.min_meal_minutes
+    # The budget splits over the rest marks the merge left: a break standing as
+    # its own stop, or one a rider's stop holds. A break folded into the meal
+    # is the meal's, which takes its own minutes beside the budget -- counting
+    # it would lose its share inside the meal, the "5 min per hour became
+    # 3-minute breaks" fault again.
+    rest_count = sum(
+        1
+        for mark in marks
+        if mark.kind == "rest" or (mark.kind == "rider" and "rest" in mark.purposes)
     )
-
-    per_meal = min(rest.meal_minutes, budget_minutes / len(meal_marks)) if meal_marks else 0.0
-    meal_total = per_meal * len(meal_marks)
-    rest_total = budget_minutes - meal_total
-    per_rest = rest_total / len(rest_marks) if rest_marks else 0.0
-
+    stated_rest = pacing.break_every.minutes if pacing.break_every is not None else None
+    unrounded = {
+        "rest": (
+            stated_rest
+            if stated_rest is not None
+            else (budget_minutes / rest_count if rest_count else 0.0)
+        ),
+        "meal": rest.meal_minutes,
+        "resupply": (
+            pacing.resupply_every.minutes or 0.0 if pacing.resupply_every is not None else 0.0
+        ),
+    }
     # Rounded to the minute, because the unrounded figure reads as advice. A
     # break of 13.785585942258145 minutes is a remainder -- a budget divided
     # between the breaks that share it -- and the precision asserts a care
     # about the length that nothing in the rule has.
-    unrounded_rest, unrounded_meal = per_rest, per_meal
-    per_rest = round(per_rest)
-    per_meal = round(per_meal)
-    if per_rest <= 0 < unrounded_rest and rest_marks:
+    rounded = {purpose: float(round(minutes)) for purpose, minutes in unrounded.items()}
+    if rounded["rest"] <= 0 < unrounded["rest"] and rest_count:
         findings.append(
             Issue(
                 code="rest_stops_rounded_away",
                 severity="warning",
                 message=(
-                    f"Each of this day's {len(rest_marks)} break(s) came to "
-                    f"{unrounded_rest:.2f} minutes, which rounds to none at all, so the day "
+                    f"Each of this day's {rest_count} break(s) came to "
+                    f"{unrounded['rest']:.2f} minutes, which rounds to none at all, so the day "
                     "carries no rest stop. The budget is too small to divide this many ways, "
                     "not zero."
                 ),
-                detail={"marks": len(rest_marks), "minutes_each": unrounded_rest},
+                detail={"marks": rest_count, "minutes_each": unrounded["rest"]},
             )
         )
-    if per_meal <= 0 < unrounded_meal and meal_marks:
+    meal_count = sum(1 for mark in marks if "meal" in mark.purposes)
+    if rounded["meal"] <= 0 < unrounded["meal"] and meal_count:
         findings.append(
             Issue(
                 code="meal_stops_rounded_away",
                 severity="warning",
                 message=(
-                    f"Each of this day's {len(meal_marks)} meal(s) came to "
-                    f"{unrounded_meal:.2f} minutes, which rounds to none at all."
+                    f"Each of this day's {meal_count} meal(s) came to "
+                    f"{unrounded['meal']:.2f} minutes, which rounds to none at all."
                 ),
-                detail={"marks": len(meal_marks), "minutes_each": unrounded_meal},
+                detail={"marks": meal_count, "minutes_each": unrounded["meal"]},
             )
         )
 
-    stops = [
-        _stop_at(
-            mark,
-            legs,
-            leg_times,
-            kind="rest",
-            name="Rest stop",
-            duration_min=per_rest,
-            note=(
-                f"Its {per_rest:.0f} minutes is this day's "
-                f"{per_rest * len(rest_marks):.0f}-minute rest budget divided between "
-                f"{len(rest_marks)} break(s) and rounded to the minute: a share of a "
-                "budget, not a recommended length for a break here. "
-                "Derived from the stop rule, not from a place. Nothing has been looked up "
-                "here yet; resolve it against discovered places, or find somewhere to "
-                "stop before relying on it."
-            ),
-            interval_h=rest.meal_interval_h,
-        )
-        for mark in rest_marks
+    def rule_minutes(purposes: Sequence[str], table: dict[str, float]) -> float:
+        return max((table[p] for p in purposes if p in table), default=0.0)
+
+    def timed(mark: _Mark) -> list[str]:
+        # A break folded into the meal is the meal's: the meal keeps its own
+        # minutes, and the break's share went to the breaks the merge left.
+        return [p for p in mark.purposes if not (mark.kind == "meal" and p == "rest")]
+
+    stops: list[dict[str, Any]] = []
+    derived_total = 0.0
+    for mark in marks:
+        if mark.kind == "rider":
+            continue
+        minutes = rule_minutes(timed(mark), rounded)
         # A mark the budget cannot pay for is not a stop. It would read as a
         # break of no length, which is not a break.
-        if per_rest > 0
-    ] + [
-        _stop_at(
-            mark,
-            legs,
-            leg_times,
-            kind="meal",
-            name="Meal stop",
-            duration_min=per_meal,
-            note=(
-                f"Its {per_meal:.0f} minutes is "
-                + (
-                    f"the meal ceiling of {rest.meal_minutes:.0f}"
-                    if per_meal >= rest.meal_minutes
-                    else f"this day's budget divided between {len(meal_marks)} meal(s), "
-                    "rounded to the minute"
-                )
-                + ", taken out of the same stop budget as the other breaks rather than "
-                "added to it. Derived from the meal interval, not from a place: no food "
-                "source was looked up here, and none is known to exist."
-            ),
-            interval_h=rest.meal_interval_h,
-        )
-        for mark in meal_marks
-        if per_meal > 0
-    ]
+        if minutes <= 0:
+            continue
+        derived_total += rule_minutes(timed(mark), unrounded)
+        stops.append(_rule_stop(mark, minutes, legs, leg_times, pacing, rest_count))
     stops.sort(key=lambda stop: stop["after_h"])
     _state_criteria(stops, legs)
+
+    merged = list(additions)
+    absorbed = 0.0
+    for mark in marks:
+        if mark.kind != "rider" or mark.addition is None:
+            continue
+        addition = additions[mark.addition]
+        folded = [p for p in mark.purposes[1:] if p in rounded]
+        held = rule_minutes(folded, rounded)
+        if not folded or held <= 0:
+            merged[mark.addition] = replace(addition, purposes=_distinct(mark.purposes))
+            continue
+        absorbed += held
+        derived_total += rule_minutes(folded, unrounded)
+        minutes = max(addition.minutes, held)
+        merged[mark.addition] = replace(
+            addition,
+            minutes=minutes,
+            purposes=_distinct(mark.purposes),
+            placed_by=(
+                f"{addition.placed_by}; it also serves the {' and '.join(folded)} mark that "
+                f"fell within {AREA_STRETCH_H * 60:.0f} riding minutes of it"
+                + (
+                    f", and keeps that mark's {held:.0f} minutes, the longer"
+                    if held > addition.minutes
+                    else ""
+                )
+            ),
+        )
+        findings.append(
+            Issue(
+                code="break_absorbed_by_rider_stop",
+                severity="info",
+                message=(
+                    f"The {' and '.join(folded)} mark at {mark.h:.2f} h riding folds into the "
+                    f"rider's {addition.name} (km {addition.at_km:.2f}), which takes "
+                    f"{minutes:.0f} minutes, so the day holds one stop rather than two."
+                ),
+                detail={
+                    "folded": folded,
+                    "mark_h": round(mark.h, 4),
+                    "folded_minutes": held,
+                    "rider_stop": addition.name,
+                    "rider_stop_at_km": addition.at_km,
+                    "rider_stop_minutes": addition.minutes,
+                    "minutes": minutes,
+                },
+            )
+        )
+    for index, addition in enumerate(merged):
+        if not addition.purposes:
+            merged[index] = replace(addition, purposes=[addition.kind or "other"])
+
+    on_ride = [merged[mark.addition] for mark in marks if mark.addition is not None]
+    shared = 0 if stated_rest is not None else rest_count  # each holds a rounded share
+    floor = _effort_floor(
+        budget_minutes, stops, on_ride, rest.min_meal_minutes, shared, rounded["rest"]
+    )
+    if floor is not None:
+        findings.append(floor)
 
     # The day's figures are what the stops add up to, not what the rule
     # produced before rounding. Two figures that differ by seconds would put a
     # day's own stop time at odds with the breaks inside it, and every check
     # recomputes the budget from the stops (hard_limits_respected).
-    rest_total = sum(stop["duration_min"] for stop in stops if stop["kind"] == "rest")
-    meal_total = sum(stop["duration_min"] for stop in stops if stop["kind"] == "meal")
+    by_kind = {
+        kind: sum(stop["duration_min"] for stop in stops if stop["kind"] == kind)
+        for kind in ("rest", "meal", "resupply")
+    }
+    total = sum(by_kind.values())
 
     return StopPlan(
-        rest_minutes=rest_total,
-        meal_minutes=meal_total,
-        total_minutes=rest_total + meal_total,
-        derived_total_minutes=budget_minutes,
-        rounding_min=(rest_total + meal_total) - budget_minutes,
+        rest_minutes=by_kind["rest"],
+        meal_minutes=by_kind["meal"],
+        resupply_minutes=by_kind["resupply"],
+        total_minutes=total,
+        derived_total_minutes=derived_total,
+        rounding_min=(total + absorbed) - derived_total,
+        break_budget_minutes=budget_minutes,
+        absorbed_minutes=absorbed,
         stops=stops,
         activity_h=activity_h,
         counted_h=counted_h,
         counted_ascent_m=counted_ascent_m if ascent_measured else None,
         assumptions=rest.assumptions(),
         findings=findings,
+        additions=merged,
     )
 
 
-# The kinds of stop a rider can name that are a meal. Only one of these takes
-# the place of a meal break: a visit is not a meal (D-63).
+def _effort_floor(
+    budget_minutes: float,
+    stops: Sequence[dict[str, Any]],
+    rider_stops: Sequence[StopAddition],
+    min_meal_minutes: float,
+    shared: int,
+    rest_minutes: float,
+) -> Issue | None:
+    """The day's breaks against the effort model's budget, which is their floor.
+
+    Slice 8d decision 1 (L-11). The budget is computed from riding and climbing
+    alone, before the merge; the breaks are the rule's rest and resupply stops
+    and the rider's own on the ride, a visit included -- a 40-minute fortress
+    stop is rest. The meal is not a break: a rider's meal is checked against
+    the meal floor instead, and the rule's always holds its own minutes. Totals
+    only; a gap between breaks is not checked. ``shared`` is how many breaks
+    took a share of the budget, each rounded to the minute, so a shortfall
+    within half a minute each is the rounding and not a shortfall. A rider's
+    meal that a break folded into holds that break, ``rest_minutes`` of it.
+
+    It proposes and never places: the shortfall is put to the rider at §4.1,
+    and the day's stops stay as the merge left them.
+    """
+    breaks = [s for s in stops if s["kind"] in ("rest", "resupply")]
+    riders = [a for a in rider_stops if (a.kind or "other") not in MEAL_STOP_KINDS]
+    held = sum(
+        min(a.minutes, rest_minutes)
+        for a in rider_stops
+        if (a.kind or "other") in MEAL_STOP_KINDS and "rest" in a.purposes
+    )
+    break_minutes = sum(s["duration_min"] for s in breaks) + sum(a.minutes for a in riders) + held
+    shortfall = budget_minutes - break_minutes
+    short_meals = [
+        a
+        for a in rider_stops
+        if (a.kind or "other") in MEAL_STOP_KINDS and a.minutes < min_meal_minutes
+    ]
+    if shortfall <= 0.5 * shared + _MARK_TOLERANCE_H and not short_meals:
+        return None
+    at_km = sorted(
+        [s["at_km"] for s in breaks if s.get("at_km") is not None]
+        + [a.at_km for a in riders if a.at_km is not None]
+    )
+    short = shortfall > 0.5 * shared + _MARK_TOLERANCE_H
+    parts = []
+    if short:
+        where = (
+            "lengthen the breaks at km " + ", ".join(f"{km:.1f}" for km in at_km)
+            if at_km
+            else "add a break"
+        )
+        parts.append(
+            f"This day's riding and climbing suggest about {shortfall:.0f} more minutes of "
+            f"breaks than it holds ({break_minutes:.0f} against the effort model's "
+            f"{budget_minutes:.0f}); {where}?"
+        )
+    for meal in short_meals:
+        parts.append(
+            f"The rider's meal at {meal.name} takes {meal.minutes:.0f} minutes, under the "
+            f"{min_meal_minutes:.0f}-minute meal floor; is that enough to eat?"
+        )
+    return Issue(
+        code="stop_time_below_effort_floor",
+        severity="warning",
+        message=" ".join(parts)
+        + " A proposal for the rider at §4.1, not a change: the day's stops are as placed.",
+        detail={
+            "floor_minutes": round(budget_minutes, 1),
+            "break_minutes": round(break_minutes, 1),
+            "shortfall_minutes": round(shortfall, 1) if short else 0.0,
+            "breaks_at_km": [round(km, 3) for km in at_km],
+            "meals": [
+                {
+                    "name": meal.name,
+                    "at_km": meal.at_km,
+                    "minutes": meal.minutes,
+                    "floor_minutes": min_meal_minutes,
+                }
+                for meal in short_meals
+            ],
+        },
+    )
+
+
+# The kinds of stop a rider can name that are a meal: a stated meal is the
+# day's meal (slice 8d decision 1), and a visit is not one.
 MEAL_STOP_KINDS = frozenset({"meal", "food"})
 
 
-def absorb_breaks(
-    plan: StopPlan,
-    additions: Sequence[StopAddition],
+@dataclass
+class _Mark:
+    """One stop of the merge: a rule's mark or a rider's stop, and what it serves.
+
+    Internal to the merge. ``purposes`` starts with the mark's own and gains
+    each lower mark that folded into it; ``rule`` says which rule placed a rule
+    mark (``rhythm`` or ``effort``), None for the rider's.
+    """
+
+    h: float
+    kind: str
+    rule: str | None
+    purposes: list[str]
+    addition: int | None = None
+
+
+def _distinct(values: Sequence[str]) -> list[str]:
+    return list(dict.fromkeys(values))
+
+
+def _fold_or_place(marks: list[_Mark], mark: _Mark) -> None:
+    """Fold ``mark`` into a higher stop within the window, or place it."""
+    near = [
+        other
+        for other in marks
+        if abs(other.h - mark.h) <= AREA_STRETCH_H + _MARK_TOLERANCE_H
+        and _PRECEDENCE[other.kind] <= _PRECEDENCE[mark.kind]
+    ]
+    if near:
+        min(near, key=lambda other: abs(other.h - mark.h)).purposes.append(mark.kind)
+        return
+    marks.append(mark)
+    marks.sort(key=lambda other: other.h)
+
+
+def _merge_marks(
     legs: Sequence[Leg],
     leg_times: Sequence[float],
-    stretch_h: float,
-) -> StopPlan:
-    """Drop each rule break a rider's own longer stop takes the place of (D-63).
+    activity_h: float,
+    counted_h: float,
+    pacing: TripPacing,
+    additions: Sequence[StopAddition],
+) -> list[_Mark]:
+    """The day's stops in riding order, each the mark that won and what folded into it.
 
-    ``additions`` are the day's decided stops (D-38); one with no position or
-    no minutes takes no break's place, since nobody said it is a break.
-
-    A rest break goes where a rider stop at least as long sits within
-    ``stretch_h`` of riding time of the break's mark, so the rider is not sent
-    to stop again a few hundred metres on. A meal break goes to a rider meal at
-    least as long anywhere in the day, because the rider eats once whenever
-    they chose to; a visit is not a meal. Meal breaks are matched first, so a
-    rider meal is not spent on a rest break beside it. A rider stop takes at
-    most one break, the nearest. The break's minutes leave the day's budget --
-    the rider's stop already holds them -- and each absorption is reported.
+    One pass along the day's riding time (slice 8d decision 3). The next break
+    is due one interval after the last stop placed, whatever its kind -- the
+    rider's rhythm, or an hour under the effort model -- and the next meal one
+    meal interval after the last meal, so frequent breaks never push the meal
+    back. The effort model's marks stay out of the final hour (A-12); a
+    rider's rhythm places into it (slice 8d P10). A rider's meal is the day's
+    meal: the effort model's meal mark gives way to one falling before the
+    mark after it. A rule mark due at or up to ``AREA_STRETCH_H`` before a
+    higher one folds into it, as does one due just after a stop of at least
+    its precedence that its own interval did not reset (a resupply after a
+    meal); a stop placed before a mark is due resets its clock instead, unless
+    it is a rider's line with no minutes that nothing folded into. The rider's stops off the ride
+    -- before it starts or after it ends (D-39) -- take part in none of this.
     """
-    rider_stops = [a for a in additions if a.at_km is not None and a.minutes > 0]
-    if not rider_stops or not plan.stops:
-        return plan
-    marks = [(riding_h_at_km(stop.at_km, legs, leg_times), stop) for stop in rider_stops]
-    kept: list[dict[str, Any]] = list(plan.stops)
-    findings = list(plan.findings)
-    absorbed = 0.0
-    used: set[int] = set()
-    order = sorted(
-        enumerate(plan.stops), key=lambda pair: (pair[1]["kind"] != "meal", pair[1]["after_h"])
-    )
-    for index, rule_stop in order:
-        best: tuple[float, int, StopAddition] | None = None
-        for rider_index, (rider_h, rider_stop) in enumerate(marks):
-            if rider_h is None or rider_index in used:
-                continue
-            if rule_stop["kind"] == "meal" and rider_stop.kind not in MEAL_STOP_KINDS:
-                continue
-            if rider_stop.minutes < rule_stop["duration_min"]:
-                continue
-            gap = abs(rider_h - rule_stop["after_h"])
-            in_reach = rule_stop["kind"] == "meal" or gap <= stretch_h + _MARK_TOLERANCE_H
-            if in_reach and (best is None or gap < best[0]):
-                best = (gap, rider_index, rider_stop)
-        if best is None:
+    rhythm, resupply = pacing.break_every, pacing.resupply_every
+    if resupply is not None and resupply.minutes is None:
+        resupply = None  # backups: no stop in the day
+    meal_interval = pacing.rest.meal_interval_h
+    end = activity_h - _MARK_TOLERANCE_H
+    window = AREA_STRETCH_H + _MARK_TOLERANCE_H
+
+    riders: list[_Mark] = []
+    for index, addition in enumerate(additions):
+        if addition.at_km is None:
             continue
-        _, rider_index, rider_stop = best
-        used.add(rider_index)
-        kept.remove(plan.stops[index])
-        absorbed += rule_stop["duration_min"]
-        findings.append(
-            Issue(
-                code="break_absorbed_by_rider_stop",
-                severity="info",
-                message=(
-                    f"The {rule_stop['duration_min']:.0f}-minute {rule_stop['kind']} break at "
-                    f"km {rule_stop['at_km']:.2f} is taken by the rider's "
-                    f"{rider_stop.minutes:.0f} minutes at {rider_stop.name} "
-                    f"(km {rider_stop.at_km:.2f}), so the day holds the rider's stop once "
-                    "rather than both."
-                ),
-                detail={
-                    "break_kind": rule_stop["kind"],
-                    "break_at_km": rule_stop["at_km"],
-                    "break_minutes": rule_stop["duration_min"],
-                    "rider_stop": rider_stop.name,
-                    "rider_stop_at_km": rider_stop.at_km,
-                    "rider_stop_minutes": rider_stop.minutes,
-                },
-            )
+        h = riding_h_at_km(addition.at_km, legs, leg_times)
+        if h is None or h <= _MARK_TOLERANCE_H or h >= end:
+            continue
+        riders.append(_Mark(h, "rider", None, [addition.kind or "other"], index))
+    riders.sort(key=lambda mark: mark.h)
+
+    def due_after(start_h: float, every: RouteInterval) -> float | None:
+        if every.minutes is not None:
+            due = start_h + every.minutes / 60.0
+        else:
+            start_km = km_at_riding_h(start_h, legs, leg_times)
+            if start_km is None or every.km is None:
+                return None
+            if start_km + every.km >= legs[-1].to_km:
+                return None
+            due = riding_h_at_km(start_km + every.km, legs, leg_times)
+        return due if due is not None and due < end else None
+
+    marks: list[_Mark] = []
+    pending: dict[str, list[str]] = {}
+    waiting: set[str] = set()
+    clock = {"any": 0.0, "meal": 0.0, "resupply": 0.0}
+    next_rider = 0
+
+    def place(mark: _Mark) -> None:
+        marks.append(mark)
+        # A rider's line with no minutes that nothing folded into is a stop of
+        # none: nobody rests there, so it resets no clock -- a mark due just
+        # after it folds back into it instead (the lock case).
+        idle = (
+            mark.addition is not None
+            and additions[mark.addition].minutes <= 0
+            and len(mark.purposes) == 1
         )
-    if not absorbed:
-        return plan
-    rest_total = sum(stop["duration_min"] for stop in kept if stop["kind"] == "rest")
-    meal_total = sum(stop["duration_min"] for stop in kept if stop["kind"] == "meal")
-    return replace(
-        plan,
-        stops=kept,
-        rest_minutes=rest_total,
-        meal_minutes=meal_total,
-        total_minutes=rest_total + meal_total,
-        absorbed_minutes=absorbed,
-        findings=findings,
+        if idle:
+            return
+        clock["any"] = mark.h
+        if mark.kind == "meal" or any(p in MEAL_STOP_KINDS for p in mark.purposes):
+            clock["meal"] = mark.h
+        if "resupply" in mark.purposes:
+            clock["resupply"] = mark.h
+        waiting.clear()
+
+    for _ in range(10_000):  # each pass places, folds or ends; this only bounds a bug
+        due: list[tuple[float, str]] = []
+        if "rest" not in waiting:
+            if rhythm is not None:
+                at = due_after(clock["any"], rhythm.every)
+            else:
+                at = clock["any"] + 1.0
+                at = at if at <= counted_h + _MARK_TOLERANCE_H else None
+            if at is not None:
+                due.append((at, "rest"))
+        if "meal" not in waiting:
+            at = clock["meal"] + meal_interval
+            rider_meal = next(
+                (m for m in riders[next_rider:] if m.purposes[0] in MEAL_STOP_KINDS), None
+            )
+            stated = rider_meal is not None and rider_meal.h < at + meal_interval
+            if at <= counted_h + _MARK_TOLERANCE_H and not stated:
+                due.append((at, "meal"))
+        if resupply is not None and "resupply" not in waiting:
+            at = due_after(clock["resupply"], resupply.every)
+            if at is not None:
+                due.append((at, "resupply"))
+        if next_rider < len(riders):
+            due.append((riders[next_rider].h, "rider"))
+        if not due:
+            break
+        # At the same riding time the lower mark goes first, so it meets the
+        # higher one ahead at no distance and folds into it: a mark folds when
+        # due at or up to the window before a higher stop, and a stop placed
+        # before it resets its clock instead -- continuous at the boundary,
+        # never decided by the last bit of a float.
+        h, kind = min(due, key=lambda entry: (round(entry[0], 9), -_PRECEDENCE[entry[1]]))
+
+        if kind == "rider":
+            mark = riders[next_rider]
+            next_rider += 1
+            mark.purposes += pending.pop(f"rider:{mark.addition}", [])
+            place(mark)
+            continue
+
+        ahead = [
+            entry
+            for entry in due
+            if _PRECEDENCE[entry[1]] < _PRECEDENCE[kind]
+            and -_MARK_TOLERANCE_H <= entry[0] - h <= window
+        ]
+        behind = marks[-1] if marks and h - marks[-1].h <= window else None
+        if behind is not None and _PRECEDENCE[behind.kind] > _PRECEDENCE[kind]:
+            behind = None
+        if ahead:
+            _, target = min(ahead, key=lambda entry: (_PRECEDENCE[entry[1]], entry[0]))
+            key = f"rider:{riders[next_rider].addition}" if target == "rider" else target
+            pending.setdefault(key, []).extend([kind, *pending.pop(kind, [])])
+            waiting.add(kind)
+            continue
+        if behind is not None:
+            behind.purposes += [kind, *pending.pop(kind, [])]
+            clock["any"] = max(clock["any"], h)
+            if kind == "meal":
+                clock["meal"] = behind.h
+            if kind == "resupply":
+                clock["resupply"] = h
+            continue
+        rule = (
+            "rhythm" if (kind == "rest" and rhythm is not None) or kind == "resupply" else "effort"
+        )
+        place(_Mark(h, kind, rule, [kind, *pending.pop(kind, [])]))
+    return marks
+
+
+_STOP_NAMES = {"rest": "Rest stop", "meal": "Meal stop", "resupply": "Resupply stop"}
+
+
+def _rule_stop(
+    mark: _Mark,
+    minutes: float,
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+    pacing: TripPacing,
+    rest_count: int,
+) -> dict[str, Any]:
+    """One rule-placed stop at its mark, saying which rule placed it and what it serves."""
+    purposes = _distinct(mark.purposes)
+    if mark.kind == "meal":
+        note = (
+            f"Its {minutes:.0f} minutes is the rest model's meal, beside the breaks' budget "
+            "rather than out of it (A-12). Derived from the meal interval, not from a place: "
+            "no food source was looked up here, and none is known to exist."
+        )
+    elif mark.kind == "resupply":
+        note = (
+            f"Its {minutes:.0f} minutes are the rider's, from their resupply rhythm. Derived "
+            "from the rhythm, not from a place: no shop was looked up here yet."
+        )
+    elif mark.rule == "rhythm" and pacing.break_every is not None and pacing.break_every.minutes:
+        note = (
+            f"Its {minutes:.0f} minutes are the rider's, from their break rhythm. Derived from "
+            "the rhythm, not from a place. Nothing has been looked up here yet; resolve it "
+            "against discovered places, or find somewhere to stop before relying on it."
+        )
+    else:
+        note = (
+            f"Its {minutes:.0f} minutes is this day's "
+            f"{minutes * rest_count:.0f}-minute rest budget divided between "
+            f"{rest_count} break(s) and rounded to the minute: a share of a "
+            "budget, not a recommended length for a break here. "
+            "Derived from the stop rule, not from a place. Nothing has been looked up "
+            "here yet; resolve it against discovered places, or find somewhere to "
+            "stop before relying on it."
+        )
+    if len(purposes) > 1:
+        note += (
+            f" It also serves the {' and '.join(purposes[1:])} mark that fell within "
+            f"{AREA_STRETCH_H * 60:.0f} riding minutes of it, so the day stops once."
+        )
+    stop = _stop_at(
+        mark.h,
+        legs,
+        leg_times,
+        kind=mark.kind,
+        name=_STOP_NAMES[mark.kind],
+        duration_min=minutes,
+        note=note,
+        interval_h=pacing.rest.meal_interval_h,
     )
+    stop["purposes"] = purposes
+    stop["rule"] = mark.rule
+    return stop
 
 
 def _ascent_within(
@@ -383,44 +700,6 @@ def _ascent_within(
         total += leg.ascent_m * share
         remaining -= leg_time
     return total, True
-
-
-def _afford_meals(
-    meal_marks: list[float],
-    rest_marks: list[float],
-    budget_minutes: float,
-    min_meal_minutes: float,
-) -> tuple[list[float], list[float]]:
-    """Keep only the meal stops the budget can give their floor.
-
-    A dropped meal mark does not vanish: the rider still passes that point, so
-    it becomes an ordinary break and takes its share of what is left.
-    """
-    kept = list(meal_marks)
-    while kept and budget_minutes < min_meal_minutes * len(kept):
-        rest_marks = sorted([*rest_marks, kept.pop()])
-    return kept, rest_marks
-
-
-def _meal_marks(counted_h: float, interval_h: float) -> list[float]:
-    """Riding-time marks where a meal stop falls."""
-    marks: list[float] = []
-    mark = interval_h
-    while mark <= counted_h + _MARK_TOLERANCE_H:
-        marks.append(mark)
-        mark += interval_h
-    return marks
-
-
-def _rest_marks(counted_h: float, meal_marks: Sequence[float]) -> list[float]:
-    """Hourly marks that are not already a meal stop."""
-    marks: list[float] = []
-    hour = 1.0
-    while hour <= counted_h + _MARK_TOLERANCE_H:
-        if not any(abs(hour - meal) <= _MARK_TOLERANCE_H for meal in meal_marks):
-            marks.append(hour)
-        hour += 1.0
-    return marks
 
 
 def _stop_at(
@@ -655,8 +934,14 @@ class StopAddition:
     at_km: float | None = None
     source_ids: list[str] = field(default_factory=list)
     # What kind of stop it is, where the rider's line said: only a meal or food
-    # stop takes the place of a meal break (D-63). None reads as no meal.
+    # stop is the day's meal (slice 8d decision 1). None reads as no meal.
     kind: str | None = None
+    # What the stop serves after the merge: its own kind and each rule mark
+    # that folded into it (slice 8d decision 3). Empty before the merge.
+    purposes: list[str] = field(default_factory=list)
+    # The stop candidate the addition was resolved from, where there is one,
+    # so the placement step finds its merged minutes without matching names.
+    ref: str | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -736,6 +1021,7 @@ def evaluate_day(
     stop_additions: Sequence[StopAddition] = (),
     ride_from_km: float | None = None,
     ride_to_km: float | None = None,
+    detour_minutes: float = 0.0,
 ) -> DaySchedule:
     """Build the time budget for one riding day and check it against ``limits``.
 
@@ -759,6 +1045,11 @@ def evaluate_day(
     ride is pushed back by whatever is done before it, so no arrival time is
     quietly lost. Without the bounds an addition cannot be placed and stays in
     the stop budget, reported as unplaced rather than assumed to be a break.
+
+    ``detour_minutes`` is the riding out to the day's stops and back that the
+    route itself does not hold (D-86), counted as riding: it is known once the
+    stops have places, so placement passes it back for the day to be timed
+    again.
     """
     load = day_load(
         distance_km,
@@ -770,6 +1061,7 @@ def evaluate_day(
         stop_additions=stop_additions,
         ride_from_km=ride_from_km,
         ride_to_km=ride_to_km,
+        detour_minutes=detour_minutes,
     )
     pacing = load.pacing
     model = pacing.speed
@@ -798,7 +1090,11 @@ def evaluate_day(
             # above while the day's own figure is what its stops take.
             "derived_total_minutes": stop_plan.derived_total_minutes,
             "rounding_min": stop_plan.rounding_min,
+            # A-12's budget for the breaks alone, the meal beside it: the
+            # effort floor the day's breaks are checked against.
+            "break_budget_minutes": stop_plan.break_budget_minutes,
             "absorbed_minutes": stop_plan.absorbed_minutes,
+            "resupply_minutes": stop_plan.resupply_minutes,
             "counted_time_h": stop_plan.counted_h,
             "counted_ascent_m": stop_plan.counted_ascent_m,
             "excluded_tail_h": stop_plan.activity_h - stop_plan.counted_h,
@@ -820,6 +1116,15 @@ def evaluate_day(
                 "The day's stop time is the budget above plus the additions listed here, "
                 "each named and each saying what placed it. An addition sits beside the "
                 "budget rather than replacing it, so the budget keeps its own derivation."
+            ),
+        }
+    if detour_minutes:
+        assumptions["stop_detours"] = {
+            "minutes": round(detour_minutes, 1),
+            "basis": (
+                "Riding out to the day's stops and back, summed from each stop's detour_min "
+                "and counted in riding_time_h: twice each place's straight-line offset at the "
+                "detour speed, so a lower bound (D-86)."
             ),
         }
     if off_ride_minutes:
@@ -963,6 +1268,7 @@ def day_load(
     stop_additions: Sequence[StopAddition] = (),
     ride_from_km: float | None = None,
     ride_to_km: float | None = None,
+    detour_minutes: float = 0.0,
 ) -> DayLoad:
     """One day's riding, stops, buffer and limit verdict (D-38, D-39).
 
@@ -970,7 +1276,8 @@ def day_load(
     where one is given, ``stop_minutes`` otherwise. An addition with no riding
     on one side of it is time off the bike at that end of the day, outside the
     riding day a duration limit bounds; without the ride's bounds it cannot be
-    placed and stays in the budget, reported as unplaced.
+    placed and stays in the budget, reported as unplaced. ``detour_minutes``,
+    the ride out to the stops' places and back, is riding (D-86).
     """
     if distance_km < 0:
         raise ValueError("distance_km must not be negative")
@@ -980,7 +1287,9 @@ def day_load(
     pacing = pacing or TripPacing()
     limits = limits or DailyLimits()
 
-    riding_h = pacing.speed.riding_time_h(distance_km, ascent_m)
+    if detour_minutes < 0:
+        raise ValueError("detour_minutes must not be negative")
+    riding_h = pacing.speed.riding_time_h(distance_km, ascent_m) + detour_minutes / 60.0
     budget_minutes = stop_plan.total_minutes if stop_plan else stop_minutes
     placed = [
         (addition, ride_position(addition.at_km, ride_from_km, ride_to_km))

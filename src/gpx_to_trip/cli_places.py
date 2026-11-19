@@ -55,16 +55,16 @@ from .overpass import (
     group_queries,
 )
 from .overpass_cache import FileCache, cache_key
+from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, CategoryResult, TagGroup, searched_categories
 from .ranking import FUNNELS, interval_km
-from .resolve import Resolution, resolve_stops, revise_candidates
+from .resolve import Resolution, resolve_stops, revise_candidates, stop_window_km
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
 from .route_table import STRETCH_BREAK_KM, density_bins_from_rows, route_bins, service_stretches
 from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from .stages import route_windows
 from .stops import (
-    DEFAULT_REACH_BUDGET_M,
     cheapest_to_reach,
     discovered_places,
 )
@@ -991,15 +991,6 @@ def _add_resolve_stops(subparsers: Any) -> None:
         default=None,
         help="A discovery pass in the run (default: the run's newest).",
     )
-    parser.add_argument(
-        "--reach-budget-m",
-        type=float,
-        default=DEFAULT_REACH_BUDGET_M,
-        help=(
-            "The budget a kilometre the rider gave is measured against, in metres of "
-            f"equivalent riding (D-31; default: {DEFAULT_REACH_BUDGET_M:.0f})."
-        ),
-    )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_resolve_stops)
 
@@ -1117,7 +1108,7 @@ def _write_candidates(
     *,
     request_read: DocumentRead,
     places_read: DocumentRead,
-    reach_budget_m: float,
+    window_km: float | None,
     parameters: dict[str, Any],
     derived_from: list[str],
     lead: str,
@@ -1133,7 +1124,7 @@ def _write_candidates(
     document = StopCandidates(
         request_record=str((request_read.row or {}).get("path")),
         places=str((places_read.row or {}).get("path")),
-        reach_budget_m=reach_budget_m,
+        window_km=window_km,
         candidates=resolution.candidates,
     )
     written = run.write_revision(
@@ -1160,7 +1151,7 @@ def _write_candidates(
         "version": written.number,
         "request_record": request_read.to_dict(),
         "places_read": places_read.to_dict(),
-        "reach_budget_m": reach_budget_m,
+        "window_km": window_km,
         **extra,
     }
     return Result.from_issues(command, message, data, resolution.issues)
@@ -1218,7 +1209,6 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         readings.readings,
         trip,
         places,
-        reach_budget_m=args.reach_budget_m,
         newer_request=_newer_request(run, request_read),
         previous=previous,
         windows=_pass_windows(run, places_read),
@@ -1229,10 +1219,10 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         resolution,
         request_read=request_read,
         places_read=places_read,
-        reach_budget_m=args.reach_budget_m,
+        window_km=stop_window_km(trip),
         # The readings live outside the run by design, as save-request's draft
         # does, so they are a parameter of the call and not a `derived_from`.
-        parameters=call_parameters(args, "readings", "request", "places", "reach_budget_m"),
+        parameters=call_parameters(args, "readings", "request", "places"),
         derived_from=[
             str(read.row["path"])
             for read in (request_read, places_read, previous_read)
@@ -1327,7 +1317,7 @@ def _save_revision(
         resolution,
         request_read=request_read,
         places_read=places_read,
-        reach_budget_m=previous.reach_budget_m,
+        window_km=previous.window_km,
         parameters=parameters,
         derived_from=[previous.request_record, previous.places, str(previous_read.row["path"])],
         lead="Revised",
@@ -1593,9 +1583,14 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         tags=list(args.tag or []),
     )
     # As long a list as any response carries. Which places it keeps is the
-    # cheapest to reach, not the first along the route, so a cut never drops
-    # one end of a stretch or one side of a point.
-    listed = cheapest_to_reach(matched, MAX_REPORTED_ITEMS, args.at_km)
+    # quickest to reach -- the smallest detour, then the nearest to the point --
+    # not the first along the route, so a cut never drops one end of a stretch
+    # or one side of a point. The detour is timed at the rider's speed (D-86).
+    request, _ = newest_request(run)
+    speed = (request.rider.avg_speed_kmh if request is not None else None) or (
+        DEFAULT_FLAT_SPEED_KMH
+    )
+    listed = cheapest_to_reach(matched, MAX_REPORTED_ITEMS, args.at_km, speed)
     cut = len(listed) < len(matched)
     # What the cut left out, by the tags the categories query on, so the next
     # query can narrow by --tag instead of guessing names. In the message too:
@@ -1610,7 +1605,7 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         named = ", ".join(f"{pair} {n}" for pair, n in breakdown[:BREAKDOWN_IN_MESSAGE])
         more = len(breakdown) - BREAKDOWN_IN_MESSAGE
         message += (
-            f", the {len(listed)} cheapest to reach listed along the route. By tag: {named}"
+            f", the {len(listed)} quickest to reach listed along the route. By tag: {named}"
             + (f" and {more} more" if more > 0 else "")
             + "; narrow with --tag"
         )
@@ -1637,14 +1632,14 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
             name: list(discovered.source_ids.get(name, []))
             for name in sorted({place.category for place, _ in listed})
         },
+        "detour_speed_kmh": speed,
         "places": [
             {
                 **{k: v for k, v in place.to_dict().items() if k not in ("lat", "lon")},
-                # From the point, D-31's figure; over a stretch, the offset
-                # term alone (stops.cheapest_to_reach).
-                "reach_cost_m": round(cost, 1),
+                # Out and back in minutes, a straight-line lower bound (D-86).
+                "detour_min": round(detour, 1),
             }
-            for place, cost in listed
+            for place, detour in listed
         ],
     }
     return Result.from_issues(command, message, data, [])
@@ -1707,7 +1702,8 @@ def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
     stretches = service_stretches(bins, categories)
 
     request, request_path = newest_request(run)
-    every = request.preferences.resupply_every if request is not None else None
+    rhythm = request.preferences.resupply_every if request is not None else None
+    every = rhythm.every if rhythm is not None else None
     every_km, speed = interval_km(every, request.rider.avg_speed_kmh if request else None)
     unserved = [s for s in stretches if not s.served]
     over = [s for s in unserved if every_km is not None and s.length_km > every_km]

@@ -1427,7 +1427,7 @@ def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(
     assert [p["at_km"] for p in data["places"]] == sorted(p["at_km"] for p in data["places"])
 
 
-def test_query_places_from_a_point_ranks_by_reach_cost(capsys, tmp_path, single_day_gpx):
+def test_query_places_from_a_point_lists_each_places_detour(capsys, tmp_path, single_day_gpx):
     run = _searched_run(
         capsys,
         tmp_path,
@@ -1444,7 +1444,9 @@ def test_query_places_from_a_point_ranks_by_reach_cost(capsys, tmp_path, single_
 
     data = envelope["data"]
     assert [p["name"] for p in data["places"]] == ["Dino", "Rabat"]
-    assert [p["reach_cost_m"] for p in data["places"]] == [1386.0, 876.0]
+    # Out and back at the flat speed, a straight line (D-86): 2 x 0.69 km / 16 km/h.
+    assert [p["detour_min"] for p in data["places"]] == [5.2, 3.2]
+    assert data["detour_speed_kmh"] == 16.0
     assert (data["filters"]["from_km"], data["filters"]["to_km"]) == (46.0, 50.0)
 
 

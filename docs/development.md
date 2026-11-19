@@ -174,12 +174,10 @@ than partly believing (D-40).
 takes the kind-to-category mapping as a parameter rather than holding a table:
 which category may answer which kind of stop is planning guidance, the same
 boundary candidate ranking draws, and a table here would put it past every
-caller. Admissibility and the order are the same figure: `reach_cost_m`,
-`2 * offset_m + 0.2 * metres along the route`, against `reach_budget_m`
-(D-31). One gate, weighed, rather than a bound along the route and another off
-it running before any cost was computed -- which discarded exactly what the
-cost exists to weigh. In metres rather than minutes, so that re-running the
-speed model cannot change which places matched.
+caller. A candidate is admissible inside the stop's window (`window_km`, the
+merge window around its mark) and ordered by its weight, then its detour; the
+stop takes the first whose `detour_min` fits inside its own minutes, and offers
+better ones past that as alternatives (D-86).
 
 ### result
 
@@ -506,7 +504,8 @@ model, a rest model and a buffer separately. `evaluate_day` builds the day budge
 returns `finish_time` with a `finish_date_offset_days` for past-midnight
 finishes.
 
-`derive_stop_plan` places the rest and meal stops and budgets their time, and
+`derive_stop_plan` places the rest, meal and resupply stops through one merge
+with the rider's own (D-85) and budgets their time, and
 each stop it returns carries a `criterion`: the riding-time mark that placed
 it, the stretch since the previous stop, and the climbing over that stretch
 with its steepest leg (D-33). `criterion_sentence` is that criterion as prose,

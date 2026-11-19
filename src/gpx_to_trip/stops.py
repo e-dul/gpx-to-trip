@@ -1,9 +1,9 @@
-"""Where a day's stops go: the position, the reach cost, and the candidate weight.
+"""Where a day's stops go: the position, the detour, and the candidate weight.
 
 One concern, in one module. A stop is placed against three criteria and they
 are the same three wherever a stop comes from: the position the rule derived
-from riding time, what reaching a candidate costs in metres (D-31), and what
-the candidate is worth (D-32) -- the weight that now also carries what the
+from riding time, the minutes it takes to ride out to a candidate and back
+(D-86), and what the candidate is worth (D-32) -- the weight that now also carries what the
 run's research established about it. ``place_day_stops`` applies all three in one
 pass, so the arithmetic happens once and the figures it chose on travel with
 the stop (D-40).
@@ -45,9 +45,11 @@ from .models import (
     StopSpan,
     StopWeight,
 )
+from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, Place, priority_rank
 from .result import Issue
 from .schedule import (
+    AREA_STRETCH_H,
     Leg,
     criterion_sentence,
     km_at_riding_h,
@@ -57,13 +59,11 @@ from .schedule import (
 from .weights import CandidateWeight, candidate_weight, is_researched
 
 __all__ = [
-    "ALONG_ROUTE_COST_WEIGHT",
     "AREA_OPTIONS",
     "AREA_STRETCH_H",
     "DECIDED_POSITION_TOLERANCE_KM",
-    "DEFAULT_REACH_BUDGET_M",
     "DEFAULT_STOP_TARGETS",
-    "OFFSET_COST_WEIGHT",
+    "DETOUR_FACTOR",
     "DecidedStop",
     "Discovered",
     "Placed",
@@ -73,48 +73,58 @@ __all__ = [
     "arrival_times",
     "break_reading",
     "cheapest_to_reach",
+    "detour_min",
     "discovered_places",
-    "match_cost_m",
     "match_issues",
     "match_stops",
     "place_day_stops",
     "place_decided",
     "purpose_reading",
-    "reach_cost_m",
     "stop_search",
     "unmatched_note",
+    "window_km",
 ]
 
-# What reaching a place may cost a stop, in metres of equivalent riding. One
-# budget, weighed against one cost, replacing the two gates that ran before any
-# cost was computed (D-31). A candidate is admissible when
-#
-#     0.2 * |metres along the route| + 2 * offset_m  <=  budget
-#
-# A thousand metres is where the bounds it replaces already stood: 500 m off
-# the track, ridden out and back, was the most expensive thing they admitted on
-# its own. It also fixes how far along the route a match may reach -- five
-# kilometres with no detour -- which is what still keeps a match from moving a
-# break relative to the fatigue that placed it.
-DEFAULT_REACH_BUDGET_M = 1000.0
+# A detour is ridden out to the place and back: twice its straight-line offset
+# from the track, in minutes at the detour speed -- the rider's avg_speed_kmh
+# or the flat speed (slice 8d decision 4, D-86). Straight, so a lower bound:
+# whether a road follows it is unknown. It replaces D-31's reach budget, which
+# bounded a fortress and a roadside chapel alike by a cost in metres that never
+# appeared in the day's time; the category radius is the one bound now, and
+# nothing past it is discovered.
+DETOUR_FACTOR = 2.0
 
-# The two weights the cost is made of. They are the rule rather than the
-# decision, which is why the budget is a flag and these are not: changing them
-# changes what the cost *means*, and a figure in one unit is only comparable
-# against a budget in the same one.
-#
-# The detour counts double because it is ridden out and back. The distance
-# along the route counts a fifth, not in full: the rider rides it either way,
-# and a candidate further along distorts nothing but the break's position
-# within the day. Weighing it in full was the error the earlier rule made in
-# the form of a gate -- it discarded exactly what the cost exists to weigh, and
-# on the slice-4 route it threw away a town 1.8 km ahead whose places were
-# nearer the track than anything the stop rejected for being off it.
-#
-# Both weights are fitted to three cases on one route; slice 8's second route
-# could not discriminate them (docs/plan/slice-9.md, "not exercised").
-ALONG_ROUTE_COST_WEIGHT = 0.2
-OFFSET_COST_WEIGHT = 2.0
+
+def detour_min(place: Place, speed_kmh: float) -> float:
+    """Riding out to ``place`` and back, in minutes at ``speed_kmh``: a lower bound."""
+    return DETOUR_FACTOR * place.offset_m / 1000.0 / speed_kmh * 60.0
+
+
+def window_km(
+    at_km: float,
+    speed_kmh: float,
+    legs: Sequence[Leg] = (),
+    leg_times: Sequence[float] = (),
+    mark_h: float | None = None,
+) -> tuple[float, float]:
+    """The merge window around a position: ``AREA_STRETCH_H`` of riding either side.
+
+    Along the day's legs where there are some, from the riding mark (A-18, D-85):
+    the window a rule break may settle in and a lower mark folds within.
+    Without legs -- ``resolve-stops`` reads a rider's line before any day exists
+    -- it is that much riding at ``speed_kmh`` on the flat, the one figure such a
+    caller has.
+    """
+    if legs:
+        h = mark_h if mark_h is not None else riding_h_at_km(at_km, legs, leg_times)
+        if h is not None:
+            low = km_at_riding_h(max(0.0, h - AREA_STRETCH_H), legs, leg_times)
+            high = km_at_riding_h(h + AREA_STRETCH_H, legs, leg_times)
+            if low is not None and high is not None:
+                return (low, high)
+    reach = AREA_STRETCH_H * speed_kmh
+    return (max(0.0, at_km - reach), at_km + reach)
+
 
 # Which categories may answer which kind of stop. Planning guidance rather than
 # arithmetic, which is why the command line lets a call override it rather than
@@ -128,12 +138,13 @@ DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
 }
 
 # How far an area break runs either side of the riding mark the rule placed it
-# at, in riding hours (A-18). Breaks fall an hour apart (A-12), so half an hour
-# either side is the most before two breaks share a candidate; a quarter leaves
-# a gap between neighbouring stretches as wide as each. Hours rather than
-# kilometres so the stretch follows the trip's pace: at A-05's 16 km/h it is
-# about 4 km either way. One route's reasoning, judged in docs/plan/slice-9.md.
-AREA_STRETCH_H = 0.25
+# at, in riding hours (A-18), defined beside the merge it is also the window of
+# (``schedule.AREA_STRETCH_H``, slice 8d decision 3). Breaks fall an hour apart
+# (A-12), so half an hour either side is the most before two breaks share a
+# candidate; a quarter leaves a gap between neighbouring stretches as wide as
+# each. Hours rather than kilometres so the stretch follows the trip's pace: at
+# A-05's 16 km/h it is about 4 km either way. One route's reasoning, judged in
+# docs/plan/slice-9.md.
 
 # How many of an area's candidates it names as options, best weight first. The
 # count over the stretch is the figure; the options are what a rider or §6
@@ -157,6 +168,10 @@ class StopPosition:
     # its mapped hours say at that moment, and None is unknown: a stop with no
     # arrival reads every candidate's hours as unknown rather than as open.
     at_time: dt.datetime | dt.time | None = None
+    # The stop's own minutes, which a rule break's detour must fit inside to
+    # settle on its own (D-86), and the stretch it may settle in, [from, to] km.
+    minutes: float = 0.0
+    window: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -205,29 +220,33 @@ class StopMatch:
         """Signed distance along the route from the stop's position to the match."""
         return None if self.place is None else self.place.at_km - self.stop.at_km
 
-    @property
-    def cost_m(self) -> float | None:
-        """What the match cost against the budget, so a reader never recomputes it."""
-        return None if self.place is None else reach_cost_m(self.place, self.stop.at_km)
+    # Candidates that rank ahead of the match, or stand in for none, but whose
+    # detour is longer than the stop's minutes: offered as options, never
+    # placed silently (D-86).
+    beyond: tuple[Place, ...] = ()
+    # The speed a detour is timed at: the rider's avg_speed_kmh or the flat one.
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH
 
-    def placement(self, reach_budget_m: float) -> StopPlacement | None:
-        """The three criteria this match was decided on, as figures (D-40).
+    @property
+    def detour_min(self) -> float | None:
+        """Riding out to the match and back, so a reader never recomputes it."""
+        return None if self.place is None else detour_min(self.place, self.speed_kmh)
+
+    def placement(self, rule: str = "effort") -> StopPlacement | None:
+        """The criteria this match was decided on, as figures (D-40).
 
         None where nothing was taken: a stop that stayed a position carries a
-        ``StopSearch`` instead, and a placement there would report a cost
-        against a place that was not chosen.
+        ``StopSearch`` instead. ``rule`` is the rule that placed a rule-placed
+        stop -- ``rhythm`` or ``effort`` (slice 8d P1).
         """
         weight = self.weight
-        cost = self.cost_m
-        if self.place is None or weight is None or cost is None:
+        detour = self.detour_min
+        if self.place is None or weight is None or detour is None:
             return None
         return StopPlacement(
-            placed_by="decision" if self.decided else "rule",
+            placed_by="decision" if self.decided else rule,  # type: ignore[arg-type]
             position_at_km=self.stop.at_km,
-            reach_budget_m=reach_budget_m,
-            reach_cost_m=round(cost, 1),
-            within_budget=cost <= reach_budget_m,
-            weighted_cost_m=round(cost / weight.value, 1),
+            within_stop_time=detour <= self.stop.minutes + 1e-9,
             weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
             researched=self.researched,
             candidates_in_reach=None if self.decided else self.in_reach,
@@ -239,17 +258,20 @@ def match_stops(
     stops: Sequence[StopPosition],
     places: Sequence[Place],
     targets: Mapping[str, Sequence[str]],
-    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
     researched: Collection[tuple[str, int]] = (),
 ) -> list[StopMatch]:
-    """Resolve each rule-placed stop against the places discovered near it.
+    """Resolve each rule-placed stop against the places discovered near it (D-86).
 
-    A stop keeps the position the rule gave it and takes a place only if one
-    is in reach, which is one question and not two: whether ``reach_cost_m``
-    against that position is within ``reach_budget_m`` (D-31). Admissibility
-    and the tie-break are therefore the same figure, which is the point --
-    narrowing the candidates by raw distance along the route first would
-    discard exactly what the cost exists to weigh.
+    A candidate is admissible where it lies inside the stop's window -- a
+    quarter hour of riding either side of its mark (A-18), its ``window`` --
+    and the category radius discovery searched; along the window it costs
+    nothing, the rider rides it either way. The candidates are ordered by what
+    they are worth, then by the smaller detour, and the stop takes the first
+    whose detour fits inside its own minutes: a 5-minute break is not sent on
+    a 12-minute ride out and back. A tie goes to the place nearer the stop's
+    own position. A better candidate past that bound is
+    offered as an option in ``beyond``, never placed silently.
 
     It does not hunt: moving a stop until it reaches a place would distort a
     schedule the riding time determined, and naming a place nothing
@@ -266,26 +288,11 @@ def match_stops(
     taken, rather than both claiming it.
 
     ``researched`` is the OSM references the run's research settled something
-    about. It is one more component of the candidate weight, so it orders the
-    candidates inside the budget and cannot make one reachable: a researched
-    cafe three kilometres off-route is still three kilometres off-route (D-32).
-
-    Each candidate's own mapped ``opening_hours`` is read against
-    ``stop.at_time`` the same way, and for the same reason it cannot buy or
-    lose reach: a mapped closure at the hour the day arrives orders that
-    candidate behind an open one and does nothing else. An absent or
-    unreadable value is unknown and weighs nothing either way (D-04, D-40).
-
-    Within the budget the tie-break is a named place first -- an unnamed bench
-    is not somewhere a rider can be told to meet -- and then the smallest cost.
-    The cost stays in metres rather than minutes so that re-running the speed
-    model cannot change which places matched. Neither term is a detour cost in
-    the reported sense: ``offset_m`` is a straight line, and nothing here
-    claims a road exists along it.
+    about: one more component of the candidate weight (D-32). Each candidate's
+    own mapped ``opening_hours`` is read against ``stop.at_time`` the same way:
+    a mapped closure at the hour the day arrives orders it behind an open one.
+    An absent or unreadable value is unknown and weighs nothing (D-04, D-40).
     """
-    if reach_budget_m < 0:
-        raise ValueError("reach_budget_m must not be negative")
-
     by_category: dict[str, list[Place]] = {}
     for place in places:
         by_category.setdefault(place.category, []).append(place)
@@ -295,6 +302,7 @@ def match_stops(
     for stop in stops:
         categories = tuple(targets.get(stop.kind, ()))
         pool = [place for name in categories for place in by_category.get(name, [])]
+        low, high = stop.window or window_km(stop.at_km, speed_kmh)
 
         nearest: list[Place] = []
         for name in categories:
@@ -302,33 +310,37 @@ def match_stops(
             if candidates:
                 nearest.append(min(candidates, key=lambda p: (abs(p.at_km - stop.at_km), p.key)))
 
-        # Admissibility is the unweighted cost. A weight orders what is in
-        # reach and never buys reach, which is as true of the research
-        # component as of the tag weights (D-31, D-32).
-        in_reach = [p for p in pool if reach_cost_m(p, stop.at_km) <= reach_budget_m]
-        free = [p for p in in_reach if p.key not in claimed]
-
+        in_window = [p for p in pool if low <= p.at_km <= high]
         readings = {
             place.key: hours_reader.evaluate(place.tags.get("opening_hours"), stop.at_time)
-            for place in in_reach
+            for place in in_window
         }
 
         def rank(
             place: Place,
             at_km: float = stop.at_km,
             read: Mapping[tuple[str, int, str], hours_reader.Verdict] = readings,
-        ) -> tuple[float, tuple[str, int, str]]:
-            return _match_rank(
-                place, at_km, is_researched(place, researched), shut=read[place.key].shut
+        ) -> tuple[float, float, float, tuple[str, int, str]]:
+            # The weight, then the smaller detour, then -- a tie -- the nearer
+            # the break's own position, so a break the agent moved takes what
+            # it was moved to.
+            weight = candidate_weight(
+                place, is_researched(place, researched), shut=read[place.key].shut
             )
+            return (-weight.value, place.offset_m, abs(place.at_km - at_km), place.key)
 
-        chosen = min(free, key=rank) if free else None
+        ordered = sorted(in_window, key=rank)
+        free = [p for p in ordered if p.key not in claimed]
+        fits = [p for p in free if detour_min(p, speed_kmh) <= stop.minutes + 1e-9]
+        chosen = fits[0] if fits else None
         if chosen is not None:
             claimed.add(chosen.key)
-
-        taken = None
-        if chosen is None and in_reach:
-            taken = min(in_reach, key=rank)
+        beyond = tuple(
+            p
+            for p in free[: free.index(chosen) if chosen is not None else len(free)]
+            if detour_min(p, speed_kmh) > stop.minutes + 1e-9
+        )[:AREA_OPTIONS]
+        taken = ordered[0] if chosen is None and ordered and not free else None
 
         matches.append(
             StopMatch(
@@ -338,83 +350,43 @@ def match_stops(
                 nearest=tuple(nearest),
                 taken_elsewhere=taken,
                 researched=chosen is not None and is_researched(chosen, researched),
-                in_reach=len(in_reach),
+                in_reach=len(in_window),
                 hours=readings.get(chosen.key) if chosen is not None else None,
+                beyond=beyond,
+                speed_kmh=speed_kmh,
             )
         )
     return matches
 
 
-def _match_rank(
-    place: Place, at_km: float, researched: bool = False, shut: bool = False
-) -> tuple[float, tuple[str, int, str]]:
-    """The order within the budget: weighted cost, with ``key`` to make it total.
-
-    A named place no longer wins ahead of the cost. That precedence was the
-    other half of A-15, and with the gate gone it decided more than it was
-    written to: on the slice-4 route it preferred a named village 2.1 km back
-    along the route to an unnamed picnic site 340 m away, because the gate used
-    to keep the village out of the comparison entirely. What a name is worth is
-    now one component of a weight, beside what the place's other tags say it
-    is and what the run's research established about it, where a cost can
-    outweigh any of them (D-31, D-32).
-    """
-    return (match_cost_m(place, at_km, researched, shut), place.key)
-
-
-def reach_cost_m(place: Place, at_km: float) -> float:
-    """What reaching ``place`` from a stop at ``at_km`` costs, in metres ridden.
-
-    ``OFFSET_COST_WEIGHT * offset_m + ALONG_ROUTE_COST_WEIGHT * metres along``.
-    The detour counts double because it is ridden out and back; the distance
-    along the route counts a fifth because the rider covers it either way and
-    only the break's position within the day moves. Not a detour cost in the
-    reported sense -- ``offset_m`` is a straight line, and whether a road
-    follows it is unknown.
-    """
-    along_m = abs(place.at_km - at_km) * 1000.0
-    return OFFSET_COST_WEIGHT * place.offset_m + ALONG_ROUTE_COST_WEIGHT * along_m
-
-
 def cheapest_to_reach(
-    places: Sequence[Place], limit: int, at_km: float | None = None
+    places: Sequence[Place],
+    limit: int,
+    at_km: float | None = None,
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
 ) -> list[tuple[Place, float]]:
-    """The ``limit`` places cheapest to reach, with their cost, listed along the route.
+    """The ``limit`` places quickest to reach, with their detour, listed along the route.
 
-    From a point, the cost is :func:`reach_cost_m` from ``at_km``, the figure a
-    break is matched on, so a query ranks places as placement would. Over a
-    stretch there is no point, and distance along it is not the question, so
-    the cost is the offset term alone. Choosing by cost and only then ordering
-    by kilometre is what keeps a list cut short from favouring one end of the
-    stretch or one side of the point.
+    The smallest detour first, then -- from a point -- the nearest along the
+    route (D-86); over a stretch distance along it is not the question.
+    Choosing by detour and only then ordering by kilometre is what keeps a list
+    cut short from favouring one end of the stretch or one side of the point.
     """
 
-    def cost(place: Place) -> float:
-        if at_km is None:
-            return OFFSET_COST_WEIGHT * place.offset_m
-        return reach_cost_m(place, at_km)
+    def key(place: Place) -> tuple[float, float, tuple[str, int, str]]:
+        along = abs(place.at_km - at_km) if at_km is not None else 0.0
+        return (place.offset_m, along, place.key)
 
-    chosen = sorted(places, key=lambda place: (cost(place), place.key))[: max(limit, 0)]
+    chosen = sorted(places, key=key)[: max(limit, 0)]
     return [
-        (place, cost(place)) for place in sorted(chosen, key=lambda place: (place.at_km, place.key))
+        (place, detour_min(place, speed_kmh))
+        for place in sorted(chosen, key=lambda place: (place.at_km, place.key))
     ]
-
-
-def match_cost_m(place: Place, at_km: float, researched: bool = False, shut: bool = False) -> float:
-    """The reach cost divided by what the candidate is worth (D-32).
-
-    What orders the candidates inside the budget. Admissibility stays on the
-    unweighted cost: a weight says which of two reachable places answers the
-    stop better, and letting it buy reach would make the budget mean something
-    different for a place carrying more tags -- or for one the run happened to
-    research.
-    """
-    return reach_cost_m(place, at_km) / candidate_weight(place, researched, shut).value
 
 
 @dataclass(frozen=True)
 class InReach:
-    """One place a break could take, with the three figures it would be placed on.
+    """One place a break could take, with the figures it would be placed on.
 
     The closest existing type is :class:`StopMatch`, which records the one
     place a stop *took*; this is every place it *could* take, which the match
@@ -423,37 +395,42 @@ class InReach:
     """
 
     place: Place
-    cost_m: float
-    weighted_cost_m: float
+    detour_min: float
     weight: CandidateWeight
     hours: hours_reader.Verdict
 
 
 def in_reach(
     places: Sequence[Place],
-    at_km: float,
     categories: Sequence[str],
-    reach_budget_m: float,
+    window: tuple[float, float],
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
     researched: Collection[tuple[str, int]] = (),
     at_time: dt.datetime | dt.time | None = None,
 ) -> list[InReach]:
-    """The places of ``categories`` inside the reach budget from ``at_km``, best first.
+    """The places of ``categories`` inside ``window``, best first, as ``match_stops`` orders them.
 
-    The same figures ``match_stops`` decides on: admissible on the unweighted
-    cost, ordered by the weighted one, hours read at ``at_time`` (D-31, D-32,
-    D-40). Read, never applied: which one a break takes is the adjust step's.
+    By weight, then the smaller detour, hours read at ``at_time`` (D-32, D-40,
+    D-86). Read, never applied: which one a break takes is the adjust step's.
     """
+    low, high = window
     found = []
     for place in places:
-        if place.category not in categories:
-            continue
-        cost = reach_cost_m(place, at_km)
-        if cost > reach_budget_m:
+        if place.category not in categories or not low <= place.at_km <= high:
             continue
         verdict = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
         weight = candidate_weight(place, is_researched(place, researched), shut=verdict.shut)
-        found.append(InReach(place, cost, cost / weight.value, weight, verdict))
-    return sorted(found, key=lambda entry: (entry.weighted_cost_m, entry.place.key))
+        found.append(InReach(place, detour_min(place, speed_kmh), weight, verdict))
+    middle = (low + high) / 2.0
+    return sorted(
+        found,
+        key=lambda e: (
+            -e.weight.value,
+            e.place.offset_m,
+            abs(e.place.at_km - middle),
+            e.place.key,
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -520,7 +497,6 @@ def apply_match(
     stop: dict[str, Any],
     match: StopMatch,
     discovered: Discovered,
-    reach_budget_m: float,
     legs: Sequence[Leg],
     leg_times: Sequence[float],
 ) -> None:
@@ -543,14 +519,29 @@ def apply_match(
 
     place = match.place
     if place is None:
-        search = stop_search(match, discovered, reach_budget_m)
+        search = stop_search(match, discovered)
         stop["search"] = search.model_dump(mode="json")
         # The note is rewritten, not left alone. The stop rule wrote "nothing
         # has been looked up here", which was true when it was placed and is
         # false now: something was looked for and the answer was negative. A
         # stop carrying both would contradict its own search block, in the one
         # field a reader sees first.
-        stop["notes"] = placed + unmatched_note(match, search, reach_budget_m)
+        stop["notes"] = placed + unmatched_note(match, search)
+        if match.beyond:
+            stop["alternatives"] = [
+                _beyond_option(stop, p, match, discovered) for p in match.beyond
+            ]
+        # Which rule placed it, though it took no place (slice 8d P1): the
+        # figures a place would have are unknown, as for a decided stop whose
+        # place this run did not discover.
+        stop["placement"] = StopPlacement(
+            placed_by=str(stop.get("rule") or "effort"),  # type: ignore[arg-type]
+            position_at_km=match.stop.at_km,
+            unknown=(
+                "No discovered place was taken, so the stop stays at its position with its "
+                "search; the detour to a place and what it is worth are unknown."
+            ),
+        ).model_dump(mode="json")
         return
 
     moved_from = match.stop.at_km
@@ -563,9 +554,13 @@ def apply_match(
         {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
     )
     stop.pop("search", None)
-    placement = match.placement(reach_budget_m)
+    # A stop from before 0.14.0 names no rule; every rule then was the effort
+    # model's.
+    placement = match.placement(str(stop.get("rule") or "effort"))
     if placement is not None:
         stop["placement"] = placement.model_dump(mode="json")
+    detour = detour_min(place, match.speed_kmh)
+    stop["detour_min"] = round(detour, 1)
     if legs:
         after_h = riding_h_at_km(place.at_km, legs, leg_times)
         if after_h is not None:
@@ -578,25 +573,24 @@ def apply_match(
         f"{key}={place.tags[key]}" for key in ("shelter", "covered", "bench") if key in place.tags
     )
     weight = match.weight
-    cost = reach_cost_m(place, moved_from)
     stop["notes"] = (
         placed + f"Found in the {place.category} search as {described or 'an untagged match'}, "
         f"{place.offset_m:.0f} m from the track, and taken for the break the stop rule "
         f"placed at km {moved_from:.2f} ({match.delta_km:+.2f} km along the route)."
         + (f" Tagged {qualities}." if qualities else "")
-        + f" Reaching it costs {cost:.0f} m of equivalent riding against the "
-        f"{reach_budget_m:.0f} m this stop may spend"
+        + f" Riding out to it and back takes about {detour:.0f} minutes at "
+        f"{match.speed_kmh:.0f} km/h, a straight-line lower bound counted in the day "
+        f"beside its {float(stop.get('duration_min') or 0):.0f} minutes (D-86)"
         + (
-            f", weighted by {weight.value:.2f} for being {', '.join(weight.components)}"
+            f"; weighted {weight.value:.2f} for being {', '.join(weight.components)}"
             if weight is not None and weight.components
-            else ", with no weight from its tags"
+            else "; no weight from its tags"
         )
         + ". Its duration is unchanged: matching establishes what the stop is, not how long "
         "it lasts."
         + (
             " Research in this run settled something about it, which is one component of "
-            "that weight: it ordered this candidate ahead of others already in reach and "
-            "bought it no reach of its own."
+            "that weight."
             if match.researched
             else ""
         )
@@ -606,11 +600,28 @@ def apply_match(
     )
 
 
-def unmatched_note(
-    match: StopMatch,
-    search: StopSearch,
-    reach_budget_m: float,
-) -> str:
+def _beyond_option(
+    stop: Mapping[str, Any], place: Place, match: StopMatch, discovered: Discovered
+) -> dict[str, Any]:
+    """A better place whose detour is longer than the break: offered, never placed (D-86)."""
+    detour = detour_min(place, match.speed_kmh)
+    minutes = float(stop.get("duration_min") or 0.0)
+    return StopAlternative(
+        name=survey.place_label(place, CATEGORIES[place.category]),
+        kind=str(stop.get("kind", "other")),
+        duration_min=minutes,
+        at_km=round(place.at_km, 3),
+        source_ids=list(discovered.source_ids.get(place.category, [])),
+        notes=(
+            f"{place.category}, {place.offset_m:.0f} m off the track: about {detour:.0f} "
+            f"minutes out and back, longer than this {minutes:.0f}-minute break, so it was "
+            "not placed on its own (D-86). Settling the break here is the rider's call, "
+            "with the detour counted."
+        ),
+    ).model_dump(mode="json", exclude_none=True)
+
+
+def unmatched_note(match: StopMatch, search: StopSearch) -> str:
     """Prose for a stop that stayed a position, consistent with its search block.
 
     The figures live in the block; this says the same thing in the field a
@@ -623,19 +634,24 @@ def unmatched_note(
             + (f" ({', '.join(search.not_searched)})." if search.not_searched else ".")
             + " Nothing here has been established either way."
         )
-
-    cheapest = min(
-        (e.reach_cost_m for e in search.nearest if e.reach_cost_m is not None), default=None
-    )
-    opening = (
-        f"Still a position: {', '.join(search.categories)} searched, nothing reachable for "
-        f"the {reach_budget_m:.0f} m this stop may spend"
-        + (f"; the cheapest candidate costs {cheapest:.0f} m." if cheapest is not None else ".")
-    )
+    window = search.window_km
+    where = f" in km {window[0]:.1f}-{window[1]:.1f}" if window else ""
+    if match.beyond:
+        opening = (
+            f"Still a position: {', '.join(search.categories)} searched{where}, and the "
+            f"places there take longer to ride out to and back than this "
+            f"{match.stop.minutes:.0f}-minute stop; the best are offered as alternatives, "
+            "not placed (D-86)."
+        )
+    else:
+        opening = (
+            f"Still a position: {', '.join(search.categories)} searched{where}, a quarter "
+            "hour of riding either side of the mark, and nothing found there."
+        )
     parts = [opening]
     if match.taken_elsewhere is not None:
         parts.append(
-            f"The nearest candidate in reach, "
+            f"The best candidate in the window, "
             f"{match.taken_elsewhere.name or 'an unnamed place'} at km "
             f"{match.taken_elsewhere.at_km:.2f}, was taken by another stop."
         )
@@ -655,24 +671,19 @@ def unmatched_note(
     return " ".join(parts)
 
 
-def stop_search(
-    match: StopMatch,
-    discovered: Discovered,
-    reach_budget_m: float,
-) -> StopSearch:
+def stop_search(match: StopMatch, discovered: Discovered) -> StopSearch:
     """The negative result for a stop that stayed a position.
 
     Not "nothing has been looked up here", which stops being true the moment a
-    run searches: which categories were looked for, within what radius, and
-    what the nearest candidate of each was.
+    run searches: which categories were looked for, in which stretch and
+    radius, and what the nearest candidate of each was.
     """
     searched = [name for name in match.categories if name in discovered.radius_m]
+    window = match.stop.window
     return StopSearch(
         categories=searched,
         not_searched=[name for name in match.categories if name not in discovered.radius_m],
-        reach_budget_m=reach_budget_m,
-        along_route_cost_weight=ALONG_ROUTE_COST_WEIGHT,
-        offset_cost_weight=OFFSET_COST_WEIGHT,
+        window_km=[round(window[0], 3), round(window[1], 3)] if window else None,
         radius_m={name: discovered.radius_m[name] for name in searched},
         nearest=[
             NearestCandidate(
@@ -688,7 +699,7 @@ def stop_search(
                 at_km=place.at_km,
                 delta_km=round(place.at_km - match.stop.at_km, 3),
                 offset_m=place.offset_m,
-                reach_cost_m=round(reach_cost_m(place, match.stop.at_km), 1),
+                detour_min=round(detour_min(place, match.speed_kmh), 1),
                 source_id=f"osm-{place.osm_type}-{place.osm_id}",
             )
             for place in match.nearest
@@ -696,52 +707,36 @@ def stop_search(
     )
 
 
-def match_issues(matches: Sequence[StopMatch], reach_budget_m: float) -> list[Issue]:
+def match_issues(matches: Sequence[StopMatch]) -> list[Issue]:
     """One finding per stop that stayed a position, so the gap is on the wire,
-    and one per settled break whose place is past the reach budget.
+    and one per settled break whose detour is longer than its minutes.
 
-    Informational, not a warning: a stretch can genuinely have nothing within
-    reach, and a rule that treated that as a fault would be satisfied by
-    naming a place nothing established.
+    Informational for a position, not a warning: a stretch can genuinely have
+    nothing in its window, and a rule that treated that as a fault would be
+    satisfied by naming a place nothing established.
     """
     issues: list[Issue] = []
     for match in matches:
-        cost = match.cost_m
-        if match.decided and match.place is not None and cost is not None:
-            if cost > reach_budget_m:
-                # The same warning a decided stop document raises: a break a
-                # decision settled is a decision too (slice 8's second route:
-                # Dino at 1410 m against 1000 m, silent as an adjustment).
+        detour = match.detour_min
+        if match.decided and match.place is not None and detour is not None:
+            if detour > match.stop.minutes + 1e-9:
+                # The same warning a decided stop raises: a break a decision
+                # settled is a decision too (slice 8's second route: Dino,
+                # 705 m off the track, silent as an adjustment).
                 issues.append(
-                    Issue(
-                        code="decided_stop_beyond_reach_budget",
-                        severity="warning",
-                        message=(
-                            f"{match.place.name or 'The place settled'} for the "
-                            f"{match.stop.kind} stop at km {match.stop.at_km:.2f} costs "
-                            f"{cost:.0f} m of equivalent riding to reach, over the "
-                            f"{reach_budget_m:.0f} m a stop may spend. The decision stands, "
-                            "and the day carries a detour no rule would have chosen."
-                        ),
-                        detail={
-                            "name": match.place.name,
-                            "stop_index": match.stop.index,
-                            "at_km": round(match.place.at_km, 3),
-                            "reach_cost_m": round(cost, 1),
-                            "reach_budget_m": reach_budget_m,
-                            "offset_m": match.place.offset_m,
-                            "document": None,
-                        },
+                    detour_issue(
+                        match.place.name or "The place settled",
+                        match.place,
+                        detour,
+                        match.stop.minutes,
+                        document=None,
+                        stop_index=match.stop.index,
                     )
                 )
             continue
         if match.place is not None:
             continue
-        nearest = min(
-            match.nearest,
-            key=lambda place: reach_cost_m(place, match.stop.at_km),
-            default=None,
-        )
+        window = match.stop.window
         issues.append(
             Issue(
                 code="stop_has_no_place_in_reach",
@@ -749,14 +744,13 @@ def match_issues(matches: Sequence[StopMatch], reach_budget_m: float) -> list[Is
                 message=(
                     f"The {match.stop.kind} stop at km {match.stop.at_km:.2f} stays a "
                     f"position: nothing in "
-                    f"{', '.join(match.categories) or 'any target category'} was reachable "
-                    f"for the {reach_budget_m:.0f} m this stop may spend."
+                    f"{', '.join(match.categories) or 'any target category'}"
+                    + (f" in km {window[0]:.1f}-{window[1]:.1f}" if window else "")
                     + (
-                        f" The cheapest is {nearest.name or 'an unnamed candidate'} at km "
-                        f"{nearest.at_km:.2f}, costing "
-                        f"{reach_cost_m(nearest, match.stop.at_km):.0f} m."
-                        if nearest is not None
-                        else ""
+                        f" fits inside its {match.stop.minutes:.0f} minutes out and back; "
+                        f"{len(match.beyond)} better place(s) are offered as alternatives."
+                        if match.beyond
+                        else " was found there."
                     )
                 ),
                 detail={
@@ -764,16 +758,44 @@ def match_issues(matches: Sequence[StopMatch], reach_budget_m: float) -> list[Is
                     "kind": match.stop.kind,
                     "at_km": round(match.stop.at_km, 3),
                     "categories": list(match.categories),
-                    "reach_budget_m": reach_budget_m,
-                    "cheapest_cost_m": (
-                        round(reach_cost_m(nearest, match.stop.at_km), 1)
-                        if nearest is not None
-                        else None
-                    ),
+                    "window_km": [round(window[0], 3), round(window[1], 3)] if window else None,
+                    "offered": len(match.beyond),
                 },
             )
         )
     return issues
+
+
+def detour_issue(
+    name: str,
+    place: Place,
+    detour: float,
+    minutes: float,
+    *,
+    document: str | None,
+    stop_index: int | None = None,
+) -> Issue:
+    """A decided stop whose ride out and back is longer than the stop (D-86)."""
+    detail: dict[str, Any] = {
+        "name": name,
+        "at_km": round(place.at_km, 3),
+        "offset_m": place.offset_m,
+        "detour_min": round(detour, 1),
+        "minutes": minutes,
+        "document": document,
+    }
+    if stop_index is not None:
+        detail["stop_index"] = stop_index
+    return Issue(
+        code="detour_exceeds_stop_time",
+        severity="warning",
+        message=(
+            f"{name} is {place.offset_m:.0f} m off the track: about {detour:.0f} minutes out "
+            f"and back, longer than the stop's {minutes:.0f}. The decision stands and the "
+            "day counts the detour; put it to the rider, whose yes keeps it."
+        ),
+        detail=detail,
+    )
 
 
 # How far a decided stop's stated position may sit from the place it names
@@ -816,7 +838,7 @@ def place_day_stops(
     discovered: Discovered,
     targets: Mapping[str, Sequence[str]],
     decided: Sequence[tuple[str, Mapping[str, Any]]] = (),
-    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
     researched: Collection[tuple[str, int]] = (),
     date: dt.date | None = None,
     area_h: float | None = None,
@@ -910,18 +932,24 @@ def place_day_stops(
                 discovered,
                 tuple(targets.get(str(stop.get("kind", "other")), ())),
                 area_h,
-                reach_budget_m,
                 researched,
                 arrivals.get(index),
             )
             if area is not None:
                 areas[index] = area
+
+    def mark_of(stop: Mapping[str, Any]) -> float | None:
+        mark = stop.get("after_h")
+        return float(mark) if isinstance(mark, int | float) else None
+
     positions = [
         StopPosition(
             index=index,
             kind=str(stop.get("kind", "other")),
             at_km=at_km,
             at_time=arrivals.get(index),
+            minutes=float(stop.get("duration_min") or 0.0),
+            window=window_km(at_km, speed_kmh, legs, leg_times, mark_of(stop)),
         )
         for index, stop in enumerate(stops)
         if (at_km := stop.get("at_km")) is not None and index not in areas
@@ -930,16 +958,16 @@ def place_day_stops(
         [position for position in positions if position.index not in settle],
         discovered.places,
         targets,
-        reach_budget_m=reach_budget_m,
+        speed_kmh=speed_kmh,
         researched=researched,
     )
 
     # A break is reached where its place is, not at its mark, whether the rule
     # matched the place or a decision settled it: a decision may settle a place
     # well past the mark (slice 7e run 2: km 39.4 for a break at km 36.0 kept
-    # the mark's 12:15), and the rule may match one up to the reach budget
-    # along (slice 8, second route: Rabat at km 48.08 for a mark at km 44.0
-    # kept the mark's 10:24, about 11 riding minutes early). The day's other
+    # the mark's 12:15), and the rule may match one anywhere in its window
+    # (slice 8, second route: Rabat at km 48.08 for a mark at km 44.0 kept the
+    # mark's 10:24, about 11 riding minutes early). The day's other
     # stops count, the break itself does not, and the place's hours are read
     # at that arrival. The rule ranked its candidates on hours read at the
     # mark, which is the only time it has before it has chosen.
@@ -971,6 +999,7 @@ def place_day_stops(
                     researched=is_researched(place, researched),
                     hours=hours_reader.evaluate(place.tags.get("opening_hours"), at_time),
                     decided=True,
+                    speed_kmh=speed_kmh,
                 )
             )
 
@@ -989,14 +1018,7 @@ def place_day_stops(
     for index, arrival in arrivals.items():
         rewritten[index]["arrival"] = arrival.strftime("%H:%M")
     for match in matches:
-        apply_match(
-            rewritten[match.stop.index],
-            match,
-            discovered,
-            reach_budget_m,
-            legs,
-            leg_times,
-        )
+        apply_match(rewritten[match.stop.index], match, discovered, legs, leg_times)
         if match.place is not None:
             _cite_research(rewritten[match.stop.index], match.place, researched)
     for index, stop in enumerate(stops):
@@ -1016,13 +1038,12 @@ def place_day_stops(
                 discovered,
                 tuple(targets.get(str(stop.get("kind", "other")), ())),
                 reading_h,
-                reach_budget_m,
                 priority,
             )
             if offered is not None:
                 rewritten[index]["alternatives"] = [offered]
 
-    issues = match_issues(matches, reach_budget_m) + _hours_issues(matches)
+    issues = match_issues(matches) + _hours_issues(matches)
     placed_decided: list[DecidedStop] = []
     before_ride_min = 0.0
     # A decided stop is reached after the day's breaks as they were placed, each
@@ -1055,7 +1076,7 @@ def place_day_stops(
             place, found = place_decided(
                 stop,
                 discovered,
-                reach_budget_m=reach_budget_m,
+                speed_kmh=speed_kmh,
                 researched=researched,
                 legs=legs,
                 leg_times=leg_times,
@@ -1066,12 +1087,17 @@ def place_day_stops(
             if place is not None:
                 _cite_research(stop, place, researched)
             if reading_h is not None:
+                stop_km = stop.get("at_km")
                 offered = purpose_reading(
                     stop,
                     place,
                     discovered,
                     tuple(targets.get(str(stop.get("kind", "other")), ())),
-                    reach_budget_m,
+                    (
+                        window_km(float(stop_km), speed_kmh, legs, leg_times)
+                        if isinstance(stop_km, int | float)
+                        else None
+                    ),
                     decided_at,
                     researched,
                     priority,
@@ -1096,11 +1122,6 @@ def place_day_stops(
     )
 
 
-def _within_reach(place: Place, reach_budget_m: float) -> bool:
-    """Reaching ``place`` off the track fits the budget on its own (D-31's offset term)."""
-    return OFFSET_COST_WEIGHT * place.offset_m <= reach_budget_m
-
-
 def _ordered_categories(categories: Sequence[str], priority: Sequence[str]) -> list[str]:
     """``categories`` with the rider's prioritised ones first, the order kept otherwise (D-53)."""
     return sorted(categories, key=lambda category: priority_rank(category, priority))
@@ -1113,7 +1134,6 @@ def break_reading(
     discovered: Discovered,
     categories: Sequence[str],
     reach_h: float,
-    reach_budget_m: float,
     priority: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     """Where a rule-placed break could move: the best kilometre within reach of its mark.
@@ -1122,8 +1142,8 @@ def break_reading(
     the match put it, and the agent may ``move`` it. The stretch searched is
     ``reach_h`` of riding either side of the mark (A-18), clipped to the day,
     counted per kilometre of route -- the route table's own unit (D-23) --
-    from the discovered places the kind targets that are within reach of the
-    track. The best kilometre holds most of the rider's prioritised categories
+    from the discovered places the kind targets, inside the category radius
+    they were discovered in (D-86). The best kilometre holds most of the rider's prioritised categories
     (``interest_categories``, D-53), then most in all; a tie keeps the nearer.
     Returned as a ``StopAlternative`` with its ``span`` -- a stop that could
     replace this one -- and None where no kilometre beats the break's own, or
@@ -1141,11 +1161,7 @@ def break_reading(
     ordered = _ordered_categories(categories, priority)
     bins: dict[int, dict[str, set[tuple[str, int]]]] = {}
     for place in discovered.places:
-        if (
-            place.category in categories
-            and from_km <= place.at_km <= to_km
-            and _within_reach(place, reach_budget_m)
-        ):
+        if place.category in categories and from_km <= place.at_km <= to_km:
             bucket = bins.setdefault(int(place.at_km), {})
             bucket.setdefault(place.category, set()).add((place.osm_type, place.osm_id))
 
@@ -1212,7 +1228,7 @@ def purpose_reading(
     place: Place | None,
     discovered: Discovered,
     categories: Sequence[str],
-    reach_budget_m: float,
+    window: tuple[float, float] | None,
     at_time: dt.datetime | dt.time | None = None,
     researched: Collection[tuple[str, int]] = (),
     priority: Sequence[str] = (),
@@ -1222,9 +1238,10 @@ def purpose_reading(
     A rider's line names a place and a purpose -- "lunch close to Bielawa
     Lake" is a lake for a meal -- and the place may not serve it. Where the
     place's category is not one the stop's kind targets, or the line named no
-    place, this lists the places that do serve it within D-31's reach budget of
-    the stop's position, best weight first at the hour the rider arrives, the
-    rider's prioritised categories first (D-53), for the agent to offer. Never a
+    place, this lists the places that do serve it inside the merge window
+    around the stop's position (``window``, D-86), best weight first at the
+    hour the rider arrives and then the smaller detour, the rider's prioritised
+    categories first (D-53), for the agent to offer. Never a
     stretch elsewhere on the route: the rider chose where.
 
     Returned as the stop's alternatives -- each a place that could take the
@@ -1237,16 +1254,14 @@ def purpose_reading(
     if place is not None and place.category in categories:
         return None
     at_km = stop.get("at_km")
-    if at_km is None:
+    if at_km is None or window is None:
         return None
+    low, high = window
     kind = str(stop.get("kind", "other"))
     ordered = _ordered_categories(categories, priority)
     found: dict[tuple[str, int], Place] = {}
     for candidate in discovered.places:
-        if (
-            candidate.category in categories
-            and reach_cost_m(candidate, float(at_km)) <= reach_budget_m
-        ):
+        if candidate.category in categories and low <= candidate.at_km <= high:
             found.setdefault((candidate.osm_type, candidate.osm_id), candidate)
     counts: dict[str, int] = {}
     for candidate in found.values():
@@ -1259,7 +1274,7 @@ def purpose_reading(
         )
         rank = ordered.index(candidate.category)
         weighed.append((candidate, weight, reading, rank))
-    weighed.sort(key=lambda item: (item[3], -item[1].value, reach_cost_m(item[0], float(at_km))))
+    weighed.sort(key=lambda item: (item[3], -item[1].value, item[0].offset_m))
     serving = []
     for candidate, weight, reading, _ in weighed[:AREA_OPTIONS]:
         serving.append(
@@ -1281,7 +1296,7 @@ def purpose_reading(
     tally = ", ".join(f"{counts[c]} {c}" for c in ordered if c in counts) or "nothing"
     note = (
         f"The rider's {kind} stop {named}, which is not what a {kind} targets "
-        f"({', '.join(ordered)}); within reach of it: {tally}. The best are its "
+        f"({', '.join(ordered)}); in the window around it: {tally}. The best are its "
         "alternatives, for the agent to offer; a pick completes the request as a "
         "stop-candidates revision, the rider's minutes kept (D-65)."
     )
@@ -1312,16 +1327,15 @@ def _area_stop(
     discovered: Discovered,
     categories: Sequence[str],
     area_h: float,
-    reach_budget_m: float,
     researched: Collection[tuple[str, int]],
     at_time: dt.datetime | dt.time | None,
 ) -> dict[str, Any] | None:
     """A rule-placed break as a stretch with its options, or None where it cannot be one.
 
     The stretch is ``area_h`` of riding either side of the break's mark, clipped
-    to the day. A candidate counts where it lies inside it and reaching it off
-    the track fits the reach budget on its own (D-31's offset term): along the
-    stretch the rider rides anyway. Its options are ranked by D-32's weight at
+    to the day. A candidate counts where it lies inside it, within the category
+    radius it was discovered in (D-86): along the stretch the rider rides
+    anyway. Its options are ranked by D-32's weight at
     the hour the rider reaches the mark, hours included, and are *offered*,
     not chosen -- their time is the break's own, outside the day's budget, as
     ``StopAlternative`` says.
@@ -1339,11 +1353,7 @@ def _area_stop(
         return None
     found: dict[tuple[str, int], Place] = {}
     for place in discovered.places:
-        if (
-            place.category in categories
-            and from_km <= place.at_km <= to_km
-            and OFFSET_COST_WEIGHT * place.offset_m <= reach_budget_m
-        ):
+        if place.category in categories and from_km <= place.at_km <= to_km:
             # One object can match two categories; it is one option.
             found.setdefault((place.osm_type, place.osm_id), place)
     if not found:
@@ -1404,7 +1414,7 @@ def _area_stop(
                 f"A {float(duration):.0f}-minute break anywhere in km {from_km:.1f}-{to_km:.1f}: "
                 f"{area_h * 60:.0f} riding minutes either side of the riding-time mark at "
                 f"{float(mark):.2f} h (A-18), where {count} {'/'.join(present)} candidate(s) "
-                "are mapped within reach of the track. The best by weight are listed as "
+                "are mapped near the track. The best by weight are listed as "
                 "options; which one, if any, is the rider's or the adjust step's to settle. "
                 "Mapped in OpenStreetMap, which is not verification that any exists, is "
                 "open, or is reachable."
@@ -1420,19 +1430,21 @@ def place_decided(
     stop: dict[str, Any],
     discovered: Discovered,
     *,
-    reach_budget_m: float,
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
     researched: Collection[tuple[str, int]] = (),
     legs: Sequence[Leg] = (),
     leg_times: Sequence[float] = (),
     document: str = "",
     at_time: dt.datetime | dt.time | None = None,
 ) -> tuple[Place | None, list[Issue]]:
-    """Report what a decided stop's place cost and is worth, rewriting the stop.
+    """Report what a decided stop's place takes to reach and is worth, rewriting the stop.
 
     The decision stands. What this adds is the arithmetic it was made without:
-    the same reach cost and candidate weight a rule-placed stop is chosen on,
-    against the same budget, so a visit taken on a worker's finding is
-    inspectable beside the breaks around it.
+    the same detour and candidate weight a rule-placed stop is chosen on, so a
+    visit taken on a worker's finding is inspectable beside the breaks around
+    it. No bound applies along the route: the rider named the stop (D-86). A
+    detour longer than the stop's minutes is ``detour_exceeds_stop_time``, put
+    to the rider; their yes keeps it with the time counted.
 
     Where the stop names a place the run discovered, its position becomes that
     place's -- the one correction the step makes, and the same one a match
@@ -1451,11 +1463,10 @@ def place_decided(
         stop["placement"] = StopPlacement(
             placed_by="decision",
             position_at_km=stated_km,
-            reach_budget_m=reach_budget_m,
             unknown=(
                 "This run discovered no place with an OSM reference among the stop's "
-                "source_ids, so what reaching it costs and what its tags are worth are "
-                "unknown -- not zero, and not inside the budget."
+                "source_ids, so its detour and what its tags are worth are unknown -- not "
+                "zero."
             ),
         ).model_dump(mode="json")
         return None, [
@@ -1464,8 +1475,8 @@ def place_decided(
                 severity="info",
                 message=(
                     f"The stop {stop.get('name', 'with no name')!r} was placed by a "
-                    "decision and names no OSM reference this run discovered, so its reach "
-                    "cost and candidate weight are unknown. A place research established "
+                    "decision and names no OSM reference this run discovered, so its detour "
+                    "and candidate weight are unknown. A place research established "
                     "and discovery never matched is a legitimate case; the figures are "
                     "absent rather than invented."
                 ),
@@ -1482,10 +1493,12 @@ def place_decided(
     weighed = is_researched(place, researched)
     reading = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
     weight = candidate_weight(place, weighed, shut=reading.shut)
-    cost = reach_cost_m(place, at_km)
-    within = cost <= reach_budget_m
+    detour = detour_min(place, speed_kmh)
+    minutes = float(stop.get("duration_min") or 0.0)
+    within = detour <= minutes + 1e-9
     stop["at_km"] = place.at_km
     stop["derived"] = False
+    stop["detour_min"] = round(detour, 1)
     stop["source_ids"] = sorted(
         {*(stop.get("source_ids") or []), *discovered.source_ids.get(place.category, [])}
     )
@@ -1496,25 +1509,22 @@ def place_decided(
     stop["placement"] = StopPlacement(
         placed_by="decision",
         position_at_km=at_km,
-        reach_budget_m=reach_budget_m,
-        reach_cost_m=round(cost, 1),
-        within_budget=within,
-        weighted_cost_m=round(cost / weight.value, 1),
+        within_stop_time=within,
         weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
         researched=weighed,
         hours=_stop_hours(place, reading),
     ).model_dump(mode="json")
     note = (
-        f"Placed by a decision, not by the stop rule. Reaching {place.offset_m:.0f} m off "
-        f"the track at km {place.at_km:.2f} costs {cost:.0f} m of equivalent riding against "
-        f"the {reach_budget_m:.0f} m a stop may spend"
+        f"Placed by a decision, not by the stop rule. {place.offset_m:.0f} m off the track at "
+        f"km {place.at_km:.2f}: about {detour:.0f} minutes out and back at {speed_kmh:.0f} "
+        "km/h, a straight-line lower bound counted in the day beside its minutes"
         + (
-            f", weighted by {weight.value:.2f} for being {', '.join(weight.components)}"
+            f"; weighted {weight.value:.2f} for being {', '.join(weight.components)}"
             if weight.components
-            else ", with no weight from its tags"
+            else "; no weight from its tags"
         )
-        + ". The cost and the weight are reported here, not applied: the decision named this "
-        "place, and nothing was ranked against it."
+        + ". The detour and the weight are reported here, not applied: the decision named "
+        "this place, and nothing was ranked against it."
         + _hours_sentence(reading, _research_ids(stop["source_ids"], discovered))
     )
     stop["notes"] = f"{stop['notes']} {note}" if stop.get("notes") else note
@@ -1522,23 +1532,12 @@ def place_decided(
     issues: list[Issue] = []
     if not within:
         issues.append(
-            Issue(
-                code="decided_stop_beyond_reach_budget",
-                severity="warning",
-                message=(
-                    f"{stop.get('name', 'A decided stop')} costs {cost:.0f} m of equivalent "
-                    f"riding to reach, over the {reach_budget_m:.0f} m a stop may spend. The "
-                    "decision stands -- it is the rider's, not the rule's -- and the day "
-                    "carries a detour no rule would have chosen."
-                ),
-                detail={
-                    "name": stop.get("name"),
-                    "at_km": round(place.at_km, 3),
-                    "reach_cost_m": round(cost, 1),
-                    "reach_budget_m": reach_budget_m,
-                    "offset_m": place.offset_m,
-                    "document": document or None,
-                },
+            detour_issue(
+                str(stop.get("name") or "A decided stop"),
+                place,
+                detour,
+                minutes,
+                document=document or None,
             )
         )
     if reading.shut:

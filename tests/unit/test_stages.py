@@ -359,9 +359,12 @@ def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
 
     first, second = variant.days
     assert first.schedule["stop_addition_minutes"] == 120
-    assert second.schedule["stop_addition_minutes"] == 0
+    # Bardo, named without minutes, falls at the second day's 1 h mark: the rest
+    # mark folds into it and Bardo keeps the break's minutes (slice 8d decision 3).
     (addition,) = second.schedule["stop_additions"]
     assert "counts as 0" in addition["placed_by"]
+    assert "rest" in addition["purposes"][1:]
+    assert second.schedule["stop_addition_minutes"] == addition["minutes"] > 0
 
 
 def test_the_near_miss_is_reported_with_its_figure():
@@ -473,7 +476,7 @@ def test_the_area_based_variant_offers_a_stretch_with_its_best_options():
             _food(41.0, 2),
             _food(44.0, 3, name="Bistro", tags={"website": "https://example.org"}),
             _food(46.0, 4, name="Outside"),  # past km 45: 15 minutes at 20 km/h is 5 km
-            _food(42.0, 5, offset_m=800.0),  # 1.6 km out and back is over the reach budget
+            _food(42.0, 5, offset_m=800.0),  # off the track, inside the radius: counted (D-86)
         )
     )
     named, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
@@ -484,7 +487,7 @@ def test_the_area_based_variant_offers_a_stretch_with_its_best_options():
     meal = _stops_by_kind(area.days[0])["meal"]
     assert meal.span is not None
     assert (meal.span.from_km, meal.span.to_km) == (pytest.approx(35.0), pytest.approx(45.0))
-    assert meal.span.count == 3
+    assert meal.span.count == 4
     assert meal.span.source_ids == ["osm-food-1"]
     assert [option.name for option in meal.alternatives] == [
         "Bistro",
@@ -547,7 +550,7 @@ def test_a_stop_research_settled_cites_the_research_sources():
     stops = {s.name: s for s in named.days[0].stops}
     assert "s1-operator" in stops["Zamek Grodno"].source_ids
     assert "s2-menu" in stops["Bar"].source_ids
-    assert stops["Bar"].placement.placed_by == "rule"
+    assert stops["Bar"].placement.placed_by == "effort"
 
     unread, _ = propose_variants(
         _view(80), _request(), PACING, [1], [visit], StopContext(_discovered(*places))
@@ -662,19 +665,27 @@ def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
     assert clock(meal.arrival) - clock(marked.arrival) == pytest.approx(9, abs=1)
 
 
-def test_a_break_settled_past_the_reach_budget_is_said():
-    """Slice 8, second route: Dino settled at 1410 m against 1000 m raised nothing."""
-    context = StopContext(_discovered(_food(40.3, 1, name="Bar"), _food(46.0, 3, name="Far")))
+def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
+    """Slice 8, second route: Dino settled 705 m off the track raised nothing (D-86)."""
+    context = StopContext(
+        _discovered(_food(40.3, 1, name="Bar"), _food(46.0, 3, name="Far", offset_m=5500.0))
+    )
     named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
 
     adjusted, issues = adjust_variant(
         _view(80), named, _request(), PACING, [], context, [_adjust("settle", 3)]
     )
 
-    assert _meal(adjusted).placement.within_budget is False
-    (issue,) = [i for i in issues if i.code == "decided_stop_beyond_reach_budget"]
+    meal = _meal(adjusted)
+    assert meal.placement.within_stop_time is False
+    assert meal.detour_min == pytest.approx(33.0)  # 2 x 5.5 km at 20 km/h
+    (issue,) = [i for i in issues if i.code == "detour_exceeds_stop_time"]
     assert issue.severity == "warning"
-    assert issue.detail["reach_cost_m"] > issue.detail["reach_budget_m"]
+    assert issue.detail["detour_min"] > issue.detail["minutes"]
+    # The day's time holds the detour, as riding.
+    assert adjusted.days[0].schedule["assumptions"]["stop_detours"]["minutes"] == pytest.approx(
+        sum(s.detour_min or 0 for s in adjusted.days[0].stops)
+    )
 
 
 def test_a_break_the_rule_matches_past_its_mark_arrives_when_its_place_is_reached():
@@ -691,8 +702,9 @@ def test_a_break_the_rule_matches_past_its_mark_arrives_when_its_place_is_reache
     )
 
     position, meal = _meal(unplaced), _meal(matched)
-    assert position.placement is None and meal.name == "Far"
-    assert meal.placement.placed_by == "rule"
+    assert position.placement is not None and position.placement.within_stop_time is None
+    assert position.placement.placed_by == "effort" and meal.name == "Far"
+    assert meal.placement.placed_by == "effort"
     clock = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
     # 3.0 km past the mark at 3 riding minutes a km: about nine minutes later.
     assert clock(meal.arrival) - clock(position.arrival) == pytest.approx(9, abs=1)
@@ -793,8 +805,10 @@ def test_a_rider_visit_takes_the_place_of_the_rest_break_beside_it():
     assert before.count("rest") == after.count("rest") + 1
     assert before.count("meal") == after.count("meal")
     assert "Fort Rogowy" not in [s.name for s in named.days[0].stops]
-    assert "break_absorbed_by_rider_stop" in [
-        v["code"] for v in named.days[0].schedule["violations"]
+    # The visit at 0.9 h resets the break clock (slice 8d decision 3): the next
+    # break is due at 1.9 h and folds into the 2 h meal, so none falls 400 m on.
+    assert not [
+        s for s in named.days[0].schedule["stops"] if s["kind"] == "rest" and s["at_km"] < 30
     ]
 
 
@@ -1137,3 +1151,19 @@ def test_a_stop_resolved_to_a_town_cites_the_source_its_node_came_from():
     # At the route's start, the walk is before the ride, not a break in it.
     (addition,) = named.days[0].schedule["stop_additions"]
     assert addition["position"] == "before_ride"
+    assert stop.detour_min == 0.0  # over a settlement the stop is on the route (D-86)
+
+
+def test_the_days_riding_time_holds_the_detours_to_its_stops():
+    """D-86: a stop's time is its minutes plus the ride out and back."""
+    near = StopContext(_discovered(_food(40.3, 1, name="Bar", offset_m=20.0)))
+    off = StopContext(_discovered(_food(40.3, 1, name="Bar", offset_m=2000.0)))
+    by_track, _ = propose_variants(_view(80), _request(), PACING, [1], context=near)
+    off_track, _ = propose_variants(_view(80), _request(), PACING, [1], context=off)
+
+    meal = _meal(off_track)
+    assert meal.name == "Bar" and meal.detour_min == pytest.approx(12.0)  # 2 x 2 km at 20 km/h
+    extra = meal.detour_min - _meal(by_track).detour_min
+    assert off_track.days[0].schedule["riding_time_h"] == pytest.approx(
+        by_track.days[0].schedule["riding_time_h"] + extra / 60.0, abs=0.01
+    )

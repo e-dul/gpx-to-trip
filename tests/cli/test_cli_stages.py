@@ -589,8 +589,10 @@ def test_the_stage_responses_carry_each_day_as_compact_rows(capsys, tmp_path, si
     assert [row["name"] for row in first["stops"]] == [stop.name for stop in day.stops]
     assert [row["arrival"] for row in first["stops"]] == [stop.arrival for stop in day.stops]
     bar = next(row for row in first["stops"] if row["name"] == "Bar")
-    assert bar["break_id"] == "d1-meal-2.00h" and bar["placed_by"] == "rule"
-    assert bar["reach_cost_m"] == day.stops[first["stops"].index(bar)].placement.reach_cost_m
+    assert bar["break_id"] == "d1-meal-2.00h" and bar["placed_by"] == "effort"
+    placed = day.stops[first["stops"].index(bar)]
+    assert bar["detour_min"] == placed.detour_min and bar["detour_min"] is not None
+    assert bar["within_stop_time"] is placed.placement.within_stop_time
 
     _select(capsys, tmp_path, run, summary["variant_id"])
     draft = tmp_path / "adjustment.json"
@@ -643,7 +645,8 @@ def test_query_break_lists_what_a_break_could_take_with_its_figures(
     names = [place["name"] for place in data["places"]]
     assert names[:2] == ["Bar", "Bistro"]
     first = data["places"][0]
-    assert first["current"] is True and first["reach_cost_m"] == bar["reach_cost_m"]
+    assert first["current"] is True and first["detour_min"] == bar["detour_min"]
+    assert first["within_stop_time"] is True and data["minutes"] == bar["minutes"]
     assert first["weight"]["value"] >= 1.0 and first["hours"] == "unknown"
 
     code, missing = _run(capsys, "query-break", "--break", "d9-rest-1.00h", "--run", run)

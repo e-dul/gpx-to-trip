@@ -271,7 +271,7 @@ def test_a_name_beyond_reach_is_offered_with_the_options_nearest_the_kilometre_f
     assert isinstance(outcome, UnresolvedResolution)
     assert [p.name for p in outcome.considered] == ["Zamek ABC", "Zamek Grodno"]
     assert [p.distance_from_implied_km for p in outcome.considered] == [1.2, 8.0]
-    assert "past the 1000 m budget" in outcome.considered[1].rejected_because
+    assert "outside the 4.0 km window either side" in outcome.considered[1].rejected_because
     assert "beyond reach of km 30" in outcome.reason
 
 
@@ -310,7 +310,7 @@ def test_a_name_tie_with_two_objects_within_reach_stays_a_judgement():
     assert outcome.considered_total == 10
     assert [p.osm_id for p in outcome.considered[:2]] == [396073834, 100]
     assert "10 places in the pass are called 'Dino' as supplies" in outcome.reason
-    assert "2 of them within reach of km 64.7" in outcome.reason
+    assert "2 of them inside the window around km 64.7" in outcome.reason
     assert "stop_unresolved" in _codes(resolution)
 
 
@@ -783,3 +783,20 @@ def test_a_towns_places_are_named_nearest_first_and_the_unnamed_counted():
     assert isinstance(outcome, PositionResolution)
     assert [p.name for p in outcome.considered] == ["Przystań. Tu", "Pizzeria Czapla", "Siesta"]
     assert outcome.considered_unnamed == 2
+
+
+def test_the_window_around_a_riders_kilometre_is_a_quarter_hour_at_their_speed():
+    """D-86: no reach budget; the merge window at the rider's own speed."""
+    from gpx_to_trip.models import RiderFacts
+    from gpx_to_trip.resolve import stop_window_km
+
+    stated = TripRequest(
+        title="T",
+        track="example/single-day.gpx",
+        default_start_time="09:00",
+        rider=RiderFacts(avg_speed_kmh=24.0),
+    )
+    default = stated.model_copy(update={"rider": RiderFacts()})
+
+    assert stop_window_km(stated) == 6.0
+    assert stop_window_km(default) == 4.0  # A-05's 16 km/h

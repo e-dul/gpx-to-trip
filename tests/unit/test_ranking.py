@@ -7,7 +7,6 @@ from helpers.place_helpers import _place
 from gpx_to_trip.models import ResearchCandidate, ResearchPlan, ResearchTopic, RouteInterval
 from gpx_to_trip.ranking import (
     PASS_BY_PER_DAY,
-    REACH_OFFSET_M,
     apply_ranking,
     interval_km,
     rank_candidates,
@@ -33,11 +32,8 @@ def _sights(ranking):
     return ranking.topic("research-sights")
 
 
-def test_the_reach_figure_is_d31s_budget_with_no_along_route_term():
-    assert REACH_OFFSET_M == 500.0
-
-
-def test_stage_one_cuts_by_reach_minor_kind_and_name_and_counts_each():
+def test_stage_one_cuts_by_minor_kind_and_name_and_counts_each():
+    """No offset cuts a place: the category radius is the one bound (D-86)."""
     places = [
         _place(5.0, "attraction", 1, name="Zamek"),
         _place(6.0, "attraction", 2, name="Far palace", offset_m=650.0),
@@ -47,11 +43,9 @@ def test_stage_one_cuts_by_reach_minor_kind_and_name_and_counts_each():
     ]
     topic = _sights(_rank(places))
 
-    assert [p.ref for p in topic.ranked()] == ["node/1"]
-    assert topic.cut_counts == {"minor_kind": 1, "out_of_reach": 2, "unnamed": 1}
+    assert {p.ref for p in topic.ranked()} == {"node/1", "node/2", "node/5"}
+    assert topic.cut_counts == {"minor_kind": 1, "unnamed": 1}
     assert topic.minor_kinds_cut == {"historic=wayside_cross": 1}
-    # Between the reach figure and the 800 m the runs used, so it can be fitted.
-    assert topic.near_reach == ["node/2"]
     # Cut is not deleted: every place stays in the document with its reason.
     assert {p.ref: p.cut for p in topic.places}["node/4"] == "unnamed"
 
@@ -217,14 +211,15 @@ def _sparse():
     return [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
 
 
-def test_places_off_the_track_do_not_make_a_cluster():
+def test_places_off_the_track_cluster_like_any_other():
+    """Discovery's radius is the one bound (D-86): an offset cuts nothing, here too."""
     far = [
         _place(55.1 + i * 0.05, "natural", 500 + i, name=f"Hill {i}", offset_m=2000.0)
         for i in range(12)
     ]
     topic = _sights(_rank([*_sparse(), *far]))
 
-    assert topic.clusters == []
+    assert [c.id for c in topic.clusters] == ["cluster-km-55-56"]
 
 
 def test_a_dense_kilometre_with_one_kept_member_is_no_cluster_and_is_reported():

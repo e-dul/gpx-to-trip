@@ -17,6 +17,7 @@ from gpx_to_trip.models import (
     RequestRecord,
     RiderPreferences,
     RouteInterval,
+    StopRhythm,
     TripRequest,
 )
 from gpx_to_trip.request import amend_record, lock_issues, set_fields
@@ -347,7 +348,7 @@ def test_each_preference_keeps_its_own_quote():
         "default_start_time": "09:00",
         "preferences": {
             "interests": ["castles"],
-            "resupply_every": {"km": 25},
+            "resupply_every": {"every": {"km": 25}},
             "declined_places": ["way/42"],
         },
     }
@@ -398,6 +399,49 @@ def test_an_interval_takes_exactly_the_riders_unit():
             RouteInterval(**given)
 
 
+def test_the_closing_requests_rhythms_are_typed_fields():
+    """Slice 8d task 2: the three lines the 8a runs left in stop_preferences."""
+    preferences = RiderPreferences(
+        break_every={"every": {"km": 28}, "minutes": 5, "prefer": ["supplies", "attraction"]},
+        resupply_every={"every": {"minutes": 30}},
+    )
+    assert preferences.break_every is not None
+    assert preferences.break_every.every.km == 28
+    assert preferences.break_every.minutes == 5
+    assert preferences.break_every.prefer == ["supplies", "attraction"]
+    assert preferences.resupply_every is not None
+    assert preferences.resupply_every.every.minutes == 30
+    assert preferences.resupply_every.minutes is None  # backups: no stop in the day
+    assert preferences.stop_preferences == []
+
+
+def test_a_rhythm_may_leave_its_length_unstated():
+    rhythm = StopRhythm(every={"km": 20})
+    assert rhythm.minutes is None and rhythm.prefer == []
+    with pytest.raises(ValidationError, match="more than once"):
+        StopRhythm(every={"km": 20}, prefer=["supplies", "supplies"])
+    with pytest.raises(ValidationError):
+        StopRhythm(every={"km": 20}, prefer=["shops"])
+
+
+def test_a_stops_length_is_apart_from_its_spacing():
+    """'every 30 min, 10 min each': two minutes, one under every (slice 8d)."""
+    rhythm = StopRhythm(every={"minutes": 30}, minutes=10)
+    assert (rhythm.every.minutes, rhythm.minutes) == (30, 10)
+    with pytest.raises(ValidationError):
+        StopRhythm.model_validate({"every": {"km": 25}, "km": 25})
+
+
+def test_a_pre_0_14_resupply_interval_reads_as_backups():
+    """A recorded run holds the bare interval; it meant a ranking trigger, so backups."""
+    old = RiderPreferences.model_validate({"resupply_every": {"minutes": 30}})
+    assert old.resupply_every == StopRhythm(every={"minutes": 30})
+    assert old.model_dump(exclude_none=True)["resupply_every"] == {
+        "every": {"minutes": 30},
+        "prefer": [],
+    }
+
+
 def test_a_declined_place_is_an_osm_ref_named_once():
     assert RiderPreferences(declined_places=["way/1", "node/2"]).declined_places
     with pytest.raises(ValidationError):
@@ -412,7 +456,9 @@ def test_an_amended_preference_drops_its_old_quote_and_keeps_the_others():
             title="T",
             track="example/single-day.gpx",
             default_start_time="09:00",
-            preferences=RiderPreferences(interests=["castles"], resupply_every={"km": 25}),
+            preferences=RiderPreferences(
+                interests=["castles"], resupply_every={"every": {"km": 25}}
+            ),
         ),
         stated={
             "default_start_time": "nine",
@@ -421,7 +467,7 @@ def test_an_amended_preference_drops_its_old_quote_and_keeps_the_others():
         },
     )
     unquoted, issues = amend_record(
-        record, RequestAmendment(request={"preferences": {"resupply_every": {"km": 20}}})
+        record, RequestAmendment(request={"preferences": {"resupply_every": {"every": {"km": 20}}}})
     )
     assert unquoted is None
     assert issues[0].code == "amend_change_unaccounted"
@@ -429,7 +475,7 @@ def test_an_amended_preference_drops_its_old_quote_and_keeps_the_others():
     amended, issues = amend_record(
         record,
         RequestAmendment(
-            request={"preferences": {"resupply_every": {"km": 20}}},
+            request={"preferences": {"resupply_every": {"every": {"km": 20}}}},
             stated={"preferences.resupply_every": "make it every 20 km"},
         ),
     )

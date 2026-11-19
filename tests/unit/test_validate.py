@@ -580,9 +580,6 @@ def test_a_rule_placed_stop_that_records_its_search_passes():
                             search=StopSearch(
                                 categories=["food", "supplies"],
                                 not_searched=["rest"],
-                                reach_budget_m=1000.0,
-                                along_route_cost_weight=0.2,
-                                offset_cost_weight=2.0,
                                 radius_m={"food": 1200.0, "supplies": 1500.0},
                                 nearest=[
                                     NearestCandidate(
@@ -852,9 +849,6 @@ def test_a_derived_stop_is_not_a_claim_to_verify():
                         derived=True,
                         search=StopSearch(
                             categories=["rest"],
-                            reach_budget_m=500.0,
-                            along_route_cost_weight=0.2,
-                            offset_cost_weight=2.0,
                         ),
                     )
                 ],
@@ -944,10 +938,8 @@ def test_unsuccessful_searches_against_a_plan_carrying_nothing_are_a_dropped_fac
 
 def _placed(reading: str, **hours) -> StopPlacement:
     return StopPlacement(
-        placed_by="rule",
-        reach_budget_m=1000.0,
-        reach_cost_m=240.0,
-        within_budget=True,
+        placed_by="effort",
+        within_stop_time=True,
         hours=StopHours(
             opening_hours=hours.get("opening_hours", "Mo-Th off; Fr-Sa 16:00-24:00"),
             checked_at=hours.get("checked_at", "Thu 2026-11-05 11:30"),

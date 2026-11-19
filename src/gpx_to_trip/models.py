@@ -307,8 +307,17 @@ class RiderFacts(StrictModel):
         default=None,
         description=(
             "Minutes the rider says they stop for each hour ridden, where they state a "
-            "pattern ('about ten minutes every hour'). It replaces A-12's hourly figure; the "
-            "climbing surcharge and the meal stay the project's. None means A-12 applies."
+            "pattern ('about ten minutes every hour'). It replaces A-12's hourly figure and "
+            "is the breaks' alone: the meal takes its own minutes beside it. None means "
+            "A-12's ten."
+        ),
+    )
+    rest_minutes_per_climb_step: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Minutes of rest the rider says each 200 m of climbing adds, where they state "
+            "it; zero says climbing adds none. It replaces A-12's climbing figure, and the "
+            "200 m step stays the project's. None means A-12's five."
         ),
     )
 
@@ -334,8 +343,8 @@ class RouteInterval(StrictModel):
     rider used**. Riders state a spacing both ways ("a shop every 25 km",
     "resupply about every 30 min"); turning one into the other is a reader's
     arithmetic, done where a speed is known and reported there, never stored as
-    if stated. Used by ``RiderPreferences.resupply_every``; any other "every
-    so often" the rider states takes the same shape.
+    if stated. The spacing of ``StopRhythm``; any other
+    "every so often" the rider states takes the same shape.
     """
 
     km: PositiveFloat | None = None
@@ -348,6 +357,57 @@ class RouteInterval(StrictModel):
                 "an interval takes km or minutes, exactly one: the unit the rider used"
             )
         return self
+
+
+class StopRhythm(StrictModel):
+    """A stop the rider wants every so often: how often, how long, and where (slice 8d).
+
+    The closest existing type is ``RouteInterval``, its spacing, and it cannot
+    hold the invariant this exists for: **a stated rhythm places stops of the
+    rider's length**, with the kind of place they asked for beside the
+    spacing. The spacing nests under ``every`` because ``RouteInterval`` has a
+    ``minutes`` of its own ("every 30 min"), which a stop's length beside it
+    would make ambiguous. One type serves the break and the resupply rhythm;
+    what an unstated length means is the field's, below. A record written
+    before 0.14.0 holds a bare interval as ``resupply_every`` and reads as
+    ``{every: <interval>}``: no minutes, so backups, which is what it meant then.
+    """
+
+    every: RouteInterval
+    minutes: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "The length of each stop, as the rider gave it ('quick 5min stops'). What None "
+            "means is the field's: break_every's is the effort budget's share, "
+            "resupply_every's no stop at all."
+        ),
+    )
+    prefer: list[CategoryName] = Field(
+        default_factory=list,
+        description=(
+            "The categories the stop should settle on where the stretch holds one, as the "
+            "discovery vocabulary names them: 'joined with resupply or viewpoint' is "
+            "[supplies, attraction]. A preference, read by the weight per purpose, never an "
+            "exclusion. Empty means the purpose's own: any for a break, supplies and food "
+            "for a resupply."
+        ),
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _bare_interval(cls, data: Any) -> Any:
+        # A pre-0.14.0 resupply_every holds the interval itself.
+        if isinstance(data, dict) and data and set(data) <= {"km", "minutes"}:
+            return {"every": data}
+        return data
+
+    @field_validator("prefer")
+    @classmethod
+    def _distinct(cls, value: list[str]) -> list[str]:
+        repeated = sorted({name for name in value if value.count(name) > 1})
+        if repeated:
+            raise ValueError(f"prefer names {', '.join(repeated)} more than once")
+        return value
 
 
 class RiderPreferences(StrictModel):
@@ -365,7 +425,9 @@ class RiderPreferences(StrictModel):
       the first pass (slice 8b decision 8).
     - ``declined_places``: ``save-research-plan`` refuses a plan carrying one.
     - ``resupply_every``: ``rank-candidates``' funnel B trigger, and the
-      stretch view of ``query-places``.
+      stretch view of ``query-places``; with ``minutes``, stop placement.
+    - ``break_every``: stop placement, in place of the effort model's marks
+      (slice 8d decision 2).
     """
 
     interests: OneLineList = Field(default_factory=list)
@@ -396,7 +458,8 @@ class RiderPreferences(StrictModel):
             "visits, or mostly riding along. §1 records it; no step here reasons about it. "
             "It is not a figure and never becomes one -- it bears on whether to stop and on "
             "which of several sourced durations to take, and a duration it scaled would be "
-            "a figure no source gave. A resupply rhythm is resupply_every, not a line here."
+            "a figure no source gave. A break rhythm or a break's length is break_every, "
+            "a resupply rhythm resupply_every, not a line here."
         ),
     )
     declined_places: list[Annotated[str, Field(pattern=PLACE_REF_PATTERN)]] = Field(
@@ -408,12 +471,25 @@ class RiderPreferences(StrictModel):
             "versions; save-research-plan refuses a plan carrying one."
         ),
     )
-    resupply_every: RouteInterval | None = Field(
+    resupply_every: StopRhythm | None = Field(
         default=None,
         description=(
             "How often the rider wants a shop within reach, in the unit they used: "
             "rank-candidates ranks one services stretch per interval (funnel B's trigger). "
-            "None means the rider stated no rhythm, and only a long gap triggers."
+            "With minutes, each interval is a resupply stop of that length in the day; "
+            "without, the shops are backups listed between the plan's stops and the day "
+            "holds no time for them -- 'resupply about every 30 min as optional'. None "
+            "means the rider stated no rhythm, and only a long gap triggers."
+        ),
+    )
+    break_every: StopRhythm | None = Field(
+        default=None,
+        description=(
+            "The rider's break rhythm: 'snack breaks joined with resupply or viewpoint every "
+            "28km' with 'quick 5min stops' is {every: {km: 28}, minutes: 5, prefer: "
+            "[supplies, attraction]}. It places the breaks in place of the effort model's "
+            "hourly marks; a rhythm without minutes takes the effort budget's share. None "
+            "means the effort model (A-12)."
         ),
     )
 
@@ -897,20 +973,24 @@ class NearestCandidate(StrictModel):
         description="Signed distance along the route from the stop to the place."
     )
     offset_m: NonNegativeFloat = Field(
-        description=(
-            "Straight line from the place to the nearest recorded track point. Never a "
-            "detour cost: nothing in this project yet costs detours."
-        )
+        description="Straight line from the place to the nearest recorded track point."
     )
-    reach_cost_m: NonNegativeFloat | None = Field(
+    detour_min: NonNegativeFloat | None = Field(
         default=None,
         description=(
-            "What reaching this place would have cost the stop, in metres of equivalent "
-            "riding, against the budget the search records. This is why it was not taken, "
-            "in the terms the rule actually decides on."
+            "Riding out to it and back, in minutes: twice the offset at the detour speed, "
+            "a straight-line lower bound (slice 8d decision 4)."
         ),
     )
     source_id: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_reach_cost(cls, data: Any) -> Any:
+        # Recorded before 0.14.0, against D-31's reach budget, which is gone.
+        if isinstance(data, dict) and "reach_cost_m" in data:
+            return {k: v for k, v in data.items() if k != "reach_cost_m"}
+        return data
 
 
 class StopSearch(StrictModel):
@@ -937,22 +1017,12 @@ class StopSearch(StrictModel):
             "negative result does not cover them. Searching one may still find a place."
         ),
     )
-    reach_budget_m: float = Field(
+    window_km: list[NonNegativeFloat] | None = Field(
+        default=None,
         description=(
-            "What reaching a place was allowed to cost this stop, in metres of equivalent "
-            "riding. One budget against one cost, rather than a bound along the route and "
-            "another off it: a candidate is admissible on the same figure that ranks it "
-            "(D-31)."
-        )
-    )
-    along_route_cost_weight: float = Field(
-        description="What a metre along the route counted for in that cost."
-    )
-    offset_cost_weight: float = Field(
-        description=(
-            "What a metre off the track counted for. Higher than the along-route weight "
-            "because a detour is ridden out and back, while the route is ridden either way."
-        )
+            "The stretch searched, [from, to] in km: the merge window around the stop's "
+            "position, a quarter hour of riding either side (A-18, D-86)."
+        ),
     )
     radius_m: dict[str, float] = Field(
         default_factory=dict,
@@ -960,8 +1030,17 @@ class StopSearch(StrictModel):
     )
     nearest: list[NearestCandidate] = Field(
         default_factory=list,
-        description="The closest candidate of each category searched, in or out of reach.",
+        description="The closest candidate of each category searched, in the window or not.",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_reach_budget(cls, data: Any) -> Any:
+        # Recorded before 0.14.0, against D-31's reach budget, which is gone.
+        if isinstance(data, dict):
+            gone = {"reach_budget_m", "along_route_cost_weight", "offset_cost_weight"}
+            return {k: v for k, v in data.items() if k not in gone}
+        return data
 
 
 class StopWeight(StrictModel):
@@ -1021,20 +1100,40 @@ class StopHours(StrictModel):
 class StopPlacement(StrictModel):
     """The three criteria one stop was placed against, as figures (D-40).
 
-    Position, reach cost and candidate weight are one step and one record, so
-    the arithmetic happens once and a reader never recomputes it. A figure the
-    run does not have is None and says why in ``unknown``: a stop whose place
-    was never discovered has an unknown cost, which is not a cost of zero.
+    Position, detour and candidate weight are one step and one record, so the
+    arithmetic happens once and a reader never recomputes it. A figure the run
+    does not have is None and says why in ``unknown``: a stop whose place was
+    never discovered has an unknown detour, which is not a detour of zero.
 
-    ``placed_by`` separates the two ways a stop comes to be placed. For a
-    rule-placed stop the cost and the weight *chose* the place -- the smallest
-    ``weighted_cost_m`` inside the budget. For a decided one they are reported
-    about a place the decision already named, and a cost over the budget is a
-    warning rather than a refusal: the rider's judgement outranks the weight,
-    and this records what it cost.
+    ``placed_by`` separates the ways a stop comes to be placed. For a
+    rule-placed stop the weight and the detour *chose* the place -- the best
+    weight inside the merge window whose detour fits the stop's minutes (D-86).
+    For a decided one they are reported about a place the decision already
+    named, and a detour longer than the stop is a warning rather than a
+    refusal: the rider's judgement outranks the weight, and this records what
+    it cost. The detour itself is the stop's ``detour_min``.
     """
 
-    placed_by: Literal["rule", "decision"]
+    placed_by: Literal["rhythm", "effort", "decision"] = Field(
+        description=(
+            "Which rule placed the stop -- the rider's rhythm or the effort model (A-12) -- or "
+            "decision, where a decision named the place (slice 8d P1)."
+        )
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _before_0_14(cls, data: Any) -> Any:
+        # A plan saved before 0.14.0 says "rule", and every rule then was A-12's;
+        # its reach figures were against D-31's budget, which is gone.
+        if not isinstance(data, dict):
+            return data
+        gone = {"reach_budget_m", "reach_cost_m", "within_budget", "weighted_cost_m"}
+        data = {k: v for k, v in data.items() if k not in gone}
+        if data.get("placed_by") == "rule":
+            data["placed_by"] = "effort"
+        return data
+
     position_at_km: NonNegativeFloat | None = Field(
         default=None,
         description=(
@@ -1042,28 +1141,12 @@ class StopPlacement(StrictModel):
             "the position the decision stated. The stop's own at_km is the place's."
         ),
     )
-    reach_budget_m: float = Field(
-        description="What reaching a place was allowed to cost this stop, in metres (D-31)."
-    )
-    reach_cost_m: NonNegativeFloat | None = Field(
+    within_stop_time: bool | None = Field(
         default=None,
         description=(
-            "What reaching the place costs from the position above, in metres of equivalent "
-            "riding. None where the run holds no discovered place for this stop."
-        ),
-    )
-    within_budget: bool | None = Field(
-        default=None,
-        description=(
-            "Whether that cost is inside the budget. None where the cost is unknown; false "
-            "on a decided stop is a warning, never a silent correction of the decision."
-        ),
-    )
-    weighted_cost_m: NonNegativeFloat | None = Field(
-        default=None,
-        description=(
-            "The cost divided by the weight: the figure the choice was made on, so a reader "
-            "can see why this candidate ordered ahead of another already in reach (D-32)."
+            "Whether the stop's detour fits inside its own minutes, the bound a rule-placed "
+            "break settles within (D-86). None where the detour is unknown; false on a "
+            "decided stop is detour_exceeds_stop_time, never a silent correction."
         ),
     )
     weight: StopWeight | None = Field(
@@ -1079,9 +1162,9 @@ class StopPlacement(StrictModel):
     candidates_in_reach: int | None = Field(
         default=None,
         description=(
-            "How many candidates were inside the budget at this position, so a choice of "
-            "one out of one reads differently from one out of nine. None for a decided stop, "
-            "which ranked nothing."
+            "How many candidates were inside the merge window at this position, so a choice "
+            "of one out of one reads differently from one out of nine. None for a decided "
+            "stop, which ranked nothing."
         ),
     )
     hours: StopHours | None = Field(
@@ -1287,6 +1370,25 @@ class PlannedStop(StrictModel):
     search: StopSearch | None = Field(
         default=None,
         description="Set on a derived stop once a search for a place there has come back empty.",
+    )
+    detour_min: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Riding out to the stop's place and back, in minutes, beside duration_min and "
+            "counted in the day's time: twice the place's offset from the track at the "
+            "rider's avg_speed_kmh or the flat speed. A straight line, so a lower bound "
+            "(D-86). Zero for a stop over a settlement, which is on the route (D-83); None "
+            "where no place was taken."
+        ),
+    )
+    purposes: list[StopKind] = Field(
+        default_factory=list,
+        description=(
+            "What the stop serves: its own kind, then each mark that folded into it within "
+            "15 riding minutes -- a meal that is also the resupply, a rider's stop that is "
+            "also the break (slice 8d decision 3). More than one is a merge. Empty on a plan "
+            "saved before 0.14.0."
+        ),
     )
     placement: StopPlacement | None = Field(
         default=None,
@@ -2023,7 +2125,8 @@ class RankedPlace(StrictModel):
         default=None,
         description=(
             "Why stage 1 kept it out of research. A cut place stays a discovery candidate, "
-            "eligible for placement and for the pass-by list."
+            "eligible for placement and for the pass-by list. out_of_reach is a ranking "
+            "recorded before 0.14.0, under D-31's offset cut, which is gone (D-86)."
         ),
     )
     cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")
@@ -2127,13 +2230,6 @@ class TopicRanking(StrictModel):
     minor_kinds_cut: dict[str, int] = Field(
         default_factory=dict, description="Per tag of a minor kind, how many were cut."
     )
-    near_reach: list[str] = Field(
-        default_factory=list,
-        description=(
-            "Refs cut as out of reach that sit within near_reach_offset_m, so the reach "
-            "figure can be fitted from what it cut."
-        ),
-    )
     outside_span: int = Field(
         default=0, ge=0, description="The topic's discovered places outside the day's span."
     )
@@ -2148,6 +2244,14 @@ class TopicRanking(StrictModel):
         default_factory=list,
         description="Services only: the long gaps covered once or not at all.",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_offset_cut(cls, data: Any) -> Any:
+        # Recorded before 0.14.0, under D-31's offset cut, which is gone (D-86).
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if k != "near_reach"}
+        return data
 
     def ranked(self) -> list[RankedPlace]:
         """The ranked entries, in rank order."""
@@ -2167,6 +2271,16 @@ class CandidateRanking(StrictModel):
     ``created_at`` are the tool's.
     """
 
+    @model_validator(mode="before")
+    @classmethod
+    def _no_offset_cut(cls, data: Any) -> Any:
+        # Recorded before 0.14.0, under D-31's offset cut, which is gone (D-86).
+        if isinstance(data, dict):
+            return {
+                k: v for k, v in data.items() if k not in {"reach_offset_m", "near_reach_offset_m"}
+            }
+        return data
+
     version: PositiveInt = 1
     run_id: str | None = None
     created_at: dt.datetime | None = None
@@ -2179,7 +2293,8 @@ class CandidateRanking(StrictModel):
         default_factory=list, description="The request's interest_categories (D-53)."
     )
     resupply_every: RouteInterval | None = Field(
-        default=None, description="The request's resupply_every, as the rider stated it."
+        default=None,
+        description="The interval of the request's resupply_every, as the rider stated it.",
     )
     resupply_every_km: PositiveFloat | None = Field(
         default=None,
@@ -2196,8 +2311,6 @@ class CandidateRanking(StrictModel):
     long_gap_km: PositiveFloat | None = Field(
         default=None, description="The gap length past which a single cover is a dependency."
     )
-    reach_offset_m: float
-    near_reach_offset_m: float
     cluster_factor: float
     topics: list[TopicRanking]
     pass_by: list[str] = Field(
@@ -2869,10 +2982,23 @@ class StopCandidates(StrictModel):
     places: OneLine = Field(
         description="The discovery pass the outcomes were resolved against, as its path in the run."
     )
-    reach_budget_m: PositiveFloat = Field(
-        description="D-31's budget a kilometre the rider gave was measured against."
+    window_km: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "How far either side of a kilometre the rider gave a place still answers the "
+            "line: a quarter hour of riding at the rider's speed (D-86). Null in a version "
+            "written before 0.14.0, which measured D-31's reach budget instead."
+        ),
     )
     candidates: list[StopCandidate] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_reach_budget(cls, data: Any) -> Any:
+        # Recorded before 0.14.0, against D-31's reach budget, which is gone.
+        if isinstance(data, dict) and "reach_budget_m" in data:
+            return {k: v for k, v in data.items() if k != "reach_budget_m"}
+        return data
 
 
 StageStrategy = Literal["preferred", "balanced", "long-first", "short-first"]

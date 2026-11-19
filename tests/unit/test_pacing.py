@@ -115,3 +115,25 @@ def test_a_stated_rest_pattern_replaces_the_hourly_figure_and_keeps_the_rest_of_
     assert trip_pacing(_request()).source("rest_minutes_per_hour") == "default"
     restored = TripPacing.from_assumptions(pacing.assumptions())
     assert restored is not None and restored.rest.rest_minutes_per_hour == 15.0
+
+
+def test_a_stated_climbing_figure_replaces_a12s_and_keeps_the_hourly_one():
+    """Zero is a figure: the rider says climbing adds no rest (slice 8d decision 1)."""
+    request = _request().model_copy(update={"rider": RiderFacts(rest_minutes_per_climb_step=0.0)})
+    pacing = trip_pacing(request)
+
+    assert pacing.rest.rest_minutes_per_ascent_step == 0.0
+    assert pacing.rest.rest_minutes_per_hour == RestModel().rest_minutes_per_hour
+    assert pacing.source("rest_minutes_per_climb_step") == "request"
+    assert pacing.source("rest_minutes_per_hour") == "default"
+    restored = TripPacing.from_assumptions(pacing.assumptions())
+    assert restored is not None and restored.rest.rest_minutes_per_ascent_step == 0.0
+
+
+def test_an_unstated_climbing_figure_is_a12s_and_says_so():
+    """A rider's hourly rate alone still pays A-12's surcharge (slice 8d P13)."""
+    request = _request().model_copy(update={"rider": RiderFacts(rest_minutes_per_hour=5.0)})
+    pacing = trip_pacing(request)
+
+    assert pacing.rest.rest_minutes_per_ascent_step == RestModel().rest_minutes_per_ascent_step
+    assert pacing.source("rest_minutes_per_climb_step") == "default"

@@ -17,7 +17,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
 
-from .models import TripRequest
+from .models import StopRhythm, TripRequest
 
 # A moderately loaded touring cyclist on mixed surfaces.
 DEFAULT_FLAT_SPEED_KMH = 16.0
@@ -156,9 +156,9 @@ class RestModel:
     meal_minutes: float = DEFAULT_MEAL_MINUTES
     min_meal_minutes: float = DEFAULT_MIN_MEAL_MINUTES
     name: str = "hourly-rest-with-ascent-surcharge"
-    """A meal takes between ``min_meal_minutes`` and ``meal_minutes`` out of the
-    budget, never on top of it. A budget that cannot give every meal stop its
-    floor loses meal stops rather than shortening them past it."""
+    """The budget is the breaks'. A meal takes ``meal_minutes`` beside it, never
+    out of it (A-12, slice 8d decision 1); ``min_meal_minutes`` is the floor a
+    stated meal is checked against, not a share the budget can shrink to."""
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -189,9 +189,9 @@ class RestModel:
             "meal_minutes": self.meal_minutes,
             "min_meal_minutes": self.min_meal_minutes,
             "basis": (
-                "Derived from riding time and climbing, both themselves estimated. One "
-                "budget covers every stop: a meal is the share of it reserved for the stop "
-                "where the rider eats, not time added on top. The final hour of riding and "
+                "Derived from riding time and climbing, both themselves estimated. The "
+                "budget is the breaks': a meal takes its own minutes beside it rather than "
+                "a share of the budget. The final hour of riding and "
                 "the climbing inside it carry no stop. These parameters are a starting "
                 "rule, not calibrated against this rider, and no stop is placed at a real "
                 "place: discovery and research do that."
@@ -210,7 +210,10 @@ PACING_PARAMETERS: tuple[str, ...] = (
     "ascent_penalty_h_per_1000m",
     "buffer_h",
     "rest_minutes_per_hour",
+    "rest_minutes_per_climb_step",
     "rest",
+    "break_every",
+    "resupply_every",
 )
 
 
@@ -238,6 +241,13 @@ class TripPacing:
     # A figure the request stated that a flag replaced, by parameter. Kept so
     # the call can say it ran at a pace other than the rider's.
     overridden: Mapping[str, float] = field(default_factory=dict)
+    # The rider's own rhythms (slice 8d decision 2): a break rhythm places the
+    # breaks in place of the effort model's hourly marks, and a resupply rhythm
+    # with minutes places resupply stops. Carried here, not beside the pacing,
+    # so every caller that derives a day's stops -- the split, the adjustment
+    # replaying a proposal, the validation -- places by the same rhythm.
+    break_every: StopRhythm | None = None
+    resupply_every: StopRhythm | None = None
 
     NAME: ClassVar[str] = "trip-pacing"
 
@@ -267,6 +277,10 @@ class TripPacing:
         }
         if self.overridden:
             record["overridden"] = dict(self.overridden)
+        for name in ("break_every", "resupply_every"):
+            rhythm = getattr(self, name)
+            if rhythm is not None:
+                record[name] = rhythm.model_dump(mode="json", exclude_none=True)
         return record
 
     @classmethod
@@ -317,6 +331,8 @@ class TripPacing:
                 buffer_h=float(recorded["buffer_h"]),
                 sources=sources,
                 overridden=dict(recorded.get("overridden") or {}),
+                break_every=_recorded_rhythm(recorded.get("break_every")),
+                resupply_every=_recorded_rhythm(recorded.get("resupply_every")),
             )
         except (KeyError, TypeError, ValueError):
             return None
@@ -354,6 +370,9 @@ def trip_pacing(
     stated_rest = request.rider.rest_minutes_per_hour if request is not None else None
     if stated_rest is not None:
         sources["rest_minutes_per_hour"] = "request"
+    stated_climb = request.rider.rest_minutes_per_climb_step if request is not None else None
+    if stated_climb is not None:
+        sources["rest_minutes_per_climb_step"] = "request"
 
     if flat_speed_kmh is not None:
         sources["flat_speed_kmh"] = "flag"
@@ -361,6 +380,13 @@ def trip_pacing(
         sources["ascent_penalty_h_per_1000m"] = "flag"
     if buffer_h is not None:
         sources["buffer_h"] = "flag"
+    preferences = request.preferences if request is not None else None
+    break_every = preferences.break_every if preferences is not None else None
+    resupply_every = preferences.resupply_every if preferences is not None else None
+    if break_every is not None:
+        sources["break_every"] = "request"
+    if resupply_every is not None:
+        sources["resupply_every"] = "request"
 
     return TripPacing(
         speed=SpeedModel(
@@ -372,12 +398,32 @@ def trip_pacing(
             ),
             avg_speed_kmh=average,
         ),
-        rest=(
-            RestModel()
-            if stated_rest is None
-            else RestModel(rest_minutes_per_hour=stated_rest, name="rider-stated-hourly-rest")
-        ),
+        rest=_rest_model(stated_rest, stated_climb),
         buffer_h=DEFAULT_BUFFER_H if buffer_h is None else buffer_h,
         sources=sources,
         overridden=overridden,
+        break_every=break_every,
+        resupply_every=resupply_every,
     )
+
+
+def _rest_model(per_hour: float | None, per_climb_step: float | None) -> RestModel:
+    """A-12's rest model with the figures the rider stated in place of its own.
+
+    Each figure the rider left unstated stays A-12's (slice 8d P13); which were
+    stated is the pacing's ``sources``, so the name says only that the rider
+    tuned it.
+    """
+    if per_hour is None and per_climb_step is None:
+        return RestModel()
+    stated: dict[str, float] = {}
+    if per_hour is not None:
+        stated["rest_minutes_per_hour"] = per_hour
+    if per_climb_step is not None:
+        stated["rest_minutes_per_ascent_step"] = per_climb_step
+    return RestModel(**stated, name="rider-tuned-rest")
+
+
+def _recorded_rhythm(recorded: Any) -> StopRhythm | None:
+    """A rhythm a pacing recorded; one written before 0.14.0 recorded none."""
+    return None if recorded is None else StopRhythm.model_validate(recorded)

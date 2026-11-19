@@ -1,6 +1,6 @@
 # Trip-planning operating procedure
 
-Version: 1.8v
+Version: 1.9v
 Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
 slice 7e (D-57 to D-61; docs/plan/history.md). §9 condensed 2026-11-14 to cite
 the report template, its obligations unchanged. 1.4v adds §6's reading of
@@ -15,7 +15,10 @@ stages left, no longer experimental, and taking additions and declines as well
 as subtractions (D-67, D-82); §5 is its stage 5 (D-77–D-79), and a result
 contradicting the rider's interests goes to the rider before §6. 1.8v puts
 the placement of a day's agreed spare minutes into that same message, so
-placing them costs no separate exchange. Where docs/specification.md or
+placing them costs no separate exchange. 1.9v (slice 8d) has §4.1 put a day
+below the effort floor to the rider (`stop_time_below_effort_floor`, D-85), and
+places a break inside its window by the detour it takes, counted in the day
+(D-86, in place of D-31's reach budget). Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -518,15 +521,18 @@ See the executive summary §5.1 for what such a suggestion should contain.
   stated resupply rhythm, then a long gap one place covers (D-82); each day's
   room and whether it is put to the rider (`spare_time` in `propose-stages` and
   `adjust-variant`, D-68); the readings of a rider's stop whose place does not
-  serve its purpose (`readings`, D-65).
+  serve its purpose (`readings`, D-65); each day whose breaks fall below the
+  effort model's budget (`stop_time_below_effort_floor`, A-12, D-85), which
+  proposes and never places.
 - **Agent owns:** proposing the selection from the ranking, said in the
   rider's terms; reading the answer into the request. The rider narrows it and
   adds to it.
 - **Not settled here:** no research is spent, and no time is filled — where
   spare time goes is §6's.
 - **Done when:** the rider has heard, in one exchange, the selection research
-  would spend on, both topics, every reading `readings` lists, and every day
-  whose `spare_time` outcome is `ask`; and each answer is in a request version
+  would spend on, both topics, every reading `readings` lists, every day
+  whose `spare_time` outcome is `ask`, and every day carrying
+  `stop_time_below_effort_floor`; and each answer is in a request version
   or a note, not only in the conversation (D-67). A place the rider added is
   researched in the first pass as the rider's, not in a second one.
 
@@ -708,7 +714,7 @@ A place is declined and the break placed again without it; a break is settled
 to another place — one of an area's options, a researched visit — at its own
 minutes; or the agent moves a break to a better stretch near its mark, within
 the reach the area stretch uses, at its own minutes and with the reason
-recorded (D-65) — no rule moves one (D-31). A visit asking for more than its break is a question for the rider:
+recorded (D-65) — no rule moves one (D-86). A visit asking for more than its break is a question for the rider:
 approved, it is a request line with its minutes, and §4 proposes again. A
 different pace or a stated stop pattern is the rider's too, the same way.
 Wherever a stop is placed, it is placed against the same three criteria — the
@@ -740,23 +746,19 @@ satisfied two bad ways: by moving the break until it reached one, which
 distorts a schedule the riding time determined, or by naming a place nothing
 established.
 
-What "in reach" means is one figure, and the same figure both admits a
-candidate and ranks it (D-31). The cost is measured in metres of equivalent
-riding against one budget, so the two questions a break asks — may this
-candidate answer it, and which of them answers it best — cannot be given
-different answers by two rules drifting apart. Two consequences follow from
-measuring it as riding rather than as distance. A candidate further along the
-route is cheap, because the rider covers that ground either way; a candidate
-off the route is dear, because the detour is ridden out and back and counts
-twice. And the budget is spent reaching a place, never spent moving the break:
-the position came from the day's riding time, so a break that travelled until
-it found something would report a schedule nothing decided.
-
-Inside the budget the order is what the cost buys, which is where what a
-candidate is worth enters (D-32). A place a little dearer to reach wins over a
-nearer one where its own data says more about it, and the stop records what
-decided it — so a choice between two admissible candidates is reconstructible
-rather than an outcome the agent has to be trusted on.
+What a break may take is the places inside its window — a quarter hour of
+riding either side of its mark — and the category radius discovery searched
+(D-86). Along the window a candidate costs nothing: the rider covers that
+ground either way. Off the route it costs its detour, ridden out and back, in
+minutes the day holds beside the stop's own. The candidates are ordered by what
+they are worth (D-32), then by the smaller detour, and a break takes the first
+whose detour fits inside its minutes; a better one past that is offered as an
+alternative, never placed silently. The window bounds where a place is found,
+never how far the break travels: the position came from the day's riding time,
+so a break that travelled until it found something would report a schedule
+nothing decided. The stop records what decided it, so a choice between two
+candidates is reconstructible rather than an outcome the agent has to be
+trusted on.
 
 What an unresolved break may no longer say is that nothing is known there. That
 was true before §3 ran and is false after it. It carries instead which

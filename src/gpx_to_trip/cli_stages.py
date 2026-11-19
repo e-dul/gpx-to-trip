@@ -23,7 +23,7 @@ from .models import (
     StopCandidates,
     TripRequest,
 )
-from .pacing import TripPacing, trip_pacing
+from .pacing import DEFAULT_FLAT_SPEED_KMH, TripPacing, trip_pacing
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
 from .route_table import ViewBin, route_view
@@ -40,7 +40,7 @@ from .stages import (
     summary_issues,
     with_daylight,
 )
-from .stops import discovered_places, in_reach
+from .stops import discovered_places, in_reach, window_km
 
 __all__ = ["add_subcommands"]
 
@@ -343,17 +343,21 @@ def _stop(stop: Any) -> dict[str, Any]:
         "at_km": stop.at_km,
         "arrival": stop.arrival,
         "minutes": stop.duration_min,
+        # rider, or the rule that placed it (rhythm, effort) or the decision
+        # that settled it (slice 8d P1). A stop that took no place has no
+        # detour_min, which is what said "position" before 0.14.0.
         "placed_by": (
             "rider"
             if stop.candidate_id is not None
             else placement.placed_by
             if placement is not None
-            else "position"
-            if stop.derived
             else None
         ),
-        "reach_cost_m": placement.reach_cost_m if placement is not None else None,
-        "within_budget": placement.within_budget if placement is not None else None,
+        "purposes": stop.purposes,
+        # Out and back to its place, beside its minutes and counted in the day
+        # (D-86): "XYZ 15 min (5 min detour)".
+        "detour_min": stop.detour_min,
+        "within_stop_time": placement.within_stop_time if placement is not None else None,
         "hours": hours.reading if hours is not None else None,
         "area_km": [stop.span.from_km, stop.span.to_km] if stop.span is not None else None,
         "settlements": stop.settlements,
@@ -897,9 +901,14 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
         return researched
     arrival = stop.arrival if stop is not None else None
     categories = list((placement.get("targets") or {}).get(kind) or [])
-    budget = float(placement.get("reach_budget_m") or 0.0)
+    # The speed the proposal timed detours at; a proposal from before 0.14.0
+    # recorded none. Without the day's legs the window is a quarter hour at
+    # that speed on the flat, as resolve-stops measures it (D-86).
+    speed = float(placement.get("detour_speed_kmh") or DEFAULT_FLAT_SPEED_KMH)
+    window = window_km(at_km, speed)
+    minutes = float(stop.duration_min) if stop is not None else 0.0
     reach = in_reach(
-        selected.discovered.places, at_km, categories, budget, researched, _moment(day, arrival)
+        selected.discovered.places, categories, window, speed, researched, _moment(day, arrival)
     )
     # A placed stop keeps its place's name and kilometre, not its OSM reference
     # (SCHEDULE_ONLY_STOP_FIELDS), so the place it took is found by those two.
@@ -910,7 +919,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     )
     listed = reach[:MAX_REPORTED_ITEMS]
     message = (
-        f"{len(reach)} place(s) in reach of break {args.break_id} "
+        f"{len(reach)} place(s) in the window around break {args.break_id} "
         f"({kind}, km {at_km:.2f})"
         + (f", the best {len(listed)} listed" if len(listed) < len(reach) else "")
         + (f"; it takes {stop.name} now" if stop is not None else "")
@@ -925,11 +934,13 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
         "at_km": at_km,
         "arrival": arrival,
         "categories": categories,
-        "reach_budget_m": budget,
+        "window_km": [round(window[0], 3), round(window[1], 3)],
+        "detour_speed_kmh": speed,
+        "minutes": minutes,
         "current": stop.name if stop is not None else None,
         "in_reach": len(reach),
         "listed": len(listed),
-        "places": [_in_reach_row(entry, taken) for entry in listed],
+        "places": [_in_reach_row(entry, taken, minutes) for entry in listed],
     }
     return Result.from_issues(QUERY_BREAK, message, data, [])
 
@@ -1010,7 +1021,9 @@ def _moment(day: Any, arrival: str | None) -> dt.datetime | dt.time | None:
     return dt.datetime.combine(day.date, hour) if day.date else hour
 
 
-def _in_reach_row(entry: Any, taken: tuple[str | None, float] | None) -> dict[str, Any]:
+def _in_reach_row(
+    entry: Any, taken: tuple[str | None, float] | None, minutes: float
+) -> dict[str, Any]:
     place = entry.place
     return {
         "name": place.name,
@@ -1019,8 +1032,9 @@ def _in_reach_row(entry: Any, taken: tuple[str | None, float] | None) -> dict[st
         "osm_id": place.osm_id,
         "at_km": place.at_km,
         "offset_m": place.offset_m,
-        "reach_cost_m": round(entry.cost_m, 1),
-        "weighted_cost_m": round(entry.weighted_cost_m, 1),
+        "detour_min": round(entry.detour_min, 1),
+        # Whether a rule break would settle here on its own (D-86).
+        "within_stop_time": entry.detour_min <= minutes + 1e-9,
         "weight": entry.weight.to_dict(),
         "hours": entry.hours.reading,
         "opening_hours": place.tags.get("opening_hours"),

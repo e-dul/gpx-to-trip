@@ -103,8 +103,8 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-8c  engineering.md triaged, code structure               placeholder
-    └── 8d  stop placement: rhythm, merge, detour as time  designed
+8d  stop placement: rhythm, merge, detour as time          designed
+    └── 8c  engineering.md triaged, code structure         placeholder
         └── 9   the benchmark, regression coverage, testing methods
             └── 9a  V1 refocused: multi-day decided, the rest cut   draft
                 └── 9b  research spends on what the day turns on  placeholder
@@ -116,7 +116,13 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 - **8d is stop placement** — the rider's rhythm, one merge of marks, the
   detour as time, the weight per purpose, backups between stops — moved from
   8a to 8b on 2026-11-17 and split out of 8b on 2026-11-18 once designed. It
-  runs after 8c so the consolidation follows two feature slices (8a, 8b).
+  runs **before 8c** (owner, 2026-11-19), so the consolidation follows three
+  feature slices (8a, 8b, 8d) rather than two: 8c's triage of
+  docs/plan/engineering.md decides the stop-placement notes item by item, which
+  it can do only against 8d built, and 8c's moves (the `models` split, the
+  procedure by topic, the triage itself) would otherwise break the pointers
+  8d's design rests on. 8c's prose trim then trims text 8d has already
+  rewritten, not text 8d is about to rewrite.
 - **9a decides whether V1 is multi-day, before slice 10 is built** (owner,
   2026-11-16). It is a planning slice: it restates the finish line against
   § V1 demonstration acceptance, classifies every open item as V1 or later,
@@ -786,11 +792,12 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8c is next**, the second consolidation (docs/plan/slice-8c.md, a
-placeholder: designing it is the first step). It also holds the pass-8b-1
-findings routed to it; that pass is deleted, its findings restated in 8c, 8d,
-9b and engineering.md. Stop placement,
-docs/plan/slice-8d.md, is designed and runs after 8c.
+**Slice 8d is next**, stop placement (docs/plan/slice-8d.md): designed,
+with the proposals in its § *Proposals to settle before the build* awaiting
+the owner's approval, then built task by task. It runs before 8c (§ Slice
+order, owner 2026-11-19). The pass-8b-1 findings are deleted, restated in 8c,
+8d, 9b and engineering.md. Slice 8c, the second consolidation
+(docs/plan/slice-8c.md, a placeholder: designing it is its first step), follows.
 
 Slice 8b, the settlement as a label and the discovery request, closed
 2026-11-18 (docs/plan/history.md): tasks 1–9 in 0.12.0, then the owner's

@@ -35,10 +35,11 @@ from .models import (
     UnresolvedResolution,
     candidate_id,
 )
+from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import LABEL_CATEGORIES, Place, priority_rank
 from .result import Issue
+from .schedule import AREA_STRETCH_H
 from .settlements import SETTLEMENT_RADIUS_M, distance_m
-from .stops import DEFAULT_REACH_BUDGET_M, reach_cost_m
 from .text import fold
 
 __all__ = [
@@ -224,8 +225,21 @@ def _left_out(places: Sequence[Place]) -> str:
     return f" {len(places)} more are not listed, by stretch: {stretches}."
 
 
-def _within_reach(places: Iterable[Place], at_km: float, reach_budget_m: float) -> list[Place]:
-    return [p for p in places if reach_cost_m(p, at_km) <= reach_budget_m]
+def stop_window_km(request: TripRequest) -> float:
+    """How far either side of a rider's kilometre a place still answers the line (D-86).
+
+    The merge window, a quarter hour of riding (A-18, D-85), at the rider's
+    ``avg_speed_kmh`` or the flat speed: no day exists yet to time it along.
+    """
+    return AREA_STRETCH_H * (request.rider.avg_speed_kmh or DEFAULT_FLAT_SPEED_KMH)
+
+
+def _in_window(place: Place, at_km: float, window_km: float) -> bool:
+    return abs(place.at_km - at_km) <= window_km + 1e-9
+
+
+def _within_reach(places: Iterable[Place], at_km: float, window_km: float) -> list[Place]:
+    return [p for p in places if _in_window(p, at_km, window_km)]
 
 
 @dataclass(frozen=True)
@@ -305,7 +319,7 @@ def _resolve_one(
     reading: StopReading,
     places: Sequence[Place],
     priority: Sequence[str],
-    reach_budget_m: float,
+    window_km: float,
     windows: Sequence[StopSpan] = (),
 ) -> StopResolution:
     at_km = reading.at_km
@@ -363,10 +377,10 @@ def _resolve_one(
                 ),
                 considered_total=0,
             )
-        nearby = _within_reach(pool, at_km, reach_budget_m) if reading.category else []
+        nearby = _within_reach(pool, at_km, window_km) if reading.category else []
         options = _ordered(
             [
-                (p, f"within reach of km {at_km:g}; which place answers it is not settled")
+                (p, f"inside the window around km {at_km:g}; which place answers it is not settled")
                 for p in nearby
             ],
             at_km,
@@ -382,15 +396,15 @@ def _resolve_one(
             exact.setdefault(_key(place), []).append((place, tag))
 
     # A kilometre the rider gave settles a name tie (D-55): the objects of the
-    # name within reach of it are the ones the single-match test sees. Two or
-    # more in reach stay a judgement, offered with every object of the name.
+    # name inside the window around it are the ones the single-match test sees.
+    # Two or more there stay a judgement, offered with every object of the name.
     matched = exact
     in_reach_count: int | None = None
     if at_km is not None and len(exact) > 1:
         in_reach = {
             key: entries
             for key, entries in exact.items()
-            if any(reach_cost_m(p, at_km) <= reach_budget_m for p, _ in entries)
+            if any(_in_window(p, at_km, window_km) for p, _ in entries)
         }
         in_reach_count = len(in_reach)
         if len(in_reach) == 1:
@@ -415,7 +429,7 @@ def _resolve_one(
                 considered_total=options.total,
             )
         place, tag = entries[0]
-        if at_km is None or reach_cost_m(place, at_km) <= reach_budget_m:
+        if at_km is None or _in_window(place, at_km, window_km):
             return PlaceResolution(
                 osm_type=place.osm_type,
                 osm_id=place.osm_id,
@@ -430,10 +444,10 @@ def _resolve_one(
     options: list[tuple[Place, str]] = []
     for entries in exact.values():
         for place, _ in entries:
-            if at_km is not None and reach_cost_m(place, at_km) > reach_budget_m:
+            if at_km is not None and not _in_window(place, at_km, window_km):
                 why = (
-                    f"the name, but {reach_cost_m(place, at_km):.0f} m of reach from km "
-                    f"{at_km:g}, past the {reach_budget_m:.0f} m budget"
+                    f"the name, but {abs(place.at_km - at_km):.1f} km from km {at_km:g}, "
+                    f"outside the {window_km:.1f} km window either side"
                 )
             else:
                 why = f"one of {len(exact)} places with this name"
@@ -446,9 +460,11 @@ def _resolve_one(
         if words and any(words & _words(name) for _, name in _names(place)):
             options.append((place, "shares a word of the name, not the name"))
     if at_km is not None and reading.category is not None:
-        for place in _within_reach(pool, at_km, reach_budget_m):
+        for place in _within_reach(pool, at_km, window_km):
             if _key(place) not in exact_keys:
-                options.append((place, f"within reach of km {at_km:g}, under another name"))
+                options.append(
+                    (place, f"inside the window around km {at_km:g}, under another name")
+                )
     offered = _ordered(options, at_km, priority)
 
     category = f" as {reading.category}" if reading.category else ""
@@ -458,7 +474,7 @@ def _resolve_one(
         in_reach_note = (
             ""
             if in_reach_count is None
-            else f", {in_reach_count} of them within reach of km {at_km:g}"
+            else f", {in_reach_count} of them inside the window around km {at_km:g}"
         )
         reason = (
             f"{len(exact)} places{where or ' in the pass'} are called {reading.name!r}{category}"
@@ -593,7 +609,6 @@ def resolve_stops(
     request: TripRequest,
     places: Sequence[Place],
     *,
-    reach_budget_m: float = DEFAULT_REACH_BUDGET_M,
     newer_request: str | None = None,
     previous: StopCandidates | None = None,
     windows: Sequence[StopSpan] = (),
@@ -630,7 +645,7 @@ def resolve_stops(
                 reading,
                 places,
                 list(request.preferences.interest_categories),
-                reach_budget_m,
+                stop_window_km(request),
                 windows,
             ),
         )
@@ -751,7 +766,7 @@ def revise_candidates(
             "it supersedes read; a newer request or pass is a new resolve-stops call.",
             {"field": name},
         )
-        for name in ("request_record", "places", "reach_budget_m")
+        for name in ("request_record", "places", "window_km")
         if getattr(draft, name) != getattr(previous, name)
     ]
     by_id: Mapping[str, StopCandidate] = {c.candidate_id: c for c in previous.candidates}

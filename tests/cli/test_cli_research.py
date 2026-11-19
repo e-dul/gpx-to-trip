@@ -320,7 +320,7 @@ def test_the_riders_resupply_rhythm_is_read_from_the_request_and_reported(capsys
         track="t.gpx",
         default_start_time="09:00",
         rider=RiderFacts(avg_speed_kmh=20.0),
-        preferences=RiderPreferences(resupply_every={"minutes": 60}),
+        preferences=RiderPreferences(resupply_every={"every": {"minutes": 60}}),
     )
     open_run(run).write_revision(
         "request-record",
@@ -358,7 +358,7 @@ def test_query_places_rolls_the_route_bins_into_service_stretches(capsys, tmp_pa
         title="T",
         track="t.gpx",
         default_start_time="09:00",
-        preferences=RiderPreferences(resupply_every={"km": 25}),
+        preferences=RiderPreferences(resupply_every={"every": {"km": 25}}),
     )
     opened.write_revision(
         "request-record",

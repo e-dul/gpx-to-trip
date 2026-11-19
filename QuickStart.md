@@ -437,7 +437,10 @@ times; `riding`, `stop_time`, `buffer` and `total` each as whole `minutes` and
 as the `text` to quote (`4 h 22 min`); sunset; and one row per stop —
 `break_id` (the name `adjust-variant` and `query-break` take, null for a stop
 no rule placed), name, kind, `at_km`, `arrival`, `minutes`, `placed_by`
-(`rule`, `decision`, `rider` or `position`), `reach_cost_m`, `within_budget`,
+(`rider`, the rule — `rhythm` or `effort` — or `decision`), `purposes` (what
+the stop serves: its kind, then each mark that folded into it, D-85),
+`detour_min` (out and back to its place, counted in the day; null for a stop
+that took no place), `within_stop_time`,
 the `hours` reading and the stretch of an area stop. Every figure is copied
 from the document; none is computed for the response.
 
@@ -502,9 +505,11 @@ uv run gpx-to-trip query-break --break d1-meal-2.00h --run <run>
 The break is read off the run's newest adjustment of the selection, or the
 selected variant where nothing adjusted it yet, so a moved break is asked
 about where it stands. Each place of the categories the break's kind admits,
-inside its reach budget, comes with the figures placement decides on (D-31,
-D-32, D-40): `reach_cost_m`, `weighted_cost_m`, the `weight` and the tags that
-gave it, and the `hours` reading at the break's arrival; `current` marks the
+inside the window around it (`window_km`, a quarter hour at the proposal's
+`detour_speed_kmh`), comes with the figures placement decides on (D-32, D-40,
+D-86): `detour_min`, `within_stop_time` against the break's `minutes`, the
+`weight` and the tags that gave it, and the `hours` reading at the break's
+arrival; `current` marks the
 place it takes now. Best first, at most `MAX_REPORTED_ITEMS`, with `in_reach`
 counting them all. Nothing is written: a choice is a `settle` or a `decline` in
 `adjust-variant`.
@@ -672,13 +677,18 @@ The `preferences` group holds what the rider wants the plan to offer, each
 field saying which tool reads it (D-81): `interests` and `stop_preferences`,
 the agent's to read; `interest_categories`, an order (D-53);
 `declined_places`, OSM refs `save-research-plan` refuses a plan carrying; and
-`resupply_every`, `km` or `minutes`, the services' trigger (D-82). A
+`resupply_every` and `break_every`, each `{every: {km | minutes}, minutes,
+prefer}`: the services' trigger (D-82), with `minutes` a resupply stop of that
+length, without them backups only; and the rider's break rhythm, without
+`minutes` the effort budget's share (D-81).
+A
 provenance key may reach one level in, `"preferences.interests"`, so each
 keeps its own quote.
 
 The `rider` group holds what the rider says about themselves that a tool
 computes with: `avg_speed_kmh`, which replaces the speed model, and
-`rest_minutes_per_hour`, which replaces A-12's hourly rest figure (D-54). Every
+`rest_minutes_per_hour` and `rest_minutes_per_climb_step`, which replace
+A-12's hourly and climbing rest figures, the meal beside them (D-54). Every
 tool that paces a day reads them from here; none takes them as a flag.
 
 A bare `trip-request` file is accepted as the input too, and is then a request
@@ -716,9 +726,9 @@ A stretch (`--from-km`, `--to-km`) or a point (`--at-km K --within-km R`, the
 stretch R either side of K), `--category` (repeatable), `--name` (words a name
 contains, folded for case and diacritics) and `--tag KEY` or `KEY=VALUE`
 (repeatable) narrow it; `--places` names a pass, default the newest. Each place
-has its kept tags and `reach_cost_m`: from a point, D-31's figure, the one a
-break is matched on; over a stretch, twice its offset. At most
-`MAX_REPORTED_ITEMS` are listed, the cheapest to reach, in route order;
+has its kept tags and `detour_min`, out and back at the rider's speed
+(`detour_speed_kmh`, D-86). At most `MAX_REPORTED_ITEMS` are listed, the
+quickest to reach — smallest detour, then nearest the point — in route order;
 `matched` counts them all, so a cut drops what is farthest to reach and never
 one end of the stretch. Where the list is cut, `breakdown` counts every match
 by the `key=value` tags the categories query on, most first (`historic=castle
