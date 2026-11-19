@@ -18,6 +18,7 @@ from .gpx_io import load_track, slice_points, write_gpx
 from .models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
+    BreakAdjustment,
     DayJudgement,
     MergedCandidates,
     Plan,
@@ -1553,6 +1554,8 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
                 detail={"submitted": submitted.version, "assigned": version},
             )
         )
+    if variant_id and selection_read is not None and selection_read.row is not None:
+        issues += _settles_not_carried(run, str(selection_read.row["path"]), adjustment_path, plan)
     if not plan.days:
         issues.append(
             Issue(
@@ -1592,6 +1595,83 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         ),
     }
     return Result.from_issues("save-plan", message, data, issues)
+
+
+def _settles_not_carried(
+    run: Run, selection_path: str, adjustment_path: str | None, plan: Plan
+) -> list[Issue]:
+    """Each settle of an earlier selection's adjustment the plan does not carry (slice 8d task 8).
+
+    An adjustment is read only with the selection it was made against, so a
+    new proposal and selection leave the earlier settles behind. Slice 8's
+    second route-2 run settled ``d1-rest-3.00h`` on Dino km 64.7; the rider's
+    later Dino line absorbed that break, and plan v2 was built without the
+    adjustment and without a word. A settled place a rider's stop now holds is
+    ``info`` -- the place is in the plan, by the rider's line; one no stop holds
+    is a ``warning``: the settle is gone, and an adjustment of the current
+    selection is what carries it. The newest settle of each place is read.
+    """
+    held: dict[str, Any] = {
+        stop.placement.place_ref: stop
+        for day in plan.days
+        for stop in day.stops
+        if stop.placement is not None and stop.placement.place_ref
+    }
+    settles: dict[str, tuple[str, BreakAdjustment]] = {}
+    for row in sorted(run.documents("adjustment"), key=lambda r: r.get("number") or 0):
+        path = str(row.get("path"))
+        if path == adjustment_path or selection_path in (row.get("derived_from") or []):
+            continue
+        try:
+            earlier = StageAdjustment.model_validate_json(
+                (run.path / path).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue  # an unreadable adjustment is no settle anyone could carry
+        for adjustment in earlier.adjustments:
+            if adjustment.action == "settle":
+                settles[f"{adjustment.osm_type}/{adjustment.osm_id}"] = (path, adjustment)
+    issues = []
+    for ref, (path, adjustment) in settles.items():
+        stop = held.get(ref)
+        if stop is None or stop.candidate_id is not None:
+            issues.append(_settle_not_carried(path, adjustment, ref, stop))
+        # A break of this selection holding the place has carried it.
+    return issues
+
+
+def _settle_not_carried(
+    path: str, adjustment: BreakAdjustment, ref: str, stop: Any | None
+) -> Issue:
+    """The finding for one settle the plan does not carry: info held, warning gone (D-89)."""
+    detail = {
+        "adjustment": path,
+        "break_id": adjustment.break_id,
+        "place_ref": ref,
+        "held_by": None if stop is None else {"name": stop.name, "at_km": stop.at_km},
+    }
+    settled = f"{path} settled break {adjustment.break_id} on {ref}"
+    if stop is not None:
+        return Issue(
+            code="settle_not_carried",
+            severity="info",
+            message=(
+                f"{settled}, and the rider's stop {stop.name!r} (km {stop.at_km}) now holds "
+                "that place, so the settle is not carried: the place is in the plan by the "
+                "rider's line."
+            ),
+            detail=detail,
+        )
+    return Issue(
+        code="settle_not_carried",
+        severity="warning",
+        message=(
+            f"{settled}, an adjustment of an earlier selection, and no stop of this plan "
+            "holds that place. The settle is gone; adjust-variant against the current "
+            "selection carries it, or tell the rider it was dropped."
+        ),
+        detail=detail,
+    )
 
 
 def _selected_days(

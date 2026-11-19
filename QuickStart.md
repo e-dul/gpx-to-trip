@@ -423,9 +423,14 @@ the food and supplies discovered in it, nearest by detour, at most three, with
 `found` counting them all (A-20, D-88); they take no time in the day. Each
 day's `day_characteristics.windows` lists the density windows it passes, with
 their `peak_ratio` (D-58). Each variant's `readings` lists what §4.1 puts to
-the rider: a stop's reading (`reading: stop`, D-65), and, where the request
-states no `resupply_every`, a day's stretch with no shop longer than its stop
-rhythm (`reading: supplies_gap`, D-88). The response summarises each
+the rider: a stop's reading (`reading: stop`, D-65); a meal whose window holds
+no food, with the nearest food either way (`reading: meal_in_food_gap`); and,
+where the request states no `resupply_every`, a day's stretch with no shop
+longer than its stop rhythm (`reading: supplies_gap`, D-88). A rider's stop
+that absorbed the break beside a stretch's only shop is `only_service_removed`
+among the issues, as a move or settle in `adjust-variant` that does the same
+is; `save-plan` reports a settle of an earlier selection it does not carry as
+`settle_not_carried` (D-89). The response summarises each
 variant — its boundaries, whether it meets the hard limits, its longest day
 and detour — and, where the request states `max_day_duration_h`, each day's
 `spare_time`: the deadline, `day_end_time`, the buffer, the room left with the

@@ -21,7 +21,10 @@ places a break inside its window by the detour it takes, counted in the day
 (D-86, in place of D-31's reach budget); every day lists its backups between
 stops, and the services are researched only where the day turns on one — its
 meal and each stretch with a single backup — with §4.1's services question
-asked only where a day's readings name a gap (D-88, in place of D-82). Where docs/specification.md or
+asked only where a day's readings name a gap (D-88, in place of D-82); a meal
+whose window holds no food is a reading too, and a change that leaves a
+stretch's only shop to no stop, or a settle a new selection no longer carries,
+is said (D-89). Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -526,7 +529,9 @@ See the executive summary §5.1 for what such a suggestion should contain.
   longer than its stop rhythm (`supplies_gap` in `readings`, D-88); each day's
   room and whether it is put to the rider (`spare_time` in `propose-stages` and
   `adjust-variant`, D-68); the readings of a rider's stop whose place does not
-  serve its purpose (`readings`, D-65); each day whose breaks fall below the
+  serve its purpose (`readings`, D-65); a meal whose window holds no food
+  (`meal_in_food_gap` in `readings`, D-88) and a merge that left a stretch's
+  only shop to no stop (`only_service_removed`, D-89); each day whose breaks fall below the
   effort model's budget (`stop_time_below_effort_floor`, A-12, D-85), which
   proposes and never places.
 - **Agent owns:** proposing the selection from the ranking, said in the
@@ -541,7 +546,7 @@ See the executive summary §5.1 for what such a suggestion should contain.
   or a note, not only in the conversation (D-67). A place the rider added is
   researched in the first pass as the rider's, not in a second one.
 
-Three questions, asked together because each is answerable only once the days
+The questions, asked together because each is answerable only once the days
 exist and before research spends anything:
 
 - **What research spends on** — the funnel's stage 4 (D-67). Show what the
@@ -559,6 +564,11 @@ exist and before research spends anything:
   a research plan (D-67). A rider who keeps the selection is a note.
 - **A rider's stop whose place does not serve its purpose** (D-65): offer the
   places that do, never a place elsewhere on the route.
+- **A meal in a food gap** (`meal_in_food_gap`, D-88): ask the meal's time or
+  place — a shop meal, the food before the gap, or a named meal after it —
+  from the reading's nearest food either way. **A stretch whose only shop no
+  stop takes any more** (`only_service_removed`, D-89): say so, and whether to
+  stop there.
 - **A day with room** (D-68): whether to fill it, and with how many minutes,
   not where. How much a day holds is the rider's; where the time goes is §6's
   proposal, first the dense stretch the day ends in. A yes without a figure
@@ -721,7 +731,12 @@ A place is declined and the break placed again without it; a break is settled
 to another place — one of an area's options, a researched visit — at its own
 minutes; or the agent moves a break to a better stretch near its mark, within
 the reach the area stretch uses, at its own minutes and with the reason
-recorded (D-65) — no rule moves one (D-86). A visit asking for more than its break is a question for the rider:
+recorded (D-65) — no rule moves one (D-86). A move or a settle that leaves
+a stretch's only shop or food place to no stop comes back as
+`only_service_removed`, and goes to the rider before the plan is saved; so does
+a settle of an earlier selection the plan no longer carries
+(`settle_not_carried`, warning), re-applied against the current selection or
+said to have been dropped (D-89). A visit asking for more than its break is a question for the rider:
 approved, it is a request line with its minutes, and §4 proposes again. A
 different pace or a stated stop pattern is the rider's too, the same way.
 Wherever a stop is placed, it is placed against the same three criteria — the

@@ -17,7 +17,16 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip import research
-from gpx_to_trip.models import RequestRecord, StageProposal, TripRequest
+from gpx_to_trip.models import (
+    PlaceResolution,
+    RequestRecord,
+    StageProposal,
+    StopCandidate,
+    StopCandidates,
+    StopReading,
+    TripRequest,
+    candidate_id,
+)
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
 
@@ -717,3 +726,180 @@ def test_a_stated_resupply_rhythm_is_not_asked_about_again(capsys, tmp_path, sin
     stated = {"resupply_every": {"every": {"km": 10}}}
 
     assert _gap_readings(capsys, tmp_path, single_day_gpx, preferences=stated) == []
+
+
+# --- the meal in a food gap (slice 8d task 8) ---------------------------------
+
+
+def test_a_meal_whose_window_holds_no_food_is_a_reading_with_the_food_either_side(
+    capsys, tmp_path, single_day_gpx
+):
+    """20261118T073335Z: the meal mark fell inside route 2's km 24.6-81.1 food gap."""
+    places = [
+        _found("Gospoda", 24.5, category="food", osm_id=911, tags={"amenity": "restaurant"}),
+        _found("Bar pod lipą", 81.1, category="food", osm_id=912, tags={"amenity": "restaurant"}),
+        _found("Rabat", 42.0, category="supplies", osm_id=913, tags={"shop": "convenience"}),
+    ]
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 96, extra=places, days=1)
+
+    code, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    readings = envelope["data"]["variants"][0]["readings"]
+    (gap,) = [r for r in readings if r["reading"] == "meal_in_food_gap"]
+    # The meal is due at 2 h, km 40 at 20 km/h, and looks a quarter hour either side.
+    assert (gap["day"], gap["at_km"], gap["window_km"]) == (1, 42.0, [37.0, 47.0])
+    assert gap["food_before"] == {"name": "Gospoda", "at_km": 24.5}
+    assert gap["food_after"] == {"name": "Bar pod lipą", "at_km": 81.1}
+    assert gap["shops_in_window"] == 1
+
+
+def test_a_meal_with_food_in_its_window_is_no_reading(capsys, tmp_path, single_day_gpx):
+    places = [_found("Bar", 43.0, category="food", osm_id=921, tags={"amenity": "restaurant"})]
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 96, extra=places, days=1)
+
+    _, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    readings = envelope["data"]["variants"][0]["readings"]
+    assert not [r for r in readings if r["reading"] == "meal_in_food_gap"]
+
+
+# --- a settle an earlier selection made (slice 8d task 8) ----------------------
+
+
+def _settled_on_dino(capsys, tmp_path, single_day_gpx) -> str:
+    """An 80 km day whose 3 h rest takes a viewpoint, settled by adjustment-v1 on Dino."""
+    places = [
+        _found("Widok", 60.2, category="attraction", osm_id=931, tags={"tourism": "viewpoint"}),
+        _found("Dino", 61.0, category="supplies", osm_id=932, tags={"shop": "supermarket"}),
+    ]
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 80, extra=places, days=1)
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(
+        json.dumps(
+            {
+                "adjustments": [
+                    {
+                        "break_id": "d1-rest-3.00h",
+                        "action": "settle",
+                        "osm_type": "node",
+                        "osm_id": 932,
+                        "reason": "The rider wants the snack at Dino.",
+                    }
+                ]
+            }
+        )
+    )
+    code, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
+    assert code == EXIT_OK, adjusted
+    return run
+
+
+def _proposed_again(capsys, tmp_path, run: str) -> None:
+    """§10's correction: a new proposal and a new selection, the adjustment left behind."""
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
+
+
+def test_a_settle_whose_place_a_rider_line_now_holds_is_reported_not_carried(
+    capsys, tmp_path, single_day_gpx
+):
+    """20261118T111127Z: the rider's Dino line absorbed d1-rest-3.00h, and plan v2 said nothing."""
+    run = _settled_on_dino(capsys, tmp_path, single_day_gpx)
+    dino = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", "Dino snack, 10 min"),
+        reading=StopReading(
+            field="mandatory_stops",
+            line="Dino snack, 10 min",
+            name="Dino",
+            kind="resupply",
+            minutes=10,
+        ),
+        outcome=PlaceResolution(
+            osm_type="node", osm_id=932, category="supplies", at_km=61.0, offset_m=100.0
+        ),
+    )
+    opened = open_run(run)
+    opened.write_revision(
+        "stop-candidates",
+        StopCandidates(
+            request_record="input/request-record-v1.json",
+            places="places/places-001.json",
+            candidates=[dino],
+        ).model_dump(mode="json"),
+        directory="stops",
+    )
+    _proposed_again(capsys, tmp_path, run)
+
+    code, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code == EXIT_OK, saved
+    issue = _issue(saved, "settle_not_carried")
+    assert issue["severity"] == "info"
+    assert issue["detail"]["adjustment"] == "stages/adjustment-v1.json"
+    assert issue["detail"]["break_id"] == "d1-rest-3.00h"
+    assert issue["detail"]["held_by"]["name"] == "Dino"
+
+
+def test_a_settle_no_stop_holds_any_more_is_a_warning(capsys, tmp_path, single_day_gpx):
+    run = _settled_on_dino(capsys, tmp_path, single_day_gpx)
+    _proposed_again(capsys, tmp_path, run)
+
+    code, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code == EXIT_OK, saved
+    issue = _issue(saved, "settle_not_carried")
+    assert issue["severity"] == "warning" and issue["detail"]["held_by"] is None
+    plan = json.loads(Path(saved["data"]["path"]).read_text())
+    assert "Dino" not in [stop["name"] for stop in plan["days"][0]["stops"]]
+
+
+def test_a_settle_of_the_current_selection_is_carried_and_says_nothing(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _settled_on_dino(capsys, tmp_path, single_day_gpx)
+
+    code, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code == EXIT_OK, saved
+    assert "settle_not_carried" not in _issue_codes(saved)
+
+
+def test_propose_stages_reports_a_fold_off_the_only_shop_once_with_its_variants(
+    capsys, tmp_path, single_day_gpx
+):
+    """The finding is in each day's placement; the response is what the agent reads."""
+    places = [
+        _found("Rabat", 20.3, category="supplies", osm_id=941, tags={"shop": "convenience"}),
+        _found("Platforma", 23.0, category="attraction", osm_id=942, tags={"tourism": "viewpoint"}),
+    ]
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 80, extra=places, days=1)
+    line = "Platforma widokowa, 5 min"
+    platforma = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops", line=line, name="Platforma", kind="attraction", minutes=5
+        ),
+        outcome=PlaceResolution(
+            osm_type="node", osm_id=942, category="attraction", at_km=23.0, offset_m=100.0
+        ),
+    )
+    open_run(run).write_revision(
+        "stop-candidates",
+        StopCandidates(
+            request_record="input/request-record-v1.json",
+            places="places/places-001.json",
+            candidates=[platforma],
+        ).model_dump(mode="json"),
+        directory="stops",
+    )
+
+    code, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    (issue,) = [i for i in envelope["issues"] if i["code"] == "only_service_removed"]
+    assert issue["detail"]["ref"] == "node/941" and issue["detail"]["day"] == 1
+    assert len(issue["detail"]["variants"]) >= 1
+    assert "Rabat" in issue["message"]

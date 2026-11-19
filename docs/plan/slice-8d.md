@@ -421,7 +421,20 @@ records, amends or supersedes in docs/specification.md.
    rhythm.
 8. **What a move takes away, and a settle no longer carried** (decision 7:
    `only_service_removed`, `settle_not_carried`), and the `meal_in_food_gap`
-   reading.
+   reading. **Built 2026-11-19**, not yet versioned: D-89 for the two
+   findings, D-88 states the reading; the merge records where each folded mark
+   was due (`folded_at_km` on `break_absorbed_by_rider_stop`). Decided within
+   the go: food and supplies counted per category, so a café does not stand in
+   for the shop; a settle onto a place of the same category, and a decline, take
+   nothing away; `settle_not_carried` is `info` where a rider's stop holds the
+   place and `warning` where none does; the meal reading fires whatever the
+   request says. **Offline replay** (the scratch copy of
+   `20261118T111127Z-single-day-alt` above): `1d-preferred`'s meal at km 42.2
+   reads `meal_in_food_gap` with food at km 24.6 before and km 81.1 after, the
+   evidence's gap; `only_service_removed` does not fire for the Platforma fold,
+   since under D-86 the stretch also holds Sklep spożywczo-przemysłowy (km 19.0,
+   0.7 km off), which D-31's 500 m reach hid — the unit tests carry the
+   evidence's case on its own figures.
    Done when: tests over the evidence's cases — the move from Rabat (km 22.3)
    to the pond shore, the Platforma stop absorbing the Rabat rest, the meal
    mark at km 44–48 inside the km 24.6–81.1 food gap, `adjustment-v1`'s Dino

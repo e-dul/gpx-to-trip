@@ -299,6 +299,13 @@ def derive_stop_plan(
                 detail={
                     "folded": folded,
                     "mark_h": round(mark.h, 4),
+                    # Where each folded mark was due: what the fold took away
+                    # is read there (only_service_removed, slice 8d task 8).
+                    "folded_at_km": [
+                        round(km, 3)
+                        for km in (km_at_riding_h(h, legs, leg_times) for h in mark.folded_h)
+                        if km is not None
+                    ],
                     "folded_minutes": held,
                     "rider_stop": addition.name,
                     "rider_stop_at_km": addition.at_km,
@@ -443,7 +450,9 @@ class _Mark:
 
     Internal to the merge. ``purposes`` starts with the mark's own and gains
     each lower mark that folded into it; ``rule`` says which rule placed a rule
-    mark (``rhythm`` or ``effort``), None for the rider's.
+    mark (``rhythm`` or ``effort``), None for the rider's. ``folded_h`` is the
+    riding hour each folded mark was due at, so what a fold took away can be
+    read where the mark would have stood (slice 8d task 8).
     """
 
     h: float
@@ -451,6 +460,7 @@ class _Mark:
     rule: str | None
     purposes: list[str]
     addition: int | None = None
+    folded_h: list[float] = field(default_factory=list)
 
 
 def _distinct(values: Sequence[str]) -> list[str]:
@@ -466,7 +476,9 @@ def _fold_or_place(marks: list[_Mark], mark: _Mark) -> None:
         and _PRECEDENCE[other.kind] <= _PRECEDENCE[mark.kind]
     ]
     if near:
-        min(near, key=lambda other: abs(other.h - mark.h)).purposes.append(mark.kind)
+        target = min(near, key=lambda other: abs(other.h - mark.h))
+        target.purposes.append(mark.kind)
+        target.folded_h += [mark.h, *mark.folded_h]
         return
     marks.append(mark)
     marks.sort(key=lambda other: other.h)
@@ -527,6 +539,8 @@ def _merge_marks(
 
     marks: list[_Mark] = []
     pending: dict[str, list[str]] = {}
+    # The riding hour each pending mark was due at, beside its kind.
+    pending_h: dict[str, list[float]] = {}
     waiting: set[str] = set()
     clock = {"any": 0.0, "meal": 0.0, "resupply": 0.0}
     next_rider = 0
@@ -587,6 +601,7 @@ def _merge_marks(
             mark = riders[next_rider]
             next_rider += 1
             mark.purposes += pending.pop(f"rider:{mark.addition}", [])
+            mark.folded_h += pending_h.pop(f"rider:{mark.addition}", [])
             place(mark)
             continue
 
@@ -603,10 +618,12 @@ def _merge_marks(
             _, target = min(ahead, key=lambda entry: (_PRECEDENCE[entry[1]], entry[0]))
             key = f"rider:{riders[next_rider].addition}" if target == "rider" else target
             pending.setdefault(key, []).extend([kind, *pending.pop(kind, [])])
+            pending_h.setdefault(key, []).extend([h, *pending_h.pop(kind, [])])
             waiting.add(kind)
             continue
         if behind is not None:
             behind.purposes += [kind, *pending.pop(kind, [])]
+            behind.folded_h += [h, *pending_h.pop(kind, [])]
             clock["any"] = max(clock["any"], h)
             if kind == "meal":
                 clock["meal"] = behind.h
@@ -616,7 +633,7 @@ def _merge_marks(
         rule = (
             "rhythm" if (kind == "rest" and rhythm is not None) or kind == "resupply" else "effort"
         )
-        place(_Mark(h, kind, rule, [kind, *pending.pop(kind, [])]))
+        place(_Mark(h, kind, rule, [kind, *pending.pop(kind, [])], None, pending_h.pop(kind, [])))
     return marks
 
 

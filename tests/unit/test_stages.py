@@ -1167,3 +1167,71 @@ def test_the_days_riding_time_holds_the_detours_to_its_stops():
     assert off_track.days[0].schedule["riding_time_h"] == pytest.approx(
         by_track.days[0].schedule["riding_time_h"] + extra / 60.0, abs=0.01
     )
+
+
+# --- what a change takes away (slice 8d task 8) -----------------------------------
+
+
+def _rabat_context(*extra: Place) -> StopContext:
+    """Route 2's first stretch, scaled to an 80 km day at 20 km/h: Rabat, the one shop
+    before the meal, beside the rest mark at km 20; a pond shore 6 km on."""
+    return StopContext(
+        _discovered(
+            _place(20.3, "supplies", 21, name="Rabat", tags={"shop": "convenience"}),
+            _place(26.0, "attraction", 22, name="Staw", tags={"tourism": "viewpoint"}),
+            _food(40.3, 23, name="Bar"),
+            *extra,
+        )
+    )
+
+
+def test_a_move_off_the_only_shop_is_a_finding_naming_the_shop_and_the_stretch():
+    """Slice 8's first route-2 run moved break 1 from Rabat (km 22.3) to a pond shore."""
+    context = _rabat_context()
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    rest = next(s for s in named.days[0].stops if s.break_id == "d1-rest-1.00h")
+    assert rest.placement.place_ref == "node/21"  # the rule took Rabat
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_move(25.0, "d1-rest-1.00h")]
+    )
+
+    moved = next(s for s in adjusted.days[0].stops if s.break_id == "d1-rest-1.00h")
+    assert moved.placement.place_ref == "node/22"
+    (issue,) = [i for i in issues if i.code == "only_service_removed"]
+    assert issue.severity == "warning"
+    assert issue.detail["ref"] == "node/21" and issue.detail["stretch_km"] == [0.0, 26.0]
+    assert issue.detail["change"] == "break d1-rest-1.00h was moved to km 25"
+    assert "Rabat" in issue.message
+
+
+def test_a_move_that_leaves_another_shop_in_the_stretch_is_no_finding():
+    context = _rabat_context(_place(12.0, "supplies", 24, name="Sklep"))
+    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+
+    adjusted, issues = adjust_variant(
+        _view(80), named, _request(), PACING, [], context, [_move(25.0, "d1-rest-1.00h")]
+    )
+
+    moved = next(s for s in adjusted.days[0].stops if s.break_id == "d1-rest-1.00h")
+    assert moved.placement.place_ref == "node/22"  # moved off Rabat all the same
+    assert "only_service_removed" not in {i.code for i in issues}
+
+
+def test_a_rider_stop_absorbing_the_rest_beside_the_only_shop_is_a_finding():
+    """20261118T111127Z: the rider's Platforma stop (km 24.0) absorbed the rule rest at Rabat."""
+    platforma = _candidate("Platforma widokowa, 5 min", 23.0, minutes=5)
+    context = _rabat_context()
+
+    (variant,) = [
+        v
+        for v in propose_variants(_view(80), _request(), PACING, [1], [platforma], context)
+        if not v.area_based
+    ]
+
+    stops = variant.days[0].stops
+    assert "d1-rest-1.00h" not in {s.break_id for s in stops}
+    placement = variant.days[0].schedule["placement"]
+    (issue,) = [i for i in placement["issues"] if i["code"] == "only_service_removed"]
+    assert issue["detail"]["ref"] == "node/21"
+    assert issue["detail"]["change"].startswith("the rest mark due at km 20.0 folded into")

@@ -382,7 +382,7 @@ uv run gpx-to-trip propose-stages --run <run>
 
 ### 4.1 Ask the rider before research — §4.1
 
-**One exchange, three questions**, after `select-variant` and before
+**One exchange**, after `select-variant` and before
 `save-research-plan`. Each needs the days, and none may wait until research
 has spent anything. **A choice that does not fit the question tool's options
 is never cut to fit**: split it over two questions, or name what you left out
@@ -401,6 +401,14 @@ without a word). Judgement; nothing checks it.
   they are easy to lose in a long run. Then ask what to leave out and what to
   add.
 - **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
+- **Each `readings` entry with `reading: meal_in_food_gap`** (D-88): the meal's
+  window holds no food. Ask its time or place from the reading's
+  `food_before`, `food_after` and `shops_in_window` — "a shop meal at Rabat,
+  lunch early at Gospoda km 24.5, or late at km 81.1?" A named answer is a
+  request line, then `resolve-stops` and `propose-stages` again.
+- **Each `only_service_removed` in `propose-stages`' issues** (D-89): a rider's
+  stop absorbed the break beside a stretch's only shop. Say which, and ask
+  whether to stop there; a yes is a request line.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
   buffer of room before its deadline. Ask *whether* to fill it and with how
   many minutes, never where —
@@ -617,6 +625,10 @@ than the stop: put it to the rider; their yes keeps it with the time counted.
   uv run gpx-to-trip adjust-variant <run>/stages/adjustment-draft.json --run <run>
   ```
 
+  `only_service_removed` (warning, D-89) is a move or settle that took a break
+  off a stretch's only shop or food place: put it to the rider before
+  `save-plan`, or undo it.
+
 - **Where a day's time is spent is yours; how much a day holds is the
   rider's** (D-60). A visit settled at a break takes the break's minutes. Give
   the visit's `minutes`: one longer than its break comes back as
@@ -669,6 +681,11 @@ uv run gpx-to-trip save-plan <draft.json> \
   --judgement <run>/plans/day-2-judgement.json --run <run>
 ```
 
+- **`settle_not_carried`** (D-89): a settle you made against an earlier
+  selection, which this plan does not apply. `info` — the rider's own line now
+  holds the place, nothing to do; `warning` — no stop holds it: run
+  `adjust-variant` against the current selection and save again, or tell the
+  rider it was dropped.
 - **The draft carries no `days`, `request` or discovery and worker
   `sources`**: the days come from the run's selection and its adjustment, the
   request from the record the plan answers, and every source a day cites or a

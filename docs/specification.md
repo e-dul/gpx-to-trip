@@ -3428,7 +3428,9 @@ a break standing as its own stop, or one a rider's stop holds — and computed
 before the merge, so a merge cannot hide a shortfall against it (task 4's
 floor). Each rule stop says which rule placed it, `placement.placed_by:
 rhythm | effort` (D-40). A fold into a rider's stop is reported as
-`break_absorbed_by_rider_stop` (info), and `stop_budget.absorbed_minutes`
+`break_absorbed_by_rider_stop` (info), with where each folded mark was due
+(`folded_at_km`), and as `only_service_removed` where it leaves the stretch's
+only shop or food place to no stop (D-89), and `stop_budget.absorbed_minutes`
 keeps `total = derived + rounding − absorbed` checkable.
 
 Reason: slice 7e task 21's first run placed the rider's 60-minute visit to
@@ -3446,7 +3448,7 @@ D-63 rejected three things this entry adopts, each for a reason since
 answered: resetting the riding clock at a rider stop, because it moves the
 meal with it — the meal now keeps its own clock; absorbing a meal into a
 visit — a fold now adds the meal as a purpose of the stop, and whether that
-stretch holds food is `meal_in_food_gap`'s reading (slice 8d task 8); and
+stretch holds food is `meal_in_food_gap`'s reading (D-88); and
 absorbing a break into a shorter stop — the stop now keeps the longer length,
 so nothing is lost.
 
@@ -3556,8 +3558,11 @@ Supersedes D-82 (slice 8d task 7, owner 2026-11-19; built 2026-11-19).
   `propose-stages`' `readings` lists each day's stretch with no `supplies` place
   longer than its stop rhythm — `break_every`'s interval, else an hour's riding
   at the trip's pace, the effort model's spacing (A-12) — as `supplies_gap`;
-  the meal whose stretch holds no food is `meal_in_food_gap` in the same list
-  (slice 8d task 8). A rider who stated `resupply_every` said what they want,
+  a stop serving the meal whose own place is not food and whose window — A-18's
+  quarter hour at the trip's pace — holds no `food` place is `meal_in_food_gap`
+  in the same list, whatever the request says, with the nearest food either way
+  and the shops in the window: the rider is asked the meal's time or place
+  (slice 8d task 8). Food not searched is unknown, and no reading. A rider who stated `resupply_every` said what they want,
   and the backups answer it. `query-places --stretches` stays the view of where
   a rider can resupply, beside the rider's `resupply_every`
   (`stretch_longer_than_resupply_every`).
@@ -3576,6 +3581,36 @@ Rejected: D-82's triggers kept beside these (two rules, and the agent would
 still take everything they put forward); backups as stops (time nobody asked
 for); a supplies gap asked about whatever the request says (a question the
 rider already answered).
+
+### D-89 — What a change takes away is said, and so is a settle no longer carried
+
+Slice 8d decision 7 (owner 2026-11-18; built 2026-11-19).
+
+- **`only_service_removed`** (warning). A move or a settle (`adjust-variant`,
+  read break by break against the selected day) that takes a break off a shop
+  or food place, and a mark the merge folds into a rider's stop with a shop or
+  food place inside the folded mark's window (D-85), name that place where no
+  stop takes it afterwards and it is the only one of its category in the
+  stretch between the day's stops that holds it. The finding names the place,
+  the stretch and the change; it is put to the rider and undoes nothing. A
+  settle onto another place of the same category takes nothing away, and a
+  decline is a no to that place, not a removal.
+- **`settle_not_carried`**. `save-plan` reads each settle of an adjustment made
+  against an earlier selection, which a plan built from the current selection
+  never applies: `info` where a rider's stop now holds the place, `warning`
+  where no stop does, since the settle is then gone. A break of the current
+  selection holding the place has carried it.
+
+Reason: slice 8's first run on route 2 moved break 1 from Rabat (km 22.3), the
+only shop before the meal, to a pond shore, and run `20261118T111127Z` let the
+rider's Platforma stop (km 24.0) absorb the rule rest at Rabat, the only shop
+between km 2 and 47; nothing said either. The same run's `adjustment-v1`
+settled `d1-rest-3.00h` on Dino; the rider's later Dino line absorbed that
+break, and plan v2 was built without the adjustment and without a word.
+
+Rejected: refusing the change (the rider may want the pond); counting food and
+supplies as one service (a café is not the shop a rider needed); reading the
+backups' cap (the count is the category's, over everything discovered).
 
 ## 10. Retired ids
 

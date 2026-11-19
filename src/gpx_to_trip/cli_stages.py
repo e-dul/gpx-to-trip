@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +49,15 @@ from .stages import (
     summary_issues,
     with_daylight,
 )
-from .stops import Discovered, discovered_places, in_reach, supplies_gaps, window_km
+from .stops import (
+    AREA_STRETCH_H,
+    Discovered,
+    discovered_places,
+    in_reach,
+    meal_food_gap,
+    supplies_gaps,
+    window_km,
+)
 
 __all__ = ["add_subcommands"]
 
@@ -226,7 +235,12 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
     )
     locate = _track_locator(request)
     variants = [with_daylight(variant, request, locate) for variant in variants]
-    issues = [*summary_issues(variants, request, counts, candidates), *notes, *containment]
+    issues = [
+        *summary_issues(variants, request, counts, candidates),
+        *_removed_services(variants),
+        *notes,
+        *containment,
+    ]
 
     proposal = StageProposal(
         request_record=_relative(request_read) or str(request_read.path),
@@ -391,6 +405,31 @@ def _duration(hours: Any) -> dict[str, Any] | None:
     return {"minutes": minutes, "text": text or "0 min"}
 
 
+def _removed_services(variants: Sequence[StageVariant]) -> list[Issue]:
+    """Each ``only_service_removed`` the merge produced, once, naming the variants it is in.
+
+    Recorded in each day's placement; the response is what the agent reads
+    (slice 8d task 8), and two variants sharing a day share its finding.
+    """
+    found: dict[tuple[int, str, str], tuple[dict[str, Any], list[str]]] = {}
+    for variant in variants:
+        for day in variant.days:
+            for issue in ((day.schedule or {}).get("placement") or {}).get("issues") or []:
+                if issue.get("code") != "only_service_removed":
+                    continue
+                key = (day.day, issue["detail"]["ref"], issue["detail"]["change"])
+                found.setdefault(key, (issue, []))[1].append(variant.variant_id)
+    return [
+        Issue(
+            code=issue["code"],
+            severity=issue["severity"],
+            message=f"Day {day} ({', '.join(ids)}): {issue['message']}",
+            detail={**issue["detail"], "day": day, "variants": ids},
+        )
+        for (day, _, _), (issue, ids) in found.items()
+    ]
+
+
 def _readings(
     variant: StageVariant, request: TripRequest, pacing: TripPacing, discovered: Discovered
 ) -> list[dict[str, Any]]:
@@ -400,6 +439,11 @@ def _readings(
     or a rider's stop whose place does not serve its purpose -- a stop that is
     not an area and carries alternatives. An area break's alternatives are its
     options, already the stop; the alternatives themselves are in the document.
+
+    ``meal_in_food_gap`` (slice 8d decision 7): a stop serving the meal whose
+    merge window holds no food -- the rider is asked the meal's time or place,
+    with the nearest food either way. Whatever the request says: a meal needs
+    food, and the window is A-18's quarter hour at the trip's pace.
 
     ``supplies_gap`` (D-88): where the request is silent on resupply, a day's
     stretch with no shop longer than its stop rhythm -- ``break_every``'s
@@ -422,6 +466,22 @@ def _readings(
                     "alternatives": [a.name for a in stop.alternatives],
                 }
             )
+    window = AREA_STRETCH_H * detour_speed_kmh(pacing)
+    for day in variant.days:
+        for stop in day.stops:
+            gap = meal_food_gap(stop, discovered, window)
+            if gap is not None:
+                found.append(
+                    {"reading": "meal_in_food_gap", "day": day.day, **gap, "rider_stop": False}
+                )
+    return found + _supplies_gap_readings(variant, request, pacing, discovered)
+
+
+def _supplies_gap_readings(
+    variant: StageVariant, request: TripRequest, pacing: TripPacing, discovered: Discovered
+) -> list[dict[str, Any]]:
+    """Each day's ``supplies_gap``, where the request is silent on resupply (D-88)."""
+    found: list[dict[str, Any]] = []
     preferences = request.preferences
     if preferences.resupply_every is not None:
         return found

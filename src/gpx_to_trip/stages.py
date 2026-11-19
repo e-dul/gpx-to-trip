@@ -45,7 +45,7 @@ from .models import (
     UnresolvedResolution,
 )
 from .pacing import TripPacing
-from .places import LABEL_CATEGORIES
+from .places import LABEL_CATEGORIES, Place
 from .result import Issue
 from .route_table import DensityBin, ViewBin, density_scan
 from .schedule import (
@@ -66,9 +66,11 @@ from .settlements import (
 )
 from .stops import (
     AREA_STRETCH_H,
+    BACKUP_CATEGORIES,
     DEFAULT_STOP_TARGETS,
     Discovered,
     day_backups,
+    only_service_removed,
     place_day_stops,
 )
 
@@ -812,7 +814,44 @@ def _place(
     backups = day_backups(
         stops, context.discovered, span.from_km, span.to_km, detour_speed_kmh(pacing)
     )
+    record["issues"] += [
+        issue.to_dict()
+        for issue in only_service_removed(
+            stops,
+            context.discovered,
+            span.from_km,
+            span.to_km,
+            _folded_away(schedule, context.discovered, AREA_STRETCH_H * detour_speed_kmh(pacing)),
+        )
+    ]
     return stops, record, backups
+
+
+def _folded_away(
+    schedule: Mapping[str, Any], discovered: Discovered, window_km: float
+) -> list[tuple[Place, str]]:
+    """The services inside the window of each mark the merge folded into a rider's stop.
+
+    What the fold took a stop away from (slice 8d task 8): the rest the rider's
+    Platforma stop absorbed was due beside Rabat, the only shop for 45 km.
+    """
+    lost: list[tuple[Place, str]] = []
+    for found in schedule.get("violations") or []:
+        if found.get("code") != "break_absorbed_by_rider_stop":
+            continue
+        detail = found.get("detail") or {}
+        folded = " and ".join(detail.get("folded") or ["rule"])
+        for km in detail.get("folded_at_km") or []:
+            change = (
+                f"the {folded} mark due at km {km:.1f} folded into the rider's "
+                f"{detail.get('rider_stop')} (km {float(detail.get('rider_stop_at_km') or 0):.1f})"
+            )
+            lost += [
+                (place, change)
+                for place in discovered.places
+                if place.category in BACKUP_CATEGORIES and abs(place.at_km - km) <= window_km
+            ]
+    return lost
 
 
 def _unresolved_note(candidates: Sequence[StopCandidate]) -> list[str]:
@@ -1183,6 +1222,7 @@ def adjust_variant(
         route_windows(view, context.discovered),
         by_day,
     )
+    issues += _adjustments_removed(variant, adjusted, by_day, context.discovered)
     # A settle whose detour is longer than the break is recorded in the day's
     # placement, and the response is what the agent reads: slice 8's second
     # route settled Dino 705 m off the track and nothing on the wire said so.
@@ -1194,6 +1234,53 @@ def adjust_variant(
         and found.get("detail", {}).get("document") is None
     ]
     return adjusted, issues
+
+
+def _adjustments_removed(
+    before: StageVariant,
+    after: StageVariant,
+    by_day: Mapping[int, Sequence[BreakAdjustment]],
+    discovered: Discovered,
+) -> list[Issue]:
+    """The services a day's moves and settles took its breaks off (slice 8d task 8).
+
+    Read against the selected variant's day, break by break: a moved or settled
+    break that took a shop or food place before and none of that category
+    after is what the adjustment took away, and ``only_service_removed`` says
+    so where no stop takes it and it is the stretch's only one. A decline is
+    the rider's or the agent's no to that place, not a removal. Slice 8's first
+    route-2 run moved break 1 from Rabat (km 22.3), the only shop before the
+    meal, to a pond shore, and nothing said so.
+    """
+    places = {f"{p.osm_type}/{p.osm_id}": p for p in discovered.places}
+    issues: list[Issue] = []
+    for number, adjustments in by_day.items():
+        old = next((d for d in before.days if d.day == number), None)
+        new = next((d for d in after.days if d.day == number), None)
+        if old is None or new is None:
+            continue
+        changed = {a.break_id: a for a in adjustments if a.action in ("move", "settle")}
+        now = {s.break_id: s for s in new.stops if s.break_id}
+        lost = []
+        for stop in old.stops:
+            adjustment = changed.get(stop.break_id)
+            ref = stop.placement.place_ref if stop.placement else None
+            if adjustment is None or ref not in places:
+                continue
+            moved = now.get(stop.break_id)
+            taken = moved.placement.place_ref if moved and moved.placement else None
+            if taken in places and places[taken].category == places[ref].category:
+                continue  # one shop for another: nothing taken away
+            lost.append((places[ref], _adjustment_words(adjustment)))
+        issues += only_service_removed(new.stops, discovered, new.start_km, new.end_km, lost)
+    return issues
+
+
+def _adjustment_words(adjustment: BreakAdjustment) -> str:
+    """A move or a settle, as the finding names the change."""
+    if adjustment.action == "move":
+        return f"break {adjustment.break_id} was moved to km {adjustment.at_km:g}"
+    return f"break {adjustment.break_id} was settled on {adjustment.osm_type}/{adjustment.osm_id}"
 
 
 def _move_issue(
