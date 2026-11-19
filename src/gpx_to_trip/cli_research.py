@@ -11,13 +11,12 @@ tagged references, bounded and monitored rather than counted against A-17
 from __future__ import annotations
 
 import argparse
-import json
 import time
 from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
-from .cli_support import add_command, add_run_option, call_parameters, newest_request
+from .cli_support import add_command, add_run_option, call_parameters, read_selected
 from .models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -27,12 +26,14 @@ from .models import (
     RankedPlace,
     Source,
 )
+from .pacing import TripPacing, trip_pacing
 from .prefetch import DEFAULT_LIMIT, host, prefetch, references
 from .ranking import rank_candidates, read_ranking
 from .research import PREFETCH, RANKING
 from .result import Issue, Result
 from .runs import document_read, open_run
-from .stops import discovered_places
+from .stages import detour_speed_kmh
+from .stops import AREA_STRETCH_H, discovered_places
 
 __all__ = ["add_subcommands"]
 
@@ -46,15 +47,14 @@ def _add_rank_candidates(subparsers: Any) -> None:
         "rank-candidates",
         "Cut and order a day's discovered candidates per research topic (stages 1 and 2).",
     )
-    parser.add_argument("--day", type=int, default=1, help="The day ranked (default: 1).")
     parser.add_argument(
-        "--from-km", type=float, default=None, help="Start of the day's span (default: 0)."
-    )
-    parser.add_argument(
-        "--to-km",
-        type=float,
-        default=None,
-        help="End of the day's span (default: the route's length).",
+        "--day",
+        type=int,
+        default=1,
+        help=(
+            "The selected variant's day ranked (default: 1). Its span, its meal and its "
+            "backups are read from the run's selection (D-88)."
+        ),
     )
     parser.add_argument(
         "--places", default=None, help="A discovery pass in the run (default: the run's newest)."
@@ -73,9 +73,34 @@ def _add_rank_candidates(subparsers: Any) -> None:
 
 
 def _handle_rank_candidates(args: argparse.Namespace) -> Result:
-    """Rank the day's candidates per topic and save the ranking as a revision over places."""
+    """Rank the day's candidates per topic and save the ranking as a revision over places.
+
+    The day is the selected variant's: its span is what is ranked, and its meal
+    and the stretches between its stops are what trigger the services (D-88).
+    A run with no selection is refused -- research spends on the days the rider
+    rides, which exist once one is chosen (procedure §5).
+    """
     command = "rank-candidates"
     run = open_run(args.run)
+    selected = read_selected(run, command)
+    if isinstance(selected, Result):
+        if selected.issues and selected.issues[0].code == "selection_missing":
+            return Result.input_error(
+                command,
+                "ranking_without_selection",
+                "This run holds no selection. Run propose-stages and select-variant first: "
+                "the ranking takes the selected day's span, and its meal and backups trigger "
+                "the services (D-88).",
+            )
+        return selected
+    day_plan = next((d for d in selected.variant.days if d.day == args.day), None)
+    if day_plan is None:
+        return Result.input_error(
+            command,
+            "ranking_day_not_selected",
+            f"The selected variant {selected.variant.variant_id} has "
+            f"{len(selected.variant.days)} day(s) and no day {args.day}.",
+        )
     read = document_read(run, "places", args.places)
     if read.path is None:
         return Result.input_error(
@@ -85,23 +110,19 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         )
     try:
         discovered = discovered_places(read.path)
-        length_km = json.loads(read.path.read_text(encoding="utf-8")).get("length_km")
     except (OSError, ValueError, KeyError) as exc:
         return Result.input_error(
             command, "places_unreadable", f"Could not read the pass {read.path}: {exc}"
         )
-    from_km = args.from_km if args.from_km is not None else 0.0
-    to_km = args.to_km if args.to_km is not None else length_km
-    if to_km is None or to_km <= from_km:
-        return Result.input_error(
-            command,
-            "ranking_span_invalid",
-            f"The day's span km {from_km}-{to_km} is empty or unknown; give --from-km and --to-km.",
-        )
+    from_km, to_km = day_plan.start_km, day_plan.end_km
 
     budget = RESEARCH_BUDGETS[args.budget]
-    request, request_path = newest_request(run)
-    preferences = request.preferences if request is not None else None
+    # The request the selection was proposed from, so the priority is the one
+    # the day's stops were weighed with.
+    request = selected.request
+    request_path = selected.proposal.request_record
+    selection_path = str((selected.selection_read.row or {}).get("path"))
+    preferences = request.preferences
     priority = list(preferences.interest_categories) if preferences else []
     places_relative = str(read.row["path"]) if read.row else str(read.path)
     ranking = rank_candidates(
@@ -114,11 +135,14 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         budget=budget.name,
         places_path=places_relative,
         priority=priority,
-        resupply_every=(
-            preferences.resupply_every.every if preferences and preferences.resupply_every else None
+        selected=day_plan,
+        selection=selection_path,
+        variant_id=selected.variant.variant_id,
+        # The merge window at the pace the proposal was made at (A-18, D-85).
+        meal_window_km=AREA_STRETCH_H
+        * detour_speed_kmh(
+            TripPacing.from_assumptions(selected.proposal.pacing) or trip_pacing(request)
         ),
-        speed_kmh=request.rider.avg_speed_kmh if request is not None else None,
-        searched=set(discovered.radius_m),
     )
     version = run.next_number(RANKING, directory="places", numbering="version")
     ranking = ranking.model_copy(
@@ -129,40 +153,40 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         ranking.model_dump(mode="json"),
         directory="places",
         parameters={**call_parameters(args, "day", "budget"), "from_km": from_km, "to_km": to_km},
-        derived_from=[places_relative, *([request_path] if request_path else [])],
+        derived_from=[places_relative, request_path, selection_path],
     )
 
     issues: list[Issue] = []
-    if request_path is None:
+    services = ranking.topic("research-services")
+    if day_plan.backups is None:
         issues.append(
             Issue(
-                code="ranking_without_request",
-                severity="info",
+                code="ranking_without_backups",
+                severity="warning",
                 message=(
-                    "The run holds no request record, so no interest_categories ordered the "
-                    "ranking; every category is ranked alike (D-53)."
+                    f"Day {day_plan.day} of the selection carries no backups: it was proposed "
+                    "before 0.14.0 or without a discovery pass. Only its meal triggers a "
+                    "service; propose-stages and select-variant again for the rest (D-88)."
                 ),
-                detail={},
+                detail={"day": day_plan.day},
             )
         )
-    if ranking.resupply_speed_kmh is not None:
-        issues.append(
-            Issue(
-                code="ranking_resupply_from_minutes",
-                severity="info",
-                message=(
-                    f"The rider's rhythm of {ranking.resupply_every.minutes:g} min "  # type: ignore[union-attr]
-                    f"was cut into {ranking.resupply_every_km:g} km stretches at "
-                    f"{ranking.resupply_speed_kmh:g} km/h, a flat-ground speed; on climbs a "
-                    "stretch takes longer than the rider asked."
-                ),
-                detail={
-                    "minutes": ranking.resupply_every.minutes,  # type: ignore[union-attr]
-                    "km": ranking.resupply_every_km,
-                    "speed_kmh": ranking.resupply_speed_kmh,
-                },
+    elif services is not None:
+        empty = [s for s in services.thin_stretches if s.found == 0]
+        if empty:
+            issues.append(
+                Issue(
+                    code="stretch_without_backups",
+                    severity="info",
+                    message=(
+                        f"{len(empty)} stretch(es) between day {day_plan.day}'s stops hold no "
+                        "food or supplies discovered: "
+                        + ", ".join(f"km {s.from_km:g}-{s.to_km:g}" for s in empty[:10])
+                        + ". Nothing to research there; the report lists them."
+                    ),
+                    detail={"stretches": [s.model_dump() for s in empty[:20]]},
+                )
             )
-        )
     topics = []
     for topic in ranking.topics:
         ranked = topic.ranked()
@@ -175,10 +199,12 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                 "ranked": len(ranked),
                 "cut": topic.cut_counts,
                 "minor_kinds_cut": topic.minor_kinds_cut,
-                # Funnel B: the stretches the rider's rhythm cut, and the long
-                # gaps a single place covers.
-                "stretch_km": topic.stretch_km,
-                "dependencies": [d.model_dump() for d in topic.dependencies],
+                # Funnel B: the selected day's stretches whose backups hold one
+                # option or none (D-88).
+                "thin_stretches": [
+                    {"from_km": t.from_km, "to_km": t.to_km, "found": t.found}
+                    for t in topic.thin_stretches
+                ],
                 "outside_span": topic.outside_span,
                 "cluster_threshold": topic.cluster_threshold,
                 # The dense kilometres and the near-misses, so the factor can be
@@ -216,12 +242,8 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         "to_km": to_km,
         "budget": budget.name,
         "priority": priority,
-        "resupply_every": (
-            ranking.resupply_every.model_dump(exclude_none=True) if ranking.resupply_every else None
-        ),
-        "resupply_every_km": ranking.resupply_every_km,
-        "resupply_speed_kmh": ranking.resupply_speed_kmh,
-        "long_gap_km": ranking.long_gap_km,
+        "selection": selection_path,
+        "variant_id": ranking.variant_id,
         "places_read": read.to_dict(),
         "cluster_factor": ranking.cluster_factor,
         "topics": topics,

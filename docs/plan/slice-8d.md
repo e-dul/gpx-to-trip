@@ -257,6 +257,7 @@ From the readiness review of 2026-11-19, each with the recommendation the build
 takes unless the owner decides otherwise. **Decided by the owner on 2026-11-19: P1, P5
 and P6 as recommended; P2 by decision 4.1, which already settles it.** P3, P4, P8,
 P10 and P12–P17 as recommended; P7, P9 (option B, which amends P1) and P11 as revised.
+P18–P23, task 7's design, put to the owner and accepted as recommended on 2026-11-19.
 
 | # | Question | Recommendation | Task |
 | --- | --- | --- | --- |
@@ -277,6 +278,12 @@ P10 and P12–P17 as recommended; P7, P9 (option B, which amends P1) and P11 as 
 | P15 **decided** | Fixtures for the fit: cases 3 and 5 name no run, and the places come from untracked runs on a private route. | Slice 8's two runs are `20261116T120150Z-single-day-alt` and `20261116T161840Z-single-day-alt` (docs/plan/history.md); which holds each case is read from the runs at task 6 and named in the table. Each case a fixture of OSM places with name, tags, `offset_m` and `at_km` relative to the mark; no track geometry, no rider text. | 6 |
 | P16 **decided** | `_afford_meals` (fewer meals when the budget is short) loses its reason once the meal is beside the budget. | Deleted with task 1; a meal always gets its minutes. | 1 |
 | P17 **decided** | D-63's direction changes: today a rider stop absorbs a break only if at least as long; the merge folds the lower into the higher and keeps the longer length. | D-63 superseded by the merge's `D-` entry rather than amended. | 3 |
+| P18 **decided** | Where task 7's backups live. | `DayPlan.backups: list[StretchBackups] \| None`, one per stretch between stops (start, each stop with a position, end), `found` before the cap, `places` as `NearestCandidate`; None is a day nothing computed. The stops' own places left out, read from `StopPlacement.place_ref`, added for it. | 7 |
+| P19 **decided** | How many backups. | A-20: three per stretch, food and supplies together, by detour. | 7 |
+| P20 **decided** | When they are computed. | By the placement step in `propose-stages` and `adjust-variant`; `save-plan` carries them unchanged; `validate-plan` does not recheck. | 7 |
+| P21 **decided** | "The report lists them." | `save-report` writes *Backups between stops* from the plan, a line per stretch, no marker. | 7 |
+| P22 **decided** | Research only where the day turns on it. | Option A: the services' triggers are `meal` and `sole_backup` from the selected day; `need` and `dependency` go with `LONG_GAP_KM`; D-82 superseded by D-88; `rank-candidates` refused without a selection, its span the day's, `--from-km`/`--to-km` gone. Recorded rankings load with their old triggers null. | 7 |
+| P23 **decided** | When §4.1 asks about services. | `supplies_gap` in `readings` where the request states no `resupply_every` and a day's stretch with no `supplies` place is longer than `break_every`'s interval, else an hour's riding; the food half is task 8's `meal_in_food_gap` in the same list. | 7, 8 |
 
 ## The tasks
 
@@ -384,7 +391,26 @@ records, amends or supersedes in docs/specification.md.
    Done when: the five cases of decision 5's table pass as unit tests over
    their fixtures (P15), with the weights recorded before the fit is run.
 7. **Backups between stops, and research only where the day turns on it**
-   (§ *Backups between stops*, below).
+   (§ *Backups between stops*, below). **Built 2026-11-19**, not yet
+   versioned, as P18–P23 (owner, 2026-11-19: recommendations accepted):
+   `DayPlan.backups`, `stops.day_backups`, `StopPlacement.place_ref`,
+   `BACKUPS_PER_STRETCH`; the ranking's `meal` and `sole_backup` triggers and
+   `thin_stretches`, `rank-candidates` reading the selection
+   (`ranking_without_selection`, `ranking_day_not_selected`,
+   `ranking_without_backups`, `stretch_without_backups`); the `supplies_gap`
+   reading; the report's *Backups between stops*; `read_selected` moved to
+   `cli_support`. A-20 and D-88 recorded, D-82 retired; procedure §4.1 and §5,
+   the skill, the services worker and QuickStart amended. Not yet shown on a
+   run: whether three backups by detour read as a choice (A-20's revisit).
+   **Offline replay** (2026-11-19, scratch copy of
+   `20261118T111127Z-single-day-alt`, stages-v5, `1d-preferred` ranked through
+   `rank_candidates`, since `select-variant` now refuses it: the meal beside the
+   budget pushes it past the duration limit, task 1's known effect). Its six
+   stretches hold 16, 4, 2, 8, 10 and 13 backups, so no `sole_backup` fires and
+   services research shrinks to the meal; the meal folded into the rider's
+   km 42.2 stop finds no food within ±5.5 km (A-18's window at 22 km/h), the
+   km 24.6–81.1 food gap, which task 8's `meal_in_food_gap` reads. The request
+   states `resupply_every`, so no `supplies_gap` reading, as designed.
    Spec: the backup count as an `A-` entry; procedure §5's selection rule
    cited from it.
    Done when: the plan carries, per stretch between stops, the supplies and

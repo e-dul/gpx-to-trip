@@ -17,6 +17,7 @@ from helpers.cli_helpers import (
     _run,
     _run_exiting,
     _searched_run,
+    _selected,
     _sound_plan,
     _write,
 )
@@ -1008,6 +1009,7 @@ def _discovery_run(capsys, tmp_path, rank: bool = True) -> str:
         {"attraction": 2500.0, "food": 300.0, "water": 300.0},
     )
     if rank:
+        _selected(capsys, tmp_path, run)
         _run(capsys, "rank-candidates", "--run", run)
     return run
 
@@ -1107,7 +1109,8 @@ def test_a_research_plan_echoes_the_riders_prose_verbatim(capsys, tmp_path):
     assert echoed["interests"] == ["castles and nice viewpoints"]
     assert echoed["stop_preferences"] == ["quick 5 min stops"]
     assert echoed["declined_places"] == ["way/99"]
-    assert echoed["request_record"] == "input/request-record-v1.json"
+    # The selection's request is v1; the preferences were recorded after it.
+    assert echoed["request_record"] == "input/request-record-v2.json"
 
 
 def test_the_cap_reports_what_it_leaves_unallocated(capsys, tmp_path):

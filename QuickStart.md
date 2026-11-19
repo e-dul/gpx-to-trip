@@ -418,8 +418,14 @@ placed stops, and what they were computed from (D-57). Each break takes a place
 in reach or keeps its search; the rider's resolved stops are decided stops, and
 an unresolved one makes every day provisional. One more variant, `area_based`,
 copies the first's split and offers each break as a stretch with its options
-instead of a place. Each day's `day_characteristics.windows` lists the density
-windows it passes, with their `peak_ratio` (D-58). The response summarises each
+instead of a place. Each day's `backups` lists, per stretch between its stops,
+the food and supplies discovered in it, nearest by detour, at most three, with
+`found` counting them all (A-20, D-88); they take no time in the day. Each
+day's `day_characteristics.windows` lists the density windows it passes, with
+their `peak_ratio` (D-58). Each variant's `readings` lists what §4.1 puts to
+the rider: a stop's reading (`reading: stop`, D-65), and, where the request
+states no `resupply_every`, a day's stretch with no shop longer than its stop
+rhythm (`reading: supplies_gap`, D-88). The response summarises each
 variant — its boundaries, whether it meets the hard limits, its longest day
 and detour — and, where the request states `max_day_duration_h`, each day's
 `spare_time`: the deadline, `day_end_time`, the buffer, the room left with the
@@ -541,24 +547,26 @@ Cut and order a day's discovered candidates per research topic — stages 1
 and 2 of the research funnel (D-78).
 
 ```bash
-uv run gpx-to-trip rank-candidates --run runs/20261031T192249Z-multi-day \
-  --day 1 --from-km 0 --to-km 64.6
+uv run gpx-to-trip rank-candidates --run runs/20261031T192249Z-multi-day --day 1
 ```
 
-Writes `places/ranking-v<N>.json`, a revision over the run's newest discovery
-pass. Per topic — `research-sights` over `attraction` and `natural`,
-`research-services` over `food`, `supplies` and `water` — it holds every place
-of the day's span with its rank, or the stage-1 reason it was cut
-(`out_of_reach` past 500 m, `minor_kind`, `unnamed` for the sights), and the
+The day is the selected variant's: its span, its meal and its backups come
+from the run's selection, and a run with none is refused
+(`ranking_without_selection`, D-88). Writes `places/ranking-v<N>.json`, a
+revision over the run's newest discovery pass. Per topic — `research-sights`
+over `attraction` and `natural`, `research-services` over `food`, `supplies`
+and `water` — it holds every place of the day's span with its rank, or the
+stage-1 reason it was cut (`minor_kind`, `unnamed` for the sights), and the
 clusters, each ranked once through a representative. The order is the
 request's `interest_categories`, then spread: one equal span per retrieval of
-the `--budget`'s quota, filled round-robin. The services rank by the rider's
-`resupply_every` first — its stretches are their spans, the best of each
-`trigger: need` — then a long gap's one cover, `dependency` (D-82); the
-response gives each topic's `stretch_km` and `dependencies`. A cluster is a run of kilometres
+the `--budget`'s quota, filled round-robin. The services rank the day's meal
+first — the place it took, else the best food in its window, `trigger: meal` —
+then each stretch between its stops whose backups hold one option, that
+option as `sole_backup` (D-88); the response gives `thin_stretches`, a stretch
+with `found: 0` holding nothing to research. A cluster is a run of kilometres
 whose in-reach count is at least three times the day's median, with two or
 more places stage 1 kept. The response gives the cut counts per reason and per
-minor kind, what sits between 500 and 800 m, the clusters with
+minor kind, the clusters with
 `cluster_threshold` and `cluster_bins` (each dense or near-miss kilometre's
 counts), the top of each order and the day's pass-by list. Computation only, so a
 re-rank costs no query.
@@ -678,8 +686,8 @@ field saying which tool reads it (D-81): `interests` and `stop_preferences`,
 the agent's to read; `interest_categories`, an order (D-53);
 `declined_places`, OSM refs `save-research-plan` refuses a plan carrying; and
 `resupply_every` and `break_every`, each `{every: {km | minutes}, minutes,
-prefer}`: the services' trigger (D-82), with `minutes` a resupply stop of that
-length, without them backups only; and the rider's break rhythm, without
+prefer}`: with `minutes` a resupply stop of that length, without them the
+backups every day lists, and stated, no `supplies_gap` reading (D-88); and the rider's break rhythm, without
 `minutes` the effort budget's share (D-81).
 A
 provenance key may reach one level in, `"preferences.interests"`, so each
@@ -737,7 +745,7 @@ message names the first eight, which is what the event log keeps.
 `source_ids` names the discovery source each listed category cites. A name here
 is not a match (D-55).
 
-`--stretches` is a view over the run's route bins instead (D-82): the route cut
+`--stretches` is a view over the run's route bins instead (D-88): the route cut
 into stretches that hold a service and stretches that hold none — *km 0–30: 4
 food; km 30–64: none* — over `food`, `supplies` and `water` unless
 `--category` names others, `--from-km`/`--to-km` bounding it. A run of fewer

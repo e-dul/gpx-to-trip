@@ -678,3 +678,42 @@ def test_a_request_that_is_not_a_single_day_needs_a_pass_that_searched_overnight
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"overnight_not_searched"}
+
+
+# --- the §4.1 reading of a day's supplies gap (slice 8d task 7, D-88) --------
+
+
+def _gap_readings(capsys, tmp_path, single_day_gpx, **request) -> list[dict]:
+    """A 60 km day with shops at km 5 and km 50: km 5-50 holds none."""
+    shops = [
+        _found("Sklep A", 5.0, category="supplies", osm_id=901),
+        _found("Sklep B", 50.0, category="supplies", osm_id=902),
+    ]
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 60, extra=shops, days=1, **request)
+    code, envelope = _run(capsys, "propose-stages", "--run", run)
+    assert code == EXIT_OK, envelope
+    readings = envelope["data"]["variants"][0]["readings"]
+    return [r for r in readings if r["reading"] == "supplies_gap"]
+
+
+def test_a_silent_request_reads_a_supplies_gap_longer_than_an_hours_riding(
+    capsys, tmp_path, single_day_gpx
+):
+    (gap,) = _gap_readings(capsys, tmp_path, single_day_gpx)
+
+    assert (gap["day"], gap["from_km"], gap["to_km"], gap["length_km"]) == (1, 5.0, 50.0, 45.0)
+    # An hour at the rider's 20 km/h: the effort model's mark spacing (A-12).
+    assert (gap["rhythm_km"], gap["rhythm"]) == (20.0, "effort")
+
+
+def test_a_supplies_gap_is_read_against_the_riders_break_rhythm(capsys, tmp_path, single_day_gpx):
+    shorter = {"break_every": {"every": {"km": 50}, "minutes": 5}}
+
+    assert _gap_readings(capsys, tmp_path, single_day_gpx, preferences=shorter) == []
+
+
+def test_a_stated_resupply_rhythm_is_not_asked_about_again(capsys, tmp_path, single_day_gpx):
+    """The rider said what they want; the day's backups answer it (D-88)."""
+    stated = {"resupply_every": {"every": {"km": 10}}}
+
+    assert _gap_readings(capsys, tmp_path, single_day_gpx, preferences=stated) == []

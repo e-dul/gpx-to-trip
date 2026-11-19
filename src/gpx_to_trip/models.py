@@ -424,8 +424,9 @@ class RiderPreferences(StrictModel):
     - ``extra_categories``: ``find-places-along-route`` fetches them beside
       the first pass (slice 8b decision 8).
     - ``declined_places``: ``save-research-plan`` refuses a plan carrying one.
-    - ``resupply_every``: ``rank-candidates``' funnel B trigger, and the
-      stretch view of ``query-places``; with ``minutes``, stop placement.
+    - ``resupply_every``: the stretch view of ``query-places``, and whether
+      ``propose-stages`` reads a supplies gap (D-88); with ``minutes``, stop
+      placement.
     - ``break_every``: stop placement, in place of the effort model's marks
       (slice 8d decision 2).
     """
@@ -474,12 +475,12 @@ class RiderPreferences(StrictModel):
     resupply_every: StopRhythm | None = Field(
         default=None,
         description=(
-            "How often the rider wants a shop within reach, in the unit they used: "
-            "rank-candidates ranks one services stretch per interval (funnel B's trigger). "
-            "With minutes, each interval is a resupply stop of that length in the day; "
-            "without, the shops are backups listed between the plan's stops and the day "
-            "holds no time for them -- 'resupply about every 30 min as optional'. None "
-            "means the rider stated no rhythm, and only a long gap triggers."
+            "How often the rider wants a shop within reach, in the unit they used. With "
+            "minutes, each interval is a resupply stop of that length in the day; without, "
+            "the shops are the backups every plan lists between its stops and the day holds "
+            "no time for them -- 'resupply about every 30 min as optional'. None means the "
+            "rider stated no rhythm, and propose-stages reads the day's supplies gaps for "
+            "\u00a74.1 (D-88)."
         ),
     )
     break_every: StopRhythm | None = Field(
@@ -1141,6 +1142,14 @@ class StopPlacement(StrictModel):
             "the position the decision stated. The stop's own at_km is the place's."
         ),
     )
+    place_ref: Annotated[str, Field(pattern=PLACE_REF_PATTERN)] | None = Field(
+        default=None,
+        description=(
+            "The discovered place the stop took, as its OpenStreetMap ref ('node/123'): what "
+            "the day's backups leave out and rank-candidates reads the meal by (slice 8d task "
+            "7). None for a stop that stayed a position, an area, and a plan saved before 0.14.0."
+        ),
+    )
     within_stop_time: bool | None = Field(
         default=None,
         description=(
@@ -1434,6 +1443,36 @@ class OvernightArea(StrictModel):
     uncertainties: list[str] = Field(default_factory=list)
 
 
+class StretchBackups(StrictModel):
+    """The shops and food places between two of a day's stops (slice 8d task 7, A-20).
+
+    The closest existing type is :class:`StopSearch`, which holds the nearest
+    candidates around one stop that stayed a position; it cannot hold the
+    invariant this exists for: **a stretch bounded by two stops, and every
+    service discovered inside it counted**, so a stretch with one option reads
+    apart from one with five whatever the cap lists. Backups are not stops:
+    they take no time in the day, and a rider who wants one as a stop asks for
+    it (``resupply_every`` with minutes).
+    """
+
+    from_km: NonNegativeFloat = Field(description="The stop, or the day's start, it runs from.")
+    to_km: NonNegativeFloat = Field(description="The stop, or the day's end, it runs to.")
+    found: int = Field(
+        ge=0,
+        description=(
+            "Every food and supplies place discovered inside the stretch, the stops' own "
+            "places left out, before the cap."
+        ),
+    )
+    places: list[NearestCandidate] = Field(
+        default_factory=list,
+        description=(
+            "The first BACKUPS_PER_STRETCH of them by detour, then along the route; delta_km "
+            "is from the stretch's start. Mapped, not verified open (D-11)."
+        ),
+    )
+
+
 class DayPlan(StrictModel):
     """One riding day of the plan."""
 
@@ -1449,6 +1488,15 @@ class DayPlan(StrictModel):
     ascent_m: NonNegativeFloat | None = None
     stops: list[PlannedStop] = Field(default_factory=list)
     overnight: OvernightArea | None = None
+    backups: list[StretchBackups] | None = Field(
+        default=None,
+        description=(
+            "Per stretch between the day's stops, the food and supplies discovered in it, "
+            "by detour and capped (slice 8d task 7, A-20). None where nothing computed them "
+            "-- a day placed without a discovery pass, or a plan saved before 0.14.0 -- which "
+            "is not a day without backups."
+        ),
+    )
     boundary_reason: BoundedText | None = Field(
         default=None,
         description=(
@@ -2130,36 +2178,24 @@ class RankedPlace(StrictModel):
         ),
     )
     cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")
-    trigger: Literal["need", "dependency", "spread"] | None = Field(
+    trigger: Literal["meal", "sole_backup", "spread"] | None = Field(
         default=None,
         description=(
-            "Services only: why it ranks where it does. need -- the best of its "
-            "resupply_every stretch; dependency -- the one place covering a long gap; spread "
-            "-- the rest, round-robin over the spans. Null for places to see and unranked "
-            "entries."
+            "Services only: why it ranks where it does (D-88). meal -- the selected day's "
+            "meal place, or the best food in its window; sole_backup -- the one option of a "
+            "stretch between the day's stops; spread -- the rest, round-robin over the spans. "
+            "Null for places to see, unranked entries, and a ranking recorded before 0.14.0 "
+            "under D-82's need and dependency."
         ),
     )
 
-
-class DependencyGap(StrictModel):
-    """A long gap in one service the other services cover once or not at all.
-
-    The closest existing type is ``survey.Gap``, a gap in one category over the
-    whole route; it cannot hold what funnel B ranks on: the day's gap among the
-    places in reach, and the single place standing in it (slice 8a funnel B).
-    """
-
-    category: str
-    from_km: NonNegativeFloat
-    to_km: NonNegativeFloat
-    length_km: NonNegativeFloat
-    covered_by: str | None = Field(
-        default=None,
-        description=(
-            "The one place of another service inside the gap, ranked as a dependency. Null "
-            "where none is: nothing to research, and a finding for placement."
-        ),
-    )
+    @model_validator(mode="before")
+    @classmethod
+    def _before_0_14(cls, data: Any) -> Any:
+        # D-82's triggers, superseded by D-88: what they said is not what these say.
+        if isinstance(data, dict) and data.get("trigger") in {"need", "dependency"}:
+            return {**data, "trigger": None}
+        return data
 
 
 class RankedCluster(StrictModel):
@@ -2233,24 +2269,23 @@ class TopicRanking(StrictModel):
     outside_span: int = Field(
         default=0, ge=0, description="The topic's discovered places outside the day's span."
     )
-    stretch_km: PositiveFloat | None = Field(
-        default=None,
-        description=(
-            "Services only: the resupply_every stretch the spans are cut by. Null where the "
-            "rider stated no rhythm and the spans are the quota's."
-        ),
-    )
-    dependencies: list[DependencyGap] = Field(
+    thin_stretches: list[StretchBackups] = Field(
         default_factory=list,
-        description="Services only: the long gaps covered once or not at all.",
+        description=(
+            "Services only: the selected day's stretches between stops whose backups hold one "
+            "option or none (D-88). One is that option's sole_backup; none is a finding with "
+            "nothing to research."
+        ),
     )
 
     @model_validator(mode="before")
     @classmethod
-    def _no_offset_cut(cls, data: Any) -> Any:
-        # Recorded before 0.14.0, under D-31's offset cut, which is gone (D-86).
+    def _before_0_14(cls, data: Any) -> Any:
+        # Recorded before 0.14.0: D-31's offset cut (D-86) and D-82's stretches and
+        # long gaps (D-88), all gone.
         if isinstance(data, dict):
-            return {k: v for k, v in data.items() if k != "near_reach"}
+            gone = {"near_reach", "stretch_km", "dependencies"}
+            return {k: v for k, v in data.items() if k not in gone}
         return data
 
     def ranked(self) -> list[RankedPlace]:
@@ -2273,12 +2308,19 @@ class CandidateRanking(StrictModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _no_offset_cut(cls, data: Any) -> Any:
-        # Recorded before 0.14.0, under D-31's offset cut, which is gone (D-86).
+    def _before_0_14(cls, data: Any) -> Any:
+        # Recorded before 0.14.0: D-31's offset cut (D-86) and D-82's rhythm and
+        # long gap (D-88), all gone.
         if isinstance(data, dict):
-            return {
-                k: v for k, v in data.items() if k not in {"reach_offset_m", "near_reach_offset_m"}
+            gone = {
+                "reach_offset_m",
+                "near_reach_offset_m",
+                "resupply_every",
+                "resupply_every_km",
+                "resupply_speed_kmh",
+                "long_gap_km",
             }
+            return {k: v for k, v in data.items() if k not in gone}
         return data
 
     version: PositiveInt = 1
@@ -2292,24 +2334,16 @@ class CandidateRanking(StrictModel):
     priority: list[str] = Field(
         default_factory=list, description="The request's interest_categories (D-53)."
     )
-    resupply_every: RouteInterval | None = Field(
-        default=None,
-        description="The interval of the request's resupply_every, as the rider stated it.",
-    )
-    resupply_every_km: PositiveFloat | None = Field(
-        default=None,
-        description=("resupply_every as a distance: as stated, or minutes at resupply_speed_kmh."),
-    )
-    resupply_speed_kmh: PositiveFloat | None = Field(
+    selection: OneLine | None = Field(
         default=None,
         description=(
-            "The speed a rhythm in minutes was turned into km at: the rider's avg_speed_kmh, "
-            "else the project's flat speed. A flat-ground figure, labelled as such; null "
-            "where the rider gave km."
+            "The stage selection whose day the services were triggered from (D-88): its "
+            "stops cut the stretches, and its meal is researched. None on a ranking recorded "
+            "before 0.14.0."
         ),
     )
-    long_gap_km: PositiveFloat | None = Field(
-        default=None, description="The gap length past which a single cover is a dependency."
+    variant_id: OneLine | None = Field(
+        default=None, description="The selected variant the day is read from."
     )
     cluster_factor: float
     topics: list[TopicRanking]

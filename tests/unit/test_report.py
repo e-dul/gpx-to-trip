@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.report import SECTIONS, StopCounts, not_searched, report_template
+from gpx_to_trip.report import (
+    BACKUPS_HEADING,
+    SECTIONS,
+    StopCounts,
+    backup_lines,
+    not_searched,
+    report_template,
+)
 
 
 def _plan(*stops: dict) -> dict:
@@ -88,3 +95,53 @@ def test_a_register_whose_pass_is_not_found_says_so_rather_than_naming_none():
     text = report_template("run", 1, None, None, [], None, None)
 
     assert "which categories it did not search is not stated here" in text
+
+
+def test_the_backups_are_written_per_stretch_by_code_and_unknown_stays_unknown():
+    """Slice 8d task 7: the report lists the backups; the agent does not type them."""
+    plan = {
+        "days": [
+            {
+                "day": 1,
+                "backups": [
+                    {
+                        "from_km": 0.0,
+                        "to_km": 31.5,
+                        "found": 4,
+                        "places": [
+                            {
+                                "category": "supplies",
+                                "name": "Dino",
+                                "at_km": 22.3,
+                                "detour_min": 1.2,
+                                "source_id": "osm-node-1",
+                            },
+                            {
+                                "category": "food",
+                                "name": None,
+                                "what": "amenity=cafe",
+                                "at_km": 24.0,
+                                "detour_min": None,
+                                "source_id": "osm-node-2",
+                            },
+                        ],
+                    },
+                    {"from_km": 31.5, "to_km": 64.7, "found": 0, "places": []},
+                ],
+            },
+            {"day": 2},
+        ]
+    }
+
+    lines = backup_lines(plan)
+
+    assert lines[0] == (
+        "- Day 1, km 0–31.5: 4 found — Dino (supplies, km 22.3, 1 min out and back); "
+        "amenity=cafe (food, km 24.0); and 2 more."
+    )
+    assert lines[1] == "- Day 1, km 31.5–64.7: no food or supplies discovered."
+    assert lines[2].startswith("- Day 2: not computed") and "unknown, not none" in lines[2]
+    report = report_template("r", 1, "plans/plan-v1.json", 1, [], backups=lines)
+    assert f"## {BACKUPS_HEADING}" in report
+    assert report.index(f"## {SECTIONS[0][0]}") < report.index(f"## {BACKUPS_HEADING}")
+    assert report.index(f"## {BACKUPS_HEADING}") < report.index(f"## {SECTIONS[1][0]}")

@@ -2,7 +2,8 @@
 
 The response envelope every subcommand prints, the parser that reports a usage
 error inside that envelope, the projection a caller reads one figure through,
-and the options every subcommand declares the same way. Separate from
+the options every subcommand declares the same way, and the run's selection
+read once for the commands acting on it (``read_selected``). Separate from
 :mod:`gpx_to_trip.cli` so a command module can use them without importing the
 module that imports it.
 """
@@ -11,16 +12,26 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import dataclass
 from typing import Any, NoReturn
 
-from .models import RequestRecord, TripRequest
+from .models import (
+    RequestRecord,
+    StageProposal,
+    StageSelection,
+    StageVariant,
+    StopCandidates,
+    TripRequest,
+)
 from .output import dumps
 from .result import EXIT_INPUT_ERROR, Issue, Result
-from .runs import Run, document_read
+from .runs import DocumentRead, Run, document_read
+from .stops import discovered_places
 
 __all__ = [
     "FieldPathError",
     "JsonArgumentParser",
+    "Selected",
     "add_command",
     "add_field_option",
     "add_run_option",
@@ -29,6 +40,7 @@ __all__ = [
     "outside_run_issues",
     "progress",
     "project",
+    "read_selected",
 ]
 
 
@@ -247,3 +259,74 @@ def newest_request(run: Run) -> tuple[TripRequest | None, str | None]:
     except (OSError, ValueError):
         return None, None
     return record.request, str(read.row["path"]) if read.row else None
+
+
+@dataclass(frozen=True)
+class Selected:
+    """What the run's selection names, read once for every command that acts on it."""
+
+    selection_read: DocumentRead
+    proposal: StageProposal
+    request: TripRequest
+    discovered: Any
+    candidates: list[Any]
+    variant: StageVariant
+
+
+def read_selected(run: Run, command: str) -> Selected | Result:
+    """The selection's variant, and the proposal, request, pass and candidates behind it.
+
+    Read from what the selection names rather than from the run's newest of
+    each, so a later proposal or pass never mixes into the variant chosen.
+    """
+    selection_read = document_read(run, "selection")
+    if selection_read.path is None or selection_read.row is None:
+        return Result.input_error(
+            command,
+            "selection_missing",
+            "This run holds no selection. Run select-variant first.",
+        )
+    try:
+        selection = StageSelection.model_validate_json(
+            selection_read.path.read_text(encoding="utf-8")
+        )
+        stages_path = str((selection_read.row.get("derived_from") or [])[0])
+        stages_row = next(
+            (row for row in run.documents("stages") if row.get("path") == stages_path), {}
+        )
+        proposal = StageProposal.model_validate_json(
+            (run.path / stages_path).read_text(encoding="utf-8")
+        )
+        request: TripRequest = RequestRecord.model_validate_json(
+            (run.path / proposal.request_record).read_text(encoding="utf-8")
+        ).request
+        discovered = discovered_places(run.path / proposal.places)
+        candidates_path = next(
+            (
+                path
+                for path in stages_row.get("derived_from") or []
+                if any(row.get("path") == path for row in run.documents("stop-candidates"))
+            ),
+            None,
+        )
+        candidates = (
+            StopCandidates.model_validate_json(
+                (run.path / candidates_path).read_text(encoding="utf-8")
+            ).candidates
+            if candidates_path
+            else []
+        )
+    except (OSError, ValueError, KeyError, IndexError) as exc:
+        return Result.input_error(
+            command,
+            "selection_inputs_unreadable",
+            f"Could not read what the selection {selection_read.path} rests on: {exc}",
+        )
+    variant = next((v for v in proposal.variants if v.variant_id == selection.variant_id), None)
+    if variant is None:
+        return Result.input_error(
+            command,
+            "variant_not_found",
+            f"{stages_path} holds no variant {selection.variant_id!r}, which the selection names.",
+        )
+    return Selected(selection_read, proposal, request, discovered, candidates, variant)

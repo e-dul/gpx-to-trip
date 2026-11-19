@@ -18,7 +18,10 @@ the placement of a day's agreed spare minutes into that same message, so
 placing them costs no separate exchange. 1.9v (slice 8d) has §4.1 put a day
 below the effort floor to the rider (`stop_time_below_effort_floor`, D-85), and
 places a break inside its window by the detour it takes, counted in the day
-(D-86, in place of D-31's reach budget). Where docs/specification.md or
+(D-86, in place of D-31's reach budget); every day lists its backups between
+stops, and the services are researched only where the day turns on one — its
+meal and each stretch with a single backup — with §4.1's services question
+asked only where a day's readings name a gap (D-88, in place of D-82). Where docs/specification.md or
 docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
@@ -517,8 +520,10 @@ See the executive summary §5.1 for what such a suggestion should contain.
 - **Gives:** one exchange with the rider, and its answer in the request record
   or in a note.
 - **Code owns:** what is cut before anything is spent and the order of the
-  rest, per topic (D-78); which services are candidates — by the rider's
-  stated resupply rhythm, then a long gap one place covers (D-82); each day's
+  rest, per topic (D-78); which services are candidates — the selected day's
+  meal, then each stretch between its stops whose backups hold one option
+  (D-88); where a request silent on resupply leaves a day a supplies gap
+  longer than its stop rhythm (`supplies_gap` in `readings`, D-88); each day's
   room and whether it is put to the rider (`spare_time` in `propose-stages` and
   `adjust-variant`, D-68); the readings of a rider's stop whose place does not
   serve its purpose (`readings`, D-65); each day whose breaks fall below the
@@ -543,11 +548,12 @@ exist and before research spends anything:
   first stages left: how many places of each kind, then the places research
   would take, each with what its own reference says it is — labelled as the
   crowd-sourced line it is — the claims research would settle about it and
-  what the run already holds on each. For the services, where along the route
-  a rider can resupply and where not, beside the rider's stated rhythm —
-  *km 0–30: 4 shops; km 30–64: none* — and two questions: what food and
-  supplies to find near each main stop (a sight, the meal), and where to
-  resupply between them. Ask what to leave out and what to add. An addition
+  what the run already holds on each. For the services, the meal and the
+  stretches whose one backup research would check, and each `supplies_gap`
+  reading as the question it is — *km 5–50 has no shop; carry enough, or name
+  a stop?* A day whose backups hold two or more per stretch and no gap reading
+  raises no services question: the plan lists the backups. Ask what to leave
+  out and what to add. An addition
   and a decline are each a new request version with the rider's words (D-42):
   an added place is researched as the rider's, and a declined one cannot reach
   a research plan (D-67). A rider who keeps the selection is a note.
@@ -599,8 +605,9 @@ own, and neither borrows from the other (D-36). Stages 1 to 4 have run by now
 — the cut, the order, the places' own references, the rider's checkpoint
 (§4.1) — so this step is stage 5: the selection recorded as a research plan,
 a floor and a cap per candidate (D-77), and one brief per topic derived from
-it (D-79). A service is a candidate where the rider's rhythm or a long gap put
-it (D-82), or where the rider asked for one. Whether water is available is
+it (D-79). A service is a candidate where the selected day turns on it — its
+meal, or the one backup of a stretch between its stops (D-88) — or where the
+rider asked for one. Whether water is available is
 researched only on a stretch discovery's water row leaves thin — its sources
 are the shops and food places as well as the taps (D-35) — never as a check of
 every tap.

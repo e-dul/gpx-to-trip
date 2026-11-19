@@ -393,11 +393,13 @@ without a word). Judgement; nothing checks it.
   (run them first). Show the counts per category the ranking left, then the
   names you would take from its top, each with its prefetched `first_line`
   labelled *Wikipedia*, the claims it would settle and each claim's lead or
-  *no lead*. For the services, show `query-places --stretches --run <run>`
-  beside the rider's `resupply_every`, and ask what to find near each main
-  stop (a sight, the meal) and where to resupply between them. Read the
-  request's `preferences` first; they are easy to lose in a long run. Then ask
-  what to leave out and what to add.
+  *no lead*. For the services, name the ranking's `meal` and `sole_backup`
+  entries — the places research would check — and put each `readings` entry
+  with `reading: supplies_gap` as its question ("km 5–50 has no shop; carry
+  enough, or name a stop?"). With neither, there is no services question: the
+  plan lists the day's backups (D-88). Read the request's `preferences` first;
+  they are easy to lose in a long run. Then ask what to leave out and what to
+  add.
 - **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
   buffer of room before its deadline. Ask *whether* to fill it and with how
@@ -448,11 +450,13 @@ question — both are code, and the first lines help the rider decide. A
 changed request (§4.1's answers) is a new rank:
 
 ```bash
-uv run gpx-to-trip rank-candidates --run <run> --day <n> --from-km <a> --to-km <b>
+uv run gpx-to-trip rank-candidates --run <run> --day <n>
 uv run gpx-to-trip prefetch-references --run <run>
 ```
 
-`rank-candidates` cuts and orders each topic (D-78); its response gives the
+`rank-candidates` ranks the selected variant's day — its span, its meal and
+its backups come from the selection, so it runs after `select-variant` and is
+refused before it (D-88). It cuts and orders each topic (D-78); its response gives the
 cut counts, the clusters, the top of each order and the pass-by list.
 `prefetch-references` fetches the ranked candidates' Wikipedia summaries and
 websites, outside the quota (D-80). **Run it in the background** — it takes
@@ -488,12 +492,13 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   `models.py` gives each one's bar). What you want beyond them is the
   candidate's `note`. Two topics may research one place for different claims,
   never the same claim (refused).
-- **The services' candidates are the ranking's triggers.** Each ranked
-  service carries one: `need`, the best of a `resupply_every` stretch;
-  `dependency`, the one place covering a long gap (`dependencies` names the
-  gap, and one with `covered_by: null` is a finding for step 6, nothing to
-  research); `spread`, the rest. Take the `need` and `dependency` entries, and
-  what the rider asked for at §4.1 as `selected_by: rider`. With none of them,
+- **The services' candidates are the ranking's triggers** (D-88). Each ranked
+  service carries one: `meal`, the day's meal place or the best food in its
+  window; `sole_backup`, the one option of a stretch between the day's stops
+  (`thin_stretches` names it, and one with `found: 0` is a stretch with
+  nothing to research, `stretch_without_backups`); `spread`, the rest. Take
+  the `meal` and `sole_backup` entries, and what the rider asked for at §4.1 as
+  `selected_by: rider`. With none of them,
   the topic has no candidates — a legitimate, recorded outcome
   `save-research-plan` writes itself (`not_delegated`, D-70).
 - **Read its `preferences` echo**: the rider's `interests` and
@@ -737,7 +742,8 @@ points, so exported distances differ slightly from those requested (D-07).
 verbatim, the sections §9 requires, and a header naming the plan version and
 the documents that version was built from. **Edit that file in place**: the
 prose is yours, the structure is not, and the notice is not yours to retype or
-reword.
+reword. The *Backups between stops* section is written whole from the
+plan's `backups` (D-88): it has no marker, and a backup is not a stop to add.
 
 **Each section's `TO WRITE` marker states what that section has to carry.**
 Read them in the file rather than from here; they are the requirement, and

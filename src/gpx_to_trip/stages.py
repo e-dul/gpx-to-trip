@@ -40,6 +40,7 @@ from .models import (
     StageVariant,
     StopCandidate,
     StopSpan,
+    StretchBackups,
     TripRequest,
     UnresolvedResolution,
 )
@@ -67,6 +68,7 @@ from .stops import (
     AREA_STRETCH_H,
     DEFAULT_STOP_TARGETS,
     Discovered,
+    day_backups,
     place_day_stops,
 )
 
@@ -736,8 +738,9 @@ def _place(
     context: StopContext,
     area_h: float | None,
     adjustments: Sequence[BreakAdjustment] = (),
-) -> tuple[list[PlannedStop], dict[str, Any]]:
-    """The day's stops through the one placement step (D-40), and what it was run with.
+) -> tuple[list[PlannedStop], dict[str, Any], list[StretchBackups]]:
+    """The day's stops through the one placement step (D-40), what it was run with,
+    and the backups between them (slice 8d task 7).
 
     The legs are the view's, at the trip's pace -- the same ones that budgeted
     the day -- so a break moves by the figures that placed it.
@@ -805,7 +808,11 @@ def _place(
     }
     if adjustments:
         record["adjustments"] = [a.model_dump(mode="json") for a in adjustments]
-    return stops, record
+    # Cut at the stops as placed, so a move or a settle moves the stretches.
+    backups = day_backups(
+        stops, context.discovered, span.from_km, span.to_km, detour_speed_kmh(pacing)
+    )
+    return stops, record, backups
 
 
 def _unresolved_note(candidates: Sequence[StopCandidate]) -> list[str]:
@@ -860,8 +867,9 @@ def _variant(
         )
         name_breaks(schedule["stops"], number)
         stops: list[PlannedStop] = []
+        backups: list[StretchBackups] | None = None
         if context is not None:
-            stops, placement = _place(
+            stops, placement, backups = _place(
                 span,
                 schedule,
                 number,
@@ -903,6 +911,7 @@ def _variant(
                 distance_km=round(span.distance_km, 3),
                 ascent_m=span.ascent_m,
                 stops=stops,
+                backups=backups,
                 schedule=schedule,
                 provisional=bool(unresolved),
                 uncertainties=unresolved,

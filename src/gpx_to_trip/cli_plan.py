@@ -35,7 +35,14 @@ from .models import (
 )
 from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
 from .ranking import apply_ranking, read_ranking
-from .report import SECTIONS, StopCounts, not_searched, report_template
+from .report import (
+    BACKUPS_HEADING,
+    SECTIONS,
+    StopCounts,
+    backup_lines,
+    not_searched,
+    report_template,
+)
 from .request import plan_input_issues
 from .research import (
     BRIEF,
@@ -1990,13 +1997,15 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         issues.append(_unvalidated(plan_relative, plan_version, validation))
 
     stops = None
+    backups = None
     if plan_relative is not None:
         try:
-            stops = StopCounts.of(
-                json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
-            )
+            plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
+            stops = StopCounts.of(plan_document)
+            backups = backup_lines(plan_document)
         except (OSError, ValueError):
-            stops = None  # the header then states no granularity rather than a wrong one
+            # The header then states no granularity rather than a wrong one.
+            stops = backups = None
 
     unsearched = _plan_pass_unsearched(run, built_from)
 
@@ -2011,6 +2020,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             built_from,
             stops,
             unsearched,
+            backups,
         ),
         directory="",
         suffix=".md",
@@ -2027,7 +2037,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "plan_derived_from": built_from,
         "not_searched": None if unsearched is None else [name for name, _ in unsearched],
         "sections": [heading for heading, _ in SECTIONS]
-        + (["To refine with the rider"] if stops is not None and stops.areas else []),
+        + (["To refine with the rider"] if stops is not None and stops.areas else [])
+        + ([BACKUPS_HEADING] if backups is not None else []),
         "markers": len(SECTIONS) + (1 if stops is not None and stops.areas else 0),
         "stops": None
         if stops is None

@@ -27,6 +27,7 @@ Nothing here touches the network. Reading the files is the command line's job.
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import json
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -38,12 +39,14 @@ from . import survey
 from .clock import add_hours
 from .models import (
     NearestCandidate,
+    PlannedStop,
     StopAlternative,
     StopHours,
     StopPlacement,
     StopSearch,
     StopSpan,
     StopWeight,
+    StretchBackups,
 )
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, Place, priority_rank
@@ -61,6 +64,8 @@ from .weights import CandidateWeight, candidate_weight, is_researched, purpose_o
 __all__ = [
     "AREA_OPTIONS",
     "AREA_STRETCH_H",
+    "BACKUPS_PER_STRETCH",
+    "BACKUP_CATEGORIES",
     "DECIDED_POSITION_TOLERANCE_KM",
     "DEFAULT_STOP_TARGETS",
     "DETOUR_FACTOR",
@@ -73,6 +78,7 @@ __all__ = [
     "arrival_times",
     "break_reading",
     "cheapest_to_reach",
+    "day_backups",
     "detour_min",
     "discovered_places",
     "match_issues",
@@ -81,6 +87,7 @@ __all__ = [
     "place_decided",
     "purpose_reading",
     "stop_search",
+    "supplies_gaps",
     "unmatched_note",
     "window_km",
 ]
@@ -150,6 +157,13 @@ DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
 # count over the stretch is the figure; the options are what a rider or §6
 # chooses between, and a list of forty is a search result, not a choice.
 AREA_OPTIONS = 3
+
+# How many backups a stretch between two stops lists, food and supplies
+# together, by detour (A-20, slice 8d task 7). A-18's three options for the
+# same reason: a choice, not a search result. A starting figure, fitted on the
+# closing run; ``StretchBackups.found`` keeps the count past it.
+BACKUPS_PER_STRETCH = 3
+BACKUP_CATEGORIES: tuple[str, ...] = ("food", "supplies")
 
 
 @dataclass(frozen=True)
@@ -262,6 +276,7 @@ class StopMatch:
         return StopPlacement(
             placed_by="decision" if self.decided else rule,  # type: ignore[arg-type]
             position_at_km=self.stop.at_km,
+            place_ref=f"{self.place.osm_type}/{self.place.osm_id}",
             within_stop_time=detour <= self.stop.minutes + 1e-9,
             weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
             researched=self.researched,
@@ -731,6 +746,101 @@ def stop_search(match: StopMatch, discovered: Discovered) -> StopSearch:
             for place in match.nearest
         ],
     )
+
+
+def day_backups(
+    stops: Sequence[PlannedStop],
+    discovered: Discovered,
+    from_km: float,
+    to_km: float,
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
+) -> list[StretchBackups]:
+    """The food and supplies between each pair of the day's stops (slice 8d task 7, A-20).
+
+    The day is cut at its start, at every stop with a position and at its end;
+    a stretch holds the places of ``BACKUP_CATEGORIES`` strictly inside it, the
+    stops' own places left out, and lists the first ``BACKUPS_PER_STRETCH`` by
+    detour, then along the route. One object matched in both categories counts
+    once. Backups take no time in the day: a rider who wants a shop as a stop
+    says so in ``resupply_every`` with minutes, and placement makes it one.
+    """
+    taken = {
+        stop.placement.place_ref
+        for stop in stops
+        if stop.placement is not None and stop.placement.place_ref
+    }
+    cuts = sorted(
+        {
+            round(from_km, 3),
+            round(to_km, 3),
+            *(
+                round(stop.at_km, 3)
+                for stop in stops
+                if stop.at_km is not None and from_km < stop.at_km < to_km
+            ),
+        }
+    )
+    services: dict[str, Place] = {}
+    for place in discovered.places:
+        ref = f"{place.osm_type}/{place.osm_id}"
+        if place.category in BACKUP_CATEGORIES and ref not in taken:
+            services.setdefault(ref, place)
+    stretches = []
+    for lo, hi in itertools.pairwise(cuts):
+        inside = sorted(
+            (p for p in services.values() if lo < p.at_km < hi),
+            key=lambda p: (p.offset_m, p.at_km, p.osm_id),
+        )
+        stretches.append(
+            StretchBackups(
+                from_km=lo,
+                to_km=hi,
+                found=len(inside),
+                places=[
+                    NearestCandidate(
+                        category=place.category,
+                        name=place.name,
+                        what=", ".join(
+                            f"{key}={value}"
+                            for key, value in survey.identifying_tags(
+                                place, CATEGORIES[place.category]
+                            ).items()
+                        )
+                        or None,
+                        at_km=place.at_km,
+                        delta_km=round(place.at_km - lo, 3),
+                        offset_m=place.offset_m,
+                        detour_min=round(detour_min(place, speed_kmh), 1),
+                        source_id=f"osm-{place.osm_type}-{place.osm_id}",
+                    )
+                    for place in inside[:BACKUPS_PER_STRETCH]
+                ],
+            )
+        )
+    return stretches
+
+
+def supplies_gaps(
+    discovered: Discovered, from_km: float, to_km: float, longer_than_km: float
+) -> list[tuple[float, float]] | None:
+    """The day's stretches with no ``supplies`` place longer than ``longer_than_km`` (D-88).
+
+    Between consecutive supplies places, the day's ends included, among
+    everything discovery found within the category's radius. None where the
+    pass did not search supplies: a gap nothing looked for is unknown, not a
+    stretch without a shop.
+    """
+    if "supplies" not in discovered.radius_m:
+        return None
+    marks = sorted(
+        p.at_km for p in discovered.places if p.category == "supplies" and from_km < p.at_km < to_km
+    )
+    bounds = [from_km, *marks, to_km]
+    return [
+        (round(lo, 3), round(hi, 3))
+        for lo, hi in itertools.pairwise(bounds)
+        if hi - lo > longer_than_km + 1e-9
+    ]
 
 
 def match_issues(matches: Sequence[StopMatch]) -> list[Issue]:
@@ -1558,6 +1668,7 @@ def place_decided(
     stop["placement"] = StopPlacement(
         placed_by="decision",
         position_at_km=at_km,
+        place_ref=f"{place.osm_type}/{place.osm_id}",
         within_stop_time=within,
         weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
         researched=weighed,

@@ -193,6 +193,7 @@ facts. Revisit them when evidence changes.
 | A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
 | A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it, within the category radius discovery searched, the best three by D-87's weight named as options (amended 2026-11-19, D-86: the reach budget's offset term is gone). The same window bounds where a named break may settle and a lower mark folds (D-85, D-86). Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/schedule.py` (D-58), which is also the window of the merge of marks (D-85). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-9.md). |
 | A-19 | A candidate's weight is per purpose, on a base of 1.0. **Kind**, by what the place is: for a break, a viewpoint +1.25, a historic sight +1.0, another attraction +0.75, food +0.25; for a meal, food +1.0; for a resupply, a shop +1.0, food +0.5; for a visit, a viewpoint +1.25, a historic sight +1.0, an attraction or museum +0.75. **Comfort**, for a break alone: roofed +0.5, seating +0.25. **Everywhere**: named +0.5, documented +0.25, contactable +0.25, researched +0.5, the rider's `interest_categories` +0.5, the stop's own `prefer` (a break rhythm's, or supplies for a break holding the resupply) +0.75, mapped shut on arrival −0.5. A minor kind (D-78) earns no kind, priority or preference term. Figures in `src/gpx_to_trip/weights.py` (D-87). Fitted against the five rider corrections slice 8d recorded on both example routes (`tests/fixtures/places/weight-cases.json`): each passes, case 1 with Fort Ostróg on the track ahead of the viaduct the rider took, tied second — both sights, the shelter rejected (owner, 2026-11-19). | Provisional | A rider overrules a pick the weights make on a third route, or slice 9's labelled set (docs/plan/slice-9.md) shows the five cases were reproduced by weights that still choose badly. |
+| A-20 | A stretch between two of a day's stops lists at most three backups, food and supplies together, nearest by detour first, and counts every one it holds past that (`BACKUPS_PER_STRETCH`, `stops.py`; D-88). Three for A-18's reason: a choice, not a search result. A stretch whose backups hold one option or none is where the day turns on a service. | Provisional, a starting figure (slice 8d task 7, 2026-11-19) | The closing run's rider finds the three nearest are one village's and wants them spread along the stretch, or wants food and supplies listed apart. |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
@@ -2658,7 +2659,8 @@ selection it would research, from the tools' output rather than its own
 composition (procedure §4.1, the funnel's stage 4): the counts per category the
 ranking left (D-78), the ranked names with stage 3's first line labelled
 *Wikipedia* (D-80), the claims each would settle and each claim's lead; for
-the services, the stretch view beside the rider's `resupply_every` (D-82).
+the services, each day's `supplies_gap` reading and the stretch view beside the
+rider's `resupply_every`, and the meal and sole backups the ranking put first (D-88).
 It asks what to leave out and what to add. **An addition** is a new request
 version naming the place, and the plan carries it as `selected_by: rider` — in
 the first research plan, not a second pass. **A declined place** is
@@ -3220,7 +3222,7 @@ the rider can ride (`limits`) or how they ride (`rider`, D-54).
 | `interest_categories` | `resolve-stops`, `propose-stages`, `rank-candidates` (D-53) |
 | `stop_preferences` | the agent; echoed by `save-research-plan` |
 | `declined_places` | `save-research-plan`, which refuses a plan carrying one (D-67) |
-| `resupply_every` | `rank-candidates`' services trigger and `query-places --stretches` (D-82); with `minutes`, stop placement (slice 8d) |
+| `resupply_every` | `query-places --stretches`, and whether `propose-stages` reads a supplies gap (D-88); with `minutes`, stop placement (slice 8d) |
 | `break_every` | stop placement, in place of the effort model's marks (slice 8d) |
 
 `declined_places` holds OpenStreetMap refs (`way/123`), each once, read by the
@@ -3258,45 +3260,6 @@ need with no grouping saying whose it is); `resupply_every` as one figure in
 km (a rider in minutes would have the agent convert it, a figure nobody gave);
 a declined place by name (a name matches several objects; the ref is what a
 plan's candidate is).
-
-### D-82 — The services are ranked by the rider's need, then the long gap
-
-`rank-candidates`' services funnel has two triggers of its own, and the trigger
-is the ranking's, not the worker's (`ranking.rank_candidates`):
-
-- **The rider's need.** With `resupply_every` stated, the day is cut into
-  stretches of that length (minutes at the rider's `avg_speed_kmh`, else the
-  project's flat speed, reported as `ranking_resupply_from_minutes`), the
-  spans are the stretches rather than the quota's, and the best of each stretch
-  ranks first, `trigger: need`. Inside a stretch the order is the rider's
-  priority, then a shop (`food`, `supplies`) before a tap, a name, the nearer.
-- **The long gap.** A gap in one service among the places in reach longer than
-  `LONG_GAP_KM` (30 km, a starting figure; kept unexercised after slice 8a's
-  runs, where no gap on route 2 passed it and no dependency fired) that the
-  other services cover with one place makes that place a `dependency`, ranked
-  after the need's first round; one with none is reported in `dependencies`
-  with `covered_by: null`, a finding with nothing to research.
-- The rest is `spread`, round-robin as D-78's.
-
-`query-places --stretches` rolls the route bins (D-23) into stretches that hold
-a service and stretches that hold none, a run of fewer than 5 km with none
-staying inside the stretch around it, with the rider's `resupply_every` beside
-them; a stretch with none longer than the rhythm is reported
-(`stretch_longer_than_resupply_every`). It is what the rider is shown at §4.1.
-
-The services worker researches its brief as given: it no longer reads gap
-figures or decides whether to spend (`.claude/agents/research-services.md`).
-
-Reason: slice 8's runs on route 2 had the rider name Zawonia and Siedlec both
-times, though discovery held both, and "resupply about every 30 min" reached no
-tool. Across 14 runs, web research settled a service only from a chain's
-standard hours and the Sunday-trading calendar, so what a services retrieval
-buys is decided by where it is spent, which is the ranking's.
-
-Rejected: the gaps as the default trigger (the rider's stated need is what the
-runs asked for, the gap the safety net); the worker deciding from gap figures
-in its brief (selection inside the worker, invisible to the ranking); a
-settlement as the stretch's unit (slice 8b's).
 
 ### D-83 — A settlement is a category that labels the route, not a service
 
@@ -3413,8 +3376,9 @@ categories, so a break searching it says *not searched*; written by
 `save-report` as a *Not searched* row per category into the report's Source
 register, from the pass the plan was derived from (slice 8b task 11), not left
 to the prose; left out of
-`rank-candidates`' long-gap dependencies and `query-places --stretches`, which
-name it. `propose-stages` refuses a request that is not a single day over a
+`query-places --stretches`, which names it, and of the day's `supplies_gap`
+reading, which is unknown rather than read where supplies was not searched
+(D-88). `propose-stages` refuses a request that is not a single day over a
 pass without `overnight` (`overnight_not_searched`).
 
 Reason: route 2 (`20261118T111127Z`) reported a 95.7 km water gap from one
@@ -3565,6 +3529,54 @@ at the arrival hour is `shut_on_arrival`, the one term that subtracts.
 admit (D-86), and a researched café 1.5 km off is still eleven minutes out and
 back for a five-minute stop.
 
+### D-88 — Backups between stops, and services research only where the day turns on one
+
+Supersedes D-82 (slice 8d task 7, owner 2026-11-19; built 2026-11-19).
+
+- **Backups.** Each day of a variant carries, per stretch between its stops —
+  the day's start, each stop with a position, its end — the food and supplies
+  discovered inside it, the stops' own places left out, nearest by detour first
+  and capped by A-20, with the count past the cap (`DayPlan.backups`,
+  `stops.day_backups`). Computed by the placement step in `propose-stages` and
+  again in `adjust-variant`, so a move or a settle moves the stretches; carried
+  into the plan unchanged (D-57); listed by `save-report` under its own heading.
+  None is a day nothing computed, never one without backups. A backup takes no
+  time: a rider who wants a shop as a stop states `resupply_every` with minutes,
+  and placement makes it one (D-85).
+- **What the services funnel ranks first.** `rank-candidates` ranks the
+  selected variant's day and is refused without a selection
+  (`ranking_without_selection`); its span is the day's, not a flag. Its
+  services rank, ahead of the spread: the day's **meal** — the place it took,
+  else the best food inside its window — then each stretch's **sole backup**,
+  the one option of a stretch whose backups hold one. A stretch whose backups
+  hold none is listed in `thin_stretches` with nothing to research
+  (`stretch_without_backups`, info). The trigger is the ranking's, not the
+  worker's, and the services worker researches its brief as given.
+- **What §4.1 asks.** Where the request states no `resupply_every`,
+  `propose-stages`' `readings` lists each day's stretch with no `supplies` place
+  longer than its stop rhythm — `break_every`'s interval, else an hour's riding
+  at the trip's pace, the effort model's spacing (A-12) — as `supplies_gap`;
+  the meal whose stretch holds no food is `meal_in_food_gap` in the same list
+  (slice 8d task 8). A rider who stated `resupply_every` said what they want,
+  and the backups answer it. `query-places --stretches` stays the view of where
+  a rider can resupply, beside the rider's `resupply_every`
+  (`stretch_longer_than_resupply_every`).
+
+Reason: slice 8's runs on route 2 had the rider name Zawonia and Siedlec both
+times though discovery held both, and "resupply about every 30 min as optional"
+was answered by a scratch script listing shops within 400 m per 11 km. D-82
+cut the day into the rider's stretches and researched the best of each, and its
+long-gap trigger never fired on either route: research was spent on stretches
+holding five shops while nothing listed the shops a rider could fall back on.
+Across 14 runs web research settled a service only from a chain's standard
+hours and the Sunday-trading calendar, so it is worth spending where one place
+is all the stretch has, and on the meal.
+
+Rejected: D-82's triggers kept beside these (two rules, and the agent would
+still take everything they put forward); backups as stops (time nobody asked
+for); a supplies gap asked about whatever the request says (a question the
+rider already answered).
+
 ## 10. Retired ids
 
 An id is never reused. A retired entry is deleted from the section that held
@@ -3581,3 +3593,4 @@ entry that replaced it, not here.
 | D-31 | 2026-11-19 | D-86 |
 | D-32 | 2026-11-19 | D-87 |
 | D-63 | 2026-11-19 | D-85 |
+| D-82 | 2026-11-19 | D-88 |

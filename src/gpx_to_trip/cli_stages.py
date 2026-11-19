@@ -5,12 +5,18 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from . import research
-from .cli_support import add_command, add_run_option, call_parameters, outside_run_issues
+from .cli_support import (
+    Selected,
+    add_command,
+    add_run_option,
+    call_parameters,
+    outside_run_issues,
+    read_selected,
+)
 from .geo import cumulative_distances_m, point_at_km
 from .gpx_io import GpxError, load_track
 from .models import (
@@ -24,6 +30,7 @@ from .models import (
     TripRequest,
 )
 from .pacing import DEFAULT_FLAT_SPEED_KMH, TripPacing, trip_pacing
+from .ranking import interval_km
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
 from .route_table import ViewBin, route_view
@@ -33,6 +40,7 @@ from .stages import (
     StopContext,
     adjust_variant,
     day_counts,
+    detour_speed_kmh,
     minimum_days,
     overnight_areas,
     propose_variants,
@@ -40,7 +48,7 @@ from .stages import (
     summary_issues,
     with_daylight,
 )
-from .stops import discovered_places, in_reach, window_km
+from .stops import Discovered, discovered_places, in_reach, supplies_gaps, window_km
 
 __all__ = ["add_subcommands"]
 
@@ -280,7 +288,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
                 "max_preferred_delta_km": v.max_preferred_delta_km,
                 "preference_breaches": v.preference_breaches,
                 "detour_m": v.detour_m,
-                "readings": _readings(v),
+                "readings": _readings(v, request, pacing, discovered),
                 "spare_time": spare_time(v, request.limits),
                 "days": _days(v),
             }
@@ -383,26 +391,58 @@ def _duration(hours: Any) -> dict[str, Any] | None:
     return {"minutes": minutes, "text": text or "0 min"}
 
 
-def _readings(variant: StageVariant) -> list[dict[str, Any]]:
-    """The stops whose reading the agent has to act on, one line each (slice 7b, D-65).
+def _readings(
+    variant: StageVariant, request: TripRequest, pacing: TripPacing, discovered: Discovered
+) -> list[dict[str, Any]]:
+    """What the agent has to put to the rider at §4.1, one line each.
 
-    A rule-placed break with a kilometre to move to, and a rider's stop whose
-    place does not serve its purpose: a stop that is not an area and carries
-    alternatives. An area break's alternatives are its options, already the
-    stop. The alternatives themselves are in the document.
+    ``stop`` (slice 7b, D-65): a rule-placed break with a kilometre to move to,
+    or a rider's stop whose place does not serve its purpose -- a stop that is
+    not an area and carries alternatives. An area break's alternatives are its
+    options, already the stop; the alternatives themselves are in the document.
+
+    ``supplies_gap`` (D-88): where the request is silent on resupply, a day's
+    stretch with no shop longer than its stop rhythm -- ``break_every``'s
+    interval, else an hour's riding at the trip's flat pace, the effort
+    model's mark spacing (A-12). A rider who stated ``resupply_every`` said
+    what they want, and the day's backups answer it.
     """
-    found = []
+    found: list[dict[str, Any]] = []
     for day in variant.days:
         for stop in day.stops:
             if stop.span is not None or not stop.alternatives:
                 continue
             found.append(
                 {
+                    "reading": "stop",
                     "day": day.day,
                     "stop": stop.name,
                     "at_km": stop.at_km,
                     "rider_stop": stop.candidate_id is not None,
                     "alternatives": [a.name for a in stop.alternatives],
+                }
+            )
+    preferences = request.preferences
+    if preferences.resupply_every is not None:
+        return found
+    speed = detour_speed_kmh(pacing)
+    every = preferences.break_every
+    rhythm_km, _ = interval_km(every.every, speed) if every is not None else (speed, None)
+    if not rhythm_km:
+        return found
+    for day in variant.days:
+        gaps = supplies_gaps(discovered, day.start_km, day.end_km, rhythm_km)
+        for lo, hi in gaps or []:
+            found.append(
+                {
+                    "reading": "supplies_gap",
+                    "day": day.day,
+                    "from_km": lo,
+                    "to_km": hi,
+                    "length_km": round(hi - lo, 3),
+                    "rhythm_km": round(rhythm_km, 3),
+                    "rhythm": "break_every" if every is not None else "effort",
+                    "rider_stop": False,
                 }
             )
     return found
@@ -676,77 +716,6 @@ def _research_not_merged(merged_path: Path | None, plan_path: Path | None) -> Is
     )
 
 
-@dataclass(frozen=True)
-class _Selected:
-    """What the run's selection names, read once for every command that acts on it."""
-
-    selection_read: DocumentRead
-    proposal: StageProposal
-    request: TripRequest
-    discovered: Any
-    candidates: list[Any]
-    variant: StageVariant
-
-
-def _selected(run: Run, command: str) -> _Selected | Result:
-    """The selection's variant, and the proposal, request, pass and candidates behind it.
-
-    Read from what the selection names rather than from the run's newest of
-    each, so a later proposal or pass never mixes into the variant chosen.
-    """
-    selection_read = document_read(run, "selection")
-    if selection_read.path is None or selection_read.row is None:
-        return Result.input_error(
-            command,
-            "selection_missing",
-            "This run holds no selection to adjust. Run select-variant first.",
-        )
-    try:
-        selection = StageSelection.model_validate_json(
-            selection_read.path.read_text(encoding="utf-8")
-        )
-        stages_path = str((selection_read.row.get("derived_from") or [])[0])
-        stages_row = next(
-            (row for row in run.documents("stages") if row.get("path") == stages_path), {}
-        )
-        proposal = StageProposal.model_validate_json(
-            (run.path / stages_path).read_text(encoding="utf-8")
-        )
-        request: TripRequest = RequestRecord.model_validate_json(
-            (run.path / proposal.request_record).read_text(encoding="utf-8")
-        ).request
-        discovered = discovered_places(run.path / proposal.places)
-        candidates_path = next(
-            (
-                path
-                for path in stages_row.get("derived_from") or []
-                if any(row.get("path") == path for row in run.documents("stop-candidates"))
-            ),
-            None,
-        )
-        candidates = (
-            StopCandidates.model_validate_json(
-                (run.path / candidates_path).read_text(encoding="utf-8")
-            ).candidates
-            if candidates_path
-            else []
-        )
-    except (OSError, ValueError, KeyError, IndexError) as exc:
-        return Result.input_error(
-            command,
-            "selection_inputs_unreadable",
-            f"Could not read what the selection {selection_read.path} rests on: {exc}",
-        )
-    variant = next((v for v in proposal.variants if v.variant_id == selection.variant_id), None)
-    if variant is None:
-        return Result.input_error(
-            command,
-            "variant_not_found",
-            f"{stages_path} holds no variant {selection.variant_id!r}, which the selection names.",
-        )
-    return _Selected(selection_read, proposal, request, discovered, candidates, variant)
-
-
 def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     """Recompute the run's selected variant with the draft's adjustments, and save it.
 
@@ -772,7 +741,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
             "the draft lists the adjustments only.",
         )
 
-    selected = _selected(run, ADJUST)
+    selected = read_selected(run, ADJUST)
     if isinstance(selected, Result):
         return selected
     selection_read, proposal, request = (
@@ -853,7 +822,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "research": research_relative,
         "adjustments": len(draft.adjustments),
         "meets_hard_limits": adjusted.meets_hard_limits,
-        "readings": _readings(adjusted),
+        "readings": _readings(adjusted, request, pacing, discovered),
         "spare_time": spare_time(adjusted, request.limits),
         "days": _days(adjusted),
     }
@@ -885,7 +854,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     takes is the adjust step's, through ``adjust-variant``.
     """
     run = open_run(args.run)
-    selected = _selected(run, QUERY_BREAK)
+    selected = read_selected(run, QUERY_BREAK)
     if isinstance(selected, Result):
         return selected
     current = _current_variant(run, selected)
@@ -971,7 +940,7 @@ def _researched(run: Run) -> set[tuple[str, int]] | Result:
         )
 
 
-def _current_variant(run: Run, selected: _Selected) -> tuple[StageVariant, str] | Result:
+def _current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str] | Result:
     """The selection's variant as the newest adjustment of it left it, and where it was read."""
     path = selected.selection_read.row["path"]
     adjustments = [

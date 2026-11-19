@@ -15,26 +15,24 @@ topic, over one day's span:
    priority order, so the order bites where the ranking holds more than the
    quota admits. A run of dense kilometres is a cluster, ranked once.
 
-Funnel B, the services, has two rules of its own (§ *Funnel B*): the
-rider's ``resupply_every`` cuts the day into stretches and the best of each
-ranks first (``need``), and a long gap in one service that the others cover
-once makes that one place a ``dependency``. The trigger is the ranking's,
-not the worker's.
+Funnel B, the services, ranks first where the selected day turns on a
+service (D-88): the day's meal (``meal``), then the one option of each
+stretch between its stops whose backups hold one (``sole_backup``). A stretch
+whose backups hold none is reported with nothing to research. The trigger is
+the ranking's, not the worker's.
 
-Three figures here are starting figures, kept unfitted after slice 8a's two
-runs on route 2 (D-78 and D-82 record what the runs showed):
-``CLUSTER_FACTOR``, ``LONG_GAP_KM`` and the minor kinds. No offset cuts a
-place: the category radius discovery searched is the one bound (D-86).
+Two figures here are starting figures, kept unfitted after slice 8a's two
+runs on route 2 (D-78 records what the runs showed): ``CLUSTER_FACTOR`` and
+the minor kinds. No offset cuts a place: the category radius discovery
+searched is the one bound (D-86).
 Pure but for ``read_ranking``: no network.
 """
 
 from __future__ import annotations
 
-import itertools
-import math
 import statistics
 from collections import Counter
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -42,12 +40,14 @@ from typing import Any
 from .models import (
     CandidateRanking,
     ClusterBin,
-    DependencyGap,
+    DayPlan,
+    PlannedStop,
     RankedCluster,
     RankedPlace,
     ResearchPlan,
     ResearchTopic,
     RouteInterval,
+    StretchBackups,
     TopicRanking,
 )
 from .pacing import DEFAULT_FLAT_SPEED_KMH
@@ -57,7 +57,6 @@ from .result import Issue
 __all__ = [
     "CLUSTER_FACTOR",
     "FUNNELS",
-    "LONG_GAP_KM",
     "MINOR_KINDS",
     "PASS_BY_PER_DAY",
     "Funnel",
@@ -85,13 +84,6 @@ CLUSTER_REPORT_SHARE = 0.5
 # The tags that make a cluster member fetchable at stage 3, which is what
 # chooses the member that stands for the cluster.
 REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
-
-# A gap in one service longer than this, which the other services cover with
-# one place or none, makes that place a dependency (funnel B). The starting
-# figure is discovery's gap warning (survey.DEFAULT_GAP_WARNING_KM); route 2's
-# food gap was 56.5 km and its supplies gap 25.6 km. Kept, unexercised, after
-# route 2's two runs: no dependency fired (D-82).
-LONG_GAP_KM = 30.0
 
 # The services that are a shop. Water is an addition beside them, not the
 # base: inside a stretch a shop ranks before a tap.
@@ -122,8 +114,8 @@ class Funnel:
     unnamed_is_cut: bool
     minor_kinds: bool
     clusters: bool
-    # Funnel B: the rider's resupply rhythm and the long gaps trigger, and a
-    # shop ranks before a tap.
+    # Funnel B: the selected day's meal and thin stretches trigger, and a shop
+    # ranks before a tap.
     resupply: bool = False
 
 
@@ -177,23 +169,21 @@ def rank_candidates(
     places_path: str,
     priority: Sequence[str] = (),
     cluster_factor: float = CLUSTER_FACTOR,
-    resupply_every: RouteInterval | None = None,
-    speed_kmh: float | None = None,
-    long_gap_km: float = LONG_GAP_KM,
-    searched: Collection[str] | None = None,
+    selected: DayPlan | None = None,
+    selection: str | None = None,
+    variant_id: str | None = None,
+    meal_window_km: float | None = None,
 ) -> CandidateRanking:
     """Each funnel's cut and order over the day's span, and the day's pass-by list.
 
     ``quotas`` is the budget's quota per worker: a topic's spans are one per
-    retrieval, so the spread is the quota's -- except for the services when
-    the rider stated ``resupply_every``, whose spans are its stretches.
-    ``source_ids`` are the discovery sources per category, carried so a brief
-    cites them (D-41). ``speed_kmh`` is the rider's own, for a rhythm in
-    minutes. ``searched`` is the categories the pass searched, None for all: a
-    service it did not search has no gap, since none of its places is known
-    (slice 8b decision 8).
+    retrieval. ``source_ids`` are the discovery sources per category, carried
+    so a brief cites them (D-41). ``selected`` is the selected variant's day,
+    whose meal and backups trigger the services (D-88); ``selection`` and
+    ``variant_id`` name where it was read. ``meal_window_km`` is the merge
+    window either side of a meal, A-18's quarter hour at the trip's pace: where
+    the meal's food is looked for when its place serves no meal.
     """
-    every_km, speed = interval_km(resupply_every, speed_kmh)
     topics = [
         _rank_topic(
             worker,
@@ -205,9 +195,8 @@ def rank_candidates(
             quota=quotas.get(worker),
             priority=priority,
             cluster_factor=cluster_factor,
-            stretch_km=every_km if funnel.resupply else None,
-            long_gap_km=long_gap_km,
-            searched=searched,
+            selected=selected if funnel.resupply else None,
+            meal_window_km=meal_window_km,
         )
         for worker, funnel in FUNNELS.items()
     ]
@@ -220,10 +209,8 @@ def rank_candidates(
         places=places_path,
         budget=budget,
         priority=list(priority),
-        resupply_every=resupply_every,
-        resupply_every_km=every_km,
-        resupply_speed_kmh=speed,
-        long_gap_km=long_gap_km,
+        selection=selection,
+        variant_id=variant_id,
         cluster_factor=cluster_factor,
         topics=topics,
         pass_by=pass_by,
@@ -307,9 +294,8 @@ def _rank_topic(
     quota: int | None,
     priority: Sequence[str],
     cluster_factor: float,
-    stretch_km: float | None = None,
-    long_gap_km: float = LONG_GAP_KM,
-    searched: Collection[str] | None = None,
+    selected: DayPlan | None = None,
+    meal_window_km: float | None = None,
 ) -> TopicRanking:
     everything = _entries(discovered, funnel.categories, source_ids)
     inside = [e for e in everything if from_km <= e.at_km <= to_km]
@@ -337,12 +323,8 @@ def _rank_topic(
         e for e in entries if e.cut is None and (e.cluster is None or e.ref in representatives)
     ]
 
-    if stretch_km and to_km > from_km:
-        spans = max(1, math.ceil((to_km - from_km) / stretch_km - 1e-9))
-        width = stretch_km
-    else:
-        spans = max(1, quota or 1)
-        width = (to_km - from_km) / spans if to_km > from_km else 1.0
+    spans = max(1, quota or 1)
+    width = (to_km - from_km) / spans if to_km > from_km else 1.0
     by_span: dict[int, list[RankedPlace]] = {}
     span_of: dict[str, int] = {}
     for unit in units:
@@ -352,17 +334,7 @@ def _rank_topic(
     for members in by_span.values():
         members.sort(key=lambda e: _key(e, priority, funnel.resupply))
 
-    dependencies = (
-        _dependencies(
-            entries,
-            [c for c in funnel.categories if searched is None or c in searched],
-            from_km,
-            to_km,
-            long_gap_km,
-        )
-        if funnel.resupply
-        else []
-    )
+    thin = _thin_stretches(selected) if selected is not None else []
     ranks: dict[str, tuple[int, int]] = {}
     triggers: dict[str, str] = {}
 
@@ -371,15 +343,18 @@ def _rank_topic(
             ranks[entry.ref] = (len(ranks) + 1, span_of[entry.ref])
             triggers[entry.ref] = trigger
 
-    # Funnel B: the rider's stated need first, the best of each stretch; then
-    # the safety trigger, each long gap's one cover along the route.
-    if funnel.resupply and stretch_km:
-        for index in sorted(by_span):
-            take(by_span[index][0], "need")
-    by_ref = {u.ref: u for u in units}
-    for gap in dependencies:
-        if gap.covered_by in by_ref:
-            take(by_ref[gap.covered_by], "dependency")
+    # Funnel B: where the selected day turns on a service (D-88) -- its meal,
+    # then the one option of each stretch between its stops that holds one.
+    if selected is not None:
+        by_ref = {u.ref: u for u in units}
+        for stop in _meals(selected):
+            meal = _meal_place(stop, units, priority, meal_window_km)
+            if meal is not None:
+                take(meal, "meal")
+        for stretch in thin:
+            sole = _backup_ref(stretch)
+            if sole in by_ref:
+                take(by_ref[sole], "sole_backup")
     depth = 0
     while len(ranks) < len(units):
         for index in sorted(by_span):
@@ -412,49 +387,55 @@ def _rank_topic(
         cut_counts=dict(sorted(cut_counts.items())),
         minor_kinds_cut=dict(sorted(minor.items())),
         outside_span=len(everything) - len(inside),
-        stretch_km=stretch_km if funnel.resupply else None,
-        dependencies=dependencies,
+        thin_stretches=thin,
     )
 
 
-def _dependencies(
-    entries: Sequence[RankedPlace],
-    categories: Sequence[str],
-    from_km: float,
-    to_km: float,
-    long_gap_km: float,
-) -> list[DependencyGap]:
-    """Each service's long gaps among the kept places, and their single cover.
+def _thin_stretches(selected: DayPlan) -> list[StretchBackups]:
+    """The day's stretches between stops whose backups hold one option or none."""
+    return [stretch for stretch in selected.backups or [] if stretch.found <= 1]
 
-    A gap runs between consecutive kept places of one service, the day's ends
-    included. Past ``long_gap_km``, the kept places of the other services
-    inside it are D-35's coverage; one is a dependency, none is a gap nothing
-    covers -- reported, with nothing to research.
+
+def _backup_ref(stretch: StretchBackups) -> str | None:
+    """The OSM ref of a stretch's one backup, from the source id it cites."""
+    if stretch.found != 1 or not stretch.places:
+        return None
+    _, osm_type, osm_id = stretch.places[0].source_id.split("-", 2)
+    return f"{osm_type}/{osm_id}"
+
+
+def _meals(selected: DayPlan) -> list[PlannedStop]:
+    """The day's stops that are its meal, a merged one included (slice 8d decision 3)."""
+    return [stop for stop in selected.stops if stop.kind == "meal" or "meal" in stop.purposes]
+
+
+def _meal_place(
+    stop: PlannedStop,
+    units: Sequence[RankedPlace],
+    priority: Sequence[str],
+    window_km: float | None = None,
+) -> RankedPlace | None:
+    """What research takes for a meal: its own place, else the best food in its window.
+
+    The place the meal took where it is a service. Otherwise the first food
+    place by stage 2's order inside the meal's window: an area's span, a
+    position's search window, or ``window_km`` either side of a place that
+    serves no meal -- the rider's lake, which a meal folded into (D-85). None
+    where the window holds no food, or none is known.
     """
-    kept = [e for e in entries if e.cut is None]
-    found: list[DependencyGap] = []
-    for category in categories:
-        marks = sorted(e.at_km for e in kept if category in e.categories)
-        bounds = [from_km, *marks, to_km]
-        for lo, hi in itertools.pairwise(bounds):
-            if hi - lo <= long_gap_km:
-                continue
-            covering = sorted(
-                (e for e in kept if category not in e.categories and lo < e.at_km < hi),
-                key=lambda e: e.at_km,
-            )
-            if len(covering) > 1:
-                continue
-            found.append(
-                DependencyGap(
-                    category=category,
-                    from_km=round(lo, 3),
-                    to_km=round(hi, 3),
-                    length_km=round(hi - lo, 3),
-                    covered_by=covering[0].ref if covering else None,
-                )
-            )
-    return sorted(found, key=lambda g: (g.from_km, g.category))
+    by_ref = {u.ref: u for u in units}
+    if stop.placement is not None and stop.placement.place_ref in by_ref:
+        return by_ref[stop.placement.place_ref]
+    if stop.span is not None:
+        lo, hi = stop.span.from_km, stop.span.to_km
+    elif stop.search is not None and stop.search.window_km:
+        lo, hi = stop.search.window_km
+    elif stop.at_km is not None and window_km is not None:
+        lo, hi = stop.at_km - window_km, stop.at_km + window_km
+    else:
+        return None
+    food = [u for u in units if "food" in u.categories and lo <= u.at_km <= hi]
+    return min(food, key=lambda u: _key(u, priority, True)) if food else None
 
 
 def _clusters(

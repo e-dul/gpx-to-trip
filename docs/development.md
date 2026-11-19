@@ -96,7 +96,7 @@ current commit.
 | `prefetch` | Stage 3: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80) |
 | `runs` | Run directories and manifests |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version |
-| `cli_support` | The envelope, the parser that reports a usage error in it, `--run` |
+| `cli_support` | The envelope, the parser that reports a usage error in it, `--run`, and the run's selection read once for every command acting on it (`read_selected`) |
 | `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli` | `main`, the exception mapping, the event log, parser assembly |
 
@@ -702,7 +702,7 @@ description.
 | `places/places-<NNN>.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources-<NNN>.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
 | `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category and terrain, with no time: the trip's pace is applied by `route_view` where the request is known (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
-| `places/ranking-v<N>.json` | `rank-candidates` | A revision over the discovery pass in its row: per research topic over one day, every place with its rank or its stage-1 cut, the clusters, and the pass-by list (D-78) |
+| `places/ranking-v<N>.json` | `rank-candidates` | A revision over the discovery pass in its row: per research topic over one day, every place with its rank or its stage-1 cut, the clusters, the services' triggers from the selected day and its thin stretches (D-88), and the pass-by list (D-78) |
 | `stops/stop-candidates-v<N>.json` | `resolve-stops`, then `save-stop-candidates` or `settle-stop` | One candidate per request line §3.1 read: the line verbatim, the agent's reading, the outcome (a place, a position, or unresolved with the options it considered), the request version and the pass it was resolved against (D-55). `-v1` is the tool's match; a later version is the agent's choice or a re-run against a newer request |
 | `plans/day-<n>-judgement.json` | the agent | The day's date, assumptions, uncertainties, overnight area, `boundary_reason` and provisional state: what no tool can calculate (`schema --model day-judgement`). It belongs in the run, not in a scratch directory: it is the input the day's prose rests on, and `save-plan --judgement` records the path it was given |
 | `stages/stages-v<N>.json` | `propose-stages` | Every stage variant for the whole route and what they were computed from: the request version, the pass and the route table read, the trip's pacing, the minimum days per hard limit, the day counts tried, the overnight areas and the route view at the trip's pace. Each variant's days are `DayPlan`s carrying their load, violations and placed stops, with its `day_characteristics` — the density windows each day passes among them — and its verdict; one variant is area-based (D-57, D-58). A revision: a new proposal replaces the current one |

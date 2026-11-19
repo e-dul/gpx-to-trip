@@ -244,3 +244,45 @@ def _staged_run(
         directory="input",
     )
     return run
+
+
+def _selected(capsys, tmp_path, run: str, length_km: int = 65, **request) -> dict:
+    """Stage a run holding a pass, and select its first variant; the selected day 1 back.
+
+    rank-candidates ranks the selected day (D-88), so a run built by
+    ``_searched_run`` gets what propose-stages reads -- a route-bins table and a
+    single-day request record -- and a selection, through the commands
+    themselves. Returns day 1 of the selected variant as the proposal holds it.
+    """
+    opened = open_run(run)
+    pass_row = opened.latest_document("places")
+    opened.write_document(
+        "route-bins",
+        {"bin_km": 1.0, "bins": _bins(length_km, {})},
+        directory="places",
+        derived_from=[pass_row["path"]],
+    )
+    trip = TripRequest(
+        **{
+            "title": "Test",
+            "track": "t.gpx",
+            "days": 1,
+            "default_start_time": "09:00",
+            "rider": {"avg_speed_kmh": 20.0},
+            **request,
+        }
+    )
+    opened.write_revision(
+        "request-record",
+        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
+    assert code == 0, proposed
+    variant = proposed["data"]["variants"][0]["variant_id"]
+    draft = tmp_path / "selection.json"
+    draft.write_text(json.dumps({"variant_id": variant, "reason": "The one split."}))
+    code, selected = _run(capsys, "select-variant", str(draft), "--run", run)
+    assert code == 0, selected
+    stages = json.loads(Path(proposed["data"]["path"]).read_text("utf-8"))
+    return next(v for v in stages["variants"] if v["variant_id"] == variant)["days"][0]

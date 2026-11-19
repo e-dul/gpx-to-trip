@@ -42,6 +42,10 @@ MARKER = "<!-- TO WRITE: {} -->"
 # The register's heading, which the rows code owns are written under.
 REGISTER_HEADING = "Source register"
 
+# The section code writes whole, after the plan's: the backups between stops
+# (slice 8d task 7, A-20). No marker, since no prose is asked for in it.
+BACKUPS_HEADING = "Backups between stops"
+
 # Each section, and what the report has to carry in it. The requirement is
 # written into the file rather than left in the instructions a run was given:
 # a report's required contents held in prose somewhere upstream is how two runs
@@ -133,6 +137,54 @@ def _not_searched_lines(rows: Sequence[tuple[str, str]] | None) -> list[str]:
     ] + ([""] if rows else [])
 
 
+def backup_lines(plan: Mapping[str, Any]) -> list[str]:
+    """One line per stretch between a day's stops, with the backups it lists.
+
+    Read from each day's ``backups`` as the plan holds them; a day whose
+    backups nothing computed says so rather than reading as one without any.
+    """
+    lines = []
+    for day in plan.get("days") or []:
+        number = day.get("day")
+        stretches = day.get("backups")
+        if stretches is None:
+            lines.append(
+                f"- Day {number}: not computed (a plan saved before 0.14.0, or placed "
+                "without a discovery pass); unknown, not none."
+            )
+            continue
+        for stretch in stretches:
+            span = f"km {stretch['from_km']:g}–{stretch['to_km']:g}"
+            listed = [
+                f"{place.get('name') or place.get('what') or 'unnamed ' + place['category']} "
+                f"({place['category']}, km {place['at_km']:.1f}"
+                + (
+                    f", {place['detour_min']:.0f} min out and back"
+                    if place.get("detour_min") is not None
+                    else ""
+                )
+                + ")"
+                for place in stretch.get("places") or []
+            ]
+            found = stretch.get("found", 0)
+            if not found:
+                lines.append(f"- Day {number}, {span}: no food or supplies discovered.")
+                continue
+            more = found - len(listed)
+            lines.append(
+                f"- Day {number}, {span}: {found} found — "
+                + "; ".join(listed)
+                + (f"; and {more} more" if more > 0 else "")
+                + "."
+            )
+    if lines:
+        lines.append(
+            "- Mapped in OpenStreetMap, not verified open (D-11); a backup takes no time in "
+            "the day, and the detour is a straight-line lower bound (D-86)."
+        )
+    return lines
+
+
 @dataclass(frozen=True)
 class StopCounts:
     """What a plan's stops are, by granularity, as the report's header states it.
@@ -178,6 +230,7 @@ def report_template(
     derived_from: Sequence[str],
     stops: StopCounts | None = None,
     unsearched: Sequence[tuple[str, str]] | None = None,
+    backups: Sequence[str] | None = None,
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
@@ -193,6 +246,9 @@ def report_template(
     (:func:`not_searched`), written as the register's first rows the way the
     notice is written: by code, not left to the prose. None where the pass was
     not found, which the register says.
+
+    ``backups`` are :func:`backup_lines`, written whole under their own heading
+    after the plan's section. None where the plan could not be read.
     """
     lines = [
         f"# Trip report — version {version}",
@@ -234,4 +290,6 @@ def report_template(
         if heading == REGISTER_HEADING:
             lines += _not_searched_lines(unsearched)
         lines += [MARKER.format(intent), ""]
+        if heading == SECTIONS[0][0] and backups is not None:
+            lines += [f"## {BACKUPS_HEADING}", "", *(backups or ["- The plan has no days."]), ""]
     return "\n".join(lines)

@@ -29,9 +29,9 @@ Your `worker` name is `research-services`.
 
 ## Research your brief, as given
 
-Every candidate in your brief is there by rule — one of a stretch the rider's
-resupply rhythm cut, the one place covering a long gap — or because the rider
-asked (`selected_by: rider`). Research each one; whether it was worth
+Every candidate in your brief is there by rule — the day's meal, or the one
+shop or food place a stretch between the day's stops holds — or because the
+rider asked (`selected_by: rider`). Research each one; whether it was worth
 researching was settled before the brief was written. What stays yours is how
 far to go for the claims the brief asks, below. A rider's own candidate is a
 recommendation, not a dependency: its outcome does not make the day

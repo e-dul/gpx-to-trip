@@ -161,3 +161,22 @@ def test_every_row_in_the_chain_says_which_call_wrote_it(planned_run):
     # And each row says when it was written, so the order is readable without
     # trusting a filesystem timestamp.
     assert len({row["written_at"] for row in rows.values()}) >= 2
+
+
+def test_the_plans_backups_are_the_proposals_and_the_report_lists_them(planned_run):
+    """Slice 8d task 7: computed once, at placement, carried unchanged, listed by code."""
+    day = _document(planned_run, "plans/plan-v1.json")["days"][0]
+    proposed = _variant_day(planned_run)
+
+    assert day["backups"] == proposed["backups"]
+    # The guesthouse is the one service discovered, and the meal took it, so it
+    # is the meal's and no stretch's backup.
+    assert [s["placement"]["place_ref"] for s in day["stops"] if s["kind"] == "meal"] == ["node/1"]
+    assert [(s["from_km"], s["to_km"], s["found"]) for s in day["backups"]] == [
+        (0.0, 20.0, 0),
+        (20.0, 40.3, 0),
+        (40.3, 60.0, 0),
+    ]
+    report = (Path(planned_run) / "report-v1.md").read_text(encoding="utf-8")
+    assert "## Backups between stops" in report
+    assert "- Day 1, km 20–40.3: no food or supplies discovered." in report

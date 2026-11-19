@@ -6,14 +6,13 @@ import json
 from pathlib import Path
 
 import pytest
-from helpers.cli_helpers import _found, _issue_codes, _run, _searched_run, _write
+from helpers.cli_helpers import _found, _issue_codes, _run, _searched_run, _selected, _write
 
 from gpx_to_trip import prefetch as prefetch_module
 from gpx_to_trip.models import (
     Candidate,
     ClaimFinding,
     RequestRecord,
-    RiderFacts,
     RiderPreferences,
     Source,
     TripRequest,
@@ -29,7 +28,7 @@ SUMMARY = json.dumps(
 
 
 def _run_with_places(capsys, tmp_path) -> str:
-    return _searched_run(
+    run = _searched_run(
         capsys,
         tmp_path,
         None,
@@ -50,6 +49,8 @@ def _run_with_places(capsys, tmp_path) -> str:
         ],
         {"attraction": 2500.0, "food": 300.0},
     )
+    _selected(capsys, tmp_path, run)
+    return run
 
 
 def _plan(*sights, services=()) -> dict:
@@ -97,7 +98,7 @@ def offline_fetch(monkeypatch):
 def test_rank_candidates_writes_a_revision_over_places_with_the_cut_counted(capsys, tmp_path):
     run = _run_with_places(capsys, tmp_path)
 
-    code, envelope = _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    code, envelope = _run(capsys, "rank-candidates", "--run", run)
 
     assert code == EXIT_OK
     data = envelope["data"]
@@ -107,7 +108,11 @@ def test_rank_candidates_writes_a_revision_over_places_with_the_cut_counted(caps
     assert sights["cut"] == {"minor_kind": 1, "unnamed": 1}
     assert [p["ref"] for p in data["pass_by"]] == ["node/14"]
     row = open_run(run).latest_document("ranking")
-    assert row["derived_from"] == ["places/places-001.json"]
+    assert row["derived_from"] == [
+        "places/places-001.json",
+        "input/request-record-v1.json",
+        "stages/selection-v1.json",
+    ]
 
 
 def test_a_research_plan_with_no_ranking_in_the_run_is_refused(capsys, tmp_path):
@@ -121,7 +126,7 @@ def test_a_research_plan_with_no_ranking_in_the_run_is_refused(capsys, tmp_path)
 
 def test_the_plan_names_its_ranking_and_a_departure_without_a_note_is_reported(capsys, tmp_path):
     run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "rank-candidates", "--run", run)
 
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 13))
 
@@ -137,7 +142,7 @@ def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(
     capsys, tmp_path, offline_fetch
 ):
     run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "rank-candidates", "--run", run)
 
     code, envelope = _run(capsys, "prefetch-references", "--run", run)
 
@@ -154,7 +159,7 @@ def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(
 
 def _briefed_run(capsys, tmp_path, *extra) -> tuple[str, dict]:
     run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "rank-candidates", "--run", run)
     _run(capsys, "prefetch-references", "--run", run)
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12), *extra)
     assert code == EXIT_OK, envelope
@@ -299,10 +304,10 @@ def test_a_prefetched_record_is_no_workers_spend_in_the_merge(capsys, tmp_path, 
 
 def test_a_prefetch_of_another_ranking_is_not_handed_over(capsys, tmp_path, offline_fetch):
     run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "rank-candidates", "--run", run)
     _run(capsys, "prefetch-references", "--run", run)
     # Re-ranked after the prefetch: the summaries are of the first ranking.
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "rank-candidates", "--run", run)
 
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
@@ -312,32 +317,73 @@ def test_a_prefetch_of_another_ranking_is_not_handed_over(capsys, tmp_path, offl
     assert envelope["data"]["briefs"][0]["prefetched"] == 0
 
 
-def test_the_riders_resupply_rhythm_is_read_from_the_request_and_reported(capsys, tmp_path):
-    """Funnel B's trigger is the ranking's, from a field a tool reads (slice 8a part 3)."""
-    run = _run_with_places(capsys, tmp_path)
-    trip = TripRequest(
-        title="T",
-        track="t.gpx",
-        default_start_time="09:00",
-        rider=RiderFacts(avg_speed_kmh=20.0),
-        preferences=RiderPreferences(resupply_every={"every": {"minutes": 60}}),
-    )
-    open_run(run).write_revision(
-        "request-record",
-        RequestRecord(request=trip, source="test").model_dump(mode="json"),
-        directory="input",
-    )
+def _services_run(capsys, tmp_path) -> tuple[str, dict]:
+    """A selected day: a rest on the bench at km 20, the meal at the restaurant at km 40.
 
-    code, envelope = _run(capsys, "rank-candidates", "--run", run, "--to-km", "60")
+    Its backups: km 0-20 holds one shop, km 20-40 and km 40-65 none.
+    """
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        None,
+        [
+            _found("Bar", 40.0, category="food", osm_id=21, tags={"amenity": "restaurant"}),
+            _found("Sklep", 10.0, category="supplies", osm_id=22, tags={"shop": "convenience"}),
+            _found("Ławka", 20.0, category="rest", osm_id=23, tags={"leisure": "picnic_table"}),
+        ],
+        {"food": 300.0, "supplies": 300.0, "rest": 300.0},
+    )
+    return run, _selected(capsys, tmp_path, run)
 
-    assert code == EXIT_OK
+
+def test_the_services_rank_the_selected_days_meal_then_each_sole_backup(capsys, tmp_path):
+    """Research only where the day turns on a service (slice 8d task 7, D-88)."""
+    run, day = _services_run(capsys, tmp_path)
+    assert [(s["kind"], s["placement"]["place_ref"]) for s in day["stops"]] == [
+        ("rest", "node/23"),
+        ("meal", "node/21"),
+    ]
+
+    code, envelope = _run(capsys, "rank-candidates", "--run", run)
+
+    assert code == EXIT_OK, envelope
     data = envelope["data"]
-    assert data["resupply_every"] == {"minutes": 60}
-    assert data["resupply_every_km"] == 20.0
-    assert "ranking_resupply_from_minutes" in _issue_codes(envelope)
+    assert data["selection"] == "stages/selection-v1.json"
     services = next(t for t in data["topics"] if t["worker"] == "research-services")
-    assert services["stretch_km"] == 20.0
-    assert services["top"][0]["trigger"] == "need"
+    assert [(p["ref"], p["trigger"]) for p in services["top"]] == [
+        ("node/21", "meal"),
+        ("node/22", "sole_backup"),
+    ]
+    assert services["thin_stretches"] == [
+        {"from_km": 0.0, "to_km": 20.0, "found": 1},
+        {"from_km": 20.0, "to_km": 40.0, "found": 0},
+        {"from_km": 40.0, "to_km": 65.0, "found": 0},
+    ]
+    found = next(i for i in envelope["issues"] if i["code"] == "stretch_without_backups")
+    assert [(s["from_km"], s["to_km"]) for s in found["detail"]["stretches"]] == [
+        (20.0, 40.0),
+        (40.0, 65.0),
+    ]
+
+
+def test_rank_candidates_without_a_selection_is_refused(capsys, tmp_path):
+    """The services are triggered from the selected day, which exists once one is chosen."""
+    run = _searched_run(capsys, tmp_path, None, [_found("Sklep", 30.0)], {"food": 300.0})
+
+    code, envelope = _run(capsys, "rank-candidates", "--run", run)
+
+    assert code != EXIT_OK
+    assert "ranking_without_selection" in _issue_codes(envelope)
+    assert open_run(run).latest_document("ranking") is None
+
+
+def test_a_day_the_selection_does_not_hold_is_refused(capsys, tmp_path):
+    run, _ = _services_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "rank-candidates", "--run", run, "--day", "2")
+
+    assert code != EXIT_OK
+    assert "ranking_day_not_selected" in _issue_codes(envelope)
 
 
 def test_query_places_rolls_the_route_bins_into_service_stretches(capsys, tmp_path):
@@ -380,7 +426,7 @@ def test_query_places_rolls_the_route_bins_into_service_stretches(capsys, tmp_pa
 
 
 def test_query_places_stretches_without_route_bins_is_an_input_error(capsys, tmp_path):
-    run = _run_with_places(capsys, tmp_path)
+    run = _searched_run(capsys, tmp_path, None, [_found("Sklep", 30.0)], {"food": 300.0})
 
     code, envelope = _run(capsys, "query-places", "--stretches", "--run", run)
 
@@ -408,7 +454,8 @@ def test_a_prefetched_website_reaches_the_brief_as_its_readable_text(capsys, tmp
         ],
         {"attraction": 2500.0},
     )
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _selected(capsys, tmp_path, run)
+    _run(capsys, "rank-candidates", "--run", run)
     _run(capsys, "prefetch-references", "--run", run)
 
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(12))
@@ -445,7 +492,8 @@ def test_a_page_two_candidates_share_is_one_file_named_for_the_fetch(capsys, tmp
         ],
         {"food": 300.0},
     )
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _selected(capsys, tmp_path, run)
+    _run(capsys, "rank-candidates", "--run", run)
 
     code, envelope = _run(capsys, "prefetch-references", "--run", run)
 
@@ -463,7 +511,7 @@ def test_a_page_two_candidates_share_is_one_file_named_for_the_fetch(capsys, tmp
 def test_an_unnamed_candidate_in_the_plan_is_reported_before_the_spend(capsys, tmp_path):
     """Slice 8a's second run: two unnamed viewpoints reached the brief as the rider's."""
     run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "rank-candidates", "--run", run)
     document = _plan(11)
     document["topics"][0]["candidates"].append(
         {"osm_type": "node", "osm_id": 14, "selected_by": "rider"}
@@ -481,7 +529,7 @@ def test_an_unnamed_candidate_in_the_plan_is_reported_before_the_spend(capsys, t
 
 def test_a_named_candidate_raises_no_unsearchable_warning(capsys, tmp_path):
     run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run, "--to-km", "64")
+    _run(capsys, "rank-candidates", "--run", run)
 
     _, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
