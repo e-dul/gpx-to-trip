@@ -1372,12 +1372,35 @@ def place_day_stops(
         (stop for stop in everything if stop.get("at_km") is not None),
         key=lambda stop: stop["at_km"],
     )
+    _count_earlier_detours(ordered)
     return Placed(
         stops=[*ordered, *(stop for stop in everything if stop.get("at_km") is None)],
         matches=matches,
         decided=placed_decided,
         issues=issues,
     )
+
+
+def _count_earlier_detours(ordered: Sequence[dict[str, Any]]) -> None:
+    """Move each stop's arrival later by the detours of the stops before it.
+
+    The arrivals above are read off riding time and the earlier stops' minutes,
+    and a detour is only known once a stop has taken its place, so it is added
+    here, over the day's final stops in riding order. The day's end already
+    counts every detour as riding (D-86); without this an arrival did not, and
+    slice 8d's closing run published Pałac Kornów at 13:11 against 13:14 with
+    the three earlier detours. A stop's own detour is not counted: the rider is
+    there when they reach it. The hours were read at the arrival before this
+    shift, minutes earlier, which is the reading's own tolerance.
+    """
+    spent = 0.0
+    for stop in ordered:
+        arrival = stop.get("arrival")
+        if spent and isinstance(arrival, str):
+            clock, _ = add_hours(dt.time.fromisoformat(arrival), spent / 60.0)
+            stop["arrival"] = clock.strftime("%H:%M")
+        detour = stop.get("detour_min")
+        spent += float(detour) if isinstance(detour, int | float) else 0.0
 
 
 def _ordered_categories(categories: Sequence[str], priority: Sequence[str]) -> list[str]:

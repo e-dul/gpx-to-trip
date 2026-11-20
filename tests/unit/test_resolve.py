@@ -77,6 +77,20 @@ def test_one_place_of_the_name_is_a_match_and_says_which_name_matched():
     assert resolution.issues == []
 
 
+def test_a_line_naming_a_place_the_request_declines_is_refused():
+    """Slice 8d closing run 1: the request says both stop there and not there."""
+    places = [_place("Zamek Grodno", 38.0, osm_id=1)]
+    reading = _reading("Zamek Grodno", name="Zamek Grodno")
+    request = _request(mandatory=[reading.line])
+    request.preferences.declined_places = ["node/1"]
+
+    resolution = resolve_stops([reading], request, places)
+
+    assert resolution.refused
+    assert resolution.candidates == []
+    assert _codes(resolution) == {"stop_line_names_declined_place"}
+
+
 def test_an_alternative_name_tag_matches_and_a_substring_never_does():
     places = [
         _place("Burg Kynsburg", 38.0, osm_id=1, tags={"alt_name": "Zamek Grodno;Kynsburg"}),

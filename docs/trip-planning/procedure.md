@@ -1088,7 +1088,10 @@ wrong figure or a misread plan, and are why the template says what it says:
   what would settle it.
 - **A published time is buffer-free, and the buffer is stated once**, beside
   the end of the day it bounds. A table mixing the two conventions published an
-  arrival an hour early with every figure in it individually correct. **What
+  arrival an hour early with every figure in it individually correct. A day's
+  end carries both: `end_arrival` without the buffer, beside each stop's
+  `arrival`, and `finish_time` and `day_end_time` with it (0.15.0, after a run
+  added the buffer to `finish_time` a second time). **What
   the buffer means is said only where it bears on a deadline**: on a day whose
   room is under one buffer (`spare_time` outcome `suggest`, D-68) say the margin
   is smaller than the contingency; on a day with more room, "fits with the

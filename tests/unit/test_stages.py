@@ -631,6 +631,17 @@ def test_a_declined_place_is_replaced_and_the_break_keeps_its_minutes():
     assert adjusted.days[0].schedule["placement"]["adjustments"][0]["action"] == "decline"
 
 
+def test_a_place_the_request_declines_is_never_placed():
+    """Slice 8d closing run 1: declined_places reached only save-research-plan."""
+    context = _two_cafes()
+    request = _request()
+    request.preferences.declined_places = ["node/1"]
+
+    named, _ = propose_variants(_view(80), request, PACING, [1], context=context)
+
+    assert _meal(named).name == "Bistro"
+
+
 def test_a_settled_place_is_a_decision_at_the_breaks_own_minutes():
     context = _two_cafes()
     named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
@@ -687,6 +698,29 @@ def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
     assert adjusted.days[0].schedule["assumptions"]["stop_detours"]["minutes"] == pytest.approx(
         sum(s.detour_min or 0 for s in adjusted.days[0].stops)
     )
+
+
+def test_a_stop_after_a_detour_arrives_later_by_that_detour():
+    """Slice 8d closing run 1: Pałac Kornów read 13:11, 13:14 with the earlier detours."""
+    near = StopContext(_discovered(_food(46.0, 3, name="Near", offset_m=50.0)))
+    far = StopContext(_discovered(_food(46.0, 3, name="Far", offset_m=5500.0)))
+    clock = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
+    arrivals = {}
+    for label, context in (("near", near), ("far", far)):
+        named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+        adjusted, _ = adjust_variant(
+            _view(80), named, _request(), PACING, [], context, [_adjust("settle", 3)]
+        )
+        meal = _meal(adjusted)
+        (after,) = [s for s in adjusted.days[0].stops if s.at_km > meal.at_km]
+        arrivals[label] = (meal, after)
+
+    near_meal, near_after = arrivals["near"]
+    far_meal, far_after = arrivals["far"]
+    # The meal itself is reached at the same time; its own detour is after it.
+    assert near_meal.arrival == far_meal.arrival
+    extra = far_meal.detour_min - near_meal.detour_min  # 33.0 - 0.3 minutes
+    assert clock(far_after.arrival) - clock(near_after.arrival) == pytest.approx(extra, abs=1)
 
 
 def test_a_break_the_rule_matches_past_its_mark_arrives_when_its_place_is_reached():

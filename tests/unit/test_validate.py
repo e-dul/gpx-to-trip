@@ -969,6 +969,34 @@ def test_a_stop_whose_mapped_hours_have_it_shut_on_arrival_is_reported():
     assert not report.failed
 
 
+def test_a_stop_holding_a_declined_place_fails_and_one_elsewhere_passes():
+    """Slice 8d closing run 1: a viewpoint the rider declined was still a break."""
+    declined = _request()
+    declined.preferences.declined_places = ["node/11221890615"]
+    placement = StopPlacement(placed_by="effort", place_ref="node/11221890615")
+    held = PlannedStop(
+        name="Platforma widokowa", kind="rest", duration_min=20.0, at_km=24.0, placement=placement
+    )
+    elsewhere = PlannedStop(
+        name="Rabat",
+        kind="rest",
+        duration_min=20.0,
+        at_km=22.3,
+        placement=StopPlacement(placed_by="effort", place_ref="way/397594555"),
+    )
+    sources = [Source(id="s1", title="Regional tourism board")]
+
+    failing = validate_plan(_plan([_day(stops=[held])], declined, sources=sources))
+    passing = validate_plan(_plan([_day(stops=[elsewhere])], declined, sources=sources))
+
+    assert _checks(failing)["stops_avoid_declined_places"] == "fail"
+    assert _check(failing, "stops_avoid_declined_places").detail["stops"][0]["place_ref"] == (
+        "node/11221890615"
+    )
+    assert failing.failed
+    assert _checks(passing)["stops_avoid_declined_places"] == "pass"
+
+
 def test_a_stop_open_by_its_mapped_hours_passes_the_check():
     stop = PlannedStop(
         name="Bar Mleczny",

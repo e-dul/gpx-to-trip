@@ -1039,6 +1039,12 @@ class DaySchedule:
     finish_date_offset_days: int
     day_end_time: str
     day_end_date_offset_days: int
+    # When the rider reaches the end of the ride with the buffer unspent: the
+    # buffer-free time, as each stop's ``arrival`` is. ``finish_time`` and
+    # ``day_end_time`` include the buffer; quoting one beside a stop's arrival
+    # without saying so published a finish 45 minutes late (slice 8d run 1).
+    end_arrival: str
+    end_arrival_date_offset_days: int
     ascent_known: bool
     assumptions: dict[str, Any]
     stops: list[dict[str, Any]] = field(default_factory=list)
@@ -1219,6 +1225,8 @@ def evaluate_day(
         finish_date_offset_days=clock["finish_date_offset_days"],
         day_end_time=clock["day_end_time"],
         day_end_date_offset_days=clock["day_end_date_offset_days"],
+        end_arrival=clock["end_arrival"],
+        end_arrival_date_offset_days=clock["end_arrival_date_offset_days"],
         ascent_known=ascent_m is not None,
         assumptions=assumptions,
         stops=list(stop_plan.stops) if stop_plan else [],
@@ -1260,13 +1268,17 @@ class DayLoad:
     def clock(self, start_time: time) -> dict[str, Any]:
         """The day's clock times from its start, as a day's ``schedule`` records them.
 
-        Three times from one start: what is done first pushes the ride back,
-        the riding day ends when the riding and its breaks are done, and the
-        rider is free when the after-ride activities are (D-39).
+        Four times from one start: what is done first pushes the ride back,
+        the rider reaches the end of the ride when the riding and its breaks
+        are done, the riding day ends a buffer later, and the rider is free
+        when the after-ride activities are (D-39).
         """
         riding_start, _ = add_hours(start_time, self.before_ride_minutes / 60.0)
         finish, finish_offset = add_hours(
             start_time, self.before_ride_minutes / 60.0 + self.riding_day_h
+        )
+        arrival, arrival_offset = add_hours(
+            start_time, self.before_ride_minutes / 60.0 + self.riding_day_h - self.buffer_h
         )
         day_end, day_end_offset = add_hours(start_time, self.total_h)
         return {
@@ -1276,6 +1288,8 @@ class DayLoad:
             "finish_date_offset_days": finish_offset,
             "day_end_time": day_end.isoformat(timespec="minutes"),
             "day_end_date_offset_days": day_end_offset,
+            "end_arrival": arrival.isoformat(timespec="minutes"),
+            "end_arrival_date_offset_days": arrival_offset,
         }
 
     def to_dict(self) -> dict[str, Any]:

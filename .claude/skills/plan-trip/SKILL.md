@@ -360,7 +360,10 @@ uv run gpx-to-trip propose-stages --run <run>
   and the density windows it passes, each with its `peak_ratio` — how far its
   densest kilometre stands above the route. Read and quote a day from the
   response's `days` — clock times, durations as text, a row per stop — never
-  by opening the document or converting a figure yourself.
+  by opening the document or converting a figure yourself. `end_arrival` is
+  buffer-free, as each stop's `arrival` is; `finish_time` and `day_end_time`
+  include the buffer. Quote the one that matches the times beside it, and never
+  add the buffer to either.
 - One variant is `area_based`: the same split as the first, each break offered
   as a stretch with its best options rather than a place. It leaves the most
   room for step 6.

@@ -92,6 +92,9 @@ def test_day_budget_sums_riding_stops_and_buffer():
     assert schedule.total_time_h == pytest.approx(5.0)
     assert schedule.finish_time == "14:00"
     assert schedule.finish_date_offset_days == 0
+    # Buffer-free, as a stop's arrival is (slice 8d closing run 1).
+    assert schedule.end_arrival == "13:30"
+    assert schedule.end_arrival_date_offset_days == 0
 
 
 def test_finish_time_rolls_over_past_midnight():

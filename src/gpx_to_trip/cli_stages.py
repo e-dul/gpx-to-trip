@@ -337,6 +337,9 @@ def _day(day: Any, characteristics: Any = None) -> dict[str, Any]:
         "ascent_m": day.ascent_m,
         "start_time": schedule.get("start_time"),
         "riding_start_time": schedule.get("riding_start_time"),
+        # Buffer-free, as each stop's arrival is; finish_time and day_end_time
+        # include the buffer. None for a day saved before 0.15.0.
+        "end_arrival": schedule.get("end_arrival"),
         "finish_time": schedule.get("finish_time"),
         "day_end_time": schedule.get("day_end_time"),
         "riding": _duration(schedule.get("riding_time_h")),

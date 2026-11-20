@@ -1,7 +1,12 @@
 # Slice 8d — stop placement: the rider's rhythm, one merge of marks, and the detour as time
 
-**Status: built in 0.14.0** (2026-11-19), tasks 1–11, P1–P24 decided; the
-closing run, which the owner drives, is what remains. Split
+**Status: built in 0.14.0** (2026-11-19), tasks 1–11, P1–P24 decided. **A
+first closing run was held on 2026-11-20** (`20261120T075846Z-single-day-alt`,
+route 2, accepted by the rider). It is partial: its request differs from the
+closing request below (27 km / 20 min, no `resupply_every`), and tasks 10 and
+11 and four of the five hints went unexercised. Its placement findings, § *Closing run 1*,
+await triage; its research findings are slice 9b's. Findings 1, 2 and 4
+are built in 0.15.0 (2026-11-20); 3, 5 and 6 wait on the owner. Split
 out of slice 8b on 2026-11-18, after the design; it runs before slice 8c
 (PLAN.md § Slice order, owner 2026-11-19), so 8c's triage reads the
 stop-placement notes against 8d built and its moves do not break what this
@@ -617,6 +622,100 @@ rider's yes is the words the stop lines quote. What was left — minutes the
 rider gives entered the day only as `mandatory_stops` lines, and no step read
 the §6 proposal back before `save-plan` — is decision 7's typed record and
 refusal.
+
+## Closing run 1 (2026-11-20)
+
+Run `20261120T075846Z-single-day-alt`, package 0.14.0, route 2. The request:
+start 08:00, `max_finish_time` 15:10, 22 km/h, `break_every {every: {km: 27},
+minutes: 20, prefer: [supplies, attraction]}`, `interest_categories:
+[attraction]`. At §4.1 the rider declined three sights (request v2). At §10
+the rider added two stop lines, Platforma widokowa at 15 min and Pałac Kornów
+at km 90.5 (request v3). Plan v1 validated at exit 0 with two warnings and was
+accepted. Offline replays ran on a scratch copy of the run. `uv run pytest`
+passed: 1261 tests.
+
+### Findings, by impact
+
+1. **A declined place is still placed as a stop.** Only `save-research-plan`
+   reads `preferences.declined_places`; the ranking, `propose-stages`,
+   `adjust-variant`, `save-plan` and `validate-plan` do not. Replay: with
+   Platforma widokowa (node/11221890615) declined and its line removed,
+   `d1-rest-1.23h` still settles on it, and no issue is raised. This is
+   rider-visible and breaks a stated preference. **Built 2026-11-20 in
+   0.15.0** (D-67 amended): `RiderPreferences.declined_keys` feeds the
+   placement's `exclude`, `resolve-stops` refuses a line naming a declined place
+   (`stop_line_names_declined_place`), and `validate-plan` gains
+   `stops_avoid_declined_places` (fail). Replayed on a scratch copy: the break
+   takes NATURUM (km 24.5) instead, and the Platforma line is refused.
+2. **The coordinator published a wrong finish.** The response's `days` rows
+   put `arrival` (buffer-free) beside `finish_time` / `day_end_time`, which
+   include the buffer, with no label telling them apart. The coordinator added
+   the 45 min buffer a second time and told the rider "15:05, 5 min of room".
+   The real figures were 14:21 with 49 min of room. It was corrected in the
+   report and in a `lesson` note. The fix belongs in the response (a labelled
+   field, or `finish_time` without the buffer beside it), not in more prose in
+   the skill. **Built 2026-11-20 in 0.15.0**: the day's `schedule.end_arrival`
+   (with `end_arrival_date_offset_days`) is buffer-free and in the response's
+   `days` rows. Procedure §9 and the skill's step 4 name which time is which.
+   Replayed: `end_arrival` 13:41, `finish_time` 14:26, buffer 45 min.
+3. **A break's `prefer: [supplies]` cannot beat a named sight** when the
+   request lists `attraction` in `interest_categories`. A-19 gives a shop no
+   kind term for a break, so an unnamed shop scores 1.75 (preferred only)
+   against Pałac's 3.25 (sight, named, documented, priority). Replay with
+   `prefer` narrowed to `[supplies]`: `d1-rest-3.23h` still takes Pałac, 932 m
+   off the track. The rider's "snack breaks … at shops etc." took a manual
+   settle. This is a sixth case for A-19's revisit and the labelled set of
+   docs/plan/slice-9.md.
+4. **An arrival omits the detours of the stops before it** (task 5's *Left*,
+   now shown on a run). Pałac Kornów is published at 13:11. Counting the
+   earlier detours (1.3 + 1.7 + 0.1 min) gives 13:14. The day's end time does
+   count them. **Built 2026-11-20 in 0.15.0** (D-86 amended):
+   `stops._count_earlier_detours` shifts each arrival over the day's final stops
+   in riding order. Hours are still read at the arrival before the shift.
+   Replayed on the unadjusted proposal: Dino 10:25 → 10:26, Pałac Kornów
+   13:11 → 13:19, the latter after 8.1 min of earlier detours, the 5.1-min Pałac
+   among them.
+5. **A meal stated by length alone has no field.** "single stop for a major
+   meal ~30min" names no place, so it is not a stop line (decision 1). It went
+   to `stop_preferences`, which nothing reads; the effort model's 30 min matched
+   only by coincidence. It sits beside the deferred "meal by the clock alone".
+6. **The rest clock resets from the meal's mark, not from its place** —
+   open, possibly by design. `_merge_marks` sets `clock["any"] = mark.h`.
+   With the meal mark at 2.00 h (km 44) settled at Dino (km 48), the next
+   rhythm break fell due at km 71, 23 km after the stop the rider actually
+   made. Decision 3 says "from the last stop placed".
+
+The run's four research findings moved to docs/plan/slice-9b.md § *From
+slice 8d's closing run 1* (owner, 2026-11-20): the ranking keeping declined
+places, `plan_inputs_are_current` after a stop line added past research, the
+worker contract's `kind` example, and the sights worker against narrowed
+`claims`.
+
+Judgement calls of the coordinator, unchecked by any tool: Pałac Kornów's
+5 min were read from an earlier quote ("quick 5min stops in interesting
+places"), so the stop carries `minutes_origin: rider` although its own line
+states no length. "cut snack breaks to 20min each at shops etc." kept
+`prefer: [supplies, attraction]` rather than narrowing it to `[supplies]`.
+
+### Coverage
+
+| Task | Shown | Result |
+| --- | --- | --- |
+| 1 | yes | Meal 30 min beside 40 min of breaks |
+| 2 | yes | `break_every` saved as `StopRhythm` |
+| 3 | yes | Rider stop at km 24 absorbed the km 27 mark; the meal's precedence held; reset is finding 6 |
+| 4 | yes, not triggered | Breaks 40 min against `break_budget_minutes` 38.4 |
+| 5 | yes | `detour_min` and `within_stop_time` held; day end counts detours; arrivals do not (finding 4) |
+| 6 | yes | Viewpoint over shelter at break 1; finding 3 at break 2 |
+| 7 | yes | Backups in the report; services research shrank to the meal; no `supplies_gap` (longest gap 23.4 km < 27) |
+| 8 | partly | `meal_in_food_gap` fired with food before and after as in the evidence (km 24.6 and km 81.1); `only_service_removed` and `settle_not_carried` not triggered |
+| 9 | partly | `rider` and `effort` shown; `source` and `none` not |
+| 10 | no | `spare_time` outcome `suggest`, not asked |
+| 11 | no | |
+
+Hints: the rider did not have to name resupply (the backups covered it).
+Unexercised: the lock at §1, its release, the area-based variant, and a yes
+to spare time.
 
 ## Hints for the run, carried from slice 8
 

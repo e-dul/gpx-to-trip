@@ -780,7 +780,10 @@ def _place(
         span, candidates, last, context.discovered, schedule.get("stop_additions") or ()
     )
     places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
+    # A place the rider declined is never placed, as §6's decline is not: the
+    # request's decline holds for every proposal, not only the adjusted one.
     exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}
+    exclude |= request.preferences.declined_keys()
     index_of = {stop.get("break_id"): i for i, stop in enumerate(schedule["stops"])}
     settle = {
         index_of[a.break_id]: places[(a.osm_type, a.osm_id)]

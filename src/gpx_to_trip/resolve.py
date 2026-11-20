@@ -655,11 +655,51 @@ def resolve_stops(
     kept: list[Issue] = []
     if previous is not None:
         candidates, carried, kept = _carry_decisions(candidates, previous, places)
+    declined = _declined_lines(candidates, request)
+    if declined:
+        return Resolution([], declined)
     return Resolution(
         candidates,
         [*kept, *check_candidates(candidates, request, places, newer_request=newer_request)],
         carried,
     )
+
+
+def _declined_lines(candidates: Sequence[StopCandidate], request: TripRequest) -> list[Issue]:
+    """Refuse a stop line that resolves to a place the same request declines.
+
+    The request says both that the rider wants the stop and that they do not
+    want the place, and only the rider can say which holds: a new request
+    version that drops the line, or one that takes the decline back. Planning
+    either reading would decide it for them (slice 8d closing run 1).
+    """
+    declined = request.preferences.declined_keys()
+    clashes = [
+        {
+            "line": candidate.reading.line,
+            "candidate_id": candidate.candidate_id,
+            "place_ref": f"{candidate.outcome.osm_type}/{candidate.outcome.osm_id}",
+            "name": candidate.outcome.name,
+        }
+        for candidate in candidates
+        if isinstance(candidate.outcome, PlaceResolution)
+        and (candidate.outcome.osm_type, candidate.outcome.osm_id) in declined
+    ]
+    if not clashes:
+        return []
+    return [
+        Issue(
+            code="stop_line_names_declined_place",
+            severity="error",
+            message=(
+                f"{len(clashes)} stop line(s) name a place the same request declines: "
+                + "; ".join(f"{c['line']!r} is {c['name'] or c['place_ref']}" for c in clashes)
+                + ". Ask the rider which holds, and save a request version that drops the "
+                "line or takes the decline back. Nothing was resolved."
+            ),
+            detail={"lines": clashes},
+        )
+    ]
 
 
 def _place_fields(reading: StopReading) -> tuple[Any, ...]:

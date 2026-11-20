@@ -601,6 +601,11 @@ on. It is the one check that can be satisfied by a value being absent, so it
 reports how many stops had hours it could read and how many it could not: an
 unmapped value is unknown, never open.
 
+`stops_avoid_declined_places` fails a stop whose `placement.place_ref` the
+plan's own request declines (D-67). Placement never takes one and
+`resolve-stops` refuses a line naming one, so a stop that holds one came in by
+a settle or by hand.
+
 Neither check reads a stop's `at_km` against the places it claims, and
 `hard_limits_respected` sums durations only, so a stop naming a place eight
 kilometres away still passes. That arithmetic lives in the placement step,

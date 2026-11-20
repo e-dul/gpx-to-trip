@@ -2675,7 +2675,13 @@ version naming the place, and the plan carries it as `selected_by: rider` — in
 the first research plan, not a second pass. **A declined place** is
 `preferences.declined_places` in a new request version with the rider's words
 (D-42, D-81), and `save-research-plan` refuses a plan carrying one
-(`research_plan_declined_place`). A declined kind is the rider's words in
+(`research_plan_declined_place`). **The decline holds for the whole plan**
+(amended 2026-11-20, 0.15.0, slice 8d closing run 1, where the declined
+Platforma viewpoint was still a break): stop placement never takes a declined
+place, `resolve-stops` refuses a stop line naming one
+(`stop_line_names_declined_place`), since the rider has asked for the stop and
+against the place and only they can say which holds, and `validate-plan` fails
+a stop holding one (`stops_avoid_declined_places`). A declined kind is the rider's words in
 `interests`. A rider who keeps the selection, and any reason given, is a note.
 
 That the question was asked is the agent's judgement; no check reads it. The
@@ -3242,7 +3248,7 @@ the rider can ride (`limits`) or how they ride (`rider`, D-54).
 | `interests` | the agent (D-62); echoed by `save-research-plan` |
 | `interest_categories` | `resolve-stops`, `propose-stages`, `rank-candidates` (D-53) |
 | `stop_preferences` | the agent; echoed by `save-research-plan` |
-| `declined_places` | `save-research-plan`, which refuses a plan carrying one (D-67) |
+| `declined_places` | `save-research-plan`, which refuses a plan carrying one; stop placement, which never takes one; `resolve-stops` and `validate-plan`, which refuse one (D-67) |
 | `resupply_every` | `query-places --stretches`, and whether `propose-stages` reads a supplies gap (D-88); with `minutes`, stop placement (slice 8d) |
 | `break_every` | stop placement, in place of the effort model's marks (slice 8d) |
 
@@ -3485,6 +3491,11 @@ Supersedes D-31 (slice 8d decision 4, owner 2026-11-18; built 2026-11-19).
    clean, and summed into the day's riding time
    (`assumptions.stop_detours`). A straight line, so a lower bound, and
    labelled so. The day table reads it as "XYZ 15 min (5 min detour)".
+   **An arrival counts the detours of the stops before it** (amended
+   2026-11-20, 0.15.0): the day's end did and an arrival did not, so slice
+   8d's closing run published Pałac Kornów at 13:11 against 13:14. A stop's
+   own detour comes after its arrival. The hours a place was chosen on were
+   read before the shift, a few minutes earlier.
 3. **A decided stop's detour longer than its minutes** is
    `detour_exceeds_stop_time` (warning), put to the rider; their yes keeps it
    with the time counted. It replaces `decided_stop_beyond_reach_budget`.

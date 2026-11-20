@@ -66,6 +66,45 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
    entry (371), with `failed_research` a fourth wording. The worker's reading
    load is slice 8c's (P1-21 d).
 
+## From slice 8d's closing run 1 (2026-11-20)
+
+Run `20261120T075846Z-single-day-alt`, route 2, package 0.14.0. These findings
+moved here from docs/plan/slice-8d.md (owner, 2026-11-20). They are **not yet
+triaged**. Sorted by impact.
+
+8. **The ranking keeps declined places, and the departure check miscounts.**
+   At §4.1 the rider declined three sights (request v2). `rank-candidates` does
+   not read `preferences.declined_places`, so the re-rank that a changed
+   request obliges still ranked them 4, 6 and 7. `save-research-plan` took the
+   next nine, and `research_departure_unexplained` fired on ranks 11 and 12,
+   which were taken only because the plan skipped the declined three. The
+   re-rank and the second `prefetch-references` bought nothing. This bears on
+   item 4: a re-rank after a decline should cut the declined places, not repeat
+   the fetch. The placement half — a declined place still placed as a stop — is
+   slice 8d's finding 1.
+9. **`plan_inputs_are_current` cannot be cleared on a legitimate path.** The
+   rider added two stop lines after research (request v3). The research was
+   ranked on request v2 and selection v1, and the plan was built on v3 and v2.
+   Pałac Kornów, one of the new lines, was already a researched candidate, and
+   the day's split did not change. Re-running research would have bought
+   nothing, yet only a note could say so, and the warning stays. Open: whether
+   the check should compare only the inputs research read, or accept a recorded
+   reason.
+10. **The sights worker read the brief's narrowed `claims` as a fault.** The
+    plan asked for `identity`, `access` and `visit_forms`, because the rider
+    wanted 5-min outdoor looks, not visits. The worker reported missing `hours`
+    and `visit_minutes` as "a brief fault to fix": its definition lists those
+    claims for the sights topic, and it does not defer to the brief's list. It
+    was also not breadth-first (`worker_not_breadth_first`): Zamek w Żmigrodzie
+    got a second retrieval while six candidates had none. This bears on items 2
+    and 3, the claims per candidate and a first round by open claim.
+11. **The worker contract's example invites an invalid `kind`.** The services
+    worker wrote `kind: "shop"`, and `save-worker-result` refused the result
+    until the worker rewrote it. The schema holds the enum, but
+    `worker-result.example.json` shows only an `attraction` candidate. Item
+    7(c) removes the error class, since the tool would then fill `kind` from the
+    pass.
+
 ## Not decided
 
 Its design, its order against 9 and 9a, and its *Done when* — a request-level

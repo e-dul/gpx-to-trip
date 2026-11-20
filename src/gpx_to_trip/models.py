@@ -423,7 +423,9 @@ class RiderPreferences(StrictModel):
       stop proposals order by it (D-53).
     - ``extra_categories``: ``find-places-along-route`` fetches them beside
       the first pass (slice 8b decision 8).
-    - ``declined_places``: ``save-research-plan`` refuses a plan carrying one.
+    - ``declined_places``: ``save-research-plan`` refuses a plan carrying one,
+      stop placement never takes one, ``resolve-stops`` refuses a line naming
+      one, and ``validate-plan`` fails a stop holding one (slice 8d run 1).
     - ``resupply_every``: the stretch view of ``query-places``, and whether
       ``propose-stages`` reads a supplies gap (D-88); with ``minutes``, stop
       placement.
@@ -469,7 +471,8 @@ class RiderPreferences(StrictModel):
         description=(
             "Places the rider said they do not want, as OpenStreetMap refs ('way/123') the "
             "agent read from their words, which stay in 'stated'. Kept across request "
-            "versions; save-research-plan refuses a plan carrying one."
+            "versions. Stop placement never takes one; save-research-plan, resolve-stops "
+            "and validate-plan refuse one."
         ),
     )
     resupply_every: StopRhythm | None = Field(
@@ -498,6 +501,14 @@ class RiderPreferences(StrictModel):
     @classmethod
     def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
         return _bounded_lines(value, str(info.field_name))
+
+    def declined_keys(self) -> set[tuple[str, int]]:
+        """``declined_places`` as (osm_type, osm_id) pairs, the key placement matches on."""
+        keys: set[tuple[str, int]] = set()
+        for ref in self.declined_places:
+            osm_type, _, osm_id = ref.partition("/")
+            keys.add((osm_type, int(osm_id)))
+        return keys
 
     @field_validator("interest_categories", "extra_categories", "declined_places")
     @classmethod

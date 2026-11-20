@@ -158,6 +158,7 @@ def validate_plan(
         _check_off_preferred_days_give_a_reason(plan),
         _check_claims_are_verified_or_leads(plan),
         _check_stop_hours_allow_the_arrival(plan),
+        _check_stops_avoid_declined_places(plan),
         _check_worker_findings_reach_the_plan(plan, worker_results),
         _check_request_reaches_the_plan(plan, stop_candidates),
         _check_plan_inputs_are_current(superseded),
@@ -806,6 +807,42 @@ def _check_stop_hours_allow_the_arrival(plan: Plan) -> CheckResult:
             "than an established closure."
         ),
         {"stops": shut, "read": read, "unknown": unknown},
+    )
+
+
+def _check_stops_avoid_declined_places(plan: Plan) -> CheckResult:
+    """No stop holds a place the plan's own request declines.
+
+    Placement never takes a declined place and ``resolve-stops`` refuses a line
+    naming one, so a stop holding one came in by a settle or by hand. A failure:
+    the rider said no to the place, and a plan that stops there anyway is not
+    the plan they asked for (slice 8d closing run 1). Read off each stop's
+    recorded ``place_ref``; a stop with none names no place and passes.
+    """
+    declined = set(plan.request.preferences.declined_places)
+    held = [
+        {"day": day.day, "stop": stop.name, "at_km": stop.at_km, "place_ref": ref}
+        for day in plan.days
+        for stop in day.stops
+        if (ref := stop.placement.place_ref if stop.placement else None) in declined
+    ]
+    if not held:
+        return CheckResult(
+            "stops_avoid_declined_places",
+            "pass",
+            f"No stop holds one of the {len(declined)} place(s) the request declines.",
+            {"declined": len(declined)},
+        )
+    return CheckResult(
+        "stops_avoid_declined_places",
+        "fail",
+        (
+            f"{len(held)} stop(s) hold a place the request declines: "
+            + ", ".join(f"{h['stop']} (km {h['at_km']})" for h in held)
+            + ". Settle the break elsewhere, or record the rider taking the decline back "
+            "in a new request version."
+        ),
+        {"stops": held},
     )
 
 
