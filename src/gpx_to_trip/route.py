@@ -3,6 +3,11 @@
 The model works from the summary produced here rather than from the raw GPX.
 Problems with the input are reported as findings instead of being smoothed over,
 so that missing information stays visible in the plan.
+
+The findings are ``Issue``s from ``result``, so they reach a caller in the
+shape of a constraint violation or a failed check. A new finding goes in
+``_findings``; choose ``error`` only when the summary itself is not
+trustworthy.
 """
 
 from __future__ import annotations

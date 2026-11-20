@@ -692,7 +692,7 @@ slice 7e (docs/plan/history.md).
   `MODELS`, so no import site changes and `schema` publishes the same set.
 - **Done when** `tests/repo/test_architecture.py` asserts that `models.base`
   imports no sibling and that the submodules form no cycle, and
-  docs/development.md § The package and § models name the submodules.
+  docs/development/architecture.md § The package and § models name the submodules.
 - **When: after slice 7e (docs/plan/history.md) task 11**, which removes the stop types
   `evaluate-day` and `match-stops` exist for — so the `stops` group is moved
   once, in its final shape — and with or before § *Stop and place models — the

@@ -9,6 +9,21 @@ The example tracks carry no point timestamps, so riding time cannot be measured
 from a track and is always modelled. Each model therefore reports its
 parameters alongside every result: an estimated riding time is never a bare
 number whose origin is unclear.
+
+``trip_pacing(request, **flags)`` builds a ``TripPacing``: a figure the rider
+stated in ``request.rider`` overrides the default, a flag overrides both, every
+parameter records which of the three it is (``sources``), and a stated figure a
+flag replaced is kept in ``overridden``. A day records its pacing whole as
+``assumptions.pacing``, and ``TripPacing.from_assumptions`` reads it back --
+``None`` for a record it cannot read, never a default -- so a day is rechecked
+and adjusted by the figures that built it.
+
+``SpeedModel`` holds two models and ``model_name`` says which ran. With
+``avg_speed_kmh`` set, a speed the rider stated, riding time is the distance at
+that average and the ascent carries no penalty, because a rider's own average
+over their own terrain contains it (A-05a); its ``assumptions()`` then carry
+that speed and not the two parameters, so one model's figures cannot be read as
+the other's, and an unknown ascent no longer makes the day optimistic.
 """
 
 from __future__ import annotations

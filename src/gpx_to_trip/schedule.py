@@ -3,6 +3,26 @@
 How the trip's time is paced -- the speed model, the rest rule, the buffer -- is
 ``pacing``'s; this module turns a :class:`~gpx_to_trip.pacing.TripPacing` and a
 day's distance and climbing into a time budget, and checks it against limits.
+
+``evaluate_day`` builds the budget as riding time plus stops plus buffer and
+returns ``finish_time`` with ``finish_date_offset_days`` for a finish past
+midnight. ``derive_stop_plan`` places the rest, meal and resupply stops through
+one merge with the rider's own (D-85) and budgets them; each stop carries a
+``criterion`` -- the riding-time mark that placed it, the stretch since the
+previous stop, and that stretch's climbing with its steepest leg (D-33) -- and
+``criterion_sentence`` is that criterion as prose, used here and by placement.
+The terrain is stated and never used: ``_ascent_between`` counts only legs
+wholly inside the stretch, because prorating a straddling leg would assume its
+climbing evenly spread.
+
+A stop's ``duration_min`` is rounded to the minute and its ``at_km`` to the
+metre (D-34), and ``total_minutes`` is recomputed from the rounded stops so a
+day's stop time is what its stops take; ``derived_total_minutes`` and
+``rounding_min`` keep the rule's figure, and a break that rounds to nothing
+raises ``rest_stops_rounded_away``. ``check_limits`` returns ``Issue``s with
+the severity that is the point -- ``warning`` for a preference, ``error`` for a
+hard limit (D-03) -- and the limit and value in ``detail``; ``ascent_m=None``
+against a hard ascent limit is ``max_ascent_unverifiable`` rather than a pass.
 """
 
 from __future__ import annotations

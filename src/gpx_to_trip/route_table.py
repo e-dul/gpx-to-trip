@@ -4,6 +4,24 @@
 bin (D-23); ``density_scan`` finds the stretches dense enough to stop in
 (D-27). A count of zero is a negative search result and a category that could
 not be searched is None, as in ``survey``.
+
+``route_bins`` times nothing, since discovery runs before the request exists.
+``route_view`` reads the rows at the trip's ``SpeedModel`` and adds each bin's
+nearest overnight offset, for stage proposal. A bin's riding time is unknown
+only where the model reads the climbing and the bin's is unmeasured
+(``SpeedModel.reads_ascent``), and nothing accumulates from the route start, so
+one gap leaves only the days spanning it unknown. No stop time is carried: a
+day's budget depends on its final hour (A-12) and is computed over the day.
+
+``density_scan`` returns everything it computed -- the background, the core
+threshold, the accepted windows, those the occupancy bound rejected, and a
+``DensityBinScore`` for every bin -- because a caller writing an artifact has
+to record the table the selection filtered, not only the selection;
+``density_windows`` is the thin wrapper returning the accepted windows. It
+measures against the route's own mean count per occupied kilometre. It takes
+``DensityBin``, not ``RouteBin``, because density asks nothing of the terrain,
+and the weight is carried beside the count so that a weighted count changes
+what the score says without changing its shape.
 """
 
 from __future__ import annotations

@@ -95,7 +95,7 @@ keeps the constraints above enforceable.
 
 Its modules depend in one direction only, and network access is confined to
 the one module that retrieves place data. Which modules exist and what each
-owns is docs/development.md § The package; this document constrains the shape
+owns is docs/development/architecture.md § The package; this document constrains the shape
 rather than recording it, because a list of modules drifts without anything
 failing.
 
@@ -109,7 +109,7 @@ a figure the plan rests on is not imported. Two consequences bind:
   an independent implementation (D-08).
 - A dependency is justified by what would otherwise have to be written and
   trusted, not by convenience. What is installed, and why each one is there,
-  is docs/development.md § Dependencies; the versions are pinned in `uv.lock`,
+  is docs/development/architecture.md § Dependencies; the versions are pinned in `uv.lock`,
   which is committed.
 
 ### 4.3 Initial runtime

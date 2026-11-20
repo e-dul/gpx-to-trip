@@ -30,7 +30,7 @@ and build faster against a suite that says when they broke it.
 
 **And it settles how a change is tested** (owner, 2026-11-18): testing methods
 that keep development stable and limit the owner's role. The approach, the
-suites and the assumptions they rest on are docs/testing.md; this slice builds
+suites and the assumptions they rest on are docs/development/testing.md; this slice builds
 the first of them. Why a passing check is not enough, and the constraints on
 the benchmark's design, are that file's § 1 and § 9.
 
@@ -46,7 +46,7 @@ recorded retrievals is exactly the design question the slice opens.
 
 ## Proposed scope (waits for the design stage)
 
-A proposal, not the design (2026-11-19). Each item names the docs/testing.md
+A proposal, not the design (2026-11-19). Each item names the docs/development/testing.md
 section it builds and a provisional *Done when*; the design stage confirms,
 cuts or reorders them.
 
@@ -160,7 +160,7 @@ the files the worker read (the schema read the example was meant to replace),
 and queries carrying terms the brief does not hold ("Siedlec" from the
 example, second run).
 
-This falls under docs/testing.md § 9's first assumption: web search and
+This falls under docs/development/testing.md § 9's first assumption: web search and
 fetch answers change between runs, and recording them means a stub
 that replays a recorded retrieval to the worker; nothing in the repository
 does that yet. Without that stub, the behavioural half (order, cap, reads,

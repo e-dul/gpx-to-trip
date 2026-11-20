@@ -9,6 +9,19 @@ edge among them is ``weights`` reading ``route_table.DensityBin``.
 
 Nothing here touches the network or the filesystem. Query building and HTTP
 live in ``overpass``; the artifacts are written by the ``cli_`` modules.
+
+Three things this module keeps straight. A failed category is ``None`` and an
+empty one ``[]``, because no answer and nothing there are different facts
+(D-04). An object may be in two categories -- a guest house with a restaurant
+-- so ``Place.key`` includes the category. And ``offset_m`` is a straight line
+to the nearest recorded track point, never a riding cost; a detour is
+``stops``' (D-86).
+
+``Category.description`` is what a source register's row reads as, so it names
+the kinds of place the category's tags select and stays an enumeration: a
+caveat inside it would read as part of what was searched, and caveats belong to
+a ``Source``'s ``limitations``. ``is_sheltered`` is the one tag judgement made
+here, and it reads only tags that establish a roof.
 """
 
 from __future__ import annotations

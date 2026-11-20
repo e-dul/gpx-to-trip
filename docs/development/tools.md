@@ -1034,8 +1034,8 @@ rather than a filled-in value (R-03, D-04).
 
 ### Adding a command
 
-The logic goes in the module that owns the concern (docs/development.md
-§ Adding a tool, steps 1 and 2); the command around it:
+The logic goes in the module that owns the concern ([adding-a-tool.md](adding-a-tool.md),
+steps 1 and 2); the command around it:
 
 1. Add a `_add_*` parser and a `_handle_*` function in the `cli_<group>`
    module the command belongs to, and name the parser in that module's

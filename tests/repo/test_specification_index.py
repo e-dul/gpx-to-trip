@@ -1,7 +1,7 @@
 """The specification's index names the one file that holds each decision.
 
 A decision is cited by its bare id from code, tests and documents
-(docs/development.md § Conventions), so moving an entry between topic files
+(docs/development/index.md § Conventions), so moving an entry between topic files
 breaks no citation as long as the index says where it now is. These checks
 keep docs/specification/index.md § 9 and the topic files in step; that every
 cited id exists at all is tests/repo/test_documentation.py's.

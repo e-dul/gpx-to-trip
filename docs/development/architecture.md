@@ -1,0 +1,153 @@
+# Architecture
+
+How the package is organised and how a run flows through it. Each module's
+docstring holds its design; this document says where each piece sits and cites
+it rather than restating it. What each file of a run holds is
+[trip-planning/run-layout.md](../trip-planning/run-layout.md).
+
+## The package
+
+Each module depends only on those above it. Nothing imports `cli`. The rules
+the table follows — no cycle, the core never imports the CLI, a `cli_<group>`
+imports no other group, only `overpass` and `prefetch` touch the network, `geo`
+stands alone, and nothing calls a model — are asserted by
+`tests/repo/test_architecture.py`.
+Today's import graph, line counts, models and checks are not kept here: `uv run
+python scripts/state_summary.py` writes them as an untracked snapshot of the
+current commit.
+
+Each module's docstring holds its design -- what it keeps straight, the names a
+change has to know, and why it is shaped as it is. The table is one line each.
+
+| Module | Responsibility |
+|---|---|
+| `geo` | Distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre |
+| `text` | Text as the package compares it: `fold`, a name with case, diacritics and spacing folded away (D-55) |
+| `clock` | Clock arithmetic every module shares (`add_hours`, `finish_window_h`), IANA zones, and the sun's times at a position on a date (D-75) |
+| `result` | The response envelope and the `Issue` wire format |
+| `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |
+| `gpx_io` | Reading, slicing, and writing GPX |
+| `route` | Route summaries and data-quality findings |
+| `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered |
+| `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload |
+| `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it |
+| `weights` | What a candidate is worth: tag weights and research |
+| `models` | Request, plan, source, worker-result contracts |
+| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment |
+| `request` | What §1 establishes: a drafted request checked against where its values came from |
+| `overpass` | Querying OpenStreetMap; the only network code |
+| `overpass_cache` | Local cache of Overpass responses |
+| `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
+| `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through |
+| `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind |
+| `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
+| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40); what serves a stop's purpose near it, read and never applied (D-65) |
+| `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
+| `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |
+| `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
+| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places |
+| `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78) |
+| `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
+| `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80) |
+| `runs` | Run directories and manifests |
+| `report` | The §9 report's template: the notice, the section headings, the header naming the plan version |
+| `cli_support` | The envelope, the parser that reports a usage error in it, `--run`, and the run's selection read once for every command acting on it (`read_selected`) |
+| `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose |
+| `cli` | `main`, the exception mapping, the event log, parser assembly |
+
+`geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
+that everything else rests on, so it stays testable in isolation and can be
+cross-checked against an independent implementation.
+
+`overpass` and `prefetch` are the only modules that use the network:
+`cli_places` alone imports the first, `cli_research` alone the second, and
+neither reaches through the other (D-80). That is what keeps the rest of the
+package runnable, and the test suite runnable, without a connection; both take
+their HTTP call as a parameter.
+
+`research` has the widest `cli_` fan-out of any module: `cli_stages`,
+`cli_research` and `cli_plan` import it, so a change to the §5 funnel reaches
+three groups.
+
+The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_stages`,
+`cli_research`, `cli_plan` and `cli_run`. They are a layer, not a level: none
+imports another, each imports `cli_support`, and `cli` imports all six.
+`cli_research` holds the funnel's commands before a plan, `rank-candidates`
+and `prefetch-references`; the plan, the results and the merge stay in
+`cli_plan`. `cli_stages` holds the
+whole-route commands, `propose-stages` and `select-variant` (§4) and
+`adjust-variant` (§6). A handler belongs to the
+group its command is in, and a command moves between groups when what it is
+about changes -- which is a rename, not a redesign.
+
+## Dependencies
+
+Few, and each one justified by what would otherwise have to be written and
+trusted ([specification/index.md](../specification/index.md) §4.2). Versions are pinned in `uv.lock`, which is
+committed.
+
+| Dependency | Why |
+|---|---|
+| `gpxpy` | GPX reading and writing. Daily exports must emit valid GPX, so a tested library is preferred over hand-written XML. |
+| `pydantic` | Validated, self-describing models at the tool and persistence boundaries. Rejects unknown fields, so a typo in an artifact fails loudly. |
+
+`overpass` uses `urllib.request` from the standard library rather than an HTTP
+client dependency: one POST with a timeout and a single retry does not justify
+one, and the module stays readable without knowing a third library.
+
+Geodesic distance is implemented in `geo` rather than imported (D-08), which is
+what `test_distance_agrees_with_gpxpy` cross-checks.
+
+
+## The flow of a run
+
+A run is a chain of blocks of two kinds: a **tool**, a command and the modules
+behind it, and an **LLM decision**, a procedure step the coordinator or a
+worker takes. Each block reads what the earlier ones wrote and writes one
+document. The chain shows where context is built: a tool's *response* enters
+the coordinator's context, while the document it writes does not unless an
+agent reads it. Sizes are from 8d's closing run (`20261120T075846Z-single-day-alt`,
+a 90 km single day, package 0.14.0), measured with `scripts/run_stats.py`;
+bytes, with about 4 bytes to a token.
+
+| Step | Block | Kind | Reads | Writes | Written | Response |
+|---|---|---|---|---|---|---|
+| procedure §1 | the request from the rider's words | LLM | the rider's words | `input/request-draft.json` | 1.9 KB | — |
+| | `save-request` (`request`) | tool | the draft; an amendment per correction | `input/request-record-v<N>.json` | 2.5–2.9 KB ×3 | 7.6 KB, 3 calls |
+| §2 | `inspect-route` (`route`, `geo`) | tool | the track | `route/profile-<track>.json` | 27 KB | 4.8 KB |
+| §3 | `find-places-along-route` (`survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
+| §3.1 | reading the rider's stop lines | LLM | the request record | `stops/readings.json` | 0.4 KB | — |
+| | `resolve-stops` (`resolve`) | tool | the readings, the request, the pass | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
+| §4 | `propose-stages` (`stages`, `stops`, `schedule`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
+| | choosing a variant | LLM | the proposal's response | `stages/selection-draft.json` | 1.0 KB | — |
+| | `select-variant` | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |
+| §4.1 | `rank-candidates` (`ranking`) | tool | the selection, the pass, the request | `places/ranking-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
+| | `prefetch-references` (`prefetch`) | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
+| | the research question to the rider | LLM | the ranking's and prefetch's responses | a request amendment | 0.2 KB | — |
+| §5 | selecting what to research | LLM | the responses above | `workers/research-plan-draft.json` | 2.0 KB | — |
+| | `save-research-plan` (`research`, `brief`) | tool | the draft, the ranking, the pass, the prefetch, the merged research | `workers/research-plan-<NNN>.json`, a brief per topic, the worker contract | 5.7 KB; briefs 3.0 and 10.5 KB; contract 33 KB | 8.7 KB, 2 calls |
+| | researching a topic | LLM, a worker | its brief, the contract, the page text it names; research-worker.md 16 KB and its definition 3–5 KB | `<run>-results/<worker>-plan-<v>.json` | 3.3 and 13.3 KB | — |
+| | `save-worker-result` (`research`) | tool | a result, the plan, its brief | `workers/worker-result-<worker>-<NNN>.json` | 3.3 and 15.5 KB | 6.8 KB, 3 calls |
+| | `merge-research` (`research`) | tool | every result, the plan | `workers/merged-candidates-v<N>.json` | 13.2 KB | 3.2 KB |
+| §6 | the adjustments | LLM | the selection's `days`, `query-break` | `stages/adjustment-draft.json` | 0.6 KB | — |
+| | `query-break` | tool | the selection or its adjustment, the pass | nothing | — | 12.5 KB, 2 calls |
+| | `adjust-variant` (`stages`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | 74–77 KB ×2 | 8.4 KB, 2 calls |
+| §7 | the day judgement and the plan draft | LLM | the responses above | `plans/day-1-judgement.json`, `plans/plan-draft.json` | 0.7 + 1.2 KB | — |
+| | `save-plan` (`assemble`) | tool | the draft, the adjustment, the judgements, the request, the stop candidates | `plans/plan-v<N>.json` | 38 KB | 1.7 KB |
+| §8 | `validate-plan` (`validate`) | tool | the plan, its request, stop candidates and worker results | `validation/validation-<NNN>.json` | 6.1 KB | 6.6 KB |
+| §9 | `save-report` (`report`), then the prose | tool, then LLM | the plan and its verdict | `report-v<N>.md` | 9.0 KB | 1.1 KB |
+| | `export-days` (`gpx_io`) | tool | the track, the plan | `exports/day-<n>-<NNN>.gpx` | 168 KB | 0.9 KB |
+| | `close-run` (`runs`) | tool | the event log | the manifest's status | — | 4.3 KB |
+
+What the coordinator carries besides: SKILL.md (50 KB) and the procedure
+(72 KB, cited by section), and every response above, 142 KB over 38 calls in
+that run. The largest documents are written for the next tool, not for a
+model: the ranking (574 KB), the discovery pass (353 KB) and a stage document
+(197 KB), of which an agent reads a response or a query instead (D-02c, D-02d).
+What the coordinator or a worker actually opened is not in the run; the event
+log records tool calls only.
+
+## The command line
+
+How a command is built, and what each reads, writes and implements, is
+[tools.md](tools.md).

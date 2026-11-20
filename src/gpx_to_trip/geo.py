@@ -2,6 +2,26 @@
 
 Deliberately free of GPX-library dependencies so the results can be tested
 directly and cross-checked against an independent implementation.
+
+``Point`` is a plain frozen dataclass: latitude, longitude and an optional
+elevation. ``haversine_m`` gives great-circle distance, and ``path_length_m``
+and ``cumulative_distances_m`` build on it (D-08).
+
+``elevation_stats`` returns ascent, descent, the extremes and *the threshold it
+used*: raw per-point deltas over thousands of samples inflate ascent, so
+changes below the threshold are noise, and since the figure depends on that
+choice it travels with it. Coverage is reported apart from the totals, and a
+track with no elevation gives ``min_ele_m = None``, not zero.
+
+``elevation_profile`` bins ascent and descent in one traversal, carrying the
+noise threshold's moving reference across bin edges. Measuring each bin on its
+own would restart the reference at every edge and undercount a climb spanning
+one -- on a steady one-metre-per-point climb it loses over a third of the
+ascent -- so the bins would not sum to the ascent ``inspect-route`` reports.
+Each bin carries its ascent and the cumulative ascent to its end: a day's
+effort is a sum of bins, a boundary's cost the difference of two cumulative
+figures. ``coarsen`` merges bins by addition rather than remeasuring, so a
+coarse profile reports the same totals (D-09).
 """
 
 from __future__ import annotations

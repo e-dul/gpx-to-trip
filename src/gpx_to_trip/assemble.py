@@ -7,6 +7,11 @@ for the rider, the boundary's reason, assumptions and uncertainties -- and
 which of a stop's working fields stay behind (D-59, D-61).
 
 A variant's day is one computation, so there is nothing left to reconcile.
+
+``SCHEDULE_ONLY_STOP_FIELDS`` names what a schedule's stop carries that a
+``PlannedStop`` does not -- the rule's own working and the OSM join -- and the
+response lists what was left out of which stop: a dropped field is the one
+thing an assembly must not do quietly.
 """
 
 from __future__ import annotations

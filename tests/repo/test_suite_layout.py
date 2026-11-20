@@ -1,4 +1,4 @@
-"""The test suite keeps the layout docs/development.md § Testing describes.
+"""The test suite keeps the layout docs/development/testing.md §10 describes.
 
 One test module per package module: a module tested only through the CLI has
 logic no test reaches directly, which is how `research` and `cli_support` went

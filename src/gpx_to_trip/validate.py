@@ -3,6 +3,31 @@
 These checks confirm that a plan is consistent with its own recorded data and
 constraints. They do not confirm that a plan agrees with reality: no check here
 establishes that a route is rideable or that accommodation exists.
+
+``validate_plan`` combines every check into a ``ValidationReport`` of ``pass``,
+``warn`` or ``fail``. ``CheckResult`` keeps that vocabulary because a check
+reports an outcome, which ``Issue``'s severities have no word for;
+``to_issue()`` maps across for the response, ``report.issues()`` drops the
+passing ones, and ``to_dict()`` leaves out the overall status the envelope
+already carries. The list of checks is in the state snapshot
+(``scripts/state_summary.py``), read off a run of ``validate_plan``.
+
+A check fails only where the plan contradicts its own recorded data or
+constraints; missing information warns. What may become a check at all is D-28,
+which also lists those rejected. ``hard_limits_respected`` recomputes each
+day's budget from the plan's own distances and stops rather than trusting a
+stored figure. ``overnight_is_area`` is a wordlist guard against drift, not a
+guarantee. ``derived_stops_report_their_search`` warns, since a plan built
+without a discovery pass is legitimate; ``area_stops_name_their_density``
+fails, because an area stop *is* its measured density.
+``off_preferred_days_give_a_reason`` warns on a day more than
+``BOUNDARY_TOLERANCE_KM`` off the preferred distance with no
+``boundary_reason`` (R-07). ``stop_hours_allow_the_arrival`` reads the
+placement the step recorded (D-40), not the run's places, and reports how many
+stops had hours it could read, since an unmapped value is unknown, never open.
+``stops_avoid_declined_places`` fails a stop holding a place the request
+declines (D-67). No check reads a stop's ``at_km`` against the place it claims:
+that arithmetic is the placement step's alone.
 """
 
 from __future__ import annotations

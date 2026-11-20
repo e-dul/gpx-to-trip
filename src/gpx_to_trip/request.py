@@ -14,6 +14,10 @@ exist.
 
 Nothing here touches the network or the filesystem; the command line reads the
 documents and this module does the checking.
+
+Whether the request's track resolves is decided by the command line and passed
+in, and nobody having checked it is reported as unknown rather than assumed
+either way.
 """
 
 from __future__ import annotations

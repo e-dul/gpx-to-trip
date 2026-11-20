@@ -5,7 +5,7 @@ document stays current), so "slice 8b decision 8" or a path under `docs/plan/`
 dies with it, and a schema description carrying one reaches the runtime agent
 through `schema --model`. A decision above the code is a `D-` entry and is
 cited by its id; a code-level detail is stated in the docstring
-(docs/development.md § Conventions). The same holds for a plan's internal
+(docs/development/index.md § Conventions). The same holds for a plan's internal
 numbering: a slice's task, decision or finding number, a review pass, and the
 research funnel's steps, which are named, not numbered (D-78).
 """

@@ -1,4 +1,13 @@
-"""Reading GPX tracks and writing route slices back out as GPX."""
+"""Reading GPX tracks and writing route slices back out as GPX.
+
+``load_track`` flattens every track and segment into one list of points,
+because the GPX is a single route backbone; the segment counts are kept so
+``route`` can report possible gaps. ``slice_points`` snaps to the nearest
+recorded point rather than interpolating, so an exported file holds only
+recorded positions, and consecutive slices share their boundary point, which a
+test enforces: without it every day boundary would lose a short section of
+route (D-07). A failure raises ``GpxError`` with the path in it.
+"""
 
 from __future__ import annotations
 

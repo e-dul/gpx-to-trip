@@ -1,6 +1,6 @@
 """The package's import rules, asserted rather than described.
 
-docs/development.md § The package lists today's edges; this file holds the
+docs/development/architecture.md § The package lists today's edges; this file holds the
 rules those edges follow, each for a reason the edge list cannot state. A new
 import that keeps to them needs no change here. One that breaks one is a
 design change, and is argued in a `D-` entry before the rule is edited.
@@ -72,7 +72,7 @@ def test_the_graph_is_read():
 
 
 def test_no_import_cycle():
-    """Each module depends only on those below it (development.md § The package)."""
+    """Each module depends only on those below it (docs/development/architecture.md § The package)."""
     state: dict[str, str] = {}
 
     def visit(module: str, trail: list[str]) -> None:

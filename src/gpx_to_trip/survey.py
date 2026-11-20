@@ -10,6 +10,15 @@ A count of zero is a negative search result, never an absence: it means nothing
 carrying the matched tags is in OpenStreetMap within the radius searched. A
 category whose query failed reports None, so a lost query cannot be read as an
 empty stretch of road.
+
+Pure: no network and no filesystem, so the parsing and the gap arithmetic are
+tested against recorded responses. ``gaps`` returns every stretch between
+consecutive places, before the first and after the last included, and the
+summary counts only those past the warning threshold, the longest exactly.
+``gap_coverage`` says which *other* categories hold candidates inside a gap,
+and which cannot say because their own query failed (D-35); its nearest
+covering candidate is the one nearest the track, since a gap has no reference
+position inside it.
 """
 
 from __future__ import annotations

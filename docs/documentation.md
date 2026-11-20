@@ -2,7 +2,7 @@
 
 Which document a rule belongs in, and how one cites another instead of
 restating it. This file governs the documents; it says nothing about the code,
-which is [development.md](development.md).
+which is [development/](development/index.md).
 
 Four documents describe behaviour, and they are layers rather than topics. A
 reader who cannot tell which one answers a question is reading the symptom of a
@@ -57,14 +57,14 @@ Six tests, applied per sentence rather than per section.
    these artifacts, and adds no obligation of its own.
 5. **Constraint.** The specification constrains; it does not design and does
    not inventory. A sentence that only describes the structure as it currently
-   stands belongs in development.md or in PLAN.md, because nothing fails when
+   stands belongs in docs/development/ or in PLAN.md, because nothing fails when
    it drifts.
 6. **Reader.** Two documents describe the same deterministic layer and are
    separated by who is reading, not by topic.
    [development/tools.md](development/tools.md) is for the caller, its help
    generated from the CLI: how to invoke a subcommand, what comes back, what an exit
    code means, and the semantics a caller cannot act without.
-   [development.md](development.md) is for the maintainer: which module owns a
+   [development/](development/index.md) is for the maintainer: which module owns a
    calculation, which way the imports run, why an `except` clause is ordered as
    it is. A sentence true of the behaviour whoever reads it — what makes a
    given check a `fail` rather than a `warn` — is neither, and belongs to a

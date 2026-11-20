@@ -1,0 +1,110 @@
+# Developer guide
+
+How the code is organised and how to work on it. Read the document a task
+needs, not the directory:
+
+| Document | Read it for |
+|---|---|
+| [architecture.md](architecture.md) | the modules and their dependency direction, and the flow of a run with its sizes |
+| [../trip-planning/run-layout.md](../trip-planning/run-layout.md) | what each file of a run directory holds and what writes it |
+| [tools.md](tools.md) | the response envelope, each command's reads, writes and decisions with its help, and how a command is built |
+| [adding-a-tool.md](adding-a-tool.md) | the steps for a new tool |
+| [testing.md](testing.md) | the testing approach and the suite's layout |
+| this file | the repository layout, the documentation layers, the conventions, the commands |
+
+A module's design is in its docstring. For installation, see
+[QuickStart.md](../../QuickStart.md); for why things are built this way, the
+Key decisions in [specification/](../specification/index.md).
+
+## What exists today
+
+The deterministic package in `src/gpx_to_trip/`, which calculates, checks,
+exports and records a run without an LLM, and the planning workflow that drives
+it from Claude Code: the `/plan-trip` skill and the research workers in
+`.claude/`, the shared procedure in `docs/trip-planning/`. PLAN.md holds what is
+built and the active slice; [specification/index.md](../specification/index.md)
+§4.3–§4.6 the runtime boundaries.
+
+## Repository layout
+
+```text
+.claude/rules/       Rules loaded by CLAUDE.md for agents developing the repo
+.claude/skills/      The planning workflow's entry point, loaded at runtime
+.claude/agents/      Worker definitions, one topic each
+src/gpx_to_trip/     The package: all calculation, validation, and export logic
+tests/               Pytest suite, offline, against example/; folders by kind (testing.md §10)
+tests/fixtures/      Recorded third-party responses, so the suite needs no network
+example/             Public-safe GPX tracks and example requests
+docs/                Specification, developer guide (development/), doc layers
+docs/trip-planning/  Read by the agent executing trip planning, not by this one
+runs/                Generated run artifacts (git-ignored)
+```
+
+`docs/trip-planning/` is split out by reader rather than by topic: those files
+are what the planning workflow loads at runtime, and the rest of `docs/` is for
+developing the repository. `research-worker.md` there is the contract every
+research worker reads; a worker definition in `.claude/agents/` holds only its
+own topic, its depth and what triggers research at all. `docs/specification/` stays outside it because
+both read it — the behavioral requirements bind the planning agent, the key
+decisions bind this one.
+
+## The documentation layers
+
+Four documents describe behaviour — vision, specification, procedure, skill —
+and which one a rule belongs in is [documentation.md](../documentation.md),
+together with the placement tests and the citation direction. This directory is
+the maintainer's half of the sixth test there: module boundaries, import
+direction, and why the code is shaped as it is ([architecture.md](architecture.md)
+and the docstrings). What a caller needs in order to invoke a subcommand is
+[tools.md](tools.md).
+
+A `D-` entry in the specification holds the decision, its reason and the
+alternatives rejected; `tests/repo/test_doc_budget.py` warns past about 60 lines.
+Detail is kept over brevity (owner, 2026-11-14): an entry over the budget is
+read and kept where its measurements are what the decision rests on, and only
+text another layer already states is cut. `git log -p docs/specification/`
+finds an entry's earlier text.
+
+## Working on the code
+
+```bash
+uv sync                  # install, including dev dependencies
+uv run pytest            # full suite, offline
+uv run pytest -k geo     # one area
+uv run pytest -m "not repo and not network"   # without the repository checks
+uv run ruff check .      # lint
+uv run ruff format .     # format
+uv run python scripts/run_stats.py runs/<run> ...   # what a run holds, per data layer
+```
+
+Line length is 100. Both are configured in `pyproject.toml`; there is no
+separate config file.
+
+### Conventions
+
+- Keep calculations, validation, and exports in deterministic code. Nothing in
+  this package may call a model or depend on a harness.
+- Report unknowns as unknown. Never default a missing value to zero.
+- When a result depends on a parameter, return the parameter with it.
+- Structured output at boundaries: a code, a severity, and detail, not a
+  formatted string an agent has to parse.
+- Match the surrounding module's style. Docstrings explain why a choice was
+  made where that is not obvious.
+- Code implements the specification and holds none of it. A decision above the
+  code -- what a tool does and why -- is a `D-` entry, new or amended, and the
+  code cites its id; a docstring states only how the code does it. Code, tests
+  and runtime documents cite `R-`, `A-`, `D-` or `L-` ids or a procedure
+  section, never a slice, a task or a path under `docs/plan/`, which is deleted
+  when its slice closes (`tests/repo/test_plan_citations.py`). A run is cited by
+  its id or date.
+
+## Where to look next
+
+- [PLAN.md](../../PLAN.md) — active milestone and what is deferred; the slice
+  detail, engineering notes and future versions are under [docs/plan/](../plan)
+- [specification/](../specification/index.md) — requirements, assumptions, decisions
+- [trip-planning/procedure.md](../trip-planning/procedure.md) — intended runtime
+  behaviour, including the required report notice
+- [trip-planning/lessons.md](../trip-planning/lessons.md) — what runs taught us
+  about plan quality, and where each lesson has to land to take effect
+- [AGENTS.md](../../AGENTS.md) — instructions for agents developing the repository

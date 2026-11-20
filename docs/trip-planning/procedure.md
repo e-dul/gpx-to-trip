@@ -25,7 +25,7 @@ asked only where a day's readings name a gap (D-88, in place of D-82); a meal
 whose window holds no food is a reading too, and a change that leaves a
 stretch's only shop to no stop, or a settle a new selection no longer carries,
 is said (D-89). Where the specification (docs/specification/index.md and the
-decisions it lists) or docs/development.md disagree with this document, this document is the newer
+decisions it lists) or docs/development/index.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
 This document describes the intended behavior of the agent executing trip

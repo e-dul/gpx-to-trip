@@ -3,9 +3,8 @@
 How this project tests a system that is part deterministic code and part
 model judgement, and which assumptions those tests rest on. This file holds the
 direction and the rules a new test follows. How the current suite is laid out
-(its folders, markers and commands) is in [development.md](development.md)
-§ Testing. What is built now, and in what order the rest gets built, is in
-PLAN.md and [plan/slice-9.md](plan/slice-9.md).
+(its folders, markers and commands) is §10. What is built now, and in what order the rest gets built, is in
+PLAN.md and [plan/slice-9.md](../plan/slice-9.md).
 
 **Status (2026-11-19).** The tool suite (§ 2, first row) and the offline replay
 (§ 6) exist; the replay is still run by hand. The rest of this file is
@@ -18,12 +17,12 @@ Every check the project has asks whether a plan agrees with itself. Procedure
 world". Three query faults in slice 3 passed every one of them and were caught
 by a rider who knew the area. The 54.6 km "gap" that was really a broken query
 was measured, binned, warned about and reported: consistent at every step, and
-wrong. In practice that is [vision.md](vision.md) § The riskiest unknown.
+wrong. In practice that is [vision.md](../vision.md) § The riskiest unknown.
 
 The second reason is the owner's time. Today a slice closes on a run the owner
 drives and reviews, so the owner is the test for every change a unit test
 cannot show. Six slices each closed a run over the same track, and the sixth
-plan was about as good as the fifth ([plan/engineering.md](plan/engineering.md)
+plan was about as good as the fifth ([plan/engineering.md](../plan/engineering.md)
 § Evaluation and agent design). An agent run mostly tests the machinery, and a
 person reading it is an expensive way to find that a figure moved.
 
@@ -42,7 +41,7 @@ Each suite answers a different question, and each runs at a different time.
 | Tool tests | Package code: calculations, geometry, validation, exports, the CLI envelope | Is each tool right on its inputs? | Every change (`uv run pytest`) | yes |
 | Workflow regression | The CLI command chain over a fixture run, with the agent's and the rider's choices read from the run's files instead of from a model | Does a recorded trip still come out as it should after a change to the code? | Every change | no; § 6 is its manual form |
 | Planner evaluation | The plan-trip coordinator on a real model, with discovery frozen and saved worker results in place of research | Does the model use the tools and follow the procedure? | A slice's close; a change to the procedure, the skill, a tool contract or the model | no |
-| Worker evaluation | One research worker on a real model, on a fixed brief | Does a worker follow its contract within its spend? | A change to a worker definition, the contract, the brief or the model | no ([plan/slice-9.md](plan/slice-9.md) § A benchmark for the research workers) |
+| Worker evaluation | One research worker on a real model, on a fixed brief | Does a worker follow its contract within its spend? | A change to a worker definition, the contract, the brief or the model | no ([plan/slice-9.md](../plan/slice-9.md) § A benchmark for the research workers) |
 | Integration run | The whole workflow, live, driven by the owner | Do the handoffs work against the real services, and what is still wrong that no check names? | An integration change; a release; exploration | yes, as owner-driven runs |
 
 A planner-only evaluation and a controlled end-to-end evaluation exercise
@@ -96,8 +95,8 @@ Checks come in three kinds, kept apart:
    Most of them are `validate-plan` checks already.
 2. **Derived from a failure**: a narrow assertion on one observed mistake,
    citing the finding it closes. This is the regression set in
-   [plan/slice-9.md](plan/slice-9.md) § Evaluation and agent design.
-   A lesson in [trip-planning/lessons.md](trip-planning/lessons.md) still lands
+   [plan/slice-9.md](../plan/slice-9.md) § Evaluation and agent design.
+   A lesson in [trip-planning/lessons.md](../trip-planning/lessons.md) still lands
    where it says it must.
 3. **Open-ended quality judgement**: exploratory, and done by a person, until
    its criteria are clear enough to automate. A model grader is not trusted
@@ -131,7 +130,7 @@ What a trial controls:
 explicit.** A miss is an error. It never falls back silently to the live
 service, and it is never recorded as "nothing found": a miss is a hole in the
 fixture's coverage, not evidence about the route. Today `fetch_cached` queries
-the live endpoint on a miss ([overpass.py](../src/gpx_to_trip/overpass.py)
+the live endpoint on a miss ([overpass.py](../../src/gpx_to_trip/overpass.py)
 `fetch_cached`), so a replay has to refuse `overpass.fetch` itself (§ 6).
 
 A test never writes into a shared fixture. A fresh temporary directory (pytest's
@@ -191,7 +190,7 @@ The method, as it was run:
 - discovery once the cache entries expire: 30 days with elements, 7 days empty
   (`overpass_cache.TTL_WITH_ELEMENTS` and `TTL_EMPTY`). Re-deriving
   `places.json` from the run's raw responses
-  ([plan/engineering.md](plan/engineering.md)) removes that limit;
+  ([plan/engineering.md](../plan/engineering.md)) removes that limit;
 - a run older than the request record, which D-48 does not migrate;
 - a command whose inputs the change itself altered upstream, until the
   upstream command is replayed first.
@@ -203,7 +202,7 @@ not that the result is good.
 
 | Area | How it is tested |
 |---|---|
-| External adapters (Overpass, the prefetch) | Real parsing code against recorded response bodies, through the `transport` parameter every external call takes ([development.md](development.md) § Testing). No HTTP-recording library is needed. |
+| External adapters (Overpass, the prefetch) | Real parsing code against recorded response bodies, through the `transport` parameter every external call takes (§10). No HTTP-recording library is needed. |
 | Research workers | A real model against controlled evidence (§ 2, worker evaluation) |
 | The planner | A real model with saved worker results in place of research |
 | A few integration cases | The planner and the workers together |
@@ -261,7 +260,7 @@ A migration framework is not
 ([Alembic cookbook](https://alembic.sqlalchemy.org/en/latest/cookbook.html)
 separates schema migration from data work). D-48 holds for runs: no run is
 migrated. How a fixture follows a layout change is open
-([plan/slice-9.md](plan/slice-9.md) § Proposed scope).
+([plan/slice-9.md](../plan/slice-9.md) § Proposed scope).
 
 A routine test never rewrites a fixture or an expected result. A fixture kept
 to test an old format stays unchanged. Refreshing evidence, migrating a fixture
@@ -275,7 +274,7 @@ Working assumptions, each revisable when a run or a test shows it wrong:
   research.** Live answers change, and the services are free and shared, so a
   test over live retrievals does not repeat. Replaying kept evidence to re-test
   our own parsing is safe. Replaying it as current fact is not
-  ([plan/future.md](plan/future.md) § *Does the cache extend to
+  ([plan/future.md](../plan/future.md) § *Does the cache extend to
   research?*).
 - **A benchmark that only checks figures misses what slice 3's faults were
   about.** It has to be able to say that a plan is coherent and wrong.
@@ -288,3 +287,75 @@ Working assumptions, each revisable when a run or a test shows it wrong:
   same finding never needs a person a second time.
 - **Model graders wait** until there is a rubric and a calibration set to test
   them against.
+
+## 10. The suite's layout
+
+The suite is offline and runs against the committed tracks in `example/`.
+Fixtures are in `tests/conftest.py`, and recorded Overpass responses are in
+`tests/fixtures/overpass/`.
+
+The tests sit in folders by kind:
+
+| Folder | Holds |
+|---|---|
+| `tests/unit/` | One `test_<module>.py` per package module |
+| `tests/cli/` | One `test_cli_<group>.py` per `cli_<group>.py`, and `test_traceability.py` |
+| `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
+| `tests/scripts/` | Tests of `scripts/` |
+| `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
+
+`pythonpath = ["tests"]` in `pyproject.toml` is what makes `helpers.*`
+importable from every folder. `tests/repo/test_suite_layout.py` fails when a
+package module has no test file of its own.
+
+The repository checks run by default. To leave them out, run
+`uv run pytest -m "not repo and not network"`: a command-line `-m` replaces the
+`not network` in `addopts`, so both have to be named.
+
+One test module per package module, and one `test_cli_<group>.py` per
+`cli_<group>.py`. `tests/helpers/cli_helpers.py` holds what every one of those needs:
+the call through `main`, the issue codes off the envelope, and a run to record
+into. A subcommand is tested through `main` against the envelope, and the logic
+it calls is tested directly in that module's own test file — asserting a figure
+only through argparse is how a tested figure stays untested.
+
+`tests/cli/test_traceability.py` is the exception to one-module-per-module: it is a
+property of the documents rather than of any one tool. It builds a fixture run
+through the helper as far as a report, then walks the chain a reader walks —
+report header, plan row, day row, the schedule and the match behind it — and
+re-derives a published distance and a published arrival from the artifacts those
+rows name. A whole-run replay would prove nothing the chain does not already
+hold, and no existing run is read, because readers accept only the layout the
+helper writes.
+
+`addopts = "-m 'not network'"` in `pyproject.toml` deselects the one test that
+reaches a real endpoint, so a routine run sends nothing. Run it deliberately
+with `uv run pytest -m network`. Anything calling an external service takes its
+transport as a parameter, so the offline path is the default rather than a mock
+bolted on in tests.
+
+Tests worth knowing about, because they encode requirements rather than
+implementation:
+
+| Test | What it protects |
+|---|---|
+| `test_multi_day_distance_matches_the_files_own_description` | The GPX states 181 km; the calculation must agree. The figure comes from Locus Map, not this codebase. |
+| `test_distance_agrees_with_gpxpy` | Cross-checks the haversine sum against an independent implementation. |
+| `test_example_tracks_have_no_point_timestamps` | If this ever fails, the speed model is no longer the only option. |
+| `test_consecutive_slices_join_without_gap` | Day exports must not lose route at boundaries. |
+| `test_preference_breach_is_a_warning_not_an_error` | R-02. |
+| `test_unknown_ascent_against_a_hard_ascent_limit_is_unverifiable` | An uncheckable limit must surface, not pass. |
+| `test_overnight_area_has_no_field_for_a_specific_property` | R-04, enforced at the model level. |
+| `test_duration_limit_is_rechecked_from_the_plans_own_numbers` | Validation must not trust a stored schedule. |
+| `test_dangling_source_reference_fails` | A citation pointing at nothing is worse than no citation. |
+| `test_per_day_checks_alone_do_not_catch_a_broken_trip` | R-01. Sound days can still be an unsound trip. |
+| `test_an_unwritable_log_warns_but_keeps_the_result` | Logging is a side record and must not discard a result. |
+| `test_notes_say_they_are_not_the_source_of_truth` | D-06c. Notes must not become state the checks cannot see. |
+| `test_profile_bins_sum_to_the_route_total` | D-09. The profile and the headline ascent must describe one track. |
+| `test_measuring_bins_independently_would_undercount` | Guards the single-pass profile by showing what the naive version loses. |
+| `test_a_failed_category_is_unknown_not_empty` | D-04 at the discovery boundary. A lost query must not read as empty road. |
+| `test_nothing_found_is_reported_as_a_negative_search_result` | "Nothing suitable was found" is not "nothing exists". |
+| `test_the_longest_gap_is_measured_across_bin_edges` | The figure a stage boundary turns on must not be cut at a bin edge. |
+
+When changing behaviour, add or update a test. Do not weaken an assertion to
+make a check pass: these encode product constraints from the specification.

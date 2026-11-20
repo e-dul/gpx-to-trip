@@ -7,6 +7,38 @@ domain model.
 :data:`MODELS` names every model a caller writes or reads, so the ``schema``
 subcommand can hand out the contract instead of a caller inferring it from an
 example.
+
+Every model inherits ``StrictModel``, which forbids unknown fields: a typo in a
+persisted artifact or a worker result fails rather than being dropped. Two
+details encode requirements rather than convenience: ``DailyLimits`` keeps
+``preferred_*`` apart from ``max_*``, never treated alike; and
+``OvernightArea`` has no field for a property, a price, availability or a
+booking, which a test asserts (R-04).
+
+``RouteSummary.profile`` holds the full-resolution profile, and ``to_dict``
+emits its coarsened ``SUMMARY_PROFILE_BINS`` form, leaving ``detail`` for the
+caller to fill in once it knows where the full profile went; ``ascent_m`` is
+``None`` where no point carries elevation, since a zero would read as flat
+ground (D-04). ``DayPlan.start_time`` is optional so that an unresolved start
+can be recorded and then failed by validation. ``datetime`` is imported as
+``dt`` because ``DayPlan`` has a field named ``date``.
+
+``MODELS`` holds the documents a caller writes or reads, and not the parts a
+tool computes inside them (D-92); a test asserts every entry produces a schema.
+§3.1's two contracts are ``StopReadings`` -- the agent's reading of each
+``mandatory_stops`` and ``locked_decisions`` line, verbatim, with the request
+version -- and ``StopCandidate``, a reading plus an ``outcome`` discriminated
+on ``resolution``. ``candidate_id(field, line)`` derives the id from the line
+alone and ``StopCandidate`` refuses any other, which is why ``TripRequest``
+refuses a line repeated within either field.
+
+``RunManifest`` and ``ManifestDocument`` describe the manifest, which ``runs``
+writes as plain data without importing a model; a test validates a real run's
+manifest against ``RunManifest``, the one thing keeping the two together. A
+length bound travels with its field: ``OneLine``, ``BoundedText``,
+``OneLineList`` and ``BoundedTextList`` carry ``max_length``, so ``maxLength``
+and ``maxItems`` reach the schema, and the validators stay for what no JSON
+Schema keyword states, line breaks and control characters (D-18).
 """
 
 from __future__ import annotations
@@ -2912,7 +2944,7 @@ class StopReadings(StrictModel):
     for the same line would be two answers to one question. The request
     version the readings were made from is not in here: a draft carries
     judgement, and the documents it was made from are named by flag
-    (docs/development.md § *How a command takes the agent's judgement*).
+    (docs/development/tools.md § *How a command takes the agent's judgement*).
     """
 
     readings: list[StopReading] = Field(

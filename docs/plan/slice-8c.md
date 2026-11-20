@@ -215,6 +215,29 @@ states, so that the move stays reviewable.
      the manual documents the envelope. Still `gpx-to-trip`, checked
      2026-11-20.
 7. **An architecture document that organises what is already written.**
+   **Done 2026-11-20.** `git mv` moved docs/development.md to
+   `docs/development/index.md` (109 lines, a table of the documents and what
+   each is for) and docs/testing.md to `docs/development/testing.md`, which
+   gains the suite's layout as §10.
+   - `architecture.md` (201 lines) has the package table, one line per module,
+     its notes, the dependencies, **the flow of a run** and the layout of a
+     run.
+   - The run-flow table has 27 blocks, tool or LLM decision. Each has its reads,
+     its writes, the size written and the response, from 8d's closing run via
+     `scripts/run_stats.py`.
+   - `adding-a-tool.md` has steps 1, 2 and 4.
+   - The 19 per-module sections (about 600 lines) went into the module
+     docstrings, minus what a docstring already said. Stale names were dropped
+     (`bin_candidate_weights`, `match_cost_m`, `day_legs`, an assemble note
+     about stop documents). Two wrong docstrings were corrected: `stops` put
+     weighting in `places`, and `overpass` called itself the only network
+     module.
+   - References were repointed across the repository (AGENTS.md, the
+     self-review checklist, SKILL.md § runs, the specification, the procedure,
+     vision, README, five repo tests, a `models` docstring). The layer test
+     covers the new files, and the budgets name them.
+   - `runs.py` is now 814 lines against the 800-line module budget because of
+     its docstring: part 3's review.
    - docs/development.md becomes `docs/development/`: `index.md` (layout,
      conventions including 1.4's rule, working on the code), `adding-a-tool.md`,
      `testing.md` (docs/testing.md moves in, owner), `tools.md` (1.6) and

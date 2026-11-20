@@ -8,18 +8,20 @@ run's research established about it. ``place_day_stops`` applies all three in on
 pass, so the arithmetic happens once and the figures it chose on travel with
 the stop (D-40).
 
-Before this the three were in three places: ``schedule`` placed a position,
-this matching resolved it, and a researched visit was chosen by hand and
-entered the day as a stop document nothing weighed. The hand-decided stop is
-now placed by the same arithmetic as a derived one -- it keeps the place the
-decision named, and the cost and weight are *reported* rather than used to
-choose, because a decision is not a candidate ranking.
+A hand-decided stop is placed by the same arithmetic as a derived one: it
+keeps the place the decision named, and the cost and weight are *reported*
+rather than used to choose, because a decision is not a candidate ranking.
+What stayed out: a candidate's weight (``weights``), what a place is called
+(``survey``), and reading one ``opening_hours`` value (``hours``, whose one
+consumer this is).
 
-It also holds what used to be split between ``places`` and ``day`` along the
-line the dependency order allowed: the primitives in ``places``, the prose and
-the issue builders in ``day``, with no principled boundary between them.
-Candidate weighting stays in ``places``, which owns what a place's tags are
-worth and is read by the density rule as well as by this module.
+``match_stops`` takes the kind-to-category mapping as a parameter rather than
+holding a table: which category may answer which kind of stop is planning
+guidance, and a table here would put it past every caller. A candidate is
+admissible inside the stop's window (``window_km``, the merge window around its
+mark) and ordered by its weight, then its detour; the stop takes the first
+whose ``detour_min`` fits inside its own minutes, and offers better ones past
+that as alternatives (D-86).
 
 Nothing here touches the network. Reading the files is the command line's job.
 """

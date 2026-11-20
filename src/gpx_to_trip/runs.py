@@ -18,6 +18,31 @@ so a later reader can see what the planning process actually did. ``notes.md``
 is agent-written: why a candidate was rejected, what is still unresolved. The
 two interleave by timestamp, and neither is the source of truth for anything
 validated in code -- a fact that affects the plan belongs in a model.
+
+``create_run`` makes the directory with ``input/``, ``exports/``, ``workers/``
+and the manifest, copies the inputs in and refuses an existing directory; the
+write methods create their parent directories, so a run's directories say which
+steps ran. ``open_run`` refuses a directory without a manifest. ``close_run``
+refuses ``complete`` while ``missing_required_commands`` finds a command of
+``REQUIRED_FOR_COMPLETE`` with no successful call, and every write into a run
+that is not ``in_progress`` raises ``RunClosedError`` (D-06b, D-47).
+
+A document's number is counted off the files on disk, so a document the
+manifest never recorded still cannot be overwritten. The call's parameters go
+in the manifest row, never in the name, and ``Run.documents`` and
+``latest_document`` read the rows back, which is what makes the newest document
+of a kind definable without a glob; ``cli_support.call_parameters`` turns a
+parser namespace into that mapping, so this module never depends on the command
+line. ``derived_from`` names documents inside this run (D-06d), and the kinds
+are data in the rows, not a list in the code.
+
+``inputs_outside`` is the containment every command reading a run document
+applies, as rows that ``cli_support.outside_run_issues`` turns into
+``input_outside_the_run`` (an error, for a document only a tool writes) and
+``input_not_in_the_run`` (a warning); the rows are data so this module keeps no
+dependency on ``Issue``. ``append_event`` gives every event the outer shape
+``seq``, ``ts``, ``kind``, the sequence counted from the file because each call
+is its own process.
 """
 
 from __future__ import annotations

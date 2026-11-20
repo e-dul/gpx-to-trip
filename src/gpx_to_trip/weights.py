@@ -6,6 +6,15 @@ module rather than part of either. The weight is per purpose (D-87): a viaduct
 is worth stopping at for a break and nothing for a meal, a restaurant the
 reverse. The figures are A-19's, fitted against the rider corrections A-19
 lists and nothing else.
+
+``candidate_weight`` returns the figure with the components that produced it,
+because a bare multiplier would be a score the project cannot justify. A weight
+orders candidates; admissibility stays on the detour (D-86). ``researched`` is
+the one component that is not a tag, so the caller supplies it as a collection
+of OSM references with ``is_researched`` as the membership test;
+``research.researched`` reads them out of a merged-candidates document, a
+candidate counting where a worker's finding about it cites a source, and
+``adjust-variant`` reads the run's newest (D-60).
 """
 
 from __future__ import annotations

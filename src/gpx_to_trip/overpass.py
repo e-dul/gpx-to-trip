@@ -1,8 +1,21 @@
 """Querying OpenStreetMap through the Overpass API.
 
-The only module in the package that touches the network, imported only by
-``cli``. Everything it returns is parsed by ``places``, which stays testable
-without a connection.
+One of the two network modules (the other is ``prefetch``), imported by
+``cli_places`` alone. What it returns is parsed by ``survey``, which stays
+testable without a connection.
+
+One request covers a corridor as a union of one ``around`` per thinned vertex:
+the linestring form of ``around`` is valid Overpass and matches nothing against
+the server (L-05), so do not simplify it back. Vertex spacing comes from each
+category's radius (``survey.vertex_spacing_for``). ``nwr`` with ``out center``,
+because campsites and guest houses are often ways or relations. One query per
+category per chunk: a combined query would lose every category to one timeout.
+A ``Chunk``'s ``from_km``/``to_km`` are route kilometres, from ``positions_m``
+via ``geo.decimate_indices``, while where to split is decided on the thinned
+line, which is what the server's work scales with. ``fetch_cached`` returns a
+``FetchResult`` carrying ``retrieved_at`` and ``cached``; a caller takes the
+retrieval time from it rather than a clock, since on a hit it is the entry's
+own fetch time (D-20).
 
 Data comes from OpenStreetMap contributors under the Open Database License. A
 report built on it has to say so, and presence in OpenStreetMap is never
@@ -15,7 +28,10 @@ Server limits this works within: requests are rate-limited per IP and refused
 with HTTP 429, and each request is capped by run time and memory, defaulting to
 180 seconds. Queries therefore declare their own timeout, long routes are split
 into chunks of a bounded statement count, and a 429 is retried once before the
-category is given up on.
+category is given up on. A query the server rejected is not retried, since
+retrying what it understood and declined only doubles the load, and
+``OverpassRateLimited`` is kept apart from ``OverpassUnavailable`` because a
+caller backs off on one and tries elsewhere on the other.
 """
 
 from __future__ import annotations

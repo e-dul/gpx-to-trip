@@ -4,7 +4,7 @@ Status: stable. Established 2026-11-02.
 
 This page says what the project is for and what counts as doing it well. It
 changes when the goal changes, not when the design does. It names no tool, no
-component, and no framework: those belong to docs/development.md and the code.
+component, and no framework: those belong to docs/development/index.md and the code.
 
 ## The job
 
@@ -116,7 +116,7 @@ progress.
 - Requirements, decisions, assumptions, and open questions —
   docs/specification/index.md.
 - What the agent does, step by step — docs/trip-planning/procedure.md.
-- Structure, boundaries, and conventions — docs/development.md.
+- Structure, boundaries, and conventions — docs/development/index.md.
 - Which document a rule belongs in — docs/documentation.md.
 - Milestones and what is deferred — PLAN.md, with the slice detail,
   engineering notes and future versions under docs/plan/.

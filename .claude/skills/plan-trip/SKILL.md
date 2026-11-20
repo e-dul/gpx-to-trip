@@ -828,8 +828,8 @@ last note before this call rather than after it.
 
 ## Done when
 
-What each path in a run holds and which tool writes it is the layout table in
-docs/development.md § runs. This list is what a closed run has to *show*, not
+What each path in a run holds and which tool writes it is
+docs/trip-planning/run-layout.md. This list is what a closed run has to *show*, not
 an inventory of it.
 
 - `<run>/manifest.json` has `status: "complete"`.

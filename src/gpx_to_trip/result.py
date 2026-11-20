@@ -11,6 +11,15 @@ a bad call exits 1, checks that ran and failed exit 3.
 as arguments, so a result cannot report success while carrying an error.
 :meth:`Result.input_error` is the one path that sets them directly, because a
 call that could not be carried out has no checks to derive them from.
+
+``Issue(code, severity, message, detail)`` is the one wire format for the three
+things a caller may need to act on -- a data-quality finding from ``route``, a
+constraint violation from ``schedule``, a failed check from ``validate`` -- so
+one vocabulary reads the whole package.
+
+The one distinction the three statuses cannot express is a bad call against a
+failed check, since both are ``error``: ``Result.input_error`` marks the
+former, which is what sets exit 1 instead of 3.
 """
 
 from __future__ import annotations
