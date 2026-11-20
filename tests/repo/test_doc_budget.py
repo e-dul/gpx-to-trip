@@ -20,7 +20,7 @@ from pathlib import Path
 
 from helpers.paths import REPO_ROOT as ROOT
 
-# One `### R-`/`### D-` entry in docs/specification.md. An entry keeps its
+# One `### R-`/`### D-` entry in a docs/specification/ file. An entry keeps its
 # decision, reason, rejected alternatives and detail; over this is a warning to
 # remove what another layer already states, not a cut (owner, 2026-11-14).
 DECISION_LINES = 60
@@ -40,7 +40,18 @@ SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
 # figure is lowered as a cut lands, never raised to silence a warning without a
 # reason in the diff.
 KEY_DOCUMENT_LINES = {
-    "docs/specification.md": 2682,
+    # The specification by topic, each file at its size when it was split
+    # (2026-11-20, 3,739 lines before).
+    "docs/specification/index.md": 434,
+    "docs/specification/places.md": 446,
+    "docs/specification/request.md": 360,
+    "docs/specification/research.md": 774,
+    "docs/specification/route.md": 102,
+    "docs/specification/runs.md": 194,
+    "docs/specification/stages.md": 398,
+    "docs/specification/stops.md": 749,
+    "docs/specification/tools.md": 180,
+    "docs/specification/validation.md": 260,
     "docs/trip-planning/procedure.md": 1086,
     ".claude/skills/plan-trip/SKILL.md": 717,
     "docs/plan/engineering.md": 1839,
@@ -117,9 +128,10 @@ def slice_citations(text: str, own: str) -> set[str]:
 def overruns() -> list[str]:
     """Every item over its budget, as one message each."""
     messages = key_document_overruns(ROOT, KEY_DOCUMENT_LINES)
-    spec = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
-    for entry, size in decision_overruns(spec):
-        messages.append(f"docs/specification.md {entry}: {size} lines, budget {DECISION_LINES}")
+    for path in sorted((ROOT / "docs" / "specification").glob("*.md")):
+        name = path.relative_to(ROOT).as_posix()
+        for entry, size in decision_overruns(path.read_text(encoding="utf-8")):
+            messages.append(f"{name} {entry}: {size} lines, budget {DECISION_LINES}")
     for path in sorted((ROOT / "docs" / "plan").glob("slice-*.md")):
         size = _lines(path)
         if size > SLICE_LINES:

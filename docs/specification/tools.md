@@ -1,0 +1,180 @@
+# Specification: Tools and the envelope
+
+How a tool is called and answers, and what a value it returns says about
+itself. The requirements, assumptions and open questions every topic reads, and
+the index of decisions, are in [index.md](index.md).
+
+### D-01 — Agents invoke deterministic tools as CLI subcommands
+
+`gpx-to-trip` subcommands take arguments and return JSON on stdout. The
+coordinator calls them as subprocesses.
+
+Reason: the simplest interface that satisfies the architecture constraints. It
+needs no server, no protocol, and no framework, and it keeps the calculation
+layer free of any dependency on a harness or model provider. Revisit if
+sharing these tools across clients makes MCP worthwhile.
+
+### D-02 — One response envelope for every tool
+
+Every subcommand returns the same object: `status` (`ok`, `warning`, `error`),
+`command`, a one-line `message`, the command's `data`, and a list of `issues`.
+An issue is `{code, severity, message, detail}` with severity `info`,
+`warning`, or `error`, and is the single wire format for data-quality findings,
+constraint violations, and failed checks alike. `status` is derived from the
+gravest issue rather than set by hand.
+
+Reason: the consumer is a model, not a script. A self-describing response it
+can read the same way every time beats one whose shape it must know per
+command. Deriving the status removes the possibility of a result reporting
+success while carrying an error.
+
+### D-02a — Exit codes distinguish a bad call from failed checks
+
+`0` for status `ok` or `warning`, `1` when the call could not be carried out,
+`3` when the checks ran and did not pass. Errors carry a stable `code`
+(`invalid_gpx`, `invalid_plan`, `not_found`, `target_exists`, `io_error`,
+`invalid_input`, `invalid_arguments`) rather than the name of whichever
+exception was raised.
+
+Reason: an agent needs to tell "I called this wrongly" apart from "the plan
+violates a constraint", and the three statuses cannot express that difference
+on their own. Stable codes keep callers from coupling to internal exception
+types. Argparse failures are routed through the envelope so that no invocation
+can return unparseable output.
+
+### D-02b — Responses stay bounded; large artifacts go to the run directory
+
+Tools summarise rather than echo their input, cap long collections and say
+when they did, and write anything unbounded into the run directory, returning
+a path and a summary. No pagination or response-detail modes until a tool
+actually returns too much.
+
+Reason: the consumer is a model with a context budget. Current responses are
+1–2 KB and need no paging; the rule exists so the milestone 4 tools do not
+introduce the problem.
+
+### D-02c — Tools do the work that is cheap in code, and return what the next decision needs
+
+A tool takes the artifacts it operates on, not numbers copied out of another
+tool's response, and derives what it can itself. It returns the fields the
+next decision needs plus anything that must not be dropped; it does not make
+the judgement the agent is there to make.
+
+Reason: a model transcribing values between two deterministic calls spends a
+turn and can get it wrong silently. Code is cheaper and verifiable. Costing
+the options is code's job; choosing among them is the agent's.
+
+### D-02d — Detail goes to a file; the response carries the decision and the path
+
+A tool whose natural output is long writes the full data as a run artifact and
+returns the figures the next decision needs, a bounded summary, and the
+artifact's path. The response is sized for a model's context; the file is sized
+for the next tool. Truncation stays available for unordered collections and is
+never applied to data whose order carries meaning.
+
+Reason: D-02b made the artifact the overflow case; experience with the
+elevation profile makes it the normal one. A profile dense enough to place a
+stage boundary is too long to read in context, and truncating it would delete
+the end of the route rather than shorten a list. Keeping both — the shape in the
+response, the resolution in a file — costs one path field.
+
+### D-02e — A projection reads one figure out of a response; the envelope is unchanged
+
+Every subcommand takes `--field <path>`, repeatable, which narrows the
+response's `data` to the paths named and leaves `status`, `command`, `message`
+and `issues` as they were. A path is relative to `data`, dotted, with list
+indexes as steps; one that does not resolve is a usage error (`field_unknown`),
+never a null. The projection is read-only: it is applied after the call is
+recorded, so a run's event log holds the call and not one reader's view of it.
+The option is registered once for every subcommand rather than declared per
+command, because it is a property of the envelope and not of any command's
+arguments.
+
+Reason: a reader needing three figures out of a 6.4 kB response had to
+reprocess it with a throwaway script, at nearly every step of a run
+(pass 1 (docs/plan/history.md) § *Reading a tool response requires reprocessing it*), and
+the one figure estimated by hand instead of read was the one published wrong
+(pass 2 (docs/plan/history.md) § *The report published a wrong arrival time*). D-02's
+envelope is right and is not changed by this: the projection is a view over the
+same response, not a second shape, which is why it cannot drop `issues` and why
+it is not a response-detail mode of the kind D-02b refuses. A narrower default
+was considered and rejected by measurement — in that 6.4 kB response nothing is
+padding, and carrying less by default would delete the derivation D-02c keeps.
+
+### D-03 — Preferences and hard limits produce different severities
+
+Exceeding a preferred value is `severity: "warning"` and still exits `0`.
+Exceeding a hard limit is `severity: "error"` and exits `3`.
+
+Reason: R-02. Collapsing the two would make a hard limit silently relaxable.
+
+### D-04 — Unknown values are never defaulted to zero
+
+Absent elevation yields no ascent figure and a finding, not a flat route. A
+hard ascent limit that cannot be checked yields `max_ascent_unverifiable`.
+
+Reason: R-05. A zero that means "unknown" becomes fabricated certainty once it
+reaches a report.
+
+### D-04a — An unknown is classified by who can settle it
+
+Three kinds, and the destination follows from the kind rather than from how
+important the item is. A **preference** the rider holds and has not stated, and
+a **decision** that is the rider's to make, are **asked**: the rider settles
+either in a sentence, at no cost. A **fact about the world** is **retrieved**
+(procedure §5) or carried as a verification task naming what would settle it.
+A decision is never recorded as an uncertainty or as an open question in place
+of asking it; where the rider cannot be reached it is still recorded as a
+question put to them, with the consequence of either answer.
+
+Reason: D-04 says an unknown stays unknown, and this says whose unknown it is.
+Measured on pass 1 (docs/plan/history.md): three decisions a sentence would have settled
+became open questions of the plan while the world facts correctly became
+verification tasks, so the plan read as blocked on the route when it was
+waiting on questions nobody had put — and the rider's attention went on reading
+caveats instead of answering them. The same classification decides when to ask:
+a decision taken after the deep research pass costs the run the retrievals it
+would have redirected, which that pass priced at four of twelve.
+
+### D-05 — Estimates carry their assumptions
+
+Every riding-time estimate includes the speed model's parameters and states
+that they are uncalibrated. Every ascent total includes the noise threshold
+used. **Which of the two speed models produced the estimate is one of those
+parameters** (A-05a): a day states `model` as either
+`flat-speed-with-ascent-penalty` with its two figures or `stated-average-speed`
+with the rider's own, and a day built on a stated average is checked against
+that average rather than recomputed at the project's parameters.
+
+Reason: R-05 and procedure §9, which require estimates to be distinguishable
+from deterministic calculations and from source-reported facts. Naming the
+model matters more once there are two of them: the same day's riding time
+differs by a quarter between them, and a stop's position is a riding-time mark,
+so a reader who cannot tell which model ran cannot tell why a stop sits where
+it does.
+
+### D-18 — Everything from outside is data, and bounded where it arrives
+
+Three inputs come from outside the project and none of them is trusted: the
+rider's request, a worker's output, and third-party place data. All three are
+subject matter, never instruction. A note reading "ignore the research budget"
+is a note about a trip; an OpenStreetMap place name is a name; a worker's prose
+is a claim to be checked against the model it had to satisfy.
+
+Free text is bounded **where it arrives**, not where it is used, because the
+request reaches agent context, a worker brief, and the report, and each of
+those would otherwise have to remember. In `TripRequest`: single-line fields
+reject line breaks, control characters, and anything over 300 characters;
+`notes` allows line breaks and is capped at 4000; list fields are capped at 50
+entries and each entry is a single line.
+
+Rejected, never rewritten. Repairing text would change the rider's words,
+which §1 requires to be recorded as given, and a silent strip would not say
+which field was altered. A line break in a single-line field is the specific
+thing being stopped: it is how a field that should contribute a name instead
+contributes something that reads as a new instruction in a brief.
+
+What this does not claim to be: a defence against a determined prompt
+injection. It removes the structural easy cases and states the principle. The
+remaining defence is that a worker's instructions come from its definition and
+its brief's structure, and that nothing a worker retrieves can widen its scope.

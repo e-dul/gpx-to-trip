@@ -24,8 +24,8 @@ meal and each stretch with a single backup — with §4.1's services question
 asked only where a day's readings name a gap (D-88, in place of D-82); a meal
 whose window holds no food is a reading too, and a change that leaves a
 stretch's only shop to no stop, or a settle a new selection no longer carries,
-is said (D-89). Where docs/specification.md or
-docs/development.md disagree with this document, this document is the newer
+is said (D-89). Where the specification (docs/specification/index.md and the
+decisions it lists) or docs/development.md disagree with this document, this document is the newer
 statement and they are the ones to change.
 
 This document describes the intended behavior of the agent executing trip
@@ -131,7 +131,7 @@ record, not only the conversation. The deterministic checks read the request
 the plan was built from; a hard limit or a locked decision that exists only in
 the chat is honoured by the agent and verified by nobody. It reaches it as
 another version of the record (D-42); where a constraint applies along the
-route is still open — see docs/specification.md §6.
+route is still open — see docs/specification/index.md §6.
 
 ## Procedure
 
@@ -338,7 +338,7 @@ in the terrain.
 - **Code owns:** the matching, and reporting a failure to match as its own
   outcome: which candidates were considered, how far each was from the position
   implied, and why none was taken. A match either holds by the rule
-  docs/specification.md states or it does not; code never settles a doubtful
+  D-55 states or it does not; code never settles a doubtful
   one.
 - **Agent owns:** reading each constraint the rider stated into what it names —
   a place, a position along the route, a kind of place, and what the stop is
@@ -387,7 +387,7 @@ An answer the rider gives here completes the request rather than correcting it
 record rather than stopping in the conversation.
 
 What counts as a match needing no judgement is one rule, stated in
-docs/specification.md rather than here, so that the tool and this step cannot
+D-55 rather than here, so that the tool and this step cannot
 drift apart.
 
 ### 4. Propose stages
@@ -1015,7 +1015,7 @@ and the review says so rather than reading silence as absence of trouble.
 Use deterministic checks for recorded constraints and plan consistency.
 
 What must hold is stated once, as the behavioral requirements in
-docs/specification.md §3: explicit start times and complete day budgets (R-03),
+docs/specification/index.md §3: explicit start times and complete day budgets (R-03),
 an unbroken journey along the supplied track (R-01), hard limits and locked
 decisions respected (R-02, R-06), material claims linked to source records
 (R-05), and overnight recommendations that stay area-based (R-04). Run the

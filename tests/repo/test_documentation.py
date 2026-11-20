@@ -2,7 +2,7 @@
 
 The ids are how one document cites another instead of restating it
 (docs/documentation.md). A retired entry is deleted from its section and leaves
-a row in docs/specification.md § 10, so a citation in an older slice file, a
+a row in docs/specification/index.md § 10, so a citation in an older slice file, a
 test or a code comment resolves either to a live entry or to that row. This
 test is what makes deleting an entry safe: without it, nothing is ever deleted
 for fear of a dangling reference somewhere.
@@ -14,7 +14,8 @@ import re
 
 from helpers.paths import REPO_ROOT as ROOT
 
-SPECIFICATION = ROOT / "docs" / "specification.md"
+SPECIFICATION = ROOT / "docs" / "specification" / "index.md"
+SPECIFICATION_FILES = sorted((ROOT / "docs" / "specification").glob("*.md"))
 LESSONS = ROOT / "docs" / "trip-planning" / "lessons.md"
 
 # An id is a letter, a hyphen, two or more digits and an optional sub-letter.
@@ -37,7 +38,13 @@ def _section(text: str, heading: str) -> str:
 
 def _live_ids() -> set[str]:
     spec = SPECIFICATION.read_text(encoding="utf-8")
-    ids = set(re.findall(r"^### ([RD]-\d+[a-z]?) —", spec, re.MULTILINE))
+    ids = {
+        identifier
+        for path in SPECIFICATION_FILES
+        for identifier in re.findall(
+            r"^### ([RD]-\d+[a-z]?) —", path.read_text(encoding="utf-8"), re.MULTILINE
+        )
+    }
     ids |= set(re.findall(r"^\| (A-\d+[a-z]?) \|", _section(spec, "5."), re.MULTILINE))
     ids |= set(re.findall(r"^## (L-\d+) —", LESSONS.read_text(encoding="utf-8"), re.MULTILINE))
     return ids
@@ -73,7 +80,7 @@ def test_every_cited_id_is_live_or_retired():
         if identifier not in known
     }
     assert not dangling, (
-        "Cited ids with no entry and no row in docs/specification.md § 10: "
+        "Cited ids with no entry and no row in docs/specification/index.md § 10: "
         f"{dangling}. Restore the entry, cite its replacement, or add a retired row."
     )
 
@@ -96,7 +103,7 @@ def test_a_retired_id_names_a_live_replacement_where_it_names_one():
 # version that `supersedes` another, retrievals `spent`.
 LAYERS = (
     "docs/vision.md",
-    "docs/specification.md",
+    *(path.relative_to(ROOT).as_posix() for path in SPECIFICATION_FILES),
     "docs/trip-planning/procedure.md",
     "docs/trip-planning/research-worker.md",
     "docs/development.md",
@@ -126,7 +133,7 @@ def test_a_layer_document_carries_no_retired_rule():
     assert not found, (
         "A layer document describes what used to be true. Rewrite the entry as it "
         "stands, keep a rejected alternative in a line, and retire a dead id in "
-        "docs/specification.md § 10:\n" + "\n".join(found)
+        "docs/specification/index.md § 10:\n" + "\n".join(found)
     )
 
 

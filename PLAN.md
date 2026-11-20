@@ -50,7 +50,7 @@ slice needs to read:
   decision nobody has made yet.
 - **docs/plan/engineering.md** — design notes waiting for the slice that needs
   them. A note here is a candidate, not a commitment.
-- **docs/specification.md §6 Open questions** — what is unsettled, and §5 for
+- **docs/specification/index.md §6 Open questions** — what is unsettled, and §5 for
   which assumptions a slice would be resting on.
 - **Milestones 1–7 below** — what the checklists still have unticked.
 - **What a human-driven pass found** — the project owner planning a trip by
@@ -91,7 +91,7 @@ replays pass as before.
 
 A slice that has to run between two that already have files takes a letter
 rather than a number — `6a` runs after 6 and before 7. The numbers are cited
-from docs/specification.md, docs/plan/engineering.md, docs/plan/future.md and
+from docs/specification/, docs/plan/engineering.md, docs/plan/future.md and
 the slice files themselves, so renumbering to keep the digits in order would
 rewrite twenty references and buy nothing. **A letter is not always after the
 whole of its number**: 7a to 7g ran inside slice 7, between its measurement
@@ -193,7 +193,7 @@ Read and build incrementally.
 ### 3.1–3.4 — complete
 
 The coordinator, the research workers and the deterministic tools were
-sketched and the direction recorded in docs/specification.md; the sketch is
+sketched and the direction recorded in docs/specification/index.md §4.6; the sketch is
 retired, and its one unbuilt design, the audit agent, is docs/plan/slice-11.md
 § *The audit agent*. `.claude/skills/plan-trip/SKILL.md` walks every step,
 §0 to §10. Two topic workers (`research-sights`, `research-services`, slice 6,
@@ -266,7 +266,7 @@ blocks nothing.
 
 Milestone 3 produces the runtime skeleton — entry point, two real workers,
 a combined saved result. This milestone turns that skeleton into a plan that
-satisfies the behavioral requirements in docs/specification.md §3.
+satisfies the behavioral requirements in docs/specification/index.md §3.
 
 Target structure:
 
@@ -332,7 +332,7 @@ Each of these belongs in deterministic code rather than in model output:
       - [ ] Settle the register the report is written in — what a rider is
             shown about provenance, and in what words, given that the
             distinction between measured, estimated and unverified is the one
-            thing the project cannot drop (§9, specification.md §2).
+            thing the project cannot drop (§9, docs/specification/index.md §2).
       - [ ] A report template `render-report` fills, so two runs produce
             comparably structured reports and no obligation depends on the
             agent remembering it. The template is what carries §9's four

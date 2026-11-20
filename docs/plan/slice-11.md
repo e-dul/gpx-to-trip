@@ -26,7 +26,7 @@ unticked items.
   `sources`, arrivals buffer-free and the buffer once.
 - **The register the report is written in** — what a rider is shown about
   provenance, and in what words, keeping measured, estimated and unverified
-  apart (§9, docs/specification.md §2), without check codes, requirement ids
+  apart (§9, docs/specification/index.md §2), without check codes, requirement ids
   or run paths on the page a rider takes on the ride.
 - **A template** the command fills, so two runs produce comparable reports and
   no §9 obligation depends on the agent remembering it (D-16).

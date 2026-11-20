@@ -48,7 +48,7 @@ correction, a failed research call and "a small regression check"; PLAN.md
 
 1. **Read the top layer against the finish line.** docs/vision.md,
    PLAN.md § Goal, § V1 demonstration acceptance, milestones 4–7 and
-   § Explicitly deferred, docs/specification.md §6, README.md. Correct the
+   § Explicitly deferred, docs/specification/index.md §6, README.md. Correct the
    table above where the code or a run says otherwise, and record where two of
    those documents disagree on what V1 is. docs/executive-summary.md was
    deleted 2026-11-20 (docs/plan/history.md).

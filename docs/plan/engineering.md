@@ -5,7 +5,7 @@ Reference material, not a reading list. PLAN.md § Where the rest of the plan
 lives says when this file is read.
 
 A note here is deleted once the work is built and the reasoning has become a
-`D-` entry in docs/specification.md. Restating it afterwards is the
+`D-` entry (docs/specification/index.md §9 lists them). Restating it afterwards is the
 duplication docs/vision.md forbids.
 
 Prioritise these when they solve problems encountered during real runs,
@@ -735,7 +735,7 @@ Owner's observation, 2026-11-13: the CLI feels like a burden next to a graph
 runtime such as LangGraph. Measured the same day: the `cli_*` modules are 4,324
 of the package's 17,979 lines, 24%, and every new step pays for a parser, a
 handler, a response envelope, `--run` recording and containment before any of
-its logic runs. What it buys is what docs/specification.md §4.5 and AGENTS.md
+its logic runs. What it buys is what docs/specification/index.md §4.5 and AGENTS.md
 require — core logic usable without an LLM or an agent framework, every call
 recorded in the run, the harness swappable — and §4.6 sets the bar for
 changing runtime: a concrete limitation, the behaviour required, the smallest

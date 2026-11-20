@@ -1,0 +1,194 @@
+# Specification: Runs and their documents
+
+What a run records, how a document is named and versioned, and when a run is
+closed. The requirements, assumptions and open questions every topic reads, and
+the index of decisions, are in [index.md](index.md).
+
+### D-06 — Run artifacts are saved per run, with inputs copied
+
+Each run is a directory `runs/<timestamp>-<slug>/` containing `input/`,
+`exports/`, `workers/`, and `manifest.json`. Inputs are copied into the run
+rather than referenced.
+
+Reason: A-01, and a run must stay reproducible after the original request or
+track is edited. `runs/` is excluded from version control.
+
+### D-06a — A run records what happened, not only what it produced
+
+Each run keeps two chronological records beside its artifacts.
+`events.jsonl` is machine-written: the CLI appends one event per call, with the
+arguments, duration, response size, status, and issue codes. The manifest names
+the code that produced the run: `tool_version`, and `source_commit` with
+`source_dirty` when the run came from a checkout, both `null` when it did not. `notes.md` is
+agent-written through `append-note`: why a candidate was rejected, what is
+still unresolved. Every subcommand takes an optional `--run` saying where to
+record; `new-run` records its own creation. A log that cannot be written is a
+warning on the response, never a failed call.
+
+Reason: the artifacts show the result, not how it was reached, so a
+disappointing plan cannot be diagnosed from them. The same events supply the
+tool-cost figures needed to decide later whether anything is worth caching, at
+no extra cost. Logging is a side record, so it must not be able to turn a
+usable result into an error.
+
+### D-06b — A run is open until it is deliberately closed
+
+`manifest.json` carries `status`: `in_progress` from creation until `close-run`
+sets `complete` or `abandoned`. One trip is planned at a time (A-08), so the
+run directory needs no grouping above it, and the timestamp in the run id
+supplies the chronology. `new-run` names the run after the track by default.
+
+Reason: a run that stopped halfway and one that finished both leave artifacts
+behind, and only the caller knows which happened. A plan *version* is a
+revision inside one run (R-06); a *run* is a separate planning attempt.
+
+### D-06c — Notes are never the source of truth
+
+A note explains; it does not hold state. Anything a plan depends on is also
+recorded in the plan, the request, or a worker result, where the deterministic
+checks can see it.
+
+Reason: state that lives only in prose is invisible to validation, which would
+make R-02 and R-05 hold on paper while a hard limit or a missing source sits
+unchecked in a note.
+
+### D-06d — A run says where its evidence came from, or it came from here
+
+Everything a plan rests on is in the run that produced it. Evidence from an
+earlier run enters a plan only when `manifest.json` names that run in
+`derived_from` and every reused claim keeps the retrieval time it originally
+had (R-05, D-12). There is no `derived_from` field yet, so today no run
+derives: the planning agent works from the run it opened, and does not read
+another run's `plans/`, `report-v<N>.md`, `notes.md` or `workers/`.
+
+What crosses between runs is promoted by a person — a lesson in
+docs/trip-planning/lessons.md, which procedure §7 reads by design, or a
+decision here. Both are reviewed; a run directory is not.
+
+Reason: D-20's first rule, one level up. A cache hit was never the problem,
+because it carries the age of the answer it held; the problem is reuse that
+cannot be told apart from fresh work. A run directory is the deliverable, for
+a reader who was not in the session, so a plan resting on another run's
+researched hours with nothing in the manifest saying so does not merely risk
+bias — it misstates its own evidence.
+
+Reuse when replanning the same track is wanted, and is deferred rather than
+refused. It needs `derived_from` and a freshness policy that is per claim
+rather than per retrieval, because one page carries a description that never
+changes beside an opening time that changes without notice
+(docs/plan/engineering.md § Observability and reuse). A real replanning
+session should set that policy; inventing one before then would be
+speculative.
+
+Unlike D-22, nothing enforces this: no tool can see a file being read. It is
+narrow for that reason, and it binds the run whose output is read as a plan. A
+probe that reads one tool's response has nothing to reuse.
+
+### D-13 — A plan enters a run through `save-plan`, which assigns the version
+
+`save-plan` validates against the `Plan` model and writes
+`plans/plan-v<N>.json` inside the run, where `N` is the next version in that
+run. A submitted version is reported as reassigned rather than honoured.
+
+Reason: R-06 and D-06. Before this the plan was hand-written and the model was
+enforced only by `validate-plan`, which checks that a plan agrees with itself —
+so a figure mistyped between the tool that measured it and the file that
+records it produced a consistent and confidently wrong plan that passed. The
+structure is now enforced where the plan is written. Assigning the version
+there is what stops a revision overwriting the plan it revises.
+
+What it does not do: saving checks structure, not truth. A plan that saves
+cleanly has had nothing verified.
+
+### D-43 — A document a tool writes is named by the run, per call
+
+`Run.write_document` names every document a tool writes:
+`<kind>[-<discriminator>]-<NNN><suffix>`, numbered by counting the documents of
+that kind already in the run. No command composes a path of its own, so a
+second call cannot overwrite the first call's answer, and a tool absorbed later
+costs two lines of adoption rather than a rename.
+
+Parameters in the filename were considered and rejected: they read well for the
+one or two a `propose-areas` call distinguishes and become unreadable at
+`match-stops`' four. **They go in the document and in its manifest row
+instead** (D-45), which is what makes the name disposable.
+
+Reason: the 1.2v revision's one structural demand is that no tool output is
+overwritten and every consumer can name what it read. D-22 records the five
+places the run held the opposite.
+
+### D-44 — A number is not a version
+
+`-v<N>` means one document superseded an earlier one — a plan, a day, a request
+record, a report. A bare `-<NNN>` means a separate call whose output supersedes
+nothing: `areas-cafe-002` answers a different question from `-001` rather than
+correcting it. `Run.write_revision` assigns the first, `write_document` the
+second.
+
+Reason: two punctuations, two meanings, applied to every document a tool writes,
+so a reader needs no per-tool convention to tell a correction from another call
+— and a consumer that wants the latest asks the run rather than deciding which
+set is current.
+
+### D-45 — The manifest carries a row per document
+
+`manifest.documents` holds, per document: the path, the kind, the
+discriminator, whether it is a call or a version, its number, the call's
+parameters, `derived_from`, when it was written, and what it supersedes. The row
+is written by the same helper that writes the document, so a writer cannot
+record one and forget the other, and the kinds are data in the row rather than a
+list in the code — a new kind of document needs no change to the shape.
+`RunManifest` publishes it (`schema --model manifest`).
+
+`derived_from` names documents **inside this run only**. There is no freshness
+field and no second relation beside it: D-06d forbids a run reading another
+run's output at all, so there is no second consumer to design for. Cross-run
+reuse, if it is ever built, adds its own per-claim freshness record beside this
+relation rather than inside it.
+
+Reason: this is the price of D-43. With the parameters out of the name, nothing
+else can answer *which call produced this*, and the mapping from a report to a
+plan version to the documents behind it is read off these rows.
+
+### D-46 — Run identity is `manifest.run_id`; `--run` stays a path
+
+Every response carries `run_id` in the envelope, set from the run's own
+manifest whenever the call named a run and `null` otherwise. `--run` remains a
+path: a run id as the argument would need a runs directory to resolve against,
+and only `new-run` has one, so accepting an id would put configuration on every
+command.
+
+Reason: every response that names a document names it by a path, and a path
+alone leaves a reader who did not make the call unable to say which run it
+belongs to. Two consequences are rules of their own: containment is checked for
+every command that reads a run document (D-30), and `close-run` refuses
+`complete` while a required call has no successful event.
+
+### D-47 — A closed run is immutable at the write
+
+`Run.write_json` and `write_text` refuse every write into a run whose manifest
+status is not `in_progress`, raising `RunClosedError`, reported as `run_closed`.
+One guard on the two methods every document goes through, so a writer inherits
+the rule rather than restating it.
+
+Reason: a closed run's artifacts are the record a report was built from, and a
+file that changed after the run closed cannot be told from one that did not.
+Enforced at the write rather than re-verified by an audit, which is also why
+`artifacts()` staying an `rglob` is harmless: the listing is derived, and what
+is prevented is the write.
+
+So a run closes only once the rider has accepted the plan (procedure § Working
+notes). A correction after the close would land in a new run, which D-06d bars
+from reading this one's plan, and every decision R-06 preserves would be lost.
+Whether the rider accepted is the agent's judgement: `close-run` cannot read it.
+
+### D-48 — No run is migrated
+
+The helper writes the layout D-43 to D-45 describe and readers accept only it.
+A run written before them stays readable as a record and is not an input to the
+new tools.
+
+Reason: the alternative is a compatibility branch in every reader, which every
+tool added later would inherit. It is also why the traceability demonstration
+is an isolated check over a fixture run built through the helper rather than a
+replay of an existing run.

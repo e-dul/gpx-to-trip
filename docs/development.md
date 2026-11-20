@@ -4,7 +4,7 @@ How the code is organised and how to work on it.
 
 For installation and command usage, see [QuickStart.md](../QuickStart.md). For
 why things are built this way, see the Key decisions in
-[specification.md](specification.md). This document covers the code itself,
+[specification/](specification/index.md). This document covers the code itself,
 and which document a behavioural rule belongs in.
 
 ## What exists today
@@ -13,7 +13,7 @@ The deterministic package in `src/gpx_to_trip/`, which calculates, checks,
 exports and records a run without an LLM, and the planning workflow that drives
 it from Claude Code: the `/plan-trip` skill and the research workers in
 `.claude/`, the shared procedure in `docs/trip-planning/`. PLAN.md holds what is
-built and the active slice; specification.md §4.3–§4.6 the runtime boundaries.
+built and the active slice; docs/specification/index.md §4.3–§4.6 the runtime boundaries.
 
 ## Repository layout
 
@@ -34,7 +34,7 @@ runs/                Generated run artifacts (git-ignored)
 are what the planning workflow loads at runtime, and the rest of `docs/` is for
 developing the repository. `research-worker.md` there is the contract every
 research worker reads; a worker definition in `.claude/agents/` holds only its
-own topic, its depth and what triggers research at all. `specification.md` stays outside it because
+own topic, its depth and what triggers research at all. `docs/specification/` stays outside it because
 both read it — the behavioral requirements bind the planning agent, the key
 decisions bind this one.
 
@@ -51,7 +51,7 @@ A `D-` entry in the specification holds the decision, its reason and the
 alternatives rejected; `tests/repo/test_doc_budget.py` warns past about 60 lines.
 Detail is kept over brevity (owner, 2026-11-14): an entry over the budget is
 read and kept where its measurements are what the decision rests on, and only
-text another layer already states is cut. `git log -p docs/specification.md`
+text another layer already states is cut. `git log -p docs/specification/`
 finds an entry's earlier text.
 
 ## The package
@@ -129,7 +129,7 @@ about changes -- which is a rename, not a redesign.
 ### Dependencies
 
 Few, and each one justified by what would otherwise have to be written and
-trusted (specification.md §4.2). Versions are pinned in `uv.lock`, which is
+trusted (docs/specification/index.md §4.2). Versions are pinned in `uv.lock`, which is
 committed.
 
 | Dependency | Why |
@@ -1007,7 +1007,7 @@ make a check pass: these encode product constraints from the specification.
 
 - [PLAN.md](../PLAN.md) — active milestone and what is deferred; the slice
   detail, engineering notes and future versions are under [docs/plan/](plan/)
-- [specification.md](specification.md) — requirements, assumptions, decisions
+- [specification/](specification/index.md) — requirements, assumptions, decisions
 - [trip-planning/procedure.md](trip-planning/procedure.md) — intended runtime
   behaviour, including the required report notice
 - [trip-planning/lessons.md](trip-planning/lessons.md) — what runs taught us

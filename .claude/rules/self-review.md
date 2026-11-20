@@ -15,7 +15,8 @@ the pass that catches where they were missed.
 - [ ] Module dependency direction intact (docs/development.md § The package);
       nothing in the package calls a model or depends on a harness.
 - [ ] Documentation still describes what the code does, and a settled question
-      is recorded in docs/specification.md.
+      is recorded in its docs/specification/ topic file and listed in
+      index.md §9.
 - [ ] Code, tests and runtime documents cite an id, never a slice, a task or
       a plan file; a decision above the code is a `D-` entry first
       (docs/development.md § Conventions, `tests/repo/test_plan_citations.py`).

@@ -91,7 +91,7 @@ def test_no_import_cycle():
 
 
 def test_the_deterministic_layer_does_not_import_the_cli():
-    """The core runs without the command line (specification.md § 4.1)."""
+    """The core runs without the command line (docs/specification/index.md § 4.1)."""
     leaks = {module: GRAPH[module] - CORE for module in CORE if GRAPH[module] - CORE}
     assert not leaks
 

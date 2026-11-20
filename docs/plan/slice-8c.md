@@ -136,7 +136,19 @@ states, so that the move stays reviewable.
      first.
    - **A minor version**: the text of `schema --model` and the `limitations` a
      run records both change.
-5. **The specification by topic, behind an index.**
+5. **The specification by topic, behind an index.** **Done 2026-11-20.**
+   The file was moved with `git mv` to `docs/specification/index.md`, and its 97
+   `D-` entries went verbatim into nine topic files, sorted by id. The only lines
+   lost are §9's two intro lines, now the topic and id tables; a line count
+   against the old file checked it. Topic sizes: research 774 lines, stops 749,
+   places 446, index 434, stages 398, request 360, validation 260, runs 194,
+   tools 180, route 102. `tests/repo/test_specification_index.py` checks that
+   each id is held by one file and that the index lists each where it is.
+   `test_documentation.py` and `test_doc_budget.py` read the directory, and the
+   budgets are per file. The citations that named the file were rewritten: §N
+   to `index.md`, the whole document to the directory; slice measurements and
+   history.md were left as written. docs/documentation.md states the shape of a
+   split. No package change.
    - `docs/specification/index.md` holds §1–8 as they are (target, inputs and
      outputs, `R-`, architecture constraints, `A-`, open questions, acceptance
      examples, out of scope), since every topic reads them. It also holds the

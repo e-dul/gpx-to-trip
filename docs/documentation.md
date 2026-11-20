@@ -11,14 +11,21 @@ rule stated in the wrong place.
 | Layer | Answers | Unit | Changes when |
 |---|---|---|---|
 | [vision.md](vision.md) | what this is for, and what makes a plan good | a non-negotiable | the product's purpose does |
-| [specification.md](specification.md) | what is committed, and why that way rather than another | `R-`, `A-`, `D-`, an open question | a decision is accepted or revised, or an assumption is confirmed |
+| [specification/](specification/index.md) | what is committed, and why that way rather than another | `R-`, `A-`, `D-`, an open question | a decision is accepted or revised, or an assumption is confirmed |
 | [trip-planning/procedure.md](trip-planning/procedure.md) | who decides what, in which order | a step, with its contract lines | a requirement changes |
 | `.claude/skills/plan-trip/SKILL.md` | what to run here, today | a command | the CLI or the active slice does |
 
-Vision outranks all of them; specification.md §9 records what was settled;
+Vision outranks all of them; the specification records what was settled;
 procedure.md binds any agent executing a plan whatever the harness; the skill
 binds this harness and this slice. Where the skill and the procedure disagree,
 the procedure wins and the skill is wrong — the skill says so itself.
+
+A layer split by topic is a directory: an `index.md` holding what every topic
+reads and a table from each id or topic to its file, then one file per topic,
+so a reader opens the topic a change needs. The specification is the first
+(`docs/specification/`). Its decisions are cited by bare id, never by file, so
+an entry moves without breaking a citation;
+`tests/repo/test_specification_index.py` keeps the index and the files in step.
 
 ## What belongs where
 
@@ -63,7 +70,7 @@ Six tests, applied per sentence rather than per section.
    `D-` entry or a procedure step that both then cite.
 
 An unsettled question is not resolved in passing by whichever document met it
-first. It goes to specification.md §6, and the other layers discharge it by
+first. It goes to docs/specification/index.md §6, and the other layers discharge it by
 citing it — which is what stops a procedure step inventing an answer to keep
 its own prose tidy.
 
@@ -92,7 +99,7 @@ entry in place and deletes what it corrects; git is the history. No layer
 carries a superseded rule, a spent assumption, or a sentence about what used to
 be true. A rejected alternative is different and stays, in a line: it is part
 of why the rule is this one. An id is never reused: a retired entry is deleted
-and leaves one row in specification.md § 10, which
+and leaves one row in docs/specification/index.md § 10, which
 `tests/repo/test_documentation.py` resolves every citation against.
 
 **A finding lives in one place.** A review or pass finding is recorded once,

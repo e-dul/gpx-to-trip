@@ -76,9 +76,12 @@ executing trip planning.
 
 ## Product context
 
-Before changing product behavior, read docs/specification.md and the
-relevant part of docs/trip-planning/procedure.md. Accepted decisions and
-working assumptions are recorded in docs/specification.md.
+Before changing product behavior, read docs/specification/index.md §1–8
+(requirements, assumptions, open questions), then the topic file the change
+touches, or single entries by id (`grep -n '^### D-85'
+docs/specification/*.md`, then read from that line to the next `###` heading); and
+the relevant part of docs/trip-planning/procedure.md. Do not read the whole
+directory: the index's §9 says which file holds each decision.
 
 - Treat accepted requirements as constraints.
 - Treat provisional assumptions as revisable, not established facts.

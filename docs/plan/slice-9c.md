@@ -33,7 +33,7 @@ skill and the procedure went from 96.5 KB to 122 KB.
      re-read for what a run since has asked for.
    - docs/trip-planning/lessons.md — each lesson still `Open`, and each that
      has landed where it said it must.
-   - docs/specification.md §6 open questions, and the `D-` entries amended so
+   - docs/specification/index.md §6 open questions, and the `D-` entries amended so
      often that the entry no longer reads as one decision.
    - PLAN.md's milestone checklists, as 8c 1.2 did.
 2. **The triage method written down once.** 8c ran it by hand across one

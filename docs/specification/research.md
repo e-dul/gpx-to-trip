@@ -1,0 +1,774 @@
+# Specification: Research
+
+The funnel from ranked candidates to a worker's verified claims, and what a
+source record says. The requirements, assumptions and open questions every
+topic reads, and the index of decisions, are in [index.md](index.md).
+
+### D-12 — A source record says what kind of source it is, and never how good
+
+`Source` carries a `tier` — `official`, `crowd_sourced`, `editorial`,
+`derived`, or `unknown` — and a `derived` record carries `original_id`, the
+source it restates.
+
+How they are used:
+
+- `status` and `tier` are separate axes. `status` is what this plan did with
+  the source (used, conflicting, superseded, inconclusive); `tier` is what the
+  source is. A superseded record is still an official one.
+- A tool that knows its own tier sets it: every record written by
+  `find-places-along-route` is `crowd_sourced` (D-11). A tier nobody
+  established stays `unknown` rather than being inferred from a URL (D-04).
+- `derived_sources_name_their_original` in `validate` warns when a `derived`
+  record names no original, when the original does not resolve, when a record
+  restates itself, or when a non-derived record carries one. This makes the
+  procedure's "multiple summaries of one original source are not independent
+  confirmation" checkable rather than only stated.
+- One record per retrieval, not per claim; the per-claim link is `source_ids`
+  on the stop or overnight area (R-05).
+
+What it deliberately does not do: there is no credibility score, weight, or
+confidence number anywhere in the register. A tier is a fact about a source; a
+score would be the model asserting a confidence the project cannot justify,
+which is the failure the evidence rules exist to prevent. A report prints the
+tier next to the claim and leaves the weighing to the reader.
+
+Reason: before this, a plan could hold a municipality's own notice and two
+restatements of one blog post and render all three identically as "source
+reported". That makes an echo indistinguishable from corroboration, which is
+the one thing the source register exists to keep apart.
+
+### D-17 — A worker's output enters a run only through `save-worker-result`
+
+It validates against the `WorkerResult` model and writes
+`workers/worker-result-<worker>-<NNN>.json`. A result citing a source id that resolves neither
+in the result nor in the run's own discovery register is refused and nothing is
+written (D-41). A candidate with no source is stored with a
+warning. An empty result is `info`; the warning is reserved for an empty result
+recording neither `failed_research` nor `uncertainties`.
+
+Reason: §4.5 keeps worker output behind the model boundary, and a worker
+writing raw JSON into a run would bypass it. The severities follow R-05: a
+dangling citation is evidence resolving to nothing, so it must not be stored,
+while finding nothing is a legitimate outcome and only becomes a defect when
+the result cannot be told from research that never ran.
+
+A brief states what it does not contain, and why — an empty candidate list is
+described in words rather than passed as an empty field. A worker left to infer
+why a field is empty is the one most likely to fill it, and an invented place
+at a plausible kilometre is undetectable downstream. This is a procedure
+obligation, not a check: nothing in the plan's own data can establish it.
+
+### D-19 — Research searches OSM-derived names only, for now
+
+A research brief may carry only candidate names that came from place discovery,
+which is OpenStreetMap data and already public. Text the rider wrote — a
+mandatory stop, an interest, a name in the notes — is not searched in this
+version, even when it is plainly the thing worth researching. A worker that
+cannot research a candidate for this reason records it in `failed_research`
+naming the constraint, so the gap does not read as a search that found nothing.
+
+Reason: searching a rider's own words sends a place out of their actual trip to
+a third party. On a private track that is a personal-data transfer, and
+AGENTS.md does not permit enabling one without authorisation. Starting with
+public data keeps the capability useful while the question is still open.
+
+Status: the constraint is the current decision, not the intended end state. A
+later iteration lifts it, and what that needs is recorded in
+docs/plan/engineering.md — the
+rider's agreement, disclosure in the report of what was sent where, and
+escaping for any user string that reaches a query language.
+
+### D-29 — A claim is verified by a source that covers the ride date; research is bounded by a cap, not a quota
+
+What makes a lead verified is answerable from fields that already exist on
+`Source`: **a claim is verified when a source of tier `official` carries it,
+with `retrieved_at` set and `applies_to` covering the date it is planned for.
+A source whose `status` is not `used` verifies nothing: a page recorded as
+`inconclusive`, `conflicting` or `superseded` did not establish the claim.
+Everything else is a lead, and a lead reaches a plan marked as one or not at
+all.** This settles §6's research-budget question in the only terms the
+project can check.
+
+**The bar is per claim type, not per place.** "This exists" and "this opens at
+09:00" are different claims with different volatility, and a single verified
+flag per place cannot carry "exists: confirmed, hours: unknown" — which is the
+normal state of nearly every candidate. The granularity is therefore the
+claim, the same conclusion *Does the cache extend to research?* in
+docs/plan/engineering.md reached from the other direction.
+
+Each of L-08's measurements falls out of it: OpenStreetMap `opening_hours` is
+`crowd_sourced` and so a lead, which is what both misleading values were; a
+`website` tag leading to the operator's own page produces verification, which
+is why that tag paid; a blog restating the operator is `derived` and
+`original_id` already stops three restatements reading as three sources
+(D-12). The `applies_to` clause is the load-bearing part and the one a run can
+skip today: an official page retrieved in March stating summer hours is not
+verification for a November ride, which is exactly the Kościół Pokoju case.
+
+**What of this is now checked.** `validate-plan`'s
+`claims_verified_or_leads` reads each researched stop's cited sources against
+the day it is planned for: tier `official`, `status` `used`, `retrieved_at`
+set, and `applies_to` covering that date. The status clause came from slice 7e
+run 2: an official menu page recorded `inconclusive`, its `applies_to` saying it
+"does not cover 2026-11-14", passed as verified because the date in that
+sentence was read as the period. A stop with no such source rests on a lead and
+is reported as doing so. Where an `applies_to` carries no date the coverage is
+**untestable** and reported as that rather than as either answer — free text
+with no date in it says nothing, and calling it coverage would be D-04's fault
+applied to a period. An overnight area is out of scope: it is not a dated
+claim, and the plan is careful never to assert that accommodation there exists.
+The check reports; what to do about a lead stays above the code (D-28).
+
+**A retrieval count is not the standard.** L-08 measured one run settling more
+than another while finishing with two of its twelve retrievals unspent, so a
+quota measures spending and not adequacy. Depth is spent where a lead has to
+become a claim, which is a shortlist, and the rest of the plan carries leads
+with the operator's contact as a verification task for the rider — procedure
+§5's existing requirement, and the anti-goal that this project is no
+replacement for the rider's own verification.
+
+**But adequacy per claim gives no stop condition, so cost is capped
+separately.** A rule stating only "every claim is verified or marked" can
+spend without bound: each answer raises a question, and a run deepening one
+more place is always locally justified. So a run carries a hard cap on
+retrievals (A-17), and **reaching it ends research rather than extending it.**
+The cap is not a target and says nothing about quality: a run may finish far
+under it, as slice 4's did. What matters is that hitting it is recorded as a
+declared limit on the plan, in the same form as any other unknown — the
+remaining leads stay leads, named, and the plan says research stopped because
+the cap was reached. A silent stop at a cap would assert completeness the run
+did not reach, which is D-04's rule applied to effort instead of to figures.
+
+### D-36 — A research plan is an artifact, and the cap is pre-allocated across topics
+
+A brief that exists only in the transcript leaves nothing in a run recording
+what a worker was asked, what it was allowed to spend, or what was left out.
+`save-research-plan` writes `workers/research-plan-<NNN>.json`: the run, the day,
+the span, the cap with its reason, and one topic per purpose carrying the
+worker that owns it, its depth, its retrieval quota, the claims it is to
+settle, and its candidate list. The planner distributes and the worker
+researches — the boundary `rank-candidates` draws between ranking and
+selecting — and the call retrieves nothing.
+
+**A candidate is given as an OSM reference and named from discovery.** Its
+name, categories and position are read from the discovery pass the call read,
+and a value the caller states in those fields is replaced. A reference the run
+never discovered is refused rather than stored: nothing in the run holds it, so
+it is a fabrication or a transcription fault, and both are worse in a plan than
+in a refusal.
+
+**This is what makes A-17 enforceable.** The cap is a figure across all
+workers, and two workers in flight cannot read a shared counter, so
+pre-allocation is the only form it can take: the quotas are checked to sum
+within the cap, and a distribution over it is refused. The sum against the cap
+is reported either way, because a cap that binds nothing in a run has to say so
+rather than be read as a limit that held.
+
+**The second check's key is `(osm_type, osm_id, claim)`, not the place.** One
+object can legitimately match two categories, and a node that is both `food`
+and `attraction` raises two different questions — is it worth the detour, and
+is it still open for resupply. Two topics settling *different* claims about one
+place is the normal case, and the merge in the plan is what joins them. What is
+refused is two topics buying the *same* claim about the same place, the one
+form that wastes a quota and the one form that can produce two answers nothing
+adjudicates. Both sides are recorded data — the ids and the claim lists are in
+the artifact — so the check needs no list of exceptions, which is the test D-28
+sets.
+
+**And what it makes checkable afterwards.** A result reports
+`retrievals_spent`, counted as the retrievals happen rather than derived from
+`len(sources)`: a retrieval that produced nothing usable lands in
+`failed_research` and not as a `Source`, so the subtraction would
+undercount the spend. `save-worker-result` reports that figure against the
+quota its topic stated, and `merge-research` reports the run's total against the
+cap. All three are warnings rather than refusals, deliberately: the retrievals
+are already spent by the time a result exists, so refusing to save it would
+lose the only record of what it cost, and A-17 is enforced where it can be — on
+the distribution, before anything is spent. A spend not reported is unknown and
+not zero, and it leaves the run's own cost unknown with it. Reaching the cap is
+reported as the declared limit D-29 requires it to be.
+
+**The cap and the quotas are the code's figures, not the planner's.** They
+were prose — A-17 here, and the per-topic shape in the skill — and a planner
+typed them into every plan it wrote, which is a figure a model states and
+therefore a figure nothing measured (D-04). They are now `RESEARCH_BUDGETS` in
+`src/gpx_to_trip/models.py`, keyed on the *worker* because that is the identity
+the plan already requires to be distinct across topics, and `retrieval_cap` and
+`retrieval_quota` are optional in the document: `save-research-plan` fills what
+the plan leaves out and reports which figure came from where. A figure the plan
+does state is kept and reported as an override, so raising a budget stays
+visible in the artifact rather than becoming indistinguishable from the
+default. A topic whose worker the budget has no quota for is **refused and not
+allocated zero**: a quota of zero is a topic permitted to spend nothing, which
+is a different plan from one whose budget forgot it.
+
+**And a second named budget, `test`, is what makes the step developable.**
+Lowering the figures for a development run meant editing prose a model may or
+may not follow, in two documents, which is why `--budget test` exists: one flag
+lowers the cap and every quota together, and the plan records which budget it
+was planned on, so a run planned on the test figures is never read as a run
+planned on A-17's.
+The test figures are not a measurement of anything and say so at the constant.
+
+**Two figures, and only one of them bounded.** `save-worker-result` returns
+`data.cost`: `retrievals_spent`, the worker's own count, and
+`elapsed_since_plan_s`, the gap between the run's research plan and the result,
+computed from two timestamps the run already holds. The duration is the tool's
+and never the worker's — a research worker's tools are `Read`, `Write`,
+`WebSearch` and `WebFetch`, none of them a clock, and asking for the figure
+would ask it to invent one (D-04) — so the field is left out of the schema a
+worker writes against, and a value a worker writes is replaced. It bounds the
+worker's own time from above: it covers the briefs and any worker running
+beside this one. Rejected: a dispatcher-measured `runtime_s` and a `tokens`
+field — slice 7e run 2's two durations agreed within 3 s, and nothing could
+fill `tokens`. Only retrievals are capped (A-17); the time is collected to be
+read, because research was 31% of one run's wall time and no artifact in that
+run said so.
+
+Two topics must also be distinguishable in the run: distinct names, and
+distinct workers, since `save-worker-result` derives a result's path from the
+worker's own name. A candidate whose position falls outside the span the plan
+states is a warning rather than a refusal — the position came from discovery
+and the span is the figure a planner typed, so the span is the one in doubt.
+
+### D-37 — A candidate carries its OSM identity, and results merge on it
+
+Joined back to the discovery pass by name string, a worker's finding turns an
+ASCII-folded spelling into a fault rather than a typo -- `Katedra sw.` in the
+slice-5 run -- and lets two workers research one place twice with nothing
+noticing.
+
+`Candidate` therefore carries `osm_type` and `osm_id`, given together or not at
+all. **Null is the documented way to say the discovery pass did not have this
+place**, and such a candidate comes back with `at_km` null and its position
+unestablished — a deliberate path, since a worker may find something discovery
+never positioned. `save-worker-result` refuses the two forms that are not that
+path: a reference this run never discovered, which is a fabrication or a
+transcription fault, and a position without a reference it could have come
+from, which is a figure the run never measured (D-04 applied to a position).
+A result naming discovered places when the places artifact cannot be read is
+refused too: an unchecked reference is not a reference.
+
+`merge-research` joins the results. **One candidate per `(osm_type, osm_id)`**,
+carrying the sources of every finding about it, its name, categories and
+position taken from the discovery pass the response names rather than from
+either worker, and
+each worker's finding kept attributable to the claims its topic was given in
+the research plan (D-36). Two workers settling different claims about one place
+is the normal case and merges into one candidate citing both; the claim-level
+disjointness D-36 enforces is what keeps two findings inside it from
+contradicting each other.
+
+What this buys beyond the merge: **a worker's spelling can no longer reach the
+plan at all.** A stop's name comes from the merged candidate, which is
+`place_label` over the discovered place — the OSM `name`, or the matched tag's
+value for an unnamed one — so the fold-and-retype class of fault stops being
+something to check and becomes something that cannot happen. The worker's own
+wording is kept on the finding as `name_as_returned`, which is a record and
+never a name.
+
+Deliberately not built: a **status per claim** on the merged candidate —
+"exists: confirmed, hours: unknown", the state nearly every candidate is in.
+It belongs with the staged research pass, which has a third status for it to
+carry. Built since: D-76.
+
+### D-41 — A citation resolves in the result or in the run's own discovery register
+
+`save-worker-result` resolves a cited source id against the result's own
+sources **and** against the register the run's discovery pass wrote
+(`places/sources-<NNN>.json`, resolved by the run rather than by a sibling
+filename). A record it finds
+there is copied into the saved result verbatim, with
+`worker_citation_resolved_from_the_run` (info) naming the ids, so the stored
+artifact is self-contained while the worker was not asked to retype a register
+it was handed a pointer to. An id that resolves in neither is refused exactly
+as before: the rule widens where a citation may resolve, never whether it has
+to (D-17).
+
+A worker's own record of the same id wins and is never overwritten. Its
+`status` is a statement about its own research — `conflicting` where the mapped
+value lost to the operator — and replacing it with the register's `used` would
+destroy the one thing the worker established about it. Nothing is rewritten in
+that register either; this step reads it (L-09).
+
+Reason: procedure §5 requires a brief to hand a discovered opening time over
+*carrying the discovery query's source id*, so the worker does not spend a
+retrieval rediscovering it, and D-17 requires a result's citations to resolve.
+Nothing said which the worker satisfies. In slice 6's run the sights result was
+refused on its first submission — `worker_source_ids_resolve` — and the worker
+amended its own result to get past it, which is a worker editing provenance to
+satisfy a tool: the fault class this decision removes.
+
+**Rejected, and recorded so it is not re-proposed:** requiring the worker to
+carry the discovery query as a `Source` of its own. It keeps `WorkerResult`
+self-contained by construction, which is the one real argument for it, but it
+asks a worker to restate a record the run already holds and the brief just
+handed it — provenance retyped is provenance that can diverge, and a worker
+transcribing a title, a tier and a licence note is doing the work this project
+spent a tag budget on not repeating (L-08). Copying the record at the boundary
+gets the self-containment without the retyping. A worker that *chooses* to
+carry it is still right to, which is why its own record wins.
+
+### D-64 — A run's research is one budget and one register, across its research plans
+
+A run may write more than one research plan — a second pass after the rider
+asks for something §5 did not cover — and research is still one thing:
+
+- **The cap is the run's.** `save-research-plan` fills a later plan's
+  `retrieval_cap` with what the run's earlier plans left of the budget's, and
+  cuts a quota it fills to what the topics before it left
+  (`research_quota_cut_to_cap`, warning). A topic left nothing is
+  `research_cap_exhausted` and the plan is refused: a quota of zero is a topic
+  that may spend nothing. A figure the plan states is still kept, as an
+  override.
+- **`merge-research` reads every plan.** A result is joined to the topic it
+  answered by its worker and, where that worker owns topics in several plans,
+  by the topic whose candidates hold every place it returned; ambiguous is no
+  topic, reported, never a guess. The spend is checked against the first
+  plan's cap, which is the run's.
+- **A stop cites what research established about its place.** `adjust-variant`
+  reads the newest merge's source ids per OSM reference, and a rule-placed or
+  decided stop that takes a researched place adds them to its `source_ids`, so
+  `claims_verified_or_leads` can see an `official` source on it.
+
+- **The workers' contract is in the run.** `save-research-plan` writes the
+  `WorkerResult` schema once to `workers/contract/worker-result.schema.json`
+  and returns its path; the brief names it. A worker has no shell to run
+  `schema`, and reading `models.py` for three models cost 90 KB.
+
+Reason: slice 7e task 21's first run wrote a second plan for the Świdnica
+visit. It got a fresh test cap and the run spent 11 of 10; the merge read only
+the newest plan and reported the first plan's services worker as owning no
+topic; and the fortress the first pass verified from the operator's pages
+cited only the discovery query, so the plan read it as a lead.
+
+**The package is 0.2.1**, with D-63: a run's stages, research plans and
+stops record what 0.2.0 did not — `absorbed_minutes`, a cap net of earlier
+plans, research source ids on a stop — so `tool_version` tells the two apart.
+**0.2.2** carries the fixes runs 1 and 2 of slice 7e task 21 found: a source
+not `used` verifies nothing (D-29), a worker result carries one duration and no
+`tokens` (D-36), a revision the plan already replaced is not stale (D-56), a
+rider's stop records its `resolution`, and run documents and responses are
+written at `output.JSON_INDENT`.
+**0.2.3** carries D-63's day-wide meal reach, found by slice 7e's closing run:
+a rider's meal anywhere in the day takes the rule meal's place, so a run's
+stages hold one meal where 0.2.2's held two.
+
+Rejected: recording the plan a result answered in the result, which is the
+writers' adoption of 7d's naming mechanism (done since, package 0.7.0); merging only the newest plan's results, which drops what the first pass
+established.
+
+### D-67 — Before research, the rider hears what it would spend on, and narrows and adds to it
+
+After §4 and before `save-research-plan`, the agent shows the rider the
+selection it would research, from the tools' output rather than its own
+composition (procedure §4.1, the funnel's research question): the counts per category the
+ranking left (D-78), the ranked names with the prefetch's first line labelled
+*Wikipedia* (D-80), the claims each would settle and each claim's lead; for
+the services, each day's `supplies_gap` reading and the stretch view beside the
+rider's `resupply_every`, and the meal and sole backups the ranking put first (D-88).
+It asks what to leave out and what to add. **An addition** is a new request
+version naming the place, and the plan carries it as `selected_by: rider` — in
+the first research plan, not a second pass. **A declined place** is
+`preferences.declined_places` in a new request version with the rider's words
+(D-42, D-81), and `save-research-plan` refuses a plan carrying one
+(`research_plan_declined_place`). **The decline holds for the whole plan**
+(amended 2026-11-20, 0.15.0, slice 8d closing run 1, where the declined
+Platforma viewpoint was still a break): stop placement never takes a declined
+place, `resolve-stops` refuses a stop line naming one
+(`stop_line_names_declined_place`), since the rider has asked for the stop and
+against the place and only they can say which holds, and `validate-plan` fails
+a stop holding one (`stops_avoid_declined_places`). A declined kind is the rider's words in
+`interests`. A rider who keeps the selection, and any reason given, is a note.
+
+That the question was asked is the agent's judgement; no check reads it. The
+run shows it in the request versions or the note. No longer experimental
+(2026-11-17, slice 8a part 3): slice 8's verdict was that subtraction held, and
+the tool output now behind the question makes it predictable.
+
+Reason: pass 1 spent 4 of 12 retrievals on the Świdnica tower and dropped it
+once research came back, while three free outdoor candidates matching the
+rider's interest in viewpoints got none. The general question alone would not
+have caught it — the rider likes viewpoints — and the named heavy spend does.
+
+Rejected: the agent's own prose as what is shown (nothing checks it); the
+topic's claims once per topic (they tell no candidate from another); a
+category counterpart to `interest_categories` (too broad — the tower is a kind
+the rider likes); recording a decline as a note alone (no later step reads it),
+as the research plan's omission alone (it does not say why, and the place stays
+in `places.json` for a break to land on), or in `locked_decisions`
+(`resolve-stops` reads those lines as stops, so "skip the tower" would resolve
+to the tower).
+
+### D-70 — A topic with no candidates is recorded, not delegated
+
+`save-research-plan` writes a `WorkerResult` itself for each topic the plan
+gives no candidates, at the path a worker's would take
+(`workers/worker-result-<worker>-<NNN>.json`), and names them in the response's
+`not_delegated`. The result spends 0, carries `delegated: false` — a field
+left out of the worker's contract — and in `budget_note` the planner's reason
+from the plan's `notes` beside each category's longest gap and what covers it,
+read from the discovery pass. `save-worker-result` refuses a result claiming
+`delegated: false` (`worker_result_claims_not_delegated`): only the tool
+writes one. Procedure §5's "both briefs in one step" holds for the topics with
+candidates. Package 0.3.5.
+
+Reason: slice 7f's closing run, pass 2, delegated a services brief with no
+candidates; the worker spent about 20k tokens and no retrieval to return the
+verdict the planner had written into the brief. The outcome still has to be in
+the run, attributable to its topic, and distinguishable from a worker that
+looked and found nothing (§5, *Done when*).
+
+Rejected: the coordinator writing the result through `save-worker-result`
+(figures retyped by hand, and indistinguishable from a worker's); skipping the
+topic with no result (a topic with nothing on record reads as one never
+considered).
+
+### D-71 — The newest research plan is answered in full before research is used
+
+`save-worker-result` stamps each result with the version of the research plan
+it was saved against (`research_plan_version`, left out of the worker's
+contract; `save-research-plan` stamps its not-delegated results, D-70).
+`merge-research` refuses, writing nothing, where a topic of the run's newest
+research plan has no result stamped with that plan's version
+(`research_topic_unanswered`), whether the results are read from the run or
+named with `--result`. Results of every plan are still merged together
+(D-64): a later pass extends what earlier passes established. `adjust-variant`
+refuses where the run holds a research plan and its newest merge was made for
+an earlier one, or none was made (`research_not_merged`). A topic a worker
+found nothing for is answered by an empty result naming why, so the refusal
+never traps a run. Package 0.4.0.
+
+Reason: slice 8's run, pass 2. `save-worker-result` refused the sights result,
+and `merge-research` and `adjust-variant`, chained on the same shell line, ran
+on pass 1's sights result instead; nothing reported the gap. A rule in the
+skill alone is not a check.
+
+Rejected: a warning (it exits 0, so a chained line continues); matching a
+result to the newest plan by its worker and places (a pass-1 result whose
+places overlap pass 2's candidates would pass for its answer); requiring every
+candidate to be researched or named in `failed_research` (a worker may stop at
+its quota, and a skipped candidate is already reported there).
+
+### D-76 — A claim is from a fixed vocabulary and carries one of six statuses
+
+A research topic's claims are drawn from `identity`, `access`, `visit_forms`,
+`hours`, `visit_minutes` and `water_available`, replacing free text.
+`CLAIMS` in `models.py` gives each the funnel step that asks it (the prefetch's
+shallow confirm for `identity`, research for the rest; D-78) and its bar: the source tiers a `confirmed`
+status may rest on — `official` only for `access`, `hours` and
+`water_available` (D-29). A worker's candidate and a merged candidate carry
+`claims`, one `ClaimFinding` per claim answered: a status, the sources it
+rests on, and a value shaped by the claim (minutes, a list of forms, one line).
+
+- **Statuses**: `lead`, `confirmed`, `contradicted`, `not_found`,
+  `not_applicable` (no hours apply: a park, a ruin seen from the road). Any but
+  `not_found` cites a source; `lead` and `confirmed` state a value. `unasked`
+  is never written: it is what a claim no finding answered reads as
+  (`MergedCandidate.status`). A closure is `contradicted` on `identity` or
+  `access`, and a lead until an official source settles it (D-40).
+- **The merge never picks** (`research.merge_claims`). `not_found` gives way to
+  any other status; findings agreeing on a value are one claim, `confirmed`
+  where one confirmed it; any other difference in status or value is
+  `contradicted`, with no value, every finding kept and the newest plan's
+  first. `merge-research` reports, per claim, how many candidates stand at
+  each status (`data.claims`), and every contradicted claim
+  (`merged_claim_contradicted`, a warning).
+- **`save-worker-result` reports**, as warnings, a claim the topic did not ask
+  for, an asked claim a returned candidate leaves out, and a `confirmed` claim
+  citing no source its bar admits (`worker_claim_not_asked`,
+  `worker_claim_unreported`, `worker_claim_below_bar`).
+- `visit_minutes`, `visit_minutes_source_id` and `visit_time_unknown` are
+  retired from the candidate models: a visit's cost is the `visit_minutes`
+  claim.
+
+Reason: one boolean, or one figure per field, could not say "identity:
+confirmed, hours: unknown", the state nearly every candidate is in after a
+shallow pass, nor *no hours apply*, which the sights worker's runs kept
+meeting (slice 8a, docs/plan/history.md). Free-text claims were
+compared by folding and checked by nothing else.
+
+Rejected: a merge that keeps the stronger status (it picks); a confirmed claim
+below its bar rewritten to a lead at save (the worker's words are the record,
+and the warning says what they are worth); `unasked` as a status a worker may
+write (it is the absence of an answer, not one).
+
+### D-77 — Every candidate gets one retrieval before any gets a second, and none more than its cap
+
+A research topic's quota is spread inside it: every candidate gets at least
+one retrieval (the floor), every candidate's one is spent before any
+candidate's second (breadth first), and no candidate takes more than the
+topic's `candidate_cap`, X. `save-research-plan` fills X as it fills the
+quotas, `max(2, 2 × ceil(quota / candidates))`, with `candidate_cap_reason`; a
+cap the plan states itself is an override and needs its reason
+(`research_candidate_cap_unexplained`). A topic listing more candidates than
+its quota cannot meet the floor and is refused
+(`research_candidates_over_quota`), so ranking and cutting the list comes
+before the deep pass.
+
+The spend is attributed per candidate. A worker's `Source` and each
+`failed_research` entry name the candidates they served in `candidate_refs`,
+and a retrieval serving two counts for both; `research.candidate_spend`
+derives the figure from those records, leaving out what was carried in from
+the discovery register (D-41). A candidate left at zero says why in
+`not_researched`: `quota_spent` or `nothing_searchable`. A ref naming no
+candidate of the topic or the result is refused
+(`worker_candidate_ref_unknown`).
+
+`save-worker-result` reports, as warnings since the retrievals are spent,
+a planned candidate at zero with no reason (`worker_candidate_below_floor`), one
+over its cap (`worker_candidate_over_cap`), and a second retrieval while a
+candidate still owed its one had none (`worker_not_breadth_first`, from the
+counts and from `Source.retrieved_at`; a failed search has no time and counts
+for the floor only).
+
+**Amended 2026-11-18 (package 0.10.0): the order is handed over, not left to
+the worker.** The brief lists the rider's candidates first, then the
+planner's in the plan's order, and carries `first_round`: the candidates still
+owed their one retrieval, in that order, a prefetched one left out since its
+page was its one (D-80). A rider's candidate left at zero, whatever its
+`not_researched` reason, is `worker_rider_candidate_unresearched` (warning).
+Slice 8a's run: with the rule in the contract alone, both workers broke the
+order, one went over its cap, and the rider's meal shop got nothing while a
+ranked supermarket got three. Still warnings, for the reason above.
+
+Reason: D-36's quota bounds a topic and nothing inside it. In every run slice
+8a measured, one place took the topic's budget and 2–6 candidates got none;
+slice 7f's closing run spent 7 of 12 on the fortress, and the rider's two
+palaces then cost a second pass of 11. X is a starting figure (owner,
+2026-11-17). **Kept after slice 8a's two runs on route 2** (2026-11-18): X
+was 2 in both topics. The first run's services worker took 3 for one Dino;
+the second run's workers kept every candidate at 2 or under. Revisit when a
+topic's quota is well above its candidate count, where the formula first
+gives more than 2.
+
+Rejected: a cap alone (the first candidates still take the quota before the
+last is reached); the cap as a sentence in the brief (nothing checks it); the
+spend reported by the worker beside its records (it could disagree with
+them); a singular `candidate_ref` (a page serving two candidates could count
+for one).
+
+### D-78 — Code ranks a day's candidates by priority and spread, and the plan cites the ranking
+
+`rank-candidates` is the cut and the order of the research funnel, per topic over
+one day's span, and writes `places/ranking-v<N>.json` as a revision over the
+discovery pass (`ranking.rank_candidates`). The topics are the funnels:
+`research-sights` reads `attraction` and `natural`, `research-services` reads
+`food`, `supplies` and `water`.
+
+The funnel's five steps are named, not numbered, here and in the code (owner,
+2026-11-20; package 0.17.0):
+
+| Step | Where | Produces | The claim it settles |
+|---|---|---|---|
+| the cut | `rank-candidates` | the places kept; a cut one with its reason | none: facts discovery holds |
+| the order | `rank-candidates` | the ranked order, per span | none: a derived order, reproducible |
+| the prefetch | `prefetch-references` (D-80) | each candidate's own reference | `identity`, the shallow confirm (D-76) |
+| the research question | procedure §4.1 (D-67) | the rider's narrowing, additions and declines, in the request | none: the rider's input is the filter |
+| the selection | procedure §5, `save-research-plan` (D-77, D-79) | the research plan, its briefs, the workers' research | every other claim, at D-29's bar |
+
+- **The cut is on facts discovery holds**: a minor kind
+  (`historic=wayside_cross`, `wayside_shrine`, `memorial`, `tourism=artwork`;
+  sights only), or unnamed (sights only — an unnamed shop stays and ranks
+  below a named one). A cut place is kept in the ranking with its reason,
+  counted per reason and per minor kind. Its offset is no reason (amended
+  2026-11-19, D-86): the category radius is the one bound, and a place 1.6 km
+  off is a visit's to weigh by its detour, not the ranking's to cut. A ranking
+  recorded before then may carry `out_of_reach`, D-31's 500 m cut.
+- **The order is by the rider's priority, then spread**, never by a tag
+  score. The priority is `interest_categories` (D-53) through
+  `places.priority_rank`, the one helper `stops` and `resolve` also read. The
+  day is cut into one equal span per retrieval of the topic's budgeted quota
+  and the spans are filled round-robin. A run of consecutive 1 km bins each
+  holding at least `CLUSTER_FACTOR` (3) times the day's median per occupied
+  kilometre, **counted in reach** (cut by kind or name or not), is a cluster
+  when the cut kept at least two of its places: one ranking entry with its
+  span, its members and a representative, which carries its rank — the first
+  member in the order that carries a `wikipedia` or `wikidata` tag the prefetch
+  can fetch, else the first. The ranking reports the dense and near-miss bins
+  with their counts, so the factor is fitted from it.
+- **The pass-by list** is the ranking's: unnamed viewpoints, peaks and passes
+  in reach, at most five per day, spread over it (D-27).
+
+`save-research-plan` refuses a plan when the run holds no ranking
+(`research_plan_without_ranking`) or the newest ranks another day
+(`research_ranking_other_day`), fills `ranking` and `ranking_version` and each
+candidate's `rank` and `cluster`, and reports a planner's candidate taken from
+outside the ranked order — cut, absorbed into a cluster, not held, or ahead of
+one it skipped — without a `note` (`research_departure_unexplained`). A
+rider's candidate is its own reason.
+
+**Amended 2026-11-18 (package 0.11.0).** A candidate of either kind that
+the ranking cut as `unnamed` is reported at `save-research-plan`
+(`research_candidate_unsearchable`, a warning): it has nothing a worker can
+search, so the report comes before the spend instead of after it, as
+`worker_rider_candidate_unresearched`. Slice 8a's second run: the rider's two
+unnamed viewpoints reached the sights brief and came back
+`nothing_searchable`.
+
+Reason: the plan's candidate list was one person's reading of hundreds of
+places, and in every run slice 8a measured the rider added the places research
+missed at a second pass's cost. A tag score put the fortress 39th
+(docs/plan/engineering.md § *Systematic candidate selection*), so the ranking
+is read and departed from, never trusted. The reach, the cluster factor and
+the minor kinds were starting figures. **Kept after slice 8a's two runs on
+route 2** (2026-11-18), unfitted, because two runs on one route can fit
+nothing:
+
+- *Reach, 500 m.* Both runs left 106 sights and 30 services between 500 and
+  800 m, against 95 sights on route 1. The ones listed were unnamed ponds and
+  parks, the dragon sculptures and the shops of Żmigród's centre. No plan
+  wanted one, and the rider named none. Revisit when a rider names a place in
+  that band.
+- *`CLUSTER_FACTOR`, 3.* Both runs gave Żmigród km 0–2, km 24–25 and
+  km 56–57, the three centres expected. The km 24 cluster stood for its
+  museum rather than its viewpoint, a choice of representative, not of factor.
+- *The minor kinds.* 52 cut on route 2 (wayside crosses 15, shrines 15,
+  artworks 14, memorials 8); neither rider asked for one.
+
+Rejected: ranking inside `find-places-along-route` (re-ranking would cost a
+live query); a tag-prominence score; dropping cut places from the document
+(the pass-by list and a rider's interest both read them); a request field
+restoring a minor kind (the plan's note is the departure); density over every
+place the corridor holds (off-track hills raised route 1's median to 9.5, made
+a pass a cluster and left the fortress out at every factor).
+
+### D-79 — A worker's brief is derived from the research plan, stored, and carries no why
+
+`save-research-plan` emits one brief per topic with candidates,
+`workers/brief-<worker>-v<N>.json` through `write_revision`, with the plan,
+the ranking, the prefetch and the merged candidates it read in
+`derived_from`, and `research_plan_version` inside (`brief.derive_brief`).
+Its schema is `workers/contract/worker-brief.schema.json`, beside the
+result's. Nothing edits a brief: a wrong one is fixed in the plan and emitted
+again. The delegation names the worker and the brief's path.
+
+Per candidate it carries the OSM reference, discovery's name, `at_km`,
+`lat`/`lon`, the rank, `selected_by`, the discovery source ids, the tags in
+two maps — `starting_points` (`website`, `wikipedia`, `wikidata`, opened
+directly, D-19 not in play) and `leads` (every other tag, to confirm or
+contradict) — the planner's `note` as its `question`, a cluster's span and
+members, the prefetch's summary, and **only the claims the run's merged
+research has not yet `confirmed` or found `not_applicable`**; a candidate with
+none left is out of the brief and named in `settled`. The brief also carries
+the ride date, never a passing time, the quota, the floor, the cap, the
+contract, an output path beside the run, and whether the prefetch was used.
+
+It carries no rider text and none of the plan's `notes`: the rider's
+preferences reach the worker as the claims and the questions, which retires
+D-18's question of where the rider's words end inside a brief.
+
+**Amended 2026-11-18 (package 0.10.0).** The brief's candidates are in
+spending order with `first_round` (D-77), and a prefetched website's entry
+names its readable `text` (D-80). Beside the result's schema,
+`save-research-plan` writes `workers/contract/worker-result.example.json`, a
+valid `WorkerResult` built from the models (`brief.example_result`) showing
+every field a worker writes. The worker copies its shape and opens the schema
+only for a field it lacks. Slice 8a's run: each worker read the 16.6 KB schema
+before any search, and composing the result was the costliest turn (33k of the
+sights worker's 56k output tokens).
+**Amended again 2026-11-18 (package 0.11.0): the example names no real
+place.** Its places are placeholders: an `Example` name, an id below 100, an
+`example.org` page. Drawn from route 2's run, its "Krzyż Pokutny Siedlec" was
+searched by a sights worker on route 2 (slice 8a, second run). A test holds it
+to no word of a tracked example route's name. **And the brief names it**, as
+`example`, ahead of `contract`, the schema, which is now described as the
+place for a field the example does not show. In the same run both workers
+still read the schema: the brief named it as the contract and the example
+nowhere, and the contract text said a brief whose contract was missing could
+not be fulfilled.
+
+`save-worker-result` reads the worker's brief for the newest plan: it stamps
+`WorkerResult.brief` and refuses a result naming another
+(`worker_brief_mismatch`); refuses a claim the brief did not ask of that
+candidate (`worker_claim_not_asked`, an error against a brief and a warning
+against a topic); flags a candidate the brief does not hold as an addition
+(`worker_candidate_not_in_brief`); checks the floor against the brief's
+candidates; resolves the brief's prefetched records as it does the discovery
+register's (D-41); and measures `elapsed_since_plan_s` from the brief's
+write.
+
+Reason: every brief so far was prose retyped from the plan, so a result that
+looked wrong could not be traced to what the worker was asked
+(docs/plan/history.md, passes 1 and 2). Everything a brief needs is in the
+run, so a derived one cannot restate a name wrongly or mislabel a lead.
+
+Rejected: an authored brief checked after the fact (two copies of one
+selection); the rider's quotes in the brief (the worker is the simpler model
+and needs only the task); passing times (whether the rider passes inside the
+hours is §6's reading).
+
+### D-80 — The prefetch is code, bounded and monitored, outside A-17's cap
+
+`prefetch-references` fetches each ranked candidate's own references, in
+rank order up to `--limit` (20): the Wikipedia REST summary by its
+`wikipedia` tag, or by its `wikidata` tag's sitelink, and its `website`. It
+saves each raw response under `workers/prefetch/`, a `Source` per fetch
+(Wikipedia `crowd_sourced`, a website `unknown`, each naming its
+`candidate_refs`), and `workers/prefetch-<NNN>.json` with what was fetched,
+each fetch's first line, what failed, and the elapsed time. It asserts
+nothing: the summary reaches the worker as a source the run holds, and the
+claim stays the worker's (D-11). A prefetched summary meets its candidate's
+floor (D-77) without spending the quota, and the merge counts it as no
+worker's spend.
+
+Bounded as discovery is: one user agent, a 10 s timeout per fetch, a 1 s
+pause between fetches, the limit per call. Not counted against A-17, which
+bounds the agents' retrievals; monitored instead, the call in `events.jsonl`
+and its fetches and time in the response. `save-research-plan --no-prefetch`
+switches it off for comparison: the briefs then carry the same references as
+`starting_points` only, and each records which way it went. A prefetch made
+from another ranking than the plan's is left out of the briefs
+(`research_prefetch_other_ranking`). The call may run in the background while
+the rider is asked §4.1's question; the plan is saved after it.
+
+**Amended 2026-11-18 (package 0.10.0): a website is also kept as its
+readable text.** Beside the raw response, `prefetch-references` saves
+`workers/prefetch/prefetch-text-<kind>-<call>-<fetch>-<NNN>.md`: the page's visible
+text with its links, scripts and markup dropped, a table row on one line,
+bounded at `MAX_TEXT_CHARS` (`prefetch.page_text`). Nothing is extracted or
+judged: what the page says about hours or access stays the worker's to read
+and settle (D-11). The brief names the file per prefetched entry, the worker
+path hook admits it, and reading it is no retrieval. Slice 8a's run: the brief
+carried only a website's first line (a name, a chain's slogan, or nothing),
+so the services worker fetched again a page the run held. A website stays
+tier `unknown`, and every URL is still fetched once per call, a chain's
+homepage included. The raw and the text are named for the fetch, as its source
+id `prefetch-<call>-<fetch>` is (amended 2026-11-18, package 0.11.0): named
+after the first candidate it served, a chain's page shared by every store read
+to the worker of another store as a wrong mapping (slice 8a, second run).
+
+**`prefetch` is the second module that touches the network**, imported only
+by `cli_research` and not through `overpass`
+(`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
+holds, so D-19 is not in play.
+
+Reason: slice 7f's closing run spent 11 retrievals learning from Wikipedia
+that two palaces are ruins, the claim a structured lookup makes for nothing.
+A fetch by code is in the run — raw response, `Source`, a spend that is
+counted rather than asserted — and testable offline.
+
+Rejected: an MCP server (the run sees no call, no response and no source
+until a hook records it; docs/plan/future.md § *Wikipedia as a funnel
+stage*); the worker's fetch counted against its quota (what the prefetch
+exists to avoid); counting the prefetch against A-17 (the cap is the agents').
+
+### D-91 — A research worker reads and writes an allow-list of paths
+
+A hook on each research worker's definition (`.claude/hooks/worker-paths.py`)
+narrows the Read and Write the definition grants to paths. A worker reads
+its own brief, the contract the brief names and its example, the prefetched
+pages' text (D-80), `research-worker.md`, `source-records.md` and the agent
+definitions. It writes only its own result beside the run, at the brief's
+`output_path`, which `save-worker-result` brings in (D-17). Anything else is
+refused, with a reason addressed to the worker: another worker's brief or
+result, and every run document the brief does not name.
+
+Reason: a worker that opened `places/places-*.json` (411 KB on route 2) or
+another topic's result spent its context on what the brief had already cut,
+and a field it needs that the brief lacks is a fault in the brief, which a
+refusal shows. Enforced in the harness rather than in the package, because it
+governs an agent's tools (AGENTS.md § Code boundaries).
+
+Rejected: a deny-list of heavy documents (every new document would be readable
+until named); trusting the worker definition's prose (nothing would fail).

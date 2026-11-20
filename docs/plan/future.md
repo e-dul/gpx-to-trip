@@ -71,7 +71,7 @@ configuring, and nothing has to be redesigned when the next group follows.
       same track must be distinguishable by what they assumed.
 - [ ] Reach the request record, so the deterministic checks validate against
       the parameters the plan was actually built from. This is the same
-      problem docs/specification.md §6 states for input arriving after the
+      problem docs/specification/index.md §6 states for input arriving after the
       request, and the answer there decides the shape here.
 - [ ] Migrate the rider and activity style first, as a named profile: pace,
       ascent penalty, buffer, the rest and meal pattern, stop targets, what
