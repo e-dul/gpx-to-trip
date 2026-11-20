@@ -2,7 +2,7 @@
 
     uv run python scripts/state_summary.py [--out PATH]
 
-The snapshot is generated, never tracked (docs/plan/slice-7g.md task 3): it is
+The snapshot is generated, never tracked (owner, 2026-11-14): it is
 what an external review or a session is given instead of a hand-kept
 inventory, and it is as current as the commit it names. It holds the modules
 with their line counts, the import graph inside the package, the pydantic

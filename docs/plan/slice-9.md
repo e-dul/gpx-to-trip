@@ -124,7 +124,7 @@ them is D-73 (no bare benches in `rest`).
 | Category radii | **Did not hold** against the reach budget | Of 659 natural and 234 attraction candidates, many lay 0.8–2.3 km off, past anything a break can reach: the mounds and the palaces at Blizocin and Sucha Wielka at 1.6 km. They were searched for nothing a plan could use. Water at 400 m found one tap, out of order; a wider radius would not change that, because rural taps are not mapped. No new figure: the radius and the budget need to agree, and which one moves is a decision. |
 | `DEFAULT_GAP_WARNING_KM = 30.0` | **Held** | It flagged the food gap (56.5 km), which the day turned on. It also flagged the water gap (95.7 km), but its `covered_by` reported the 52 shops inside it, which is what let the run read that gap correctly. |
 | A-12's stop budget, meal and hourly mark | **Held** for the budget, **did not hold** for the hourly mark | One meal for 4.4 h of riding, as the rider wanted, and the rider accepted the pattern. The hourly mark put nothing in the first hour, where the route's best stretch is (Żmigród castle and park, km 0–3). Its 4-minute breaks were also shorter than the rider's 5-minute looks, so each look became a request line. Second run: the same. The first hour again had nothing, and the rider filled it with a before-ride walk themselves. Once the 5-minute looks and the fixed meal arrived as request lines, they displaced every rule break: v2's derived budget is 0, and nothing in the plan says the derived rest was replaced. |
-| `DEFAULT_ASCENT_THRESHOLD_M = 3.0` (A-06) | **Did not hold** for planner-drawn tracks | Ascent is 342 m with no threshold, 291 m at 1 m and 241 m at 3 m, on elevations from a terrain model, which do not jitter. The trusted figure A-06's revisit trigger asks for (VeloPlanner's own ascent for this route) was not retrieved, so the route gives no replacement value. It shows that the threshold should depend on where the track's elevations came from. **Owner, 2026-11-16: not a priority.** Taking VeloPlanner's figure as the ascent would break assumptions, because the per-day and per-bin ascents would no longer add up to it. The possible direction is to adjust the threshold automatically until the computed ascent matches the planner's figure (docs/plan/engineering.md § *The ascent figure a GPX input carries*). Until then, the report notes the discrepancy. |
+| `DEFAULT_ASCENT_THRESHOLD_M = 3.0` (A-06) | **Did not hold** for planner-drawn tracks | Ascent is 342 m with no threshold, 291 m at 1 m and 241 m at 3 m, on elevations from a terrain model, which do not jitter. The trusted figure A-06's revisit trigger asks for (VeloPlanner's own ascent for this route) was not retrieved, so the route gives no replacement value. It shows that the threshold should depend on where the track's elevations came from. **Owner, 2026-11-16: not a priority.** Taking VeloPlanner's figure as the ascent would break assumptions, because the per-day and per-bin ascents would no longer add up to it. The possible direction is to adjust the threshold automatically until the computed ascent matches the planner's figure (docs/plan/future.md § Places and data, *The ascent figure a GPX input carries*). Until then, the report notes the discrepancy. |
 | `DEFAULT_GAP_THRESHOLD_M = 500` | **Not exercised** | 8 gaps were reported (largest 1.2 km), but none was checked against a map, so whether they are gaps or a planner's thinned straight roads is not known. **Owner, 2026-11-16: not a priority.** The report notes the gaps; no map check is planned. |
 | 15 km places bins, 1 km rows | **Held** | The 15 km bins showed the food absence (none in km 30–75) at a glance; the 1 km rows found the clusters at km 0–3 and km 24–25. |
 | `DEFAULT_BUFFER_H = 0.75` | **Not exercised** | First run: no deadline. Second run: a hard 15:00, but the agent set 0.5 h, so the default was not read. A 0.5 h buffer was the threshold that turned v2's room into `suggest`; the room figure itself is 20 min short (§ *Found by the second route's second run*). |
@@ -135,7 +135,7 @@ them is D-73 (no bare benches in `rest`).
 and limits of the data (tag lists, field tuples, exit codes, the notice);
 what a response carries (`MAX_REPORTED_ITEMS`, `MAX_ALTERNATIVES`,
 `AREA_OPTIONS`), sized for a reader; figures measured against the Overpass
-endpoint rather than a route (docs/plan/engineering.md § *Query cost*); D-07's
+endpoint rather than a route (docs/plan/future.md § *Query cost*); D-07's
 snapping tolerances; operational figures (cache TTLs, `MAX_MINIMUM_SEARCH`);
 `MAX_DAY_COUNTS`, which a single-day route cannot test (docs/plan/slice-10.md);
 and A-05's speed model, which no route can settle while riders state a speed.
@@ -234,3 +234,30 @@ than slice 5's: *Re-derive `places.json` from a run's recorded raw responses,
 offline* — the honest half of the caching question, and the mechanism a fixture
 needs — plus the regression-set and single-agent-baseline items under
 § Evaluation and agent design.
+
+## Evaluation and agent design
+
+Moved from docs/plan/engineering.md on 2026-11-20 (owner's triage).
+
+**Where the scenarios come from: a human-driven pass.** The project owner
+planning a trip by hand against docs/trip-planning/procedure.md is now the
+first source of test scenarios, ahead of another agent run. The reason is
+measured: six slices have each closed a run over the same track, and the sixth
+produced a plan of much the same quality as the fifth, so an agent run is
+telling us about the machinery and not about the plan. A person doing it finds
+what a check cannot — which figure they did not believe, which sentence they
+had to re-read, what they would have asked for and could not.
+
+What that pass produces is a scenario, and a scenario belongs in the suite as
+an offline fixture rather than in prose: the inputs, the call, and the
+assertion that states what was wrong. That is the regression set below, and it
+is the one register PLAN.md § Planning the next slice gained after 6a.
+
+- [ ] Grow a small regression set from actual failures, the human-driven pass
+      above included.
+- [ ] Compare planning on fixed evidence with end-to-end live research.
+- [ ] Measure constraint violations, source traceability, correction stability,
+      latency, and cost.
+- [ ] Compare the multi-agent workflow with a single-agent baseline.
+- [ ] Refine worker responsibilities and context boundaries using results.
+- [ ] Add parallel execution where it provides practical value.

@@ -1,8 +1,7 @@
 """Every command SKILL.md shows is one the CLI accepts, read off the parsers.
 
-docs/plan/slice-7g.md task 9: the skill's command lines must not drift from the
-CLI. Generating them from `--help` would drop what the hand-written lines
-carry — the run-relative paths and the `--phase` a step uses are rules — so
+The skill's command lines must not drift from the CLI. Generating them from
+`--help` would drop what the hand-written lines carry — the run-relative paths and the `--phase` a step uses are rules — so
 the parsers check the lines instead: each `uv run gpx-to-trip` line names a
 real subcommand, passes its required options and positionals, and uses only
 flags that subcommand has. A flag named in the skill's prose has to exist on

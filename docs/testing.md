@@ -96,7 +96,7 @@ Checks come in three kinds, kept apart:
    Most of them are `validate-plan` checks already.
 2. **Derived from a failure**: a narrow assertion on one observed mistake,
    citing the finding it closes. This is the regression set in
-   [plan/engineering.md](plan/engineering.md) § Evaluation and agent design.
+   [plan/slice-9.md](plan/slice-9.md) § Evaluation and agent design.
    A lesson in [trip-planning/lessons.md](trip-planning/lessons.md) still lands
    where it says it must.
 3. **Open-ended quality judgement**: exploratory, and done by a person, until
@@ -275,7 +275,7 @@ Working assumptions, each revisable when a run or a test shows it wrong:
   research.** Live answers change, and the services are free and shared, so a
   test over live retrievals does not repeat. Replaying kept evidence to re-test
   our own parsing is safe. Replaying it as current fact is not
-  ([plan/engineering.md](plan/engineering.md) § *Does the cache extend to
+  ([plan/future.md](plan/future.md) § *Does the cache extend to
   research?*).
 - **A benchmark that only checks figures misses what slice 3's faults were
   about.** It has to be able to say that a plan is coherent and wrong.

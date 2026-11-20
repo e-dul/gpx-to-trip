@@ -652,7 +652,7 @@ obligations follow from both being in flight rather than one:
 
 - Two workers in one plan have a name each: a result is filed under its worker
   and its plan's version (D-71), so one name for both could not tell them apart
-  (docs/plan/engineering.md § *N workers on one topic*).
+  (docs/plan/future.md § *N workers on one topic*).
 - **A worker that fails or returns nothing is its own outcome, named per
   topic.** The silence of one must never read as the other's answer. Say which
   topic had evidence, which had none, and whether none means nothing was found

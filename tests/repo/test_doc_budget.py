@@ -1,7 +1,8 @@
 """Size budgets for documents and modules: a warning per item over, never a failure.
 
-Documents grow by appending corrections (docs/plan/slice-7g.md § What it is
-for), and a rule held in prose does not stop that. A failing budget would grow
+Documents grow by appending corrections — measured from git history on
+2026-11-11, docs/specification.md had 2438 lines added against 225 deleted —
+and a rule held in prose does not stop that. A failing budget would grow
 an exception list that nobody reads, so an item over its budget is reported as
 a pytest warning instead, and a threshold is adjusted here once the warnings
 have been read over a few sessions — each adjustment a one-line diff (owner,
@@ -19,17 +20,25 @@ from pathlib import Path
 
 from helpers.paths import REPO_ROOT as ROOT
 
-DECISION_LINES = 60  # one `### R-`/`### D-` entry in docs/specification.md
+# One `### R-`/`### D-` entry in docs/specification.md. An entry keeps its
+# decision, reason, rejected alternatives and detail; over this is a warning to
+# remove what another layer already states, not a cut (owner, 2026-11-14).
+DECISION_LINES = 60
 SLICE_LINES = 250  # one docs/plan/slice-*.md file
 PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation and § Next action together
 MODULE_LINES = 800  # one src/gpx_to_trip/*.py module
 HANDLER_LINES = 60  # one top-level function in a src/gpx_to_trip/cli*.py module
-SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor (slice 7g task 8)
+SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
 
-# The documents that grow, each held at its size when slice 7g's consolidation
-# started (2026-11-14), by the line count docs/plan/slice-7g.md states. A
-# document over its figure grew after the cut; the figure is lowered as a cut
-# lands, never raised to silence a warning without a reason in the diff.
+# The documents that grow, each held at its size when the first consolidation
+# started (2026-11-14) and re-measured when a cut starts, so that deleting old
+# plan files cannot make a cut look done. Lines are counted one way only:
+#   git ls-files -co --exclude-standard '*.md' \
+#     | grep -E '^(docs/|\.claude/|[^/]+\.md$)' | xargs wc -l
+# and the same over src/gpx_to_trip/*.py for code (2026-11-14: 20,715 lines of
+# Markdown, 18,254 of code). A document over its figure grew after the cut; the
+# figure is lowered as a cut lands, never raised to silence a warning without a
+# reason in the diff.
 KEY_DOCUMENT_LINES = {
     "docs/specification.md": 2682,
     "docs/trip-planning/procedure.md": 1086,

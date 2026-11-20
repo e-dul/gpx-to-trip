@@ -29,7 +29,7 @@ accommodation offer — has no tool behind it.
   two positions, a position the rider gives relative to a day, a locked
   boundary (*day 2 ends in Nowy Sącz*), and time near the overnight area.
 - **The buffer's shape across days**, if slice 8 has not settled it:
-  docs/plan/engineering.md § *A buffer per day, flat whatever the day's
+  docs/plan/future.md § *A buffer per day, flat whatever the day's
   length*.
 
 ## Not decided

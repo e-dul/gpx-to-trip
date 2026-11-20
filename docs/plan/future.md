@@ -214,3 +214,384 @@ They are not automatically included in the versions above.
 - More extensive route-access and rideability checks.
 - Booking, payment, or contacting providers on the user's behalf.
 
+## Engineering, not scheduled
+
+Moved from docs/plan/engineering.md on 2026-11-20 (owner's triage): design
+notes no slice before V1 needs. Each waits for a run or a need that names it.
+
+### Reliability
+
+- [ ] Improve handling of failed, interrupted, and partially completed runs.
+- [ ] Add bounded retries and clearer recovery paths.
+- [ ] Add restart/resume support where session continuity is insufficient.
+- [ ] Re-derive only what a correction touches. Detection is built (D-56,
+      `runs.superseded_inputs`): a plan names which of its inputs have been
+      revised.
+
+### Runs compared and grouped
+
+- [ ] **Compare two versions of a day or a plan, and say what differs.** Slice
+      5 makes a day versioned rather than overwritten (D-13's rule one step
+      earlier), which is what makes the question askable; nothing answers it.
+      The reader today is a person diffing two JSON files, which shows every
+      changed figure and none of the reasons. What a comparison has to say is
+      which stop moved, which place a stop took instead, and which figure
+      changed as a consequence — the last being derived, so a comparison that
+      lists it beside the others invites reading an effect as a decision.
+      Merging two versions is a further step and waits on this one: nothing
+      can merge what it cannot describe.
+- [ ] Group runs above the run directory when more than one trip is planned at
+      a time. A-08 assumes one; until that breaks, the timestamped run id and
+      the manifest status are enough.
+
+### Discovery and Overpass
+
+- [ ] **The cache location follows the run, which makes a cold cache silent.**
+      `_places_cache` derives `.cache/overpass` from `run.path.parent`, so a run
+      created under a different `--runs-dir` — a scratch directory, a second
+      checkout — shares nothing with the warm cache and re-queries every
+      category live, with no indication beyond the timings that it is doing so.
+      That cost about four minutes of needless querying on 2026-11-03. The
+      sharing rule is right and the default is right; what is missing is that
+      a miss on a query some *other* cache root holds is invisible. Options: an
+      `--cache-dir` default anchored to the repository rather than to the runs
+      directory, or a line on stderr naming the cache root at the start of a
+      call, which is the cheaper half and would have caught this immediately.
+
+- [ ] **Back off properly on a gateway fault.** `DEFAULT_RETRY_AFTER_S` is 5,
+      and a 502 or 504 from the public endpoint means its queue is full — the
+      server's own status page asks for exponential backoff, doubling. A retry
+      five seconds later hits the same full queue and then the whole category
+      is given up on, which on 2026-11-03 cost three attempts at `rest` chunk 2
+      and left the category unusable while the query itself was fine. 429 is
+      different: it carries `Retry-After` and that is already honoured. What
+      this wants is a longer, doubling delay for the gateway statuses, and
+      probably more than one retry, since the cost of waiting is far below the
+      cost of re-querying a category from scratch.
+
+- [ ] **A local Overpass instance or a regional extract**, if cold-start
+      latency ever matters beyond the first pass's two minutes (D-51, D-52):
+      milliseconds per query, no policy question, no staleness — a real
+      option for a project that only ever asks about one region. Not
+      concurrency: Overpass's usage policy asks for minimal concurrency.
+
+#### Rotating Overpass instances: what is left of the idea
+
+Benched 2026-11-10 with `scripts/bench_endpoints.py`: the two instances return
+the same objects, `ovp.dresel.systems` is 2.2–6.8× faster and not sturdier, and
+their failures are uncorrelated. `DEFAULT_ENDPOINT` is `ovp.dresel.systems`;
+the figures and the caveat live at the constant (src/gpx_to_trip/overpass.py).
+Re-read its `timestamp_osm_base` on the next bench run: still
+`2026-11-08T21:21:00Z` is a stale instance. `overpass_cache.cache_key` hashes
+the endpoint, so spreading one pass across instances splits the cache.
+
+1. **Fallback on failure.** Try a second instance only where the first returned
+   one of `overpass.RETRYABLE_STATUSES` or timed out. It leaves the common path
+   and its cache untouched — a fallback writes under its own key — and it turns
+   a category given up on into a retry elsewhere, which matters because
+   `cli_places` abandons a whole category on its first failed chunk. **This is
+   the form the measurements now argue for:** uncorrelated failures on both
+   hosts, and a run would have lost two or three categories on either alone.
+   The honest caveat is that three repeats back to back may be what provoked
+   both hosts; a real pass sends each chunk once.
+2. **Distribute calls across instances, or run them in parallel**: wait on a
+   rate limit appearing in a run, and on a stated policy for concurrent slots
+   per instance.
+
+#### Query cost: the regex, the radius, the budget — measured 2026-11-11
+
+**Open:** the categories at or above 1200 m keep 0.75 × r spacing and so the
+coverage gap (`attraction` @ 3000 missed 5 objects @ 2500 found); closing it
+needs R > r for them too (e.g. R = 1.5 r), unmeasured in exact form. A
+fallback endpoint needs its own budget margin: `overpass-api.de` was ~12×
+slower than `ovp.dresel.systems` on exact `natural`.
+
+Decided 2026-11-11 from these figures: exact filters everywhere (D-51), the
+budget in exact statements (D-24), a 1200 m query floor (D-52).
+
+Owner's idea: query a rounded-up radius and filter locally. Seven benches with
+`scripts/bench_endpoints.py` (`--radius`, `--filter-form`), `ovp.dresel.systems`,
+`example/single-day.gpx`, first chunk, 3 rounds interleaved, medians. Every
+pair compared returned the same `(osm_type, osm_id)` set unless stated.
+
+| Finding | Evidence |
+| --- | --- |
+| A regex tag filter is the dominant cost | `natural` 52 s → 3.0 s exact (same 10 vertices); `supplies` @ 2000 64.5 → 7.5 s; `food` @ 2000 30.8 → 9.4 s |
+| Even a one-value regex costs | `toilets`, same 116 statements: 13.0 s regex, 5.7 s exact |
+| Regex cost jumps with radius, exact does not | regex 0.11 → 0.95 s/statement from 1200 to 2000 m; exact 0.05–0.075 s/statement from 600 to 2000 m |
+| Exact loses only with many values on few vertices | `overnight` 5.6 → 7.2 s, `food` @ 1200 6.3 → 16.9 s |
+| A wider radius pays once cost per statement is flat | exact, floor 1200 m: `water` 0.30 → 0.13 s/km, `rest` 0.80 → 0.44, `toilets` 0.09 → 0.05 |
+| The 0.75 × r spacing can miss places inside r | `attraction` @ 3000 missed 5 objects `attraction` @ 2500 found (winding track) |
+| `overpass-api.de` shows the same direction, smaller | `natural` regex ~100 s, exact 36 s (one reading; 3 of 6 requests 502) |
+
+### Places and data
+
+- [ ] **A country's trading rules are invisible to the hours reading.**
+      2026-11-15 is a non-trading Sunday in Poland. The placement reading
+      marked the abc at km 29.6 open from its mapped `Su 10:00-17:00`, and
+      Dino at km 34.1 is mapped `Mo-Su 06:00-23:00` against the law. Only the
+      agent's background knowledge raised it, and settling the date cost
+      5 retrievals. Where it lands is open: a check on a Sunday-dependent
+      stop, or a table of trading Sundays per year. Beside
+      the petrol station item below: the Orlen at
+      km 45.2 was found through its `shop=convenience` tag.
+
+- [ ] **A petrol station fetched on demand: not built.** Slice 8b decision 7 left
+      `amenity=fuel` out of the first pass: a station with a shop is already in
+      `supplies` through its `shop` tag (the Orlen at km 45.2 in
+      `20261114T144756Z-single-day`), and the bare tag is a group fetched only when
+      a line or the rider names a station, through
+      `RiderPreferences.extra_categories` (D-84). What it needs: a `fuel` tag group
+      or on-demand category, its place in `places.ON_DEMAND`, and a reading that
+      maps "the Orlen station" or "fuel stop" onto it. Nothing reads a station from a
+      line yet, and no run has asked for one (owner, 2026-11-18). Revisit when a
+      request names a station `supplies` did not find.
+
+- [ ] **The ascent figure a GPX input carries.** Read the ascent figure the GPX's creator states, where it states one
+      (for example VeloPlanner), and use it to calibrate A-06's threshold:
+      adjust the threshold until `inspect-route`'s ascent matches it. The
+      figure is never taken as the ascent itself, because per-day and per-bin
+      ascents would no longer add up to it. Until then, the report notes the
+      discrepancy. Slice 8's second route: 241 m at the 3 m threshold, 342 m
+      with none (owner, 2026-11-16; not a priority).
+
+### Research
+
+#### Does the cache extend to research?
+
+Partly, and the part that does is not the part that looks obvious. Three things
+get conflated under "cache web research", and they have different answers.
+
+**Search result lists — no.** A search is not a source at all (§ Source
+records: "A search that found nothing is not a source"), the result list is
+volatile, and it is the cheapest unit in the budget. Nothing to gain.
+
+**Fetched pages, replayed as current fact — no**, and this is where research
+differs from Overpass. The Overpass cache is defensible because OSM facts are
+comparatively stable and an entry can be dated and labelled. What §5 establishes
+is the volatile class by definition: opening hours, seasonal closures, ticket
+prices, whether a place can be entered. Replaying those would manufacture the
+exact failure this project exists to prevent — a confident claim whose basis
+expired silently. For the Overpass cache, "distinguishable from a fresh answer"
+is a sufficient safeguard; for an opening time it is not, because a stale hour
+is not merely old, it is wrong.
+
+Two measurements from the slice-3 runs, rather than a supposition:
+
+- OpenStreetMap's own `opening_hours` for Kościół Pokoju covered April to
+  October. The real November hours are 09:00-16:30, two and a half hours
+  shorter in the afternoon. A cached value, served confidently, would have put
+  a rider at a closed door.
+- `spitzberg.pl` for Fort Ostróg **was** a stale cache, served by the open web:
+  a page last updated in November 2022, publishing an April-to-June season. The
+  correct behaviour was to refuse to plan on it and say why. Any cache we build
+  must make that refusal possible, which means the age has to be as visible as
+  the content.
+
+The cost case is weak anyway. L-03 is about lookups that repeat along a track
+and across replans of one route; research runs once per plan, ten to twelve
+retrievals, a few minutes. That is not the expensive part relative to what it
+buys.
+
+**Fetched content kept as evidence, never replayed — yes, and there is a real
+gap.** Note the asymmetry the slice-3 runs make visible: §3 keeps the exact
+query *and* the unmodified response body, while §5 keeps a `Source` record with
+a URL and the worker's paraphrase. So the step whose claims are most
+contestable is the one where nothing preserves what the source actually said.
+If `forty.pl` changes its timetable, "guided entries at 10:20, 11:00, 12:00" is
+unfalsifiable. R-05, D-12 and "disclose when an original source could not be
+inspected" all point the same way.
+
+- [ ] Snapshot what a research retrieval returned, as audit evidence that is
+      never read back as fact. Extracted text with a content hash and
+      `retrieved_at`, not a mirror of the page — proportionate to the audit and
+      consistent with respecting third-party licences. `runs/` is git-ignored,
+      so snapshots stay local; committing them would be a licensing problem,
+      keeping them is not.
+- [ ] Decide where it lives. It cannot go in `src/`: the fetch happens in a
+      tool the package does not own, and core logic has to work without an
+      agent framework. The package can define the format; the harness layer has
+      to write it. This is the first thing in the project wanting to persist
+      evidence from outside the package, and it is worth deciding deliberately
+      rather than by accident.
+- [ ] Cheapest version first, available with no infrastructure at all: require
+      the decisive line verbatim in each `Source`'s `claim` or `limitations` —
+      "listopad - marzec 10:00-17:00, guided entries to 15:50". That captures
+      most of the audit value for the cost of a sentence in the worker's
+      definition, and `save-worker-result` already validates the records.
+
+**If a reuse cache is ever built, its granularity is the claim and not the
+page.** One page carries both "an 18th-century Prussian mountain fortress",
+which does not change, and "58 zł, last entry 15:50", which changes without
+notice. A per-URL expiry cannot tell them apart, so it would either discard
+stable description or serve stale hours. That makes the existing item above —
+reusing a previous run's worker results, with `derived_from` and a freshness
+policy — a per-claim problem rather than a per-fetch one, and the reason it is
+harder than it looks.
+
+**Replaying our own recorded responses is a different thing and is safe.** The
+slice-3 fix to the per-bin counts was verified against the real 407-element
+answer with no live query, by replaying the run's stored body through the
+parser. Re-testing our own parsing against kept evidence is not replaying that
+evidence as current fact; only the second is unsafe. See the tooling-gaps item
+for re-deriving `places.json` offline.
+
+#### The prefetch fetches one URL at a time
+
+Measured 2026-11-17 (slice 8a, part 2): a live prefetch of 12
+route-2 candidates made 8 fetches in 50 s, about 10 s of it one chain store
+locator (marketdino.pl) timing out. `prefetch.prefetch` fetches in order with
+a 1 s pause between any two fetches, whatever their hosts. It already runs in
+the background beside §4.1's question, so the wait is usable; two changes
+would shorten it, neither built:
+
+- **Concurrent across hosts, polite per host.** Wikipedia, a chain's site and
+  an operator's page share no server, so the pause belongs per host: a small
+  thread pool keyed by host brings a call near its slowest host's time. The
+  transport is already a parameter, so the accounting stays testable offline.
+- **A shorter timeout for websites than for Wikipedia** (about 5 s against
+  10 s): the slow ones are chain locators, which slice 8a's runs show settle
+  nothing.
+
+#### Wikipedia as a funnel stage: the MCP extension
+
+Stage 3's fetch of an article is built (slice 8a, D-80). Left for stage 5's
+depth: an MCP server such as <https://github.com/cyanheads/wikipedia-mcp-server>
+fetches a summary, then more content where required. It waits on a hook that
+records each MCP call into the run, since a call the run does not see has no
+raw response, no `Source` and an asserted spend.
+
+#### N workers on one topic
+
+Parked from slice 8a (docs/plan/history.md) on 2026-11-17: nothing there needs it. A
+result's path derives from `result.worker`, `research_topic_workers_not_distinct`
+refuses two topics sharing one, and each agent definition hard-codes its own
+name, so splitting one topic across workers in one research plan — by route
+span, say — needs new definition files or a parameterised worker name (pass 2,
+docs/plan/history.md, § *Merging already scales; naming does not*). Research
+plans are per day (`ResearchPlan.day`) and a result carries its plan's version
+(D-71), so a second day or a second pass does not collide.
+
+### Stops and days
+
+#### A two-minute stop is a different kind of offer, and nothing can make one
+
+Also from the rider reading the slice-5 report. Every stop this project can
+place is a break of ten minutes or more, or a researched visit of forty. What
+is missing is the cheap one: a viewpoint, a bridge, a marker — something a few
+metres off the route that costs two to five minutes and is worth stopping for
+anyway. On a 64.7 km day with 406 attraction candidates, the plan offered one
+visit and an area, and said nothing about the hundred small things in between.
+
+Why it is not just a shorter stop:
+
+- **The cost model already exists and is the right one.** `reach_cost_m` says
+  what a candidate costs in metres of equivalent riding (D-31), and a
+  two-minute stop is exactly a candidate whose cost is near zero: on the route,
+  no detour, nothing to lock in. The selection is a cost threshold, not a new
+  rule.
+- **The weight already exists too.** `candidate_weight` (D-32) says what a
+  candidate's tags are worth, and a `tourism=viewpoint` or a `historic=*` with
+  a wikipedia article is the shape of thing that pays for two minutes. What is
+  missing is any use of that weight outside the match tie-break and the density
+  score. The research component is **built** — `researched` +0.5 in D-32, task
+  3 of slice 6a (docs/plan/history.md) — so this note already inherits a weight that
+  knows what research established; that slice's task 4 brings the three
+  criteria into one step.
+- **It reuses research rather than spending more.** This is the rider's own
+  point and the strongest argument: the slice-5 worker spent 18 retrievals on
+  six candidates and what it learned about a route — that a palace is a 1945
+  ruin, that three forts are undocumented — bears on candidates nobody asked
+  about. A cheap-stop list is where discovery's breadth and research's depth
+  meet without a third budget.
+- **It must not become a list.** Scores of two-minute suggestions is a list of
+  places, which is what the density rule exists to avoid reporting (D-27). The
+  honest output is a handful per day, spread along it, each with its cost and
+  what its tags say it is — and explicitly not established to be worth the
+  stop, since nothing researched them.
+
+The open question is what it costs the rider to be *told* rather than what it
+costs to stop: a suggestion the rider has to evaluate while riding has a cost
+too, and this project has no way to measure that yet.
+
+**When it becomes affordable, and why it should be taken with the staged
+research.** The rider's observation, and it decides the ordering. Today the
+only evidence a cheap stop could rest on is the discovery pass — a tag and a
+position — because researching a hundred candidates individually is beyond any
+budget the project has (A-17, and L-08's measurement of what a retrieval
+buys). § *Research is staged* above is what changes that: its **stage 3**, a
+shallow confirm in bulk whose whole claim is "still operating", is exactly the
+depth a two-minute stop needs. Nobody needs opening hours for a viewpoint;
+they need to know it is still there. So the cheap stop is the first thing
+stage 3's output is actually *for*.
+
+It runs the other way too, which is the better argument for pairing them. The
+funnel's stage 4 is the rider reacting to a narrowed set, and a list of 406
+candidates is not something a person can react to. A handful of cheap stops,
+each with its cost and what its tags say, is — so B gives stage 4 something to
+be about, and stage 3 gives B evidence it cannot otherwise afford.
+
+The tuning the rider names lives in stages 2 and 3: the cost threshold under
+D-31 and the weight under D-32 decide which candidates reach the shallow pass
+at all, and how many survive it decides whether the output is a handful or the
+list this note refuses to become. Both are figures fitted to one route, so
+slice 8 (docs/plan/history.md) has to run before either is worth tuning.
+
+**The dependency this inherits:** stage 4 waits on slice 7e (docs/plan/history.md)'s §3.1, so a cheap-stop
+pass that rests on the rider narrowing anything waits with it. The
+deterministic half is built: the ranking's pass-by list (D-78), offered with
+no research behind it. Whether and how it reaches the rider, and what it
+costs the rider to be told while riding, is open here: D-90 deferred a
+zero-minute stop as a kind of its own.
+
+#### A buffer per day, flat whatever the day's length
+
+Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. When the room before
+a deadline is put to the rider, and when the buffer is named in the report, is
+D-68's spare-time rule, which carries that evidence. What is left is the
+buffer's shape, and where the buffer is stated.
+
+`DEFAULT_BUFFER_H = 0.75` (src/gpx_to_trip/pacing.py:30) is a flat figure per
+day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
+1.0 h. A 2-hour day and an 8-hour day get the same contingency.
+
+- [ ] Whether a flat buffer per day is the right shape. The figure itself is
+      tested in docs/plan/slice-9.md § *What slice 8's second route judged*; the shape is decided
+      here. Slice 7f's rule uses the buffer as its threshold, so a change of
+      shape changes when the rider is asked.
+- [ ] Whether the buffer is stated only where it changes something. D-68 states
+      it once per day, because `finish_time` and `day_end_time` include it and
+      an unstated buffer is an hour the reader cannot see. Leaving it out on a
+      day where it changes nothing needs an end time without the buffer from
+      code (moved from slice 7f, 2026-11-16).
+- [ ] Where a buffer the rider states lives. Raised 2026-11-15 from slice 7f's
+      closing run: the rider said "keep 20min buffer", and D-54 makes the
+      buffer the planner's setting (`--buffer-h`), not a request field, so the
+      rider's figure survives only as the stage selection's reason and a note.
+      Pacing's `sources` reads `buffer_h: flag`, so a reader of the run cannot
+      tell it from a figure the agent chose. Two shapes: a rider fact,
+      `rider.buffer_h`, read by `propose-stages` with the flag as an override
+      (amends D-54); or the flag kept and its origin recorded — `sources`
+      gaining `rider` beside `request`, `flag` and `default`, the quote in the
+      selection. The second is smaller; the first lets `save-request` account
+      for it under D-42.
+
+- [ ] **A routed detour**: road distance from a routing engine in place of the
+  straight line, an external service and a new data transfer; docs/plan/future.md
+  if a run shows the lower bound misleads (D-86).
+
+### External services
+
+- [ ] **Weather as an optional external service** (owner, 2026-11-16). A step
+      with the procedure's shape: it takes the days' spans and the date and
+      gives a `conditions` run document, per day a forecast with each figure
+      a `Source` carrying `retrieved_at`, `applies_to` and a forecast tier.
+      Code owns `save-conditions`, which validates and stores what the agent
+      hands it, as `save-worker-result` does; the agent owns the call. The
+      service is an MCP server declared in `.claude/`, and the step is
+      optional by its presence: absent, or the date past the forecast horizon,
+      it records `conditions_not_available` once and the plan carries the
+      verification task. The package never calls it (AGENTS.md § Code
+      boundaries). It sends coordinates and a date to a new third party, so it
+      needs the owner's authorisation and a decision like D-19 naming the
+      service; Open-Meteo is a candidate (no key, 16 days, sun times too).

@@ -62,7 +62,7 @@ slice needs to read:
   would use. Six agent-run slices over one track have stopped telling us
   much — the sixth produced a plan of much the same quality as the fifth —
   so this is where the next evidence comes from. A scenario it yields
-  belongs in the regression set (docs/plan/engineering.md § Evaluation and
+  belongs in the regression set (docs/plan/slice-9.md § Evaluation and
   agent design), not only in prose.
 
 A candidate becomes the next slice by being one thin path through the whole
@@ -82,8 +82,8 @@ whose findings are the next slice's first register.
 2026-11-14, from slice 7g): it changes no product behaviour, reads
 `tests/repo/test_doc_budget.py`'s warnings, empties and deletes the closed slice
 files into docs/plan/history.md, and re-measures the planning load. 7g was the
-first; docs/plan/slice-8c.md, which triages docs/plan/engineering.md, is the
-next.
+first; docs/plan/slice-8c.md is the second, docs/plan/slice-9c.md the
+third.
 
 A slice that has to run between two that already have files takes a letter
 rather than a number — `6a` runs after 6 and before 7. The numbers are cited
@@ -99,14 +99,14 @@ the state of the active one.
 
 **The one statement of the sequence.** A slice file names its own neighbours
 and cites this list rather than restating it. Closed slices leave it: the ones
-deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
-2026-11-11 and 2026-11-14, are removed in 8c.
+deleted are in docs/plan/history.md.
 
 ```
-8c  engineering.md triaged, code structure                 placeholder
+8c  dev load, planning load, then code structure           placeholder
     └── 9   the benchmark, regression coverage, testing methods
         └── 9a  V1 refocused: multi-day decided, the rest cut   draft
             └── 9b  research spends on what the day turns on  placeholder
+                └── 9c  the third consolidation             placeholder
             └── 10  multi-day, the overnight area            placeholder
                 └── 11  the report emitted by code           placeholder
                     └── 12  the demo: viewer and recording   placeholder
@@ -326,8 +326,8 @@ Read and build incrementally.
 - [x] Read Claude Code — Extend Claude Code.
 - [x] Sketch the coordinator, research workers, and deterministic tools. The
       sketch is retired and deleted: what was built is specified under Key
-      decisions, and what only it held is docs/plan/engineering.md § *What the
-      runtime sketch held, and nothing else did*.
+      decisions, and what only it held, the audit agent, is docs/plan/slice-11.md
+      § *The audit agent*.
 - [x] Record the initial direction in docs/specification.md.
 
 References:
@@ -588,7 +588,7 @@ each of these belongs in deterministic code rather than in model output:
       say what it needs to say to be acted on. Judgement, so it is a delegated
       pass rather than a check — a check can confirm the template was filled,
       not that it communicates (D-16). Pairs with the §7 whole-trip review. The
-      design is docs/plan/engineering.md § *The audit agent*, which carries
+      design is docs/plan/slice-11.md § *The audit agent*, which carries
       both passes, the bound on the second, where an assessment would be
       persisted, and the procedure sign-off it waits on.
 

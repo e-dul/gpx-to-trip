@@ -221,7 +221,7 @@ estimate therefore reports the parameters that produced it, and R-03's
   **One part of it is deliberately still open:** the cheap stop. Nothing can
   offer a two-minute stop at something on the way past, which is neither a rest
   nor a visit. Its note is under *A two-minute stop is a different kind of
-  offer* in docs/plan/engineering.md. Its deterministic half is built, the
+  offer* in docs/plan/future.md. Its deterministic half is built, the
   ranking's pass-by list (D-78); whether and how it reaches the rider is open
   in that note (D-90 deferred a zero-minute stop as a kind of its own).
 - Is a settlement a discovered category, and is it the unit a stop's decision
@@ -242,9 +242,8 @@ estimate therefore reports the parameters that produced it, and R-03's
   minimum for an average person, which they would normally raise — so the
   *direction* of an override is part of this question and not only its terms,
   and a day's stop time exceeding what the rule derived is the expected case
-  rather than a finding. The note is under *A derived budget is a floor, and a
-  rider's own times go above it* in docs/plan/engineering.md, and L-11 in
-  docs/trip-planning/lessons.md is the observation behind it.
+  rather than a finding. L-11 in docs/trip-planning/lessons.md is the
+  observation behind it; D-85 built the floor.
 - Where does a constraint's position live? How later input reaches the
   request record is D-42's: another version. What a version cannot carry is
   where a constraint applies — the position §3.1 establishes for a named stop,
@@ -1452,7 +1451,7 @@ ones live; that cost one abandoned run.
 420 is the largest exact request measured: `rest` over 60 vertices at seven
 values, in 28 s on the default endpoint, a quarter of the declared timeout. It
 replaced 304, which was counted in regex statements; the regex, not the radius,
-was what made per-statement cost vary tenfold (docs/plan/engineering.md
+was what made per-statement cost vary tenfold (docs/plan/future.md
 § *Query cost*). An exact statement cost 0.05–0.075 s from 600 to 2000 m, so the
 statement count is now a fair predictor. A slower endpoint is not covered:
 `overpass-api.de` was about 12× slower on one exact query.
@@ -2029,7 +2028,7 @@ key-only filter.
 Reason: measured on the same vertices, the two forms returned identical objects
 and the regex was the dominant cost — `natural` 52 s against 3 s, `supplies` at
 2000 m 64.5 s against 7.5 s, and even single-value `toilets` 13 s against 5.7 s
-(docs/plan/engineering.md § *Query cost*). Exact loses only where many values
+(docs/plan/future.md § *Query cost*). Exact loses only where many values
 meet few vertices (`overnight` 5.6 s against 7.2 s); one rule is kept over a
 per-category choice worth about 12 s a pass, paid once per track.
 
@@ -3237,7 +3236,7 @@ A fetch by code is in the run — raw response, `Source`, a spend that is
 counted rather than asserted — and testable offline.
 
 Rejected: an MCP server (the run sees no call, no response and no source
-until a hook records it; docs/plan/engineering.md § *Wikipedia as a funnel
+until a hook records it; docs/plan/future.md § *Wikipedia as a funnel
 stage*); the worker's fetch counted against its quota (what the prefetch
 exists to avoid); counting the prefetch against A-17 (the cap is the agents').
 

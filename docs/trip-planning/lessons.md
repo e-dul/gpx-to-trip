@@ -66,7 +66,7 @@ Updated 2026-11-11: the 54 s was mostly the endpoint and the regex filter, not
 the route. On `ovp.dresel.systems` with exact filters (D-51) and the query
 floor (D-52), benches put a category at 3–45 s and a typical five-category
 pass at about 90 s — an estimate until a cold run's events confirm it
-(docs/plan/engineering.md § *Query cost*).
+(docs/plan/future.md § *Query cost*).
 
 ## L-04 — An empty answer from a loaded server is not a negative result
 

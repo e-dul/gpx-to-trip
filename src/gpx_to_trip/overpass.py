@@ -41,7 +41,7 @@ from .survey import query_radius_for
 # sturdier of the two (5 of 15 attempts refused, against 6 of 15), and its
 # `timestamp_osm_base` was two days behind and unchanging, which is the field
 # to re-read before anything depends on this instance being current.
-# docs/plan/engineering.md § Rotating Overpass instances holds the figures.
+# docs/plan/future.md § Rotating Overpass instances holds the figures.
 DEFAULT_ENDPOINT = "https://ovp.dresel.systems/api/interpreter"
 
 # Declared inside each query. Well under the server's 180 s default, so a query
@@ -67,7 +67,7 @@ DEFAULT_HTTP_TIMEOUT_S = 180.0
 # first set in cost 0.1 s to 1 s, which is what made the old figure a poor
 # predictor. 420 is the largest exact request measured: ``rest`` over 60
 # vertices at seven filters, in 28 s -- a quarter of the declared timeout.
-# docs/plan/engineering.md § *Query cost* holds the figures.
+# docs/plan/future.md § *Query cost* holds the figures.
 DEFAULT_QUERY_BUDGET = 420
 
 # How long to wait before the single retry when no Retry-After is given.
