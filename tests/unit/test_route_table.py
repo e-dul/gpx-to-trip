@@ -57,7 +57,7 @@ def test_the_table_carries_terrain_and_density_side_by_side_and_no_time():
     assert first.counts == {"food": 1}
     assert first.profile.ascent_m == 10.0
     assert second.counts == {"food": 1}
-    # Discovery has no pacing to time a bin at (slice 7e task 14).
+    # Discovery has no pacing to time a bin at (D-23).
     assert not {"riding_min", "rest_min_accrued", "rest_min_cumulative"} & set(first.to_dict())
 
 
@@ -117,7 +117,7 @@ def test_the_table_records_the_threshold_its_terrain_was_measured_with():
     assert "No time is carried" in table.to_dict()["note"]
 
 
-# --- the view stage proposal reads (slice 7e task 14) -------------------------
+# --- the view stage proposal reads (D-23) -------------------------
 
 
 def _rows(*ascents: float | None) -> list[dict]:
@@ -196,7 +196,7 @@ def test_the_core_factor_changes_which_windows_are_accepted_never_the_windows():
     """A window is a maximal run at or above the background; the factor tests its peak.
 
     So ``peak_ratio`` is the highest factor a window survives, and one scan at
-    the background carries every setting (slice 7e task 9).
+    the background carries every setting (D-58).
     """
     counts = [1, 1, 1, 6, 1, 1, 1, 1, 30, 12, 1, 1]
     bins = _bins(counts)
@@ -489,7 +489,7 @@ def test_a_short_final_bin_reports_its_own_density():
     assert scan.bins[0].ratio_to_background == scan.bins[1].ratio_to_background
 
 
-# --- service stretches (slice 8a funnel B) -----------------------------------
+# --- service stretches (D-67) -----------------------------------
 
 
 def _service_bins(food: dict[int, int], length_km: int, missing: frozenset = frozenset()):

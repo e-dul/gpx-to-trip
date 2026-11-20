@@ -1,9 +1,8 @@
 """The worker's brief: derived from the research plan, stored, and never edited.
 
-Every brief so far was prose retyped by hand from the plan (slice 8a § *The
-controlled brief*). Everything in it is already in the run -- the plan's
-topics and candidates, discovery's tags and positions, the ranking's clusters,
-stage 3's prefetched summaries, and the claims the run's research has already
+A brief retyped by hand from the plan restated names wrongly (D-79). Everything
+in it is already in the run -- the plan's topics and candidates, discovery's tags and positions, the ranking's clusters,
+the prefetch's summaries, and the claims the run's research has already
 settled -- so a brief derived from those cannot restate a name wrongly,
 mislabel a lead or forget D-19. It carries what to do and nothing about why:
 no rider text and no planner's notes, only each candidate's question.
@@ -51,7 +50,7 @@ __all__ = [
 # The tags a worker opens directly: references OpenStreetMap holds, so D-19 is
 # not in play. Every other tag is a lead to confirm or contradict.
 STARTING_POINT_TAGS: tuple[str, ...] = ("website", "wikipedia", "wikidata")
-# A claim at one of these needs no more research (slice 8a § *A status per claim*).
+# A claim at one of these needs no more research (D-76).
 SETTLED = ("confirmed", "not_applicable")
 # The members a cluster's candidate names, so a centre's brief stays small.
 MAX_CLUSTER_MEMBERS = 30
@@ -240,7 +239,7 @@ def example_result() -> dict:
     Every place in it is a placeholder -- an ``Example`` name, an id below 100,
     an ``example.org`` page -- so nothing in it can be mistaken for a place on
     a route. Drawn from a real run, its "Krzyż Pokutny Siedlec" became a
-    worker's search query on that run's route (slice 8a, second run).
+    worker's search query on that run's route.
     """
     result = WorkerResult(
         worker="research-sights",

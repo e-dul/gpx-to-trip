@@ -27,7 +27,7 @@ def test_create_run_makes_the_standard_layout(tmp_path):
 
 
 def test_a_new_run_has_plans_for_the_agents_day_judgements(tmp_path):
-    # Slice 7e run 1: SKILL step 7 sends the judgement to plans/ before any
+    # A recorded run: SKILL step 7 sends the judgement to plans/ before any
     # tool has written there, and the directory did not exist.
     run = create_run("velo-dunajec", runs_dir=tmp_path)
     assert (run.path / "plans").is_dir()
@@ -335,7 +335,7 @@ def test_superseded_inputs_walk_the_derivation_and_name_the_newest(tmp_path):
 
 
 def test_a_revision_the_plan_already_replaced_is_not_stale(tmp_path):
-    """Slice 7e run 2: plan <- stop-candidates-v4 <- -v3 warned that v3 was superseded.
+    """A recorded run: plan <- stop-candidates-v4 <- -v3 warned that v3 was superseded.
 
     v3 is reached only through the revision that replaced it. A stale request
     behind it is still found, and a plan citing v3 itself is still warned.

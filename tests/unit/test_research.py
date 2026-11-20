@@ -2,8 +2,7 @@
 OSM reference, and what counts as researched.
 
 The §5 funnel itself -- budget, review, merge -- is tested through the CLI in
-`tests/cli/test_cli_plan.py`; slice 8a reshapes it, so its direct tests come
-with that slice.
+`tests/cli/test_cli_plan.py`.
 """
 
 from __future__ import annotations
@@ -58,9 +57,10 @@ def _claimed(version: int | None = None, **claims: ClaimFinding) -> CandidateFin
     )
 
 
-def test_every_claim_names_its_stage_and_its_bar():
+def test_every_claim_names_its_step_and_its_bar():
     assert set(CLAIMS) == set(Claim.__args__)
-    assert CLAIMS["identity"].stage == 3
+    assert CLAIMS["identity"].asked_by == "prefetch"
+    assert CLAIMS["hours"].asked_by == "research"
     assert CLAIMS["hours"].confirmed_by == {"official"}  # D-29
 
 
@@ -99,7 +99,7 @@ def test_a_claim_value_has_the_claims_shape(claim, value):
 
 
 def test_the_sample_castle_validates_and_cites_every_claims_source():
-    """D-76: a status per claim, the castle from slice 8a's sample run."""
+    """D-76: a status per claim, the castle from a recorded run."""
     candidate = Candidate.model_validate(
         {
             "name": "Zamek",
@@ -267,7 +267,7 @@ def _pass(version: int, *osm_ids: int) -> ResearchPlan:
 
 
 def test_a_stamped_result_joins_the_topic_of_its_own_plan():
-    """Slice 7f: a place asked for in both passes made the candidate join ambiguous."""
+    """A recorded run: a place asked for in both passes made the candidate join ambiguous."""
     plans = [_pass(1, 1, 2), _pass(2, 2)]
     result = WorkerResult(
         worker="research-sights",
@@ -307,7 +307,7 @@ def _plan_with_empty_services() -> tuple[ResearchTopic, ResearchPlan]:
 
 
 def test_a_not_delegated_result_reads_water_from_the_water_row():
-    """Slice 8b decision 9: water points have no gap of their own to quote."""
+    """D-35: water points have no gap of their own to quote."""
     topic, plan = _plan_with_empty_services()
     water = {
         "answered_from": ["supplies", "food"],
@@ -436,7 +436,7 @@ def test_a_ref_naming_no_candidate_is_refused():
     assert issue.detail["refs"] == ["node/9"]
 
 
-# --- a floor and a cap per candidate (slice 8a part 1, task 5) ---------------
+# --- a floor and a cap per candidate (D-77) ---------------------------------
 
 
 def test_the_cap_is_twice_the_even_share_and_never_below_two():
@@ -534,7 +534,7 @@ def test_a_candidate_at_zero_needs_its_reason():
 
 
 def test_one_place_over_its_cap_is_reported():
-    """Slice 7f's closing run: the fortress took 7 of 12."""
+    """A recorded run: the fortress took 7 of 12."""
     topic = _capped(2, 1, 2)
     result = _spent(_at(1, "node/1"), _at(2, "node/2"), _at(3, "node/1"), _at(4, "node/1"))
 

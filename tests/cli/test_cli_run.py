@@ -468,7 +468,7 @@ def test_a_version_that_drops_a_lock_is_refused_and_writes_nothing(capsys, tmp_p
 def test_an_amendment_changes_only_what_it_names_and_each_change_carries_its_words(
     capsys, tmp_path
 ):
-    """slice 8c § Top priority: a request correction as a delta, not a retyped record."""
+    """D-42: a request correction as a delta, not a retyped record."""
     run = _new_run(capsys, tmp_path)
     lock = "lunch stays in the km 48 village"
     first = _record_document()

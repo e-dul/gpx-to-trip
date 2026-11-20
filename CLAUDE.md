@@ -5,10 +5,10 @@ Shared development instructions: @AGENTS.md
 Rules for running here: @.claude/rules/communication-style.md and
 @.claude/rules/self-review.md
 
-Read those first. They cover the working approach, code boundaries,
-verification, and repository hygiene, and they apply to any agent developing
-this repository whatever the harness. This file only adds what is specific to
-running here.
+Read those first. They cover the reading list (AGENTS.md § Project context),
+the working approach, code boundaries, verification, and repository hygiene,
+and they apply to any agent developing this repository whatever the harness.
+This file only adds what is specific to running here.
 
 ## Commands
 
@@ -27,23 +27,6 @@ uv run python scripts/state_summary.py   # package snapshot, untracked
 
 If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH
 for the session. QuickStart.md covers installing it.
-
-## Orientation
-
-- docs/vision.md — the job, what makes a plan good, the non-negotiables
-- QuickStart.md — setup, the available commands, and the response contract
-- docs/development.md — code structure, module boundaries, conventions
-- docs/testing.md — the testing approach: suites, assertions, fixtures
-- docs/documentation.md — which document a rule belongs in, and how one
-  document cites another instead of restating it
-- docs/specification.md — requirements, working assumptions, accepted decisions
-- docs/trip-planning/lessons.md — run observations, and where each has to land
-- PLAN.md § Orientation and § Next action — the state of the code and the
-  active slice. The rest of that file is the milestone checklists; read them
-  when the task reaches them
-- docs/plan/ — the working detail: slice-<n>.md per slice, engineering.md for
-  design notes not yet begun, future.md for V1.1+. Read the active slice's
-  file; the others when the work reaches them
 
 ## Scope
 

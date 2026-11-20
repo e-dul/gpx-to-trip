@@ -256,7 +256,7 @@ def test_the_split_of_the_example_track_is_the_one_the_cache_was_built_for():
         "rest": [70, 20],  # amenity=bench no longer queried (D-73)
         "toilets": [89],
         "natural": [27],
-        "settlement": [44],  # slice 8b task 4
+        "settlement": [44],  # D-83
     }
 
     for name, counts in expected.items():

@@ -157,7 +157,7 @@ class RestModel:
     min_meal_minutes: float = DEFAULT_MIN_MEAL_MINUTES
     name: str = "hourly-rest-with-ascent-surcharge"
     """The budget is the breaks'. A meal takes ``meal_minutes`` beside it, never
-    out of it (A-12, slice 8d decision 1); ``min_meal_minutes`` is the floor a
+    out of it (A-12, D-14); ``min_meal_minutes`` is the floor a
     stated meal is checked against, not a share the budget can shrink to. A
     rider's ``meal_minutes`` under it stands and is reported, so the floor may
     exceed the meal."""
@@ -242,7 +242,7 @@ class TripPacing:
     # A figure the request stated that a flag replaced, by parameter. Kept so
     # the call can say it ran at a pace other than the rider's.
     overridden: Mapping[str, float] = field(default_factory=dict)
-    # The rider's own rhythms (slice 8d decision 2): a break rhythm places the
+    # The rider's own rhythms (D-81): a break rhythm places the
     # breaks in place of the effort model's hourly marks, and a resupply rhythm
     # with minutes places resupply stops. Carried here, not beside the pacing,
     # so every caller that derives a day's stops -- the split, the adjustment
@@ -416,7 +416,7 @@ def _rest_model(
 ) -> RestModel:
     """A-12's rest model with the figures the rider stated in place of its own.
 
-    Each figure the rider left unstated stays A-12's (slice 8d P13); which were
+    Each figure the rider left unstated stays A-12's (A-12); which were
     stated is the pacing's ``sources``, so the name says only that the rider
     tuned it.
     """

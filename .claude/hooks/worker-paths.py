@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse hook for a research worker: the files it may read and write.
 
-Slice 8a's R4 (docs/plan/history.md), the research row of docs/plan/engineering.md
-§ *The permission surface*. A worker's definition grants Read and Write; this
+D-91. A worker's definition grants Read and Write; this
 narrows them to paths, as an allow-list, so a heavy run document
 (``places/raw-*``, ``places/places-*.json``) is refused without being named,
 and so is another worker's result.
@@ -22,7 +21,8 @@ import sys
 
 # What any research worker reads beside its own brief: the contract the brief
 # names and its example (docs/trip-planning/research-worker.md), the prefetched
-# pages' text, the two shared documents, and the agent definitions. A worker that needs more is a missing brief field.
+# pages' text, the two shared documents, and the agent definitions. A worker
+# that needs more is a missing brief field.
 READABLE = (
     "*/workers/contract/*.schema.json",
     "*/workers/contract/*.example.json",

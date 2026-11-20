@@ -1,4 +1,4 @@
-"""rank-candidates, prefetch-references, and the brief save-research-plan emits (slice 8a part 2)."""
+"""rank-candidates, prefetch-references, and the brief save-research-plan emits (D-78)."""
 
 from __future__ import annotations
 
@@ -337,7 +337,7 @@ def _services_run(capsys, tmp_path) -> tuple[str, dict]:
 
 
 def test_the_services_rank_the_selected_days_meal_then_each_sole_backup(capsys, tmp_path):
-    """Research only where the day turns on a service (slice 8d task 7, D-88)."""
+    """Research only where the day turns on a service (D-88)."""
     run, day = _services_run(capsys, tmp_path)
     assert [(s["kind"], s["placement"]["place_ref"]) for s in day["stops"]] == [
         ("rest", "node/23"),
@@ -387,7 +387,7 @@ def test_a_day_the_selection_does_not_hold_is_refused(capsys, tmp_path):
 
 
 def test_query_places_rolls_the_route_bins_into_service_stretches(capsys, tmp_path):
-    """The rider's checkpoint sees where a shop is and where none is (slice 8a funnel B)."""
+    """The rider's checkpoint sees where a shop is and where none is (D-67)."""
     run = _run_with_places(capsys, tmp_path)
     opened = open_run(run)
     rows = [
@@ -471,7 +471,7 @@ def test_a_prefetched_website_reaches_the_brief_as_its_readable_text(capsys, tmp
 
 
 def test_a_page_two_candidates_share_is_one_file_named_for_the_fetch(capsys, tmp_path, monkeypatch):
-    """Slice 8a's second run: a chain's page filed under one store read as a wrong mapping."""
+    """A recorded run: a chain's page filed under one store read as a wrong mapping."""
     page = "<html><body><p>Pn-Sb 06:00-22:30</p></body></html>"
     calls: list[str] = []
 
@@ -509,7 +509,7 @@ def test_a_page_two_candidates_share_is_one_file_named_for_the_fetch(capsys, tmp
 
 
 def test_an_unnamed_candidate_in_the_plan_is_reported_before_the_spend(capsys, tmp_path):
-    """Slice 8a's second run: two unnamed viewpoints reached the brief as the rider's."""
+    """A recorded run: two unnamed viewpoints reached the brief as the rider's."""
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
     document = _plan(11)

@@ -1,4 +1,4 @@
-"""Tests for the settlement as a label (slice 8b decision 2, D-83)."""
+"""Tests for the settlement as a label (D-83)."""
 
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def test_windows_carrying_one_label_are_grouped_under_one_name():
 
 
 def test_an_empty_settlement_reads_as_one_and_not_as_unmapped_road():
-    """Slice 8b task 8: the one case the category adds what no density measure can."""
+    """D-83: the one case the category adds what no density measure can."""
     nothing = {"food": NearbyPlaces(count=0), "supplies": NearbyPlaces(count=0)}
     something = {"food": NearbyPlaces(count=1, names=["Bar"]), "supplies": NearbyPlaces(count=0)}
 
@@ -135,7 +135,7 @@ _ROUTE_1_WINDOWS = [
 
 
 def test_a_group_with_nothing_to_stop_for_is_not_listed():
-    """Slice 8b task 10: ponds around a village are no reason to name it in the day."""
+    """D-83: ponds around a village are no reason to name it in the day."""
     windows = [_window(*row) for row in _ROUTE_1_WINDOWS]
 
     listed = [", ".join(g.settlements) for g in group_windows(windows)]
@@ -153,7 +153,7 @@ def test_a_group_with_nothing_to_stop_for_is_not_listed():
 
 
 def test_a_minor_kind_is_counted_beside_a_stop_and_never_named():
-    """Slice 8b task 15: a memorial nearer than the castle does not lead the names."""
+    """D-83: a memorial nearer than the castle does not lead the names."""
     places = [
         _place(10.0, "attraction", 1, name="Pomnik", offset_m=20.0, tags={"historic": "memorial"}),
         _place(

@@ -1,16 +1,15 @@
-"""Stages 1 and 2 of the research funnel: what is cut, and the order of the rest.
+"""The cut and the order of the research funnel: what is cut, and the order of the rest.
 
 Code ranks and the planner selects (D-78). Per
 topic, over one day's span:
 
-1. **Stage 1, a cut on facts discovery already holds.** Out of reach, a minor
+1. **The cut, on facts discovery already holds.** Out of reach, a minor
    kind, or -- for the places to see -- unnamed. What the cut drops is not
    deleted: it stays in the ranking with its reason, a discovery candidate
    eligible for placement and for the pass-by list, and the planner may still
    take one with a note.
-2. **Stage 2, an order by the rider's priority, then spread.** No score on the
-   tags: a tag score put the fortress 39th (docs/plan/engineering.md
-   § *Systematic candidate selection*). The day is cut into one equal span per
+2. **The order, by the rider's priority, then spread.** No score on the
+   tags: a tag score put the fortress 39th (D-78). The day is cut into one equal span per
    retrieval of the topic's quota and the spans are filled round-robin in
    priority order, so the order bites where the ranking holds more than the
    quota admits. A run of dense kilometres is a cluster, ranked once.
@@ -21,7 +20,7 @@ stretch between its stops whose backups hold one (``sole_backup``). A stretch
 whose backups hold none is reported with nothing to research. The trigger is
 the ranking's, not the worker's.
 
-Two figures here are starting figures, kept unfitted after slice 8a's two
+Two figures here are starting figures, kept unfitted after two
 runs on route 2 (D-78 records what the runs showed): ``CLUSTER_FACTOR`` and
 the minor kinds. No offset cuts a place: the category radius discovery
 searched is the one bound (D-86).
@@ -69,19 +68,19 @@ __all__ = [
 
 # A cluster is a run of consecutive 1 km bins (D-23) each holding at least this
 # many times the day's median count per occupied kilometre, counted in reach.
-# A starting figure, measured on two routes (slice 8a): x3 to x4 holds Bardo,
+# A starting figure, measured on two routes (D-78): x3 to x4 holds Bardo,
 # the fortress, Krzyżowa and Świdnica on route 1; above x3 route 2 loses
 # Skarszyn, then Pałac Kornów. Kept at x3 after route 2's two runs (D-78).
 CLUSTER_FACTOR = 3.0
 CLUSTER_BIN_KM = 1.0
 # A centre is several places to see, not one: a dense kilometre whose places
-# stage 1 cut all but one of (unnamed ponds and a viewpoint) is no cluster.
+# the cut removed all but one of (unnamed ponds and a viewpoint) is no cluster.
 CLUSTER_MIN_MEMBERS = 2
 # The bins a ranking reports beside its clusters: the dense ones and those
 # within this share of the threshold, so a near-miss is visible when fitting.
 CLUSTER_REPORT_SHARE = 0.5
 
-# The tags that make a cluster member fetchable at stage 3, which is what
+# The tags that make a cluster member fetchable by the prefetch, which is what
 # chooses the member that stands for the cluster.
 REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
 
@@ -90,7 +89,7 @@ REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
 SHOP_CATEGORIES = frozenset({"food", "supplies"})
 
 # What a pass-by is: a place with a view and nothing to settle. Unnamed, so
-# stage 1 kept it from research, and in reach, so the day passes it.
+# the cut kept it from research, and in reach, so the day passes it.
 PASS_BY_KINDS: tuple[tuple[str, str], ...] = (
     ("tourism", "viewpoint"),
     ("natural", "peak"),
@@ -104,7 +103,7 @@ PASS_BY_PER_DAY = 5
 
 @dataclass(frozen=True)
 class Funnel:
-    """One topic's funnel: its categories and how stage 1 reads a name."""
+    """One topic's funnel: its categories and how the cut reads a name."""
 
     name: str
     categories: tuple[str, ...]
@@ -259,7 +258,7 @@ def _minor_kind(entry: RankedPlace) -> str | None:
 
 
 def _cut(entry: RankedPlace, funnel: Funnel) -> str | None:
-    """Stage 1's reason for keeping ``entry`` out of research, or None."""
+    """The cut's reason for keeping ``entry`` out of research, or None."""
     if funnel.minor_kinds and _minor_kind(entry) is not None:
         return "minor_kind"
     if funnel.unnamed_is_cut and not entry.name:
@@ -268,7 +267,7 @@ def _cut(entry: RankedPlace, funnel: Funnel) -> str | None:
 
 
 def _key(entry: RankedPlace, priority: Sequence[str], shops_first: bool = False) -> tuple[Any, ...]:
-    """Stage 2's order inside a span: the rider's priority, a name, then the nearer.
+    """The order inside a span: the rider's priority, a name, then the nearer.
 
     For the services a shop comes before a tap after the priority: water is an
     addition beside the shops, not the base.
@@ -405,7 +404,7 @@ def _backup_ref(stretch: StretchBackups) -> str | None:
 
 
 def _meals(selected: DayPlan) -> list[PlannedStop]:
-    """The day's stops that are its meal, a merged one included (slice 8d decision 3)."""
+    """The day's stops that are its meal, a merged one included (D-85)."""
     return [stop for stop in selected.stops if stop.kind == "meal" or "meal" in stop.purposes]
 
 
@@ -418,7 +417,7 @@ def _meal_place(
     """What research takes for a meal: its own place, else the best food in its window.
 
     The place the meal took where it is a service. Otherwise the first food
-    place by stage 2's order inside the meal's window: an area's span, a
+    place by the order inside the meal's window: an area's span, a
     position's search window, or ``window_km`` either side of a place that
     serves no meal -- the rider's lake, which a meal folded into (D-85). None
     where the window holds no food, or none is known.
@@ -451,15 +450,15 @@ def _clusters(
     or not: 80 wayside chapels around Bardo are what says Bardo is a centre,
     though none is researched, while ponds and hills 2 km off the track are
     not -- counted, they raised route 1's median to 9.5, made Przełęcz Wilcza
-    a cluster and left the fortress out at every factor (slice 8a). A run
-    with fewer than ``CLUSTER_MIN_MEMBERS`` places stage 1 kept is no cluster.
+    a cluster and left the fortress out at every factor (D-78). A run
+    with fewer than ``CLUSTER_MIN_MEMBERS`` places the cut kept is no cluster.
 
-    The members are what stage 1 kept, and the representative is the first of
-    them in stage 2's order **that carries a reference stage 3 can fetch**
+    The members are what the cut kept, and the representative is the first of
+    them in the order **that carries a reference the prefetch can fetch**
     (``wikipedia``, ``wikidata``), else the first: a centre's brief is settled
     from its representative's summary, and on route 2 the nearest member
     stood for Żmigród where the castle carried the article. Searchable, as
-    stage 1's name rule is; not a prominence score.
+    the cut's name rule is; not a prominence score.
 
     Also returned: the dense and near-miss bins with their counts, and the
     threshold, so the factor can be fitted from the ranking itself.
@@ -550,8 +549,8 @@ def apply_ranking(
 ) -> tuple[ResearchPlan, list[Issue]]:
     """Name the ranking the plan selected from, rank its candidates, report departures.
 
-    A plan with no ranking in the run is refused: stages 1 and 2 are the deep
-    pass's precondition (slice 8a § *A floor and a cap*). So is a ranking of
+    A plan with no ranking in the run is refused: the cut and the order are the deep
+    pass's precondition (D-77). So is a ranking of
     another day. A planner's candidate carried from outside the topic's ranked
     order -- cut, absorbed into a cluster, or never held -- or ahead of one it
     skipped is a departure, and a departure states why in its note; one that

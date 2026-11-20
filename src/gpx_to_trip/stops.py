@@ -96,7 +96,7 @@ __all__ = [
 
 # A detour is ridden out to the place and back: twice its straight-line offset
 # from the track, in minutes at the detour speed -- the rider's avg_speed_kmh
-# or the flat speed (slice 8d decision 4, D-86). Straight, so a lower bound:
+# or the flat speed (D-86). Straight, so a lower bound:
 # whether a road follows it is unknown. It replaces D-31's reach budget, which
 # bounded a fortress and a roadside chapel alike by a cost in metres that never
 # appeared in the day's time; the category radius is the one bound now, and
@@ -148,12 +148,12 @@ DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
 
 # How far an area break runs either side of the riding mark the rule placed it
 # at, in riding hours (A-18), defined beside the merge it is also the window of
-# (``schedule.AREA_STRETCH_H``, slice 8d decision 3). Breaks fall an hour apart
+# (``schedule.AREA_STRETCH_H``, D-85). Breaks fall an hour apart
 # (A-12), so half an hour either side is the most before two breaks share a
 # candidate; a quarter leaves a gap between neighbouring stretches as wide as
 # each. Hours rather than kilometres so the stretch follows the trip's pace: at
-# A-05's 16 km/h it is about 4 km either way. One route's reasoning, judged in
-# docs/plan/slice-9.md.
+# A-05's 16 km/h it is about 4 km either way. One route's reasoning, not yet
+# judged on another.
 
 # How many of an area's candidates it names as options, best weight first. The
 # count over the stretch is the figure; the options are what a rider or §6
@@ -161,7 +161,7 @@ DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
 AREA_OPTIONS = 3
 
 # How many backups a stretch between two stops lists, food and supplies
-# together, by detour (A-20, slice 8d task 7). A-18's three options for the
+# together, by detour (A-20, D-88). A-18's three options for the
 # same reason: a choice, not a search result. A starting figure, fitted on the
 # closing run; ``StretchBackups.found`` keeps the count past it.
 BACKUPS_PER_STRETCH = 3
@@ -269,7 +269,7 @@ class StopMatch:
 
         None where nothing was taken: a stop that stayed a position carries a
         ``StopSearch`` instead. ``rule`` is the rule that placed a rule-placed
-        stop -- ``rhythm`` or ``effort`` (slice 8d P1).
+        stop -- ``rhythm`` or ``effort`` (D-85).
         """
         weight = self.weight
         detour = self.detour_min
@@ -422,8 +422,8 @@ class InReach:
 
     The closest existing type is :class:`StopMatch`, which records the one
     place a stop *took*; this is every place it *could* take, which the match
-    discards after ranking (docs/plan/slice-8c.md § *Top priority*: slice 7e's
-    run 2 computed Tkalnia's reach cost by hand to settle a break).
+    discards after ranking (D-60: a recorded run computed Tkalnia's reach cost
+    by hand to settle a break).
     """
 
     place: Place
@@ -514,7 +514,7 @@ def discovered_places(path: Path, sources_path: Path | None = None) -> Discovere
         for entry in document["places"]
     ]
     # A category the pass did not search is left out, which is how every
-    # reader of ``radius_m`` tells it apart (slice 8b decision 8).
+    # reader of ``radius_m`` tells it apart (D-84).
     radius = {
         name: detail["radius_m"]
         for name, detail in (document.get("categories") or {}).items()
@@ -574,7 +574,7 @@ def apply_match(
             stop["alternatives"] = [
                 _beyond_option(stop, p, match, discovered) for p in match.beyond
             ]
-        # Which rule placed it, though it took no place (slice 8d P1): the
+        # Which rule placed it, though it took no place (D-85): the
         # figures a place would have are unknown, as for a decided stop whose
         # place this run did not discover.
         stop["placement"] = StopPlacement(
@@ -757,7 +757,7 @@ def day_backups(
     to_km: float,
     speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
 ) -> list[StretchBackups]:
-    """The food and supplies between each pair of the day's stops (slice 8d task 7, A-20).
+    """The food and supplies between each pair of the day's stops (D-88, A-20).
 
     The day is cut at its start, at every stop with a position and at its end;
     a stretch holds the places of ``BACKUP_CATEGORIES`` strictly inside it, the
@@ -857,7 +857,7 @@ def only_service_removed(
     to_km: float,
     lost: Sequence[tuple[Place, str]],
 ) -> list[Issue]:
-    """A change that leaves a stretch's only shop or food place to no stop (slice 8d task 8).
+    """A change that leaves a stretch's only shop or food place to no stop (D-89).
 
     ``lost`` pairs each service a change took a stop away from -- a break
     moved or settled off it, a mark folded away from it -- with the change in
@@ -918,7 +918,7 @@ def only_service_removed(
 def meal_food_gap(
     stop: PlannedStop, discovered: Discovered, window_km: float
 ) -> dict[str, Any] | None:
-    """The reading of a meal whose window holds no food (slice 8d task 8, D-88).
+    """The reading of a meal whose window holds no food (D-89, D-88).
 
     A stop serving the meal -- the rule's, or a stop a meal folded into --
     whose own place is not food and whose merge window, ``window_km`` either
@@ -975,7 +975,7 @@ def match_issues(matches: Sequence[StopMatch]) -> list[Issue]:
         if match.decided and match.place is not None and detour is not None:
             if detour > match.stop.minutes + 1e-9:
                 # The same warning a decided stop raises: a break a decision
-                # settled is a decision too (slice 8's second route: Dino,
+                # settled is a decision too (route 2: Dino,
                 # 705 m off the track, silent as an adjustment).
                 issues.append(
                     detour_issue(
@@ -1112,11 +1112,11 @@ def place_day_stops(
 
     With ``area_h``, a rule-placed break commits to a stretch rather than a
     place: the riding hours either side of its mark, its candidates counted
-    and the best named as options (slice 7e task 9, A-18). A break whose
+    and the best named as options (D-58, A-18). A break whose
     stretch holds no candidate is matched as any other, and so ends a position
     with its search. A decided stop is never an area: a decision named it.
 
-    §6's two adjustments (slice 7e task 15). ``exclude`` takes OSM references
+    §6's two adjustments (D-60). ``exclude`` takes OSM references
     out of the day's candidates, so a declined place is not chosen again and
     the break is placed without it. ``settle`` maps a rule-placed stop's index
     to the place a decision chose for it: the break takes that place at its own
@@ -1143,7 +1143,7 @@ def place_day_stops(
     weekday or a month in a mapped ``opening_hours`` cannot be read without it,
     and without it those values are reported unknown rather than guessed at.
 
-    ``reading_h`` adds slice 7b's readings (D-65), never applied: each
+    ``reading_h`` adds D-65's readings, never applied: each
     rule-placed break that is not an area reads its kilometre against the best
     one within that many riding hours of its mark, and each decided stop whose
     named place does not serve its kind lists the places that do. ``move``
@@ -1221,9 +1221,9 @@ def place_day_stops(
 
     # A break is reached where its place is, not at its mark, whether the rule
     # matched the place or a decision settled it: a decision may settle a place
-    # well past the mark (slice 7e run 2: km 39.4 for a break at km 36.0 kept
+    # well past the mark (a recorded run: km 39.4 for a break at km 36.0 kept
     # the mark's 12:15), and the rule may match one anywhere in its window
-    # (slice 8, second route: Rabat at km 48.08 for a mark at km 44.0 kept the
+    # (route 2: Rabat at km 48.08 for a mark at km 44.0 kept the
     # mark's 10:24, about 11 riding minutes early). The day's other
     # stops count, the break itself does not, and the place's hours are read
     # at that arrival. The rule ranked its candidates on hours read at the
@@ -1269,7 +1269,7 @@ def place_day_stops(
         if stops[index].get("break_id") is not None:
             stop["break_id"] = stops[index]["break_id"]
     # About when the rider gets here, on the day's own figures and buffer-free
-    # (P3): the report published an arrival estimated by hand because no
+    # (D-86): the report published an arrival estimated by hand because no
     # artifact in a run carried one. A stop nothing could place keeps no
     # arrival rather than the hour the riding alone would reach.
     for index, arrival in arrivals.items():
@@ -1306,8 +1306,8 @@ def place_day_stops(
     # A decided stop is reached after the day's breaks as they were placed, each
     # at the riding hour of the place it took, not at its mark: a meal matched
     # at km 39.904 for the 2.00 h mark is reached before a rider's lunch at
-    # km 39.94, and its minutes count against the lunch's arrival (pass 8b-1
-    # P1-13: both read 12:14 where the lunch is 12:44).
+    # km 39.94, and its minutes count against the lunch's arrival (a
+    # recorded run: both read 12:14 where the lunch is 12:44).
     placed_day = {**day, "stops": rewritten}
     for document_path, document in decided:
         for entry in document.get("stops") or []:
@@ -1316,7 +1316,7 @@ def place_day_stops(
             stop = dict(entry)
             decided_at = _decided_arrival(entry, placed_day, date, legs, leg_times)
             # A visit before the first metre of riding is reached when the day
-            # starts, not when the riding does (D-39): slice 8's second route
+            # starts, not when the riding does (D-39): a run on route 2
             # gave a 20-minute walk from 08:00 the arrival 08:20, its end. Two
             # such visits follow each other in the order the documents list them.
             at_km = entry.get("at_km")
@@ -1388,7 +1388,7 @@ def _count_earlier_detours(ordered: Sequence[dict[str, Any]]) -> None:
     and a detour is only known once a stop has taken its place, so it is added
     here, over the day's final stops in riding order. The day's end already
     counts every detour as riding (D-86); without this an arrival did not, and
-    slice 8d's closing run published Pałac Kornów at 13:11 against 13:14 with
+    a recorded run published Pałac Kornów at 13:11 against 13:14 with
     the three earlier detours. A stop's own detour is not counted: the rider is
     there when they reach it. The hours were read at the arrival before this
     shift, minutes earlier, which is the reading's own tolerance.
@@ -1419,7 +1419,7 @@ def break_reading(
 ) -> dict[str, Any] | None:
     """Where a rule-placed break could move: the best kilometre within reach of its mark.
 
-    Read, never applied (slice 7b, D-65): the break stays where the rule and
+    Read, never applied (D-65): the break stays where the rule and
     the match put it, and the agent may ``move`` it. The stretch searched is
     ``reach_h`` of riding either side of the mark (A-18), clipped to the day,
     counted per kilometre of route -- the route table's own unit (D-23) --
@@ -1514,7 +1514,7 @@ def purpose_reading(
     researched: Collection[tuple[str, int]] = (),
     priority: Sequence[str] = (),
 ) -> tuple[list[dict[str, Any]], str] | None:
-    """What serves a rider's stop's purpose near the place they named (slice 7b, D-65).
+    """What serves a rider's stop's purpose near the place they named (D-65).
 
     A rider's line names a place and a purpose -- "lunch close to Bielawa
     Lake" is a lake for a meal -- and the place may not serve it. Where the
@@ -1878,7 +1878,7 @@ def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | N
     original join and it costs nothing to keep reading. It is not where a
     decision should state one, though. A place reference is not a source
     record, so a plan carrying one among a stop's citations fails
-    ``source_ids_resolve`` -- which the slice-6a run met on the first real
+    ``source_ids_resolve`` -- which a recorded run met on the first real
     decided stop, in a plan whose figures were otherwise sound.
     """
     references: set[tuple[str, int]] = set()
@@ -2052,7 +2052,7 @@ def _decided_arrival(
     # Every stop earlier in the day counts, because the rider has already spent
     # those minutes by the time they get here. A probe holding this stop alone
     # reads the riding time as the arrival and so reports an hour the rider
-    # passes well before: on the slice-6a run it put a stop at the end of a
+    # passes well before: on a recorded run it put a stop at the end of a
     # 64 km day at 13:52 rather than 14:51, which is a different answer from
     # the same mapped opening hours.
     probe_stops = [
@@ -2085,7 +2085,7 @@ def _hours_sentence(reading: hours_reader.Verdict | None, research_ids: Sequence
 
     The reading is of the mapped ``opening_hours`` alone. Where research
     sources stand behind the stop, the note names them, so an unknown mapped
-    value does not read as the run knowing nothing (slice 7e run 1: a verified
+    value does not read as the run knowing nothing (a recorded run: a verified
     opening sat beside "Its opening hours are unknown here").
     """
     if reading is None:

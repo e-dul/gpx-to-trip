@@ -519,11 +519,11 @@ research.** The rider's observation, and it decides the ordering. Today the
 only evidence a cheap stop could rest on is the discovery pass — a tag and a
 position — because researching a hundred candidates individually is beyond any
 budget the project has (A-17, and L-08's measurement of what a retrieval
-buys). § *Research is staged* above is what changes that: its **stage 3**, a
+buys). D-78's funnel is what changes that: its **prefetch**, a
 shallow confirm in bulk whose whole claim is "still operating", is exactly the
 depth a two-minute stop needs. Nobody needs opening hours for a viewpoint;
 they need to know it is still there. So the cheap stop is the first thing
-stage 3's output is actually *for*.
+the prefetch's output is actually *for*.
 
 It runs the other way too, which is the better argument for pairing them. The
 funnel's stage 4 is the rider reacting to a narrowed set, and a list of 406

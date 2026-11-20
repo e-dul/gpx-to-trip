@@ -892,6 +892,13 @@ separate config file.
   formatted string an agent has to parse.
 - Match the surrounding module's style. Docstrings explain why a choice was
   made where that is not obvious.
+- Code implements the specification and holds none of it. A decision above the
+  code -- what a tool does and why -- is a `D-` entry, new or amended, and the
+  code cites its id; a docstring states only how the code does it. Code, tests
+  and runtime documents cite `R-`, `A-`, `D-` or `L-` ids or a procedure
+  section, never a slice, a task or a path under `docs/plan/`, which is deleted
+  when its slice closes (`tests/repo/test_plan_citations.py`). A run is cited by
+  its id or date.
 
 ### Adding a tool
 

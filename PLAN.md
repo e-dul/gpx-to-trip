@@ -106,7 +106,7 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-8c  dev load, planning load, then code structure           placeholder
+8c  dev load, planning load, then code structure           part 1 designed
     └── 9   the benchmark, regression coverage, testing methods
         └── 9a  V1 refocused: multi-day decided, the rest cut   draft
             └── 9b  research spends on what the day turns on  placeholder
@@ -236,7 +236,7 @@ References, still current:
       subcommand. One path remains — an **unrecognized flag** reports
       `gpx-to-trip`, because argparse rejects it before the subparser is
       resolved (still so, checked 2026-11-20). An unknown subcommand reporting
-      `gpx-to-trip` is correct, since there is none. Slice 8c 1.2.
+      `gpx-to-trip` is correct, since there is none. Slice 8c 1.6.
 - [x] Cap or summarise `segment_point_counts`, and label truncated
       collections as truncated.
 - [x] Let `evaluate-day` take the track and a span rather than distance and
@@ -548,7 +548,7 @@ own credentials, and recognise its limitations.
 - A polished UI.
 - Broad provider portability or multiple orchestration frameworks.
 - Production-grade recovery, deployment, and observability.
-- A formal architecture model beyond docs/architecture.md (slice 8c), and a
+- A formal architecture model beyond docs/development/architecture.md (slice 8c), and a
   large evaluation framework.
 
 ## Next action

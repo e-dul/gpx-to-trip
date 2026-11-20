@@ -16,6 +16,9 @@ the pass that catches where they were missed.
       nothing in the package calls a model or depends on a harness.
 - [ ] Documentation still describes what the code does, and a settled question
       is recorded in docs/specification.md.
+- [ ] Code, tests and runtime documents cite an id, never a slice, a task or
+      a plan file; a decision above the code is a `D-` entry first
+      (docs/development.md § Conventions, `tests/repo/test_plan_citations.py`).
 - [ ] A rule is stated at one layer and cited from the others, not restated
       (docs/documentation.md). A new acceptance
       criterion is a step's *Done when*, not prose somewhere downstream.

@@ -86,7 +86,7 @@ class DensityWindow:
     # factor this window survives. The factor never changes a window -- a
     # window is a maximal run of kilometres at or above the background, and the
     # factor tests only its peak -- so this one figure carries every setting
-    # the rule could be run at (slice 7e task 9).
+    # the rule could be run at (D-58).
     peak_ratio: float
     # The kilometres this window's measurement stops at for want of a figure:
     # a bin on its edge whose category was never counted (``counts`` omits a
@@ -329,7 +329,7 @@ class RouteBin:
     different day from one whose top has nothing; a single score would decide in
     advance which of those questions is being asked. No time is here: discovery
     runs before the request exists, so it has no pacing to time a bin at, and
-    :func:`route_view` adds the trip's (slice 7e task 14).
+    :func:`route_view` adds the trip's (D-23).
 
     ``counts`` omits a category whose query failed, which is why
     ``RouteBinTable.categories`` carries each category's status: a missing key is
@@ -454,7 +454,7 @@ class ViewBin:
     invariant this exists for: **time at the trip's own pacing**, which
     discovery cannot know because it runs before the request does. It carries
     no stop time: a day's stop budget depends on the day's last hour (A-12), so
-    it is computed over the day, not summed from bins (slice 7e task 14).
+    it is computed over the day, not summed from bins (D-23).
     """
 
     from_km: float
@@ -525,7 +525,7 @@ STRETCH_BREAK_KM = 5.0
 
 @dataclass(frozen=True)
 class ServiceStretch:
-    """A run of route that holds a service, or one that holds none (slice 8a funnel B).
+    """A run of route that holds a service, or one that holds none (D-67).
 
     Deliberately not a ``DensityWindow``: a window is a dense run of one
     category, and this is the opposite question asked of several -- where a

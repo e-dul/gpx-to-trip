@@ -27,12 +27,12 @@ OFF_RIDE_TOLERANCE_KM = 0.1
 _MARK_TOLERANCE_H = 1e-9
 
 # How far apart in riding time two marks may fall and still be one stop: a
-# lower mark inside it folds into the higher one (slice 8d decision 3), and an
+# lower mark inside it folds into the higher one (D-85), and an
 # area break offers what lies inside it either side of its mark (A-18).
 AREA_STRETCH_H = 0.25
 
 # Which mark a stop is when two fold together: the rider's own stop, then the
-# meal, then a break, then a resupply (slice 8d decision 3).
+# meal, then a break, then a resupply (D-85).
 _PRECEDENCE = {"rider": 0, "meal": 1, "rest": 2, "resupply": 3}
 
 
@@ -72,7 +72,7 @@ class StopPlan:
     ``total_minutes`` is what the day's rule-placed stops take:
     ``rest_minutes``, ``meal_minutes`` and ``resupply_minutes`` sum to it. ``break_budget_minutes`` is A-12's budget,
     computed from riding and climbing alone and split over the rest marks; the
-    meal takes its own minutes beside it (slice 8d decision 1), so the budget
+    meal takes its own minutes beside it (D-14), so the budget
     is also the effort floor a day's breaks are checked against.
     """
 
@@ -93,7 +93,7 @@ class StopPlan:
     assumptions: dict[str, Any]
     findings: list[Issue] = field(default_factory=list)
     # Minutes of the rule's marks that folded into a rider's own stop, which
-    # holds them (slice 8d decision 3). The rule's stops take the rest, so
+    # holds them (D-85). The rule's stops take the rest, so
     # total = derived + rounding - absorbed.
     absorbed_minutes: float = 0.0
     resupply_minutes: float = 0.0
@@ -120,7 +120,7 @@ def derive_stop_plan(
     everything but the final hour of riding. That is the breaks' budget. A stop
     falls at each hour mark, and the one at every second hour is the meal, which
     takes the rest model's meal minutes beside the budget rather than out of it
-    (A-12, slice 8d decision 1): a rider stating a rate per hour means breaks,
+    (A-12, D-14): a rider stating a rate per hour means breaks,
     and one rule holds for the stated and the default day. The budget spreads
     evenly over the other breaks — so a day with a lot of climbing takes longer
     breaks rather than more of them.
@@ -128,7 +128,7 @@ def derive_stop_plan(
     A rider's rhythm (``pacing.break_every``) places the breaks instead, at its
     own minutes or at the budget's share; a resupply rhythm with minutes places
     resupply stops; the rider's own stops (``additions``) are fixed. All of
-    them go through one merge (slice 8d decision 3): a lower mark within
+    them go through one merge (D-85): a lower mark within
     ``AREA_STRETCH_H`` of riding of a higher one folds into it, keeping the
     longer length and adding its purpose, and the next break counts from the
     last stop placed, whatever it was, while the next meal counts from the
@@ -321,7 +321,7 @@ def derive_stop_plan(
                     "folded": folded,
                     "mark_h": round(mark.h, 4),
                     # Where each folded mark was due: what the fold took away
-                    # is read there (only_service_removed, slice 8d task 8).
+                    # is read there (only_service_removed, D-89).
                     "folded_at_km": [
                         round(km, 3)
                         for km in (km_at_riding_h(h, legs, leg_times) for h in mark.folded_h)
@@ -386,7 +386,7 @@ def _effort_floor(
 ) -> Issue | None:
     """The day's breaks against the effort model's budget, which is their floor.
 
-    Slice 8d decision 1 (L-11). The budget is computed from riding and climbing
+    D-14, L-11. The budget is computed from riding and climbing
     alone, before the merge; the breaks are the rule's rest and resupply stops
     and the rider's own on the ride, a visit included -- a 40-minute fortress
     stop is rest. The meal is not a break: a rider's meal is checked against
@@ -459,7 +459,7 @@ def _effort_floor(
 
 
 # The kinds of stop a rider can name that are a meal: a stated meal is the
-# day's meal (slice 8d decision 1), and a visit is not one.
+# day's meal (D-14), and a visit is not one.
 MEAL_STOP_KINDS = frozenset({"meal", "food"})
 
 
@@ -471,7 +471,7 @@ class _Mark:
     each lower mark that folded into it; ``rule`` says which rule placed a rule
     mark (``rhythm`` or ``effort``), None for the rider's. ``folded_h`` is the
     riding hour each folded mark was due at, so what a fold took away can be
-    read where the mark would have stood (slice 8d task 8).
+    read where the mark would have stood (D-89).
     """
 
     h: float
@@ -513,12 +513,12 @@ def _merge_marks(
 ) -> list[_Mark]:
     """The day's stops in riding order, each the mark that won and what folded into it.
 
-    One pass along the day's riding time (slice 8d decision 3). The next break
+    One pass along the day's riding time (D-85). The next break
     is due one interval after the last stop placed, whatever its kind -- the
     rider's rhythm, or an hour under the effort model -- and the next meal one
     meal interval after the last meal, so frequent breaks never push the meal
     back. The effort model's marks stay out of the final hour (A-12); a
-    rider's rhythm places into it (slice 8d P10). A rider's meal is the day's
+    rider's rhythm places into it (D-85). A rider's meal is the day's
     meal: the effort model's meal mark gives way to one falling before the
     mark after it. A rule mark due at or up to ``AREA_STRETCH_H`` before a
     higher one folds into it, as does one due just after a stop of at least
@@ -780,7 +780,7 @@ def _state_criteria(stops: list[dict[str, Any]], legs: Sequence[Leg]) -> None:
     """Say what placed each stop, and what terrain it happens to follow.
 
     A derived stop's criterion is a riding-time mark and nothing else, and a
-    reader cannot tell that from the stop. On the slice-4 route a break landed
+    reader cannot tell that from the stop. On route 1 a break landed
     immediately after the route's steepest kilometres, and the rider read it as
     a response to the climb -- the reading the rule invites and does not
     support. So each stop states the mark that placed it and, separately, the
@@ -976,10 +976,10 @@ class StopAddition:
     at_km: float | None = None
     source_ids: list[str] = field(default_factory=list)
     # What kind of stop it is, where the rider's line said: only a meal or food
-    # stop is the day's meal (slice 8d decision 1). None reads as no meal.
+    # stop is the day's meal (D-14). None reads as no meal.
     kind: str | None = None
     # What the stop serves after the merge: its own kind and each rule mark
-    # that folded into it (slice 8d decision 3). Empty before the merge.
+    # that folded into it (D-85). Empty before the merge.
     purposes: list[str] = field(default_factory=list)
     # The stop candidate the addition was resolved from, where there is one,
     # so the placement step finds its merged minutes without matching names.
@@ -1041,7 +1041,7 @@ class DaySchedule:
     # When the rider reaches the end of the ride with the buffer unspent: the
     # buffer-free time, as each stop's ``arrival`` is. ``finish_time`` and
     # ``day_end_time`` include the buffer; quoting one beside a stop's arrival
-    # without saying so published a finish 45 minutes late (slice 8d run 1).
+    # without saying so published a finish 45 minutes late (D-86).
     end_arrival: str
     end_arrival_date_offset_days: int
     ascent_known: bool
@@ -1242,7 +1242,7 @@ class DayLoad:
 
     The arithmetic every day rests on, in one place: ``evaluate_day`` adds the
     clock times and the account of its assumptions to it, and stage proposal
-    runs it for every candidate day without either (slice 7e task 8). The
+    runs it for every candidate day without either (D-57). The
     closest existing type is :class:`DaySchedule`, and it cannot hold the
     invariant this exists for: **a day's load with no start time**, so a day
     can be weighed before anyone knows when it begins.

@@ -195,7 +195,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
             COMMAND, "places_unreadable", f"Could not read {places_read.path}: {exc}"
         )
     # Where a day can end is read from overnight, fetched for any request that
-    # is not a single day (slice 8b decision 8). A pass without it knows
+    # is not a single day (D-84). A pass without it knows
     # nothing about where to stay, which is not the same as nowhere.
     if request.days != 1 and "overnight" not in discovered.radius_m:
         return Result.input_error(
@@ -315,8 +315,8 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
 def _days(variant: StageVariant) -> list[dict[str, Any]]:
     """Each day of ``variant`` as the agent reads it: clock times and one row per stop.
 
-    What slice 8's runs opened a 110-250 KB stages or adjustment document for
-    with a script (docs/plan/slice-8c.md § *Top priority*), and what the agent
+    What recorded runs opened a 110-250 KB stages or adjustment document for
+    with a script (D-02c), and what the agent
     quotes to the rider instead of its own arithmetic. Every figure is copied
     from the document, none is computed here -- a duration is only rounded to
     the minute and written out -- and one a stop does not carry is null. ``break_id`` is the name an adjustment and ``query-break`` give a
@@ -349,7 +349,7 @@ def _day(day: Any, characteristics: Any = None) -> dict[str, Any]:
         "sunset": (schedule.get("daylight") or {}).get("sunset"),
         "provisional": day.provisional,
         # The day's windows by the settlement they are in, each name once
-        # however many categories' windows carry it (slice 8b decision 2).
+        # however many categories' windows carry it (D-83).
         "settlements": [
             {"names": g.settlements, "km": [g.from_km, g.to_km], "categories": g.categories}
             for g in (characteristics.settlements if characteristics is not None else [])
@@ -371,7 +371,7 @@ def _stop(stop: Any) -> dict[str, Any]:
         # Where the minutes came from (D-90): rider, source, effort or none.
         "minutes_origin": stop.minutes_origin,
         # rider, or the rule that placed it (rhythm, effort) or the decision
-        # that settled it (slice 8d P1). A stop that took no place has no
+        # that settled it (D-85). A stop that took no place has no
         # detour_min, which is what said "position" before 0.14.0.
         "placed_by": (
             "rider"
@@ -397,8 +397,8 @@ def _stop(stop: Any) -> dict[str, Any]:
 def _duration(hours: Any) -> dict[str, Any] | None:
     """A duration in whole minutes and as the agent quotes it, or None where it is unknown.
 
-    The text is the code's so the agent never converts a figure itself: slice
-    8's runs put "4 h 22 min" in front of the rider by hand (docs/plan/slice-8c.md).
+    The text is the code's so the agent never converts a figure itself: recorded
+    runs put "4 h 22 min" in front of the rider by hand (D-34).
     """
     if not isinstance(hours, int | float):
         return None
@@ -414,7 +414,7 @@ def _removed_services(variants: Sequence[StageVariant]) -> list[Issue]:
     """Each ``only_service_removed`` the merge produced, once, naming the variants it is in.
 
     Recorded in each day's placement; the response is what the agent reads
-    (slice 8d task 8), and two variants sharing a day share its finding.
+    (D-89), and two variants sharing a day share its finding.
     """
     found: dict[tuple[int, str, str], tuple[dict[str, Any], list[str]]] = {}
     for variant in variants:
@@ -440,12 +440,12 @@ def _readings(
 ) -> list[dict[str, Any]]:
     """What the agent has to put to the rider at §4.1, one line each.
 
-    ``stop`` (slice 7b, D-65): a rule-placed break with a kilometre to move to,
+    ``stop`` (D-65): a rule-placed break with a kilometre to move to,
     or a rider's stop whose place does not serve its purpose -- a stop that is
     not an area and carries alternatives. An area break's alternatives are its
     options, already the stop; the alternatives themselves are in the document.
 
-    ``meal_in_food_gap`` (slice 8d decision 7): a stop serving the meal whose
+    ``meal_in_food_gap`` (D-68): a stop serving the meal whose
     merge window holds no food -- the rider is asked the meal's time or place,
     with the nearest food either way. Whatever the request says: a meal needs
     food, and the window is A-18's quarter hour at the trip's pace.
@@ -743,7 +743,7 @@ def _research_not_merged(merged_path: Path | None, plan_path: Path | None) -> Is
 
     The adjustment reads the newest merged list. Where that list was merged
     before the newest plan, or none was, a chained command line runs the
-    adjustment on research the newest plan's workers never entered — slice 8's
+    adjustment on research the newest plan's workers never entered — a recorded
     run, where a refused merge left the pass-1 list in place. A run with no
     research plan has nothing to merge and is not refused; an unreadable merged
     list is reported by the read that follows.
@@ -911,7 +911,7 @@ def _add_query_break(subparsers: Any) -> None:
 
 
 def _handle_query_break(args: argparse.Namespace) -> Result:
-    """The candidates in reach of one break, read off the selected variant (slice 8c).
+    """The candidates in reach of one break, read off the selected variant (D-60, D-02c).
 
     The break is read from the run's newest adjustment of the selection, or the
     selected variant itself where nothing adjusted it yet, so a moved break is

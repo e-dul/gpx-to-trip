@@ -1,4 +1,4 @@
-"""Stage 1's cut and stage 2's order (slice 8a § *The funnel*)."""
+"""The cut and the order (D-78)."""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def test_a_dense_run_of_kilometres_is_one_cluster_ranked_once():
     assert len(topic.clusters) == 1
     cluster = topic.clusters[0]
     assert cluster.from_km == 55.0
-    # The density counts the cut places too; the members are what stage 1 kept.
+    # The density counts the cut places too; the members are what the cut kept.
     assert cluster.count == 12
     assert len(cluster.members) == 8
     ranked = topic.ranked()

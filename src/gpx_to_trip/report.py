@@ -43,7 +43,7 @@ MARKER = "<!-- TO WRITE: {} -->"
 REGISTER_HEADING = "Source register"
 
 # The section code writes whole, after the plan's: the backups between stops
-# (slice 8d task 7, A-20). No marker, since no prose is asked for in it.
+# (D-88, A-20). No marker, since no prose is asked for in it.
 BACKUPS_HEADING = "Backups between stops"
 
 # Each section, and what the report has to carry in it. The requirement is
@@ -240,7 +240,7 @@ def report_template(
 
     ``stops`` puts the plan's granularity in the header, so an area-level plan
     is stated as one by code rather than left to the writer to remember, and
-    adds the section that puts its choices to the rider (slice 7e task 18).
+    adds the section that puts its choices to the rider (D-16).
 
     ``unsearched`` is what the plan's discovery pass did not search
     (:func:`not_searched`), written as the register's first rows the way the

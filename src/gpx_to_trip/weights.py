@@ -2,10 +2,10 @@
 its tags, its research, and the rider's stated priorities.
 
 Read by stop placement (``stops``) and research, which is why it is its own
-module rather than part of either. The weight is per purpose (slice 8d
-decision 5): a viaduct is worth stopping at for a break and nothing for a
-meal, a restaurant the reverse. The figures are A-19's, fitted against the
-rider corrections slice 8d recorded and nothing else.
+module rather than part of either. The weight is per purpose (D-87): a viaduct
+is worth stopping at for a break and nothing for a meal, a restaurant the
+reverse. The figures are A-19's, fitted against the rider corrections A-19
+lists and nothing else.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from .places import Place, minor_kind
 # names a tag that was *retained* at discovery and says what its presence is
 # worth, so a weight is always readable back as the tags that produced it.
 #
-# The case that asked for them: at km 10.54 of the slice-4 route a shelter and
+# The case that asked for them: at km 10.54 of route 1 a shelter and
 # a picnic site sat at the same kilometre, and 7.8 metres of reach cost chose
 # between them. In rain the shelter is far the better stop, the discrimination
 # was available in the tags KEPT_TAGS already retains, and match time was
@@ -62,8 +62,8 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # window and widens nothing (D-87, D-86).
     "researched": 0.5,
     # The rider's interest_categories: a place of a category they prioritised
-    # is worth more to any of their stops (slice 8d decision 5, revisiting
-    # D-65's choice to keep the priority out of the weight).
+    # is worth more to any of their stops (D-87, revisiting D-65's choice to
+    # keep the priority out of the weight).
     "priority": 0.5,
     # A category the stop itself asked for: a break rhythm's ``prefer`` ("joined
     # with resupply or viewpoint"), or supplies for a break that is also the
@@ -72,7 +72,7 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # The only component that subtracts, and the only one read against a
     # moment rather than off the place alone: the hours the run already holds
     # say this place is shut when the day reaches it. Half, not a veto: the
-    # value is crowd-sourced and often wrong -- the slice-6 run met an
+    # value is crowd-sourced and often wrong -- a run on route 1 met an
     # ``Apr-Oct`` that was wrong about November -- so it orders the candidate
     # behind an open one inside the same window and takes nothing else away.
     # An absent or unreadable value is unknown and carries no component at
@@ -120,7 +120,7 @@ def place_class(place: Place) -> str | None:
 
     A minor kind -- an artwork, a wayside cross or shrine, a memorial -- is a
     glance, not a stop (D-78, places.MINOR_KINDS): a break at an artwork was
-    the one rider verdict against a pick outright (slice 8, A-19's fifth case).
+    the one rider verdict against a pick outright (A-19's fifth case).
     """
     tags = place.tags
     if minor_kind(tags) is not None:
@@ -168,7 +168,7 @@ def candidate_weight(
     kind_table = KIND_WEIGHTS.get(purpose, {})
     # A break that asked for a shop prices a shop as a resupply does: "snack
     # breaks at shops" lost to an unnamed palace 930 m off the track, a shop
-    # being worth nothing to a break (slice 8d closing run 1).
+    # being worth nothing to a break (A-19).
     if purpose == "rest" and kind == "sells" and "supplies" in prefer:
         kind_table = {**kind_table, "sells": KIND_WEIGHTS["resupply"]["sells"]}
     if kind is not None and kind in kind_table:

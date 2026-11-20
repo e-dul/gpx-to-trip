@@ -235,7 +235,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert REQUIRED_NOTICE.splitlines()[0] in written
     assert written.count("TO WRITE") == envelope["data"]["markers"]
     # Each marker states what that section has to carry, so the requirement is
-    # in the file rather than in the instructions the run was given (task 6).
+    # in the file rather than in the instructions the run was given.
     assert "docs/trip-planning/source-records.md" in written
     assert "buffer-free" in written
     assert "crowd_sourced by construction" in written
@@ -569,7 +569,7 @@ def test_merge_research_joins_two_results_on_the_osm_reference(capsys, tmp_path)
 
 
 def test_every_research_document_has_a_manifest_row_naming_what_it_came_from(capsys, tmp_path):
-    """Slice 8a part 1, task 1: result -> plan -> places is read off the rows."""
+    """D-45: result -> plan -> places is read off the rows."""
     run = _researched_run(capsys, tmp_path)
     _run(capsys, "merge-research", "--run", run)
     opened = open_run(run)
@@ -587,7 +587,7 @@ def test_every_research_document_has_a_manifest_row_naming_what_it_came_from(cap
 
 
 def test_a_draft_in_workers_is_not_a_research_plan(capsys, tmp_path):
-    """Slice 7f and slice 8: an agent's research-plan-draft.json was counted as a version."""
+    """Recorded runs: an agent's research-plan-draft.json was counted as a version."""
     run = _discovery_run(capsys, tmp_path)
     _write(Path(run) / "workers" / "research-plan-draft.json", _research_plan())
 
@@ -994,7 +994,7 @@ def test_save_plan_rejects_a_directory_that_is_not_a_run(capsys, tmp_path):
 def _discovery_run(capsys, tmp_path, rank: bool = True) -> str:
     """A run whose discovery pass found one attraction and one shop, ranked for day 1.
 
-    Ranked because a research plan selects from a ranking (slice 8a stage 2);
+    Ranked because a research plan selects from a ranking (D-78);
     ``rank=False`` is the run that has none.
     """
     run = _searched_run(
@@ -1080,7 +1080,7 @@ def _request_with_preferences(run: str, **preferences) -> None:
 
 
 def test_a_research_plan_carrying_a_declined_place_is_refused(capsys, tmp_path):
-    """A decline is the request's and holds across plan versions (slice 8a stage 4)."""
+    """A decline is the request's and holds across plan versions (D-67)."""
     run = _discovery_run(capsys, tmp_path)
     _request_with_preferences(run, declined_places=["node/11"])
 
@@ -1354,7 +1354,7 @@ def _plan_without_services_candidates() -> dict:
 
 
 def test_a_topic_with_no_candidates_is_saved_as_not_delegated(capsys, tmp_path):
-    """Slice 7f's closing run sent a worker a brief with nothing in it (D-70)."""
+    """A recorded run sent a worker a brief with nothing in it (D-70)."""
     run = _discovery_run(capsys, tmp_path)
 
     code, envelope = _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
@@ -1430,7 +1430,7 @@ def test_a_research_plan_is_saved_with_each_topics_candidate_cap(capsys, tmp_pat
 
 
 def test_more_candidates_than_retrievals_is_refused(capsys, tmp_path):
-    """Slice 8a: a candidate the quota cannot reach once is a ranking not yet done."""
+    """D-77: a candidate the quota cannot reach once is a ranking not yet done."""
     run = _discovery_run(capsys, tmp_path)
     document = _research_plan()
     document["topics"][0]["retrieval_quota"] = 1
@@ -1545,7 +1545,7 @@ def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
 
 
 def test_save_worker_result_reports_the_spend_per_candidate(capsys, tmp_path):
-    """Slice 8a part 1, task 4: the topic's candidates, each with what was spent on it."""
+    """D-77: the topic's candidates, each with what was spent on it."""
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _research_plan())
     result = _worker_result(
@@ -1829,7 +1829,7 @@ def test_save_worker_result_rejects_an_unknown_field(capsys, tmp_path):
     code, envelope = _run(capsys, "save-worker-result", str(path), "--run", run)
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"invalid_plan"}
-    # Slice 7e run 1: the shared refusal called every input "the plan file".
+    # A recorded run: the shared refusal called every input "the plan file".
     assert "plan file" not in envelope["issues"][0]["message"]
 
 
@@ -1853,7 +1853,7 @@ def test_save_worker_result_requires_a_run(capsys, tmp_path):
 
 
 def test_a_citation_resolves_against_the_run_s_own_discovery_register(capsys, tmp_path):
-    """The slice-6 refusal: a brief handed over the discovery query's source id."""
+    """A recorded refusal: a brief handed over the discovery query's source id."""
     run = _discovery_run(capsys, tmp_path)
     result = _worker_result(
         candidates=[_researched(source_ids=["osm-attraction-1", "s1"])],
@@ -2088,7 +2088,7 @@ def test_a_result_reports_its_cost(capsys, tmp_path):
 
 @pytest.mark.parametrize("field", ["runtime_s", "tokens"])
 def test_a_result_stating_a_retired_cost_field_is_refused(capsys, tmp_path, field):
-    """Slice 7e run 2: a dispatcher's clock and the plan gap agreed within 3 s.
+    """A recorded run: a dispatcher's clock and the plan gap agreed within 3 s.
 
     So one duration stays, the tool's, and nothing fills tokens; neither is a
     field a worker can write.
@@ -2199,7 +2199,7 @@ def test_save_plan_refuses_a_request_that_differs_from_the_record(capsys, tmp_pa
 
 
 def test_save_plan_copies_the_request_and_the_sources_the_days_cite_from_the_run(capsys, tmp_path):
-    """Slice 7f and slice 8: every run copied both into the draft by hand."""
+    """Recorded runs: every run copied both into the draft by hand."""
     run = _new_run(capsys, tmp_path)
     plan = json.loads(_sound_plan().model_dump_json())
     _record_request(run, plan)
@@ -2223,7 +2223,7 @@ def test_save_plan_copies_the_request_and_the_sources_the_days_cite_from_the_run
 
 
 def test_save_plan_brings_in_a_conflicting_worker_source_no_stop_cites(capsys, tmp_path):
-    """Slice 8's closing run on 0.5.0: `sights-s3` was copied in by hand (D-28)."""
+    """A recorded run: `sights-s3` was copied in by hand (D-28)."""
     run = _new_run(capsys, tmp_path)
     plan = json.loads(_sound_plan().model_dump_json())
     _record_request(run, plan)
@@ -2350,7 +2350,7 @@ def _second_pass(**overrides) -> dict:
 
 
 def test_a_second_research_plan_gets_what_the_first_left_of_the_cap(capsys, tmp_path):
-    """Slice 7e run 1: plan 2 got a fresh test cap, and the run spent 11 of 10."""
+    """A recorded run: plan 2 got a fresh test cap, and the run spent 11 of 10."""
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _research_plan())  # 17 of 40
 
@@ -2388,7 +2388,7 @@ def test_a_budget_quota_is_cut_to_what_the_run_has_left(capsys, tmp_path):
 
 
 def test_the_merge_joins_each_result_to_its_own_plans_topic(capsys, tmp_path):
-    """Slice 7e run 1: after plan 2, plan 1's services result read as owning no topic."""
+    """A recorded run: after plan 2, plan 1's services result read as owning no topic."""
     run = _researched_run(capsys, tmp_path)  # plan 1: sights on 11, services on 22
     _save_research_plan(capsys, tmp_path, run, _second_pass())
     _save_result(
@@ -2418,7 +2418,7 @@ def test_the_merge_joins_each_result_to_its_own_plans_topic(capsys, tmp_path):
 
 
 def test_a_research_plan_writes_the_worker_contract_into_the_run(capsys, tmp_path):
-    """Slice 7e run 1: workers read models.py (90 KB) for an 8 KB contract."""
+    """A recorded run: workers read models.py (90 KB) for an 8 KB contract."""
     run = _discovery_run(capsys, tmp_path)
 
     _, envelope = _save_research_plan(capsys, tmp_path, run, _research_plan())
@@ -2427,7 +2427,7 @@ def test_a_research_plan_writes_the_worker_contract_into_the_run(capsys, tmp_pat
     assert contract == Path(run) / "workers" / "contract" / "worker-result.schema.json"
     schema = json.loads(contract.read_text(encoding="utf-8"))
     assert schema == WorkerResult.model_json_schema()
-    # What the tools fill is not the worker's to write (slice 7e run 2).
+    # What the tools fill is not the worker's to write.
     assert {"runtime_s", "elapsed_since_plan_s", "tokens"}.isdisjoint(schema["properties"])
     manifest = json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))
     assert "workers/contract/worker-result.schema.json" in manifest["artifacts"]
@@ -2461,7 +2461,7 @@ def test_save_worker_result_stamps_the_plan_it_answers(capsys, tmp_path):
 
 
 def test_a_refused_result_left_out_of_a_second_pass_stops_the_merge(capsys, tmp_path):
-    """Slice 8's run: pass 2's sights result was refused, and the merge took pass 1's."""
+    """A recorded run: pass 2's sights result was refused, and the merge took pass 1's."""
     run = _researched_run(capsys, tmp_path)
     _run(capsys, "merge-research", "--run", run)
     _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())

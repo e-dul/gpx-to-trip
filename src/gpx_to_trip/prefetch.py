@@ -1,4 +1,4 @@
-"""Stage 3's prefetch: a ranked candidate's own tagged references, fetched by code.
+"""The prefetch (D-80): a ranked candidate's own tagged references, fetched by code.
 
 The second module that touches the network, beside ``overpass``, and for the
 same reason: what it fetches is a reference OpenStreetMap holds -- a
@@ -111,7 +111,7 @@ def _summary_url(lang: str, title: str) -> str:
 
 
 def references(place: RankedPlace, lang: str) -> list[tuple[str, str]]:
-    """The fetches stage 3 makes for ``place``: ``(kind, url)``, Wikipedia first.
+    """The fetches the prefetch makes for ``place``: ``(kind, url)``, Wikipedia first.
 
     A ``wikipedia`` tag is ``lang:Title``. A ``wikidata`` tag alone is resolved
     through its entity's sitelink in ``lang`` (``wikidata:`` marks that two-step
@@ -137,7 +137,7 @@ def references(place: RankedPlace, lang: str) -> list[tuple[str, str]]:
 
 
 class _Head(HTMLParser):
-    """A page's title and meta description, which is all stage 3 reads of it."""
+    """A page's title and meta description, which is all the prefetch reads of it."""
 
     def __init__(self) -> None:
         super().__init__()

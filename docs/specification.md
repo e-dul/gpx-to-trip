@@ -2674,8 +2674,8 @@ checked).
 
 After §4 and before `save-research-plan`, the agent shows the rider the
 selection it would research, from the tools' output rather than its own
-composition (procedure §4.1, the funnel's stage 4): the counts per category the
-ranking left (D-78), the ranked names with stage 3's first line labelled
+composition (procedure §4.1, the funnel's research question): the counts per category the
+ranking left (D-78), the ranked names with the prefetch's first line labelled
 *Wikipedia* (D-80), the claims each would settle and each claim's lead; for
 the services, each day's `supplies_gap` reading and the stretch view beside the
 rider's `resupply_every`, and the meal and sole backups the ranking put first (D-88).
@@ -2958,8 +2958,8 @@ whenever the service is absent.
 
 A research topic's claims are drawn from `identity`, `access`, `visit_forms`,
 `hours`, `visit_minutes` and `water_available`, replacing free text.
-`CLAIMS` in `models.py` gives each its funnel stage (3, the shallow confirm,
-for `identity`; 5 for the rest) and its bar: the source tiers a `confirmed`
+`CLAIMS` in `models.py` gives each the funnel step that asks it (the prefetch's
+shallow confirm for `identity`, research for the rest; D-78) and its bar: the source tiers a `confirmed`
 status may rest on — `official` only for `access`, `hours` and
 `water_available` (D-29). A worker's candidate and a merged candidate carry
 `claims`, one `ClaimFinding` per claim answered: a status, the sources it
@@ -3054,13 +3054,24 @@ for one).
 
 ### D-78 — Code ranks a day's candidates by priority and spread, and the plan cites the ranking
 
-`rank-candidates` is stages 1 and 2 of the research funnel, per topic over
+`rank-candidates` is the cut and the order of the research funnel, per topic over
 one day's span, and writes `places/ranking-v<N>.json` as a revision over the
 discovery pass (`ranking.rank_candidates`). The topics are the funnels:
 `research-sights` reads `attraction` and `natural`, `research-services` reads
 `food`, `supplies` and `water`.
 
-- **Stage 1 cuts on facts discovery holds**: a minor kind
+The funnel's five steps are named, not numbered, here and in the code (owner,
+2026-11-20; package 0.17.0):
+
+| Step | Where | Produces | The claim it settles |
+|---|---|---|---|
+| the cut | `rank-candidates` | the places kept; a cut one with its reason | none: facts discovery holds |
+| the order | `rank-candidates` | the ranked order, per span | none: a derived order, reproducible |
+| the prefetch | `prefetch-references` (D-80) | each candidate's own reference | `identity`, the shallow confirm (D-76) |
+| the research question | procedure §4.1 (D-67) | the rider's narrowing, additions and declines, in the request | none: the rider's input is the filter |
+| the selection | procedure §5, `save-research-plan` (D-77, D-79) | the research plan, its briefs, the workers' research | every other claim, at D-29's bar |
+
+- **The cut is on facts discovery holds**: a minor kind
   (`historic=wayside_cross`, `wayside_shrine`, `memorial`, `tourism=artwork`;
   sights only), or unnamed (sights only — an unnamed shop stays and ranks
   below a named one). A cut place is kept in the ranking with its reason,
@@ -3068,16 +3079,16 @@ discovery pass (`ranking.rank_candidates`). The topics are the funnels:
   2026-11-19, D-86): the category radius is the one bound, and a place 1.6 km
   off is a visit's to weigh by its detour, not the ranking's to cut. A ranking
   recorded before then may carry `out_of_reach`, D-31's 500 m cut.
-- **Stage 2 orders by the rider's priority, then spread**, never by a tag
+- **The order is by the rider's priority, then spread**, never by a tag
   score. The priority is `interest_categories` (D-53) through
   `places.priority_rank`, the one helper `stops` and `resolve` also read. The
   day is cut into one equal span per retrieval of the topic's budgeted quota
   and the spans are filled round-robin. A run of consecutive 1 km bins each
   holding at least `CLUSTER_FACTOR` (3) times the day's median per occupied
   kilometre, **counted in reach** (cut by kind or name or not), is a cluster
-  when stage 1 kept at least two of its places: one ranking entry with its
+  when the cut kept at least two of its places: one ranking entry with its
   span, its members and a representative, which carries its rank — the first
-  member in the order that carries a `wikipedia` or `wikidata` tag stage 3
+  member in the order that carries a `wikipedia` or `wikidata` tag the prefetch
   can fetch, else the first. The ranking reports the dense and near-miss bins
   with their counts, so the factor is fitted from it.
 - **The pass-by list** is the ranking's: unnamed viewpoints, peaks and passes
@@ -3141,7 +3152,7 @@ Per candidate it carries the OSM reference, discovery's name, `at_km`,
 two maps — `starting_points` (`website`, `wikipedia`, `wikidata`, opened
 directly, D-19 not in play) and `leads` (every other tag, to confirm or
 contradict) — the planner's `note` as its `question`, a cluster's span and
-members, stage 3's prefetched summary, and **only the claims the run's merged
+members, the prefetch's summary, and **only the claims the run's merged
 research has not yet `confirmed` or found `not_applicable`**; a candidate with
 none left is out of the brief and named in `settled`. The brief also carries
 the ride date, never a passing time, the quota, the floor, the cap, the
@@ -3191,7 +3202,7 @@ selection); the rider's quotes in the brief (the worker is the simpler model
 and needs only the task); passing times (whether the rider passes inside the
 hours is §6's reading).
 
-### D-80 — Stage 3's prefetch is code, bounded and monitored, outside A-17's cap
+### D-80 — The prefetch is code, bounded and monitored, outside A-17's cap
 
 `prefetch-references` fetches each ranked candidate's own references, in
 rank order up to `--limit` (20): the Wikipedia REST summary by its
@@ -3494,7 +3505,7 @@ so nothing is lost.
 Supersedes D-31 (slice 8d decision 4, owner 2026-11-18; built 2026-11-19).
 
 1. **No reach limit beyond the category radius**: nothing past it is
-   discovered. The ranking's stage-1 cut on the offset goes with it.
+   discovered. The ranking's cut on the offset goes with it.
 2. **A stop's time is its minutes plus its detour**: `PlannedStop.detour_min`,
    `2 × offset_m / speed` out and back at the rider's `avg_speed_kmh` or the
    flat speed, beside `duration_min` so the origin of the stated minutes stays
@@ -3688,6 +3699,26 @@ Rejected: the source's figure taken from the merged research by
 `propose-stages` (P24 B: minutes the rider never approved, against D-60); the
 effort share as a visit's fallback (an invented length for a stop nobody
 timed).
+
+### D-91 — A research worker reads and writes an allow-list of paths
+
+A hook on each research worker's definition (`.claude/hooks/worker-paths.py`)
+narrows the Read and Write the definition grants to paths. A worker reads
+its own brief, the contract the brief names and its example, the prefetched
+pages' text (D-80), `research-worker.md`, `source-records.md` and the agent
+definitions. It writes only its own result beside the run, at the brief's
+`output_path`, which `save-worker-result` brings in (D-17). Anything else is
+refused, with a reason addressed to the worker: another worker's brief or
+result, and every run document the brief does not name.
+
+Reason: a worker that opened `places/places-*.json` (411 KB on route 2) or
+another topic's result spent its context on what the brief had already cut,
+and a field it needs that the brief lacks is a fault in the brief, which a
+refusal shows. Enforced in the harness rather than in the package, because it
+governs an agent's tools (AGENTS.md § Code boundaries).
+
+Rejected: a deny-list of heavy documents (every new document would be readable
+until named); trusting the worker definition's prose (nothing would fail).
 
 ## 10. Retired ids
 

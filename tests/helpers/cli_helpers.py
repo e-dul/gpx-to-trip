@@ -170,7 +170,7 @@ def _write(path: Path, document: dict) -> str:
     """Write a document and return its path, creating the directory it names.
 
     Tests put a call's inputs inside the run, since a document a tool writes is
-    addressable there and one taken from outside it is refused (task 10), and a
+    addressable there and one taken from outside it is refused (D-43), and a
     run's `plans/` exists only once a step has written into it.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -212,7 +212,7 @@ def _staged_run(
     """A run with a pass, the route-bins table built from it, and a request record.
 
     What propose-stages reads, built through the run's helpers rather than a
-    planning run (slice 7e).
+    planning run (D-61).
     """
     overnight = overnight or {}
     places = [

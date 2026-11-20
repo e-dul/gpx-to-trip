@@ -2,7 +2,7 @@
 
 One test module per package module: a module tested only through the CLI has
 logic no test reaches directly, which is how `research` and `cli_support` went
-untested on their own until slice 7f.
+untested on their own for a while.
 """
 
 from __future__ import annotations

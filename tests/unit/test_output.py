@@ -1,4 +1,4 @@
-"""One JSON indent for every writer (slice 7e task 21, owner 2026-11-14)."""
+"""One JSON indent for every writer (owner 2026-11-14)."""
 
 from __future__ import annotations
 

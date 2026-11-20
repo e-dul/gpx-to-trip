@@ -17,7 +17,8 @@ executing trip planning.
   task at hand reaches them, not up front.
 - The working detail is under docs/plan/: slice-<n>.md per slice, engineering.md
   for design notes awaiting the slice that needs them, future.md for V1.1 and
-  beyond. A slice file is tracked and a run directory is not, so a measurement
+  beyond. Read the active slice's file; the others when the work reaches them.
+  A slice file is tracked and a run directory is not, so a measurement
   a decision rests on belongs in the slice file until the slice closes, then in
   the decision (docs/documentation.md § How a document stays current).
 - See docs/development.md for the code structure and conventions.

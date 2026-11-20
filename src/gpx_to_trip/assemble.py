@@ -4,11 +4,9 @@ The figures and the stops are the variant's, computed by ``stages`` and placed
 by ``stops`` (D-57, D-58), and nothing here recalculates them. What a day gains
 on its way into the plan is what no tool decides -- the overnight area named
 for the rider, the boundary's reason, assumptions and uncertainties -- and
-which of a stop's working fields stay behind (slice 7e tasks 10 and 11).
+which of a stop's working fields stay behind (D-59, D-61).
 
-Before slice 7e this module assembled a day from a schedule response and its
-stop documents, refusing one the two disagreed about. A variant's day is one
-computation, so there is nothing left to reconcile.
+A variant's day is one computation, so there is nothing left to reconcile.
 """
 
 from __future__ import annotations
@@ -27,7 +25,7 @@ SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset(
 
 
 def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:
-    """A stage variant's day with the agent's judgement laid over it (slice 7e task 10).
+    """A stage variant's day with the agent's judgement laid over it (D-59).
 
     The figures and the stops are the variant's and are not touched. What the
     judgement adds is what no tool decides: the date where it differs, an

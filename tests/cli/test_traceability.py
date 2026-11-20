@@ -39,7 +39,7 @@ def _document(run: str, relative: str) -> dict:
 def planned_run(capsys, tmp_path, single_day_gpx) -> str:
     """A fixture run carried as far as a report, every document written by a tool.
 
-    Through the chain that builds a plan since slice 7e: propose-stages,
+    Through the chain that builds a plan (D-61): propose-stages,
     select-variant, save-plan from the selection, save-report.
     """
     run = _staged_run(
@@ -164,7 +164,7 @@ def test_every_row_in_the_chain_says_which_call_wrote_it(planned_run):
 
 
 def test_the_plans_backups_are_the_proposals_and_the_report_lists_them(planned_run):
-    """Slice 8d task 7: computed once, at placement, carried unchanged, listed by code."""
+    """D-88: computed once, at placement, carried unchanged, listed by code."""
     day = _document(planned_run, "plans/plan-v1.json")["days"][0]
     proposed = _variant_day(planned_run)
 

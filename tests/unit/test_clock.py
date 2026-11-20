@@ -31,7 +31,7 @@ def test_a_finish_window_counts_from_the_start_and_wraps_to_the_next_day():
     [
         # Warsaw, summer solstice, CEST: 04:14 and 21:01 by published tables.
         (52.23, 21.01, date(2026, 6, 21), time(4, 14), time(21, 1)),
-        # Żmigród, slice 8's second route, CET: about 07:10 and 16:00.
+        # Żmigród, Route 2, CET: about 07:10 and 16:00.
         (51.47, 16.91, date(2026, 11, 16), time(7, 10), time(16, 1)),
     ],
 )

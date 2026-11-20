@@ -237,7 +237,7 @@ def apply_budget(
 
 
 # The floor is one retrieval per candidate, spent on every candidate before
-# any candidate's second (slice 8a § *A floor and a cap*); a stage-3 prefetched
+# any candidate's second (D-77); a stage-3 prefetched
 # summary meets it without the quota.
 CANDIDATE_FLOOR = 1
 CANDIDATE_CAP_REASON = (
@@ -255,7 +255,7 @@ def fill_candidate_caps(plan: ResearchPlan) -> tuple[ResearchPlan, list[Issue]]:
     """Fill each topic's per-candidate cap, and refuse what the floor cannot hold.
 
     D-36's quota bounds a topic and nothing inside it, so one candidate took
-    the budget and starved the rest in every run slice 8a measured. A topic
+    the budget and starved the rest in every run measured before D-77. A topic
     with more candidates than retrievals cannot give each one, so it is
     refused: ranking and cutting the list is what comes before the deep pass.
     A cap the plan states itself overrides the figure and must say why, as an
@@ -624,7 +624,7 @@ def _span_issues(plan: ResearchPlan) -> list[Issue]:
 def declined_issues(
     plan: ResearchPlan, declined: Sequence[str], request_path: str | None
 ) -> list[Issue]:
-    """Refuse a plan carrying a place the rider declined (slice 8a stage 4).
+    """Refuse a plan carrying a place the rider declined (D-67).
 
     A declined place is the request's, kept across plan versions, so a later
     plan cannot bring it back by forgetting a note: a rider who changed their
@@ -800,7 +800,7 @@ RESEARCH_PLAN = "research-plan"
 WORKER_RESULT = "worker-result"
 MERGED_CANDIDATES = "merged-candidates"
 # The funnel's documents before a plan, and the brief a plan emits per topic
-# (slice 8a): ``places/ranking-v<N>``, ``workers/prefetch-<NNN>`` and
+# (D-78–D-80): ``places/ranking-v<N>``, ``workers/prefetch-<NNN>`` and
 # ``workers/brief-<worker>-v<N>``.
 RANKING = "ranking"
 PREFETCH = "prefetch"
@@ -813,7 +813,7 @@ def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> li
     A result answers a topic when it carries the topic's worker and the plan's
     version, which ``save-worker-result`` stamps. A result from an earlier plan
     by the same worker does not answer it, however its places overlap: that is
-    how a refused pass-2 result went unnoticed in slice 8's run, the merge
+    how a refused pass-2 result went unnoticed in a recorded run, the merge
     joining pass 1's result in its place. Research across plans is still merged
     whole (D-64); only the newest plan has to be answered in full.
     """
@@ -908,7 +908,7 @@ def topic_for(result: WorkerResult, plans: Sequence[ResearchPlan]) -> ResearchTo
     """The topic a result answered, among every research plan of the run (D-64).
 
     A result ``save-worker-result`` stamped names its plan (D-71), and the join
-    is then exact: the worker's topic in that plan. Slice 7f's closing run
+    is then exact: the worker's topic in that plan. A recorded run
     showed why the stamp is needed -- a place shortlisted in pass 1 and asked
     for again in pass 2 sits in both topics, the candidate join below was
     ambiguous, and pass 2's findings merged with no claims.
@@ -1078,7 +1078,7 @@ def merge_claims(findings: Sequence[CandidateFinding]) -> dict[str, ClaimFinding
     lead a later pass confirmed is the staged path, not a disagreement. Any
     other difference, in status or in value, is ``contradicted`` with no
     value: each finding keeps its own, and choosing one would make the plan's
-    figure a guess its findings contradict (slice 8a § *A status per claim*).
+    figure a guess its findings contradict (D-76).
     Every source any finding cites for the claim is carried.
     """
     answered: dict[str, list[ClaimFinding]] = {}
@@ -1263,7 +1263,7 @@ def claim_issues(
 
     With ``asked_per_candidate`` -- the brief's claims per candidate ref -- a
     claim the brief did not ask for is refused rather than reported: the
-    brief is what the worker was given (slice 8a § *The controlled brief*).
+    brief is what the worker was given (D-79).
     A candidate the brief does not hold is checked against the topic.
     """
     asked = set(topic.claims) if topic is not None else None
@@ -1429,9 +1429,9 @@ def floor_issues(
       and, where the sources carry ``retrieved_at``, from their order. A failed
       search has no time, so it counts towards the floor and not the order.
 
-    ``prefetched`` are the candidates stage 3 fetched a reference for: the
+    ``prefetched`` are the candidates the prefetch fetched a reference for: the
     prefetch is their one, so the worker's first retrieval on one is its
-    second, and the floor is met without the quota (slice 8a stage 3).
+    second, and the floor is met without the quota (D-80).
     """
     if topic is None:
         return []
@@ -1554,7 +1554,7 @@ def candidate_ref_issues(result: WorkerResult, topic: ResearchTopic | None) -> l
     """A ``candidate_refs`` entry naming no candidate of the topic or the result, refused.
 
     A dangling ref is a dangling citation the other way round: the spend it
-    records lands on no candidate, and the floor of slice 8a could not be
+    records lands on no candidate, and D-77's floor could not be
     checked against it.
     """
     known = {c.ref() for c in result.candidates}

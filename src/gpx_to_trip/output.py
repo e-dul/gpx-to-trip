@@ -13,8 +13,8 @@ import json
 from typing import Any
 
 # None writes compact JSON; an integer indents by that many spaces. Compact
-# because the main reader is a model, and indentation was about 40% of run 2's
-# stage document in slice 7e (254 KB at 2, 148 KB compact). A person reads a
+# because the main reader is a model, and indentation was about 40% of a
+# recorded stage document (254 KB at 2, 148 KB compact). A person reads a
 # file through `jq .` or an editor's formatter. Owner, 2026-11-14: one setting,
 # changed here to measure the effect.
 JSON_INDENT: int | None = 2

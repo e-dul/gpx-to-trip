@@ -51,7 +51,7 @@ def test_the_research_join_is_the_osm_reference_and_not_the_name():
     assert candidate_weight(place, researched=True).components == ("eats", "named", "researched")
 
 
-# --- the weight per purpose, fitted on both routes (slice 8d decision 5, A-19) ---
+# --- the weight per purpose, fitted on both routes (D-87, A-19) ---
 
 _CASES = json.loads((TEST_FIXTURES / "places" / "weight-cases.json").read_text("utf-8"))["cases"]
 _TARGETS = {"rest": ["rest", "food", "supplies", "attraction"], "meal": ["food", "supplies"]}
@@ -100,7 +100,7 @@ def test_case_2_a_break_settles_on_the_palace_not_the_bus_stop():
 
 
 def test_case_3_a_break_joined_with_resupply_settles_on_the_shops():
-    """Route 2, slice 8: the rider named the Zawonia shops; the rule took a shelter 1.6 km on."""
+    """Route 2: the rider named the Zawonia shops; the rule took a shelter 1.6 km on."""
     case = _case("3-shops-for-a-break-joined-with-resupply")
     pick = _pick(case)
     low, high = case["rider_pick_km"]
@@ -117,7 +117,7 @@ def test_case_4_a_meal_settles_on_a_restaurant_not_a_supermarket():
 
 
 def test_case_5_a_break_does_not_settle_on_an_artwork():
-    """Route 2, slice 8's verdict: the rest break at an artwork did not hold."""
+    """Route 2, the rider's verdict: the rest break at an artwork did not hold."""
     pick = _pick(_case("5-not-an-artwork-for-a-break"))
     assert (
         pick is not None
@@ -127,7 +127,7 @@ def test_case_5_a_break_does_not_settle_on_an_artwork():
 
 
 def test_case_6_a_break_at_shops_settles_on_the_shop_not_the_palace():
-    """Slice 8d closing run 1: "snack breaks ... at shops etc." took Pałac 932 m off the track."""
+    """A recorded run: "snack breaks ... at shops etc." took Pałac 932 m off the track."""
     case = _case("6-a-shop-for-a-break-at-shops")
     pick = _pick(case)
     assert pick is not None and f"{pick.osm_type}/{pick.osm_id}" == case["rider_pick"]

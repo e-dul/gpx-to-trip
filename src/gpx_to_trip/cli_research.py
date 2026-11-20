@@ -1,8 +1,8 @@
 """The subcommands of the research funnel before a plan: rank the candidates, prefetch.
 
-``rank-candidates`` is stages 1 and 2 (D-78):
+``rank-candidates`` is the cut and the order (D-78):
 pure computation over a discovery pass, so re-ranking costs no query.
-``prefetch-references`` is stage 3: code fetching a ranked candidate's own
+``prefetch-references`` is the prefetch (D-80): code fetching a ranked candidate's own
 tagged references, bounded and monitored rather than counted against A-17
 (D-80). The research plan, the workers' results and the merge stay in
 ``cli_plan``.
@@ -45,7 +45,7 @@ def _add_rank_candidates(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "rank-candidates",
-        "Cut and order a day's discovered candidates per research topic (stages 1 and 2).",
+        "Cut and order a day's discovered candidates per research topic (the cut and the order, D-78).",
     )
     parser.add_argument(
         "--day",
@@ -208,7 +208,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                 "outside_span": topic.outside_span,
                 "cluster_threshold": topic.cluster_threshold,
                 # The dense kilometres and the near-misses, so the factor can be
-                # fitted from the response (slice 8a).
+                # fitted from the response (D-78).
                 "cluster_bins": [b.model_dump() for b in topic.cluster_bins],
                 "clusters": [
                     {
@@ -282,7 +282,7 @@ def _add_prefetch(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "prefetch-references",
-        "Fetch the ranked candidates' own Wikipedia and website references (stage 3).",
+        "Fetch the ranked candidates' own Wikipedia and website references (the prefetch, D-80).",
     )
     parser.add_argument(
         "--ranking", default=None, help="A ranking in the run (default: the run's newest)."
@@ -369,7 +369,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         # Named for the fetch, which is what the source id names, not for the
         # first candidate it served: one chain's page serves every store of
         # it, and a file named after one store read as a wrong mapping to a
-        # worker researching another (slice 8a, second run).
+        # worker researching another.
         series = f"{fetch.kind}-{number}-{index}"
         if fetch.ok and fetch.body is not None:
             raw = run.write_document(
@@ -404,7 +404,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
                     claim=f"identity of {served}",
                     tier="crowd_sourced" if fetch.kind == "wikipedia" else "unknown",
                     limitations=(
-                        "Fetched by code from the place's own OpenStreetMap reference (stage 3). "
+                        "Fetched by code from the place's own OpenStreetMap reference (the prefetch, D-80). "
                         "It says what the page says; nothing about hours or access on the ride "
                         "date."
                     ),

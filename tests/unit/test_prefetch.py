@@ -1,4 +1,4 @@
-"""Stage 3's prefetch, offline: the references, the parsing, the accounting."""
+"""The prefetch (D-80), offline: the references, the parsing, the accounting."""
 
 from __future__ import annotations
 

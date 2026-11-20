@@ -11,7 +11,7 @@ nothing about: an absent or unreadable ``opening_hours`` leaves a candidate
 admissible and reported as unknown, never shut (D-04). Only a value it does
 read, saying the place is shut at the moment asked about, is a statement worth
 acting on -- and even then it is a crowd-sourced *lead* rather than
-verification (D-11, D-29). The slice-6 run met a mapped ``Apr-Oct`` that was
+verification (D-11, D-29). A run on route 1 met a mapped ``Apr-Oct`` that was
 wrong about November; a reader has to be able to see which value was read and
 how.
 

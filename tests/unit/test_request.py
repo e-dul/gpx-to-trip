@@ -400,7 +400,7 @@ def test_an_interval_takes_exactly_the_riders_unit():
 
 
 def test_the_closing_requests_rhythms_are_typed_fields():
-    """Slice 8d task 2: the three lines the 8a runs left in stop_preferences."""
+    """D-54: the three lines the 8a runs left in stop_preferences."""
     preferences = RiderPreferences(
         break_every={"every": {"km": 28}, "minutes": 5, "prefer": ["supplies", "attraction"]},
         resupply_every={"every": {"minutes": 30}},
@@ -425,7 +425,7 @@ def test_a_rhythm_may_leave_its_length_unstated():
 
 
 def test_a_stops_length_is_apart_from_its_spacing():
-    """'every 30 min, 10 min each': two minutes, one under every (slice 8d)."""
+    """'every 30 min, 10 min each': two minutes, one under every (D-81)."""
     rhythm = StopRhythm(every={"minutes": 30}, minutes=10)
     assert (rhythm.every.minutes, rhythm.minutes) == (30, 10)
     with pytest.raises(ValidationError):
@@ -556,7 +556,7 @@ def _limits_request(**limits) -> dict:
 
 
 def test_a_limit_worked_out_from_the_riders_words_is_derived_not_quoted():
-    """The slice-7f closing run filed an 8 h day under `stated`; it was arithmetic."""
+    """A recorded run filed an 8 h day under `stated`; it was arithmetic."""
     record = _record(
         request=_limits_request(max_distance_km=80.0, max_day_duration_h=8.0),
         derived={"limits.max_day_duration_h": _EIGHT_HOURS},

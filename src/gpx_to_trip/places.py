@@ -29,7 +29,7 @@ class TagGroup:
     Each group is thinned with its category and chunked from its own filter
     count, so adding a group to a category costs that group's queries and
     leaves every other group's query text, and so its cache entries, as they
-    were (slice 8b decision 6, D-24). A category's first group is named after
+    were (D-24). A category's first group is named after
     the category; any other is named ``<category>-<what it adds>``, which is
     what its evidence files and source ids carry.
     """
@@ -60,12 +60,12 @@ class Category:
     # to the source's ``limitations``, where a reader looks for them.
     description: str
     # False for a category whose places are labels, not somewhere to stop: a
-    # settlement names a stretch (slice 8b decision 3). Such a category has no
+    # settlement names a stretch (D-83). Such a category has no
     # gaps of its own, covers no other category's, gets no density windows,
     # and is no stop line's match.
     service: bool = True
     # False for a category fetched on demand: only where the request asks for
-    # it, never by default (slice 8b decision 8). Until it is fetched it reads
+    # it, never by default (D-84). Until it is fetched it reads
     # as not searched, never as none found (D-04).
     first_pass: bool = True
 
@@ -223,7 +223,7 @@ CATEGORIES: dict[str, Category] = {
         description="Lakes, reservoirs, summits, mountain passes and beaches",
     ),
     # The settlements the route passes, as labels for its stretches and stops
-    # (slice 8b decisions 1-3): a window, an area break or a stop is called by
+    # (D-83): a window, an area break or a stop is called by
     # the ``place`` nodes it holds, and never promises the services a town
     # usually has (D-11, D-29, L-08). The radius is the ``supplies`` one, as a
     # starting figure. ``place`` is the filter's key, so the rank is kept.
@@ -235,13 +235,13 @@ CATEGORIES: dict[str, Category] = {
     ),
 }
 
-# What every pass searches, and what is fetched only on demand (decision 8).
+# What every pass searches, and what is fetched only on demand (D-84).
 FIRST_PASS: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if c.first_pass)
 ON_DEMAND: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if not c.first_pass)
 
 
 def searched_categories(days: int | None, extra: Sequence[str], has_request: bool) -> list[str]:
-    """The categories a pass searches, in vocabulary order (slice 8b decision 8).
+    """The categories a pass searches, in vocabulary order (D-84).
 
     The first pass always; with a request, ``overnight`` unless the request is
     a single day -- where a day ends is read from it -- and the on-demand
@@ -339,7 +339,7 @@ class CategoryResult:
     # The radius actually sent, wider than ``radius_m`` under the query floor
     # (D-52); places beyond ``radius_m`` were filtered out locally.
     query_radius_m: float | None = None
-    # False for a category this pass was not asked for (slice 8b decision 8):
+    # False for a category this pass was not asked for (D-84):
     # ``places`` is None, and it reads as not searched -- neither none found
     # nor a failure.
     searched: bool = True
@@ -367,7 +367,7 @@ def priority_rank(category: str, priority: Sequence[str]) -> int:
     """0 for a category the rider prioritises, 1 for any other (D-53).
 
     The one priority helper every ordering reads -- ``stops``, ``resolve`` and
-    ``ranking`` (slice 8a stage 2) -- so the rule cannot drift between three
+    ``ranking`` (the order, D-78) -- so the rule cannot drift between three
     copies. Binary on purpose: ``interest_categories`` is a priority, not an
     exclusion and not a ranking among the named ones, so a category the rider
     left out still sorts after, never away, and each caller breaks the tie on

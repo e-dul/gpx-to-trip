@@ -1,4 +1,4 @@
-"""The report's granularity header and its refine section (slice 7e task 18)."""
+"""The report's granularity header and its refine section (D-16)."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def test_the_counts_tell_places_areas_and_positions_apart():
 
 
 def test_a_riders_line_resolved_to_a_position_counts_as_a_position():
-    """Slice 7e run 2: "1.5h to walk around Swidnica at the end" counted as a place."""
+    """A recorded run: "1.5h to walk around Swidnica at the end" counted as a place."""
     walk = {"name": "Swidnica", "candidate_id": "stop-1", "resolution": "position"}
     shop = {"name": "Zabka", "candidate_id": "stop-2", "resolution": "place"}
 
@@ -65,7 +65,7 @@ def test_a_plan_with_no_area_has_no_refine_section():
 
 
 def test_the_register_names_each_category_a_single_day_pass_did_not_search():
-    """Slice 8b task 11: the row was the agent's prose; code writes it, as the notice."""
+    """D-35: the row was the agent's prose; code writes it, as the notice."""
     statuses = {
         "overnight": "not_searched",
         "water": "not_searched",
@@ -98,7 +98,7 @@ def test_a_register_whose_pass_is_not_found_says_so_rather_than_naming_none():
 
 
 def test_the_backups_are_written_per_stretch_by_code_and_unknown_stays_unknown():
-    """Slice 8d task 7: the report lists the backups; the agent does not type them."""
+    """D-88: the report lists the backups; the agent does not type them."""
     plan = {
         "days": [
             {

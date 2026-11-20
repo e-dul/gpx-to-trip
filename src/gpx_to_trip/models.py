@@ -40,7 +40,7 @@ OsmType = Literal["node", "way", "relation"]
 ResearchDepth = Literal["deep", "shallow"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
 SourceTier = Literal["official", "crowd_sourced", "editorial", "derived", "unknown"]
-# The fixed vocabulary of what research settles about a place (slice 8a). A
+# The fixed vocabulary of what research settles about a place (D-76). A
 # planner's wish beyond these is a candidate's question, not a new claim: the
 # checks key on the claim, so free text would make every check a fold.
 Claim = Literal["identity", "access", "visit_forms", "hours", "visit_minutes", "water_available"]
@@ -85,7 +85,7 @@ _ISO_YEAR = re.compile(r"\b(\d{4})\b(?!-)")
 # and says so, so raising the budget stays visible in the artifact.
 #
 # A-17: a development-stage guard rather than a measured figure. The quotas are
-# the shape slice 4's spend supports -- it spent 18 on the sights and 3 on the
+# the shape the first recorded research spend supports -- it spent 18 on the sights and 3 on the
 # services -- and they deliberately leave the cap binding nothing.
 DEFAULT_RETRIEVAL_CAP = 40
 RETRIEVAL_CAP_REASON = (
@@ -158,51 +158,51 @@ RESEARCH_BUDGETS: dict[str, ResearchBudget] = {
 class ClaimRule:
     """Where a claim is settled and what may settle it (D-29).
 
-    ``stage`` is the funnel stage that asks it (docs/plan/engineering.md
-    § *Research is staged*): 3 is the shallow confirm, 5 deep research.
+    ``asked_by`` is the funnel step that asks it (D-76): the prefetch's shallow
+    confirm, or the research a worker does.
     ``confirmed_by`` is the bar: the source tiers a ``confirmed`` status may
     rest on. A claim citing only lower tiers is a lead whatever the worker
     called it, and ``save-worker-result`` says so.
     """
 
-    stage: Literal[3, 5]
+    asked_by: Literal["prefetch", "research"]
     confirmed_by: frozenset[str]
     bar: str
 
 
 CLAIMS: dict[str, ClaimRule] = {
     "identity": ClaimRule(
-        3,
+        "prefetch",
         frozenset({"official", "editorial", "crowd_sourced"}),
         "Still there, and what it is. An encyclopedia entry settles it; a closure is "
         "contradicted, and a lead until an official source settles it (D-40).",
     ),
     "access": ClaimRule(
-        5,
+        "research",
         frozenset({"official"}),
         "Whether and how the public gets in, on the ride date: the operator's or the "
         "authority's own word (D-29).",
     ),
     "visit_forms": ClaimRule(
-        5,
+        "research",
         frozenset({"official", "editorial"}),
         "The forms of visit the place offers -- seen from outside, a walk in the grounds, "
         "a guided tour -- as a list.",
     ),
     "hours": ClaimRule(
-        5,
+        "research",
         frozenset({"official"}),
         "The hours that apply on the ride date, from an official source whose period "
         "covers it (D-29). not_applicable where no hours apply.",
     ),
     "visit_minutes": ClaimRule(
-        5,
+        "research",
         frozenset({"official", "editorial"}),
         "What a visit costs in minutes, as a number a source states. An impression is not "
         "a source.",
     ),
     "water_available": ClaimRule(
-        5,
+        "research",
         frozenset({"official"}),
         "Whether a tap gives water on the ride date; often seasonal.",
     ),
@@ -337,8 +337,7 @@ class RiderFacts(StrictModel):
 # what is accepted rather than learning it from a refusal (D-53).
 CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
 
-# A category discovery fetches only where the request asks for it (slice 8b
-# decision 8); the first pass is searched whatever the request says.
+# A category discovery fetches only where the request asks for it (D-84); the first pass is searched whatever the request says.
 OnDemandCategory = Literal[ON_DEMAND]  # type: ignore[valid-type]
 
 # An OpenStreetMap object as a ranking and a research candidate name it.
@@ -370,7 +369,7 @@ class RouteInterval(StrictModel):
 
 
 class StopRhythm(StrictModel):
-    """A stop the rider wants every so often: how often, how long, and where (slice 8d).
+    """A stop the rider wants every so often: how often, how long, and where (D-81).
 
     The closest existing type is ``RouteInterval``, its spacing, and it cannot
     hold the invariant this exists for: **a stated rhythm places stops of the
@@ -421,7 +420,7 @@ class StopRhythm(StrictModel):
 
 
 class RiderPreferences(StrictModel):
-    """What the rider wants the plan to offer, as they stated it (slice 8a part 3).
+    """What the rider wants the plan to offer, as they stated it (D-81).
 
     The rule for a field here: the rider states it, and it shapes what the plan
     offers -- not what the rider can ride (``limits``) or how they ride
@@ -432,15 +431,15 @@ class RiderPreferences(StrictModel):
     - ``interest_categories``: ``resolve-stops``, ``rank-candidates`` and the
       stop proposals order by it (D-53).
     - ``extra_categories``: ``find-places-along-route`` fetches them beside
-      the first pass (slice 8b decision 8).
+      the first pass (D-84).
     - ``declined_places``: ``save-research-plan`` refuses a plan carrying one,
       stop placement never takes one, ``resolve-stops`` refuses a line naming
-      one, and ``validate-plan`` fails a stop holding one (slice 8d run 1).
+      one, and ``validate-plan`` fails a stop holding one (D-67).
     - ``resupply_every``: the stretch view of ``query-places``, and whether
       ``propose-stages`` reads a supplies gap (D-88); with ``minutes``, stop
       placement.
     - ``break_every``: stop placement, in place of the effort model's marks
-      (slice 8d decision 2).
+      (D-81).
     """
 
     interests: OneLineList = Field(default_factory=list)
@@ -536,7 +535,7 @@ class SpareTimeTaken(StrictModel):
     the invariant this exists for: **an amount the rider agreed to, kept apart
     from where it went** -- the lines say where, this says how much and in whose
     words, so a plan that drops a line, or never gets one, is caught against the
-    figure rather than read as a plan with fewer stops (slice 8d decision 7).
+    figure rather than read as a plan with fewer stops (D-68).
     """
 
     day: PositiveInt
@@ -759,7 +758,7 @@ class RequestAmendment(StrictModel):
     The closest existing type is :class:`RequestRecord`, and it cannot hold the
     invariant this exists for: **a partial request, whose every changed value
     carries its own provenance**. A whole record restates what did not change,
-    and slice 7e's run 2 made each correction by loading the previous record
+    and a recorded run made each correction by loading the previous record
     and editing it: ``notes`` grew by concatenation, and a quote the correction
     made false survived beside the new value. Here a field not named is carried
     verbatim, a field named is replaced -- ``limits``, ``rider`` and
@@ -1059,7 +1058,7 @@ class NearestCandidate(StrictModel):
         default=None,
         description=(
             "Riding out to it and back, in minutes: twice the offset at the detour speed, "
-            "a straight-line lower bound (slice 8d decision 4)."
+            "a straight-line lower bound (D-86)."
         ),
     )
     source_id: str
@@ -1197,7 +1196,7 @@ class StopPlacement(StrictModel):
     placed_by: Literal["rhythm", "effort", "decision"] = Field(
         description=(
             "Which rule placed the stop -- the rider's rhythm or the effort model (A-12) -- or "
-            "decision, where a decision named the place (slice 8d P1)."
+            "decision, where a decision named the place (D-85)."
         )
     )
 
@@ -1225,8 +1224,8 @@ class StopPlacement(StrictModel):
         default=None,
         description=(
             "The discovered place the stop took, as its OpenStreetMap ref ('node/123'): what "
-            "the day's backups leave out and rank-candidates reads the meal by (slice 8d task "
-            "7). None for a stop that stayed a position, an area, and a plan saved before 0.14.0."
+            "the day's backups leave out and rank-candidates reads the meal by (D-88)."
+            " None for a stop that stayed a position, an area, and a plan saved before 0.14.0."
         ),
     )
     within_stop_time: bool | None = Field(
@@ -1276,7 +1275,7 @@ class NearbyPlaces(StrictModel):
     hold the invariant this exists for: **every searched category's count
     beside the label, with names to read it by** -- a span counts the one
     category that made it. Up to three names, the nearest first; the count is
-    every place, named or not (slice 8b decision 2). Three mapped restaurants
+    every place, named or not (D-83). Three mapped restaurants
     are three mapped restaurants, never a promise of food (D-11, D-29, L-08).
     """
 
@@ -1284,7 +1283,7 @@ class NearbyPlaces(StrictModel):
     names: list[str] = Field(default_factory=list, max_length=3)
 
 
-# A label's fields, shared by a window and a stop (slice 8b decision 2, D-83).
+# A label's fields, shared by a window and a stop (D-83).
 SETTLEMENTS_DESCRIPTION = (
     "The settlements this is called by: for a span, every place node whose at_km falls "
     "inside it, by rank then route order; for a point stop, the nearest node within the "
@@ -1360,8 +1359,7 @@ class SettlementGroup(StrictModel):
 
     The closest existing type is :class:`StopSpan`, and it cannot hold the
     invariant this exists for: **one name over several categories' windows** --
-    a city yields a window per category, and the day reads it once (slice 8b
-    decision 2).
+    a city yields a window per category, and the day reads it once (D-83).
     """
 
     settlements: list[str] = Field(min_length=1)
@@ -1485,7 +1483,7 @@ class PlannedStop(StrictModel):
         description=(
             "What the stop serves: its own kind, then each mark that folded into it within "
             "15 riding minutes -- a meal that is also the resupply, a rider's stop that is "
-            "also the break (slice 8d decision 3). More than one is a merge. Empty on a plan "
+            "also the break (D-85). More than one is a merge. Empty on a plan "
             "saved before 0.14.0."
         ),
     )
@@ -1534,7 +1532,7 @@ class OvernightArea(StrictModel):
 
 
 class StretchBackups(StrictModel):
-    """The shops and food places between two of a day's stops (slice 8d task 7, A-20).
+    """The shops and food places between two of a day's stops (D-88, A-20).
 
     The closest existing type is :class:`StopSearch`, which holds the nearest
     candidates around one stop that stayed a position; it cannot hold the
@@ -1582,7 +1580,7 @@ class DayPlan(StrictModel):
         default=None,
         description=(
             "Per stretch between the day's stops, the food and supplies discovered in it, "
-            "by detour and capped (slice 8d task 7, A-20). None where nothing computed them "
+            "by detour and capped (D-88, A-20). None where nothing computed them "
             "-- a day placed without a discovery pass, or a plan saved before 0.14.0 -- which "
             "is not a day without backups."
         ),
@@ -1676,7 +1674,7 @@ class ClaimFinding(StrictModel):
     The one shape for a worker's answer and for the merge of several: a status
     from ``ClaimStatus``, the sources behind it, and the value it settled. A
     boolean could not say "identity: confirmed, hours: unknown", the state
-    nearly everything is in after a shallow pass (slice 8a).
+    nearly everything is in after a shallow pass (D-76).
 
     Anything but ``not_found`` asserts something about the place and cites
     what it rests on (D-17); ``confirmed`` and ``lead`` say what they found.
@@ -1743,7 +1741,7 @@ class Candidate(StrictModel):
 
     The OSM reference is what a finding joins back to discovery on. Without it
     a worker's finding met the places artifact by name string, which is how an
-    ASCII-folded name became a fault in the slice-5 run and how two workers
+    ASCII-folded name became a fault in a recorded run and how two workers
     could research one place twice without anything noticing.
 
     It is nullable because a worker returning something discovery did not
@@ -1903,7 +1901,7 @@ class ResearchCandidate(StrictModel):
     ``categories``, ``at_km`` and ``offset_m`` are filled in by
     ``save-research-plan`` from the run's own ``places/places.json``, so a
     candidate list is *read* from discovery rather than retyped beside it --
-    which is how an ASCII-folded name became a fault in the slice-5 run. A
+    which is how an ASCII-folded name became a fault in a recorded run. A
     value a caller supplies in one of those fields is replaced.
     """
 
@@ -2010,7 +2008,7 @@ class ResearchTopic(StrictModel):
         ge=1,
         description=(
             "The most retrievals any one candidate may take, after every candidate has had "
-            "one (slice 8a). Leave it out: save-research-plan fills it from the quota and the "
+            "one (D-77). Leave it out: save-research-plan fills it from the quota and the "
             "candidates. A figure stated here overrides that and needs candidate_cap_reason."
         ),
     )
@@ -2135,7 +2133,7 @@ class FailedResearch(StrictModel):
 
 
 class NotResearched(StrictModel):
-    """A candidate the worker spent nothing on, and why (slice 8a § *A floor and a cap*).
+    """A candidate the worker spent nothing on, and why (D-77).
 
     The reason is one of two, so a reader can count them: the quota ran out
     before the candidate was reached, or nothing about it was searchable.
@@ -2252,7 +2250,7 @@ class RankedPlace(StrictModel):
     rank: PositiveInt | None = Field(
         default=None,
         description=(
-            "Its position in the topic's order. Null for a place stage 1 cut and for a "
+            "Its position in the topic's order. Null for a place the cut removed and for a "
             "cluster member its representative stands for."
         ),
     )
@@ -2262,7 +2260,7 @@ class RankedPlace(StrictModel):
     cut: Literal["unnamed", "out_of_reach", "minor_kind"] | None = Field(
         default=None,
         description=(
-            "Why stage 1 kept it out of research. A cut place stays a discovery candidate, "
+            "Why the cut kept it out of research. A cut place stays a discovery candidate, "
             "eligible for placement and for the pass-by list. out_of_reach is a ranking "
             "recorded before 0.14.0, under D-31's offset cut, which is gone (D-86)."
         ),
@@ -2289,7 +2287,7 @@ class RankedPlace(StrictModel):
 
 
 class RankedCluster(StrictModel):
-    """A run of dense kilometres, ranked as one candidate (slice 8a stage 2).
+    """A run of dense kilometres, ranked as one candidate (D-78).
 
     The closest existing type is ``StopSpan``, an area a stop covers; it holds
     a placed stop's density and cannot hold what a ranking needs of a cluster:
@@ -2308,13 +2306,13 @@ class RankedCluster(StrictModel):
         )
     )
     members: list[str] = Field(
-        default_factory=list, description="The refs stage 1 kept, researched as one."
+        default_factory=list, description="The refs the cut kept, researched as one."
     )
     representative: str | None = Field(
         default=None,
         description=(
             "The member that carries the cluster's rank and reaches a brief, its question "
-            "being what the centre offers. Null where stage 1 kept no member."
+            "being what the centre offers. Null where the cut kept no member."
         ),
     )
 
@@ -2325,7 +2323,7 @@ class ClusterBin(StrictModel):
     km: NonNegativeFloat
     all: int = Field(ge=0, description="Every discovered place of the topic, any offset.")
     in_reach: int = Field(ge=0, description="What the density counts: within the reach.")
-    kept: int = Field(ge=0, description="What stage 1 kept, which a cluster's members are.")
+    kept: int = Field(ge=0, description="What the cut kept, which a cluster's members are.")
     dense: bool
     too_few_members: bool = Field(
         default=False,
@@ -2334,7 +2332,7 @@ class ClusterBin(StrictModel):
 
 
 class TopicRanking(StrictModel):
-    """One topic's funnel over one day: what stage 1 cut, and stage 2's order."""
+    """One topic's funnel over one day: what the cut removed, and the order."""
 
     worker: str
     funnel: Literal["places_to_see", "services"]
@@ -2392,7 +2390,7 @@ class CandidateRanking(StrictModel):
 
     Code ranks and the planner selects: a research plan names the ranking it
     selected from, and a candidate it carries out of order or from outside
-    states why in its note (slice 8a stage 2). ``version``, ``run_id`` and
+    states why in its note (D-78). ``version``, ``run_id`` and
     ``created_at`` are the tool's.
     """
 
@@ -2440,7 +2438,7 @@ class CandidateRanking(StrictModel):
     pass_by: list[str] = Field(
         default_factory=list,
         description=(
-            "Refs of places stage 1 kept out of research that a day may still offer as a "
+            "Refs of places the cut kept out of research that a day may still offer as a "
             "pass-by, unresearched (D-27): a handful, spread along the day."
         ),
     )
@@ -2452,7 +2450,7 @@ class CandidateRanking(StrictModel):
 
 
 class PrefetchedReference(StrictModel):
-    """One fetch of a candidate's own tagged reference (slice 8a stage 3).
+    """One fetch of a candidate's own tagged reference (D-80).
 
     The closest existing type is ``Source``, which a fetch also writes; it
     cannot hold what the fetch returned for a reader to act on -- the first
@@ -2484,7 +2482,7 @@ class Prefetch(StrictModel):
     """One prefetch-references call: what was fetched, what failed, what it took.
 
     Code, as discovery's queries are, so it is bounded and monitored rather
-    than counted against A-17's cap (slice 8a stage 3).
+    than counted against A-17's cap (D-80).
     """
 
     version: PositiveInt = 1
@@ -2577,7 +2575,7 @@ class WorkerBrief(StrictModel):
     """What one worker is given, derived from the research plan and never edited.
 
     The plan stays the one source: a wrong brief is fixed in the plan and
-    emitted again (slice 8a § *The controlled brief*). It carries what to do
+    emitted again (D-79). It carries what to do
     and nothing about why -- no rider text, no planner's notes.
     """
 
@@ -2615,7 +2613,7 @@ class WorkerBrief(StrictModel):
     output_path: str = Field(description="Where to write the result: outside the run.")
     prefetch: Literal["used", "off", "not_run", "other_ranking"] = Field(
         description=(
-            "Whether stage 3's prefetched summaries are in the candidates (used), were "
+            "Whether the prefetch's summaries are in the candidates (used), were "
             "switched off for this plan (off), the run held none (not_run), or the newest "
             "was made from another ranking and was left out (other_ranking)."
         )
@@ -2796,7 +2794,7 @@ class RunManifest(StrictModel):
 # ``ResearchCandidate`` were both -- reachable only nested inside
 # ``research-plan``, while the agent writes them by hand.
 #
-# --- §3.1: what the rider named (slice 7e task 3) ------------------------------
+# --- §3.1: what the rider named (D-55) ------------------------------
 
 StopLineField = Literal["mandatory_stops", "locked_decisions"]
 # The names a match is compared with (D-55): discovery's label and the three
@@ -2835,7 +2833,7 @@ class StopReading(StrictModel):
 
     Every part of the reading is optional but the purpose. A line that names
     neither a place nor a kilometre is still read: it comes back unresolved and
-    the agent decides what it is (task 7), and a reading that had to carry a
+    the agent decides what it is (D-55), and a reading that had to carry a
     name would make one up.
     """
 
@@ -2867,7 +2865,7 @@ class StopReading(StrictModel):
             "place: 'Żabka in Świdnica' is name Żabka, settlement Świdnica; 'lunch in "
             "Bielawa' is settlement Bielawa alone. A facility is then matched among the "
             "town's places only, and a line naming no facility resolves to the town "
-            "(slice 8b decision 5, D-83). None where the line names none; never split out "
+            "(D-83). None where the line names none; never split out "
             "of a name the rider did not split."
         ),
     )
@@ -2943,8 +2941,8 @@ class ConsideredPlace(StrictModel):
     the invariant this exists for: **a place identified as discovery identified
     it, measured against the position the reading implied** -- an alternative
     is a planned stop's substitute, with no OSM reference and no distance.
-    Field names follow ``places.Place``, for the place reference the outlook in
-    docs/plan/engineering.md extracts.
+    Field names follow ``places.Place``, for the place reference a later model split may
+    extract (D-37).
     """
 
     osm_type: OsmType
@@ -2969,8 +2967,7 @@ class PlaceResolution(StrictModel):
     The closest existing type is ``places.Place``, and it cannot hold the
     invariant this exists for: **an outcome a reader tells apart from the other
     two by its shape**, every field of the place required. It uses ``Place``'s
-    field names so the place reference can later be extracted by a move (D-37;
-    docs/plan/engineering.md § *Stop and place models — the outlook*).
+    field names so the place reference can later be extracted by a move (D-37).
     """
 
     resolution: Literal["place"] = "place"
@@ -3034,7 +3031,7 @@ class UnresolvedResolution(StrictModel):
     invariant this exists for: **a failure that names what it considered**, so
     the agent can offer the options to the rider instead of the line vanishing.
     A line that names no place at all is unresolved too, with nothing
-    considered; the agent decides what it is (task 7).
+    considered; the agent decides what it is (D-55).
     """
 
     resolution: Literal["unresolved"] = "unresolved"
@@ -3174,7 +3171,7 @@ class DayCharacteristics(StrictModel):
     distance, to the route's mean climbing, to the areas it could have ended in
     -- which is the variant's to state and not the plan's. The reason a day
     misses the preferred distance is the agent's sentence, written as the plan
-    day's ``boundary_reason`` (slice 7e task 8).
+    day's ``boundary_reason`` (D-57).
     """
 
     day: PositiveInt
@@ -3213,7 +3210,7 @@ class DayCharacteristics(StrictModel):
             "Where stopping makes sense along the day: every D-27 window overlapping it, per "
             "category, at or above the route's background, each with its peak_ratio. Figures "
             "with no time -- which one a break or a visit uses is the adjust step's "
-            "(slice 7e task 9). Empty where no pass was read."
+            "(D-58). Empty where no pass was read."
         ),
     )
     settlements: list[SettlementGroup] = Field(
@@ -3221,7 +3218,7 @@ class DayCharacteristics(StrictModel):
         description=(
             "The windows above that carry a settlement label, grouped by it: one entry per "
             "name, however many categories' windows carry it. A window with no node in its "
-            "span is in no group (slice 8b decision 2)."
+            "span is in no group (D-83)."
         ),
     )
 
@@ -3233,7 +3230,7 @@ class StageVariant(StrictModel):
     invariant this exists for: **a candidate split that may break a limit and
     stands beside alternatives** -- a plan is the one the rider is given, and a
     plan breaking a hard limit is refused. Its days are ``DayPlan`` so a chosen
-    variant's days become the plan's without conversion (slice 7e task 8).
+    variant's days become the plan's without conversion (D-57).
     """
 
     variant_id: OneLine
@@ -3246,7 +3243,7 @@ class StageVariant(StrictModel):
         description=(
             "True for the variant that commits to stretches rather than places: another "
             "variant's boundaries, each rule-placed break offered as a span with its options "
-            "and a rough time, for the rider or the adjust step to settle (slice 7e task 9). "
+            "and a rough time, for the rider or the adjust step to settle (D-58). "
             "False where a break takes a place in reach, or stays a position with its search."
         ),
     )
@@ -3312,7 +3309,7 @@ class BreakAdjustment(StrictModel):
     invariant this exists for: **a change that moves where a break's time is
     spent and never how much** -- so no action carries a duration for the day,
     and a visit longer than its break is a question for the rider rather than
-    minutes added here (slice 7e task 15, D-38). ``move`` takes the break to
+    minutes added here (D-60, D-38). ``move`` takes the break to
     another kilometre within A-18's reach of its mark, the agent's to make with
     the reason recorded; no rule moves a break (D-31, D-65).
     """
@@ -3389,7 +3386,7 @@ class StageSelection(StrictModel):
     invariant this exists for: **one decision over the whole trip, naming the
     proposal it chose from, beside what it rejected** -- procedure §4 keeps the
     other variants for §7, §8 and the report, so what each gives up is recorded
-    with the choice rather than reconstructed later (slice 7e task 10). The
+    with the choice rather than reconstructed later (D-59). The
     proposal it chose from is not a field: ``select-variant`` resolves the
     newest and its row's ``derived_from`` names it. A first cut, refined in use.
     """
@@ -3433,7 +3430,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "stop-hours": StopHours,
     "stop-placement": StopPlacement,
     # §3.1's two contracts: the readings the agent writes, and the candidate
-    # resolve-stops writes and save-stop-candidates takes back (slice 7e task 3).
+    # resolve-stops writes and save-stop-candidates takes back (D-55).
     "stop-reading": StopReading,
     "stop-readings": StopReadings,
     "stop-candidate": StopCandidate,
@@ -3445,7 +3442,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "trip-request": TripRequest,
     "worker-result": WorkerResult,
     # What a worker is given, published beside worker-result in the run's
-    # contract folder (slice 8a § *The controlled brief*).
+    # contract folder (D-79).
     "worker-brief": WorkerBrief,
     "candidate-ranking": CandidateRanking,
 }

@@ -195,7 +195,7 @@ def _add_find_places(subparsers: Any) -> None:
 def _handle_find_places(args: argparse.Namespace) -> Result:
     track = load_track(args.gpx)
     run = open_run(args.run)
-    # What is searched is the request's, never a flag's (slice 8b decision 8):
+    # What is searched is the request's, never a flag's (D-84):
     # the first pass always, and what the run's newest request adds to it.
     request, request_path = newest_request(run)
     wanted = searched_categories(
@@ -256,7 +256,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         # geometry it sent was: those differ by several kilometres, and by a
         # different amount per category, so the span is read from the original
         # track's distances. Each tag group is chunked from its own filter
-        # count (slice 8b decision 6).
+        # count (D-24).
         requests = group_queries(
             category,
             [track.points[index] for index in kept],
@@ -467,7 +467,7 @@ def _write_route_bins(
         )
 
     # No pacing: discovery runs beside §1, often before the request exists, so
-    # the trip's pace is applied where the request is known (slice 7e task 14).
+    # the trip's pace is applied where the request is known (D-23).
     table = route_bins(
         profile.bins,
         results,
@@ -768,7 +768,7 @@ def _places_message(survey: PlaceSurvey) -> str:
 def _fetch_sentence(
     log: Mapping[str, Sequence[tuple[bool, float, float]]], carried: int, carried_from: str | None
 ) -> str:
-    """What the call fetched, as the message says it (slice 8b task 12).
+    """What the call fetched, as the message says it (D-84).
 
     A category whose every chunk came from the cache is *from cache*, with the
     entries' age range; one with any chunk sent to the endpoint is *queried*,
@@ -815,7 +815,7 @@ WATER_SOURCE_NAMES = {"supplies": "supplies", "food": "food", "water": "water po
 
 
 def _water_sentence(survey: PlaceSurvey) -> str:
-    """The water row as the message says it (slice 8b decision 9)."""
+    """The water row as the message says it (D-35)."""
     row = survey.water_summary()
     if row is None or not row["answered_from"]:
         return ""
@@ -897,7 +897,7 @@ def _water_gap_issue(survey: PlaceSurvey, unasked: Collection[str]) -> Issue | N
     """A long stretch with no source of water at all: no shop, food place or tap.
 
     The water row's gap, over the union of its sources, is the one a stage
-    boundary has to account for (slice 8b decision 9); a gap in water points
+    boundary has to account for (D-35); a gap in water points
     alone is not a gap in water.
     """
     row = survey.water_summary()
@@ -940,7 +940,7 @@ def _gap_coverage_sentence(
 ) -> str:
     """What else the stretch holds, so a gap in one category reads as one.
 
-    The slice-4 run warned about 43.7 km of dry route as the rider passed a
+    A run on route 1 warned about 43.7 km of dry route as the rider passed a
     supermarket 43 m off the track, because the finding never said which other
     categories cover the stretch it was reporting.
     """
@@ -1074,7 +1074,7 @@ def _read_pass(
 def _pass_windows(run: Run, places_read: DocumentRead) -> list[Any]:
     """The pass's labelled D-27 windows, from the route-bins table built from it.
 
-    What a town's extent is read from (slice 8b decision 5). Empty where the
+    What a town's extent is read from (D-83). Empty where the
     pass has no table -- a track without elevations -- and a town's places are
     then those near its node.
     """
@@ -1402,7 +1402,7 @@ def _add_settle_stop(subparsers: Any) -> None:
 
 
 def _handle_settle_stop(args: argparse.Namespace) -> Result:
-    """One line's outcome changed, the rest of the version carried as it was (slice 8c).
+    """One line's outcome changed, the rest of the version carried as it was (D-55).
 
     The same revision ``save-stop-candidates`` makes from a whole edited
     document, through the same checks: the place is refilled from the pass by
@@ -1684,7 +1684,7 @@ SERVICE_CATEGORIES: tuple[str, ...] = FUNNELS["research-services"].categories
 
 
 def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
-    """Where along the route a rider can resupply, and where not (slice 8a funnel B).
+    """Where along the route a rider can resupply, and where not (D-67).
 
     A view over the route bins (D-23), read at the rider's checkpoint beside
     their ``resupply_every``: *km 0-30: 4 shops; km 30-64: none*. A stretch
@@ -1723,7 +1723,7 @@ def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
             command, "route_bins_unreadable", f"Could not read {read.path}: {exc}"
         )
     # A category the pass never searched holds no count, and a stretch rolled
-    # up without it would read as holding none of it (slice 8b decision 8).
+    # up without it would read as holding none of it (D-84).
     statuses = table.get("categories") or {}
     not_searched = [c for c in categories if statuses.get(c, {}).get("status") == "not_searched"]
     categories = [c for c in categories if c not in not_searched]

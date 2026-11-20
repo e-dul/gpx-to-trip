@@ -56,8 +56,8 @@ __all__ = [
 _NAME_TAGS: tuple[NameTag, ...] = ("alt_name", "official_name", "short_name")
 
 # How many options an unresolved line carries; the total is reported beside
-# them, and what was cut is counted by stretch in the reason. Slice 7e task 5
-# set 5; run 2 cut twenty of 26 matches, so it grew as a compromise against the
+# them, and what was cut is counted by stretch in the reason. The first figure
+# was 5; a recorded run cut twenty of 26 matches, so it grew as a compromise against the
 # document's size (owner, 2026-11-14).
 MAX_ALTERNATIVES = 10
 
@@ -176,8 +176,7 @@ def _ordered(
 
     ``interest_categories`` only orders. Nothing here turns an option into a
     match. The options left out past the cut are counted by stretch of the
-    route, so a cluster past it is visible without the places file (slice 7e
-    run 2).
+    route, so a cluster past it is visible without the places file.
     """
     unique: dict[tuple[str, int, str], tuple[Place, str]] = {}
     for place, why in options:
@@ -268,7 +267,7 @@ class _Town:
 def _town(
     reading: StopReading, places: Sequence[Place], windows: Sequence[StopSpan]
 ) -> _Town | UnresolvedResolution:
-    """The settlement a reading names, and the places in it (slice 8b decision 5).
+    """The settlement a reading names, and the places in it (D-83).
 
     The node is the ``place`` node answering the name, folded as every match is
     (D-55). Its places are those inside the D-27 windows labelled with it -- the
@@ -332,7 +331,7 @@ def _resolve_one(
         where = f" in {node.name}"
         if reading.name is None:
             # The town itself, labelling a position: the kilometre the reading
-            # gave where the town holds it, else the node's (D-83, task 13).
+            # gave where the town holds it, else the node's (D-83).
             # What of the reading's category is in it is listed, never chosen.
             if at_km is not None and not town.holds(at_km):
                 return UnresolvedResolution(
@@ -671,7 +670,7 @@ def _declined_lines(candidates: Sequence[StopCandidate], request: TripRequest) -
     The request says both that the rider wants the stop and that they do not
     want the place, and only the rider can say which holds: a new request
     version that drops the line, or one that takes the decline back. Planning
-    either reading would decide it for them (slice 8d closing run 1).
+    either reading would decide it for them (D-67).
     """
     declined = request.preferences.declined_keys()
     clashes = [
@@ -716,7 +715,7 @@ def _carry_decisions(
     moving its place -- the minutes corrected, the words reworded -- keeps it
     too, where exactly one line of this version reads the same place fields
     (name, settlement, category, ``at_km``, kind) and no decision of its own
-    claims it (slice 8d task 11, P6), reported as carried across an edited
+    claims it (D-55), reported as carried across an edited
     line. A changed place field, or two lines sharing the fields, drops it.
     """
     fresh = {c.candidate_id: c for c in candidates}

@@ -1,4 +1,4 @@
-"""§4: stage variants proposed from the route view (D-57, slice 7e task 8).
+"""§4: stage variants proposed from the route view (D-57).
 
 Code owns the permitted day counts, the overnight areas a day may end in, the
 splits the strategies produce, and each day's figures; the order and the
@@ -108,7 +108,7 @@ MAX_MINIMUM_SEARCH = 60
 # The core factor a day's windows are found at: every window at or above the
 # background. A window does not change with the factor, only whether it is
 # accepted, so each carries its ``peak_ratio`` and the reader judges strength
-# from that figure instead of a second run (slice 7e task 9). D-27's own
+# from that figure instead of a second run (D-58). D-27's own
 # default stays ``propose-areas``' acceptance.
 WINDOW_CORE_FACTOR = 1.0
 
@@ -440,7 +440,7 @@ def route_windows(
 
 
 def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:
-    """Each stop with its settlement label and what is around it (slice 8b decision 2).
+    """Each stop with its settlement label and what is around it (D-83).
 
     An area break is labelled by span membership, a point stop by the nearest
     node within the settlement radius; a stop with no position stays
@@ -519,8 +519,8 @@ def _stop_name(candidate: StopCandidate) -> str:
 
     The rider's name, else the place's; a place mapped without a name is called
     by its category and kilometre, never by the line, whose text holds the
-    minutes and the rider's notes (slice 8b task 2). A position in a town is
-    called by the town (task 9); any other position has no place, and the line
+    minutes and the rider's notes (D-83). A position in a town is
+    called by the town (D-83); any other position has no place, and the line
     is all there is to call it by.
     """
     reading, outcome = candidate.reading, candidate.outcome
@@ -536,7 +536,7 @@ def _stop_name(candidate: StopCandidate) -> str:
 # The overnight's detour is ridden out and back, folded into its day as
 # distance (D-49): twice the straight-line offset of the nearest area. Kept
 # as it was built when the stops' reach budget gave way to their detour time
-# (slice 8d P3).
+# (D-86).
 OVERNIGHT_DETOUR_FACTOR = 2.0
 
 
@@ -550,7 +550,7 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
 
     A stop the rider named without a length is counted at zero -- nobody gave a
     figure, so none is invented -- and says so; the merge of marks then gives it
-    the minutes of a rule mark that folds into it (slice 8d decision 3).
+    the minutes of a rule mark that folds into it (D-85).
     """
     additions = []
     for candidate in candidates:
@@ -581,9 +581,9 @@ def _minutes_origin(reading: StopReading) -> str:
     """Where a rider's line's minutes come from (D-90): theirs, a source's, or none.
 
     A figure with the sources it was read from is the source's, put in the
-    request by the rider's yes (D-60, slice 8d P24); a figure alone is the
+    request by the rider's yes (D-60, D-68); a figure alone is the
     rider's, 0 included -- the rider riding past. No figure is none: zero, and
-    never the effort model's share (decision 6).
+    never the effort model's share (D-90).
     """
     if reading.minutes is None:
         return "none"
@@ -605,7 +605,7 @@ def _assess(
     The same record a plan day has always carried -- the clock times the report
     reads, the stop budget's derivation, the additions and what placed them,
     time off the bike at either end (D-38, D-39) -- so a variant's day becomes
-    the plan's with nothing left to compute (slice 7e task 11).
+    the plan's with nothing left to compute (D-61).
 
     The overnight's detour is folded into the day it belongs to as a costed
     distance (D-49). A day whose climbing is unmeasured under a model that reads
@@ -762,7 +762,7 @@ def _place(
     adjustments: Sequence[BreakAdjustment] = (),
 ) -> tuple[list[PlannedStop], dict[str, Any], list[StretchBackups]]:
     """The day's stops through the one placement step (D-40), what it was run with,
-    and the backups between them (slice 8d task 7).
+    and the backups between them (D-88).
 
     The legs are the view's, at the trip's pace -- the same ones that budgeted
     the day -- so a break moves by the figures that placed it.
@@ -806,7 +806,7 @@ def _place(
         settle=settle,
         move=move,
         # The readings are for a named variant; an area break already offers its
-        # stretch (slice 7b, D-65).
+        # stretch (D-65).
         reading_h=None if area_h is not None else AREA_STRETCH_H,
         priority=context.priority,
     )
@@ -855,7 +855,7 @@ def _folded_away(
 ) -> list[tuple[Place, str]]:
     """The services inside the window of each mark the merge folded into a rider's stop.
 
-    What the fold took a stop away from (slice 8d task 8): the rest the rider's
+    What the fold took a stop away from (D-89): the rest the rider's
     Platforma stop absorbed was due beside Rabat, the only shop for 45 km.
     """
     lost: list[tuple[Place, str]] = []
@@ -1046,7 +1046,7 @@ def propose_variants(
     one; within each, by day count and strategy. The order between them past
     that is the agent's.
 
-    With a ``context`` each day's stops are placed (slice 7e task 9): a place
+    With a ``context`` each day's stops are placed (D-58): a place
     where one is in reach, a position with its search where none is, the
     rider's resolved stops as decided ones. And one more variant is added --
     the first one's split, area-based: each break a stretch of
@@ -1139,7 +1139,7 @@ def adjust_variant(
     context: StopContext,
     adjustments: Sequence[BreakAdjustment],
 ) -> tuple[StageVariant | None, list[Issue]]:
-    """The selected variant again, with §6's adjustments applied (slice 7e task 15).
+    """The selected variant again, with §6's adjustments applied (D-60).
 
     Recomputed from the variant's own split rather than edited, so the whole set
     of adjustments is applied each time and nothing stacks. Neither adjustment
@@ -1247,8 +1247,8 @@ def adjust_variant(
     )
     issues += _adjustments_removed(variant, adjusted, by_day, context.discovered)
     # A settle whose detour is longer than the break is recorded in the day's
-    # placement, and the response is what the agent reads: slice 8's second
-    # route settled Dino 705 m off the track and nothing on the wire said so.
+    # placement, and the response is what the agent reads: a run on route 2
+    # settled Dino 705 m off the track and nothing on the wire said so.
     issues += [
         Issue(**found)
         for day in adjusted.days
@@ -1265,14 +1265,14 @@ def _adjustments_removed(
     by_day: Mapping[int, Sequence[BreakAdjustment]],
     discovered: Discovered,
 ) -> list[Issue]:
-    """The services a day's moves and settles took its breaks off (slice 8d task 8).
+    """The services a day's moves and settles took its breaks off (D-89).
 
     Read against the selected variant's day, break by break: a moved or settled
     break that took a shop or food place before and none of that category
     after is what the adjustment took away, and ``only_service_removed`` says
     so where no stop takes it and it is the stretch's only one. A decline is
-    the rider's or the agent's no to that place, not a removal. Slice 8's first
-    route-2 run moved break 1 from Rabat (km 22.3), the only shop before the
+    the rider's or the agent's no to that place, not a removal. A run on route 2
+    moved break 1 from Rabat (km 22.3), the only shop before the
     meal, to a pond shore, and nothing said so.
     """
     places = {f"{p.osm_type}/{p.osm_id}": p for p in discovered.places}
@@ -1313,7 +1313,7 @@ def _move_issue(
     spans: Mapping[int, Span],
     pacing: TripPacing,
 ) -> Issue | None:
-    """Why a ``move`` cannot be applied, or None where it can (slice 7b, D-65).
+    """Why a ``move`` cannot be applied, or None where it can (D-65).
 
     A move stays inside the day and within A-18's riding minutes either side of
     the break's mark: further than that changes where the day's time goes,
@@ -1378,7 +1378,7 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
 
     Each entry lists the day's labelled windows (D-83), the one the day ends in
     first, so the agent proposes where the minutes go -- "20 min in Świdnica" --
-    against the room it lists (slice 8d decision 7).
+    against the room it lists (D-68).
     """
     if limits.max_day_duration_h is None and limits.max_finish_time is None:
         return []
@@ -1454,7 +1454,7 @@ def with_daylight(
     end of civil twilight at its end, in the request's ``time_zone`` (A-03,
     computed by :func:`clock.sun_times`). Riding that ends after civil dusk is
     ``finish_after_dusk``, a warning: whether a day has to end in daylight is
-    not decided (docs/plan/engineering.md § *Daylight*), and an unstated rule
+    not decided (D-75), and an unstated rule
     is not a hard limit. ``finish_time`` is read, the riding day's end with its
     buffer, so the warning is the cautious reading; a walk after the ride is
     off the bike and not counted.

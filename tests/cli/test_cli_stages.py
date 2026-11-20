@@ -1,4 +1,4 @@
-"""Tests for propose-stages (slice 7e task 8, increment 3)."""
+"""Tests for propose-stages (D-57, increment 3)."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def test_missing_candidates_for_mandatory_stops_is_said(capsys, tmp_path, single
     assert "stop_candidates_missing" in _issue_codes(envelope)
 
 
-# --- the selection and the plan built from it (slice 7e task 10) ------------------
+# --- the selection and the plan built from it (D-59) ------------------
 
 
 def _proposed(capsys, tmp_path, single_day_gpx, **request) -> tuple[str, dict]:
@@ -276,7 +276,7 @@ def test_save_plan_refuses_judgements_that_do_not_match_the_days(capsys, tmp_pat
     assert "judgement_count_mismatch" in _issue_codes(envelope)
 
 
-# --- §6's adjustment (slice 7e task 15) -------------------------------------------
+# --- §6's adjustment (D-60) -------------------------------------------
 
 
 def test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it(
@@ -324,7 +324,7 @@ def test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it
     code, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
     assert code == EXIT_OK, saved
     assert saved["data"]["adjustment"] == "stages/adjustment-v1.json"
-    # Slice 7e run 1: the message named the selection and not the adjustment
+    # A recorded run: the message named the selection and not the adjustment
     # the days came from, though the row was right.
     assert "stages/adjustment-v1.json adjusted it" in saved["message"]
     plan = json.loads(Path(saved["data"]["path"]).read_text())
@@ -381,7 +381,7 @@ def _write_research(run: str, plans: int, merged_for: str | None) -> None:
 
 
 def test_adjust_variant_refuses_research_planned_and_never_merged(capsys, tmp_path, single_day_gpx):
-    """Slice 8's run: a refused merge left the pass-1 list, and the adjustment read it (D-71)."""
+    """A recorded run: a refused merge left the pass-1 list, and the adjustment read it (D-71)."""
     run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
     _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
     _write_research(run, plans=2, merged_for="research-plan-001.json")
@@ -424,7 +424,7 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
     """The mapping is read off the per-document rows, through the chain that builds a plan.
 
     report -> plan version -> selection -> proposal -> pass and route table
-    (slice 7d task 6, rebuilt on slice 7e's chain in task 11).
+    (D-45, on D-61's chain).
     """
     run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
     _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
@@ -452,7 +452,7 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
 def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
     capsys, tmp_path, single_day_gpx
 ):
-    """Procedure §6: one buffer for the trip, the agent's setting, set at §4 (slice 7e task 16)."""
+    """Procedure §6: one buffer for the trip, the agent's setting, set at §4 (D-60)."""
     cafes = [_found("Bar", 40.3, osm_id=501), _found("Bistro", 40.8, osm_id=502)]
     run = _staged_run(
         capsys,
@@ -568,7 +568,7 @@ def test_an_unreadable_track_leaves_the_suns_times_unknown(capsys, tmp_path, sin
 
 
 def test_the_stage_responses_carry_each_day_as_compact_rows(capsys, tmp_path, single_day_gpx):
-    """slice 8c § Top priority: the day's stops readable from the response, no script.
+    """D-02c: the day's stops readable from the response, no script.
 
     Every figure is the document's, and a break carries the id an adjustment
     names it by, also after a decline settles it elsewhere.
@@ -630,7 +630,7 @@ def test_the_stage_responses_carry_each_day_as_compact_rows(capsys, tmp_path, si
 def test_query_break_lists_what_a_break_could_take_with_its_figures(
     capsys, tmp_path, single_day_gpx
 ):
-    """slice 8c § Top priority: the candidates in reach of a break, from code."""
+    """D-60, D-02c: the candidates in reach of a break, from code."""
     cafes = [_found("Bar", 40.3, osm_id=501), _found("Bistro", 40.8, osm_id=502)]
     run = _staged_run(
         capsys,
@@ -665,7 +665,7 @@ def test_query_break_lists_what_a_break_could_take_with_its_figures(
 def test_a_request_that_is_not_a_single_day_needs_a_pass_that_searched_overnight(
     capsys, tmp_path, single_day_gpx
 ):
-    """Slice 8b decision 8: no overnight searched is unknown, not nowhere to stay."""
+    """D-84: no overnight searched is unknown, not nowhere to stay."""
     run = _searched_run(
         capsys, tmp_path, single_day_gpx, [_found("Bar", 10.0, category="food")], {"food": 1200.0}
     )
@@ -689,7 +689,7 @@ def test_a_request_that_is_not_a_single_day_needs_a_pass_that_searched_overnight
     assert _issue_codes(envelope) == {"overnight_not_searched"}
 
 
-# --- the §4.1 reading of a day's supplies gap (slice 8d task 7, D-88) --------
+# --- the §4.1 reading of a day's supplies gap (D-88) --------
 
 
 def _gap_readings(capsys, tmp_path, single_day_gpx, **request) -> list[dict]:
@@ -728,7 +728,7 @@ def test_a_stated_resupply_rhythm_is_not_asked_about_again(capsys, tmp_path, sin
     assert _gap_readings(capsys, tmp_path, single_day_gpx, preferences=stated) == []
 
 
-# --- the meal in a food gap (slice 8d task 8) ---------------------------------
+# --- the meal in a food gap (D-89) ---------------------------------
 
 
 def test_a_meal_whose_window_holds_no_food_is_a_reading_with_the_food_either_side(
@@ -764,7 +764,7 @@ def test_a_meal_with_food_in_its_window_is_no_reading(capsys, tmp_path, single_d
     assert not [r for r in readings if r["reading"] == "meal_in_food_gap"]
 
 
-# --- a settle an earlier selection made (slice 8d task 8) ----------------------
+# --- a settle an earlier selection made (D-89) ----------------------
 
 
 def _settled_on_dino(capsys, tmp_path, single_day_gpx) -> str:
@@ -905,7 +905,7 @@ def test_propose_stages_reports_a_fold_off_the_only_shop_once_with_its_variants(
     assert "Rabat" in issue["message"]
 
 
-# --- spare time the rider agreed (slice 8d task 10, D-68) ----------------------
+# --- spare time the rider agreed (D-68) ----------------------
 
 
 def _spare_time_run(capsys, tmp_path, single_day_gpx, taken: dict, lines=(), resolve=()) -> str:
@@ -954,7 +954,7 @@ AGREED = {"day": 1, "minutes": 20, "stated": "Yes, 20 min."}
 
 
 def test_save_plan_refuses_agreed_minutes_no_stop_line_holds(capsys, tmp_path, single_day_gpx):
-    """Slice 8's second run: "yes, 20 min" reached the day only as lines nothing checked."""
+    """A recorded run: "yes, 20 min" reached the day only as lines nothing checked."""
     run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
 
     code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)

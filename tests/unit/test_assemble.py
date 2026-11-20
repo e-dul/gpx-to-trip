@@ -1,10 +1,10 @@
-"""A plan's day from a stage variant's day (slice 7e tasks 10 and 11)."""
+"""A plan's day from a stage variant's day (D-59, D-61)."""
 
 from __future__ import annotations
 
 from gpx_to_trip.models import DayJudgement, OvernightArea
 
-# --- a judgement over a variant's day (slice 7e task 10) ---------------------------
+# --- a judgement over a variant's day (D-59) ---------------------------
 
 
 def test_a_judgement_over_a_variant_day_adds_and_never_clears_what_the_variant_said():

@@ -1,4 +1,4 @@
-"""R4: the research workers' path hook (.claude/hooks/worker-paths.py).
+"""D-91: the research workers' path hook (.claude/hooks/worker-paths.py).
 
 Run as the harness runs it, a subprocess reading the hook's JSON on stdin, so
 what is tested is the exit code a worker's call meets.

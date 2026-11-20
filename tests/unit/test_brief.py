@@ -1,4 +1,4 @@
-"""The brief, derived from the plan (slice 8a § *The controlled brief*)."""
+"""The brief, derived from the plan (D-79)."""
 
 from __future__ import annotations
 
@@ -228,7 +228,7 @@ def test_the_example_result_is_valid_and_shows_every_field_a_worker_writes():
 
 
 def test_the_example_result_names_no_real_place():
-    """Slice 8a's second run: the example's 'Siedlec' became a worker's search query."""
+    """A recorded run: the example's 'Siedlec' became a worker's search query."""
     import json
     import re
     from pathlib import Path

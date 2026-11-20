@@ -26,7 +26,7 @@ _POSITION_TOLERANCE_KM = 0.5
 # How far from the preferred distance a day may end before its boundary needs a
 # reason: one route-bins row, the width a stage boundary is chosen at (D-23).
 # A constant rather than the stages document's figure, because a plan on the
-# rider's own boundaries has no stages document (slice 7e task 10).
+# rider's own boundaries has no stages document (D-59).
 BOUNDARY_TOLERANCE_KM = 1.0
 
 # A check reports an outcome; an issue reports a gravity. The two vocabularies
@@ -100,8 +100,8 @@ class ValidationReport:
         repeating it here in a second vocabulary invites the two to disagree.
         Each check is keyed ``check`` and ``outcome`` on the wire, the words the
         project uses for them: ``status`` beside the envelope's own ``status``
-        read as the envelope's, and slice 7e's run 2 read neither name nor
-        outcome out of a list keyed ``code`` (docs/plan/slice-8c.md).
+        read as the envelope's, and a recorded run read neither name nor
+        outcome out of a list keyed ``code``.
         """
         return {
             "checks": [
@@ -755,7 +755,7 @@ def _check_stop_hours_allow_the_arrival(plan: Plan) -> CheckResult:
     disagree with the one the choice was made on.
 
     A warning, not a failure. ``opening_hours`` is crowd-sourced and the run
-    holds it as a lead -- the slice-6 run met a mapped ``Apr-Oct`` that was
+    holds it as a lead -- a run on route 1 met a mapped ``Apr-Oct`` that was
     wrong about November -- so a plan contradicting it is a thing to settle and
     not a defect established. What would be a defect is the run holding the
     contradiction and saying nothing, which is what this removes.
@@ -816,7 +816,7 @@ def _check_stops_avoid_declined_places(plan: Plan) -> CheckResult:
     Placement never takes a declined place and ``resolve-stops`` refuses a line
     naming one, so a stop holding one came in by a settle or by hand. A failure:
     the rider said no to the place, and a plan that stops there anyway is not
-    the plan they asked for (slice 8d closing run 1). Read off each stop's
+    the plan they asked for (D-67). Read off each stop's
     recorded ``place_ref``; a stop with none names no place and passes.
     """
     declined = set(plan.request.preferences.declined_places)
@@ -1016,7 +1016,7 @@ def _check_request_reaches_the_plan(
     joins on ``candidate_id`` and never on a name: a stop answers a candidate
     because it says so, and a line no stop answers has to be in
     ``unresolved_stops``. Whether the stop sits where the candidate resolved
-    is not checked here -- that is §6's (slice 7e task 15).
+    is not checked here -- that is §6's (D-60).
     """
     code = "request_reaches_the_plan"
     if candidates is None:

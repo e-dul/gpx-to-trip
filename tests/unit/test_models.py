@@ -380,7 +380,7 @@ def test_a_rider_fact_the_model_does_not_know_is_refused():
 
 
 def test_an_extra_category_is_one_discovery_fetches_only_on_demand():
-    """Slice 8b decision 8: the first pass is searched whatever the request says."""
+    """D-84: the first pass is searched whatever the request says."""
     base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
     request = TripRequest.model_validate(
         {**base, "preferences": {"extra_categories": ["water", "toilets"]}}
@@ -392,7 +392,7 @@ def test_an_extra_category_is_one_discovery_fetches_only_on_demand():
 
 
 def test_records_saved_before_0_14_still_read():
-    """D-31's reach figures are dropped and "rule" reads as the effort model (slice 8d)."""
+    """D-31's reach figures are dropped and "rule" reads as the effort model (D-86)."""
     from gpx_to_trip.models import NearestCandidate, StopPlacement, StopSearch
 
     placement = StopPlacement.model_validate(

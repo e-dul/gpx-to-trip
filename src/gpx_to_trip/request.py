@@ -431,7 +431,7 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
 
 
 def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
-    """Each day's agreed spare minutes a plan does not place (slice 8d task 10, D-68).
+    """Each day's agreed spare minutes a plan does not place (D-68).
 
     The day's stops answering the entry's lines -- joined by ``candidate_id``,
     never by name -- hold the minutes it agreed, or the plan is refused,

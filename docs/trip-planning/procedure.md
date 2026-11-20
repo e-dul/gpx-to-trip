@@ -1,8 +1,8 @@
 # Trip-planning operating procedure
 
 Version: 1.9v
-Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built in
-slice 7e (D-57 to D-61; docs/plan/history.md). §9 condensed 2026-11-14 to cite
+Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built
+(D-57 to D-61). §9 condensed 2026-11-14 to cite
 the report template, its obligations unchanged. 1.4v adds §6's reading of
 what a stop is for against what is near it, and the agent's move of a break
 (D-65). 1.5v adds §4.1, one exchange with the rider before research: what
@@ -10,12 +10,12 @@ research spends on (D-67, experimental), a rider's stop whose place does not
 serve its purpose, and a day's room before its deadline (D-68); and §9 says
 what the buffer means only where it bears on a deadline. 1.6v has §4.1 ask
 for the minutes with a yes to spare time (L-12). 1.7v makes research a funnel
-per topic: §4.1's research question is its stage 4, shown from what the first
-stages left, no longer experimental, and taking additions and declines as well
-as subtractions (D-67, D-82); §5 is its stage 5 (D-77–D-79), and a result
+per topic: §4.1's research question is its fourth step, shown from what the
+first steps left, no longer experimental, and taking additions and declines as well
+as subtractions (D-67, D-82); §5 is its selection (D-77–D-79), and a result
 contradicting the rider's interests goes to the rider before §6. 1.8v puts
 the placement of a day's agreed spare minutes into that same message, so
-placing them costs no separate exchange. 1.9v (slice 8d) has §4.1 put a day
+placing them costs no separate exchange. 1.9v has §4.1 put a day
 below the effort floor to the rider (`stop_time_below_effort_floor`, D-85), and
 places a break inside its window by the detour it takes, counted in the day
 (D-86, in place of D-31's reach budget); every day lists its backups between
@@ -524,7 +524,7 @@ R-04 says what such a suggestion contains.
 - **Takes:** the selected variant (§4) with its readings and its days' room
   before their deadline; each day's candidates as research's first stages left
   them — cut, ordered, and each with what its own references say it is
-  (docs/plan/engineering.md § *Research is staged*); where along the route a
+  (D-78's funnel); where along the route a
   rider can resupply and where not; the rider's preferences.
 - **Gives:** one exchange with the rider, and its answer in the request record
   or in a note.
@@ -555,8 +555,8 @@ R-04 says what such a suggestion contains.
 The questions, asked together because each is answerable only once the days
 exist and before research spends anything:
 
-- **What research spends on** — the funnel's stage 4 (D-67). Show what the
-  first stages left: how many places of each kind, then the places research
+- **What research spends on** — the funnel's research question (D-67). Show what
+  the first steps left: how many places of each kind, then the places research
   would take, each with what its own reference says it is — labelled as the
   crowd-sourced line it is — the claims research would settle about it and
   what the run already holds on each. For the services, the meal and the
@@ -616,13 +616,13 @@ Research in depth what the chosen stages can actually reach, within a bounded
 scope. This is the expensive pass; §3 established where places are and how
 many, not what a place is.
 
-**Research is a funnel per topic**, each stage with its own claim and its own
-bar: docs/plan/engineering.md § *Research is staged* holds the stage table.
+**Research is a funnel per topic**, each step with its own claim and its own
+bar: D-78 holds the table of steps.
 Places to see and services each have a worker, a quota and claims of their
-own, and neither borrows from the other (D-36). Stages 1 to 4 have run by now
-— the cut, the order, the places' own references, the rider's checkpoint
-(§4.1) — so this step is stage 5: the selection recorded as a research plan,
-a floor and a cap per candidate (D-77), and one brief per topic derived from
+own, and neither borrows from the other (D-36). The cut, the order, the
+prefetch and the research question (§4.1) have run by now, so this step is
+the selection: the candidates recorded as a research plan, a floor and a cap
+per candidate (D-77), and one brief per topic derived from
 it (D-79). A service is a candidate where the selected day turns on it — its
 meal, or the one backup of a stretch between its stops (D-88) — or where the
 rider asked for one. Whether water is available is
@@ -651,8 +651,7 @@ is spent returning a verdict the planner already reached (D-70). Three
 obligations follow from both being in flight rather than one:
 
 - Two workers in one plan have a name each: a result is filed under its worker
-  and its plan's version (D-71), so one name for both could not tell them apart
-  (docs/plan/future.md § *N workers on one topic*).
+  and its plan's version (D-71), so one name for both could not tell them apart.
 - **A worker that fails or returns nothing is its own outcome, named per
   topic.** The silence of one must never read as the other's answer. Say which
   topic had evidence, which had none, and whether none means nothing was found

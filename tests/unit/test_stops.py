@@ -126,7 +126,7 @@ def test_the_order_is_the_weight_then_the_smaller_detour():
 
 
 def test_a_candidate_further_along_inside_the_window_costs_nothing_for_it():
-    """The town slice 4's run threw away: 2 km on, and nearer the track."""
+    """The town a run on route 1 threw away: 2 km on, and nearer the track."""
     bielawa = _candidate("Bielawa Frankowskiego", 38.38, offset_m=14.0, category="rest")
 
     matches = match_stops([_at(36.32, "rest", 10.0)], [bielawa], {"rest": ["rest"]})
@@ -186,7 +186,7 @@ def test_matching_is_deterministic_for_identical_candidates():
 
 
 def test_the_roofed_place_wins_on_its_weight():
-    """The slice-4 case: two rest places a few metres apart; the shelter is the better stop."""
+    """The route-1 case: two rest places a few metres apart; the shelter is the better stop."""
     shelter = _candidate(None, 10.536, offset_m=47.1, category="rest")
     shelter.tags["amenity"] = "shelter"
     picnic = _candidate(None, 10.536, offset_m=43.2, category="rest")
@@ -313,7 +313,7 @@ def test_a_matched_stop_records_the_detour_the_weight_and_its_components():
 
 
 def test_a_stop_that_stayed_a_position_carries_a_search_and_a_placement_without_a_place():
-    """Which rule placed it is known (slice 8d P1); a detour to a place nothing took is not."""
+    """Which rule placed it is known (D-85); a detour to a place nothing took is not."""
     far = _candidate("Cafe", 26.0, offset_m=400.0)
 
     placed = _place_stops(_day(_derived(20.0)), _discovered(far), {"meal": ["food"]})
@@ -490,7 +490,7 @@ def _with_hours(place: Place, value: str) -> Place:
 
 
 def test_an_open_candidate_outranks_one_mapped_shut_at_the_arrival():
-    """The slice-6 fault: a midday meal given to a place mapped Mo-Th off.
+    """A recorded fault: a midday meal given to a place mapped Mo-Th off.
 
     Half a weight, not a veto: it decides between candidates of comparable
     cost, which is where the fault happened, and a shut place much nearer than
@@ -706,7 +706,7 @@ def test_a_decided_stop_names_its_place_with_an_osm_reference():
     """Where a decision states the join: the pair a Candidate carries (D-37).
 
     Not in source_ids. A place reference is not a source record, and a plan
-    citing one fails source_ids_resolve -- which the slice-6a run met on the
+    citing one fails source_ids_resolve -- which a run on route 1 met on the
     first real decided stop.
     """
     fort = _candidate("Fort Ostrog", 30.2, offset_m=180.0, category="attraction")
@@ -729,7 +729,7 @@ def test_a_decided_stop_names_its_place_with_an_osm_reference():
 
 
 def test_a_decided_stop_s_note_keeps_mapped_hours_apart_from_its_research():
-    """Slice 7e run 1: a verified opening sat beside "opening hours are unknown".
+    """A recorded run: a verified opening sat beside "opening hours are unknown".
 
     The reading is of the mapped value alone, so the note says so and names the
     research sources it did not read.
@@ -757,7 +757,7 @@ def test_a_decided_stop_s_note_keeps_mapped_hours_apart_from_its_research():
 
 
 def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():
-    """The slice-6a run measured this: 13:52 for a stop the rider reaches at 14:50."""
+    """A recorded run measured this: 13:52 for a stop the rider reaches at 14:50."""
     fort = _with_hours(
         _candidate("Katedra", 64.651, offset_m=460.0, category="attraction"),
         "10:00-12:00,15:30-17:45",
@@ -788,7 +788,7 @@ def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():
     assert visit["placement"]["hours"]["reading"] == "shut"
 
 
-# --- a rider's stop: does the place serve its purpose? (slice 7b, D-65) ------------
+# --- a rider's stop: does the place serve its purpose? (D-65) ------------
 
 
 def _lunch_at(place: Place) -> tuple[str, dict]:
@@ -882,7 +882,7 @@ def test_from_a_point_the_smaller_detour_comes_first_then_the_nearer():
 
 
 def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_it():
-    """Pass 8b-1 P1-13, `stages-v2`: the rule meal matched at km 39.904 for its 2.00 h mark
+    """A recorded run, `stages-v2`: the rule meal matched at km 39.904 for its 2.00 h mark
     and the rider's lunch at km 39.94 both read 12:14; the lunch is after the meal's 30 min."""
     from gpx_to_trip.schedule import Leg
 
@@ -923,7 +923,7 @@ def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_i
     assert rider["arrival"] == "11:29"
 
 
-# --- backups between stops (slice 8d task 7, A-20) ---------------------------
+# --- backups between stops (D-88, A-20) ---------------------------
 
 
 def _shop(at_km: float, osm_id: int, offset_m: float = 100.0, category: str = "supplies") -> Place:

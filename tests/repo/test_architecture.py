@@ -109,7 +109,7 @@ def test_only_overpass_and_prefetch_touch_the_network():
     """The rest of the package, and the test suite, run without a connection.
 
     Two network modules, each fetching what OpenStreetMap holds -- discovery's
-    queries, and stage 3's fetch of a place's own tagged references (D-80) --
+    queries, and the prefetch's fetch of a place's own tagged references (D-80) --
     each imported by one command group and neither through the other.
     """
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}

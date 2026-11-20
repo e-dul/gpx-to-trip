@@ -47,7 +47,7 @@ def full_request_path() -> Path:
 def scratch_run(capsys, tmp_path):
     """A run for a call that must record into one, where the run is not the subject.
 
-    ``evaluate-day`` writes its schedule into a run (task 4), so a test of its
+    ``evaluate-day`` writes its schedule into a run, so a test of its
     arithmetic still needs somewhere to write. The run is created through the
     CLI like any other, and the response it prints is consumed here so a test
     reading ``capsys`` afterwards sees only its own call.

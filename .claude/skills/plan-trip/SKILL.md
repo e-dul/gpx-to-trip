@@ -236,7 +236,7 @@ the source record, and `events.jsonl` marks the query `cached` with it.
   `preferences.extra_categories` (water, toilets). The call carries every
   category the run's newest pass answered and fetches only what is missing,
   into a new pass. There is no flag for it: what is searched is the request's
-  (slice 8b decision 8, D-84).
+  (D-84).
 - A category not searched (`status: not_searched`) or failed is **unknown, not
   empty**, and stays
   visible: a break that could have been answered by it names it (D-25).
@@ -266,8 +266,7 @@ the source record, and `events.jsonl` marks the query `cached` with it.
   the pass used — `data.endpoint` with `/interpreter` replaced by `/status`; a
   server reporting itself busy means the count is unknown, not zero, and the
   run has to say so. A status page that times out or returns a 502 is itself
-  that answer: both happened while the interpreter beside it was answering
-  (docs/plan/future.md § Rotating Overpass instances).
+  that answer: both happened while the interpreter beside it was answering.
 - A category given up on after HTTP 502, 503 or 504 is a **loaded server, not a
   bad query**. The status page says so in those words when it happens, and the
   only remedy is to wait and ask again — the single retry is five seconds,
@@ -397,7 +396,7 @@ uv run gpx-to-trip propose-stages --run <run>
 `save-research-plan`. Each needs the days, and none may wait until research
 has spent anything. **A choice that does not fit the question tool's options
 is never cut to fit**: split it over two questions, or name what you left out
-in the question itself (slice 8: Żmigród dropped from a five-way choice
+in the question itself (a recorded run: Żmigród dropped from a five-way choice
 without a word). Judgement; nothing checks it.
 
 - **What research spends on** (D-67), from step 5a's ranking and prefetch

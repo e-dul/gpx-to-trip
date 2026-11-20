@@ -136,7 +136,7 @@ def _add_save_research_plan(subparsers: Any) -> None:
         default=True,
         help=(
             "Hand the run's prefetched summaries to the workers in their briefs (default). "
-            "--no-prefetch switches stage 3 off for comparison: the workers get the same "
+            "--no-prefetch switches the prefetch off for comparison: the workers get the same "
             "references as starting points and open them within their quotas. Each brief "
             "records which."
         ),
@@ -184,8 +184,8 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         budget=budget,
         allocated_before=sum(plan.allocated() for plan in earlier if plan.budgeted()),
     )
-    # Stages 1 and 2 are the deep pass's precondition: the plan names the
-    # ranking it selected from and states each departure (slice 8a).
+    # The cut and the order are the deep pass's precondition: the plan names
+    # the ranking it selected from and states each departure (D-78).
     ranking_read = document_read(run, RANKING)
     try:
         ranking = read_ranking(ranking_read.path) if ranking_read.path else None
@@ -296,8 +296,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         # A topic with no candidates gets no worker: its outcome is written
         # here, with the figures it rests on, and only the rest are briefed.
         "not_delegated": not_delegated,
-        # One per delegated topic, derived from this plan (slice 8a § *The
-        # controlled brief*). The delegation names the worker and the path.
+        # One per delegated topic, derived from this plan (D-79). The delegation names the worker and the path.
         "briefs": briefs,
         "ranking": plan.ranking,
         "preferences": _echoed_preferences(preferences, request_path),
@@ -339,7 +338,7 @@ def _write_worker_contract(run: Any) -> Path:
     """Write the WorkerResult schema into the run, once, for the briefs to name.
 
     A worker has no shell to run `schema`, and reading models.py for three
-    models cost it 90 KB (slice 7e run 1). The schema comes from the code, so it
+    models cost it 90 KB in a recorded run. The schema comes from the code, so it
     cannot drift from what save-worker-result checks, and one run is one tool
     version, so the first plan's copy holds for every later one.
     """
@@ -361,8 +360,7 @@ def _write_not_delegated(
     """Save the outcome of each topic the plan gave no candidates, without a worker.
 
     Delegating such a brief cost a worker run to return a verdict the planner
-    had already reached from the run's own figures (slice 7f's closing run,
-    pass 2). The figures are the discovery pass's per-category gaps, so what the
+    had already reached from the run's own figures, in a recorded run. The figures are the discovery pass's per-category gaps, so what the
     saved result says is read rather than retyped (D-70).
     """
     empty = [topic for topic in plan.topics if not topic.candidates]
@@ -411,7 +409,7 @@ def _write_briefs(
     """Emit one brief per delegated topic, derived from the plan and stored beside it.
 
     Nothing edits a brief: a wrong one is fixed in the plan and emitted again
-    (slice 8a § *The controlled brief*). A candidate whose every claim the
+    (D-79). A candidate whose every claim the
     run's merged research already settled is left out of it, and named.
 
     The newest prefetch is used only when it was made from the ranking the
@@ -495,7 +493,7 @@ def _write_briefs(
                 "prefetch": state,
                 "prefetched": sum(1 for c in brief.candidates if c.prefetched),
                 "output_path": brief.output_path,
-                # Measured against the 65k and 41k worker tokens (slice 8a).
+                # Measured against the 65k and 41k worker tokens of a recorded run.
                 "bytes": size,
             }
         )
@@ -586,7 +584,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         None,
     )
     # The brief this result answers: the worker's newest, when it was emitted
-    # by the plan the result is saved against (slice 8a § *The controlled brief*).
+    # by the plan the result is saved against (D-79).
     brief_row = run.latest_document(BRIEF, discriminator=_slug(result.worker))
     brief: WorkerBrief | None = None
     try:
@@ -619,7 +617,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     # value the worker wrote is replaced, and with no plan it is unknown.
     elapsed: float | None = None
     # From the brief's write where there is one, so the figure stops counting
-    # the coordinator composing the delegation (slice 8a).
+    # the coordinator composing the delegation.
     began = brief.created_at if brief is not None else plan.created_at if plan else None
     if began is not None:
         gap = (datetime.now(UTC) - began).total_seconds()
@@ -737,7 +735,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
             "elapsed_since_plan_s": result.elapsed_since_plan_s,
         },
         # Per candidate, from the records that name it: the worker's own, since
-        # nothing carried in from the register was spent (slice 8a).
+        # nothing carried in from the register was spent (D-64).
         "spend": candidate_spend(result, topic, planned=planned),
         "brief": brief_relative,
         "budget_note": result.budget_note,
@@ -1160,7 +1158,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
 
     # The newest plan must be answered in full before anything is merged: a
     # refused result left on disk otherwise merges as whatever an earlier pass
-    # saved (slice 8's run, D-71). Checked on results passed by hand as well.
+    # saved (D-71). Checked on results passed by hand as well.
     unanswered = unanswered_topics(results, plans[-1]) if plans else []
     if unanswered:
         return Result.from_issues(
@@ -1251,7 +1249,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
 
 
 def _prefetched_source_ids(run: Run) -> set[str]:
-    """The ids of every record stage 3's prefetch wrote: code's fetches, no worker's spend."""
+    """The ids of every record the prefetch wrote: code's fetches, no worker's spend."""
     ids: set[str] = set()
     for row in run.documents(PREFETCH):
         try:
@@ -1345,10 +1343,10 @@ def _fill_sources(run: Run, plan: Plan) -> tuple[Plan, list[str]]:
 
     It owes every source its days cite, and every source a worker marked
     ``conflicting``, cited or not: a conflict is a fact the plan may not drop
-    (D-28, ``worker_findings_reach_the_plan``). Slice 8's closing run on 0.5.0
+    (D-28, ``worker_findings_reach_the_plan``). A run on 0.5.0
     copied a conflicting `sights-s3` in by hand because only cited ones came.
 
-    Slice 7f's closing run and both runs of slice 8 failed
+    Three recorded runs failed
     ``source_ids_resolve`` on the discovery records the stops carry, and every
     run merged them, and the workers' sources, into the draft by a script. An
     id the run does not hold is left out, so the check still fails on it: a
@@ -1391,7 +1389,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         return Result.input_error("save-plan", "invalid_plan", f"Could not read the plan: {exc}")
 
     # Built from the run's selection where nothing else gives the days: the
-    # variant the agent chose at the end of §4 (slice 7e task 10).
+    # variant the agent chose at the end of §4 (D-59).
     selection_read: DocumentRead | None = None
     variant_id: str | None = None
     adjustment_path: str | None = None
@@ -1412,7 +1410,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         )
 
     # A judgement and the request documents are the run's, so one from
-    # elsewhere would put text in the plan this run cannot show (task 10).
+    # elsewhere would put text in the plan this run cannot show (D-43).
     outside = inputs_outside(
         run,
         [
@@ -1449,7 +1447,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             f"Could not read the request record {request_read.path}: {exc}",
         )
     # The request is the record's, copied by the tool rather than retyped by
-    # the agent (slice 8: every run so far copied it into the draft by hand).
+    # the agent (every run before it copied it into the draft by hand).
     # A draft that carries one is still compared with the record.
     if "request" not in document:
         document["request"] = record.request.model_dump(mode="json")
@@ -1563,11 +1561,11 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
 def _settles_not_carried(
     run: Run, selection_path: str, adjustment_path: str | None, plan: Plan
 ) -> list[Issue]:
-    """Each settle of an earlier selection's adjustment the plan does not carry (slice 8d task 8).
+    """Each settle of an earlier selection's adjustment the plan does not carry (D-89).
 
     An adjustment is read only with the selection it was made against, so a
-    new proposal and selection leave the earlier settles behind. Slice 8's
-    second route-2 run settled ``d1-rest-3.00h`` on Dino km 64.7; the rider's
+    new proposal and selection leave the earlier settles behind. A run on route
+    2 settled ``d1-rest-3.00h`` on Dino km 64.7; the rider's
     later Dino line absorbed that break, and plan v2 was built without the
     adjustment and without a word. A settled place a rider's stop now holds is
     ``info`` -- the place is in the plan, by the rider's line; one no stop holds
@@ -1656,7 +1654,7 @@ def _selected_days(
             "save-plan", "selection_unreadable", f"Could not read {selection_read.path}: {exc}"
         )
     # §6's adjustment of this selection, where there is one: its variant is the
-    # selected one with the adjustments applied (slice 7e task 15). One of an
+    # selected one with the adjustments applied (D-60). One of an
     # earlier selection is not this one's, and is not read.
     selection_path = (selection_read.row or {}).get("path")
     adjustments = [
@@ -1908,7 +1906,7 @@ def _record_validation(
 
     Without this a verdict lived only in the response, so ``save-report``
     could name a plan whose checks never ran, or ran on an earlier version
-    (slice 7f, FLW-08/09). The binding is the row's ``derived_from``, the
+    (D-66). The binding is the row's ``derived_from``, the
     relation every document already uses, so a reader finds a plan's
     verdicts the way it finds anything else derived from it.
 
@@ -2159,7 +2157,7 @@ def _add_export_days(subparsers: Any) -> None:
     parser.add_argument("--name-prefix", default="day", help="Filename prefix (default: day).")
     # Required, and the destination is the run's own exports/: an unchecked
     # --out-dir could write a day's GPX anywhere while <run>/exports/ stayed
-    # empty, which is what that directory exists for (task 9).
+    # empty, which is what that directory exists for.
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_export_days)
 

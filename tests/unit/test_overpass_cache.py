@@ -312,7 +312,7 @@ def test_a_live_query_is_asked_once_and_then_served_locally(tmp_path):
 
 
 def test_a_tag_group_added_to_a_category_misses_only_its_own_chunks():
-    """Slice 8b decision 6: the query unit is a tag group, chunked from its own
+    """D-24: the query unit is a tag group, chunked from its own
     filter count, so one more group re-queries that group and nothing else."""
     track = load_track("example/single-day.gpx").points
     route_m = cumulative_distances_m(track)

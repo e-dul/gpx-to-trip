@@ -89,7 +89,7 @@ def test_a_line_with_nothing_to_slug_still_has_an_id():
 
 
 def test_the_slug_folds_as_every_compared_name_does():
-    """Slice 8: "Pałac Kornów" was ``paac-kornow``, the ł dropped by an ASCII encoding."""
+    """A recorded run: "Pałac Kornów" was ``paac-kornow``, the ł dropped by an ASCII encoding."""
     assert candidate_id("mandatory_stops", "Pałac Kornów").startswith("stop-palac-kornow-")
 
 
@@ -102,7 +102,7 @@ def test_a_long_line_gives_a_bounded_slug():
 
 
 def test_a_reading_may_carry_neither_a_name_nor_a_kilometre():
-    """A line that names no place is still read; it comes back unresolved (task 7)."""
+    """A line that names no place is still read; it comes back unresolved."""
     reading = StopReading.model_validate(
         _reading(line="Point out anything worth a look", name=None, kind="other")
     )
@@ -131,7 +131,7 @@ def test_a_reading_line_must_be_one_line():
 
 
 def test_the_readings_read_each_line_once_and_name_no_request_version():
-    """The version comes by `resolve-stops --request`, never inside the draft (task 4)."""
+    """The version comes by `resolve-stops --request`, never inside the draft."""
     readings = {"readings": [_reading(), _reading(name="Bielawa town")]}
     with pytest.raises(ValidationError, match="read more than once"):
         StopReadings.model_validate(readings)

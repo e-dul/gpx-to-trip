@@ -1,7 +1,7 @@
 # Slice 8c — the second consolidation: a lighter development session, a lighter planning session, then the code structure
 
-**Status: not started, and not designed yet.** A placeholder (owner,
-2026-11-14) so the commitment survives the session that made it. It runs
+**Status: part 1 designed 2026-11-20, not started; parts 2 and 3 not designed
+yet.** Opened as a placeholder (owner, 2026-11-14). It runs
 before slice 9 (PLAN.md § Slice order), as the consolidation slice the cadence
 in PLAN.md § Planning the next slice calls for; that section also
 names the registers to read and the shape this file takes once it is designed.
@@ -31,7 +31,7 @@ Measured 2026-11-20, in bytes with tokens as bytes ÷ 4:
 
 ## Order of the work (owner, 2026-11-20)
 
-Three parts, in this order. The aim of parts 1 and 2 is selective reading:
+Three parts, in this order, in one slice (owner, 2026-11-20). The aim of parts 1 and 2 is selective reading:
 each split leaves documents a reader takes one at a time, for the task at hand,
 and a reading list says which task needs which — not smaller files still read
 whole.
@@ -44,88 +44,172 @@ wait for the split; only its comparison against reading a topic's module does.
 
 ## Part 1 — a development session lighter, and the documents
 
-1. **The triage of docs/plan/engineering.md.** Each item is deleted if done,
-   sent to the slice that fixes it or to docs/plan/future.md if open, or kept
-   as a design note with the slice that will need it named. **First pass done
-   2026-11-20**: the done items, the notes slice 8d closed (P14's remainder is
-   in § *What slice 8d left out of stop placement*), the decided Overpass
-   notes, the declined decision register, and the items duplicated in this
-   file or in slice 9b deleted; 2,052 → 1,506 lines. **Second pass done
-   2026-11-20** (the owner's marks, each `[DONE?]` checked against the code):
-   1,506 → 873 lines. Done items deleted; open ones moved to
-   docs/plan/future.md § Engineering, not scheduled; the evaluation register
-   to slice 9; the audit agent and the report-prose check to slice 11; the
-   runtime sketch's remainder and the documentation checklist dropped.
-   **Triage done 2026-11-20.** Left in engineering.md: the open items, each
-   checked against the code; the stale code-structure notes, which 3.1
-   decides; the tools the coordinator still works around, in the tooling-gap
-   sections. The next triage is the next consolidation's (PLAN.md § Slice
-   order).
+**Designed 2026-11-20** (the owner's answers). The items keep their numbers,
+which other documents cite, and run in this order: 1.3's two cleanups, 1.4,
+1.5, 1.6, then 2.1 (pulled ahead), 1.7, and last 1.3's reading list, which
+names what the others produce.
+
+**The shape of a split** (owner): a document split by topic becomes a
+directory, with an `index.md` holding what every topic needs plus a table from
+id or topic to file, then one file per topic. This applies to
+`docs/specification/` (1.5), `docs/development/` (1.6, 1.7) and
+`docs/trip-planning/procedure/` (2.2). A split moves text verbatim in one
+commit. Trimming is a commit of its own, limited to what another layer already
+states, so that the move stays reviewable.
+
+1. **The triage of docs/plan/engineering.md.** **Done 2026-11-20**, in two
+   passes: 2,052 → 1,506 lines (the done items, the notes slice 8d closed, the
+   decided Overpass notes, the declined decision register, and the duplicates
+   of this file or slice 9b), then 1,506 → 873 lines (the owner's marks, each
+   `[DONE?]` checked against the code). The open items went to
+   docs/plan/future.md § Engineering, not scheduled. The evaluation register
+   went to slice 9, the audit agent and the report-prose check to slice 11. The
+   runtime sketch's remainder and the documentation checklist were dropped.
+   What is left are the open items, each checked against the code; the stale
+   code-structure notes, which 3.1 decides; and the tooling-gap sections. The
+   next triage belongs to the next consolidation.
 2. **PLAN.md reviewed again for smaller tasks** (owner, 2026-11-16). **Done
-   2026-11-20** (the owner's marks): 822 → 564 lines; the completed milestones
-   and the state-of-the-code section cut, the naming convention ticked
-   (verb-first, kept), the open items of §4 and §5 given to slices 10, 11 and
-   9, § Next action distilled. The next review of PLAN.md is 9a's and 9c's.
-   The one task it left here: §3.5's `command` on an unrecognised flag, still
-   `gpx-to-trip` (checked 2026-11-20).
-3. **The development session's fixed load.** CLAUDE.md § Orientation repeats
-   AGENTS.md's reading list; keep one and cite it. docs/executive-summary.md
-   (29 KB) deleted 2026-11-20 (docs/plan/history.md), its overnight-suggestion
-   contents moved into R-04. An active slice file holds its design and
-   its working log (slice-8b.md reached 32 KB); what is done moves to
-   docs/plan/history.md when the slice closes.
+   2026-11-20**: 822 → 564 lines. The completed milestones and the
+   state-of-the-code section were cut. The naming convention is kept
+   (verb-first). The open items of §4 and §5 went to slices 10, 11 and 9, and
+   § Next action was distilled. The next review is 9a's and 9c's. The one task
+   it left here, §3.5's `command` on an unrecognised flag, is 1.6's.
+3. **The development session's fixed load.**
+   - **First, two cleanups.** **Done 2026-11-20.**
+     - CLAUDE.md § Orientation is deleted, and CLAUDE.md cites AGENTS.md's
+       reading list, which is harness-neutral.
+     - docs/documentation.md § How a document stays current states the rule
+       for a slice file: one file holds the design and the working log, and
+       what is done moves to docs/plan/history.md when the slice closes. There
+       is no separate log file; `SLICE_LINES` warns.
+     - docs/executive-summary.md (29 KB) is already deleted (2026-11-20). Its
+       overnight-suggestion contents are in R-04.
+   - **Last, the reading list by task.** AGENTS.md's list becomes a table from
+     task to documents, for example: always; changing a command; stages and
+     stops; research; adding or amending a `D-`; tests; documentation. Each
+     row names the topic files of 1.5–1.7, not whole documents. *Done when*
+     measures its rows.
 4. **Code and schema text cite the specification, never a slice** (P1-24,
-   P1-25, pass 8b-1). 212 references to a slice or `docs/plan/` under `src/`
-   against 439 to `D-` (2026-11-20; 165 against 385 on 11-18, so still
-   growing). They reach the runtime agent through `schema --model` (6 of 8
-   schemas checked on 11-18: "slice 8a part 3", "slice 8b decision 8", "(task
-   7)"), and run artifacts carry internal numbering ("(stage 3)" in every
-   prefetched source's `limitations`; `ranking.py`'s funnel comments). A slice
-   file is deleted when it closes, so the citation dies with it. **The rule**
-   in docs/development.md § conventions: code and schema text cite
-   `R-`/`A-`/`D-`/`L-` or a procedure section. **A test** in `tests/repo/`
-   fails on `slice[- ]?\d`, `docs/plan/` or an internal "stage N" anywhere
-   under `src/`. **One sweep** of all of them (e.g. `_stop_name` in stages.py,
-   citing "slice 8b task 2" and "(task 9)"). Seven of them — cli_stages.py,
-   stops.py, four tests in `tests/cli/` and slice-11.md — cite this file's
-   § *Top priority*, the 0.6.0 tools, deleted 2026-11-20 as done; their
-   record is D-42 (amended 2026-11-17) and the `break_id` entry
-   (specification.md, about line 2422). Where a reference carries a reason
-   no specification entry holds, the `D-` entry is written first. Before 5,
-   whose rewrite of citation paths it precedes.
-5. **The specification by topic, behind an index.** Consolidate, or split into
-   smaller documents by topic (stages, stops, research, request, validation)
-   with an index, so the developer reads the topic a change needs.
-   docs/documentation.md's layering rules and the `D-` ids hold whichever shape
-   is chosen, and the citation paths are rewritten with it. The procedure takes
-   the same topics in 2.2, so the two are split to one list of topics.
-6. **QuickStart.md split: a tools manual takes the commands.** About 1,090 of
-   QuickStart.md's lines (§ Commands, 70–1162) describe the commands' responses
-   by hand. They move to a tools manual of their own (e.g. docs/tools.md): the
-   response envelope, then one section per command, generated from the
-   commands' help and schemas so it cannot drift from the code, and paired with
-   the generated schema rendering (2.3). QuickStart.md keeps requirements,
-   install, verify, the example input and one run end to end. The manual also
-   takes what docs/development.md says per command — § cli (742–870) and the
-   command half of § Adding a tool — so development.md cites it. Neither the
-   skill nor the procedure cites QuickStart.md (2026-11-20); the runtime agent
-   reads `--help` and `schema`, which the manual is generated from.
+   P1-25, pass 8b-1). **Done 2026-11-20, package 0.17.0.** About 500 references
+   swept across `src/`, `tests/`, `.claude/` and `docs/trip-planning/`. Each
+   slice decision or task became its `D-` id, and a run's provenance became "a
+   recorded run" or its route. The funnel's steps are named in D-78's new table
+   (the cut, the order, the prefetch, the research question, the selection), and
+   `ClaimRule.stage` became `asked_by`. D-91 was written for the research
+   workers' path hook, which no entry held, and engineering.md § *Research is
+   staged* was deleted (built; its table is D-78's). The test is
+   `tests/repo/test_plan_citations.py`, which also catches task, decision and
+   review-finding numbers. All 31 `schema --model` outputs were checked clean.
+   On 2026-11-20, `src/` held 212 references to a slice or
+   `docs/plan/` and 33 to an internal "stage N", against 439 to `D-` (on 11-18
+   it was 165 against 385, so the count is still growing; `models.py` alone
+   holds 43). They reach the runtime agent through `schema --model` ("slice 8a
+   part 3", "slice 8b decision 8", "(task 7)") and through run artifacts
+   ("(stage 3)" in every prefetched source's `limitations`). A slice file is
+   deleted when its slice closes, so a citation of it dies with it.
+   - **The rule** (owner), in docs/development's conventions: code implements
+     the specification and holds none of it. Each reference is sorted by its
+     level:
+     - A decision above the code (what a tool does and why) is a `D-` entry,
+       new or amended, and the code cites its id.
+     - A detail at the level of the code (how this function does it) stays in
+       the docstring, and the reference is dropped.
+
+     Code and schema text cite `R-`, `A-`, `D-`, `L-` or a procedure section.
+   - **The funnel's steps take descriptive names** in place of "stage N"
+     (owner): `ranking.py`'s comments and the prefetched sources'
+     `limitations`.
+   - **A test** in `tests/repo/` fails on `slice[- ]?\d`, on `docs/plan/` and
+     on `\bstage \d`. It covers `src/`, `tests/` (four tests in `tests/cli/`
+     cite a deleted section), `.claude/` and `docs/trip-planning/`. A trip's
+     stage is a domain word, so the pattern is checked for false hits before
+     the test lands.
+   - **One sweep** of all of them (e.g. `_stop_name` in stages.py, citing
+     "slice 8b task 2" and "(task 9)"). Seven of them cite this file's former
+     § *Top priority*: cli_stages.py, stops.py, four tests in `tests/cli/` and
+     slice-11.md. Their record is D-42 (amended 2026-11-17) and the `break_id`
+     entry.
+   - **The self-review checklist** (.claude/rules/self-review.md, which every
+     session loads) gains one line citing the rule and the test rather than
+     restating them: code, tests and runtime documents cite an id, never a
+     slice or `docs/plan/`, and a decision above the code is a `D-` entry
+     first.
+   - **A minor version**: the text of `schema --model` and the `limitations` a
+     run records both change.
+5. **The specification by topic, behind an index.**
+   - `docs/specification/index.md` holds §1–8 as they are (target, inputs and
+     outputs, `R-`, architecture constraints, `A-`, open questions, acceptance
+     examples, out of scope), since every topic reads them. It also holds the
+     table from each `D-` id to its file.
+   - Nine topic files of `D-` entries (owner): tools and the envelope (D-01,
+     D-02*), runs (D-06*, D-43–48), route and terrain, places and discovery,
+     research, request, stages and schedule, stops, validation and report.
+     The first commit assigns each id to its file. The procedure is split to
+     the same list (2.2).
+   - Ids stay as they are, and every document cites a bare id, as `src/`
+     already does. A test in `tests/repo/` checks that each cited id resolves
+     in exactly one topic file and that the index lists every id, so a later
+     move breaks no citation. The references that name docs/specification.md
+     are rewritten to the index or to a topic file.
+   - `KEY_DOCUMENT_LINES` in `tests/repo/test_doc_budget.py` holds
+     docs/specification.md at 2,682 lines against 3,702, so it warns on every
+     run. It gets one entry per topic file, set at the size measured after the
+     split. The files of 1.6 and 1.7 get the same.
+   - Trimming the entries over `DECISION_LINES` is a later commit.
+6. **QuickStart.md split: the commands move to docs/development/tools.md.**
+   - Only § Commands (lines 70–1162) moves. What QuickStart.md keeps is looked
+     at afterwards (owner).
+   - **The manual restates no behaviour.** § Commands mostly restates `D-`
+     entries: `propose-stages`' 60 lines cite D-57, D-58, D-65, D-68, D-88 and
+     D-89. Each command gets two things (option B, owner; adjusted if it falls
+     short):
+     - Its usage and help, generated from argparse. This is what the runtime
+       agent already reads. A script beside `scripts/state_summary.py`
+       regenerates it.
+     - A short hand-written row: the documents it reads and their defaults,
+       the documents it writes (each by its model, `schema --model …`; the
+       compact rendering is 2.3's), and the `D-` ids it implements.
+
+     The response envelope (§ The response, `--field`) keeps its prose, since
+     every command shares it.
+   - A paragraph holding something no `D-` entry holds is written to the
+     specification first (1.4's rule), then deleted.
+   - A test fails where the generated part is stale, where the manual's
+     commands differ from the CLI's, or where an id does not resolve.
+   - What docs/development.md says per command moves into the manual: § cli
+     (742–870) and the command half of § Adding a tool.
+   - §3.5's `command` on an unrecognised flag (PLAN.md) is fixed here, since
+     the manual documents the envelope. Still `gpx-to-trip`, checked
+     2026-11-20.
 7. **An architecture document that organises what is already written.**
-   docs/development.md is mostly one section per module (about 800 lines) that
-   restates the module docstrings; the rest of the architecture is spread over
-   procedure.md, QuickStart.md and the specification. A new
-   docs/architecture.md gathers it and cites each source rather than restating
-   it: the dependency direction, one line per module citing its docstring. Its
-   one addition (owner, 2026-11-20) is **the flow of a run** as a chain of
-   blocks of two kinds — a tool (the command, the modules behind it) and an
-   *LLM decision* (the procedure step, cited, not restated) — each naming the
-   data it is derived from and the document it writes, with a rough size for
-   each, so the chain shows where the coordinator's and the workers' context
-   is built. The sizes come from the run statistics tool (2.1), measured on
-   named runs; until it exists, from 8d's closing run by hand.
-   docs/development.md keeps how to work on the code: layout, conventions,
-   adding a tool, testing. docs/documentation.md's layers name the new
-   document.
+   - docs/development.md becomes `docs/development/`: `index.md` (layout,
+     conventions including 1.4's rule, working on the code), `adding-a-tool.md`,
+     `testing.md` (docs/testing.md moves in, owner), `tools.md` (1.6) and
+     `architecture.md`. docs/documentation.md's layers name them.
+   - **About 800 lines of sections, one per module**: each section is compared
+     against its module's docstring. What the docstring lacks moves into it if
+     it is a code-level detail, or into the specification if it sits above the
+     code (1.4's rule). Then the section is deleted. `architecture.md` keeps
+     the dependency direction and one line per module citing its docstring;
+     3.2 rewrites that list for the new packages.
+   - **The flow of a run** (owner, 2026-11-20), as a plain table that agents
+     read as text. Each block is either a tool (the command and the modules
+     behind it) or an *LLM decision* (the procedure step, cited, not
+     restated). Each names its inputs, the document it writes and a rough
+     size, so the chain shows where the coordinator's and the workers'
+     context is built. The sizes come from 2.1, which is pulled ahead of this
+     item, measured on named runs.
+
+**Done when** (part 1):
+- No code, test, skill or runtime document cites a slice, `docs/plan/` or a
+  numbered funnel stage, and 1.4's test passes.
+- The specification and docs/development are directories with an index, every
+  cited `D-` resolves in exactly one file, and the budgets name the new files.
+- QuickStart.md holds no command section, and docs/development/tools.md lists
+  every CLI command with its drift test passing.
+- AGENTS.md's reading list is by task, and each row's load is measured in KB
+  against this file's 2026-11-20 table, recorded here. There is no fixed
+  percentage target.
 
 ## Part 2 — a planning and research session lighter
 
@@ -144,7 +228,7 @@ wait for the split; only its comparison against reading a topic's module does.
      recorded as a note (docs/plan/engineering.md § *Profile where a run's
      tokens go*).
    - **What there was to spend it on: a run statistics tool** (owner,
-     2026-11-20). Given a run directory or a list of them, the size of each
+     2026-11-20; pulled ahead of 1.7, which takes its sizes). Given a run directory or a list of them, the size of each
      data layer — per document kind (request, places, ranking, briefs, worker
      results, merged candidates, stages, plan, validation), per version, in
      bytes and as bytes ÷ 4 — and which were read by the coordinator or a
@@ -177,8 +261,10 @@ wait for the split; only its comparison against reading a topic's module does.
    validators and docstrings a writer of the document does not need. The
    smaller form is likely neither: a rendering generated from the models — one
    line per field, type, required or not, one-line meaning — kept as the single
-   source by being generated. Built here; compared against a topic's module
-   once 3.1's split exists, by the same method on the same models.
+   source by being generated. Reassessed after 2.5 removes the fields nobody
+   reads (owner, 2026-11-20); until then the tools manual (1.6) names each
+   model. Compared against a topic's module once 3.1's split exists, by the
+   same method on the same models.
 4. **What a research worker reads.** Every worker pays it again in every run:
    docs/trip-planning/research-worker.md (16 KB), its agent definition (3–5 KB),
    which repeats parts of that contract, the two contract schemas (17 + 15 KB,
@@ -354,7 +440,7 @@ gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
 
 ## Not decided
 
-Whether the three parts are one slice or three. Its *Done when* takes the
-consolidation's form in PLAN.md § Planning the next slice; the figures it is
-measured against are this file's 2026-11-20 table. Whether the checks above stay here or move to slice 9,
-whose benchmark run is the next one planned.
+The design of parts 2 and 3. The checks above stay in this file (owner,
+2026-11-20); the slice's closing test run closes them. The slice's *Done when*
+takes the consolidation's form in PLAN.md § Planning the next slice, measured
+against this file's 2026-11-20 table; part 1's is above.

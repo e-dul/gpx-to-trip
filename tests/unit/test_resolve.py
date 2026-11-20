@@ -1,4 +1,4 @@
-"""Tests for §3.1's match rule and its structural checks (D-55, slice 7e tasks 4-5)."""
+"""Tests for §3.1's match rule and its structural checks (D-55)."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def test_one_place_of_the_name_is_a_match_and_says_which_name_matched():
 
 
 def test_a_line_naming_a_place_the_request_declines_is_refused():
-    """Slice 8d closing run 1: the request says both stop there and not there."""
+    """A recorded run: the request says both stop there and not there."""
     places = [_place("Zamek Grodno", 38.0, osm_id=1)]
     reading = _reading("Zamek Grodno", name="Zamek Grodno")
     request = _request(mandatory=[reading.line])
@@ -232,7 +232,7 @@ def test_a_town_with_no_window_holds_the_places_near_its_node():
 
 
 def test_a_line_naming_only_a_town_resolves_to_the_town_with_what_is_in_it():
-    """Slice 7e task 5's *lunch in Bielawa*: the town is the stop, its places are listed."""
+    """D-55's *lunch in Bielawa*: the town is the stop, its places are listed."""
     places = [
         _place("Bar Pod Lipami", 44.2, osm_id=1, category="food"),
         _place("Pizzeria", 44.9, osm_id=2, category="food"),
@@ -350,7 +350,7 @@ def test_a_line_naming_neither_place_nor_kilometre_comes_back_unresolved():
     assert outcome.considered == []
 
 
-# --- interest_categories orders, never matches (task 1's reader) ---------------
+# --- interest_categories orders, never matches (D-53) -------------------------
 
 
 def test_a_prioritised_category_orders_the_options_and_never_makes_a_match():
@@ -382,7 +382,7 @@ def test_the_options_are_capped_and_the_total_reported():
 
 
 def test_a_line_with_no_km_lists_fewer_and_counts_the_rest_by_stretch():
-    """Slice 7e run 2: 26 Zabkas, five listed from the start, the twenty at the end unseen."""
+    """A recorded run: 26 Zabkas, five listed from the start, the twenty at the end unseen."""
     early = [
         _place("Zabka", km, osm_id=n, category="supplies")
         for n, km in enumerate((0.4, 6.0, 12.0, 25.0, 33.0, 38.0), start=1)
@@ -577,7 +577,7 @@ def test_a_tools_outcome_is_made_afresh_when_the_request_changes():
 
 
 def test_a_new_call_keeps_the_place_a_revision_decided_and_remakes_the_tools_own():
-    """Slice 8, second route: every resolve-stops call dropped the decided outcomes."""
+    """Route 2: every resolve-stops call dropped the decided outcomes."""
     request, places, previous = _decided_biedronka()
     readings = [c.reading for c in previous.candidates]
 
@@ -657,7 +657,7 @@ def test_a_revision_refuses_what_it_is_not_for():
     assert _codes_of(other) == {"stop_candidates_draft_mismatch"}
 
 
-# --- the rider's minutes (slice 7e task 4a) -------------------------------------
+# --- the rider's minutes (D-55) -------------------------------------
 
 
 def test_the_riders_minutes_travel_with_the_candidate_and_an_absent_figure_stays_absent():
@@ -679,7 +679,7 @@ def test_the_riders_minutes_travel_with_the_candidate_and_an_absent_figure_stays
 
 
 def test_a_revision_cannot_adjust_the_riders_minutes():
-    """Row 1 of slice 8a's origins: nothing may adjust the rider's figure."""
+    """D-90's rider row: nothing may adjust the rider's figure."""
     places = [_place("Twierdza", 20.0, osm_id=1)]
     line = "two hours at the fortress"
     request = _request(locked=[line])
@@ -704,14 +704,14 @@ def test_a_revision_cannot_adjust_the_riders_minutes():
 
 
 def test_a_settlement_is_no_stop_lines_match_until_a_town_line_is_read():
-    """Slice 8b task 4: a town in ``name`` is no match; the agent reads it into ``settlement``."""
+    """D-83: a town in ``name`` is no match; the agent reads it into ``settlement``."""
     places = [_place("Bielawa", 40.0, osm_id=1, category="settlement")]
     outcome = _one([_reading("stop in Bielawa", name="Bielawa")], places).candidates[0].outcome
     assert isinstance(outcome, UnresolvedResolution)
     assert outcome.considered == []
 
 
-# --- a kilometre beside a town, and the order of a town's options (task 13, 14) --
+# --- a kilometre beside a town, and the order of a town's options (D-55) --------
 
 
 def test_a_kilometre_given_beside_a_town_wins_and_the_town_labels_it():
@@ -816,7 +816,7 @@ def test_the_window_around_a_riders_kilometre_is_a_quarter_hour_at_their_speed()
     assert stop_window_km(default) == 4.0  # A-05's 16 km/h
 
 
-# --- a decision carried across an edited line (slice 8d task 11, P6) ------------
+# --- a decision carried across an edited line (D-55) ----------------
 
 
 def _edited_lines(*lines_and_readings):
@@ -826,7 +826,7 @@ def _edited_lines(*lines_and_readings):
 
 
 def test_a_line_edited_only_in_its_minutes_keeps_its_settled_place():
-    """Pass 8b-1: "…; merge total 40min" dropped the lunch's place, and the stop fell back."""
+    """A recorded run: "…; merge total 40min" dropped the lunch's place, and the stop fell back."""
     _, places, previous = _decided_biedronka()
     request, readings = _edited_lines(_reading("Biedronka, 10 min", name="Biedronka", minutes=10))
 

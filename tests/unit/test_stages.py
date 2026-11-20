@@ -1,4 +1,4 @@
-"""Tests for §4's stage variants: day counts, overnight areas and the splits (slice 7e task 8)."""
+"""Tests for §4's stage variants: day counts, overnight areas and the splits (D-57)."""
 
 from __future__ import annotations
 
@@ -311,7 +311,7 @@ def test_the_room_is_measured_with_the_buffer_included():
 
 
 def test_a_finish_time_is_the_deadline_the_room_is_measured_to():
-    """Slice 8's second run: 15:00 read from 08:20 made the room 20 minutes short (D-74)."""
+    """A recorded run: 15:00 read from 08:20 made the room 20 minutes short (D-74)."""
     variant, _ = _one_day()
     schedule = variant.days[0].schedule
     end = time.fromisoformat(schedule["day_end_time"])
@@ -361,7 +361,7 @@ def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
     first, second = variant.days
     assert first.schedule["stop_addition_minutes"] == 120
     # Bardo, named without minutes, falls at the second day's 1 h mark: the rest
-    # mark folds into it and Bardo keeps the break's minutes (slice 8d decision 3).
+    # mark folds into it and Bardo keeps the break's minutes (D-85).
     (addition,) = second.schedule["stop_additions"]
     assert "counts as 0" in addition["placed_by"]
     assert "rest" in addition["purposes"][1:]
@@ -421,7 +421,7 @@ def test_no_split_at_all_is_an_error_naming_the_day_counts():
     assert issue.code == "no_stage_variant" and issue.severity == "error"
 
 
-# --- a variant's stops (slice 7e task 9) -------------------------------------------
+# --- a variant's stops (D-58) -------------------------------------------
 
 
 def _discovered(*places: Place) -> Discovered:
@@ -515,7 +515,7 @@ def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
     assert stop.placement is not None
     assert stop.placement.placed_by == "decision"
     assert stop.at_km == pytest.approx(20.1)  # the place's position, not the reading's
-    # The plan carries what §3.1 resolved, so the report counts it (slice 7e run 2).
+    # The plan carries what §3.1 resolved, so the report counts it.
     assert stop.resolution == "place"
 
 
@@ -541,7 +541,7 @@ def test_a_stop_resolved_to_an_unnamed_place_is_named_by_category_and_kilometre(
 
 
 def test_a_stop_research_settled_cites_the_research_sources():
-    """Slice 7e run 1: the verified fortress cited only the discovery query (D-64)."""
+    """A recorded run: the verified fortress cited only the discovery query (D-64)."""
     visit = _candidate("Zamek Grodno", 20.0, minutes=120)
     places = (_place(20.1, "attraction", 1, name="Zamek Grodno"), _food(40.3, 2, name="Bar"))
     research = {("node", 1): ["s1-operator"], ("node", 2): ["s2-menu"]}
@@ -592,7 +592,7 @@ def test_each_day_lists_the_windows_it_passes_with_their_strength():
     ]
 
 
-# --- §6 adjusts the selected variant (slice 7e task 15) ----------------------------
+# --- §6 adjusts the selected variant (D-60) ----------------------------
 
 
 def _adjust(action: str, osm_id: int, break_id: str = "d1-meal-2.00h", **extra) -> BreakAdjustment:
@@ -632,7 +632,7 @@ def test_a_declined_place_is_replaced_and_the_break_keeps_its_minutes():
 
 
 def test_a_place_the_request_declines_is_never_placed():
-    """Slice 8d closing run 1: declined_places reached only save-research-plan."""
+    """A recorded run: declined_places reached only save-research-plan."""
     context = _two_cafes()
     request = _request()
     request.preferences.declined_places = ["node/1"]
@@ -659,7 +659,7 @@ def test_a_settled_place_is_a_decision_at_the_breaks_own_minutes():
 
 
 def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
-    """Slice 7e run 2: Tkalnia at km 39.4 kept the 12:15 of a break marked at km 36.0."""
+    """A recorded run: Tkalnia at km 39.4 kept the 12:15 of a break marked at km 36.0."""
     far = _food(43.4, 3, name="Tkalnia")
     context = StopContext(_discovered(_food(40.3, 1, name="Bar"), far))
     named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
@@ -678,7 +678,7 @@ def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
 
 
 def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
-    """Slice 8, second route: Dino settled 705 m off the track raised nothing (D-86)."""
+    """Route 2: Dino settled 705 m off the track raised nothing (D-86)."""
     context = StopContext(
         _discovered(_food(40.3, 1, name="Bar"), _food(46.0, 3, name="Far", offset_m=5500.0))
     )
@@ -701,7 +701,7 @@ def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
 
 
 def test_a_stop_after_a_detour_arrives_later_by_that_detour():
-    """Slice 8d closing run 1: Pałac Kornów read 13:11, 13:14 with the earlier detours."""
+    """A recorded run: Pałac Kornów read 13:11, 13:14 with the earlier detours."""
     near = StopContext(_discovered(_food(46.0, 3, name="Near", offset_m=50.0)))
     far = StopContext(_discovered(_food(46.0, 3, name="Far", offset_m=5500.0)))
     clock = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
@@ -724,7 +724,7 @@ def test_a_stop_after_a_detour_arrives_later_by_that_detour():
 
 
 def test_a_break_the_rule_matches_past_its_mark_arrives_when_its_place_is_reached():
-    """Slice 8, second route: Rabat at km 48.08 kept the 10:24 of a meal marked at km 44.0."""
+    """Route 2: Rabat at km 48.08 kept the 10:24 of a meal marked at km 44.0."""
     unplaced, _ = propose_variants(
         _view(80), _request(), PACING, [1], context=StopContext(_discovered())
     )
@@ -793,7 +793,7 @@ def test_an_adjustment_naming_what_the_variant_does_not_hold_applies_nothing():
 
 
 def test_an_approved_visit_counts_once_through_proposal_and_adjustment():
-    """The regression test task 15 owes: one visit, its minutes once, its stop once."""
+    """The regression: one visit, its minutes once, its stop once."""
     visit = _candidate("Zamek Grodno", 20.0, minutes=120)
     context = StopContext(
         _discovered(
@@ -823,7 +823,7 @@ def test_an_approved_visit_counts_once_through_proposal_and_adjustment():
 
 
 def test_a_rider_visit_takes_the_place_of_the_rest_break_beside_it():
-    """Slice 7e run 1: a 60-minute fortress visit was followed by the 1 h rest 400 m on."""
+    """A recorded run: a 60-minute fortress visit was followed by the 1 h rest 400 m on."""
     visit = _candidate("Twierdza", 18.0, minutes=60)  # the 1 h mark is km 20 at 20 km/h
     context = StopContext(
         _discovered(
@@ -840,7 +840,7 @@ def test_a_rider_visit_takes_the_place_of_the_rest_break_beside_it():
     assert before.count("rest") == after.count("rest") + 1
     assert before.count("meal") == after.count("meal")
     assert "Fort Rogowy" not in [s.name for s in named.days[0].stops]
-    # The visit at 0.9 h resets the break clock (slice 8d decision 3): the next
+    # The visit at 0.9 h resets the break clock (D-85): the next
     # break is due at 1.9 h and folds into the 2 h meal, so none falls 400 m on.
     assert not [
         s for s in named.days[0].schedule["stops"] if s["kind"] == "rest" and s["at_km"] < 30
@@ -882,7 +882,7 @@ def test_a_break_keeps_its_id_when_a_rider_stop_absorbs_the_one_before_it():
 
 
 def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
-    """Slice 7e task 11: the report reads finish_time and day_end_time off the plan's day."""
+    """D-61: the report reads finish_time and day_end_time off the plan's day."""
     (variant,) = propose_variants(_view(60), _request(), PACING, [1])
     schedule = variant.days[0].schedule
 
@@ -895,7 +895,7 @@ def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
 
 
 def test_a_visit_before_the_ride_arrives_when_the_day_starts():
-    """Slice 8, second route: a 20-minute walk from 08:00 arrived at 08:20, its end."""
+    """Route 2: a 20-minute walk from 08:00 arrived at 08:20, its end."""
     walk = _candidate("Stare Miasto", 0.0, minutes=20)
     context = StopContext(_discovered(_place(0.0, "attraction", 1, name="Stare Miasto")))
     (variant,) = propose_variants(_view(60), _request(), PACING, [1], [walk], context)[:1]
@@ -906,7 +906,7 @@ def test_a_visit_before_the_ride_arrives_when_the_day_starts():
     assert stop.arrival == "09:00"
 
 
-# --- a break's position read against what is near it (slice 7b, D-65) -------------
+# --- a break's position read against what is near it (D-65) -------------
 
 
 def _cluster_behind_the_meal(*extra: Place) -> StopContext:
@@ -1039,7 +1039,7 @@ def test_a_day_carries_the_suns_times_on_its_date():
 
 
 def test_riding_past_civil_dusk_is_a_warning():
-    """Slice 8's second route: the report could only say "dark around 16:00" from memory."""
+    """Route 2: the report could only say "dark around 16:00" from memory."""
     schedule = _daylight_day(140, date(2026, 11, 16))
 
     (issue,) = [v for v in schedule["violations"] if v["code"] == "finish_after_dusk"]
@@ -1065,7 +1065,7 @@ def test_the_suns_times_are_unknown_without_a_zone_a_date_or_a_track():
 
 
 def test_a_settlement_names_a_window_and_never_makes_one():
-    """Slice 8b decision 3: a label category is left out of route_windows."""
+    """D-83: a label category is left out of route_windows."""
     dense = {"food": 6, "settlement": 6}
     view = [
         ViewBin(
@@ -1084,7 +1084,7 @@ def test_a_settlement_names_a_window_and_never_makes_one():
 
 
 def test_a_window_is_called_by_the_settlement_in_it_and_unlabelled_where_none_was_searched():
-    """Slice 8b decision 2: the label is span membership; not searched is None, not no town."""
+    """D-83: the label is span membership; not searched is None, not no town."""
     view = [
         ViewBin(
             from_km=float(km),
@@ -1166,7 +1166,7 @@ def test_a_stop_resolved_to_a_town_is_called_by_the_town():
 
 
 def test_a_stop_resolved_to_a_town_cites_the_source_its_node_came_from():
-    """Run `20261118T172107Z` P1-11: the Bardo walk cited nothing, `claims_have_sources` warned."""
+    """Run `20261118T172107Z`: the Bardo walk cited nothing, `claims_have_sources` warned."""
     line = "30min in Bardo to see the Town"
     walk = StopCandidate(
         candidate_id=candidate_id("mandatory_stops", line),
@@ -1204,7 +1204,7 @@ def test_the_days_riding_time_holds_the_detours_to_its_stops():
     )
 
 
-# --- what a change takes away (slice 8d task 8) -----------------------------------
+# --- what a change takes away (D-89) -----------------------------------
 
 
 def _rabat_context(*extra: Place) -> StopContext:
@@ -1221,7 +1221,7 @@ def _rabat_context(*extra: Place) -> StopContext:
 
 
 def test_a_move_off_the_only_shop_is_a_finding_naming_the_shop_and_the_stretch():
-    """Slice 8's first route-2 run moved break 1 from Rabat (km 22.3) to a pond shore."""
+    """A run on route 2 moved break 1 from Rabat (km 22.3) to a pond shore."""
     context = _rabat_context()
     named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
     rest = next(s for s in named.days[0].stops if s.break_id == "d1-rest-1.00h")
@@ -1272,7 +1272,7 @@ def test_a_rider_stop_absorbing_the_rest_beside_the_only_shop_is_a_finding():
     assert issue["detail"]["change"].startswith("the rest mark due at km 20.0 folded into")
 
 
-# --- where a stop's minutes come from (slice 8d task 9, D-90) ------------------
+# --- where a stop's minutes come from (D-90) ---------------------------------
 
 
 def _line(line: str, at_km: float, osm_id: int, minutes=None, sources=()) -> StopCandidate:
@@ -1373,7 +1373,7 @@ def test_sourced_minutes_need_a_figure():
         )
 
 
-# --- spare time's labelled windows and its typed record (slice 8d task 10) ------
+# --- spare time's labelled windows and its typed record (D-68) ------
 
 
 def test_a_days_room_lists_its_labelled_windows_the_one_it_ends_in_first():

@@ -491,7 +491,7 @@ REQUIRED_FOR_COMPLETE: tuple[str, ...] = (
     # recorded answer rather than a skipped step (D-55).
     "resolve-stops",
     # Every run, single-day included: a route of one day still has its days'
-    # load checked and its variants proposed (slice 7e task 8).
+    # load checked and its variants proposed (D-57).
     "propose-stages",
     # The variant planning continues with is the agent's recorded choice
     # (D-59); a plan built from none has no proposal behind it.
@@ -533,7 +533,7 @@ def superseded_inputs(run: Run, relative: str) -> list[dict[str, str]]:
     A document reached only through the revision that replaced it is not
     stale: a revision lists the version it revises in its own
     ``derived_from``, so a plan on ``stop-candidates-v4`` reaches ``-v3``
-    through v4 alone (slice 7e run 2). Its own inputs are still walked, so a
+    through v4 alone. Its own inputs are still walked, so a
     stale request behind it is still found.
     """
     rows = {row.get("path"): row for row in run.documents() if row.get("path")}
@@ -692,8 +692,7 @@ def create_run(
     exports_dir = path / "exports"
     workers_dir = path / "workers"
     # plans/ too: the agent writes its day judgements there before any tool
-    # has written into it, and has no directory of its own to create
-    # (slice 7e run 1).
+    # has written into it, and has no directory of its own to create.
     for directory in (input_dir, exports_dir, workers_dir, path / "plans"):
         directory.mkdir(parents=True)
 

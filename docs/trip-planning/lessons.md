@@ -18,7 +18,7 @@ Each lesson says where it has to end up to take effect:
 
 Runtime preference memory — inferring preferences from feedback and carrying
 them between trips — is a separate, deferred capability
-(docs/plan/future.md, V1.1). Until
+(V1.1). Until
 it exists, this file is how a lesson survives a run.
 
 ## L-01 — A plan of sound days is not a sound trip
@@ -55,7 +55,7 @@ this lesson asked for: having the design settled was not the same as having the
 evidence.
 
 The figures, which are a budget rather than a constant: 54 s per category over
-65 km, reproduced across two slice-3 runs, and 67 s for the same category on
+65 km, reproduced across two runs on route 1, and 67 s for the same category on
 the same track on the day the cache was built. The duration is endpoint load,
 not route size, so the number to reason from is whatever the run's own
 `overpass_query` events say. A hit on that answer took 1.5 ms and carried the
@@ -65,8 +65,7 @@ retrieved.
 Updated 2026-11-11: the 54 s was mostly the endpoint and the regex filter, not
 the route. On `ovp.dresel.systems` with exact filters (D-51) and the query
 floor (D-52), benches put a category at 3–45 s and a typical five-category
-pass at about 90 s — an estimate until a cold run's events confirm it
-(docs/plan/future.md § *Query cost*).
+pass at about 90 s — an estimate until a cold run's events confirm it.
 
 ## L-04 — An empty answer from a loaded server is not a negative result
 
@@ -124,8 +123,7 @@ when riding had been over for 39 minutes. A daylight check that read
 `finish_time` would inherit that mistake, so the two lessons have to be read
 together.
 
-Open. The options and what each would cost are under *Daylight* in
-docs/plan/engineering.md, and the choice between them has to be made before
+Open, and not decided (D-75). The choice between them has to be made before
 anything is built: a check in `validate` or a field on the request changes what
 counts as a feasible day, while a stated non-goal leaves it with the rider. A
 report cannot carry this on its own, because a report is written after the
@@ -134,9 +132,9 @@ figures are fixed and this decides which figures are acceptable.
 ## L-07 — `finish_time` is not when the rider stops riding
 
 A day's schedule records one `finish_time` covering riding, stops and buffer —
-every variant day `propose-stages` computes carries it since slice 7e. Before
+every variant day `propose-stages` computes carries it (D-57). Before
 D-39, a stop placed at the route's end — a museum or a church in the
-destination town — pushed it past the moment the ride actually finished. On the slice-3
+destination town — pushed it past the moment the ride actually finished. On a route-1
 day, riding ended about 15:38 and `finish_time` read 16:17, the difference being
 a 40-minute church visit on foot.
 
@@ -148,8 +146,7 @@ was entirely in reading one number as answering a question it does not answer.
 Partly landed. D-39 moved an activity with no riding after it out of
 `finish_time` into `day_end_time`, so the church visit no longer moves the
 riding finish. What is still open is that `finish_time` includes the buffer, so
-it is still not the moment the rider stops riding. The options are under
-*Daylight* in docs/plan/engineering.md: a separate riding-end time in the day's
+it is still not the moment the rider stops riding. The options, not decided (D-75): a separate riding-end time in the day's
 schedule, which would make the daylight question answerable against the right
 figure, or a documented rule that a report derives it. It
 cannot be left to the report writer's care, because the writer who got it wrong
@@ -181,7 +178,7 @@ brief to carry discovered contact details as a starting point and a discovered
 opening time as a claim to verify, marked as one, with the operator's own
 version winning a disagreement and the disagreement recorded.
 
-**And, since slice 6a, in the placement step as well** (D-40). The lead is
+**And in the placement step as well** (D-40). The lead is
 still a lead, and it is now read rather than only handed over: a candidate
 whose mapped value says it is shut at the hour the day reaches it orders behind
 an open one and is warned about, while an absent or unreadable value is unknown
@@ -193,9 +190,8 @@ and a warning rather than a veto.
 The distinction generalises past these two tags — a crowd-sourced description of
 what a place *is* ages well, and a crowd-sourced statement of when it is *open*
 does not — and it is the same distinction a research cache would have to be
-built on, which is why *Does the cache extend to research?* in
-docs/plan/engineering.md says its
-granularity is the claim and not the page.
+built on, which is why a research cache, if one is built, keys on the claim and not
+the page.
 
 ## L-09 — A step re-run inside a live run destroys the evidence of the first one
 
@@ -208,7 +204,7 @@ afterwards shows one set of evidence with no sign that an earlier one existed.
 Observed in `runs/20261102T170721Z-single-day`, which had to be abandoned for
 exactly this: a re-query overwrote the answers that would have shown what the
 first query returned, and the run could no longer support the finding it was
-opened to establish. The same shape is why slice 4's density artifact must not
+opened to establish. The same shape is why the discovery pass's density artifact must not
 be joined into `route/profile-*.json` — §2 wrote that file before any place was
 known, so §3 editing it would be another step overwriting evidence it did not
 produce.
@@ -261,7 +257,7 @@ throughout, and *Completion* lists an area-granularity recommendation among the
 ways planning may finish. See docs/trip-planning/procedure.md §4 and
 *Completion*. And in the report's template (§9, D-16): its header states the
 plan's granularity, an area-level plan says it is one, and a plan holding an
-area gets *To refine with the rider* (slice 7e task 18).
+area gets *To refine with the rider* (D-16).
 
 ## L-11 — The derived stop budget is a minimum, not a total
 
@@ -272,18 +268,17 @@ times they state for their own stops — a few of them, or all — to come to
 more than the rule derived. Over the budget is the expected case, not a
 defect.
 
-Until slice 8d what was built said otherwise: A-12 stated the figure as the
+Until D-85 what was built said otherwise: A-12 stated the figure as the
 day's *whole* stop budget, the rider's `rest_minutes_per_hour` replaced A-12's
 hourly figure without being measured against it, and no check reported a
 day's stop time against the figure the rule derived.
 
 Separately, and this is the part a run showed rather than the rider: over the
 budget can still be a bad day for a reason no budget can see.
-pass 1 (docs/plan/history.md) § *An addition does not displace the break next to it*
-records 75 minutes of stopping inside 79 minutes of clock — a defensible
+The first human-driven pass recorded 75 minutes of stopping inside 79 minutes of clock — a defensible
 total, badly spaced. Spacing is not budget, and A-12 has no term for it.
 
-**Landed** (slice 8d task 4, 2026-11-19) as a check in `propose-stages`:
+**Landed** (D-85, 2026-11-19) as a check in `propose-stages`:
 every day's schedule carries `stop_time_below_effort_floor` (warning), into the
 plan's day as `schedule.violations`, where its
 breaks and the rider's stops, a visit included, take fewer minutes than A-12's
@@ -292,11 +287,11 @@ the rider and nothing places it. A stated rhythm or stated stops are checked
 against the floor, never replace it. `validate-plan` does not re-derive a
 day and does not read it: a day changed after `propose-stages` is not
 rechecked against the floor. **Spacing stays open**: a gap check
-between breaks is not built (D-85; slice 8d left it out, docs/plan/history.md).
+between breaks is not built (D-85).
 
 ## L-12 — A yes to spare time without minutes is a second round
 
-From slice 7f's closing run (2026-11-15). The day had 75 minutes of room before
+From a run of 2026-11-15. The day had 75 minutes of room before
 a 17:00 train, and §4.1 asked whether to fill it. The rider answered
 "something small along the way + Świdnica Old Town" — a yes, and where, but no
 length. Nothing could act on it: a stop's minutes come from the rider or a

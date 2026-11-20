@@ -79,7 +79,7 @@ def _fake_overpass(monkeypatch, bodies: dict[str, str] | None = None, fail: set 
 def _wanting(capsys, tmp_path, *categories: str, days: int | None = 1, slug: str = "test") -> str:
     """A run whose request asks discovery for ``categories`` beside the first pass.
 
-    What is searched is the request's (slice 8b decision 8), so a test about
+    What is searched is the request's (D-84), so a test about
     water records a request naming it rather than passing a flag.
     """
     _, envelope = _run(capsys, "new-run", "--slug", slug, "--runs-dir", str(tmp_path))
@@ -459,7 +459,7 @@ def test_the_route_table_joins_terrain_and_counts_without_a_pacing(
     assert sum(b["counts"]["water"] for b in table["bins"]) == 2
     first = table["bins"][0]
     assert {"ascent_m", "counts"} <= set(first)
-    # Discovery runs before the request, so it times nothing (slice 7e task 14).
+    # Discovery runs before the request, so it times nothing (D-23).
     assert "riding_min" not in first and "assumptions" not in table
 
 
@@ -575,7 +575,7 @@ def test_a_second_search_is_its_own_pass_and_destroys_nothing(
 def test_a_pass_without_a_request_is_the_first_pass_and_water_reads_not_searched(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
-    """Slice 8b task 5: water never fetched is no water gap and no "no water"."""
+    """D-35: water never fetched is no water gap and no "no water"."""
     calls = _fake_overpass(monkeypatch)
     run = _new_run(capsys, tmp_path)
 
@@ -621,7 +621,7 @@ def test_a_pass_without_a_request_is_the_first_pass_and_water_reads_not_searched
 def test_a_category_the_request_adds_is_fetched_alone_into_a_new_pass(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
-    """Slice 8b decision 8: the first pass is carried, the missing category fetched."""
+    """D-84: the first pass is carried, the missing category fetched."""
     calls = _fake_overpass(monkeypatch)
     run = _new_run(capsys, tmp_path)
     args = ("find-places-along-route", str(multi_day_gpx), "--run", run)
@@ -960,7 +960,7 @@ def test_a_source_record_carries_the_age_of_what_it_served(
 def test_the_message_says_what_came_from_the_cache_and_what_was_queried(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
-    """Slice 8b task 12: run `20261118T172107Z` told the rider a pass was all cached
+    """D-84: run `20261118T172107Z` told the rider a pass was all cached
     while `rest` was queried for 125 s."""
     _fake_overpass(monkeypatch)
     first = _wanting(capsys, tmp_path)
@@ -1288,7 +1288,7 @@ def test_save_stop_candidates_records_the_choice_against_what_v1_read(
 
 
 def test_resolve_stops_keeps_what_save_stop_candidates_decided(capsys, tmp_path, single_day_gpx):
-    """Slice 8, second route: every resolve-stops call dropped the decided outcomes."""
+    """Route 2: every resolve-stops call dropped the decided outcomes."""
     run = _grodno_run(capsys, tmp_path, single_day_gpx)
     _, resolved = _resolve(capsys, tmp_path, run)
     draft, chosen_id = _edited_draft(tmp_path, resolved, 3)
@@ -1321,7 +1321,7 @@ def test_save_stop_candidates_refuses_a_place_the_pass_does_not_hold(
 
 
 def test_settle_stop_revises_one_line_without_the_whole_document(capsys, tmp_path, single_day_gpx):
-    """slice 8c § Top priority: the same revision as an edited draft, one line named."""
+    """D-55: the same revision as an edited draft, one line named."""
     run = _grodno_run(capsys, tmp_path, single_day_gpx)
     _, resolved = _resolve(capsys, tmp_path, run)
     chosen_id = next(
@@ -1352,7 +1352,7 @@ def test_settle_stop_revises_one_line_without_the_whole_document(capsys, tmp_pat
     assert open_run(run).latest_document("stop-candidates")["number"] == 3
 
 
-# --- query-places (slice 8) --------------------------------------------------------
+# --- query-places (D-84) ---------------------------------------------------------
 
 
 def test_query_places_lists_a_stretch_without_the_pass_read_whole(capsys, tmp_path, single_day_gpx):
@@ -1505,7 +1505,7 @@ def _sourced_readings(tmp_path, source_ids: list[str]) -> str:
 def test_sourced_minutes_citing_an_id_the_run_does_not_hold_are_refused(
     capsys, tmp_path, single_day_gpx
 ):
-    """minutes_origin: source rests on a record the run holds (slice 8d P24, D-90)."""
+    """minutes_origin: source rests on a record the run holds (D-68, D-90)."""
     run = _grodno_run(capsys, tmp_path, single_day_gpx)
 
     code, envelope = _run(

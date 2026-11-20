@@ -1,6 +1,6 @@
 """A settlement as a label: what a window, an area break or a stop is called by.
 
-Slice 8b decision 2. A window's label is every ``place`` node whose ``at_km``
+D-83. A window's label is every ``place`` node whose ``at_km``
 falls inside its span, by rank and then route order; a point stop's is the
 nearest node within the ``settlement`` radius. What is *in* a label is the
 places inside the span, or those within that radius of the stop, nearest
@@ -120,7 +120,7 @@ def near_point(
 def empty_reading(
     settlements: Sequence[str] | None, near: dict[str, NearbyPlaces] | None
 ) -> str | None:
-    """What a labelled stop says where nothing searched is mapped around it (slice 8b task 8).
+    """What a labelled stop says where nothing searched is mapped around it (D-83).
 
     The one case the category adds what no density measure can: *a mapped
     settlement, nothing mapped in it* is a village whose shop, if it has one,

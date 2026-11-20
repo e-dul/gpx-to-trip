@@ -555,7 +555,7 @@ def test_a_provisional_day_does_not_fail_the_plan():
 
 
 def test_a_rule_placed_stop_with_no_search_is_warned_about():
-    """The failure slice 4 exists to remove: silence where something was found."""
+    """The failure D-25 exists to remove: silence where something was found."""
     report = validate_plan(
         _plan([_day(stops=[PlannedStop(name="Rest stop", derived=True, at_km=10.9)])])
     )
@@ -794,7 +794,7 @@ def test_an_official_source_for_another_season_does_not_verify_the_ride_date():
 
 @pytest.mark.parametrize("status", ["inconclusive", "conflicting", "superseded"])
 def test_an_official_source_that_did_not_establish_the_claim_is_a_lead(status):
-    """Slice 7e run 2: an inconclusive menu page passed as verified.
+    """A recorded run: an inconclusive menu page passed as verified.
 
     Its applies_to was a sentence saying it does not cover the date, and the
     date inside that sentence was read as the period.
@@ -970,7 +970,7 @@ def test_a_stop_whose_mapped_hours_have_it_shut_on_arrival_is_reported():
 
 
 def test_a_stop_holding_a_declined_place_fails_and_one_elsewhere_passes():
-    """Slice 8d closing run 1: a viewpoint the rider declined was still a break."""
+    """A recorded run: a viewpoint the rider declined was still a break."""
     declined = _request()
     declined.preferences.declined_places = ["node/11221890615"]
     placement = StopPlacement(placed_by="effort", place_ref="node/11221890615")
@@ -1073,7 +1073,7 @@ def test_a_day_recording_no_model_is_checked_with_the_callers():
     assert check.detail["speed_models"] == {1: "flat-speed-with-ascent-penalty"}
 
 
-# --- the plan answers its request (D-56, slice 7e task 4b) ---------------------
+# --- the plan answers its request (D-56) -------------------------------------
 
 
 def _candidate(line: str, field: str = "mandatory_stops"):
@@ -1169,7 +1169,7 @@ def test_a_superseded_input_warns_and_names_its_replacement():
     assert "now input/request-record-v2.json" in check.message
 
 
-# --- a day off the preferred distance says why (slice 7e task 10) ------------------
+# --- a day off the preferred distance says why (D-59) ------------------
 
 
 def test_every_day_off_the_preferred_distance_needs_a_reason_the_last_included():

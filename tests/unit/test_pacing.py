@@ -105,7 +105,7 @@ def test_a_negative_buffer_is_refused():
 
 
 def test_a_stated_rest_pattern_replaces_the_hourly_figure_and_keeps_the_rest_of_a12():
-    """The rider's 'about fifteen minutes every hour' (slice 7e task 11)."""
+    """The rider's 'about fifteen minutes every hour' (D-61)."""
     request = _request().model_copy(update={"rider": RiderFacts(rest_minutes_per_hour=15.0)})
     pacing = trip_pacing(request)
 
@@ -119,7 +119,7 @@ def test_a_stated_rest_pattern_replaces_the_hourly_figure_and_keeps_the_rest_of_
 
 
 def test_a_stated_climbing_figure_replaces_a12s_and_keeps_the_hourly_one():
-    """Zero is a figure: the rider says climbing adds no rest (slice 8d decision 1)."""
+    """Zero is a figure: the rider says climbing adds no rest (D-14)."""
     request = _request().model_copy(update={"rider": RiderFacts(rest_minutes_per_climb_step=0.0)})
     pacing = trip_pacing(request)
 
@@ -132,7 +132,7 @@ def test_a_stated_climbing_figure_replaces_a12s_and_keeps_the_hourly_one():
 
 
 def test_a_stated_meal_length_replaces_a12s_thirty_and_survives_a_reload():
-    """Slice 8d closing run 1: "a major meal ~30min" named no place and had no field."""
+    """A recorded run: "a major meal ~30min" named no place and had no field."""
     request = _request().model_copy(update={"rider": RiderFacts(meal_minutes=45.0)})
     pacing = trip_pacing(request)
 
@@ -149,7 +149,7 @@ def test_a_stated_meal_length_replaces_a12s_thirty_and_survives_a_reload():
 
 
 def test_an_unstated_climbing_figure_is_a12s_and_says_so():
-    """A rider's hourly rate alone still pays A-12's surcharge (slice 8d P13)."""
+    """A rider's hourly rate alone still pays A-12's surcharge (A-12)."""
     request = _request().model_copy(update={"rider": RiderFacts(rest_minutes_per_hour=5.0)})
     pacing = trip_pacing(request)
 

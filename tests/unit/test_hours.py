@@ -10,7 +10,7 @@ import datetime as dt
 
 from gpx_to_trip import hours
 
-# The value the slice-6 run's own places.json carried for the restaurant it
+# The value a run on route 1's own places.json carried for the restaurant it
 # gave a midday meal to, verbatim. It is the case this whole rule exists for.
 MEASURED = "Mo-Th off; Fr-Sa 16:00-24:00; Su 16:00-22:00"
 

@@ -1,5 +1,5 @@
 {
- "_source": "OpenStreetMap contributors (ODbL), via the Overpass API: the places discovery returned inside each break's window on the repository's example tracks, from the runs slice 8d decision 5 cites (2026-11-13 to 2026-11-16, and slice 8d's closing run of 2026-11-20 for case 6). Opening hours are left out: each case is weighed without a date. The rider's picks are the corrections those runs recorded.",
+ "_source": "OpenStreetMap contributors (ODbL), via the Overpass API: the places discovery returned inside each break's window on the repository's example tracks, from the runs A-19 cites (2026-11-13 to 2026-11-16, and the run of 2026-11-20 for case 6). Opening hours are left out: each case is weighed without a date. The rider's picks are the corrections those runs recorded.",
  "cases": [
   {
    "id": "1-viaduct-over-shelter",
@@ -2134,7 +2134,7 @@
    "rejected_names": [
     "Skrzat Milicki Stawek"
    ],
-   "verdict": "Slice 8's verdict: the rest break went to an artwork, Skrzat Milicki Stawek, and did not hold.",
+   "verdict": "The rider's verdict: the rest break went to an artwork, Skrzat Milicki Stawek, and did not hold.",
    "window_km": [
     19.0,
     30.0
@@ -2617,7 +2617,7 @@
    "rule": "D-86",
    "rule_pick": "way/364679125",
    "rider_pick": "node/3994286256",
-   "verdict": "Slice 8d closing run 1 (2026-11-20): the rider cut the snack breaks to 20 min 'at shops etc.'; 0.14.0's weights took Pałac, 932 m off the track, and the agent settled the shop 14 m off by hand. prefer is the narrowed mapping of 'at shops'; with [supplies, attraction] ('resupply or viewpoint') the palace stays the pick.",
+   "verdict": "The run of 2026-11-20: the rider cut the snack breaks to 20 min 'at shops etc.'; 0.14.0's weights took Pałac, 932 m off the track, and the agent settled the shop 14 m off by hand. prefer is the narrowed mapping of 'at shops'; with [supplies, attraction] ('resupply or viewpoint') the palace stays the pick.",
    "window_km": [
     65.5,
     76.5

@@ -109,11 +109,15 @@ checked against the current code before it is triaged, because the commit it
 was made on may have moved. The 2026-11-08 review was two days stale when it
 was read: it was written from a dossier rather than from the code.
 
-**A slice closes by emptying its file.** The measurements a decision rests on
-move into that `D-` entry's Reason, in a few lines; an observation goes to
-lessons.md as a lesson, where it lands; what is left goes to the next slice or
-to plan/future.md; then the slice file is deleted. Until then the slice file is
-where a measurement lives, because a run directory is not tracked.
+**A slice closes by emptying its file.** While it is open, one file holds its
+design and its working log; there is no separate log file, and
+`tests/repo/test_doc_budget.py` warns when the file passes `SLICE_LINES`. At
+close the measurements a decision rests on move into that `D-` entry's Reason,
+in a few lines; an observation goes to lessons.md as a lesson, where it lands;
+what is left goes to the next slice or to plan/future.md; what the slice did is
+one row in plan/history.md, naming the commit that holds its text; then the
+slice file is deleted. Until then the slice file is where a measurement lives,
+because a run directory is not tracked.
 
 **A rule is added only if it earns its place.** It answers an observed failure
 and cites it; it states a criterion, not an intent ("a new type names the

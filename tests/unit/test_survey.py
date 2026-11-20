@@ -418,7 +418,7 @@ def test_the_tolerance_allows_for_measuring_to_a_vertex():
 
 
 def test_a_reported_gap_says_which_categories_cover_it():
-    """The slice-4 run warned about 43.7 km of dry route past a supermarket."""
+    """A run on route 1 warned about 43.7 km of dry route past a supermarket."""
     toilets = CategoryResult(
         name="toilets", radius_m=600.0, places=[_candidate(None, 5.0, category="toilets")]
     )
@@ -472,7 +472,7 @@ def test_the_nearest_covering_candidate_is_the_one_nearest_the_track():
     assert covering[0]["nearest_offset_m"] == pytest.approx(12.0)
 
 
-# --- the places query (slice 8) ------------------------------------------------
+# --- the places query (D-84) -------------------------------------------------
 
 
 def _pass_for_query():
@@ -521,7 +521,7 @@ def test_a_tag_breakdown_counts_the_queried_keys_most_first():
 
 
 def test_a_settlement_has_no_gap_and_covers_no_other_categorys():
-    """Slice 8b decision 3: a village node is a label, not a service."""
+    """D-83: a village node is a label, not a service."""
     toilets = CategoryResult(name="toilets", radius_m=600.0, places=[])
     settlement = CategoryResult(
         name="settlement",
@@ -569,7 +569,7 @@ def _route_2(*, water_points: bool) -> PlaceSurvey:
 
 
 def test_route_2_has_no_95_km_water_gap_and_reads_water_points_not_searched():
-    """Slice 8b task 6: one broken tap at km 0.5 made a 95.7 km gap past 84 shops and cafes."""
+    """D-35: one broken tap at km 0.5 made a 95.7 km gap past 84 shops and cafes."""
     survey = _route_2(water_points=False)
 
     water = survey.water_summary()

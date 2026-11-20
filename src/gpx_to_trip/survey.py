@@ -29,7 +29,7 @@ from .text import fold
 DEFAULT_GAP_WARNING_KM = 30.0
 
 # Where water is answered from, in the order a row names them: shops and food
-# places first, water points once fetched (slice 8b decision 9).
+# places first, water points once fetched (D-35).
 WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
 
 
@@ -39,8 +39,7 @@ WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
 # corridor's half-width still holds about 93% of the radius on a straight
 # track. That is not a guarantee: a winding track leaves the line between two
 # vertices, and a place within the radius of the track can fall outside every
-# circle (measured: 5 `attraction` objects, docs/plan/engineering.md § *Query
-# cost*). It is the rule wherever the query floor below does not apply.
+# circle (measured: 5 `attraction` objects). It is the rule wherever the query floor below does not apply.
 VERTEX_SPACING_FRACTION = 0.75
 
 
@@ -117,7 +116,7 @@ class GapCoverage:
     """What another category found inside a gap this one reports.
 
     A gap is a gap in *one* category, and reporting it alone invites the
-    reading that the stretch has nothing. On the slice-4 route the day warned
+    reading that the stretch has nothing. On route 1 the day warned
     about 43.7 km with no water while the rider passed 26 shops within 300 m of
     the track, several with recorded opening hours.
     """
@@ -229,7 +228,7 @@ KEPT_TAGS: tuple[str, ...] = (
     "opening_hours",
     # Whether a visit costs entry: a lead for the worker researching it, and
     # for the report. In the Overpass answer already, so keeping it changes no
-    # query and no cache entry (slice 7f).
+    # query and no cache entry.
     "fee",
     # The names §3.1 compares a rider's with (D-55). They are in the Overpass
     # answer already, so keeping them changes no query and no cache entry.
@@ -405,7 +404,7 @@ class PlaceSurvey:
                 "status": result.status,
             }
             if not result.searched:
-                # Not asked for this pass (slice 8b decision 8): no figure of
+                # Not asked for this pass (D-84): no figure of
                 # any kind, and nothing that reads as an empty search.
                 pass
             elif result.places is None:
@@ -415,8 +414,7 @@ class PlaceSurvey:
                 pass
             elif result.name == "water":
                 # Water points are one source of water among three: the gap
-                # is the water row's, over all of them (D-35, slice 8b
-                # decision 9), never the taps' alone.
+                # is the water row's, over all of them (D-35), never the taps' alone.
                 pass
             else:
                 found = gaps(result.places, self.length_km)
@@ -441,7 +439,7 @@ class PlaceSurvey:
         """Where water comes from along the route: one row over every source of it.
 
         Supplies and food answer it, and water points join them once fetched
-        (D-35, slice 8b decision 9): on route 2 one broken tap made a 95.7 km
+        (D-35): on route 2 one broken tap made a 95.7 km
         water gap while 52 shops and 32 food places stood inside it. The gap
         is over the union of the sources answered; a source that failed or
         was not searched is named, never counted as empty (D-04). None where
