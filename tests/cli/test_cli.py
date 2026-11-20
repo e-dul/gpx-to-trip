@@ -101,8 +101,17 @@ def test_usage_errors_name_the_command_the_way_a_result_does(capsys, scratch_run
     assert answered["command"] == "propose-stages"
 
 
+def test_an_unrecognized_flag_names_the_subcommand(capsys, single_day_gpx):
+    """Argparse rejects it at the top level, after the subcommand is known (D-02)."""
+    code, envelope = _run_exiting(capsys, "inspect-route", str(single_day_gpx), "--bogus", "1")
+    assert code == 1
+    assert envelope["command"] == "inspect-route"
+    assert _issue_codes(envelope) == {"invalid_arguments"}
+    assert "--bogus" in envelope["message"]
+
+
 def test_a_response_names_the_run_the_call_was_recorded_in(capsys, tmp_path, single_day_gpx):
-    """7d-6: the run id is the identity; --run stays a path.
+    """D-46: the run id is the identity; --run stays a path.
 
     Done-when's *every consumer names the artifact it read* is otherwise
     checkable only by a reader who already knows which run the path is in.

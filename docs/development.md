@@ -2,7 +2,8 @@
 
 How the code is organised and how to work on it.
 
-For installation and command usage, see [QuickStart.md](../QuickStart.md). For
+For installation, see [QuickStart.md](../QuickStart.md); for the commands,
+[development/tools.md](development/tools.md). For
 why things are built this way, see the Key decisions in
 [specification/](specification/index.md). This document covers the code itself,
 and which document a behavioural rule belongs in.
@@ -45,7 +46,7 @@ and which one a rule belongs in is [documentation.md](documentation.md),
 together with the placement tests and the citation direction. This document is
 the maintainer's half of the sixth test there: module boundaries, import
 direction, and why the code is shaped as it is. What a caller needs in order to
-invoke a subcommand is [QuickStart.md](../QuickStart.md).
+invoke a subcommand is [development/tools.md](development/tools.md).
 
 A `D-` entry in the specification holds the decision, its reason and the
 alternatives rejected; `tests/repo/test_doc_budget.py` warns past about 60 lines.
@@ -182,8 +183,8 @@ better ones past that as alternatives (D-86).
 ### result
 
 Every tool returns a `Result`, which serialises to the one response shape:
-`status`, `command`, `message`, `data`, `issues`. See QuickStart.md for the
-wire format.
+`status`, `command`, `message`, `data`, `issues`. See
+[development/tools.md](development/tools.md) § The response for the wire format.
 
 `Issue(code, severity, message, detail)` is the single wire format for the
 three things a caller might need to act on: a data-quality finding from
@@ -741,132 +742,10 @@ cannot see.
 
 ### cli
 
-Argparse subcommands, one handler each. A handler returns a `Result`; `main`
-records the call, narrows the response if the caller passed `--field`, and
-serialises it with `cli_support.emit`, returning the `exit_code`. Handlers
-never choose an exit code themselves.
-
-`cli` itself holds only what belongs to no one command: `main`, the exception
-mapping below, the event-log record every call goes through, and a
-`_build_parser` that asks each `cli_<group>` module to register its own
-subcommands. A group module owns its parsers, its handlers, and the prose of
-its responses; `cli_support` holds what every group needs -- `emit`,
-`JsonArgumentParser`, `add_command`/`add_run_option`, and the `--field`
-projection (`add_field_option`, `project`) -- and is separate so a group can use
-them without importing the module that imports it.
-
-What is *not* in a group module is any rule. A handler parses its arguments,
-resolves its inputs through `runs`, calls the one core function that owns the
-command's concern, and wraps what comes back in the envelope. The core function
-takes values rather than paths or argument namespaces, and returns a value
-whose `to_dict` is the response's data. So these belong in the core, not in the
-handler: arithmetic, a policy derived from arguments (a threshold, a count), a
-check that produces an `Issue`, and the rounding and ratios a decision is made
-on (D-34). A figure or a verdict produced at the command line is one no test
-can reach except through argparse, and one a second command has to copy.
-
-#### How a command takes the agent's judgement
-
-One pattern, in three variants. The agent writes judgement as a draft against a
-schema `schema --model` publishes; the command fills in what the run measured,
-refuses what it cannot account for, and writes a document the run names
-(D-43 to D-45); a consumer reads the newest through `runs` and records which it
-read. A new command takes one of the three and cites it rather than restating
-it.
-
-| Variant | The agent writes | The command | Writes | Today |
-|---|---|---|---|---|
-| **Save** | the whole draft | checks it and refuses a value nothing accounts for; fills nothing in | a revision, `-v<N>` | `save-request` |
-| **Save and fill** | a draft naming references | resolves each reference against the run — a name and a position come from the discovery pass, never from the draft — and refuses one the run never produced | a revision, or a numbered call where each answers a different question (D-44) | `save-plan --day`, `save-research-plan`, `save-worker-result` |
-| **Compute, then revise** | the readings the computation takes | computes the outcome; the agent changes it through a save command, which revises the outcome and fills a place from the pass | `-v1`, then each revision `-v<N>` | `resolve-stops` → `save-stop-candidates` or `settle-stop` (D-55) |
-
-**A draft carries the agent's judgement, never the documents it was made
-from.** A run document a command reads — the request record, a discovery
-pass, the version a revision supersedes — is named by a flag whose default is
-the run's newest of that kind, resolved through `runs.document_read`, refused
-when it comes from outside the run where `runs.TOOL_WRITTEN_ROLES` says so,
-and recorded in the row's `derived_from` and in the response. A path written
-inside the draft would be a second statement of which version was read, and
-the one nothing resolves.
-
-**A revision runs the check its creation ran**, through the same core
-function: a save path with a weaker check is a way round the rule the compute
-path enforces. In the compute-then-revise variant that is the structural check,
-not the computation: a revision records the choice the computation exists to
-refuse to make.
-
-`schema` is the one subcommand that answers a question about the interface
-rather than about a trip. It takes no `--run`, for the same reason `--help` and
-`--version` do not: it describes the tool instead of doing planning work, so
-there is nothing about a run to record. Its `--model` uses `choices=sorted(MODELS)`,
-which makes an unknown name an argparse failure and so already an
-`invalid_arguments` response — no code of its own.
-
-`main` translates exceptions into `Result.input_error` with a stable code:
-
-| Exception | Code |
-|---|---|
-| `GpxError` | `invalid_gpx` |
-| pydantic `ValidationError` | `invalid_plan` |
-| `FileNotFoundError` | `not_found` |
-| `FileExistsError` | `target_exists` |
-| other `OSError` | `io_error` |
-| other `ValueError` | `invalid_input` |
-| argparse failure | `invalid_arguments` |
-
-Order matters in that `except` chain. `GpxError` and pydantic's
-`ValidationError` both subclass `ValueError`, and the file errors subclass
-`OSError`, so the specific cases must come first.
-
-Catching `OSError` rather than only the two file errors keeps D-02's envelope
-intact for a caller parsing stdout: an unwritable export directory would
-otherwise escape as a traceback, printing no JSON.
-
-`_JsonArgumentParser` overrides `error()` so a usage error also comes back in
-the envelope. Argparse would otherwise print plain text to stderr and exit 2,
-which is neither the documented contract nor parseable. Subparsers inherit the
-class automatically, since `add_subparsers` defaults to `type(self)`.
-`--help` and `--version` remain argparse's own output.
-
-`--field` is added in `_build_parser`, once, by walking
-`subparsers.choices` after every group has registered. It is a property of the
-envelope rather than of any command's arguments (D-02e), so a new subcommand
-gets it by existing and no group module can forget it or word it differently.
-
-`run_id` is set in `main`, after `_record_call` and from the manifest the run
-itself holds — never from the `--run` path, which is a path and not an identity
-(7d-6). One place, so no handler can forget it, and a result rebuilt on a log
-failure cannot lose it. A `--run` that is not a run leaves it `null`: the call
-already reports the fault, and a guessed id would be worse than none.
-
-`_projected` applies `--field` **after** `_record_call` and nowhere else. That order
-is the whole of the read-only guarantee: the event log's status, issue codes and
-`response_bytes` are the full call's, so a run records what the tool did rather
-than what one reader chose to look at. A path that does not resolve replaces the
-response with a `field_unknown` input error, which is why `project` raises
-instead of returning `None` -- an absent figure and a figure that is unknown are
-different answers, and the option exists to stop them being confused.
-
-`_record_call` appends the event for every call after the handler returns, so
-one place covers the calls that failed as well as those that worked. Argparse
-failures are the gap: they are rejected before the arguments are parsed, so no
-run is known. `--run` is optional on the calculation tools and required where
-the run is the subject of the call. A log that cannot be written becomes a
-`run_log_unwritable` warning rather than a failure, because a side record must
-not be able to discard a usable result.
-
-`duration_ms` is measured around the handler, so it excludes interpreter
-startup — roughly the same again per call, as the agent pays it.
-
-Handler conventions:
-
-- Pop the issue list out of the payload (`data.pop("findings")`,
-  `data.pop("violations")`) so the same list is not maintained twice.
-- Write a `message` that states the actual outcome, with the figures in it.
-  It is the first and sometimes only thing a model reads.
-
-No subcommand assumes a default start time. Omitting it is an argparse error
-rather than a filled-in value (R-03, D-04).
+Argparse subcommands, one handler each, in a `cli_<group>` module per concern.
+How a command is built -- the envelope, the judgement it takes, the exception
+mapping, `--field`, the event log -- and each command's reads, writes and
+decisions are [development/tools.md](development/tools.md).
 
 ## Working on the code
 
@@ -906,26 +785,9 @@ separate config file.
    dependency direction above intact.
 2. Return a dataclass with a `to_dict`, or a pydantic model. Report anything
    the caller may need to act on as `Issue`s, not as prose in a message.
-3. Add a `_add_*` parser and a `_handle_*` function in the `cli_<group>`
-   module the command belongs to, and name the parser in that module's
-   `add_subcommands`. The handler returns `Result.ok` or `Result.from_issues`;
-   the status and exit code follow from the issues, so there is no exit code to
-   choose. Nothing is added to `cli` itself.
-4. Expose parameters that change results as flags, and echo them in the
-   output. Do not declare a flag that already exists on other commands for the
-   same thing: a common option belongs in `cli_support` with one call site per
-   command, as `--run` has, or is registered for every subcommand in
-   `_build_parser`, as `--field` is. `--field` needs nothing from a new
-   command -- a reader can project any `data` it returns.
-5. If the natural output is long, write the full data as a run artifact and
-   return a bounded summary with its path, as `inspect-route` does with the
-   elevation profile (D-02d). The response is sized for a model's context; the
-   file is sized for the next tool. Say in the response when no file was
-   written. Truncate only unordered collections -- cutting ordered data such as
-   a profile deletes the end of the route instead of shortening a list.
-6. Test the logic directly and the subcommand through `main`, asserting the
-   envelope rather than a bare payload.
-7. If it settles a question, record it in the specification: Key decisions for
+3. Add the command: [development/tools.md](development/tools.md) § Adding a
+   command.
+4. If it settles a question, record it in the specification: Key decisions for
    an accepted decision, Working assumptions for a provisional one.
 
 ## Testing

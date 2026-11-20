@@ -46,7 +46,9 @@ can return unparseable output.
 
 Tools summarise rather than echo their input, cap long collections and say
 when they did, and write anything unbounded into the run directory, returning
-a path and a summary. No pagination or response-detail modes until a tool
+a path and a summary. A capped list holds at most twenty items
+(`route.MAX_REPORTED_ITEMS`) beside the total it was cut from, and a list cut
+short is marked `<key>_truncated`. No pagination or response-detail modes until a tool
 actually returns too much.
 
 Reason: the consumer is a model with a context budget. Current responses are
@@ -178,3 +180,25 @@ What this does not claim to be: a defence against a determined prompt
 injection. It removes the structural easy cases and states the principle. The
 remaining defence is that a worker's instructions come from its definition and
 its brief's structure, and that nothing a worker retrieves can widen its scope.
+
+### D-92 — `schema` publishes the documents a caller writes or reads, not their computed parts
+
+`schema --model` publishes every document a caller writes by hand or is handed
+to read: the request record and its amendment, the drafts (`stop-readings`,
+`stage-selection`, `stage-adjustment`, `research-plan`, `day-judgement`), a
+worker's result and brief, and the documents tools write that a caller reads
+whole, such as `stage-proposal`, `merged-candidates` and the manifest. The parts
+a tool computes inside them — a stop's search, its weight and span, a nearest
+candidate, a merged candidate — are not published on their own; a reader meets
+them nested in the document that carries them (`models.MODELS`). Every model
+rejects unknown fields, which the schema states as `additionalProperties:
+false`, and the length bounds of D-18 are in it as `maxLength` and `maxItems`.
+
+Reason: a caller that constructed a computed part would be inventing the
+arithmetic the tool exists to do, and a misspelled field silently dropped would
+turn a mistyped `max_distance_km` into a plan with no hard limit.
+
+Rejected: publishing every model (an invitation to hand-build a stop's
+placement); publishing only what a caller writes (a reader of a tool's document
+would infer its fields from an example).
+

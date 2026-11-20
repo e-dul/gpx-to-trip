@@ -396,3 +396,21 @@ Rejected: a time zone derived from the track by a dependency (timezonefinder),
 which the owner declined for a request field; a fixed UTC offset, wrong across
 a daylight-saving change; sun times from a weather service, which would vanish
 whenever the service is absent.
+
+### D-93 — A day's GPX is exported into the run, at the plan's boundaries
+
+`export-days` writes only into the run's own `exports/`, as
+`day-<n>-<NNN>.gpx` beside an `exports-<NNN>.json` recording the call, and
+`--run` is required. Its boundaries come from the run's current plan version
+unless `--boundaries-km` states them, which is for a track the run holds no
+plan for; the response's `boundaries_from` says which it used. Each boundary
+snaps to a recorded track point (D-07).
+
+Reason: the days were decided in the plan, so retyping their boundaries is a
+second statement of them that can disagree, and a day's GPX written outside
+the run is a deliverable the run cannot show.
+
+Rejected: an `--out-dir` (the run could not name what it delivered);
+boundaries required on every call (the retyping this removes); a silent
+override of the plan's boundaries by a stated list.
+

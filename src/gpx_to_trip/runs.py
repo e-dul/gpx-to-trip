@@ -440,7 +440,7 @@ class Run:
 
 
 # The roles that are *only* ever a document a tool wrote into a run. Such a
-# document is addressable (7d-1), so one taken from outside the named run is a
+# document is addressable (D-43), so one taken from outside the named run is a
 # provenance break: the run would record figures read from a schedule or a bins
 # table it cannot show.
 #
@@ -638,7 +638,7 @@ def document_read(
     """The document this call reads: the one named, or the run's newest of ``kind``.
 
     *Newest* is the highest number of that kind in the manifest -- a defined
-    thing now that a document's number is assigned by the run (7d-1), rather
+    thing now that a document's number is assigned by the run (D-43), rather
     than the first of a sorted glob or the latest modification time, neither of
     which answers *which call*.
 

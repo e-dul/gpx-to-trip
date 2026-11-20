@@ -632,7 +632,7 @@ is the right shape.
 3. **Until then, a new place-carrying model uses `Place`'s field names**, so
    the extraction is a move and not a rename. `StopCandidate` is the first.
 
-### The handlers take the shape docs/development.md § cli states
+### The handlers take the shape docs/development/tools.md § How a command is built states
 
 Moved here from slice 7g (docs/plan/history.md) (owner, 2026-11-14). Every
 handler becomes parse, resolve, call, wrap, **7e's included**: its rewrite did

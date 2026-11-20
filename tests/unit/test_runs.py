@@ -204,7 +204,7 @@ def test_update_manifest_lists_artifacts(tmp_path):
     assert "manifest.json" in manifest["artifacts"]
 
 
-# --- a document is named by the run, not by the tool (7d-1 to 7d-3, 7d-7) ----
+# --- a document is named by the run, not by the tool (D-43, D-44, D-45, D-47) ----
 
 
 def test_a_document_is_numbered_per_call_and_a_second_call_destroys_nothing(tmp_path):
@@ -261,7 +261,7 @@ def test_the_manifest_carries_a_row_per_document(tmp_path):
 
 
 def test_a_revision_supersedes_and_a_number_does_not(tmp_path):
-    """7d-2: two punctuations, two meanings."""
+    """D-44: two punctuations, two meanings."""
     run = create_run("revisions", runs_dir=tmp_path)
 
     first = run.write_revision("report", text="draft", directory=".", suffix=".md")
@@ -276,7 +276,7 @@ def test_a_revision_supersedes_and_a_number_does_not(tmp_path):
 
 
 def test_derived_from_outside_the_run_is_refused(tmp_path):
-    """7d-4: a run names its own documents only (D-06d)."""
+    """A run names its own documents only (D-06d)."""
     run = create_run("provenance", runs_dir=tmp_path)
     outside = tmp_path / "elsewhere.json"
     outside.write_text("{}", encoding="utf-8")
@@ -286,7 +286,7 @@ def test_derived_from_outside_the_run_is_refused(tmp_path):
 
 
 def test_a_closed_run_refuses_a_write(tmp_path):
-    """7d-7: refused at the write, not found by an audit afterwards."""
+    """D-47: refused at the write, not found by an audit afterwards."""
     run = create_run("immutable", runs_dir=tmp_path)
     run.write_document("schedule", {"day": 1}, directory="days")
     close_run(run, "complete")

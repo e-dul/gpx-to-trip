@@ -108,6 +108,7 @@ LAYERS = (
     "docs/trip-planning/research-worker.md",
     "docs/development.md",
     "QuickStart.md",
+    "docs/development/tools.md",
     ".claude/skills/plan-trip/SKILL.md",
     ".claude/agents/research-sights.md",
     ".claude/agents/research-services.md",

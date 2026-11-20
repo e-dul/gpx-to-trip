@@ -42,20 +42,21 @@ SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
 KEY_DOCUMENT_LINES = {
     # The specification by topic, each file at its size when it was split
     # (2026-11-20, 3,739 lines before).
-    "docs/specification/index.md": 434,
+    "docs/specification/index.md": 436,  # D-92/D-93 from QuickStart (2026-11-20)
     "docs/specification/places.md": 446,
     "docs/specification/request.md": 360,
     "docs/specification/research.md": 774,
     "docs/specification/route.md": 102,
     "docs/specification/runs.md": 194,
-    "docs/specification/stages.md": 398,
+    "docs/specification/stages.md": 416,  # D-92/D-93 from QuickStart (2026-11-20)
     "docs/specification/stops.md": 749,
-    "docs/specification/tools.md": 180,
+    "docs/specification/tools.md": 204,  # D-92/D-93 from QuickStart (2026-11-20)
     "docs/specification/validation.md": 260,
     "docs/trip-planning/procedure.md": 1086,
     ".claude/skills/plan-trip/SKILL.md": 717,
     "docs/plan/engineering.md": 1839,
-    "docs/development.md": 967,
+    "docs/development.md": 877,
+    "docs/development/tools.md": 1058,  # generated help included
     "PLAN.md": 812,
 }
 

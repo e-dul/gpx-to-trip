@@ -6,7 +6,7 @@ version, that plan's manifest row names the documents it was built from, each
 of those names the documents behind it, and every row carries the parameters of
 the call that wrote it. So a published figure can be re-derived from the
 artifact its row names, and a whole-run replay would prove nothing the chain
-does not already hold (7d-8: no run is migrated, and this is why the fixture
+does not already hold (D-48: no run is migrated, and this is why the fixture
 run is built through the helper rather than taken from `runs/`).
 """
 
@@ -150,7 +150,7 @@ def test_a_published_arrival_re_derives_from_the_schedule_its_row_names(planned_
 
 
 def test_every_row_in_the_chain_says_which_call_wrote_it(planned_run):
-    """7d-1's price: with the parameters out of the name, the row carries them."""
+    """D-43's price: with the parameters out of the name, the row carries them."""
     rows = _rows(planned_run)
 
     for path in ("stages/stages-v1.json", "stages/selection-v1.json", "plans/plan-v1.json"):

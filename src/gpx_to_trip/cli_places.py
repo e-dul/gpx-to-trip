@@ -271,7 +271,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
             group, chunk, query = request.group, request.chunk, request.query
             # The query and the answer are the pass's evidence, numbered per
             # call like everything else it writes: a second pass adds its own
-            # and the first one's stays readable (7d-1).
+            # and the first one's stays readable (D-43).
             evidence.append(
                 run.write_document(
                     "query",
@@ -385,7 +385,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     )
 
     # The pass is a numbered call, and the figures that distinguish it are in
-    # the document's row rather than in its name (7d-1, 7d-3). A second search
+    # the document's row rather than in its name (D-43, D-45). A second search
     # of the same run is another pass beside this one, not a replacement of it,
     # which is what lifted D-22's refusal.
     parameters = {
@@ -477,7 +477,7 @@ def _write_route_bins(
     )
     # Numbered by call rather than keyed by the track: the track is one of the
     # parameters in the row, and two passes over the same track differ by the
-    # figures beside it, not by its name (7d-1).
+    # figures beside it, not by its name (D-43).
     bins_doc = run.write_document(
         "route-bins",
         table.to_dict(),

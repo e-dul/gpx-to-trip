@@ -42,8 +42,17 @@ __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the ``gpx-to-trip`` console script."""
     parser = _build_parser()
-    args = parser.parse_args(argv)
+    # Argparse's top-level parser rejects the arguments a subcommand left over,
+    # after the subcommand is known, and would report the program as the
+    # command; they are refused here under the subcommand's name (D-02).
+    args, unrecognized = parser.parse_known_args(argv)
     command = args.command
+    if unrecognized:
+        result = Result.input_error(
+            command, "invalid_arguments", f"unrecognized arguments: {' '.join(unrecognized)}"
+        )
+        emit(result.to_dict())
+        raise SystemExit(EXIT_INPUT_ERROR)
 
     started = time_module.perf_counter()
     try:
@@ -61,7 +70,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except FileExistsError as exc:
         result = Result.input_error(command, "target_exists", str(exc))
     except RunClosedError as exc:
-        # Refused at the write (7d-7), so the envelope says which rule stopped
+        # Refused at the write (D-47), so the envelope says which rule stopped
         # it rather than reporting a generic bad input.
         result = Result.input_error(command, "run_closed", str(exc))
     except OSError as exc:
@@ -74,7 +83,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     duration_ms = (time_module.perf_counter() - started) * 1000.0
     result = _record_call(args, result, duration_ms)
     # Every response that named a run says which one, read from the manifest
-    # rather than from the path the caller typed (7d-6). Applied after the
+    # rather than from the path the caller typed (D-46). Applied after the
     # recording, because a log failure rebuilds the result.
     result = result.in_run(_named_run_id(args, result))
 
@@ -210,7 +219,7 @@ def _named_run_id(args: argparse.Namespace, result: Result) -> str | None:
     """The ``run_id`` of the run this call named, or None where it named none.
 
     The manifest's own field, not the directory name and not the ``--run``
-    argument: ``--run`` is a path (7d-6), and a path a caller typed is not an
+    argument: ``--run`` is a path (D-46), and a path a caller typed is not an
     identity. A path that is not a run, or a manifest that cannot be read,
     leaves it None -- the call is already reported as a failure or carries
     ``run_log_unwritable``, and a guessed id would be worse than none.

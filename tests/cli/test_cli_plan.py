@@ -218,7 +218,7 @@ def _three_day_plan(tmp_path) -> str:
 
 
 def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path):
-    """7d-5: the tool writes the template and the structure, the agent the prose."""
+    """D-16: the tool writes the template and the structure, the agent the prose."""
     run = _new_run(capsys, tmp_path)
     three_day = _three_day_plan(tmp_path)
     _record_request(run, three_day)

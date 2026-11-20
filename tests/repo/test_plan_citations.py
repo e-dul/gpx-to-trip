@@ -34,6 +34,8 @@ PATTERNS = {
     "a task number": re.compile(r"\btasks? \d"),
     "a decision number": re.compile(r"\bdecisions? \d"),
     "a review finding": re.compile(r"\bP\d+-\d+\b|\b[Pp]ass \d[a-z]-\d"),
+    # "7d-6": a slice and its task. Not ``e``, which would read 1e-9 as one.
+    "a slice task": re.compile(r"\b\d+[a-df-z]-\d+\b"),
 }
 
 
@@ -78,6 +80,7 @@ def test_each_kind_of_plan_citation_is_found():
         "docs/plan/engineering.md § *Daylight*",
         "the deep pass (task 7)",
         "pass 8b-1 P1-13",
+        "the run id (7d-6)",
     ]
     kinds = {kind for line in lines for _, kind, _ in plan_citations(line)}
     assert kinds == {
@@ -86,4 +89,5 @@ def test_each_kind_of_plan_citation_is_found():
         "a decision number",
         "a task number",
         "a review finding",
+        "a slice task",
     }

@@ -230,13 +230,11 @@ References, still current:
 - [x] Settle the subcommand naming convention: **verb-first, kept** (owner,
       2026-11-20). 24 subcommands, all verb-first; a rename would touch the
       skill, the procedure and every recorded run's event names.
-- [ ] Make `command` in the envelope report the subcommand on every path,
-      including argparse failures (D-02 promises one vocabulary). Mostly true
-      now: a missing positional and a bad argument type both report the
-      subcommand. One path remains — an **unrecognized flag** reports
-      `gpx-to-trip`, because argparse rejects it before the subparser is
-      resolved (still so, checked 2026-11-20). An unknown subcommand reporting
-      `gpx-to-trip` is correct, since there is none. Slice 8c 1.6.
+- [x] Make `command` in the envelope report the subcommand on every path,
+      including argparse failures (D-02 promises one vocabulary). An
+      unrecognized flag is refused in `main` under the subcommand's name
+      (0.17.2); an unknown subcommand still reports `gpx-to-trip`, since
+      there is none.
 - [x] Cap or summarise `segment_point_counts`, and label truncated
       collections as truncated.
 - [x] Let `evaluate-day` take the track and a span rather than distance and

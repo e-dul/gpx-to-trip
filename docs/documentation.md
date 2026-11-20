@@ -60,8 +60,9 @@ Six tests, applied per sentence rather than per section.
    stands belongs in development.md or in PLAN.md, because nothing fails when
    it drifts.
 6. **Reader.** Two documents describe the same deterministic layer and are
-   separated by who is reading, not by topic. [QuickStart.md](../QuickStart.md)
-   is for the caller: how to invoke a subcommand, what comes back, what an exit
+   separated by who is reading, not by topic.
+   [development/tools.md](development/tools.md) is for the caller, its help
+   generated from the CLI: how to invoke a subcommand, what comes back, what an exit
    code means, and the semantics a caller cannot act without.
    [development.md](development.md) is for the maintainer: which module owns a
    calculation, which way the imports run, why an `except` clause is ordered as

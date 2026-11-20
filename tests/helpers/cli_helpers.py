@@ -120,7 +120,7 @@ def _searched_run(capsys, tmp_path, gpx, places: list[dict], radius: dict[str, f
     opened = open_run(run)
     # Written through the run's own helper, so the fixture holds the layout a
     # real pass writes: a numbered document with a manifest row, which is what
-    # every consumer resolves against (7d-1).
+    # every consumer resolves against (D-43).
     pass_document = opened.write_document(
         "places",
         {

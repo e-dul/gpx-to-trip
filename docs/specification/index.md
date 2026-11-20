@@ -305,13 +305,13 @@ by its bare id; the table below says which file holds it, and
 
 | File | Topic | Decisions |
 |---|---|---|
-| [tools.md](tools.md) | Tools and the envelope | 12 |
+| [tools.md](tools.md) | Tools and the envelope | 13 |
 | [runs.md](runs.md) | Runs and their documents | 12 |
 | [route.md](route.md) | The route and its terrain | 4 |
 | [places.md](places.md) | Place discovery | 12 |
 | [research.md](research.md) | Research | 17 |
 | [request.md](request.md) | The request | 9 |
-| [stages.md](stages.md) | Stages and the day's schedule | 10 |
+| [stages.md](stages.md) | Stages and the day's schedule | 11 |
 | [stops.md](stops.md) | Stops | 15 |
 | [validation.md](validation.md) | Validation and the report | 6 |
 
@@ -414,6 +414,8 @@ by its bare id; the table below says which file holds it, and
 | D-89 | What a change takes away is said, and so is a settle no longer carried | [stops.md](stops.md) |
 | D-90 | A stop's minutes come from the rider, a source, the effort model, or nowhere | [stops.md](stops.md) |
 | D-91 | A research worker reads and writes an allow-list of paths | [research.md](research.md) |
+| D-92 | `schema` publishes the documents a caller writes or reads, not their computed parts | [tools.md](tools.md) |
+| D-93 | A day's GPX is exported into the run, at the plan's boundaries | [stages.md](stages.md) |
 
 ## 10. Retired ids
 

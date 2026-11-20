@@ -494,7 +494,7 @@ def discovered_places(path: Path, sources_path: Path | None = None) -> Discovere
     chunk would not be.
 
     The ids come from the register the same pass wrote, which the caller names
-    because the run is what resolves a document's path (7d-1). Where it is not
+    because the run is what resolves a document's path (D-43). Where it is not
     given, the register beside this document with the same number is read, so a
     pass's places and its sources cannot be read from different passes.
     """

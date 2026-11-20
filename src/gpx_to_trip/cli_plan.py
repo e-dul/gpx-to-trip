@@ -603,7 +603,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     )
 
     # The register the same pass wrote, resolved by the run rather than
-    # guessed at from a sibling filename (7d-1).
+    # guessed at from a sibling filename (D-43).
     sources_read = document_read(run, "sources")
     recorded = _recorded_sources(sources_read.path) if sources_read.path else {}
     if brief is not None:
@@ -723,7 +723,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         "failed_research": len(result.failed_research),
         # Which discovery pass the candidates' references were resolved
         # against, so a reference accepted here can be checked against the
-        # document that held it (7d-1).
+        # document that held it (D-43).
         "places_read": places_document.to_dict(),
         "retrievals_spent": result.retrievals_spent,
         "topic": topic.name if topic else None,
@@ -1486,7 +1486,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
 
     # The plan version's row is what the manifest's mapping is read off: it
     # names the day documents this version was built from, each of which names
-    # the documents behind it (7d-3).
+    # the documents behind it (D-45).
     document = run.write_revision(
         "plan",
         plan.model_dump(mode="json"),
@@ -1762,7 +1762,7 @@ def _plan_answers(args: argparse.Namespace) -> tuple[Any, list[dict[str, str]] |
 
 
 def _inside_the_run(run: Run, given: Sequence[str | None]) -> list[str]:
-    """The paths among ``given`` that are documents of this run (7d-4)."""
+    """The paths among ``given`` that are documents of this run (D-06d)."""
     inside = []
     for name in given:
         if not name:
@@ -2001,7 +2001,7 @@ def _add_save_report(subparsers: Any) -> None:
 
 
 def _handle_save_report(args: argparse.Namespace) -> Result:
-    """Assign the report a version and write the parts code owns (7d-5).
+    """Assign the report a version and write the parts code owns (D-16).
 
     The report was the last unversioned document in the chain, and the only one
     whose path and required contents lived in a skill's prose rather than in a
@@ -2191,7 +2191,7 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
 
     cuts = [0.0, *boundaries, total_km]
     # Numbered with the call, so a second export does not overwrite the files
-    # the plan was handed over with (7d-1).
+    # the plan was handed over with (D-43).
     export = len(list(run.exports_dir.glob(f"{args.name_prefix}-1-*.gpx"))) + 1
     out_dir = run.exports_dir
 

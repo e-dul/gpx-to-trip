@@ -283,7 +283,7 @@ def test_a_failed_call_does_not_count_as_having_happened(capsys, tmp_path, singl
 
 
 def test_a_tool_writing_into_a_closed_run_is_refused_by_name(capsys, tmp_path, single_day_gpx):
-    """7d-7 in the envelope: the refusal names the rule, not a bad input."""
+    """D-47 in the envelope: the refusal names the rule, not a bad input."""
     run_path = _new_run(capsys, tmp_path)
     _run(capsys, "close-run", "--run", run_path, "--status", "abandoned")
 

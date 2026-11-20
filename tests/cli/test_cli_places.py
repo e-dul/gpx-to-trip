@@ -892,7 +892,7 @@ def test_a_second_identical_call_is_served_from_the_cache(
 
     assert sent > 0
     assert len(calls) == sent, "the repeated call reached the endpoint again"
-    # Apart from which pass wrote them: a second call is its own pass (7d-1),
+    # Apart from which pass wrote them: a second call is its own pass (D-43),
     # so the paths differ by design while the answer must not.
     assert _without_pass_paths(second["data"]) == _without_pass_paths(first["data"]), (
         "a hit and a miss must answer the same"
@@ -1078,7 +1078,7 @@ def _write_bins(run: str) -> None:
     """A table with one dense kilometre, so the rule has a window to find.
 
     Written through the run, so it is a numbered document with a manifest row
-    the way a real pass writes one (7d-1).
+    the way a real pass writes one (D-43).
     """
     open_run(run).write_document(
         "route-bins",
