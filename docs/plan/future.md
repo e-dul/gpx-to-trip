@@ -595,3 +595,17 @@ day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
       boundaries). It sends coordinates and a date to a new third party, so it
       needs the owner's authorisation and a decision like D-19 naming the
       service; Open-Meteo is a candidate (no key, 16 days, sun times too).
+
+### Deferred reading (moved from PLAN.md § 3, 2026-11-20)
+
+Read these when a concrete implementation question makes them relevant:
+
+- Effective harnesses for long-running agents:
+  session continuity and handoff artifacts.
+- Claude Agent SDK:
+  embedding and programmatic runtime control.
+- LangGraph persistence and interrupts:
+  evaluating explicit orchestration and recovery.
+
+Do not require SDK or LangGraph research before building the initial
+Claude Code workflow.

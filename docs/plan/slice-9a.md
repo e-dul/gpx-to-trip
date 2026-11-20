@@ -50,9 +50,8 @@ correction, a failed research call and "a small regression check"; PLAN.md
    PLAN.md § Goal, § V1 demonstration acceptance, milestones 4–7 and
    § Explicitly deferred, docs/specification.md §6, README.md. Correct the
    table above where the code or a run says otherwise, and record where two of
-   those documents disagree on what V1 is. docs/executive-summary.md is
-   superseded wherever it disagrees (docs/vision.md § What this page does not
-   own); whether it stays tracked at 630 lines is decided here.
+   those documents disagree on what V1 is. docs/executive-summary.md was
+   deleted 2026-11-20 (docs/plan/history.md).
 2. **Decide whether V1 is multi-day.** Two outcomes, each with what follows:
    - **Multi-day stays the bar.** Slice 10 is V1, and docs/vision.md
      § Success, milestone 4's *Done when* and the acceptance list stand.

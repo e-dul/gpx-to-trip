@@ -25,7 +25,7 @@ src/gpx_to_trip/     The package: all calculation, validation, and export logic
 tests/               Pytest suite, offline, against example/; folders by kind (§ Testing)
 tests/fixtures/      Recorded third-party responses, so the suite needs no network
 example/             Public-safe GPX tracks and example requests
-docs/                Specification, developer guide, doc layers, executive summary
+docs/                Specification, developer guide, doc layers
 docs/trip-planning/  Read by the agent executing trip planning, not by this one
 runs/                Generated run artifacts (git-ignored)
 ```

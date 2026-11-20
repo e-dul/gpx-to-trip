@@ -56,6 +56,11 @@ Include riding, visits, meals, other stops, and buffer in the day budget.
 ### R-04 — Keep overnight recommendations area-based
 Suggest areas rather than accommodation offers.
 Do not imply that suitable accommodation has been found or is available.
+A suggestion names the area and its position along the route, its effect on
+the stages before and after it, any deviation from the track, the services
+found near it, why it was chosen, the alternative areas and their trade-offs,
+and its sources and open questions (from the original proposal's §5.1,
+docs/plan/history.md).
 
 ### R-05 — Preserve evidence
 Link material researched claims to source records.
@@ -422,7 +427,8 @@ Reason: a boundary chosen without knowing where the next settlement is cannot
 become an overnight area, which is how R-04 fails in practice rather than on
 paper. Researching every candidate first spends the research budget on places
 no day arrives at. Restores the separation of `find_places_along_route` from
-`research_place` in the executive summary §10.3, and is why procedure §3 runs
+`research_place` in the original proposal's tool list (§10.3,
+docs/plan/history.md), and is why procedure §3 runs
 before §4. The data source behind discovery is still open (§6).
 
 ### D-11 — OpenStreetMap through Overpass is the place data source

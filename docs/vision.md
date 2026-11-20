@@ -120,8 +120,5 @@ progress.
 - Which document a rule belongs in — docs/documentation.md.
 - Milestones and what is deferred — PLAN.md, with the slice detail,
   engineering notes and future versions under docs/plan/.
-- Product scope as originally proposed — docs/executive-summary.md, which
-  predates this page and is superseded by the documents above wherever they
-  disagree.
 
 Nothing here is restated in those files, and nothing in them is restated here.

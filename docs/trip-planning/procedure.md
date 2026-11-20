@@ -495,8 +495,8 @@ Planning continues with the first set. The others are not a question put to the
 user and do not wait for a choice: they are the alternatives §7 and §8 reach
 for when the first set does not hold, and the alternatives to reconsider when
 the user supplies new input. A rejected set is part of the proposal, not a
-working note — §5.1 of the executive summary requires the alternatives and
-their trade-offs to reach the overnight suggestion, so they have to survive
+working note — R-04 requires the alternatives and their trade-offs to reach
+the overnight suggestion, so they have to survive
 this step.
 
 Consider distance, ascent, riding time, stops, and the total daily budget
@@ -517,7 +517,7 @@ the plan could not place; a plan that quietly ignores a lock is worse than one
 that reports it unplaced.
 
 An overnight-area suggestion does not establish accommodation availability.
-See the executive summary §5.1 for what such a suggestion should contain.
+R-04 says what such a suggestion contains.
 
 ### 4.1 Ask the rider before research
 

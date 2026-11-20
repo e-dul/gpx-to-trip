@@ -68,8 +68,6 @@ skill and the procedure went from 96.5 KB to 122 KB.
 - **Its position.** After 9b and before 10 is the cadence's reading (9, 9b
   after 8c); after 10 is the other, if 9a's rewrite of the order puts 10
   straight after 9b. 9a's rewrite of PLAN.md § Slice order decides it.
-- **Its *Done when*.** PLAN.md § Planning the next slice asks for a
-  request-level outcome, and a consolidation has none; the stated reason, and
-  the observable instead (the load at or under 8c's closing figures, or every
-  growth named), is to be written when it is designed. 8c has the same
-  question open, and the answer should be one for both.
+
+Its *Done when* takes the consolidation's form in PLAN.md § Planning the
+next slice, measured against 8c's closing figures.

@@ -98,6 +98,3 @@ Project-level dependencies, data providers, services, and adapted materials will
 
 MIT. See `LICENSE` for the full terms.
 
-***
-
-Draft based on the executive summary and the naming, scope, and development choices discussed above. The MIT section assumes you selected the recommended license. [executive summary](docs/executive-summary.md)

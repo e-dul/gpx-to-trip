@@ -26,7 +26,7 @@ Measured 2026-11-20, in bytes with tokens as bytes ÷ 4:
 | docs/development.md | 1,008 | 65 KB | |
 | QuickStart.md | 1,238 | 62 KB | |
 | PLAN.md | 821 | 45 KB | |
-| docs/executive-summary.md | 630 | 29 KB | |
+| docs/executive-summary.md | — | deleted 2026-11-20 | 630, 29 KB |
 | docs/plan/engineering.md | 1,506 | 93 KB | 2,052 before the first triage pass (11-20) |
 
 ## Order of the work (owner, 2026-11-20)
@@ -61,16 +61,17 @@ wait for the split; only its comparison against reading a topic's module does.
    decides; the tools the coordinator still works around, in the tooling-gap
    sections. The next triage is the next consolidation's (PLAN.md § Slice
    order).
-2. **PLAN.md reviewed again for smaller tasks** (owner, 2026-11-16). The
-   milestone checklists hold open items too small to be a slice of their own —
-   §3.5's interface pass (the naming convention, `command` on an unrecognised
-   flag), and whatever else the review finds. Each is picked up here, given to
-   the slice that touches it, or named as left; PLAN.md's checklists say which.
-   PLAN.md's Orientation and Next action are about 10 KB of its 45 KB.
+2. **PLAN.md reviewed again for smaller tasks** (owner, 2026-11-16). **Done
+   2026-11-20** (the owner's marks): 822 → 564 lines; the completed milestones
+   and the state-of-the-code section cut, the naming convention ticked
+   (verb-first, kept), the open items of §4 and §5 given to slices 10, 11 and
+   9, § Next action distilled. The next review of PLAN.md is 9a's and 9c's.
+   The one task it left here: §3.5's `command` on an unrecognised flag, still
+   `gpx-to-trip` (checked 2026-11-20).
 3. **The development session's fixed load.** CLAUDE.md § Orientation repeats
    AGENTS.md's reading list; keep one and cite it. docs/executive-summary.md
-   (29 KB) predates docs/vision.md by AGENTS.md's own account; archive it or
-   drop it from the reading list. An active slice file holds its design and
+   (29 KB) deleted 2026-11-20 (docs/plan/history.md), its overnight-suggestion
+   contents moved into R-04. An active slice file holds its design and
    its working log (slice-8b.md reached 32 KB); what is done moves to
    docs/plan/history.md when the slice closes.
 4. **Code and schema text cite the specification, never a slice** (P1-24,
@@ -353,7 +354,7 @@ gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
 
 ## Not decided
 
-Whether the three parts are one slice or three. Its *Done when*, which needs a
-request-level outcome (PLAN.md § Planning the next slice) or a stated reason a
-refactor slice has none. Whether the checks above stay here or move to slice 9,
+Whether the three parts are one slice or three. Its *Done when* takes the
+consolidation's form in PLAN.md § Planning the next slice; the figures it is
+measured against are this file's 2026-11-20 table. Whether the checks above stay here or move to slice 9,
 whose benchmark run is the next one planned.

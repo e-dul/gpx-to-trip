@@ -26,8 +26,6 @@ executing trip planning.
 - See docs/documentation.md for which document a rule belongs in; a rule
   stated in the wrong layer is inert or contradicted.
 - See QuickStart.md for setup and the available commands.
-- See docs/executive-summary.md for product scope as originally proposed; it
-  carries its version at the top and predates docs/vision.md.
 - See docs/trip-planning/procedure.md for the intended runtime behavior.
 - See docs/trip-planning/lessons.md for what runs taught us about plan quality.
 - Planned capabilities are not necessarily implemented.
