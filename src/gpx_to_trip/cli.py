@@ -22,7 +22,6 @@ own plain-text output, since they describe the tool rather than answer a call.
 from __future__ import annotations
 
 import argparse
-import json
 import time as time_module
 from collections.abc import Sequence
 from pathlib import Path
@@ -33,6 +32,7 @@ from pydantic import ValidationError
 from . import __version__, cli_places, cli_plan, cli_research, cli_route, cli_run, cli_stages
 from .cli_support import FieldPathError, JsonArgumentParser, add_field_option, emit, project
 from .gpx_io import GpxError
+from .output import dumps
 from .result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
 from .runs import RunClosedError, open_run
 
@@ -189,7 +189,7 @@ def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -
             status=result.status,
             exit_code=result.exit_code,
             duration_ms=round(duration_ms, 1),
-            response_bytes=len(json.dumps(result.to_dict(), ensure_ascii=False, default=str)),
+            response_bytes=len(dumps(result.to_dict()).encode("utf-8")),
             message=result.message,
             issue_codes=[issue.code for issue in result.issues],
             args=_logged_arguments(args),

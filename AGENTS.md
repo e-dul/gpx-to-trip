@@ -8,31 +8,35 @@ trip planner.
 These instructions are for agents developing the repository, not agents
 executing trip planning.
 
-- Read docs/vision.md for what the project is for and what counts as a good
-  plan; its non-negotiables outrank any feature.
-- Read README.md for current status and setup.
-- Read PLAN.md § Orientation and § Next action, if present, for the state of
-  the code and the active slice. That is the whole of what a session needs by
-  default. The rest of the file is the milestone checklists, read when the
-  task at hand reaches them, not up front.
-- The working detail is under docs/plan/: slice-<n>.md per slice, engineering.md
-  for design notes awaiting the slice that needs them, future.md for V1.1 and
-  beyond. Read the active slice's file; the others when the work reaches them.
-  A slice file is tracked and a run directory is not, so a measurement
-  a decision rests on belongs in the slice file until the slice closes, then in
-  the decision (docs/documentation.md § How a document stays current).
-- See docs/development/index.md for the conventions and the development
-  documents, each read for its task: architecture.md (modules, dependency
-  direction, the flow of a run), tools.md (the commands), testing.md (the
-  testing approach and the suite's layout). A module's design is in its
-  docstring.
-- See docs/documentation.md for which document a rule belongs in; a rule
-  stated in the wrong layer is inert or contradicted.
-- See QuickStart.md for setup, and docs/development/tools.md for the commands:
-  what each reads, writes and implements, and the response envelope.
-- See docs/trip-planning/procedure.md for the intended runtime behavior.
-- See docs/trip-planning/lessons.md for what runs taught us about plan quality.
-- Planned capabilities are not necessarily implemented.
+Every session reads PLAN.md § Orientation and § Next action, for the state of
+the code and the active slice, and the active slice's file under docs/plan/
+(engineering.md holds design notes awaiting the slice that needs them,
+future.md V1.1 and beyond). That is the whole default; the rest of PLAN.md is
+the milestone checklists, read when a task reaches them. A slice file is
+tracked and a run directory is not, so a measurement a decision rests on
+belongs in the slice file until the slice closes, then in the decision
+(docs/documentation.md § How a document stays current).
+
+Then read what the task needs, not whole directories. The sizes are what each
+row adds to the default, measured 2026-11-20; a decision is read by id
+(§ Product context).
+
+| Task | Read | ≈ KB |
+|---|---|---|
+| Change a command or its response | docs/development/tools.md § The response and the command's section; docs/development/architecture.md; the module's docstring; the decisions the command's row names | 25–30 |
+| Add a command | the row above, and docs/development/adding-a-tool.md with tools.md § How a command is built | 35–40 |
+| Change product behaviour | docs/vision.md; docs/specification/index.md §1–8; the topic file or its entries by id; the procedure step's section in docs/trip-planning/procedure.md | 35–90 |
+| Add or amend a decision | docs/specification/index.md with its §9 table; the topic file; docs/documentation.md | 45–90 |
+| Write or change tests | docs/development/testing.md; the module's test file | 20 |
+| Change a document | docs/documentation.md; that document | 8 + it |
+| Change the planning workflow | the procedure step, its step in .claude/skills/plan-trip/SKILL.md, docs/trip-planning/run-layout.md; for a worker, docs/trip-planning/research-worker.md | 15–45 |
+| Read a run's files | docs/trip-planning/run-layout.md; `scripts/run_stats.py` for its sizes | 10 |
+| Learn from past runs | docs/trip-planning/lessons.md | 17 |
+| Set up the environment | QuickStart.md; README.md for the status | 12 |
+
+docs/development/index.md lists the development documents and holds the
+conventions; a module's design is in its docstring. Planned capabilities are
+not necessarily implemented.
 
 ## Working approach
 

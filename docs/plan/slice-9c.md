@@ -52,7 +52,15 @@ skill and the procedure went from 96.5 KB to 122 KB.
    route. Whatever grew past 8c's closing figure is either trimmed here or
    named with the reason it grew. `tests/repo/test_doc_budget.py`'s warnings
    are read and each is cleared or its budget changed with a reason.
-5. **What 8c named as left**, and what its § Order of the work deferred to a
+5. **What a response repeats** (8c 2.1's measurement, 2026-11-20, package
+   0.18.0). Every response that reads the discovery pass carries
+   `places_read.parameters` (365 B: endpoint, query budget, bin size,
+   categories) where its path and version would do. Paths are absolute
+   (120–130 B each, 260–670 B a response) where run-relative would do.
+   `propose-stages` returns the trip's `pacing` (1.5 KB), which is fixed after
+   §1 and is in the document. About 2–3 KB a call. A response's shape
+   changes: a minor version.
+6. **What 8c named as left**, and what its § Order of the work deferred to a
    later consolidation.
 
 ## What it deliberately leaves out

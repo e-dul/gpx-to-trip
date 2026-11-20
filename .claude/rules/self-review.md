@@ -23,6 +23,10 @@ the pass that catches where they were missed.
 - [ ] A rule is stated at one layer and cited from the others, not restated
       (docs/documentation.md). A new acceptance
       criterion is a step's *Done when*, not prose somewhere downstream.
+- [ ] The procedure and research-worker.md name no command, flag, issue code,
+      response key or run path; those are the skill's. A model field only
+      where the data contract is the subject (docs/documentation.md § What
+      belongs where, test 1).
 - [ ] A new *must* in the procedure, the skill or AGENTS.md names the check or
       test that fails when it is skipped, or the `D-` entry that makes it
       judgement.

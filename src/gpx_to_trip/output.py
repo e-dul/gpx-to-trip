@@ -16,8 +16,9 @@ from typing import Any
 # because the main reader is a model, and indentation was about 40% of a
 # recorded stage document (254 KB at 2, 148 KB compact). A person reads a
 # file through `jq .` or an editor's formatter. Owner, 2026-11-14: one setting,
-# changed here to measure the effect.
-JSON_INDENT: int | None = 2
+# changed here to measure the effect. Compact from 0.18.0: at 2, a response on
+# stdout was about twice the size the event log recorded.
+JSON_INDENT: int | None = None
 
 _DEFAULT = object()
 

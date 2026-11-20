@@ -88,7 +88,24 @@ states, so that the move stays reviewable.
      task to documents, for example: always; changing a command; stages and
      stops; research; adding or amending a `D-`; tests; documentation. Each
      row names the topic files of 1.5–1.7, not whole documents. *Done when*
-     measures its rows.
+     measures its rows. **Done 2026-11-20**: AGENTS.md § Project context.
+     The default is PLAN.md's two sections and the active slice file: 2.3 +
+     35.4 KB beside the 13.8 KB loaded automatically. vision.md and README
+     are no longer read by default, only for a product change and for setup.
+     Then ten task rows. Measured against the pre-session documents (commit
+     `c52e028`: specification 222 KB, development.md 63 KB, QuickStart 60 KB):
+
+     | Task | Now, KB | Before, KB |
+     |---|---|---|
+     | Change a command | 25–30 | 124 (QuickStart and development.md whole) |
+     | Add a command | 35–40 | 124 |
+     | Change product behaviour | 35–90 (index §1–8 21 KB, a topic file 6–47 KB, a procedure section 3–15 KB) | about 230 (the whole specification) |
+     | Add or amend a decision | 45–90 | about 230 |
+     | Tests | 20 | 21 |
+     | The planning workflow | 15–45 | not separated |
+
+     The largest default item is now the active slice file (35 KB, 431 lines
+     against `SLICE_LINES` 250).
 4. **Code and schema text cite the specification, never a slice** (P1-24,
    P1-25, pass 8b-1). **Done 2026-11-20, package 0.17.0.** About 500 references
    swept across `src/`, `tests/`, `.claude/` and `docs/trip-planning/`. Each
@@ -267,6 +284,10 @@ states, so that the move stays reviewable.
   against this file's 2026-11-20 table, recorded here. There is no fixed
   percentage target.
 
+**Part 1 met its *Done when* on 2026-11-20** (package 0.17.3). Left for
+later: trimming the specification entries over `DECISION_LINES` (a commit of
+its own), and `runs.py` over its module budget (part 3).
+
 ## Part 2 — a planning and research session lighter
 
 1. **A baseline first: what a run holds and what it spent.** **The run
@@ -277,9 +298,14 @@ states, so that the move stays reviewable.
    in `derived_from`, and the event log per command: calls, statuses, response
    bytes, largest response, seconds, recurring issue codes, Overpass queries
    and cache hits. An agent's file reads are reported as unknown, because the
-   event log records tool calls only; the harness transcripts would say, and
-   that is not built. *What it spent* (the session's usage) is still a note to
-   take at close. **Baseline**, 8d's closing run
+   event log records tool calls only. **The transcript statistics script done
+   2026-11-20**: `scripts/transcript_stats.py SESSION.jsonl [--run RUN_ID]`,
+   tested in `tests/scripts/test_transcript_stats.py`, reads what was read and
+   spent from the harness transcript. Per agent (the coordinator, then each
+   worker from `subagents/`): turns, context at the first and the largest turn,
+   output tokens, and every tool result's bytes by class (a command, piped or
+   not; a read of a run file, a runtime document, code, a development
+   document; web), with the files read. **Baseline**, 8d's closing run
    (`20261120T075846Z-single-day-alt`, package 0.14.0):
    - 103 files, 6.1 MB on disk.
    - Tool responses 141.6 KB (≈36k tokens), led by `propose-stages` 22.0,
@@ -289,6 +315,35 @@ states, so that the move stays reviewable.
      ranking 1,148 (`ranking-v1` 574 KB), raw answers 427, discovery 405
      (`places-001` 353 KB), stages 386 (`stages-v2` 197 KB), selection and
      adjustment 154, plan 40, worker results 35, worker contract 33, briefs 27.
+
+   **What the transcript showed** (8d's closing session, `b8c1a905`, which
+   also held development work, so the coordinator's figures are not a clean
+   baseline): the coordinator made 370 shell calls and no read-tool call. It
+   reads files with `cat`, `sed`, `jq` and inline Python, and piped most
+   responses through `jq`, so `response_bytes` overstates what entered its
+   context where a call was piped (`propose-stages` 1.6 KB seen, 11 KB
+   logged). `schema` dumps were 51 KB over 12 calls. Context 60k tokens at the
+   first turn, 400k at the largest, 133k output over 208 turns. The workers:
+   services 7 turns, context 5k → 33k, 13k output, 33 KB of results
+   (research-worker.md 17 KB of it); sights 7 turns, 6k → 77k, 40k output,
+   70 KB (web 35 KB, the brief 12 KB).
+
+   **The responses were indented** (`JSON_INDENT = 2` in `output.py`, against
+   its own comment), so stdout was about twice the logged figure and every run
+   document about half again. **Compact from 0.18.0** (2026-11-20), and
+   `response_bytes` now measures what is printed. Re-measured on a scratch
+   copy of 8d's closing run:
+
+   | Command | stdout 0.17.3 | stdout 0.18.0 | Document 0.17.3 | Document 0.18.0 |
+   |---|---|---|---|---|
+   | `propose-stages` | 23.1 KB | 11.1 KB | 202 KB | 95 KB |
+   | `rank-candidates` | 19.6 KB | 10.0 KB | 588 KB | 303 KB |
+   | `merge-research` | 5.3 KB | 3.5 KB | 13.7 KB | 10.2 KB |
+
+   What a response copies from its document: `propose-stages`' `pacing`
+   (1.5 KB, 100%) and 39% of its variants, `rank-candidates`' topics 61%,
+   `merge-research`'s `results` and `research_plan`. The rest is a
+   projection. The parts every response repeats went to slice 9c.
 
    On 8a's second run (`20261118T172107Z-single-day`) the ranking was 1,452 KB
    and the stages 815 KB over four versions. Nothing yet
@@ -302,9 +357,8 @@ states, so that the move stays reviewable.
    discovery's bins and gaps, the places listing (`places-001.json` 411 KB for
    1489 places), the stage document (`stages-v*.json` about 110 KB a day) and
    every correction round. Two figures:
-   - **What it spent:** the harness's own session usage, read at close and
-     recorded as a note (docs/plan/engineering.md § *Profile where a run's
-     tokens go*).
+   - **What it spent:** the harness's own session usage, read from the
+     transcript by `scripts/transcript_stats.py`.
    - **What there was to spend it on: a run statistics tool** (owner,
      2026-11-20; pulled ahead of 1.7, which takes its sizes). Given a run directory or a list of them, the size of each
      data layer — per document kind (request, places, ranking, briefs, worker
@@ -318,7 +372,23 @@ states, so that the move stays reviewable.
      record it). It takes in the event log's aggregate — calls per command,
      durations, response sizes, recurring issue codes — which
      docs/plan/engineering.md carried as its own item until 2026-11-20.
-2. **The procedure and the skill by topic.** The planning load is 122 KB
+2. **The procedure and the skill by topic.**
+   - **First, the code names out of the procedure** (owner, 2026-11-20;
+     before the split's main part, so the split moves clean text). 25 lines
+     break docs/documentation.md § What belongs where test 1: issue codes and
+     response keys in §4.1 (535–583: `supplies_gap`, `spare_time`,
+     `meal_in_food_gap`, `only_service_removed`,
+     `stop_time_below_effort_floor`, `spare_time_taken`, four commands named),
+     §5–6 (683–755: `spare_time_taken.lines`, `spare_time_not_placed`,
+     `visit_minutes`, `minutes_origin`, `settle_not_carried`) and §8
+     (1091–1095: `end_arrival`, `finish_time`, `day_end_time`). Almost all came
+     with the D-68, D-85, D-88 and D-89 work. Each mapping from a concept to a
+     key moves to the skill's step, and the procedure keeps the concept and
+     its id. A test in `tests/repo/` fails where the procedure or
+     research-worker.md names an issue code (the set read from `src/`), a CLI
+     command or a `--flag`; response keys cannot be listed mechanically and
+     stay review. The self-review checklist has the line (2026-11-20).
+   - The planning load is 122 KB
    against the 100 KB 7g met (96.5 KB at its close) and the first 70 KB target
    it stopped short of, because the rest was procedure §6 (14 KB) and §4
    (8 KB), the contract text. The procedure is split to the topics of 1.5 with

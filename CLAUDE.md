@@ -24,6 +24,7 @@ uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run python scripts/state_summary.py   # package snapshot, untracked
 uv run python scripts/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
+uv run python scripts/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
 ```
 
 If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH

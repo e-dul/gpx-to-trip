@@ -80,6 +80,21 @@ cuts or reorders them.
    `evaluate-day`, removed in 0.2.0, and carry a hand-written date reset; no
    test reads them (testing § 5).
 
+8. **One regression step over the scripts** (owner, 2026-11-20; a
+   proposal). The development scripts each measure one thing and are run by
+   hand: `scripts/run_stats.py` (a run's layers and calls),
+   `scripts/transcript_stats.py` (what a session read and spent),
+   `scripts/state_summary.py`, `scripts/tools_manual.py`,
+   `scripts/bench_endpoints.py`, and the offline replay of a recorded run.
+   Organised into one documented step, run at a slice's close or after a
+   change to the procedure, the skill or a tool contract: replay the fixture
+   runs (item 3), run the statistics over the replay and the last planning
+   session, and compare each figure with the previous step's record, so that
+   a growth in a response, a document or a worker's load shows as a diff
+   rather than a remeasurement by hand. Done when: one command runs the step
+   and writes a record the next run compares against. Where the record lives
+   (a tracked file, or the slice file) is the design's.
+
 **Open for the design**, each with a recommendation:
 
 - *A fixture after a layout change.* D-48 migrates no run. Recommended: a

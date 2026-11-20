@@ -144,8 +144,11 @@ What the coordinator carries besides: SKILL.md (50 KB) and the procedure
 that run. The largest documents are written for the next tool, not for a
 model: the ranking (574 KB), the discovery pass (353 KB) and a stage document
 (197 KB), of which an agent reads a response or a query instead (D-02c, D-02d).
-What the coordinator or a worker actually opened is not in the run; the event
-log records tool calls only.
+What the coordinator or a worker actually opened is not in the run, since the
+event log records tool calls only; `scripts/transcript_stats.py` reads it, with
+each turn's context and output tokens, from the harness transcript. Responses
+are compact JSON from 0.18.0; at 0.14.0 stdout was about twice the logged
+`response_bytes`.
 
 ## The command line
 
