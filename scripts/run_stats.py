@@ -1,0 +1,315 @@
+"""What a run holds and what its calls returned, per data layer, across runs.
+
+    uv run python scripts/run_stats.py RUN [RUN ...] [--json] [--files]
+
+A development script, not a package command: the runtime agent has no use for
+it. It reads only what a run records -- its files, `manifest.json` and
+`events.jsonl` -- and prints, per run:
+
+- **Layers.** Every file grouped into a data layer (request, discovery,
+  ranking, briefs, worker results, stages, plan, ...), with its versions or
+  calls, its bytes and bytes / 4 as a rough token count. A file is the
+  agent's where its name says so (a draft, a judgement, the stop readings, a
+  request amendment, a worker's own result); every other file is a tool's or
+  the run's own record, named in the manifest or not. A worker's result written beside the run, in
+  `<run>-results/`, is counted with the worker results.
+- **Read by tools.** How many documents name each layer's documents in their
+  `derived_from`: what the tools read. What the coordinator or a worker read
+  is not in the run -- the event log records tool calls, not an agent's file
+  reads -- so it is reported as unknown rather than guessed.
+- **Calls.** Per command, from the event log: calls, statuses, total and
+  largest response bytes (what each call put into the caller's context),
+  duration; then the recurring issue codes, and the Overpass queries with how
+  many came from the cache.
+
+Bytes / 4 is a rough figure for English and JSON, not a tokenizer's count.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+TOKENS_PER_BYTE = 0.25
+
+# Path patterns to layers, in order: the first match wins. A layer is what a
+# reader asks about ("how large are the briefs"), not a module or a directory.
+LAYERS: tuple[tuple[str, str], ...] = (
+    (r"^input/request-", "request"),
+    (r"^input/", "inputs"),
+    (r"^route/", "route profile"),
+    (r"^places/(query|raw)-", "discovery: raw answers"),
+    (r"^places/(places|route-bins|sources)-", "discovery"),
+    (r"^places/ranking-", "ranking"),
+    (r"^stops/", "stop candidates"),
+    (r"^stages/stages-", "stages"),
+    (r"^stages/(selection|adjustment)", "selection and adjustment"),
+    (r"^workers/prefetch", "prefetch"),
+    (r"^workers/research-plan", "research plan"),
+    (r"^workers/brief-", "briefs"),
+    (r"^workers/contract/", "worker contract"),
+    (r"^workers/worker-result", "worker results"),
+    (r"^results/", "worker results"),
+    (r"^workers/merged-candidates", "merged candidates"),
+    (r"^plans/", "plan"),
+    (r"^validation/", "validation"),
+    (r"^report-", "report"),
+    (r"^exports/", "exports"),
+    (r"^(events\.jsonl|manifest\.json|notes\.md)$", "run record"),
+)
+
+
+# Files the agent or a worker wrote by hand; everything else a tool wrote.
+AGENT_WRITTEN = re.compile(r"draft|judgement|readings\.json$|request-amend|^results/")
+
+
+def layer_of(relative: str) -> str:
+    """The layer a run file belongs to; ``other`` where no pattern matches."""
+    for pattern, layer in LAYERS:
+        if re.search(pattern, relative):
+            return layer
+    return "other"
+
+
+@dataclass
+class Layer:
+    """One data layer of one run."""
+
+    name: str
+    files: int = 0
+    bytes: int = 0
+    agent_written: int = 0
+    read_by_tools: int = 0
+    largest: str | None = None
+    largest_bytes: int = 0
+
+    @property
+    def tokens(self) -> int:
+        return round(self.bytes * TOKENS_PER_BYTE)
+
+
+@dataclass
+class Command:
+    """One command's calls in one run."""
+
+    name: str
+    calls: int = 0
+    statuses: Counter = field(default_factory=Counter)
+    response_bytes: int = 0
+    largest_response: int = 0
+    duration_ms: float = 0.0
+
+
+@dataclass
+class RunStats:
+    run: str
+    tool_version: str | None
+    layers: dict[str, Layer]
+    commands: dict[str, Command]
+    issue_codes: Counter
+    overpass_queries: int
+    overpass_cached: int
+    files: list[tuple[str, str, int, bool]]  # (relative path, layer, bytes, agent-written)
+
+    @property
+    def total_bytes(self) -> int:
+        return sum(layer.bytes for layer in self.layers.values())
+
+    @property
+    def response_bytes(self) -> int:
+        return sum(command.response_bytes for command in self.commands.values())
+
+
+def _read_json(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def run_stats(run_dir: Path) -> RunStats:
+    """Everything this script reports about one run directory."""
+    manifest = _read_json(run_dir / "manifest.json")
+    manifest = manifest if isinstance(manifest, dict) else {}
+    rows = manifest.get("documents") or []
+    read_count: Counter = Counter()
+    for row in rows:
+        for source in row.get("derived_from") or []:
+            read_count[source] += 1
+
+    files: list[tuple[str, str, int, bool]] = []
+    for path in sorted(run_dir.rglob("*")):
+        if path.is_file():
+            relative = path.relative_to(run_dir).as_posix()
+            agent = bool(AGENT_WRITTEN.search(relative))
+            files.append((relative, layer_of(relative), path.stat().st_size, agent))
+    results_dir = run_dir.with_name(run_dir.name + "-results")
+    if results_dir.is_dir():
+        for path in sorted(results_dir.rglob("*")):
+            if path.is_file():
+                relative = "results/" + path.relative_to(results_dir).as_posix()
+                files.append((relative, layer_of(relative), path.stat().st_size, True))
+
+    layers: dict[str, Layer] = {}
+    for relative, name, size, agent in files:
+        layer = layers.setdefault(name, Layer(name))
+        layer.files += 1
+        layer.bytes += size
+        layer.agent_written += agent
+        layer.read_by_tools += read_count.get(relative, 0)
+        if size > layer.largest_bytes:
+            layer.largest, layer.largest_bytes = relative, size
+
+    commands: dict[str, Command] = {}
+    issues: Counter = Counter()
+    queries = cached = 0
+    events_path = run_dir / "events.jsonl"
+    lines = events_path.read_text(encoding="utf-8").splitlines() if events_path.exists() else []
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("kind") == "overpass_query":
+            queries += 1
+            cached += bool(event.get("cached"))
+        if event.get("kind") != "tool_call":
+            continue
+        command = commands.setdefault(event.get("command", "?"), Command(event.get("command", "?")))
+        command.calls += 1
+        command.statuses[event.get("status", "?")] += 1
+        size = int(event.get("response_bytes") or 0)
+        command.response_bytes += size
+        command.largest_response = max(command.largest_response, size)
+        command.duration_ms += float(event.get("duration_ms") or 0.0)
+        issues.update(event.get("issue_codes") or [])
+
+    return RunStats(
+        run=run_dir.name,
+        tool_version=manifest.get("tool_version"),
+        layers=layers,
+        commands=commands,
+        issue_codes=issues,
+        overpass_queries=queries,
+        overpass_cached=cached,
+        files=files,
+    )
+
+
+def _kb(size: int) -> str:
+    return f"{size / 1024:.1f}"
+
+
+def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
+    """The report, one section per run, then the layers side by side."""
+    out: list[str] = []
+    for stats in all_stats:
+        out += [
+            f"## {stats.run}",
+            "",
+            (
+                f"Package {stats.tool_version or 'unknown'}; {len(stats.files)} files, "
+                f"{_kb(stats.total_bytes)} KB (≈{round(stats.total_bytes * TOKENS_PER_BYTE):,} "
+                f"tokens); tool responses {_kb(stats.response_bytes)} KB "
+                f"(≈{round(stats.response_bytes * TOKENS_PER_BYTE):,} tokens). Read by an "
+                "agent: unknown (the event log records tool calls only)."
+            ),
+            "",
+            "| Layer | Files | By the agent | KB | ≈ tokens | Read by tools | Largest |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for layer in sorted(stats.layers.values(), key=lambda item: -item.bytes):
+            out.append(
+                f"| {layer.name} | {layer.files} | {layer.agent_written} "
+                f"| {_kb(layer.bytes)} | {layer.tokens:,} | {layer.read_by_tools} "
+                f"| `{layer.largest}` {_kb(layer.largest_bytes)} KB |"
+            )
+        out += [
+            "",
+            "| Command | Calls | Statuses | Response KB | Largest KB | Seconds |",
+            "|---|---|---|---|---|---|",
+        ]
+        for command in sorted(stats.commands.values(), key=lambda item: -item.response_bytes):
+            statuses = ", ".join(f"{k} {v}" for k, v in sorted(command.statuses.items()))
+            out.append(
+                f"| {command.name} | {command.calls} | {statuses} | {_kb(command.response_bytes)} "
+                f"| {_kb(command.largest_response)} | {command.duration_ms / 1000:.1f} |"
+            )
+        recurring = [(code, n) for code, n in stats.issue_codes.most_common() if n > 1]
+        out += [
+            "",
+            "Recurring issue codes: "
+            + (", ".join(f"`{code}` {n}" for code, n in recurring) or "none")
+            + f". Overpass queries: {stats.overpass_queries}, {stats.overpass_cached} cached.",
+            "",
+        ]
+        if show_files:
+            out += ["| File | Layer | KB | Writer |", "|---|---|---|---|"]
+            out += [
+                f"| `{rel}` | {name} | {_kb(size)} | {'agent' if agent else 'tool or record'} |"
+                for rel, name, size, agent in stats.files
+            ]
+            out.append("")
+    if len(all_stats) > 1:
+        names = sorted({name for stats in all_stats for name in stats.layers})
+        out += [
+            "## Layers across runs (KB)",
+            "",
+            "| Layer | " + " | ".join(stats.run for stats in all_stats) + " |",
+            "|---|" + "---|" * len(all_stats),
+        ]
+        for name in names:
+            cells = [
+                _kb(stats.layers[name].bytes) if name in stats.layers else "—"
+                for stats in all_stats
+            ]
+            out.append(f"| {name} | " + " | ".join(cells) + " |")
+        out.append("")
+    return "\n".join(out)
+
+
+def to_json(all_stats: list[RunStats]) -> str:
+    def one(stats: RunStats) -> dict:
+        return {
+            "run": stats.run,
+            "tool_version": stats.tool_version,
+            "total_bytes": stats.total_bytes,
+            "response_bytes": stats.response_bytes,
+            "layers": {
+                name: {**asdict(layer), "tokens": layer.tokens}
+                for name, layer in stats.layers.items()
+            },
+            "commands": {
+                name: {**asdict(command), "statuses": dict(command.statuses)}
+                for name, command in stats.commands.items()
+            },
+            "issue_codes": dict(stats.issue_codes),
+            "overpass": {"queries": stats.overpass_queries, "cached": stats.overpass_cached},
+            "read_by_agents": None,
+        }
+
+    return json.dumps([one(stats) for stats in all_stats], indent=2, ensure_ascii=False)
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("runs", nargs="+", type=Path, help="Run directories.")
+    parser.add_argument("--json", action="store_true", help="Print JSON instead of Markdown.")
+    parser.add_argument("--files", action="store_true", help="List every file under its run.")
+    args = parser.parse_args(argv)
+    missing = [str(run) for run in args.runs if not (run / "manifest.json").is_file()]
+    if missing:
+        print(f"Not a run directory (no manifest.json): {', '.join(missing)}", file=sys.stderr)
+        return 1
+    all_stats = [run_stats(run) for run in args.runs]
+    print(to_json(all_stats) if args.json else render_markdown(all_stats, args.files))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

@@ -246,7 +246,29 @@ states, so that the move stays reviewable.
 
 ## Part 2 — a planning and research session lighter
 
-1. **A baseline first: what a run holds and what it spent.** Nothing yet
+1. **A baseline first: what a run holds and what it spent.** **The run
+   statistics script done 2026-11-20** (pulled ahead of 1.7):
+   `scripts/run_stats.py RUN ...`, with `--json` and `--files`, tested in
+   `tests/scripts/test_run_stats.py`. Per run it gives every file's layer, its
+   bytes and bytes ÷ 4, the files the agent wrote, how many documents name each
+   in `derived_from`, and the event log per command: calls, statuses, response
+   bytes, largest response, seconds, recurring issue codes, Overpass queries
+   and cache hits. An agent's file reads are reported as unknown, because the
+   event log records tool calls only; the harness transcripts would say, and
+   that is not built. *What it spent* (the session's usage) is still a note to
+   take at close. **Baseline**, 8d's closing run
+   (`20261120T075846Z-single-day-alt`, package 0.14.0):
+   - 103 files, 6.1 MB on disk.
+   - Tool responses 141.6 KB (≈36k tokens), led by `propose-stages` 22.0,
+     `rank-candidates` 21.2, `prefetch-references` 14.1 and `query-break`
+     12.5 KB.
+   - Layers: prefetch 2,989 KB (raw pages, never read whole by a model),
+     ranking 1,148 (`ranking-v1` 574 KB), raw answers 427, discovery 405
+     (`places-001` 353 KB), stages 386 (`stages-v2` 197 KB), selection and
+     adjustment 154, plan 40, worker results 35, worker contract 33, briefs 27.
+
+   On 8a's second run (`20261118T172107Z-single-day`) the ranking was 1,452 KB
+   and the stages 815 KB over four versions. Nothing yet
    records either, so no cut can be measured. The second route's second run
    reached about 230k tokens: about 45k fixed (procedure.md read whole, the
    skill, seven schema dumps), an unfiltered places dump of about 8k, stages

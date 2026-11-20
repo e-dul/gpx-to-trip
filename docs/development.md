@@ -756,6 +756,7 @@ uv run pytest -k geo     # one area
 uv run pytest -m "not repo and not network"   # without the repository checks
 uv run ruff check .      # lint
 uv run ruff format .     # format
+uv run python scripts/run_stats.py runs/<run> ...   # what a run holds, per data layer
 ```
 
 Line length is 100. Both are configured in `pyproject.toml`; there is no

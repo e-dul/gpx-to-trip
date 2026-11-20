@@ -55,7 +55,7 @@ KEY_DOCUMENT_LINES = {
     "docs/trip-planning/procedure.md": 1086,
     ".claude/skills/plan-trip/SKILL.md": 717,
     "docs/plan/engineering.md": 1839,
-    "docs/development.md": 877,
+    "docs/development.md": 878,
     "docs/development/tools.md": 1058,  # generated help included
     "PLAN.md": 812,
 }
