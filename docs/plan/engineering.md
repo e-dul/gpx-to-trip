@@ -402,9 +402,8 @@ designed: an item is a finding, and where it may land is a proposal.
       questions. That would have collapsed v1 → v3 into about one version.
       *Owner's observation: borderline, since asking for everything up front
       annoys.*
-- [ ] **The break model makes average decisions.** Moved to
-      docs/plan/slice-8d.md (owner,
-      2026-11-14; from 8a on 2026-11-17), with the evidence. *Owner's observation.*
+- [x] **The break model makes average decisions.** Answered by slice 8d
+      (D-85–D-90, docs/plan/history.md). *Owner's observation.*
 - [ ] **"5 min per hour" became 3-minute breaks.** The budget was
       3.31 counted h × 5 = 16.6 min, plus a climbing surcharge of about
       19 min, for 36; the 30-minute meal came out of it, leaving 6, split
@@ -434,7 +433,8 @@ designed: an item is a finding, and where it may land is a proposal.
       unchanged line's reading, not skipping the re-read. The rest of what
       this run re-entered by hand has a home: stop decisions are kept by
       `resolve-stops` (D-55, `stop_decision_not_carried`); break adjustments
-      keyed by number are docs/plan/slice-8d.md's; the request patched from
+      keyed by number are answered by `break_id` and D-89's
+      `settle_not_carried`; the request patched from
       the previous record is § *A request correction as a delta*, in
       docs/plan/slice-8c.md.
 
@@ -1424,7 +1424,29 @@ slice 8 (docs/plan/history.md) has to run before either is worth tuning.
 pass that rests on the rider narrowing anything waits with it. The
 deterministic half is built: the ranking's pass-by list (D-78), offered with
 no research behind it. Whether and how it reaches the rider, and what it
-costs the rider to be told while riding, is docs/plan/slice-8d.md's.
+costs the rider to be told while riding, is open here: D-90 deferred a
+zero-minute stop as a kind of its own.
+
+### What slice 8d left out of stop placement
+
+Slice 8d (docs/plan/history.md) built the rider's rhythm, one merge of marks
+and the detour as time, and left these out. Each needs a run that shows it
+matters before it is designed.
+
+- **A meal stated by the clock alone** ("lunch around 13:00"). A meal's length
+  alone is `rider.meal_minutes` (D-54) and a meal at a place is a stop line;
+  a time has no field.
+- **How many meals a day holds.** The effort model puts one every two counted
+  hours (A-12), so a rider's "a **single** stop for a major meal" holds only on
+  a day of four counted hours or less (slice 8d's closing run, route 2).
+- **A gap check between breaks** against the effort model: totals only for now
+  (L-11).
+- **A rule break put to the rider as a question** rather than placed (P14): the
+  merge folds it, and the floor's shortfall is the one proposition (D-85).
+- **A routed detour**: road distance from a routing engine in place of the
+  straight line, an external service and a new data transfer; docs/plan/future.md
+  if a run shows the lower bound misleads (D-86).
+- **The overnight area's detour** stays `0.2 × along + 2 × offset` (D-49).
 
 ### A derived budget is a floor, and a rider's own times go above it
 

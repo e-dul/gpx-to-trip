@@ -1,5 +1,5 @@
 {
- "_source": "OpenStreetMap contributors (ODbL), via the Overpass API: the places discovery returned inside each break's window on the repository's example tracks, from the runs slice 8d decision 5 cites (2026-11-13 to 2026-11-16). Opening hours are left out: each case is weighed without a date. The rider's picks are the corrections those runs recorded.",
+ "_source": "OpenStreetMap contributors (ODbL), via the Overpass API: the places discovery returned inside each break's window on the repository's example tracks, from the runs slice 8d decision 5 cites (2026-11-13 to 2026-11-16, and slice 8d's closing run of 2026-11-20 for case 6). Opening hours are left out: each case is weighed without a date. The rider's picks are the corrections those runs recorded.",
  "cases": [
   {
    "id": "1-viaduct-over-shelter",
@@ -2597,6 +2597,261 @@
      "offset_m": 23.7,
      "tags": {
       "tourism": "picnic_site"
+     }
+    }
+   ]
+  },
+  {
+   "id": "6-a-shop-for-a-break-at-shops",
+   "track": "example/single-day-alt.gpx",
+   "kind": "rest",
+   "at_km": 71.0,
+   "minutes": 20.0,
+   "speed_kmh": 22.0,
+   "priority": [
+    "attraction"
+   ],
+   "prefer": [
+    "supplies"
+   ],
+   "rule": "D-86",
+   "rule_pick": "way/364679125",
+   "rider_pick": "node/3994286256",
+   "verdict": "Slice 8d closing run 1 (2026-11-20): the rider cut the snack breaks to 20 min 'at shops etc.'; 0.14.0's weights took Pałac, 932 m off the track, and the agent settled the shop 14 m off by hand. prefer is the narrowed mapping of 'at shops'; with [supplies, attraction] ('resupply or viewpoint') the palace stays the pick.",
+   "window_km": [
+    65.5,
+    76.5
+   ],
+   "places": [
+    {
+     "osm_type": "way",
+     "osm_id": 1357545220,
+     "category": "rest",
+     "name": null,
+     "at_km": 66.154,
+     "offset_m": 56.4,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1420763405,
+     "category": "rest",
+     "name": null,
+     "at_km": 70.358,
+     "offset_m": 46.0,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 364679125,
+     "category": "attraction",
+     "name": "Pałac",
+     "at_km": 71.26,
+     "offset_m": 932.4,
+     "tags": {
+      "historic": "manor",
+      "heritage": "2",
+      "ref:nid": "A/3630/611/W",
+      "wikidata": "Q20033987",
+      "wikipedia": "pl:Pałac w Rzędziszowicach"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 13056333036,
+     "category": "attraction",
+     "name": null,
+     "at_km": 71.26,
+     "offset_m": 727.4,
+     "tags": {
+      "historic": "wayside_cross"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1561822698,
+     "category": "rest",
+     "name": null,
+     "at_km": 71.26,
+     "offset_m": 781.3,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 13056333024,
+     "category": "rest",
+     "name": null,
+     "at_km": 71.26,
+     "offset_m": 829.4,
+     "tags": {
+      "highway": "bus_stop"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 13056333025,
+     "category": "rest",
+     "name": null,
+     "at_km": 71.26,
+     "offset_m": 807.4,
+     "tags": {
+      "highway": "bus_stop"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 13056333035,
+     "category": "rest",
+     "name": null,
+     "at_km": 71.26,
+     "offset_m": 759.4,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 396611093,
+     "category": "attraction",
+     "name": "kaplica grobowa",
+     "at_km": 72.081,
+     "offset_m": 281.9,
+     "tags": {
+      "historic": "building"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 3994286280,
+     "category": "attraction",
+     "name": null,
+     "at_km": 72.447,
+     "offset_m": 20.0,
+     "tags": {
+      "historic": "wayside_shrine"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 3994286256,
+     "category": "supplies",
+     "name": null,
+     "at_km": 72.492,
+     "offset_m": 14.2,
+     "tags": {
+      "shop": "convenience"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1701723092,
+     "category": "rest",
+     "name": "Węgrów",
+     "at_km": 72.624,
+     "offset_m": 6.1,
+     "tags": {
+      "highway": "bus_stop",
+      "public_transport": "platform"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 6553457634,
+     "category": "rest",
+     "name": "Węgrów (na wys. nr 19)",
+     "at_km": 72.643,
+     "offset_m": 33.4,
+     "tags": {
+      "highway": "bus_stop",
+      "public_transport": "platform"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 6553457635,
+     "category": "rest",
+     "name": "Węgrów (na wys. nr 19)",
+     "at_km": 72.66,
+     "offset_m": 42.7,
+     "tags": {
+      "highway": "bus_stop",
+      "public_transport": "platform"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 12388615742,
+     "category": "attraction",
+     "name": null,
+     "at_km": 74.852,
+     "offset_m": 12.6,
+     "tags": {
+      "historic": "wayside_shrine"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 361008685,
+     "category": "attraction",
+     "name": null,
+     "at_km": 74.86,
+     "offset_m": 1233.3,
+     "tags": {
+      "historic": "yes"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 361008686,
+     "category": "attraction",
+     "name": "Dwór Zaprężyn",
+     "at_km": 74.86,
+     "offset_m": 1313.8,
+     "tags": {
+      "historic": "manor",
+      "heritage": "2",
+      "ref:nid": "A/3806/643/W"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1701713902,
+     "category": "rest",
+     "name": "Krakowiany – skrzyżowanie",
+     "at_km": 74.86,
+     "offset_m": 7.7,
+     "tags": {
+      "highway": "bus_stop",
+      "public_transport": "platform"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1701713910,
+     "category": "rest",
+     "name": "Krakowiany – skrzyżowanie",
+     "at_km": 74.86,
+     "offset_m": 7.5,
+     "tags": {
+      "highway": "bus_stop",
+      "public_transport": "platform"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 353663882,
+     "category": "attraction",
+     "name": "lamus dworski (dawny)",
+     "at_km": 75.027,
+     "offset_m": 193.0,
+     "tags": {
+      "historic": "building"
      }
     }
    ]

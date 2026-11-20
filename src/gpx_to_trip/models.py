@@ -320,6 +320,16 @@ class RiderFacts(StrictModel):
             "200 m step stays the project's. None means A-12's five."
         ),
     )
+    meal_minutes: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "How long the rider says a meal takes, where they state a length and no place "
+            "('a major meal ~30min'). It replaces A-12's 30 for the effort model's meal; a "
+            "meal at a named place is a stop line with its own minutes. Under A-12's "
+            "20-minute floor it stands and is reported (stop_time_below_effort_floor). "
+            "None means A-12's 30."
+        ),
+    )
 
 
 # A category as the discovery pass names it. The names are the vocabulary

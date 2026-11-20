@@ -154,7 +154,8 @@ def candidate_weight(
     The kind term is what the place is for that purpose (``KIND_WEIGHTS``);
     comfort -- a roof, a seat -- counts for a break alone. ``priority`` is the
     rider's ``interest_categories`` and ``prefer`` what this stop asked for;
-    neither lifts a minor kind. ``researched`` is what the run's own research
+    neither lifts a minor kind, and a stop with a ``prefer`` takes no
+    ``priority``. A break preferring supplies prices a shop as a resupply does. ``researched`` is what the run's own research
     established about this place, which no tag can say. ``shut`` is what the
     place's own mapped hours say about the moment the day reaches it. All are
     the caller's to decide, because the weight is computed in a module that
@@ -164,7 +165,13 @@ def candidate_weight(
     components: list[str] = []
     tags = place.tags
     kind = place_class(place)
-    if kind is not None and kind in KIND_WEIGHTS.get(purpose, {}):
+    kind_table = KIND_WEIGHTS.get(purpose, {})
+    # A break that asked for a shop prices a shop as a resupply does: "snack
+    # breaks at shops" lost to an unnamed palace 930 m off the track, a shop
+    # being worth nothing to a break (slice 8d closing run 1).
+    if purpose == "rest" and kind == "sells" and "supplies" in prefer:
+        kind_table = {**kind_table, "sells": KIND_WEIGHTS["resupply"]["sells"]}
+    if kind is not None and kind in kind_table:
         components.append(kind)
     if purpose == "rest":
         if tags.get("amenity") == "shelter" or "yes" in (tags.get("shelter"), tags.get("covered")):
@@ -180,13 +187,15 @@ def candidate_weight(
     if researched:
         components.append("researched")
     glance = minor_kind(tags) is not None
-    if place.category in priority and not glance:
+    # A stop's own prefer replaces the rider's trip-wide priority rather than
+    # adding to it: the stop's words say what this stop is for, and the two
+    # together lifted a sight twice over a shop the stop asked for.
+    if place.category in priority and not glance and not prefer:
         components.append("priority")
     if place.category in prefer and not glance:
         components.append("preferred")
     if shut:
         components.append("shut_on_arrival")
-    kind_table = KIND_WEIGHTS.get(purpose, {})
     return CandidateWeight(
         value=1.0
         + sum(

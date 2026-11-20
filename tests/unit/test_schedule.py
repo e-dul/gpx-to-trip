@@ -642,9 +642,16 @@ def test_every_derived_meal_respects_the_floor():
                 assert stop["duration_min"] <= model.meal_minutes + 1e-9
 
 
-def test_rest_model_rejects_a_floor_above_the_ceiling():
-    with pytest.raises(ValueError, match="min_meal_minutes"):
-        RestModel(meal_minutes=20.0, min_meal_minutes=30.0)
+def test_a_stated_meal_under_the_floor_stands_and_is_put_to_the_rider():
+    """A rider's meal_minutes under A-12's 20 is their figure: placed, and reported (P8)."""
+    plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model(), RestModel(meal_minutes=15.0)))
+
+    (meal,) = [stop for stop in plan.stops if stop["kind"] == "meal"]
+    assert meal["duration_min"] == 15.0
+    assert meal["minutes_origin"] == "effort"  # a RestModel set here, not the rider's request
+    (finding,) = [f for f in plan.findings if f.code == "stop_time_below_effort_floor"]
+    assert finding.detail["meals"][0]["minutes"] == 15.0
+    assert finding.detail["meals"][0]["floor_minutes"] == 20.0
 
 
 def test_the_meal_floor_is_reported_with_the_parameters():

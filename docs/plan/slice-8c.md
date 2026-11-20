@@ -22,10 +22,11 @@ refactoring that changes no product behaviour, which is why it was moved out of
   as a design note with the slice that will need it named.
   Three notes are answered by slice 8d, which runs first (PLAN.md § Slice
   order): *"5 min per hour" became 3-minute breaks*, *A derived budget is a
-  floor*, and *A rule-derived break is a proposal*. docs/plan/slice-8d.md §
-  *What this slice takes from docs/plan/engineering.md* says which parts each
-  closes; the triage checks them against 8d's `D-` entries and deletes what
-  they close, keeping only P14's remainder.
+  floor*, and *A rule-derived break is a proposal*. Slice 8d is closed
+  (docs/plan/history.md): the first is closed by A-12 and D-85, the second by
+  A-12 and L-11, the third for three of its four questions by D-85. The triage
+  deletes what they close and keeps only P14's remainder, which engineering.md
+  § *What slice 8d left out of stop placement* now holds.
 - **The code-structure items**, in that file's § Code structure: *The handlers
   take the shape* (7g's former task 10, the 7e handlers included), then *The
   `cli_*` modules become a package*, and *`models` is one file — split it into
@@ -230,6 +231,31 @@ Decided in the triage of run `20261118T172107Z-single-day`
   completes a line is appended as `; <rider's words>`; an accepted proposal is
   `<what was proposed> (accepted: «<reply>»)`; `stated` holds the question and
   the reply. Lines stay strings. The run composed three forms of its own.
+
+## Checks for the next test run, carried from slice 8d (owner, 2026-11-20)
+
+Slice 8d closed on its first closing run (`20261120T075846Z-single-day-alt`,
+route 2, docs/plan/history.md), which left these unexercised. They are checks
+for whichever run comes next, not tasks of this slice: each says what to say
+or set up, and what to observe. Package 0.16.0 or later.
+
+| Built in | What to do in the run | Observe |
+| --- | --- | --- |
+| D-68 (spare time's typed record) | At §4.1, on a day whose `spare_time` outcome is `ask`, answer **yes with a figure** ("yes, 20 min"). A deadline far enough from the day's end gets `ask`, not `suggest`. | The §5 message proposes where the minutes go, starting from the dense stretch the day ends in, before the plan is saved. The request carries `spare_time_taken` with the lines. `save-plan` refuses a plan that places fewer minutes (`spare_time_not_placed`). |
+| D-55 (a decision carried across an edited line) | `settle-stop` a line to a place, then correct only that line's minutes in a new request version. | `resolve-stops` keeps the place (`stop_decision_carried_across_edit`, info). Changing the line's town drops it (`stop_decision_not_carried`). |
+| D-72 (a lock) | At §1, state **a locked decision naming a place** ("lunch stays in the km 48 village"), not as a correction. | `resolve-stops` reads the lock as a stop, and the meal keeps its 30 minutes rather than the zero floor (D-85's lock case). |
+| D-72 (a release) | At §10, **move or release the lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
+| A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. |
+| D-90 | Accept a researched visit's **sourced duration** at §5 ("the fortress states 90 min; plan it?"). | The stop's `minutes_origin` is `source`, citing the `visit_minutes` finding. A researched visit with no figure is ridden past at zero (`none`), not given the effort share. |
+| D-89 | Move or settle a break off a stretch's only shop; or settle a break, then add a rider line naming that place. | `only_service_removed` (warning), and `settle_not_carried` (`info` where the rider's stop holds the place, `warning` where none does). |
+| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. |
+| A-12 | A day with no stated stop pattern. | A default day is longer by its meal's 30 min than before 0.14.0. Whether ten minutes an hour still holds. |
+| D-67, D-86 (0.15.0) | Decline a place a break would take; quote a day's times. | The break takes another place. `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. Arrivals after a detour are later by it. |
+| A-19, D-54 (0.16.0) | Say "snack breaks at shops" and "a meal of about 40 min" with no place. | `prefer: [supplies]` takes a shop for the break where one is in reach. `rider.meal_minutes: 40` times the effort model's meal, with `minutes_origin: rider`. |
+
+Also from slice 8d's first run, for whoever reads the report: whether it notes
+that the ascent depends on the filter, and that the track has straight-line
+gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
 
 ## Not decided
 

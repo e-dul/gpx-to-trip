@@ -195,7 +195,7 @@ made 12 calls and counted 15.
 
 ## A labelled set for the weight per purpose
 
-**Owner, 2026-11-18.** docs/plan/slice-8d.md decision 5 fits the weight per
+**Owner, 2026-11-18.** Slice 8d decision 5 (A-19, D-87) fits the weight per
 purpose to the five rider corrections already recorded — the viaduct and the
 palace over a shelter and a bus stop, the Zawonia shops over a shelter, a
 restaurant over Dino for "a proper lunch", an artwork rejected as a rest

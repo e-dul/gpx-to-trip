@@ -103,26 +103,18 @@ deleted are in docs/plan/history.md, and slice-7.md and slice-7g.md, closed
 2026-11-11 and 2026-11-14, are removed in 8c.
 
 ```
-8d  stop placement: rhythm, merge, detour as time          built, closing run 1 held, triage next
-    └── 8c  engineering.md triaged, code structure         placeholder
-        └── 9   the benchmark, regression coverage, testing methods
-            └── 9a  V1 refocused: multi-day decided, the rest cut   draft
-                └── 9b  research spends on what the day turns on  placeholder
-                └── 10  multi-day, the overnight area            placeholder
-                    └── 11  the report emitted by code           placeholder
-                        └── 12  the demo: viewer and recording   placeholder
+8c  engineering.md triaged, code structure                 placeholder
+    └── 9   the benchmark, regression coverage, testing methods
+        └── 9a  V1 refocused: multi-day decided, the rest cut   draft
+            └── 9b  research spends on what the day turns on  placeholder
+            └── 10  multi-day, the overnight area            placeholder
+                └── 11  the report emitted by code           placeholder
+                    └── 12  the demo: viewer and recording   placeholder
 ```
 
-- **8d is stop placement** — the rider's rhythm, one merge of marks, the
-  detour as time, the weight per purpose, backups between stops — moved from
-  8a to 8b on 2026-11-17 and split out of 8b on 2026-11-18 once designed. It
-  runs **before 8c** (owner, 2026-11-19), so the consolidation follows three
-  feature slices (8a, 8b, 8d) rather than two: 8c's triage of
-  docs/plan/engineering.md decides the stop-placement notes item by item, which
-  it can do only against 8d built, and 8c's moves (the `models` split, the
-  procedure by topic, the triage itself) would otherwise break the pointers
-  8d's design rests on. 8c's prose trim then trims text 8d has already
-  rewritten, not text 8d is about to rewrite.
+- **8d ran before 8c** (owner, 2026-11-19) and closed 2026-11-20, so 8c's
+  triage of docs/plan/engineering.md decides the stop-placement notes against
+  8d built, and its moves break no pointer 8d's design rested on.
 - **9a decides whether V1 is multi-day, before slice 10 is built** (owner,
   2026-11-16). It is a planning slice: it restates the finish line against
   § V1 demonstration acceptance, classifies every open item as V1 or later,
@@ -792,14 +784,18 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8d is built**, stop placement (docs/plan/slice-8d.md): tasks 1–11
-in 0.14.0 (2026-11-19), P1–P24 decided. Closing run 1 on route 2 was held on
-2026-11-20, a partial run, with six placement findings (slice file
-§ *Closing run 1*; its four research findings went to slice 9b). Findings 1, 2
-and 4 are built in 0.15.0; 3, 5 and 6 wait on the owner's decision, then the hints and tasks it left unexercised. It runs before 8c
-(§ Slice order, owner 2026-11-19). The pass-8b-1 findings are deleted, restated in 8c,
-8d, 9b and engineering.md. Slice 8c, the second consolidation
-(docs/plan/slice-8c.md, a placeholder: designing it is its first step), follows.
+**Slice 8c is next**, the second consolidation (docs/plan/slice-8c.md, a
+placeholder: designing it is its first step). Its § *Checks for the next test
+run* holds what slice 8d's closing run left unexercised.
+
+Slice 8d, stop placement, closed 2026-11-20 (docs/plan/history.md): tasks 1–11
+in 0.14.0, then the owner's closing run `20261120T075846Z-single-day-alt` on
+route 2, whose six placement findings were built in 0.15.0 and 0.16.0 or
+decided (the rest clock runs on marks, D-85), checked by offline replays of
+that run. Its four research findings went to slice 9b, and what it left out of
+stop placement to docs/plan/engineering.md. It decided D-85–D-90, A-19 and
+A-20, superseded D-31, D-32, D-63 and D-82, and amended A-12, A-18, D-54, D-67
+and D-86.
 
 Slice 8b, the settlement as a label and the discovery request, closed
 2026-11-18 (docs/plan/history.md): tasks 1–9 in 0.12.0, then the owner's

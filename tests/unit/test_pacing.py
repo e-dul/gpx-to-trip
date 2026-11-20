@@ -14,6 +14,7 @@ from gpx_to_trip.pacing import (
     TripPacing,
     trip_pacing,
 )
+from gpx_to_trip.schedule import Leg, derive_stop_plan
 
 
 def _request(avg_speed_kmh: float | None = None) -> TripRequest:
@@ -128,6 +129,23 @@ def test_a_stated_climbing_figure_replaces_a12s_and_keeps_the_hourly_one():
     assert pacing.source("rest_minutes_per_hour") == "default"
     restored = TripPacing.from_assumptions(pacing.assumptions())
     assert restored is not None and restored.rest.rest_minutes_per_ascent_step == 0.0
+
+
+def test_a_stated_meal_length_replaces_a12s_thirty_and_survives_a_reload():
+    """Slice 8d closing run 1: "a major meal ~30min" named no place and had no field."""
+    request = _request().model_copy(update={"rider": RiderFacts(meal_minutes=45.0)})
+    pacing = trip_pacing(request)
+
+    assert pacing.rest.meal_minutes == 45.0
+    assert pacing.rest.min_meal_minutes == RestModel().min_meal_minutes
+    assert pacing.source("meal_minutes") == "request"
+    assert trip_pacing(None).source("meal_minutes") == "default"
+    restored = TripPacing.from_assumptions(pacing.assumptions())
+    assert restored is not None and restored.rest.meal_minutes == 45.0
+    # The rule's meal then holds the rider's minutes, and says whose they are (D-90).
+    legs = [Leg(from_km=float(km), to_km=float(km + 1), ascent_m=0.0) for km in range(80)]
+    meals = [s for s in derive_stop_plan(legs, pacing).stops if s["kind"] == "meal"]
+    assert meals and {(m["duration_min"], m["minutes_origin"]) for m in meals} == {(45.0, "rider")}
 
 
 def test_an_unstated_climbing_figure_is_a12s_and_says_so():

@@ -153,8 +153,12 @@ other way is refused (`request_lock_dropped`, D-72).
   shop every 25 km, 10 min"* adds `"minutes": 10`, a stop of the rider's
   length. *"Snack breaks joined with resupply or viewpoint every 28km"* with
   *"quick 5min stops"* is `preferences.break_every: {"every": {"km": 28},
-  "minutes": 5, "prefer": ["supplies", "attraction"]}`; *"I ride about 20"* is
-  `rider.avg_speed_kmh: 20` (D-54). Never assumed; an empty field means the
+  "minutes": 5, "prefer": ["supplies", "attraction"]}`, and *"snack breaks at
+  shops"* is `"prefer": ["supplies"]`: a stop's `prefer` replaces
+  `interest_categories` for that stop (A-19), so it names only what the rider
+  asked the stop to be. *"a major meal ~30min"*, with no place, is
+  `rider.meal_minutes: 30`; a meal at a named place is a stop line. *"I ride
+  about 20"* is `rider.avg_speed_kmh: 20` (D-54). Never assumed; an empty field means the
   project's default. *"water every 20 km"* or *"I'll need toilet stops"* is
   `preferences.extra_categories: ["water"]` or `["toilets"]`: what discovery
   fetches beside its first pass, the words in `stated`. Water is otherwise

@@ -69,7 +69,7 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
 ## From slice 8d's closing run 1 (2026-11-20)
 
 Run `20261120T075846Z-single-day-alt`, route 2, package 0.14.0. These findings
-moved here from docs/plan/slice-8d.md (owner, 2026-11-20). They are **not yet
+moved here from slice 8d's file before it closed (owner, 2026-11-20). They are **not yet
 triaged**. Sorted by impact.
 
 8. **The ranking keeps declined places, and the departure check miscounts.**

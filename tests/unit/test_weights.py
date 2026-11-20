@@ -126,6 +126,39 @@ def test_case_5_a_break_does_not_settle_on_an_artwork():
     assert pick.tags.get("tourism") != "artwork"
 
 
+def test_case_6_a_break_at_shops_settles_on_the_shop_not_the_palace():
+    """Slice 8d closing run 1: "snack breaks ... at shops etc." took Pałac 932 m off the track."""
+    case = _case("6-a-shop-for-a-break-at-shops")
+    pick = _pick(case)
+    assert pick is not None and f"{pick.osm_type}/{pick.osm_id}" == case["rider_pick"]
+    # "Resupply or viewpoint" keeps the palace: the stop asked for both, and it is the better sight.
+    either = _pick({**case, "prefer": ["supplies", "attraction"]})
+    assert either is not None and f"{either.osm_type}/{either.osm_id}" == case["rule_pick"]
+
+
+def test_a_stops_prefer_replaces_the_riders_priority_and_prices_a_shop():
+    case = _case("6-a-shop-for-a-break-at-shops")
+    places = {
+        f"{p['osm_type']}/{p['osm_id']}": Place(lat=0.0, lon=0.0, **p) for p in case["places"]
+    }
+    shop, palace = places[case["rider_pick"]], places[case["rule_pick"]]
+
+    shop_weight = candidate_weight(
+        shop, purpose="rest", priority=["attraction"], prefer=["supplies"]
+    )
+    palace_weight = candidate_weight(
+        palace, purpose="rest", priority=["attraction"], prefer=["supplies"]
+    )
+
+    assert shop_weight.components == ("sells", "preferred")
+    assert shop_weight.value == pytest.approx(2.75)
+    assert "priority" not in palace_weight.components
+    assert palace_weight.value == pytest.approx(2.75)  # a tie, settled by the smaller detour
+    # With no prefer the priority stands, and a shop is worth nothing to a break.
+    plain = candidate_weight(shop, purpose="rest", priority=["attraction"])
+    assert plain.components == ()
+
+
 def test_the_fixture_reproduces_each_runs_rule_pick_under_d31():
     """The pools are the runs' own: D-31's cost over the old weight picks what the run did."""
 
@@ -145,6 +178,8 @@ def test_the_fixture_reproduces_each_runs_rule_pick_under_d31():
         )
 
     for case in _CASES:
+        if case.get("rule") == "D-86":
+            continue  # recorded under D-86's placement, with no D-31 pick to replay
         pool = [Place(lat=0.0, lon=0.0, **entry) for entry in case["places"]]
 
         def cost(place: Place, at_km: float = case["at_km"]) -> float:

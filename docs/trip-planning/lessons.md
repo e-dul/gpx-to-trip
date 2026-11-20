@@ -292,8 +292,7 @@ the rider and nothing places it. A stated rhythm or stated stops are checked
 against the floor, never replace it. `validate-plan` does not re-derive a
 day and does not read it: a day changed after `propose-stages` is not
 rechecked against the floor. **Spacing stays open**: a gap check
-between breaks is not built (docs/plan/slice-8d.md § *Deliberately not in this
-slice*).
+between breaks is not built (D-85; slice 8d left it out, docs/plan/history.md).
 
 ## L-12 — A yes to spare time without minutes is a second round
 

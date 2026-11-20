@@ -158,7 +158,9 @@ class RestModel:
     name: str = "hourly-rest-with-ascent-surcharge"
     """The budget is the breaks'. A meal takes ``meal_minutes`` beside it, never
     out of it (A-12, slice 8d decision 1); ``min_meal_minutes`` is the floor a
-    stated meal is checked against, not a share the budget can shrink to."""
+    stated meal is checked against, not a share the budget can shrink to. A
+    rider's ``meal_minutes`` under it stands and is reported, so the floor may
+    exceed the meal."""
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -174,8 +176,6 @@ class RestModel:
             raise ValueError("ascent_step_m must be greater than zero")
         if self.meal_interval_h <= 0:
             raise ValueError("meal_interval_h must be greater than zero")
-        if self.min_meal_minutes > self.meal_minutes:
-            raise ValueError("min_meal_minutes must not exceed meal_minutes")
 
     def assumptions(self) -> dict[str, Any]:
         """The parameters behind a derived stop budget."""
@@ -211,6 +211,7 @@ PACING_PARAMETERS: tuple[str, ...] = (
     "buffer_h",
     "rest_minutes_per_hour",
     "rest_minutes_per_climb_step",
+    "meal_minutes",
     "rest",
     "break_every",
     "resupply_every",
@@ -373,6 +374,9 @@ def trip_pacing(
     stated_climb = request.rider.rest_minutes_per_climb_step if request is not None else None
     if stated_climb is not None:
         sources["rest_minutes_per_climb_step"] = "request"
+    stated_meal = request.rider.meal_minutes if request is not None else None
+    if stated_meal is not None:
+        sources["meal_minutes"] = "request"
 
     if flat_speed_kmh is not None:
         sources["flat_speed_kmh"] = "flag"
@@ -398,7 +402,7 @@ def trip_pacing(
             ),
             avg_speed_kmh=average,
         ),
-        rest=_rest_model(stated_rest, stated_climb),
+        rest=_rest_model(stated_rest, stated_climb, stated_meal),
         buffer_h=DEFAULT_BUFFER_H if buffer_h is None else buffer_h,
         sources=sources,
         overridden=overridden,
@@ -407,16 +411,20 @@ def trip_pacing(
     )
 
 
-def _rest_model(per_hour: float | None, per_climb_step: float | None) -> RestModel:
+def _rest_model(
+    per_hour: float | None, per_climb_step: float | None, meal: float | None = None
+) -> RestModel:
     """A-12's rest model with the figures the rider stated in place of its own.
 
     Each figure the rider left unstated stays A-12's (slice 8d P13); which were
     stated is the pacing's ``sources``, so the name says only that the rider
     tuned it.
     """
-    if per_hour is None and per_climb_step is None:
+    if per_hour is None and per_climb_step is None and meal is None:
         return RestModel()
     stated: dict[str, float] = {}
+    if meal is not None:
+        stated["meal_minutes"] = meal
     if per_hour is not None:
         stated["rest_minutes_per_hour"] = per_hour
     if per_climb_step is not None:

@@ -240,10 +240,11 @@ def derive_stop_plan(
         return max((table[p] for p in purposes if p in table), default=0.0)
 
     # Where each rule purpose's minutes come from (D-90): the rider's rhythms
-    # state theirs; the effort model's breaks and A-12's meal are the model's.
+    # and stated meal length are theirs; the effort model's breaks and A-12's
+    # meal are the model's.
     origins = {
         "rest": "rider" if stated_rest is not None else "effort",
-        "meal": "effort",
+        "meal": "rider" if pacing.source("meal_minutes") == "request" else "effort",
         "resupply": "rider",
     }
 
@@ -407,10 +408,16 @@ def _effort_floor(
     )
     break_minutes = sum(s["duration_min"] for s in breaks) + sum(a.minutes for a in riders) + held
     shortfall = budget_minutes - break_minutes
+    # A rider's meal under the floor: a stop line's minutes, or their stated
+    # meal length on the effort model's own meal (RiderFacts.meal_minutes).
     short_meals = [
-        a
+        {"name": a.name, "at_km": a.at_km, "minutes": a.minutes}
         for a in rider_stops
         if (a.kind or "other") in MEAL_STOP_KINDS and a.minutes < min_meal_minutes
+    ] + [
+        {"name": s.get("name"), "at_km": s.get("at_km"), "minutes": s["duration_min"]}
+        for s in stops
+        if s["kind"] == "meal" and s["duration_min"] < min_meal_minutes
     ]
     if shortfall <= 0.5 * shared + _MARK_TOLERANCE_H and not short_meals:
         return None
@@ -433,8 +440,8 @@ def _effort_floor(
         )
     for meal in short_meals:
         parts.append(
-            f"The rider's meal at {meal.name} takes {meal.minutes:.0f} minutes, under the "
-            f"{min_meal_minutes:.0f}-minute meal floor; is that enough to eat?"
+            f"The rider's meal at {meal['name']} takes {meal['minutes']:.0f} minutes, under "
+            f"the {min_meal_minutes:.0f}-minute meal floor; is that enough to eat?"
         )
     return Issue(
         code="stop_time_below_effort_floor",
@@ -446,15 +453,7 @@ def _effort_floor(
             "break_minutes": round(break_minutes, 1),
             "shortfall_minutes": round(shortfall, 1) if short else 0.0,
             "breaks_at_km": [round(km, 3) for km in at_km],
-            "meals": [
-                {
-                    "name": meal.name,
-                    "at_km": meal.at_km,
-                    "minutes": meal.minutes,
-                    "floor_minutes": min_meal_minutes,
-                }
-                for meal in short_meals
-            ],
+            "meals": [{**meal, "floor_minutes": min_meal_minutes} for meal in short_meals],
         },
     )
 
