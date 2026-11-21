@@ -833,6 +833,19 @@ its own), and `runs.py` over its module budget (part 3).
    - **d. The skill trimmed** (2.2), a commit apart from c: it keeps the order
      of the steps and links to each topic, and restates no procedure step.
      917 lines against 717. Re-measured with c by 2.2's method.
+     **Done 2026-11-21, package 0.23.6**, a patch: no command, artifact or run
+     record changed. 51.3 → 41.3 KB, 917 → 775 lines (still over 717). With
+     c's procedure, the planning load is 102.2 KB, against 122 on 11-20 and
+     7g's 100 KB at its close. Every step, command block, flag, issue code and
+     response key the skill maps a concept to is kept, in the same order.
+     Removed: the reasons behind a rule, now its id (D-04a, D-06d, D-13, D-42,
+     D-69, D-93); prose repeating a procedure step (§2's satisfiability, §4's
+     unchosen variants, §5's obligations, §6's placement rule, §9's buffer
+     history, §3.1's completing answer); what a tool enforces and says in its
+     own refusal (`required_calls_missing`'s list, `save-worker-result`'s
+     boundary). Stale text corrected: step 3 called discovery the run's only
+     call off the machine (`prefetch-references` is the other, D-80); step 9
+     cited a slice decision (D8) for what D-93 states.
    - **e. The schema descriptions shortened** (2.3, carried until 2.5's
      removals, which are done): after d, so a description the skill no longer
      relies on can go. `request-record` 19.5 KB.
