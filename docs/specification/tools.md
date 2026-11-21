@@ -31,10 +31,9 @@ success while carrying an error.
 ### D-02a — Exit codes distinguish a bad call from failed checks
 
 `0` for status `ok` or `warning`, `1` when the call could not be carried out,
-`3` when the checks ran and did not pass. Errors carry a stable `code`
-(`invalid_gpx`, `invalid_plan`, `not_found`, `target_exists`, `io_error`,
-`invalid_input`, `invalid_arguments`) rather than the name of whichever
-exception was raised.
+`3` when the checks ran and did not pass. Errors carry a stable `code` rather
+than the name of whichever exception was raised; the codes are
+docs/development/tools.md § The response.
 
 Reason: an agent needs to tell "I called this wrongly" apart from "the plan
 violates a constraint", and the three statuses cannot express that difference
@@ -51,9 +50,7 @@ a path and a summary. A capped list holds at most twenty items
 short is marked `<key>_truncated`. No pagination or response-detail modes until a tool
 actually returns too much.
 
-Reason: the consumer is a model with a context budget. Current responses are
-1–2 KB and need no paging; the rule exists so the milestone 4 tools do not
-introduce the problem.
+Reason: the consumer is a model with a context budget.
 
 ### D-02c — Tools do the work that is cheap in code, and return what the next decision needs
 
@@ -88,15 +85,10 @@ and `issues` as they were. A path is relative to `data`, dotted, with list
 indexes as steps; one that does not resolve is a usage error (`field_unknown`),
 never a null. The projection is read-only: it is applied after the call is
 recorded, so a run's event log holds the call and not one reader's view of it.
-The option is registered once for every subcommand rather than declared per
-command, because it is a property of the envelope and not of any command's
-arguments.
 
 Reason: a reader needing three figures out of a 6.4 kB response had to
-reprocess it with a throwaway script, at nearly every step of a run
-(pass 1 (docs/plan/history.md) § *Reading a tool response requires reprocessing it*), and
-the one figure estimated by hand instead of read was the one published wrong
-(pass 2 (docs/plan/history.md) § *The report published a wrong arrival time*). D-02's
+reprocess it with a throwaway script at nearly every step of a run, and the one
+figure estimated by hand instead of read was the one published wrong. D-02's
 envelope is right and is not changed by this: the projection is a view over the
 same response, not a second shape, which is why it cannot drop `issues` and why
 it is not a response-detail mode of the kind D-02b refuses. A narrower default
@@ -130,7 +122,7 @@ of asking it; where the rider cannot be reached it is still recorded as a
 question put to them, with the consequence of either answer.
 
 Reason: D-04 says an unknown stays unknown, and this says whose unknown it is.
-Measured on pass 1 (docs/plan/history.md): three decisions a sentence would have settled
+Measured on an early run: three decisions a sentence would have settled
 became open questions of the plan while the world facts correctly became
 verification tasks, so the plan read as blocked on the route when it was
 waiting on questions nobody had put — and the rider's attention went on reading
@@ -184,13 +176,11 @@ its brief's structure, and that nothing a worker retrieves can widen its scope.
 ### D-92 — `schema` publishes the documents a caller writes or reads, not their computed parts
 
 `schema --model` publishes every document a caller writes by hand or is handed
-to read: the request record and its amendment, the drafts (`stop-readings`,
-`stage-selection`, `stage-adjustment`, `research-plan`, `day-judgement`), a
-worker's result and brief, and the documents tools write that a caller reads
-whole, such as `stage-proposal`, `merged-candidates` and the manifest. The parts
-a tool computes inside them — a stop's search, its weight and span, a nearest
-candidate, a merged candidate — are not published on their own; a reader meets
-them nested in the document that carries them (`models.MODELS`). Every model
+to read: the request record, the drafts, a worker's result and brief, and the
+documents tools write that a caller reads whole. The parts a tool computes
+inside them — a stop's search, its weight and span, a merged candidate — are
+not published on their own; a reader meets them nested in the document that
+carries them (`models.MODELS` lists what is). Every model
 rejects unknown fields, which the schema states as `additionalProperties:
 false`, and the length bounds of D-18 are in it as `maxLength` and `maxItems`.
 A field a tool fills in a document the caller drafts — the adjusted variant,

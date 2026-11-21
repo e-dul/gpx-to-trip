@@ -57,9 +57,9 @@ unchecked in a note.
 Everything a plan rests on is in the run that produced it. Evidence from an
 earlier run enters a plan only when `manifest.json` names that run in
 `derived_from` and every reused claim keeps the retrieval time it originally
-had (R-05, D-12). There is no `derived_from` field yet, so today no run
-derives: the planning agent works from the run it opened, and does not read
-another run's `plans/`, `report-v<N>.md`, `notes.md` or `workers/`.
+had (R-05, D-12). No manifest field names an earlier run, so no run derives:
+the planning agent works from the run it opened, and does not read another
+run's plans, reports, notes or worker results.
 
 What crosses between runs is promoted by a person — a lesson in
 docs/trip-planning/lessons.md, which procedure §7 reads by design, or a
@@ -90,12 +90,11 @@ probe that reads one tool's response has nothing to reuse.
 `plans/plan-v<N>.json` inside the run, where `N` is the next version in that
 run. A submitted version is reported as reassigned rather than honoured.
 
-Reason: R-06 and D-06. Before this the plan was hand-written and the model was
-enforced only by `validate-plan`, which checks that a plan agrees with itself —
-so a figure mistyped between the tool that measured it and the file that
-records it produced a consistent and confidently wrong plan that passed. The
-structure is now enforced where the plan is written. Assigning the version
-there is what stops a revision overwriting the plan it revises.
+Reason: R-06 and D-06. A hand-written plan checked only by `validate-plan`,
+which checks that a plan agrees with itself, let a figure mistyped between the
+tool that measured it and the file that records it pass as a consistent and
+confidently wrong plan. Assigning the version where the plan is written is what
+stops a revision overwriting the plan it revises.
 
 What it does not do: saving checks structure, not truth. A plan that saves
 cleanly has had nothing verified.
@@ -173,9 +172,7 @@ the rule rather than restating it.
 
 Reason: a closed run's artifacts are the record a report was built from, and a
 file that changed after the run closed cannot be told from one that did not.
-Enforced at the write rather than re-verified by an audit, which is also why
-`artifacts()` staying an `rglob` is harmless: the listing is derived, and what
-is prevented is the write.
+Enforced at the write rather than re-verified by an audit.
 
 So a run closes only once the rider has accepted the plan (procedure § Working
 notes). A correction after the close would land in a new run, which D-06d bars
@@ -184,24 +181,20 @@ Whether the rider accepted is the agent's judgement: `close-run` cannot read it.
 
 ### D-48 — No run is migrated; a reader accepts its own compatibility line
 
-The helper writes the layout D-43 to D-45 describe and readers accept only it.
-A run written before them stays readable as a record and is not an input to the
-new tools.
-
-Amended 2026-11-21 (owner): a reader accepts the documents of its own
-compatibility line, and nothing older. Before 1.0 the line is the minor
-version, which semantic versioning lets break; from 1.0 it is the major. The
-version that breaks the line drops every shim that read the older documents --
-a validator that strips a removed field or rewrites a removed value, a default
-for a value only an older document lacks, a schema description naming an older
-version -- and a field removed inside a line is either carried by a shim for
-the rest of that line or is the break. 0.23.0 is the first such break: it
-dropped the eight validators and the fallbacks that read pre-0.14.0 documents.
+A run is written in the layout D-43 to D-45 describe, and a reader accepts
+the documents of its own compatibility line, and nothing older. Before 1.0 the
+line is the minor version, which semantic versioning lets break; from 1.0 it is
+the major. The version that breaks the line drops every shim that read the
+older documents -- a validator that strips a removed field or rewrites a
+removed value, a default for a value only an older document lacks, a schema
+description naming an older version -- and a field removed inside a line is
+either carried by a shim for the rest of that line or is the break. An older
+run stays readable as a record and is not an input to the tools.
 
 Reason: the alternative is a compatibility branch in every reader, which every
-tool added later would inherit. Before the amendment the package read
-pre-0.14.0 documents while later removals carried no shim, so a 0.14.0 run
-read in part and failed in part, and nothing said which. It is also why the
+tool added later would inherit. Shims kept for some older documents while later
+removals carried none let a run read in part and fail in part, and nothing said
+which. It is also why the
 traceability demonstration is an isolated check over a fixture run built
 through the helper rather than a replay of an existing run, and why a replay
 uses a run recorded inside the current line.
@@ -226,7 +219,7 @@ never copied into each of its days. Each case:
 - **A schedule's stop additions are listed once**, in `stop_additions`. The
   assumption that explains the budget gives the totals only.
 - **A worker's brief names a place by its `ref` alone.** It carries no
-  `osm_type` and `osm_id` beside it, no position and no rank, a prefetched
+  `osm_type` and `osm_id` beside it, no coordinates and no rank, a prefetched
   page's `extract` without its title and first line, and no copy of the
   prefetch's source records: `save-worker-result` reads the records from the
   prefetch the brief names. The brief itself stays stored although derived,

@@ -34,13 +34,12 @@ with the selection's.
 Reason: hand-assembly was the single place in the workflow where a
 consistently wrong figure passed every check, because `save-plan` validates a
 structure and `validate-plan` checks a plan against itself — so a day whose
-figures were retyped agrees with itself and is still wrong. Both runs of slice
-3 and the run of slice 4 used a script of about 150 lines to copy values
-across, which mitigated the fault without removing it. Until slice 7e a day was
-assembled from one call's schedule and another call's stops and had to be
-refused where the two disagreed — slice 4's day held a 40-minute visit its
-stops did not; a variant's day is one computation, so its stops and its budget
-cannot come from different evaluations.
+figures were retyped agrees with itself and is still wrong. Early runs used a
+script of about 150 lines to copy values across, which mitigated the fault
+without removing it. A day assembled from one call's schedule and another
+call's stops had to be refused where the two disagreed; a variant's day is one
+computation, so its stops and its budget cannot come from different
+evaluations.
 
 **Versioned for the reason a plan is (D-13).** The proposal, the selection and
 the adjustment are each a revision, so a day that was adjusted and the day it
@@ -54,15 +53,14 @@ someone has to be accountable for. Its unknown fields are rejected rather than
 dropped, so a misspelling cannot silently lose an uncertainty.
 
 **A run's own documents belong in the run, and the rule is one check for every
-command that reads one.** `runs.inputs_outside` names every input whose path is
-not inside the run being written, and it **splits by severity** (2026-11-10,
-generalised from `assemble-day`'s own check):
+command that reads one.** Every input whose path is not inside the run being
+written is named, and the rule **splits by severity**:
 
 - `input_outside_the_run`, an **error**, for a role that is only ever a
   document a tool wrote — a bins table, a places pass, a proposal, a plan. Such a document is addressable in the run it was written into, so one
   taken from elsewhere is a provenance break: the run would record figures read
   from a document it cannot show. Nothing is written and the call is refused.
-- `input_not_in_the_run`, a **warning**, for everything else. The slice-5 run
+- `input_not_in_the_run`, a **warning**, for everything else. A recorded run
   assembled a day from a judgement in a scratch directory, so the run recorded
   a path that would not exist the next day: the figures were all from tools and
   what the day's prose rested on was somewhere else, which is D-06d's rule about
@@ -79,8 +77,7 @@ A detour cost is `2 × offset_m`: the straight-line distance from the track to
 the place, ridden out and back. It is **derived, not unknown**, so procedure
 §4's invariant is satisfied by a figure rather than by a null — and it is not
 an `offset_m` reported as a cost, which is the thing that invariant forbids.
-It is `stages.OVERNIGHT_DETOUR_FACTOR = 2.0`; a stop's detour is the same
-factor in minutes (D-86).
+A stop's detour is the same factor in minutes (D-86).
 
 **It is an estimate and says so.** A straight line is a lower bound on the road
 distance, so a detour cost under this rule understates a real one; what it
@@ -100,11 +97,11 @@ docs/plan/engineering.md.
 `stages/stages-v<N>.json`, a revision (D-44): a new proposal replaces the
 current one, so D-56's supersession check sees a plan built on an earlier one.
 It reads the request record, the route-bins table and the pass that table was
-built from, and the stop candidates, each by flag defaulting to the newest, and
-names each in `derived_from`. Limits come from the request record only. Its one
-setting of the agent's own is `--buffer-h`, the trip's contingency (procedure
-§6), recorded in each day's pacing and the row's parameters (D-54: a tool's
-setting, not a rider fact); `adjust-variant` reuses the proposal's pacing.
+built from, and the stop candidates, each the newest unless the caller names
+another, and names each in `derived_from`. Limits come from the request record
+only. Its one setting of the agent's own is the buffer, the trip's contingency
+(procedure §6), recorded in the pacing and the row's parameters (D-54: a tool's
+setting, not a rider fact); an adjustment reuses the proposal's pacing.
 
 - **A day ends in an overnight area**: a run of adjacent route-table bins each
   holding an `overnight` candidate. Closeness to the day's target decides —
@@ -117,8 +114,8 @@ setting, not a rider fact); `adjust-variant` reuses the proposal's pacing.
   split and true lower bounds; duration's is an estimate.
 - **Four strategies** — `preferred`, `balanced`, `long-first`, `short-first` —
   and identical splits are one variant carrying every tag.
-- **Each day is a `DayPlan`** loaded through `schedule.day_load`, the arithmetic
-  `evaluate_day` shares: riding at the trip's pace, A-12's budget over the day's
+- **Each day is a `DayPlan`** loaded through the schedule's one day arithmetic:
+  riding at the trip's pace, A-12's budget over the day's
   own legs, the rider's resolved stops at their minutes (zero, and saying so,
   where none were given), the buffer, and the overnight detour folded in
   (D-49). Its `schedule` carries the violations; `day_characteristics` carry
@@ -141,7 +138,7 @@ did — and a refusal with no variants hides the figure a rider would change:
 too many. Code owns the arithmetic and the splits; the order and the
 recommendation are the agent's.
 
-Rejected: a preflight before any variant (task 13), whose even-split estimate a
+Rejected: a preflight before any variant, whose even-split estimate a
 real split supersedes; withholding a variant that breaks a limit; limit flags on
 the command; and ending a day at any kilometre, which leaves the overnight area
 to be found afterwards.
@@ -150,7 +147,7 @@ to be found afterwards.
 
 `propose-stages` places every variant day's stops through D-40's one step,
 with the legs the day was budgeted on, the pass the route table was built
-from and `match-stops`' default targets, now `stops.DEFAULT_STOP_TARGETS`.
+from and the default targets.
 So a variant's days are `DayPlan`s with their stops, and a chosen variant
 becomes the plan's days with no placement left to do.
 
@@ -184,7 +181,7 @@ a rider shown variants cannot compare what a day offers. The area-based
 variant is the one that leaves the agent most room: a break with its options
 and a rough time rather than a place chosen on unweighted tags before any
 research. Its stretch is not a D-27 window, because breaks fall mid-route
-where windows are weak or absent — on the slice-6a route every window at
+where windows are weak or absent — on route 1 every window at
 factor 2 is a start or end town.
 
 Rejected: an area-based variant with every stop an area regardless of its
@@ -206,7 +203,7 @@ flag. An id the proposal does not hold is refused, and so is a variant breaking
 a hard limit: the rider's decision about it is a new request version and a new
 proposal (D-57), so the refusal names the violations to take to them.
 
-`save-plan` with neither `--day` nor days in the draft builds the plan from the
+`save-plan` with no days in the draft builds the plan from the
 selection — the variant's `DayPlan`s, from the proposal the selection names —
 with an optional day judgement laid over each, in riding order. A judgement
 names the overnight area for the rider, gives the boundary's reason, and adds
@@ -242,7 +239,7 @@ the newest adjustment of the current selection again, from the selection and
 the merge its row names, where there is one, else read the selection's
 variant, and `save-plan` names it in its row. Three operations, each on one rule-placed
 break, named by its `break_id` — its day, kind and riding-time mark, as the
-day's `schedule.stops` and each placed stop carry it (package 0.6.0). The id
+day's `schedule.stops` and each placed stop carry it. The id
 holds while the marks hold — a rider stop resets the marks after it (D-85),
 which makes them a later proposal's breaks — and an adjustment naming a break the variant does not hold is refused
 (`break_not_found`), so one written for a break a later proposal absorbed or
@@ -291,26 +288,21 @@ they did moved:
   derivation, the additions and what placed them, time off the bike at either
   end — because `stages` builds every day through `schedule.evaluate_day`. The
   report reads `finish_time` and `day_end_time` off the plan's day.
-- **A rider's stated stop pattern** is `rider.rest_minutes_per_hour` and
-  `rider.rest_minutes_per_climb_step` (D-54),
-  in place of `--stop-minutes`.
-- **`runs.REQUIRED_FOR_COMPLETE`** names `resolve-stops`, `propose-stages` and
+- **A rider's stated stop pattern** is the rider's typed minutes (D-54).
+- **A complete run requires** `resolve-stops`, `propose-stages` and
   `select-variant`; not `adjust-variant`, since a selected variant may need no
   change.
-- **The package is 0.2.0.** Runs written by 0.1 are kept and read as they are
-  (D-48); a run's `tool_version` tells the two apart.
 
 Reason: two chains building a day — one per day by hand-chosen spans, one per
 trip from the variants — would each need the other's checks, and the older one
 counted a visit twice (D-60). Everything a rider sees now comes from a variant
 the agent chose and recorded.
 
-Rejected: keeping the flags those commands took. `--target` and
-`--reach-budget-m` are project defaults whose verdicts are in docs/plan/slice-9.md; `--date`
-is the request's; `--allowance-min` is a time nobody gave (D-83);
-`--core-factor` became `peak_ratio` (D-58); a speed or stop-time flag is a
-rider fact (D-54). Rejected too: migrating old runs, and a duplicate-stop
-check in `validate-plan` against a mechanism that no longer exists.
+Rejected: keeping the flags those commands took — a target is a project
+default, a date the request's, an allowance a time nobody gave (D-83), a core
+factor became `peak_ratio` (D-58), and a speed or stop-time flag is a rider
+fact (D-54); migrating old runs (D-48); and a duplicate-stop check in
+`validate-plan` against a mechanism that no longer exists.
 
 ### D-68 — A day with room before its deadline is put to the rider, with the buffer as the threshold
 
@@ -332,8 +324,7 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   where the time goes is the agent's proposal at §6, first the dense stretch
   the day ends in. A conflict a filled hour causes is reported when it happens,
   by `adjust-variant`'s day verdict and `off_ride_time_passes_the_day_limit`.
-- **The answer is a typed record** (amended 2026-11-19, slice 8d decision 7):
-  `TripRequest.spare_time_taken`, one entry per day — the minutes the rider
+- **The answer is a typed record**: `TripRequest.spare_time_taken`, one entry per day — the minutes the rider
   agreed, their words, and the `mandatory_stops` lines placing them, which
   quote the entry itself rather than a `stated` key. Each entry lists the
   day's labelled windows (D-83), the one the day ends in first, so the
@@ -341,11 +332,11 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   refuses a plan whose stops answering those lines, joined by `candidate_id`,
   hold fewer minutes than agreed (`spare_time_not_placed`), unless the entry
   carries the rider's release in their own words, as a released lock does
-  (D-72). Slice 8's second run turned "yes, 20 min" into four lines spread
+  (D-72). A recorded run turned "yes, 20 min" into four lines spread
   along the route that the rider saw only in the final stop table, and nothing
   read the agreement back.
 
-**A worked example, D-39's.** Run 1 of slice 7e: start 09:00, a hard finish of
+**A worked example, D-39's.** A recorded run: start 09:00, a hard finish of
 17:00 (`max_day_duration_h` 8), a buffer of 1.0 h, and the day free at 13:54.
 The room is 3 h 06 min, three buffers: `ask`. The rider takes 90 minutes at the
 end of the route. Nothing follows it but the overnight, so it is an after-ride
@@ -355,9 +346,9 @@ room is now 1 h 36 min, still at least a buffer. Had the rider taken three
 hours, `day_end_time` would pass 17:00 while the riding day stayed inside the
 limit — `off_ride_time_passes_the_day_limit`, a warning, at that call.
 
-Reason: run 1's day ended three hours inside its deadline, every check passed,
-and nothing put the hours to the rider, who filled them in request v3; pass 1
-left an hour unscheduled at its route's densest stretch (km 63.0–64.7, 193
+Reason: that run's day ended three hours inside its deadline, every check
+passed, and nothing put the hours to the rider, who filled them in request v3;
+another left an hour unscheduled at its route's densest stretch (km 63.0–64.7, 193
 candidates). The buffer is a figure the plan already carries, so the threshold
 fits no constant to a route.
 
@@ -371,11 +362,8 @@ question per day (one exchange, §4.1).
 `propose-stages` and `adjust-variant` give each day `schedule.daylight`:
 sunrise at the day's start point, sunset and the end of civil twilight at its
 end point, on the day's date, in the request's `time_zone`, with the method and
-its limits stated. The arithmetic is `clock.sun_times` — NOAA's sunrise
-algorithm, within a few minutes between the polar circles — in `clock`, the
-shared module for clock arithmetic (`add_hours`, `finish_window_h`). The
-positions come from the request's track, read by the command, because the route
-bins carry kilometres and no coordinates.
+its limits stated. The arithmetic is NOAA's sunrise algorithm, within a few
+minutes between the polar circles.
 
 - **Unknown, never guessed**: no `time_zone`, no `start_date`, an unreadable
   track or a sun that does not cross the horizon gives `known: false` and the
@@ -388,7 +376,7 @@ bins carry kilometres and no coordinates.
   such zone. The agent assumes it from the route's country, labelled, unless
   the rider names it.
 
-Reason: slice 7f's closing run and both of slice 8's runs printed a sunset from
+Reason: three recorded runs printed a sunset from
 model knowledge ("about 15:50", "dark around 16:00"), the one kind of figure the
 skill forbids, because nothing in a run held one. Sun times follow from a
 position and a date, so they are code's (owner, 2026-11-16), and a weather

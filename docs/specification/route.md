@@ -41,13 +41,10 @@ other.
 
 ### D-23 — Terrain and candidate density share one table
 
-`find-places-along-route` writes `places/route-bins-<NNN>.json`, numbered by call
-with the track in its manifest row (D-22, D-43): one row per
-kilometre of route carrying the bin's terrain and a candidate count per
-category. `--route-bin-km` sets the
-width, `--ascent-threshold-m` the terrain threshold. The response keeps the
-coarse per-bin summary at `PROFILE_PLACES_BIN_KM`; only the artifact is at one
-kilometre, which is the `inspect-route` precedent (D-02d).
+The discovery pass writes a route table, numbered by call (D-22, D-43): one
+row per kilometre of route carrying the bin's terrain and a candidate count per
+category. The response keeps a coarse per-bin summary; only the table is at
+one kilometre, which is the route step's precedent (D-02d).
 
 One table rather than a density file beside the profile, because the reading a
 day is made from is terrain and density together — flat and dense is a stop,
@@ -73,9 +70,10 @@ Four rules the rows hold to:
   bins do, so a cluster projecting past the last track point is not dropped and
   the per-bin counts sum to the number found. On the example track 178 of 406
   attraction candidates are in that bin.
+
 **No time is carried.** Discovery runs before the request exists, so it has no
-pacing to time a bin at. `route_table.route_view` reads the rows at the trip's
-`SpeedModel` where stage proposal knows it: a bin's riding time is unknown only
+pacing to time a bin at. Stage proposal reads the rows at the trip's speed
+model: a bin's riding time is unknown only
 where the model reads the climbing and the bin's is unmeasured, and nothing
 accumulates from the route start, so one gap leaves only the days that span it
 unknown. A day's stop budget is computed over the day, never summed from bins,
@@ -92,9 +90,7 @@ query. The example track shows why the split is needed: 498 rest places hold 76
 roofed ones, and the bin at km 63–64 has 161 rest places of which 5 are
 sheltered.
 
-Reason: *Systematic candidate selection* in docs/plan/engineering.md
-measured the need. At the
-15 km response width the example route reports "km 60–75: 200" and hides that
+Reason: measured on the example route. At the 15 km response width the example route reports "km 60–75: 200" and hides that
 178 are inside one kilometre; at 1 km the same data names four clusters
 outright — km 0–1 (75, Bardo), km 19–20 (15, the fortress), km 56–57 (14,
 Krzyżowa) and km 63–65 (193, Świdnica). Procedure §6 needs that concentration

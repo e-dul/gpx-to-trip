@@ -6,27 +6,24 @@ of decisions, are in [index.md](index.md).
 
 ### D-24 — A request is bounded by its statement count, not by a route length
 
-`find-places-along-route` splits a category's thinned corridor into chunks of
-at most `--query-budget` Overpass statements, default **420**. A query holds one
+The discovery pass splits a category's thinned corridor into chunks of at most
+a query budget of Overpass statements, **420** by default. A query holds one
 `around` per exact tag filter per vertex (D-51), so the vertices a chunk may
-carry are `budget // filter_count(category)` and the route length per request is
-derived from that and the category's own spacing. There is no per-category setting: the cap
+carry are the budget divided by the filter count, and the route length per
+request is derived from that and the category's own spacing. There is no per-category setting: the cap
 belongs to the server, so one global budget expresses it.
 
 Reason: a chunk length in kilometres is the same limit in the wrong unit. Vertex
-spacing is already derived per category from its radius (`vertex_spacing_for`),
-and the filter count varies from one to five, so a single width of 50 km spanned
+spacing is already derived per category from its radius, and the filter count varies from one to five, so a single width of 50 km spanned
 18 statements for `overnight` and 560 for `rest` — a 31-fold spread under one
 number nothing could justify. Worse, the width is part of the cache key (D-20),
 so a run naming categories cached at different widths re-queried the mismatched
 ones live; that cost one abandoned run.
 
 420 is the largest exact request measured: `rest` over 60 vertices at seven
-values, in 28 s on the default endpoint, a quarter of the declared timeout. It
-replaced 304, which was counted in regex statements; the regex, not the radius,
-was what made per-statement cost vary tenfold (docs/plan/future.md
-§ *Query cost*). An exact statement cost 0.05–0.075 s from 600 to 2000 m, so the
-statement count is now a fair predictor. A slower endpoint is not covered:
+values, in 28 s on the default endpoint, a quarter of the declared timeout. An
+exact statement cost 0.05–0.075 s from 600 to 2000 m, so the statement count is
+a fair predictor; a regex statement's cost varied tenfold (D-51). A slower endpoint is not covered:
 `overpass-api.de` was about 12× slower on one exact query.
 
 Chunks are filled in order rather than equalised in size. Both take
@@ -36,17 +33,13 @@ would change every query's text — and with it every cache key.
 A budget too small to hold two vertices of a category's filters is refused
 rather than quietly sending a single circle, which is not a corridor.
 
-**The query unit is a tag group** (amended 2026-11-18, slice 8b decision 6). A
-category is one or more `places.TagGroup`s at the category's radius and
-spacing, and each group is chunked from its own filter count
-(`overpass.group_queries`), so `filter_count` above is the group's. A group
-added to a category adds its own requests and changes no other group's query
-text or chunk boundaries, and so strands no cache entry; what the groups find
-is one category's places, merged by `survey.dedupe`. A category's first group
-is named after it, any other `<category>-<what it adds>`, and that name is what
-the group's evidence files and source ids carry. Every category existing at the
-amendment is one group with its filters as before, so its queries are
-byte-identical and no entry was stranded.
+**The query unit is a tag group.** A category is one or more tag groups at the
+category's radius and spacing, and each group is chunked from its own filter
+count. A group added to a category adds its own requests and changes no other
+group's query text or chunk boundaries, and so strands no cache entry; what the
+groups find is one category's places, deduplicated. A category's first group is
+named after it, any other `<category>-<what it adds>`, and that name is what the
+group's evidence files and source ids carry.
 
 ### D-42 — A request is drafted from the rider's words, and every value says whose it is
 
@@ -61,7 +54,7 @@ rider corrected and the one it replaced both survive. Each is a revision with a
 manifest row naming the version it supersedes (D-44, D-45), and a consumer
 reads the newest through the run. Only `save-request` writes one, so a record
 named from outside the run — another run's, or a draft nothing reviewed — is
-refused (`request` in `runs.TOOL_WRITTEN_ROLES`, D-30's severity rule).
+refused (D-30's severity rule).
 
 **Input after §1 is another version too** (procedure, *Reading user input*). An
 answer that completes the request is quoted into `stated`; a confirmed
@@ -90,9 +83,8 @@ to a readable file.
 The track check is there to stop a failure rather than to report one. A path
 that resolves to nothing fails at §2, at §3, at every day placed on it and at
 the export, and the cheapest place to catch it is before the run has spent a
-query or a retrieval. Whether it resolves is decided by the command line and
-passed in, so `request` stays off the filesystem; nobody having checked is
-reported as unknown rather than passed over (D-04). The rider's own spelling of
+query or a retrieval. Nobody having checked is reported as unknown rather
+than passed over (D-04). The rider's own spelling of
 the path is kept — §1 records what they gave — and the resolved path is
 reported beside it for later calls to use.
 
@@ -101,22 +93,18 @@ own `assumptions`, where a reader meets it (R-03, A-11, D-05). An open question
 travels into the plan the same way; planning may start with gaps open and may
 not close them itself.
 
-Reason, measured: six slices each ran from `example/request.single-day.json`,
-so no run ever exercised §1 from prose, and the first human-driven attempt hit
-it immediately — the skill demanded a JSON file the procedure never asked for.
-The runtime sketch had predicted exactly this gap and carried `read-request`
-as *not built*, with the verdict "§1 cannot start from prose".
-This is that step, under the name the rest of the boundary tools use.
+Reason, measured: runs that each started from a hand-written request file
+never exercised §1 from prose, and the first human-driven attempt hit it
+immediately — the skill demanded a JSON file the procedure never asked for.
 
-**Amended 2026-11-17 (package 0.6.0): a correction carries the words for what
-it changes.** `save-request --amend` takes a `request-amendment` — the fields a
+**A correction carries the words for what it changes.** An amendment, a
+`request-amendment`, — the fields a
 correction changes, each with its provenance — applies it to the run's newest
 version and carries everything else verbatim. The previous provenance for a
 changed value is dropped, and a changed value with no words of its own in the
 amendment is refused (`amend_change_unaccounted`): an old quote never covers a
-new value. Reason: slice 7e's run 2 made each correction by editing the
-previous record, and a sentence the correction made false had to be scrubbed
-by hand.
+new value. Reason: a recorded run made each correction by editing the previous
+record, and a sentence the correction made false had to be scrubbed by hand.
 
 ### D-53 — The categories a rider prioritises are a request field of discovery's own names
 
@@ -133,7 +121,7 @@ the default and means no priority.
 procedure §3.1 leaves to the rider — and what research spends on first (§5);
 one left out is still searched and still eligible. **It does not steer discovery**:
 procedure §3 searches its first pass beside §1, what it fetches beyond that is
-`extra_categories`' (amended 2026-11-18, D-84), and it sends nothing that came
+`extra_categories`' (D-84), and it sends nothing that came
 from the rider (D-19).
 
 Reason: `interests` is free text with no relation to the categories, so what
@@ -154,13 +142,11 @@ about themselves that a tool computes with. A field joins it when **the rider
 states it, a tool reads it, and neither the route nor the run can derive it**.
 The first is `avg_speed_kmh`, the rider's own average (A-05a); the second
 `rest_minutes_per_hour`, the minutes they say they stop for each hour ridden,
-which replaces A-12's hourly figure (slice 7e task 11); the third
-`rest_minutes_per_climb_step`, which replaces its climbing figure (slice 8d
-decision 1). Either is the breaks' alone: the meal sits beside them (A-12). The
-fourth is `meal_minutes`, a meal's length stated with no place ("a major meal
-~30min"), which replaces A-12's 30 for the effort model's meal (amended
-2026-11-20, 0.16.0, slice 8d closing run 1; a meal at a named place stays a
-stop line, decision 1). Every field is
+which replaces A-12's hourly figure; the third `rest_minutes_per_climb_step`,
+which replaces its climbing figure. Either is the breaks' alone: the meal sits
+beside them (A-12). The fourth is `meal_minutes`, a meal's length stated with
+no place ("a major meal ~30min"), which replaces A-12's 30 for the effort
+model's meal; a meal at a named place stays a stop line. Every field is
 the rider's: `save-request` refuses one recorded as assumed, because an assumed
 rider fact is a figure nobody gave and the project's own model is already the
 default. Provenance is keyed by the group, as it is for `limits`.
@@ -172,9 +158,9 @@ rider never states is an assumption in § 5, not request data.
 
 **How a tool uses it.** It reads the field from the run's request record
 rather than having the value retyped as a flag; a flag stays as an explicit
-override, and the response says which of the two it used. `propose-stages` reads
-it through `pacing.trip_pacing` and records the request version in its row's
-`derived_from`; the day's `assumptions.pacing` says which figures were stated.
+override, and the response says which of the two it used. The reading
+command records the request version in its row's `derived_from`, and the
+pacing says which figures were stated.
 
 Reason: the rider's average reached a run only as prose in `stated`, retyped
 into every call that needed it, so nothing could check it and a call that
@@ -195,8 +181,7 @@ it names kinds of place, `interest_categories` too (D-53). A tool reads
 `interest_categories`, as an order and never a filter: `resolve-stops` orders
 the options it offers by it. The free text is the agent's to read and plan by;
 no tool matches it, and one shows it: `save-research-plan` echoes `interests`
-and `stop_preferences` verbatim beside the plan it saved (amended
-2026-11-17, slice 8a).
+and `stop_preferences` verbatim beside the plan it saved.
 
 A `mandatory_stops` or `locked_decisions` line that names no place comes back
 from `resolve-stops` unresolved, as a name nothing matched does: the tool does
@@ -208,16 +193,13 @@ which makes every day it could fall in provisional (D-58).
 **Not in the report and no check, for now.** An interest informs the agent's
 decisions and is not dropped silently, but it may be impossible to serve on
 the route, so whether a plan served it is not yet a decision a check or a
-report section can take. `propose-stages` does not read `interest_categories`
-yet: ordering an area break's options by it is the obvious first use, and is
-not built.
+report section can take.
 
-Reason: an interest reached the plan and nothing read it (the slice-7a map (docs/plan/history.md) D2),
-and a field per kind of preference would grow the request without a tool to
+Reason: an interest reached the plan and nothing read it, and a field per kind of preference would grow the request without a tool to
 read it. Keeping the free text the agent's, and the categories an order, is
 what D-53 already decided for matching.
 
-**A preference field a tool reads is admitted** (amended 2026-11-17, D-81):
+**A preference field a tool reads is admitted** (D-81):
 `resupply_every` and `declined_places` each have a reader, which is what this
 decision's reason asked of a field.
 
@@ -236,9 +218,9 @@ one of its subfields that carries a value. Refused: one key in `derived` and
 in `stated` or `assumed` (`request_field_derived_and_quoted`). A dotted key
 naming a value the request does not set warns
 (`request_derivation_names_no_value`). `save-request` reports the count and the
-keys; package 0.3.4.
+keys.
 
-Reason: slice 7f's closing run filed `max_day_duration_h: 8` under `stated`,
+Reason: a recorded run filed `max_day_duration_h: 8` under `stated`,
 with the quote "starting around 9:00 … before train ~17:00h". The 8 is the
 agent's arithmetic on two of the rider's statements: as a quote it reads as the
 rider's own figure, as an assumption as the agent's guess, and D-42 had no
@@ -261,10 +243,9 @@ in the new field `released`: the line, and the rider's own words giving it up
 previous version warns (`request_release_names_no_lock`). Lines compare
 verbatim, so a reworded lock counts as a dropped one plus a new one, and the
 release of the old wording is what shows that. The response names the version
-the locks were checked against (`locks_checked_against`). Package 0.5.0.
+the locks were checked against (`locks_checked_against`).
 
-Reason: R-06 had no check. Slice 7e named the gap, and slice 8's task 3 is
-where it lands. Without the check, a correction that relaxes a decision the
+Reason: R-06 had no check. Without it, a correction that relaxes a decision the
 rider accepted reads exactly like one that keeps it.
 
 Rejected: a check in `validate-plan`, because the plan copies one request
@@ -297,7 +278,7 @@ a start and a finish.
   `max_finish_time`, as an estimate; each day's own start is what its schedule
   checks.
 
-Reason: slice 8's second route derived `max_day_duration_h` 6.67 from "finish
+Reason: route 2's run derived `max_day_duration_h` 6.67 from "finish
 15:00" and a riding start of 08:20, the riding day D-39 bounds, while D-68 read
 the same figure from the day's start, 08:00: one field, two starts, and the
 room before the train reported 20 minutes short (28 against 48), which turned
@@ -320,15 +301,14 @@ the rider can ride (`limits`) or how they ride (`rider`, D-54).
 | `interest_categories` | `resolve-stops`, `propose-stages`, `rank-candidates` (D-53) |
 | `stop_preferences` | the agent; echoed by `save-research-plan` |
 | `declined_places` | `save-research-plan`, which refuses a plan carrying one; stop placement, which never takes one; `resolve-stops` and `validate-plan`, which refuse one (D-67) |
-| `resupply_every` | `query-places --stretches`, and whether `propose-stages` reads a supplies gap (D-88); with `minutes`, stop placement (slice 8d) |
-| `break_every` | stop placement, in place of the effort model's marks (slice 8d) |
+| `resupply_every` | `query-places --stretches`, and whether `propose-stages` reads a supplies gap (D-88); with `minutes`, stop placement |
+| `break_every` | stop placement, in place of the effort model's marks |
 
 `declined_places` holds OpenStreetMap refs (`way/123`), each once, read by the
 agent from the rider's words, which stay in `stated`. A rhythm's spacing is a
 `RouteInterval`, `km` or `minutes`, exactly one: the unit the rider used, since the runs said
 both; a reader turns minutes into a distance where it needs one and says at
-what speed. **The two rhythms** (amended 2026-11-19, slice 8d decision 2):
-`break_every` and `resupply_every` are one shape, `StopRhythm {every, minutes,
+what speed. **The two rhythms**: `break_every` and `resupply_every` are one shape, `StopRhythm {every, minutes,
 prefer}` — the spacing, the length of each stop, and the categories it should
 settle on. What an unstated length means is the field's: a break rhythm's is
 the effort budget's share (A-12); a resupply rhythm's is no stop at all, the
@@ -342,10 +322,7 @@ assumed (`request_decision_assumed`).
 (D-69): `"preferences.interests": "castles would be nice"`, so each preference
 keeps its own quote and an amendment drops only the changed one's.
 
-Requests in run directories are not migrated: a run recorded before 0.9.0
-reads under its own `tool_version`.
-
-Reason: three top-level fields read by different steps, two more that slice 8a
+Reason: three top-level fields read by different steps, two more that research
 needed, and nothing saying which a tool reads. `resupply_every` was the rider's
 "resupply about every 30 min" landing in `stop_preferences`, which nothing
 reads; a decline lived in `interests` (D-67's experiment), which no tool could

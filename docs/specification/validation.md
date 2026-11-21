@@ -23,8 +23,7 @@ Status: `save-report` writes the template -- the notice, the section headings
 and a header naming the plan version and stating its granularity (places,
 areas, positions; an area-level plan says it is a proposition to refine), with
 *To refine with the rider* added where the plan holds an area -- and the agent
-fills the prose; the
-audit pass is a later slice. Until it exists, whether the report communicates
+fills the prose. The audit pass is not built; until it is, whether the report communicates
 rests on the agent following procedure §9.
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
@@ -66,9 +65,8 @@ Built as `worker_findings_reach_the_plan`. Two forms, both exact: a worker
 source with status `conflicting` whose id is not in the plan's register, and
 unsuccessful searches recorded against a plan carrying no uncertainty, open
 question or verification task anywhere. **And the seam it opens, decided
-once:** `validate_plan` is given the worker results by the caller rather than
-reading them, so the package keeps off the filesystem; the cli loads
-`workers/` for `--run` and takes `--worker-result` otherwise. With none passed
+once:** the check is given the worker results by its caller rather than
+reading them, so the package keeps off the filesystem. With none passed
 the check is **unverifiable**, in the shape of `max_ascent_unverifiable` —
 silently passing would assert an agreement nobody looked for, which is D-04's
 rule applied to a check.
@@ -93,8 +91,7 @@ divided between the breaks that share it, or the rest model's meal, which
 sits beside the budget (A-12).
 
 **Why it is not cosmetic.** `duration_min: 13.785585942258145` was `27.571 /
-2` — what the budget had left after the meal took its 30 (as A-12 read before
-2026-11-19), split between two rest stops. Fourteen digits assert a care about the length that nothing in the
+2`, a budget's remainder split between two rest stops. Fourteen digits assert a care about the length that nothing in the
 rule has, and a rider reads it as a recommendation for this break at this
 place. The figure is a remainder, and the plan has to say so.
 
@@ -121,7 +118,7 @@ decision that was never made.
 ### D-35 — A report says what the run did, not what the code does
 
 Two reports were written by the code's own shape rather than by what the run
-found, and both misled a reader of slice 4's closed run.
+found, and both misled a reader of a recorded run.
 
 **A gap in one category is not a gap in everything.** The day warned about
 43.7 km with no water from km 19.7 to 63.4 while the rider passed 26 shops
@@ -134,7 +131,7 @@ failed and are therefore unknown inside it rather than empty (D-04). The
 warning says it in prose too, and where nothing covers the stretch it says
 that instead of leaving the silence to be read as emptiness.
 
-On the slice-4 route the water gap now reads: rest 235 (nearest km 32.6, on
+On that route the water gap then read: rest 235 (nearest km 32.6, on
 the track), attraction 115, supplies 66 (nearest km 58.9 at 10 m off), food 30.
 Every covering category is listed rather than the largest few, because a cap
 by count is exactly what would drop the one that matters — food or supplies
@@ -144,35 +141,29 @@ The nearest candidate is the one nearest the track, not the one nearest a
 point inside the gap: a gap has no reference position, and what a rider can
 act on is how far off the route the closest of them is.
 
-**Water's cover is its answer** (amended 2026-11-18, slice 8b decision 9).
-Route 2 (`20261118T111127Z`) reported a 95.7 km water gap from its one water
-place, a tap at km 0.5 mapped as out of order, while 52 supplies and 32 food
-places stood inside it. Water is now one row of its own, `water` beside
-`categories` in the pass and the response: `answered_from` the sources it was
-answered from — `supplies`, `food`, and `water` points once fetched (D-84) —
-the `longest_gap` over their union, `unknown_categories` for a source that
-failed or was not searched, and `water_points`, the taps' status. The message
-reads *Water: from supplies and food, longest gap 23.4 km, water points not
-searched* on route 2. Water points keep their count and have no gap of their
-own; `long_service_gap` for water is the row's. Which stretch the row leaves
+**Water's cover is its answer.** Route 2 reported a 95.7 km water gap from
+its one water place, a tap mapped as out of order, while 52 supplies and 32
+food places stood inside it. So water is a row of its own in the pass: the
+sources it was answered from (supplies, food, and water points once fetched,
+D-84), the longest gap over their union, the sources unknown because they
+failed or were not searched, and the water points' status. Water points keep
+their count and have no gap of their own. Which stretch the row leaves
 thin enough to research `water_available` on is the agent's judgement
 (procedure §5); a route with no shops is what a later trigger fetches water
 points for.
 
-**And the summary reaches the artifact, not only the response.** The slice-5
-run exposed this: the pass's own places document carried radius, status and
-found per category and no gap at all, while `events.jsonl` records an issue's code
-without its detail — so a reader opening a closed run could see that
-`long_service_gap` had fired and not what covered the stretch. The artifact now
-carries the same per-category summary the response does, gaps included.
+**And the summary reaches the artifact, not only the response.** The event
+log records an issue's code without its detail, so a pass whose document held
+no gap let a reader of a closed run see that a gap had fired and not what
+covered the stretch. The pass's document carries the same per-category summary
+the response does, gaps included.
 Recomputing it from the places is doing the work again rather than reading what
 the run established, which is the argument that already keeps an unmatched
 stop's whole search (D-25) and the density rule's rejected windows (D-27).
 
-**A source register row is prose a rider can act on.** "OpenStreetMap food
-data near the route" came from a format string while `CATEGORIES` already
-carried a description of every category that nothing read. The row is now
-built from it: *"Restaurants, cafes, bars, pubs and takeaways, within 1.2 km of
+**A source register row is prose a rider can act on**, built from the
+category's description rather than a format string ("OpenStreetMap food data
+near the route"): *"Restaurants, cafes, bars, pubs and takeaways, within 1.2 km of
 the route (OpenStreetMap)"*, and the `claim` from the same description, so the
 OpenStreetMap rows read like the research rows beside them.
 
@@ -185,19 +176,18 @@ sit.
 ### D-56 — A plan names what it answers, and validation reads it back
 
 A plan version's row names the request record it answers and the
-`stop-candidates` version its stops answer, ahead of the day documents. `save-plan`
-takes both by flag, defaulting to the run's newest, and refuses three things: a
+`stop-candidates` version its stops answer, ahead of the day documents, the
+run's newest unless the caller names another. `save-plan` refuses three things: a
 run with no request record, a draft whose `request` differs from the record — a
 copy that differs is a retyped figure — and candidates resolved against a
 different request version than the plan answers.
 
-- **What the run holds is filled, not retyped** (amended 2026-11-16, slice 8):
-  a draft with no `request` takes the record's, and every source id a day
+- **What the run holds is filled, not retyped**: a draft with no `request` takes the record's, and every source id a day
   cites, or a worker marked `conflicting` (D-28), that the draft's `sources`
   lack is copied from the run's discovery registers and saved worker results
   (`sources_filled`). An id the run does
-  not hold stays missing, so `source_ids_resolve` still fails on it. Slice 7f's
-  closing run and both runs of slice 8 merged both into the draft by script.
+  not hold stays missing, so `source_ids_resolve` still fails on it. Three
+  recorded runs had merged both into the draft by script.
 
 - **A stop names the candidate it answers** (`PlannedStop.candidate_id`), and
   a line no stop answers is in `Plan.unresolved_stops` with a reason. The join
@@ -206,23 +196,23 @@ different request version than the plan answers.
   when a resolved line is neither a stop nor unresolved, or when the plan names
   an id the candidates do not hold; a candidate in both warns. A plan that names
   no candidates version answered none. Whether a stop sits where its candidate
-  resolved is §6's (slice 7e (docs/plan/history.md) task 15), not this check's.
+  resolved is §6's, not this check's.
 - **`plan_inputs_are_current`** walks the plan's `derived_from` transitively
   and warns on every document a later revision supersedes, naming the newest:
   a plan answering `request-record-v1` when the run holds `-v2` answers a
   request the rider has since changed. It reads the rows' `supersedes`, so it
   needs no clock and is not a freshness policy (D-45). A document reached only
   through the revision that replaced it is not stale — a revision derives from
-  the version it revises — and its own inputs are still walked (slice 7e run 2). Re-running the steps
+  the version it revises — and its own inputs are still walked. Re-running the steps
   from the earliest superseded document is the agent's call (§10).
 - **Both checks read the plan's own row**, not the run's newest documents, and
   report themselves unverifiable when there is no run or the plan is not one
   of its documents.
 
-Reason: nothing checked that a plan answered its request — three of pass 2's
-named places reached the plan because the coordinator recognised them — and a
-request the rider corrected left every plan built on the earlier version
-looking current. The derivation chain 7d built (D-43 to D-45) already holds
+Reason: nothing checked that a plan answered its request — three of an early
+run's named places reached the plan because the coordinator recognised them —
+and a request the rider corrected left every plan built on the earlier version
+looking current. The derivation chain (D-43 to D-45) already holds
 both facts; this reads them.
 
 Rejected: matching plan stops to request lines by name; reading the
@@ -246,11 +236,8 @@ or one whose status is neither `pass` nor `warn`, is `report_plan_unvalidated`
 
 Reason: a verdict lived only in the response, and `save-report` took the run's
 newest plan without asking whether it was validated, so a report could name a
-plan whose checks never ran, or ran on an earlier version (FLW-08/09, external
-review of 2026-11-08).
-
-**The package is 0.3.1** with it: a run records verdicts, and a reader of one
-written by 0.3.0 must not read their absence as a plan never validated.
+plan whose checks never ran, or ran on an earlier version (external review of
+2026-11-08).
 
 Rejected: refusing the report (an unvalidated report still serves the rider,
 and the warning says what is missing); naming the verdict

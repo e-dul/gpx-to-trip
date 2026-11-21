@@ -59,8 +59,7 @@ Do not imply that suitable accommodation has been found or is available.
 A suggestion names the area and its position along the route, its effect on
 the stages before and after it, any deviation from the track, the services
 found near it, why it was chosen, the alternative areas and their trade-offs,
-and its sources and open questions (from the original proposal's §5.1,
-docs/plan/history.md).
+and its sources and open questions.
 
 ### R-05 — Preserve evidence
 Link material researched claims to source records.
@@ -94,7 +93,7 @@ dependency on an LLM, an agent harness, or a model provider, which is what
 keeps the constraints above enforceable.
 
 Its modules depend in one direction only, and network access is confined to
-the one module that retrieves place data. Which modules exist and what each
+the modules that retrieve place data and a candidate's own references (D-80). Which modules exist and what each
 owns is docs/development/architecture.md § The package; this document constrains the shape
 rather than recording it, because a list of modules drifts without anything
 failing.
@@ -184,8 +183,8 @@ facts. Revisit them when evidence changes.
 | ID | Assumption | Status | Revisit when |
 |---|---|---|---|
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
-| A-02 | Attractions and logistics can be researched by separate workers. | **Held** — slice 6's run was its test: the topics shared no input, neither read the other's output, the two results merged without contradiction, and each spent its own quota (12 of 12, 4 of 5). | Repeated coordination problems reduce result quality. |
-| A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate, so a planner does not plan around the possibility (procedure §1). The zone is named by `TripRequest.time_zone`, an IANA name assumed from the route's country unless the rider names it (D-75). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future.md, V1.1). |
+| A-02 | Attractions and logistics can be researched by separate workers. | **Held** — a recorded run was its test: the topics shared no input, neither read the other's output, the two results merged without contradiction, and each spent its own quota (12 of 12, 4 of 5). | Repeated coordination problems reduce result quality. |
+| A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate (procedure §1). The zone is an IANA name, assumed from the route's country unless the rider names it (D-75). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future.md, V1.1). |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-05a | A speed the rider states is their average over their own terrain and already contains what their climbing costs them, so it replaces A-05's parameters rather than calibrating them: the riding time is the distance at that average and the ascent carries no penalty on top. | Provisional, decided 2026-11-09 | A rider's stated average turns out to be a flat-ground figure, or a day's climbing is so unlike the terrain behind the average that the estimate misleads. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
@@ -194,11 +193,11 @@ facts. Revisit them when evidence changes.
 | A-09 | One-kilometre profile bins in the artifact, and twelve coarse bins in the response, are enough to choose stage boundaries. | Provisional | A real route's boundary falls where the response's resolution cannot see the climb. |
 | A-10 | The per-category search radii (4 km overnight, 400 m water, 1.2 km food, 1.5 km supplies and settlements, 2.5 km attractions and natural features, 600 m rest and toilets) select the right candidates, and 250 m query vertices describe the corridor closely enough. | Provisional | A real route is read against a map and the radii bring in the wrong places, or a hairpin loses a place to corner-cutting in the thinned line. |
 | A-11 | A request without a start date plans for a trip starting tomorrow, labelled as an assumption. | Provisional | A user plans a trip far enough ahead that the default misleads, or anything other than the day dates depends on the date. |
-| A-12 | Where the user states no stop time, a day's break budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes 30 minutes **beside** the budget, and the budget spreads over the other breaks (amended 2026-11-19, slice 8d decision 1: a meal served out of the budget turned a rider's "5 min per hour" into 3-minute breaks). The rider's `rest_minutes_per_hour` and `rest_minutes_per_climb_step` replace the ten and the five, and `meal_minutes` the meal's 30, each where stated (D-54; the meal's amended 2026-11-20); a stated meal under the floor stands and is reported; one left unstated stays A-12's. **The budget is the floor** of the day's breaks: the rule's rest and resupply stops and the rider's own on the ride, a visit included, against the budget computed before the merge (D-85); a shortfall beyond the rounding, or a rider's meal under the 20-minute meal floor, is `stop_time_below_effort_floor` (warning), a proposal for §4.1 that places nothing (slice 8d decision 1). `schedule.evaluate_day`'s `stop_minutes` still replaces the whole derivation for a caller outside the request (D-14); `propose-stages` never passes it. A default day is longer by its meals' minutes than before the amendment, which the closing run of slice 8d re-checks. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
-| A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: slice 4 spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models/research.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
-| A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it, within the category radius discovery searched, the best three by D-87's weight named as options (amended 2026-11-19, D-86: the reach budget's offset term is gone). The same window bounds where a named break may settle and a lower mark folds (D-85, D-86). Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/schedule.py` (D-58), which is also the window of the merge of marks (D-85). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-9.md). |
-| A-19 | A candidate's weight is per purpose, on a base of 1.0. **Kind**, by what the place is: for a break, a viewpoint +1.25, a historic sight +1.0, another attraction +0.75, food +0.25; for a meal, food +1.0; for a resupply, a shop +1.0, food +0.5; for a visit, a viewpoint +1.25, a historic sight +1.0, an attraction or museum +0.75. **Comfort**, for a break alone: roofed +0.5, seating +0.25. **Everywhere**: named +0.5, documented +0.25, contactable +0.25, researched +0.5, the rider's `interest_categories` +0.5, the stop's own `prefer` (a break rhythm's, or supplies for a break holding the resupply) +0.75, mapped shut on arrival −0.5. A minor kind (D-78) earns no kind, priority or preference term. **A stop's `prefer` speaks for it** (amended 2026-11-20, 0.16.0, slice 8d closing run 1): a stop with a `prefer` takes no priority term, and a break preferring supplies prices a shop at the resupply's +1.0. Case 6 ("snack breaks … at shops", the km 72.5 shop over Pałac 932 m off) fixes it; with `prefer: [supplies, attraction]` the palace stays the pick. Figures in `src/gpx_to_trip/weights.py` (D-87). Fitted against the five rider corrections slice 8d recorded on both example routes (`tests/fixtures/places/weight-cases.json`): each passes, case 1 with Fort Ostróg on the track ahead of the viaduct the rider took, tied second — both sights, the shelter rejected (owner, 2026-11-19). | Provisional | A rider overrules a pick the weights make on a third route, or slice 9's labelled set (docs/plan/slice-9.md) shows the five cases were reproduced by weights that still choose badly. |
-| A-20 | A stretch between two of a day's stops lists at most three backups, food and supplies together, nearest by detour first, and counts every one it holds past that (`BACKUPS_PER_STRETCH`, `stops.py`; D-88). Three for A-18's reason: a choice, not a search result. A stretch whose backups hold one option or none is where the day turns on a service. | Provisional, a starting figure (slice 8d task 7, 2026-11-19) | The closing run's rider finds the three nearest are one village's and wants them spread along the stretch, or wants food and supplies listed apart. |
+| A-12 | Where the user states no stop time, a day's break budget is ten minutes per hour ridden plus five minutes per 200 m climbed, measured over everything but the final hour of riding, whose climbing is excluded with it, and over no time spent off the bike before or after the ride (D-39). A stop falls at each hour mark; the one at every second hour is the meal, which takes 30 minutes **beside** the budget, and the budget spreads over the other breaks: a meal served out of the budget turned a rider's "5 min per hour" into 3-minute breaks. The rider's stated minutes per hour, per climb step and per meal replace the ten, the five and the 30 (D-54). **The budget is the floor** of the day's breaks, the rider's own on the ride included (D-85): a shortfall beyond the rounding, or a rider's meal under a 20-minute meal floor, is a warning and a proposal for §4.1 that places nothing; a stated meal under the floor stands. | Provisional | A real ride shows the budget is wrong in either direction, or a rider states their own pattern. |
+| A-17 | One run's research is capped at 40 retrievals across all workers, which is a development-stage guard rather than a measured figure: an early run spent 21 across two purposes. The cap and the per-worker quotas inside it are the `RESEARCH_BUDGETS` figures in `src/gpx_to_trip/models/research.py`, which is where a change to either is made (D-36). | Provisional | A run is cut off with claims a rider needed, or a cap is never approached across several routes and the figure is measuring nothing. |
+| A-18 | An area break runs a quarter of an hour of riding either side of the riding-time mark that placed it, clipped to the day, and offers every candidate inside it, within the category radius discovery searched, the best three by D-87's weight named as options. The same window bounds where a named break may settle and a lower mark folds (D-85, D-86). Breaks fall an hour apart (A-12), so the stretches of neighbouring breaks never share a candidate; at A-05's 16 km/h it is about 4 km either way. The figure is `AREA_STRETCH_H` in `src/gpx_to_trip/schedule.py` (D-58), which is also the window of the merge of marks (D-85). | Provisional | A rider handed an area break finds the options too far apart to be one decision, or too few to be a choice, on a route other than the one it was reasoned on (docs/plan/slice-9.md). |
+| A-19 | A candidate's weight is per purpose, on a base of 1.0. **Kind**, by what the place is: for a break, a viewpoint +1.25, a historic sight +1.0, another attraction +0.75, food +0.25; for a meal, food +1.0; for a resupply, a shop +1.0, food +0.5; for a visit, a viewpoint +1.25, a historic sight +1.0, an attraction or museum +0.75. **Comfort**, for a break alone: roofed +0.5, seating +0.25. **Everywhere**: named +0.5, documented +0.25, contactable +0.25, researched +0.5, the rider's `interest_categories` +0.5, the stop's own `prefer` (a break rhythm's, or supplies for a break holding the resupply) +0.75, mapped shut on arrival −0.5. A minor kind (D-78) earns no kind, priority or preference term. **A stop's `prefer` speaks for it**: a stop with a `prefer` takes no priority term, and a break preferring supplies prices a shop at the resupply's +1.0. Figures in `src/gpx_to_trip/weights.py` (D-87). Fitted against the rider corrections recorded on both example routes (`tests/fixtures/places/weight-cases.json`), each of which passes. | Provisional | A rider overrules a pick the weights make on a third route, or the labelled set planned in docs/plan/slice-9.md shows the five cases were reproduced by weights that still choose badly. |
+| A-20 | A stretch between two of a day's stops lists at most three backups, food and supplies together, nearest by detour first, and counts every one it holds past that (`BACKUPS_PER_STRETCH`, `stops.py`; D-88). Three for A-18's reason: a choice, not a search result. A stretch whose backups hold one option or none is where the day turns on a service. | Provisional, a starting figure (2026-11-19) | The closing run's rider finds the three nearest are one village's and wants them spread along the stretch, or wants food and supplies listed apart. |
 | A-16 | A stretch is dense enough to spend an allowance in when a run of kilometres carries at least twice the route's own mean count per occupied kilometre for the category, extended outward while kilometres stay at or above that mean, and the run holds enough candidates to fill the allowance at ten minutes each. | Provisional | A route is read against a map and the rule promotes a stretch nobody would stop in, or passes over one they would; or candidate ranking makes the weights worth more than the counts. |
 
 A-05 is not a tuning detail. The example tracks carry no point timestamps, so
@@ -208,47 +207,18 @@ estimate therefore reports the parameters that produced it, and R-03's
 
 ## 6. Open questions
 
-- Which routing method will calculate detour costs? **Answered on 2026-11-10,
-  in D-49: none.** A detour is twice the straight-line offset, out and back,
-  which is the figure the placement step already costs a stop's reach with. No
-  routing is introduced, so nothing blocks `propose-stages` any more.
-- What may a day's stop time contain? **Answered, in D-38, D-39, D-40 and
-  D-41, and closed with slice 6a (docs/plan/history.md)'s run.** A derived budget takes a
-  named addition beside it rather than being restated as stated (D-38); a stop
-  with no riding on one side of it is time off the bike at one end of the day,
-  outside the limit on the day the rider rides and inside the time the rider
-  spends (D-39), decided together with A-12's exclusion of the final riding
-  hour; every stop of a day is placed in one step against the position, the
-  reach cost and the candidate weight, the weight reading the hours the run
-  already holds at the hour the rider arrives (D-40); and a citation resolves
-  in the result or in the run's own discovery register (D-41).
-
-  **One part of it is deliberately still open:** the cheap stop. Nothing can
-  offer a two-minute stop at something on the way past, which is neither a rest
-  nor a visit. Its note is under *A two-minute stop is a different kind of
-  offer* in docs/plan/future.md. Its deterministic half is built, the
-  ranking's pass-by list (D-78); whether and how it reaches the rider is open
-  in that note (D-90 deferred a zero-minute stop as a kind of its own).
-- Is a settlement a discovered category, and is it the unit a stop's decision
-  is stated in? **Answered on 2026-11-18, in D-83 and D-84 (slice 8b).** It is a
-  category, `settlement`, and a label rather than an object: a window, an area
-  break or a stop is called by the settlements its span holds or its nearest
-  node, with no membership radius, no reach point and no reach cost of its
-  own. A stop stated over a settlement is procedure §6's *time in the area*
-  rule with a name on the area, so the duration does not grow with the town
-  and no hours check applies; a rider's line names a town in a field of its
-  own. Mapped presence is still not availability (D-11, D-29, L-08).
+- The cheap stop. Nothing can offer a two-minute stop at something on the way
+  past, which is neither a rest nor a visit. Its deterministic half is built,
+  the ranking's pass-by list (D-78); whether and how it reaches the rider is
+  open under *A two-minute stop is a different kind of offer* in
+  docs/plan/future.md (D-90 deferred a zero-minute stop as a kind of its own).
 - Is the derived stop budget (A-12) right, and in what terms should a rider
-  override it? A rider's stated minutes per hour and per 200 m climbed
-  (`rider.rest_minutes_per_hour`, `rider.rest_minutes_per_climb_step`) tune it,
-  and the meal sits beside the budget (A-12, amended 2026-11-19); a rhythm and
-  a floor check come with slice 8d. No ride data supports or contradicts
-  the parameters. The rider's own framing is that the budget is a reasonable
+  override it? A rider's stated minutes tune it (D-54) and D-85 makes it the
+  floor; no ride data supports or contradicts the parameters. The rider's own framing is that the budget is a reasonable
   minimum for an average person, which they would normally raise — so the
   *direction* of an override is part of this question and not only its terms,
   and a day's stop time exceeding what the rule derived is the expected case
-  rather than a finding. L-11 in docs/trip-planning/lessons.md is the
-  observation behind it; D-85 built the floor.
+  rather than a finding.
 - Where does a constraint's position live? How later input reaches the
   request record is D-42's: another version. What a version cannot carry is
   where a constraint applies — the position §3.1 establishes for a named stop,
@@ -259,7 +229,9 @@ estimate therefore reports the parameters that produced it, and R-03's
   with no relation to the category names, so a deliberately narrow run and a
   run that skipped the work are the same record (D-28).
 
-Settled since this list was written: which place data source backs the
+Settled since this list was written: how a detour is costed, with no routing
+(D-49); what a day's stop time may contain (D-38–D-41); a settlement as a
+category that labels the route (D-83, D-84); which place data source backs the
 discovery pass (D-11); what a check may say about what a plan left out, which
 is almost nothing, the omission being made legible in fields and judged above
 the code (D-28); and what research is required, which is a bar per claim type

@@ -789,6 +789,29 @@ its own), and `runs.py` over its module budget (part 3).
      D-83 80, D-42 70, D-29 68, D-27 66, D-79 65, D-35 64, D-23 61 — limited to
      what another layer already states (§ *The shape of a split*). One commit
      of its own, before c and d, so they cite the entries as trimmed.
+     **Done 2026-11-21, package 0.23.4**, a patch: no command, artifact or run
+     record changed. 250.8 → 234.2 KB, 4,036 → 3,825 lines, every file
+     smaller. Removed, each because git, another entry, the procedure, a
+     docstring or docs/development/tools.md already states it: amendment
+     history (*amended <date>, slice …*, *package 0.x*, *Run 1 of slice 7e*,
+     a run id), slice and task numbers and docs/plan/history.md citations;
+     flags, constants and function names that name the code rather than the
+     rule (`--query-budget`, `--refresh`, `place_day_stops`, `CLAIMS`, the
+     error-code list); and inventories (D-92's model list, D-22's consumers).
+     A run named by its slice became "a recorded run" or its route; the
+     evidence stays. The index's answered open questions moved to its
+     *Settled since* line. **Stale text corrected, since a trim cannot keep
+     it:** D-40 still described D-31's reach budget and
+     `decided_stop_beyond_reach_budget` (D-86 replaced both); D-62 said
+     `propose-stages` reads no `interest_categories` (D-87's weight does);
+     D-79 listed a brief's `lat`/`lon` and rank, which D-94 removed, and D-94
+     said no position where `at_km` stays; D-10 and D-11 still called the
+     data source and detour costing open (D-11, D-49); D-37 deferred a claim
+     status that D-76 built; index §4.1 named one network module, not two
+     (D-80); D-78 still kept the 500 m reach cut that D-86 dropped. Over
+     `DECISION_LINES`: 8, from 11 (D-40 94, D-55 93, D-36 90, D-78 76, D-29
+     67, D-83 67, D-42 65, D-27 64; D-23, D-35, D-79 now under). What keeps
+     them over is the decision itself, not a restatement.
    - **c. The procedure trimmed** (2.2, not started): the restatements of `D-`
      rules (cite the id), prose for steps the skill does not run, what the
      tools already enforce, and the index's preamble. No §9 obligation lost.

@@ -25,11 +25,10 @@ the climbing inside the counted stretch is unmeasured, the surcharge is
 reported unknown and the budget understates the day, which is stated rather
 than filled in (D-04).
 
-**The budget is the breaks'; the meal sits beside it** (amended 2026-11-19,
-slice 8d decision 1). Until then one budget covered every stop and the meal
-was served out of it first, on the reasoning that eating is resting; a rider's
-"5 min per hour" then became two 3-minute breaks, because a rider giving a
-rate per hour means breaks. Every meal mark takes the rest model's meal
+**The budget is the breaks'; the meal sits beside it.** A meal served out of
+the budget first, on the reasoning that eating is resting, turned a rider's
+"5 min per hour" into two 3-minute breaks, because a rider giving a rate per
+hour means breaks. Every meal mark takes the rest model's meal
 minutes, and the budget spreads over the rest marks. A mark the budget cannot
 pay for is not a stop at all — a break of no length would read as a break. Time the rule does not derive is
 not folded into that budget either: it is named beside it (D-38).
@@ -80,10 +79,7 @@ Four things it settles:
   ranking draws. Water is not a target by default -- a tap found within 400 m
   and presented as a break is worse than the service gap already measured.
 - **The detour is in minutes, and the category radius is the only reach
-  bound** (amended 2026-11-19, D-86). This was a cost in metres against a
-  budget, kept apart from the speed model so a re-run could not change which
-  places matched; the larger fault was a detour the day's time never held. A
-  2.5 km attraction corridor does not send a 5-minute break 2.5 km off the
+  bound** (D-86). A 2.5 km attraction corridor does not send a 5-minute break 2.5 km off the
   route: the break settles only on a candidate whose detour fits its minutes,
   and offers the rest.
 
@@ -122,7 +118,7 @@ climbing over that stretch with its steepest leg, and
 `placement_reads_terrain: false`. The stop's note opens with the same thing in
 prose, because the note is what reaches a plan and a reader meets it there.
 
-**The fault is a reading the rule invites and does not support.** On slice 4's
+**The fault is a reading the rule invites and does not support.** On a recorded
 run the km 10.88 break landed immediately after the route's steepest
 kilometres, and the rider read it as a response to the climb. It was the 1.0 h
 mark. Elevation enters the stop *budget* — 18.79 of that day's 57.57
@@ -169,9 +165,9 @@ addition sits beside them carrying its name, its minutes and what placed it.
 The day's schedule reports the three figures separately: `stop_budget_minutes`,
 `stop_addition_minutes`, and the `stop_time_h` they sum to.
 
-Reason: D-05. Before this there were two modes and not three, so a day that
-gained a researched visit had to restate its whole stop time as stated — the
-slice-5 run passed 98 minutes for a figure 58 minutes of which A-12 derived,
+Reason: D-05. With two modes and not three, a day that gained a researched
+visit had to restate its whole stop time as stated — a recorded run passed 98
+minutes for a figure 58 minutes of which A-12 derived,
 and the saved day then read "stated by the caller" for all of it. Nothing was
 retyped and no arithmetic was wrong; what was lost was the derivation, and no
 check saw it because every check recomputes the budget from the plan's own
@@ -192,10 +188,10 @@ riding day's budget at all. That is the other half of §6's question and is open
 The boundary is whether any riding follows the stop, not how far along the
 route it is. A stop beyond the last metre of riding is an after-ride activity
 and one before the first metre is a before-ride activity; both are done off the
-bike with the bike parked, at one end of the day rather than during it.
-`schedule.ride_position` is the one rule, read from the day's own span with a
-100 m tolerance for D-07's snapping, and it is called by the day's load and by
-`validate-plan` so that no two of them can classify a stop differently.
+bike with the bike parked, at one end of the day rather than during it. It is
+one rule, read from the day's own span with a 100 m tolerance for D-07's
+snapping, that the day's load and validation both call, so that no two of them
+can classify a stop differently.
 
 Where the time goes: `off_ride_time_h`, a figure of its own beside riding,
 stops and buffer. It does not vanish — an activity outside the ride is still
@@ -219,7 +215,7 @@ or after it, and all three clock times are reported so that check has figures
 to read.
 
 Reason: the rest budget exists to break up riding, and there is no riding on
-one side of these stops to break up. In the slice-5 run a 40-minute visit at
+one side of these stops to break up. In a recorded run a 40-minute visit at
 km 64.651 — the end of the track — spent the day's rest budget and competed
 against a fortress at km 19.6 and an hour's wandering for the same 8 h limit.
 
@@ -244,30 +240,27 @@ derived, or the position a decision stated), the detour to the candidate in
 minutes (D-86), and what the candidate is worth (D-87), the research
 component included.
 
-`stops.place_day_stops` is that step, wherever placement runs: it takes the
-day's legs and their riding times as values, so every caller places by the
-figures that budgeted the day. `propose-stages` calls it for every variant day
-(D-58) and `adjust-variant` for the adjusted one (D-60), never a second
-placement. It resolves the day's rule-placed positions as D-25 already
-describes, and it also places the stops a decision named — a rider's resolved
-stop, a place §6 settled a break to. Every stop it places carries a
-`StopPlacement`: the position it was placed from, the reach cost, the budget,
-whether the cost is inside it, the weighted cost the choice was made on, the
-weight with its components, and how many candidates were in reach. So the plan
-holds the figures rather than prose a reader has to parse, and the arithmetic
-happens once. Its `placed_by` names what placed the stop — `rhythm` or
-`effort`, the rule (D-85), or `decision` — and a rule stop that took no place
-carries one too, its place's figures unknown, so which rule placed it is read
-from the stop either way (amended 2026-11-19, slice 8d; a plan saved before
-then says `rule`, read as `effort`).
+The step takes the day's legs and their riding times as values, so every
+caller places by the figures that budgeted the day: every variant day (D-58)
+and the adjusted one (D-60), never a second placement. It resolves the day's
+rule-placed positions as D-25 describes, and it also places the stops a
+decision named — a rider's resolved stop, a place §6 settled a break to. Every
+stop it places carries a `StopPlacement`: the position it was placed from, the
+place it took, whether the detour fits the stop's minutes, the weight with its
+components, and how many candidates were in reach. So the plan holds the
+figures rather than prose a reader has to parse, and the arithmetic happens
+once. Its `placed_by` names what placed the stop — `rhythm` or `effort`, the
+rule (D-85), or `decision` — and a rule stop that took no place carries one
+too, its place's figures unknown, so which rule placed it is read from the stop
+either way.
 
-**A decision is reported, not re-ranked.** For a rule-placed stop the cost and
-the weight *choose* the place: the smallest weighted cost inside the budget.
-For a decided one they are computed about a place the decision already named,
-and `candidates_in_reach` is unknown because nothing was ranked. A cost over
-the budget is `decided_stop_beyond_reach_budget` (warning) and the stop stands:
-a worker can establish what no tag says, and a weight that overruled that would
-make research worth less than a bench. The one correction the step makes is the
+**A decision is reported, not re-ranked.** For a rule-placed stop the weight
+and the detour *choose* the place (D-86). For a decided one they are computed
+about a place the decision already named, and `candidates_in_reach` is unknown
+because nothing was ranked. A detour longer than its minutes is a warning put
+to the rider and the stop stands (D-86): a worker can establish what no tag
+says, and a weight that overruled that would make research worth less than a
+bench. The one correction the step makes is the
 position — a decided stop takes the position of the place it names, with the
 stated one kept in the placement and `decided_stop_moved_to_its_place` (info)
 where the two differ by more than D-07's 100 m.
@@ -280,10 +273,10 @@ behind an open one inside the same budget and buys or loses no reach, like
 every other weight. The arrival is derived from the day's own figures: the
 riding start, the riding hours the stop falls after, and the stops before it
 whose minutes the rider has already spent. Those earlier breaks are not
-optional: reading the riding time alone put a stop at the end of the slice-6a
-run's 64 km day at 13:52 rather than the 14:50 the rider gets there, which is a
-different answer from the same mapped value. `--date` gives the step the ride
-date, without which a value selecting by weekday or month cannot be read.
+optional: reading the riding time alone put a stop at the end of a 64 km day at
+13:52 rather than the 14:50 the rider gets there, which is a different answer
+from the same mapped value. Without the day's date a value selecting by weekday
+or month cannot be read.
 
 Three readings, and the asymmetry between them is the decision. **Unknown is
 the normal case and is never a closure** (D-04): an absent value, a value using
@@ -293,7 +286,7 @@ the candidate admissible, and weighs nothing either way. Only a value the
 reader *does* read, saying the place is shut at that hour, carries the
 component, and even then it stays a **lead**: `stop_place_mapped_shut_on_arrival`
 (warning), and `claims_verified_or_leads` still says the stop is unverified.
-The slice-6 run met a mapped `Apr-Oct` that was wrong about November, which is
+A recorded run met a mapped `Apr-Oct` that was wrong about November, which is
 why half a weight and a warning rather than a veto.
 
 Every placed stop records the reading on its placement — the value, the moment
@@ -317,13 +310,13 @@ assert a closure it does not state.
 `osm_type` and `osm_id`, for the reason the research merge joins on it (D-37).
 Those two fields are dropped on the way into the plan, like `after_h` and
 `criterion`: they are the join, not a citation. A reference in `source_ids` is
-still accepted behind them and is not where a decision should state one — the
-slice-6a run put `osm-way-257204676` among a stop's citations and
+still accepted behind them and is not where a decision should state one — a
+recorded run put `osm-way-257204676` among a stop's citations and
 `source_ids_resolve` failed the plan, correctly, because a place is not a
 source record. A decided stop naming no
 reference the run discovered has an unknown cost and an unknown weight —
 `decided_stop_place_not_discovered` (info), with `unknown` saying why — never
-zero and never "inside the budget". A place research established and discovery
+zero and never a fit. A place research established and discovery
 never matched is a legitimate case (D-04).
 
 Reason: the three criteria were in three places. The rule placed a position,
@@ -345,13 +338,9 @@ agent's or the rider's choice afterwards.
   marks stripped, and a table for the letters NFKD leaves whole (ł, ø, đ, ß, æ,
   œ, þ). It is compared with `name`, `alt_name`, `official_name` and
   `short_name`, and the outcome says which matched. Never a substring.
-  **The fold is the package's one rule for text** (amended 2026-11-16):
-  `text.fold` for every comparison — a query's words, two research claims, the
-  terms `overnight_is_area` looks for — and `text.slug`, built on it, for every
-  identifier made from a name: a candidate id, a run id, a worker's file name.
-  A candidate id from a line holding ł, ø or ß changed with it (`paac-kornow`
-  is now `palac-kornow`), so stop candidates written before 0.5.0 with such a
-  line no longer validate.
+  **The fold is the package's one rule for text**: every comparison — a query's
+  words, two research claims — and every identifier made from a name, a
+  candidate id, a run id, a worker's file name, go through it.
 - **A match is one OSM object.** Discovery stores an object once per category
   it matched; the reading's category picks the entry, and an object under
   several categories with no category read is unresolved.
@@ -359,8 +348,7 @@ agent's or the rider's choice afterwards.
   answering the name is a match when no kilometre was given, or when it is
   inside the window around it (D-86: a quarter hour of riding at the rider's
   speed, `window_km`); otherwise every option is offered, sorted by distance
-  from the kilometre. **It settles a name tie** (amended 2026-11-18, slice 8b
-  task 1): of several objects answering the name, the one alone inside the
+  from the kilometre. **It settles a name tie**: of several objects answering the name, the one alone inside the
   window around the kilometre is the match.
 - **A category disqualifies only where the reading states one.**
   `interest_categories` (D-53) orders the options offered and never makes a
@@ -369,19 +357,18 @@ agent's or the rider's choice afterwards.
   reach where a kilometre was given, and the reason counts those in reach: the
   line is unresolved, with up to five alternatives — the name's matches, places sharing a whole word of it,
   places of the category within reach — and the total.
-- **One order for every option list** (amended 2026-11-18, slice 8b task 14).
-  Where the rider's kilometre orders the options, nearest it first. Where none
-  does — no kilometre given, or the places in a town — the rider's prioritised
-  categories, then nearest the track (`offset_m`, standing in for the detour
-  until D-86 measured the detour as time), and only named places are
+- **One order for every option list.** Where the rider's kilometre orders the
+  options, nearest it first. Where none does — no kilometre given, or the
+  places in a town — the rider's prioritised categories, then nearest the
+  track, and only named places are
   listed: an unnamed one gives a rider nothing to choose by, so it is counted
   (`considered_unnamed`, and *N unnamed are counted, not listed* in a reason).
   On route 1 the Żabka 13 m off at km 64.35 had not been among the five
   listed from km 62.27, and Bielawa's food was led by Siesta, 964 m off.
-- **A town is read apart from the place** (amended 2026-11-18, D-83): a
-  reading's `settlement` narrows a named facility to the town's places, and a
-  line naming only a town resolves to it as a position. **A kilometre given
-  beside a town wins** (slice 8b task 13), by this entry's rule and with no
+- **A town is read apart from the place** (D-83): a reading's `settlement`
+  narrows a named facility to the town's places, and a line naming only a town
+  resolves to it as a position. **A kilometre given beside a town wins**, by
+  this entry's rule and with no
   exception for the route's ends: the position is that kilometre with the town
   as its label, and a kilometre outside the town is unresolved with the
   conflict named.
@@ -390,17 +377,16 @@ agent's or the rider's choice afterwards.
   `mandatory_stops` line has a reading, every place is in the pass by OSM
   reference, and two lines on one place is a warning. A revision changes
   outcomes, not readings; a better reading is a new `resolve-stops` call.
-- **A new call keeps what a revision decided** (amended 2026-11-16, slice 8's
-  second route, where every call dropped them). A line read the same way as in
+- **A new call keeps what a revision decided** (route 2's run, where every call
+  dropped them). A line read the same way as in
   the run's newest version keeps the outcome a decision gave it there, a place
   refilled from the pass; the response lists them as `carried`. A decided
   outcome is marked `decided` by `save-stop-candidates` when it changes one,
   never by the agent's draft, and the tool's own outcomes are made afresh. **A
-  line edited without moving its place keeps it too** (amended 2026-11-19, slice
-  8d task 11): where exactly one line of the new version reads the same place
+  line edited without moving its place keeps it too**: where exactly one line of the new version reads the same place
   fields — name, settlement, category, `at_km`, kind — whatever its words or
   minutes, and no decision of its own claims it, the decision moves to that
-  line, `stop_decision_carried_across_edit` (info). Pass 8b-1's correction
+  line, `stop_decision_carried_across_edit` (info). A recorded run's correction
   "…; merge total 40min" changed only the minutes and dropped the lunch's
   place, which an agent missing the warning would have planned at Bielawa's
   node. A decision that cannot be kept — its line gone, read differently, two
@@ -419,9 +405,9 @@ response; a newer request version than the one read is a warning. A run cannot
 close `complete` without the call, and a request with no stop lines writes an
 empty document.
 
-Reason: three of pass 2's five named places reached the plan because the
-coordinator recognised them in `places.json` (pass 2 (docs/plan/history.md)), which is
-neither cheap nor reproducible, and a match rule held separately by the tool
+Reason: three of an early run's five named places reached the plan because the
+coordinator recognised them in the places pass, which is neither cheap nor
+reproducible, and a match rule held separately by the tool
 and the procedure would drift. Code settles what equality settles and offers
 the rest, because procedure §3.1 leaves a doubtful match to the rider.
 
@@ -435,12 +421,11 @@ place a misreading can be traced to.
 
 ### D-65 — A stop's purpose is read against what is near it, and the agent may move a break
 
-**The rider's priority now also enters the weight** (amended 2026-11-19, D-87): the readings keep naming the prioritised categories first, and the candidates they offer are weighed with it.
-
 Two readings, reported on a stop as its `alternatives` (`StopAlternative`: a
 stop that could replace this one, its time the stop's own) and never applied,
-both from the one placement step (D-40) when it runs for a named variant
-(`place_day_stops(reading_h=AREA_STRETCH_H)`):
+both from the one placement step (D-40) when it runs for a named variant. They
+name the rider's prioritised categories first, and the candidates they offer
+are weighed with it (D-87):
 
 - **A rule-placed break** reads its kilometre against the best kilometre within
   A-18's ±15 riding minutes of its mark: per kilometre —
@@ -474,16 +459,10 @@ the day's time goes, which is a request change. `propose-stages` and
 Reason: the riding-time mark decides where a break falls with no reference to
 what is there. On the example track at the rider's 20 km/h the meal mark fell
 at km 27.08 in four kilometres holding no food, 3.6 km past km 22–24 holding 6
-of the route's 113 food candidates (pass 1); slice 7e's run 2 and closing run
-put the meal at a supermarket at km 34–36. And a rider's "lunch close to
+of the route's 113 food candidates; two later runs put the meal at a
+supermarket at km 34–36. And a rider's "lunch close to
 Bielawa Lake" resolved to the lake itself: the restaurants that made it a lunch
 were found by hand in the places pass the run already held.
-
-**The package is 0.3.0** with it: a named variant's stops carry these
-alternatives, `adjust-variant` takes `move`, and both stage responses list
-`readings`, so a
-run's `tool_version` tells a run that could read and move from one that could
-not.
 
 Rejected: a score combining the counts (D-23 keeps the dimensions apart, and a
 weight would be fitted to one route — docs/plan/slice-9.md); a rule that moves
@@ -495,8 +474,7 @@ hold as fields — per-category counts, the riding minutes — no check reads).
 
 ### D-85 — One merge of marks places a day's stops, whichever rule produced them
 
-Supersedes D-63 (slice 8d decision 3, owner 2026-11-18; built 2026-11-19).
-`schedule.derive_stop_plan` places a day's stops in one pass along its riding
+Supersedes D-63 (owner, 2026-11-18). The schedule places a day's stops in one pass along its riding
 time, from four kinds of mark:
 
 - **rest marks**, from the rider's `preferences.break_every` (D-81) where
@@ -508,7 +486,7 @@ time, from four kinds of mark:
 - **the rider's own stops**, fixed where they resolved.
 
 **Precedence: rider stop > meal > break > resupply.** A mark due at or up to
-`AREA_STRETCH_H` (A-18) of riding before a higher one folds into it, keeps the
+A-18's quarter hour of riding before a higher one folds into it, keeps the
 longer length and adds its purpose to the stop's `purposes` — a meal that is
 also the resupply, a rider's stop that is also the break. A rider line with no
 minutes that a meal or break folds into keeps that mark's minutes rather than
@@ -526,7 +504,7 @@ places into it. The rider's stops off the ride (D-39) take part in none of it.
 **Lengths:** a rhythm's are the rider's; under the effort model, or a rhythm
 with no minutes, A-12's budget is split over the rest marks the merge left —
 a break standing as its own stop, or one a rider's stop holds — and computed
-before the merge, so a merge cannot hide a shortfall against it (task 4's
+before the merge, so a merge cannot hide a shortfall against it (A-12's
 floor). Each rule stop says which rule placed it, `placement.placed_by:
 rhythm | effort` (D-40). A fold into a rider's stop is reported as
 `break_absorbed_by_rider_stop` (info), with where each folded mark was due
@@ -534,15 +512,13 @@ rhythm | effort` (D-40). A fold into a rider's stop is reported as
 only shop or food place to no stop (D-89), and `stop_budget.absorbed_minutes`
 keeps `total = derived + rounding − absorbed` checkable.
 
-Reason: slice 7e task 21's first run placed the rider's 60-minute visit to
-Twierdza Srebrna Góra at km 19.6 and then the rule's 1 h rest at Fort Rogowy,
-400 m on and inside the same fortress; run `20261114T144756Z-single-day` v3
-put a rule break 2.8 km before the fortress visit and another 4 km after a
+Reason: a recorded run placed the rider's 60-minute visit to Twierdza Srebrna
+Góra at km 19.6 and then the rule's 1 h rest at Fort Rogowy, 400 m on and
+inside the same fortress; another run's v3 put a rule break 2.8 km before the fortress visit and another 4 km after a
 40-minute meal, because D-63 made only the meal give way. A rider's stated
-rhythm ("snack breaks … every 28km", runs `20261118T073335Z` and
-`20261118T111127Z`) was read by nothing: the breaks fell at whole riding hours
+rhythm ("snack breaks … every 28km", two runs on route 2) was read by nothing: the breaks fell at whole riding hours
 and held near 28 km by the arithmetic of 22 km/h. And a rider line naming a
-placed meal without minutes (`20261116T161840Z`, "stop at 48.0 is obligatory")
+placed meal without minutes ("stop at 48.0 is obligatory")
 took D-63's zero floor and lost the meal's 30 minutes.
 
 D-63 rejected three things this entry adopts, each for a reason since
@@ -555,7 +531,7 @@ so nothing is lost.
 
 ### D-86 — A stop's detour is time, and the reach budget goes
 
-Supersedes D-31 (slice 8d decision 4, owner 2026-11-18; built 2026-11-19).
+Supersedes D-31 (owner, 2026-11-18).
 
 1. **No reach limit beyond the category radius**: nothing past it is
    discovered. The ranking's cut on the offset goes with it.
@@ -565,14 +541,14 @@ Supersedes D-31 (slice 8d decision 4, owner 2026-11-18; built 2026-11-19).
    clean, and summed into the day's riding time
    (`assumptions.stop_detours`). A straight line, so a lower bound, and
    labelled so. The day table reads it as "XYZ 15 min (5 min detour)".
-   **An arrival counts the detours of the stops before it** (amended
-   2026-11-20, 0.15.0): the day's end did and an arrival did not, so slice
-   8d's closing run published Pałac Kornów at 13:11 against 13:14. A stop's
+   **An arrival counts the detours of the stops before it**: where the day's
+   end did and an arrival did not, a recorded run published Pałac Kornów at
+   13:11 against 13:14. A stop's
    own detour comes after its arrival. The hours a place was chosen on were
    read before the shift, a few minutes earlier.
 3. **A decided stop's detour longer than its minutes** is
    `detour_exceeds_stop_time` (warning), put to the rider; their yes keeps it
-   with the time counted. It replaces `decided_stop_beyond_reach_budget`.
+   with the time counted.
 4. **A rule break settles on its own only where the detour fits inside its
    minutes**: candidates inside the merge window (A-18) are ordered by weight
    (D-87), then the smaller detour, and the first that fits is taken. A better
@@ -584,7 +560,7 @@ Supersedes D-31 (slice 8d decision 4, owner 2026-11-18; built 2026-11-19).
    mark. D-31's 0.2 weight goes.
 6. **`resolve-stops`' "within reach of km X"** is "inside the window around
    km X": a quarter hour of riding at the rider's speed, `window_km` in the
-   stop candidates, and no `--reach-budget-m` flag. D-55's tie fix stays.
+   stop candidates. D-55's tie fix stays.
 
 Reason: D-31's `0.2 × along + 2 × offset ≤ 1000 m` bounded a fortress and a
 roadside chapel alike, measured a straight line, and never appeared in the
@@ -595,15 +571,14 @@ by a break. A detour in minutes is what the rider spends, and what a day's
 time has to hold.
 
 What D-31 fixed stays fixed: a candidate along the route is weighed rather than
-gated, and the slice-4 day's Bielawa shops 1.8 km past the mark are inside its
+gated, and a recorded day's Bielawa shops 1.8 km past the mark are inside its
 window. A routed detour (road distance) would replace the straight line, but it
 is an external service and a new data transfer: docs/plan/future.md if a run
 shows the lower bound misleads. The overnight area's detour is unchanged (D-49).
 
 ### D-87 — A candidate's weight is what it is worth to the stop's purpose
 
-Supersedes D-32 (slice 8d decision 5, owner 2026-11-18; built 2026-11-19).
-`weights.candidate_weight` turns a discovered place into one figure for the
+Supersedes D-32 (owner, 2026-11-18). The weight turns a discovered place into one figure for the
 purpose of the stop weighing it — a break, a meal, a resupply or a visit, read
 off the stop's kind — with the component names it is made of (A-19's figures).
 A match orders candidates by it, then by the smaller detour (D-86); an area
@@ -622,7 +597,7 @@ cases, each reproduced from its run's own places).
 
 **The rider's priority and the stop's own words enter it.** `interest_categories`
 (D-53) was an order the readings named first and nothing the weight read;
-decision 5 revisits that, and D-65's readings keep their order beside it. A
+the weight reads it, and D-65's readings keep their order beside it. A
 break rhythm's `prefer` is the stop's own request and weighs more. Neither
 lifts a minor kind (D-78): an artwork is a glance, not a stop.
 
@@ -639,13 +614,12 @@ back for a five-minute stop.
 
 ### D-88 — Backups between stops, and services research only where the day turns on one
 
-Supersedes D-82 (slice 8d task 7, owner 2026-11-19; built 2026-11-19).
+Supersedes D-82 (owner, 2026-11-19).
 
 - **Backups.** Each day of a variant carries, per stretch between its stops —
   the day's start, each stop with a position, its end — the food and supplies
   discovered inside it, the stops' own places left out, nearest by detour first
-  and capped by A-20, with the count past the cap (`DayPlan.backups`,
-  `stops.day_backups`). Computed by the placement step in `propose-stages` and
+  and capped by A-20, with the count past the cap (`DayPlan.backups`). Computed by the placement step in `propose-stages` and
   again in `adjust-variant`, so a move or a settle moves the stretches; carried
   into the plan unchanged (D-57); listed by `save-report` under its own heading.
   None is a day nothing computed, never one without backups. A backup takes no
@@ -667,13 +641,13 @@ Supersedes D-82 (slice 8d task 7, owner 2026-11-19; built 2026-11-19).
   a stop serving the meal whose own place is not food and whose window — A-18's
   quarter hour at the trip's pace — holds no `food` place is `meal_in_food_gap`
   in the same list, whatever the request says, with the nearest food either way
-  and the shops in the window: the rider is asked the meal's time or place
-  (slice 8d task 8). Food not searched is unknown, and no reading. A rider who stated `resupply_every` said what they want,
+  and the shops in the window: the rider is asked the meal's time or place.
+  Food not searched is unknown, and no reading. A rider who stated `resupply_every` said what they want,
   and the backups answer it. `query-places --stretches` stays the view of where
   a rider can resupply, beside the rider's `resupply_every`
   (`stretch_longer_than_resupply_every`).
 
-Reason: slice 8's runs on route 2 had the rider name Zawonia and Siedlec both
+Reason: two runs on route 2 had the rider name Zawonia and Siedlec both
 times though discovery held both, and "resupply about every 30 min as optional"
 was answered by a scratch script listing shops within 400 m per 11 km. D-82
 cut the day into the rider's stretches and researched the best of each, and its
@@ -690,7 +664,7 @@ rider already answered).
 
 ### D-89 — What a change takes away is said, and so is a settle no longer carried
 
-Slice 8d decision 7 (owner 2026-11-18; built 2026-11-19).
+Owner, 2026-11-18.
 
 - **`only_service_removed`** (warning). A move or a settle (`adjust-variant`,
   read break by break against the selected day) that takes a break off a shop
@@ -707,8 +681,8 @@ Slice 8d decision 7 (owner 2026-11-18; built 2026-11-19).
   where no stop does, since the settle is then gone. A break of the current
   selection holding the place has carried it.
 
-Reason: slice 8's first run on route 2 moved break 1 from Rabat (km 22.3), the
-only shop before the meal, to a pond shore, and run `20261118T111127Z` let the
+Reason: a run on route 2 moved break 1 from Rabat (km 22.3), the
+only shop before the meal, to a pond shore, and another let the
 rider's Platforma stop (km 24.0) absorb the rule rest at Rabat, the only shop
 between km 2 and 47; nothing said either. The same run's `adjustment-v1`
 settled `d1-rest-3.00h` on Dino; the rider's later Dino line absorbed that
@@ -720,8 +694,7 @@ backups' cap (the count is the category's, over everything discovered).
 
 ### D-90 — A stop's minutes come from the rider, a source, the effort model, or nowhere
 
-Slice 8d decision 6 (settled 2026-11-09) and P9, P24 (owner 2026-11-19; built
-2026-11-19). Every stop says where its length came from, `PlannedStop.minutes_origin`:
+Owner, 2026-11-19. Every stop says where its length came from, `PlannedStop.minutes_origin`:
 
 | Origin | The minutes are | How they reach the day |
 | --- | --- | --- |
@@ -748,6 +721,6 @@ the budget's division produced it — and the last is a share, not a
 recommendation (D-34).
 
 Rejected: the source's figure taken from the merged research by
-`propose-stages` (P24 B: minutes the rider never approved, against D-60); the
+`propose-stages` (minutes the rider never approved, against D-60); the
 effort share as a visit's fallback (an invented length for a stop nobody
 timed).
