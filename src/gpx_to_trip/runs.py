@@ -1,23 +1,9 @@
 """Run directories, and the naming every document a tool writes goes through.
 
-Each planning run gets its own directory so that inputs, intermediate results,
-and outputs stay inspectable after the conversation ends.
-
-No tool names its own output. ``Run.write_document`` names a call's document,
-writes it, records in the manifest what produced it, and hands back the path --
-so a second call cannot destroy the first one's answer and every consumer can
-say which document it read. ``Run.write_revision`` is the same for a document
-that supersedes an earlier one. The two punctuations mean different things and
-the distinction is the policy, not a convention per tool: ``-<NNN>`` is another
-call whose answer stands beside the earlier ones, ``-v<N>`` is a revision of
-one.
-
-A run holds two chronological records besides its artifacts. ``events.jsonl``
-is machine-written: every tool call, with its arguments, duration, and outcome,
-so a later reader can see what the planning process actually did. ``notes.md``
-is agent-written: why a candidate was rejected, what is still unresolved. The
-two interleave by timestamp, and neither is the source of truth for anything
-validated in code -- a fact that affects the plan belongs in a model.
+A run is a directory (D-06) holding its artifacts, ``events.jsonl`` and
+``notes.md`` (D-06a, D-06c). No tool names its own output: ``Run.write_document``
+names a call's document (D-43), ``Run.write_revision`` a revision (D-44), and
+each writes the manifest row with it (D-45), then hands back the path.
 
 ``create_run`` makes the directory with ``input/``, ``exports/``, ``workers/``
 and the manifest, copies the inputs in and refuses an existing directory; the
@@ -28,16 +14,14 @@ refuses ``complete`` while ``missing_required_commands`` finds a command of
 that is not ``in_progress`` raises ``RunClosedError`` (D-06b, D-47).
 
 A document's number is counted off the files on disk, so a document the
-manifest never recorded still cannot be overwritten. The call's parameters go
-in the manifest row, never in the name, and ``Run.documents`` and
+manifest never recorded still cannot be overwritten. ``Run.documents`` and
 ``latest_document`` read the rows back, which is what makes the newest document
 of a kind definable without a glob; ``cli.support.call_parameters`` turns a
-parser namespace into that mapping, so this module never depends on the command
-line. ``derived_from`` names documents inside this run (D-06d), and the kinds
-are data in the rows, not a list in the code.
+parser namespace into a row's parameters, so this module never depends on the
+command line.
 
 ``inputs_outside`` is the containment every command reading a run document
-applies, as rows that ``cli.support.outside_run_issues`` turns into
+applies (D-06d), as rows that ``cli.support.outside_run_issues`` turns into
 ``input_outside_the_run`` (an error, for a document only a tool writes) and
 ``input_not_in_the_run`` (a warning); the rows are data so this module keeps no
 dependency on ``Issue``. ``append_event`` gives every event the outer shape

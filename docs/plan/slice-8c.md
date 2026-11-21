@@ -772,7 +772,45 @@ its own), and `runs.py` over its module budget (part 3).
    (index.md), with no field name, as test 1 requires; the skill's §1 has the
    one line naming `stated` under `mandatory_stops`. Judgement: no check reads
    a line's form, as the lines stay strings.
-4. **What parts 1 and 2 named as left.**
+4. **What parts 1 and 2 named as left.** Listed 2026-11-21 (owner), each its
+   own commit, in the order below; figures from `uv run pytest tests/repo
+   -rw` and `wc` that day.
+   - **a. `runs.py` under `MODULE_LINES`** (part 1's close, 1.7): 814 against
+     800, from its docstring. A detail above the code moves to its `D-` entry
+     (1.4's rule), the rest stays. First, as the cheapest. `models/research.py`
+     (860) and `models/stops.py` (851), 3.1 c's, are not in it.
+     **Done 2026-11-21, package 0.23.3**, a patch: 798 lines. The docstring's
+     first three paragraphs restated D-06, D-06a, D-06c, D-43 and D-44, and
+     the kinds-as-data sentence D-45; they are one paragraph citing those ids.
+     Nothing moved to the specification: every dropped sentence was already in
+     its entry. The containment paragraph cites D-06d.
+   - **b. The specification trimmed** (part 1's close): every entry, not only
+     the 11 over `DECISION_LINES` (60) — D-55 100, D-40 97, D-36 92, D-78 84,
+     D-83 80, D-42 70, D-29 68, D-27 66, D-79 65, D-35 64, D-23 61 — limited to
+     what another layer already states (§ *The shape of a split*). One commit
+     of its own, before c and d, so they cite the entries as trimmed.
+   - **c. The procedure trimmed** (2.2, not started): the restatements of `D-`
+     rules (cite the id), prose for steps the skill does not run, what the
+     tools already enforce, and the index's preamble. No §9 obligation lost.
+     A commit of its own. Today: procedure and skill 125.4 KB together, against
+     122 on 11-20 and 7g's 100 KB; the index 233 lines against 226.
+   - **d. The skill trimmed** (2.2), a commit apart from c: it keeps the order
+     of the steps and links to each topic, and restates no procedure step.
+     917 lines against 717. Re-measured with c by 2.2's method.
+   - **e. The schema descriptions shortened** (2.3, carried until 2.5's
+     removals, which are done): after d, so a description the skill no longer
+     relies on can go. `request-record` 19.5 KB.
+   - **Kept as it is:** what QuickStart.md keeps (1.6, owner, 2026-11-21:
+     nothing to do now).
+   - **Then the closing test runs** (owner, 2026-11-21): when a–e are closed,
+     the owner runs both single-day samples (`example/single-day.gpx`,
+     `example/single-day-alt.gpx`), which also exercise § *Checks for the
+     next test run* and 2.3's carried examples for the other drafts.
+   - **Before the slice closes:** the status line and § *Not decided* brought
+     current; the slice's *Done when* in PLAN.md § Planning the next slice's
+     form, re-measured against the 11-20 table; engineering.md's citations of
+     this file (2.4, 2.5, 3.1 a and d) repointed before it moves to
+     history.md.
 
 ## Checks for the next test run, carried from slice 8d (owner, 2026-11-20)
 
