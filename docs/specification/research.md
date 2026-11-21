@@ -746,7 +746,7 @@ after the first candidate it served, a chain's page shared by every store read
 to the worker of another store as a wrong mapping (slice 8a, second run).
 
 **`prefetch` is the second module that touches the network**, imported only
-by `cli_research` and not through `overpass`
+by `cli.research` and not through `overpass`
 (`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
 holds, so D-19 is not in play.
 

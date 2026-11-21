@@ -20,8 +20,22 @@ NETWORK = {"urllib", "http", "socket", "ssl", "requests", "httpx", "aiohttp", "u
 MODEL_OR_HARNESS = {"anthropic", "claude_agent_sdk", "claude_code_sdk", "openai", "langchain"}
 
 
+def _name(path: Path) -> str:
+    """The module's dotted name inside the package: ``geo``, ``cli.support``, ``cli``."""
+    parts = path.relative_to(PACKAGE).with_suffix("").parts
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts) or "__init__"
+
+
 def _imports(path: Path) -> tuple[set[str], set[str]]:
-    """The package modules and the top-level external modules ``path`` imports."""
+    """The dotted package names and the top-level external modules ``path`` imports.
+
+    A name may be a module or something a module defines; ``_graph`` keeps the
+    longest prefix that is a module.
+    """
+    relative = path.relative_to(PACKAGE).with_suffix("").parts
+    package = list(relative[:-1])
     internal: set[str] = set()
     external: set[str] = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -29,44 +43,56 @@ def _imports(path: Path) -> tuple[set[str], set[str]]:
             for alias in node.names:
                 top, _, rest = alias.name.partition(".")
                 if top == NAME:
-                    internal.add(rest.partition(".")[0] or "__init__")
+                    internal.add(rest)
                 else:
                     external.add(top)
         elif isinstance(node, ast.ImportFrom):
             if node.level:
+                base, module = package[: len(package) - (node.level - 1)], node.module
+            elif node.module and node.module.partition(".")[0] == NAME:
+                base, module = [], node.module.partition(".")[2] or None
+            else:
                 if node.module:
-                    internal.add(node.module.partition(".")[0])
-                else:
-                    internal.update(alias.name for alias in node.names)
-            elif node.module:
-                top, _, rest = node.module.partition(".")
-                if top != NAME:
-                    external.add(top)
-                elif rest:
-                    internal.add(rest.partition(".")[0])
-                else:
-                    # `from gpx_to_trip import places` names the module in the alias.
-                    internal.update(alias.name for alias in node.names)
+                    external.add(node.module.partition(".")[0])
+                continue
+            target = [*base, *module.split(".")] if module else base
+            internal.update(".".join([*target, alias.name]) for alias in node.names)
     return internal, external
 
 
+def _module_of(name: str, modules: set[str]) -> str | None:
+    parts = name.split(".")
+    for end in range(len(parts), 0, -1):
+        if (candidate := ".".join(parts[:end])) in modules:
+            return candidate
+    return None
+
+
 def _graph() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    internal: dict[str, set[str]] = {}
+    paths = sorted(PACKAGE.rglob("*.py"))
+    raw: dict[str, set[str]] = {}
     external: dict[str, set[str]] = {}
-    for path in sorted(PACKAGE.glob("*.py")):
-        internal[path.stem], external[path.stem] = _imports(path)
-    modules = set(internal)
-    return {module: deps & modules for module, deps in internal.items()}, external
+    for path in paths:
+        raw[_name(path)], external[_name(path)] = _imports(path)
+    modules = set(raw)
+    graph = {
+        module: {
+            found for name in names if (found := _module_of(name, modules)) not in (None, module)
+        }
+        for module, names in raw.items()
+    }
+    return graph, external
 
 
 GRAPH, EXTERNAL = _graph()
-GROUPS = {module for module in GRAPH if module.startswith("cli_") and module != "cli_support"}
-CORE = {module for module in GRAPH if not module.startswith("cli")}
+CLI = {module for module in GRAPH if module == "cli" or module.startswith("cli.")}
+GROUPS = CLI - {"cli", "cli.app", "cli.support"}
+CORE = set(GRAPH) - CLI
 
 
 def test_the_graph_is_read():
     """The parser sees the package, so an empty graph cannot pass the rest."""
-    assert {"geo", "models", "runs", "cli", "cli_support"} <= set(GRAPH)
+    assert {"geo", "models", "runs", "cli.app", "cli.support"} <= set(GRAPH)
     assert GROUPS
     assert "geo" in GRAPH["survey"]
 
@@ -97,12 +123,12 @@ def test_the_deterministic_layer_does_not_import_the_cli():
 
 
 def test_the_cli_is_a_layer_and_not_a_level():
-    """A group imports `cli_support` and the core, never another group or `cli`."""
-    assert GRAPH["cli_support"] <= CORE
+    """A group imports `cli.support` and the core, never another group, `cli` or `cli.app`; only `cli` re-exports `main`."""
+    assert GRAPH["cli.support"] <= CORE
     for group in GROUPS:
-        assert not GRAPH[group] & (GROUPS | {"cli"}), group
-    importers_of_cli = {module for module, deps in GRAPH.items() if "cli" in deps}
-    assert not importers_of_cli
+        assert not GRAPH[group] & (GROUPS | {"cli", "cli.app"}), group
+    importers_of_app = {module for module, deps in GRAPH.items() if "cli.app" in deps} - {"cli"}
+    assert not importers_of_app
 
 
 def test_only_overpass_and_prefetch_touch_the_network():
@@ -115,9 +141,9 @@ def test_only_overpass_and_prefetch_touch_the_network():
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
     assert users == {"overpass", "prefetch"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
-    assert importers <= {"cli_places", "overpass_cache"}
+    assert importers <= {"cli.places", "overpass_cache"}
     importers = {module for module, deps in GRAPH.items() if "prefetch" in deps}
-    assert importers <= {"cli_research"}
+    assert importers <= {"cli.research"}
 
 
 def test_geo_stands_alone():

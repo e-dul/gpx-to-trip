@@ -299,7 +299,7 @@ The tests sit in folders by kind:
 | Folder | Holds |
 |---|---|
 | `tests/unit/` | One `test_<module>.py` per package module |
-| `tests/cli/` | One `test_cli_<group>.py` per `cli_<group>.py`, and `test_traceability.py` |
+| `tests/cli/` | One `test_cli_<group>.py` per `cli/<group>.py`, and `test_traceability.py` |
 | `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
 | `tests/scripts/` | Tests of `scripts/` |
 | `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
@@ -313,7 +313,7 @@ The repository checks run by default. To leave them out, run
 `not network` in `addopts`, so both have to be named.
 
 One test module per package module, and one `test_cli_<group>.py` per
-`cli_<group>.py`. `tests/helpers/cli_helpers.py` holds what every one of those needs:
+`cli/<group>.py`. `tests/helpers/cli_helpers.py` holds what every one of those needs:
 the call through `main`, the issue codes off the envelope, and a run to record
 into. A subcommand is tested through `main` against the envelope, and the logic
 it calls is tested directly in that module's own test file — asserting a figure

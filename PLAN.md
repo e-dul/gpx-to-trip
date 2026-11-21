@@ -223,7 +223,7 @@ References, still current:
       which is not the same as having reviewed the surface.
 - [x] **A response can be read without reprocessing it.** `--field <path>`,
       repeatable, on every subcommand, narrowing `data` and leaving the
-      envelope's other four keys alone (D-02e). Registered once in `cli` for
+      envelope's other four keys alone (D-02e). Registered once in `cli.app` for
       every subcommand a module registered, so a new command gets it by
       existing. slice 7a (docs/plan/history.md) task 6; the measurement that chose this
       over a text renderer or a narrower default is in that task.

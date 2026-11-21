@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from gpx_to_trip.cli_support import (
+from gpx_to_trip.cli.support import (
     FieldPathError,
     JsonArgumentParser,
     add_command,

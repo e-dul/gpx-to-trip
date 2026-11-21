@@ -51,27 +51,42 @@ def _commit() -> str:
 
 
 def _modules() -> list[Path]:
-    return sorted(path for path in PACKAGE.glob("*.py") if path.name != "__init__.py")
+    return sorted(path for path in PACKAGE.rglob("*.py") if path.name != "__init__.py")
+
+
+def _name(path: Path) -> str:
+    """The module's dotted name inside the package: ``geo``, ``cli.support``."""
+    return ".".join(path.relative_to(PACKAGE).with_suffix("").parts)
 
 
 def _imports(path: Path, names: set[str]) -> list[str]:
-    """The package modules ``path`` imports, by module name."""
-    found: set[str] = set()
+    """The package modules ``path`` imports, by dotted module name."""
+    package = list(path.relative_to(PACKAGE).parts[:-1])
+    targets: set[str] = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.ImportFrom):
-            if node.level == 1 and node.module is None:
-                found |= {alias.name for alias in node.names if alias.name in names}
-            elif node.level == 1 and node.module:
-                found.add(node.module.split(".")[0])
-            elif node.module and node.module.startswith("gpx_to_trip."):
-                found.add(node.module.split(".")[1])
-            elif node.module == "gpx_to_trip":
-                found |= {alias.name for alias in node.names if alias.name in names}
+            if node.level:
+                base, module = package[: len(package) - (node.level - 1)], node.module
+            elif node.module and node.module.split(".")[0] == "gpx_to_trip":
+                base, module = [], node.module.partition(".")[2] or None
+            else:
+                continue
+            prefix = [*base, *module.split(".")] if module else base
+            targets |= {".".join([*prefix, alias.name]) for alias in node.names}
         elif isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.startswith("gpx_to_trip."):
-                    found.add(alias.name.split(".")[1])
-    return sorted(found & names - {path.stem})
+            targets |= {
+                alias.name.partition(".")[2]
+                for alias in node.names
+                if alias.name.startswith("gpx_to_trip.")
+            }
+    found = set()
+    for target in targets:
+        parts = target.split(".")
+        for end in range(len(parts), 0, -1):
+            if (candidate := ".".join(parts[:end])) in names:
+                found.add(candidate)
+                break
+    return sorted(found - {_name(path)})
 
 
 def _models() -> list[tuple[str, str, set[str]]]:
@@ -80,14 +95,14 @@ def _models() -> list[tuple[str, str, set[str]]]:
 
     found = []
     for path in _modules():
-        module = importlib.import_module(f"gpx_to_trip.{path.stem}")
+        module = importlib.import_module(f"gpx_to_trip.{_name(path)}")
         for name, value in inspect.getmembers(module, inspect.isclass):
             if (
                 issubclass(value, BaseModel)
                 and value is not BaseModel
                 and value.__module__ == module.__name__
             ):
-                found.append((path.stem, name, set(value.model_fields)))
+                found.append((_name(path), name, set(value.model_fields)))
     return found
 
 
@@ -102,7 +117,7 @@ def _checks() -> list[str]:
 
 
 def _subcommands() -> list[tuple[str, str]]:
-    from gpx_to_trip import cli
+    from gpx_to_trip.cli import app as cli
 
     parser = cli._build_parser()
     for action in parser._actions:
@@ -115,7 +130,7 @@ def _subcommands() -> list[tuple[str, str]]:
 def render() -> str:
     sys.path.insert(0, str(ROOT / "src"))
     modules = _modules()
-    names = {path.stem for path in modules}
+    names = {_name(path) for path in modules}
     lines = [
         "# Package state",
         "",
@@ -132,7 +147,7 @@ def render() -> str:
         count = len(path.read_text(encoding="utf-8").splitlines())
         total += count
         imports = ", ".join(f"`{name}`" for name in _imports(path, names)) or "nothing"
-        lines.append(f"| `{path.stem}` | {count} | {imports} |")
+        lines.append(f"| `{_name(path)}` | {count} | {imports} |")
     lines += [f"| **total** | **{total}** | |", ""]
 
     models = _models()

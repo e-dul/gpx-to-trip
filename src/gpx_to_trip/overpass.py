@@ -1,7 +1,7 @@
 """Querying OpenStreetMap through the Overpass API.
 
 One of the two network modules (the other is ``prefetch``), imported by
-``cli_places`` alone. What it returns is parsed by ``survey``, which stays
+``cli.places`` alone. What it returns is parsed by ``survey``, which stays
 testable without a connection.
 
 One request covers a corridor as a union of one ``around`` per thinned vertex:

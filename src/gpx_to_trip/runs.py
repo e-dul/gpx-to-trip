@@ -31,13 +31,13 @@ A document's number is counted off the files on disk, so a document the
 manifest never recorded still cannot be overwritten. The call's parameters go
 in the manifest row, never in the name, and ``Run.documents`` and
 ``latest_document`` read the rows back, which is what makes the newest document
-of a kind definable without a glob; ``cli_support.call_parameters`` turns a
+of a kind definable without a glob; ``cli.support.call_parameters`` turns a
 parser namespace into that mapping, so this module never depends on the command
 line. ``derived_from`` names documents inside this run (D-06d), and the kinds
 are data in the rows, not a list in the code.
 
 ``inputs_outside`` is the containment every command reading a run document
-applies, as rows that ``cli_support.outside_run_issues`` turns into
+applies, as rows that ``cli.support.outside_run_issues`` turns into
 ``input_outside_the_run`` (an error, for a document only a tool writes) and
 ``input_not_in_the_run`` (a warning); the rows are data so this module keeps no
 dependency on ``Issue``. ``append_event`` gives every event the outer shape

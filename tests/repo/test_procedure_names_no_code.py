@@ -16,7 +16,7 @@ import re
 
 from helpers.paths import REPO_ROOT as ROOT
 
-from gpx_to_trip import cli
+from gpx_to_trip.cli import app as cli
 
 DOCUMENTS = (
     *(

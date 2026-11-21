@@ -8,11 +8,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .cli_support import add_command, add_run_option, call_parameters
-from .models import RequestAmendment, RequestRecord
-from .request import amend_record, lock_issues, review_request, set_fields
-from .result import Issue, Result
-from .runs import (
+from ..models import RequestAmendment, RequestRecord
+from ..request import amend_record, lock_issues, review_request, set_fields
+from ..result import Issue, Result
+from ..runs import (
     DEFAULT_RUNS_DIR,
     REQUIRED_FOR_COMPLETE,
     close_run,
@@ -21,6 +20,7 @@ from .runs import (
     open_run,
     slug_for_track,
 )
+from .support import add_command, add_run_option, call_parameters
 
 __all__ = ["add_subcommands"]
 

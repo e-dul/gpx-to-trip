@@ -12,7 +12,7 @@ import pytest
 from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.place_helpers import _candidate, _fixture, _line, _place
 
-from gpx_to_trip.cli_places import _water_sentence
+from gpx_to_trip.cli.places import _water_sentence
 from gpx_to_trip.geo import Point
 from gpx_to_trip.places import CATEGORIES, CategoryResult, Place
 from gpx_to_trip.survey import (

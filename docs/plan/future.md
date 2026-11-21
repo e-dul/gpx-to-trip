@@ -46,7 +46,7 @@ Today every planning figure is a module-level default in the package —
 `DEFAULT_BUFFER_H` and the A-12 rest and meal parameters in
 `src/gpx_to_trip/schedule.py`, the reach budget, cost weights, density
 factors and `CANDIDATE_WEIGHTS` in `src/gpx_to_trip/places.py`,
-`DEFAULT_STOP_TARGETS` in `src/gpx_to_trip/cli_places.py`, and
+`DEFAULT_STOP_TARGETS` in `src/gpx_to_trip/cli/places.py`, and
 `DEFAULT_LOOK_MINUTES` and `DEFAULT_AREA_ALLOWANCE_MIN` in
 `src/gpx_to_trip/cli_day.py`. A few are exposed
 as flags; most are reachable only by editing the source. One rider's touring
@@ -289,7 +289,7 @@ the endpoint, so spreading one pass across instances splits the cache.
    one of `overpass.RETRYABLE_STATUSES` or timed out. It leaves the common path
    and its cache untouched — a fallback writes under its own key — and it turns
    a category given up on into a retry elsewhere, which matters because
-   `cli_places` abandons a whole category on its first failed chunk. **This is
+   `cli.places` abandons a whole category on its first failed chunk. **This is
    the form the measurements now argue for:** uncorrelated failures on both
    hosts, and a run would have lost two or three categories on either alone.
    The honest caveat is that three repeats back to back may be what provoked

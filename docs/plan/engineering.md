@@ -374,7 +374,7 @@ place is mapped (measured below), and stay for stage 3's lookup and the brief.
       area alongside the individual candidates.
 
 **The binned, joined view exists** (D-23). `find-places-along-route` writes `places/route-bins-<track>.json`
-(`_write_route_bins`, src/gpx_to_trip/cli_places.py:349, `route_bins` in
+(`_write_route_bins`, src/gpx_to_trip/cli/places.py:349, `route_bins` in
 src/gpx_to_trip/places.py:987): one row per kilometre carrying `ascent_m`,
 `descent_m`, `net_m`, `min_elevation_m`, `max_elevation_m`,
 `elevation_coverage`, per-category `counts` including `rest_sheltered`,
@@ -632,14 +632,33 @@ is the right shape.
 3. **Until then, a new place-carrying model uses `Place`'s field names**, so
    the extraction is a move and not a rename. `StopCandidate` is the first.
 
-### The `cli_*` modules become a package
+### The handlers take the shape docs/development/tools.md § How a command is built states
 
-Owner, 2026-11-13; the order is docs/plan/slice-8c.md Part 3 item 1 b. The
-`cli_*` modules, `cli.py` and `cli_support` move into a `gpx_to_trip/cli/`
-package — `cli/stages.py`, `cli/places.py` and so on — so the package reads as
-core modules beside one folder of command-line adapters. The checks the
-handlers held went to `research` first (1 a), so the move carries no check
-with it. The architecture test's rules name modules, so they change with it.
+Owner, 2026-11-14; scheduled as slice 8c Part 3 item 1 d, for what 1 a
+left. Every handler becomes
+parse, resolve, call, wrap: a check or a calculation a handler holds moves to
+the core module it is about, and the handler keeps the parser, the run reads,
+the call and the envelope. 1 a moved `research.worker_result_issues` out of
+`cli/plan.py` and made the core's file input and output a test; the rest is
+here. Measured 2026-11-21, 24 functions in `cli/` over `HANDLER_LINES` (60):
+
+- **Logic in the command line**, the first to move: `cli/places.py`
+  `_service_stretches` 105 and `_place_issues` 63; `cli/plan.py`
+  `_write_briefs` 101.
+- **Handlers that still compute**, longest first: `_handle_find_places` 239,
+  `_handle_save_worker_result` 204, `_handle_rank_candidates` 193,
+  `_handle_save_plan` 185, `_handle_prefetch` 181, `_handle_propose_stages`
+  172, `_handle_save_research_plan` 168, `_handle_merge_research` 161,
+  `_handle_select_variant` 125, `_handle_save_request` 117,
+  `_handle_query_places` 116, `_handle_save_report` 115; ten more between 61
+  and 85.
+- **Parsers and writers** (`_add_find_places` 97, `_log_query` 62,
+  `_write_route_bins` 61) can stay long: declaring options and writing a
+  document is the command line's job.
+
+**Done when** no handler holds a check or a calculation, each moved one tested
+in its core module's test file. The budget stays a warning, not the measure.
+Re-measured when the work starts, not taken from this list.
 
 ### `models` is one file of 2,131 lines (1,768 on 2026-11-12) — split it into a package by topic
 
@@ -685,17 +704,17 @@ multiplied:
 
 | Flag | Declared in | What repeats |
 | --- | --- | --- |
-| `--places` | `cli_day`, `cli_places`, `cli_plan` (3 commands) | the flag, `default=None`, and *"a places.json from find-places-along-route (default: the run's own)"*; each help then states why that command reads it |
-| `--ascent-threshold-m` | `cli_day`, `cli_places`, `cli_route` | the flag and its default |
-| `--day` | `cli_day`, `cli_plan` | the flag and its default |
-| `--bin-km` | `cli_places`, `cli_route` | the flag and its default |
+| `--places` | `cli_day`, `cli.places`, `cli.plan` (3 commands) | the flag, `default=None`, and *"a places.json from find-places-along-route (default: the run's own)"*; each help then states why that command reads it |
+| `--ascent-threshold-m` | `cli_day`, `cli.places`, `cli.route` | the flag and its default |
+| `--day` | `cli_day`, `cli.plan` | the flag and its default |
+| `--bin-km` | `cli.places`, `cli.route` | the flag and its default |
 
 `--run` is the counter-example and the pattern to copy: one
-`cli_support.add_run_option(parser, required=...)`, five call sites, one
+`cli.support.add_run_option(parser, required=...)`, five call sites, one
 sentence of help with the required/optional half chosen by the argument.
 
 **What it would be: `add_places_option(parser, why)` and its three siblings** —
-the flag, the default and the shared clause in `cli_support`, the per-command
+the flag, the default and the shared clause in `cli.support`, the per-command
 reason passed in, because that reason is genuinely the command's and is the
 reason these were not shared in the first place. It ends in no run, so it is
 not slice work; it is PLAN.md § 3.5's *"review tool names, descriptions,
@@ -730,8 +749,8 @@ directly, both reusing everything below the command line:
   `--run` handling, containment and envelope from the core function's
   signature and its models, so a new step is its core function plus a line.
   It stays harness-agnostic and keeps every call recorded, which is what §4.5
-  asks. The cheapest of the three, and a natural end state for task 10's thin
-  handlers.
+  asks. The cheapest of the three, and a natural end state for the thin
+  handlers (§ *The handlers take the shape*).
 - **An MCP server over the same core.** The tools' input schemas come from the
   pydantic models the core already has, with no argparse; the harness still
   orchestrates; the run recording moves into the server's call wrapper. It is

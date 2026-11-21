@@ -7,16 +7,16 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .brief import example_result
-from .cli_support import add_command, add_run_option
-from .geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
-from .gpx_io import load_track
-from .models import MODELS
-from .output import dumps
-from .request import example_record
-from .result import Issue, Result
-from .route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
-from .runs import open_run, slug_for_track
+from ..brief import example_result
+from ..geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
+from ..gpx_io import load_track
+from ..models import MODELS
+from ..output import dumps
+from ..request import example_record
+from ..result import Issue, Result
+from ..route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
+from ..runs import open_run, slug_for_track
+from .support import add_command, add_run_option
 
 __all__ = ["add_subcommands"]
 

@@ -5,7 +5,7 @@ pure computation over a discovery pass, so re-ranking costs no query.
 ``prefetch-references`` is the prefetch (D-80): code fetching a ranked candidate's own
 tagged references, bounded and monitored rather than counted against A-17
 (D-80). The research plan, the workers' results and the merge stay in
-``cli_plan``.
+``cli.plan``.
 """
 
 from __future__ import annotations
@@ -16,14 +16,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
-from .cli_support import (
-    add_command,
-    add_run_option,
-    call_parameters,
-    read_discovered,
-    read_selected,
-)
-from .models import (
+from ..models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
     CandidateRanking,
@@ -32,15 +25,22 @@ from .models import (
     RankedPlace,
     Source,
 )
-from .pacing import TripPacing, trip_pacing
-from .prefetch import DEFAULT_LIMIT, host, prefetch, references
-from .ranking import query_ranking, rank_candidates
-from .research import PREFETCH, RANKING
-from .result import Issue, Result
-from .route import MAX_REPORTED_ITEMS
-from .runs import document_read, open_run
-from .stages import detour_speed_kmh
-from .stops import AREA_STRETCH_H
+from ..pacing import TripPacing, trip_pacing
+from ..prefetch import DEFAULT_LIMIT, host, prefetch, references
+from ..ranking import query_ranking, rank_candidates
+from ..research import PREFETCH, RANKING
+from ..result import Issue, Result
+from ..route import MAX_REPORTED_ITEMS
+from ..runs import document_read, open_run
+from ..stages import detour_speed_kmh
+from ..stops import AREA_STRETCH_H
+from .support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    read_discovered,
+    read_selected,
+)
 
 __all__ = ["add_subcommands"]
 

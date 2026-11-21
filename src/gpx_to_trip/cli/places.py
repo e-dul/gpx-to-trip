@@ -16,18 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .cli_support import (
-    add_command,
-    add_run_option,
-    call_parameters,
-    discovery_register,
-    newest_request,
-    outside_run_issues,
-    progress,
-    read_discovered,
-    run_sources,
-)
-from .geo import (
+from ..geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
     Point,
@@ -36,8 +25,8 @@ from .geo import (
     elevation_profile,
     path_length_m,
 )
-from .gpx_io import load_track
-from .models import (
+from ..gpx_io import load_track
+from ..models import (
     PlaceResolution,
     PositionResolution,
     RequestRecord,
@@ -46,7 +35,7 @@ from .models import (
     StopReadings,
     TripRequest,
 )
-from .overpass import (
+from ..overpass import (
     DEFAULT_ENDPOINT,
     DEFAULT_QUERY_BUDGET,
     Chunk,
@@ -57,20 +46,20 @@ from .overpass import (
     filter_count,
     group_queries,
 )
-from .overpass_cache import FileCache, cache_key
-from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import CATEGORIES, CategoryResult, TagGroup, searched_categories
-from .ranking import FUNNELS, interval_km
-from .resolve import Resolution, resolve_stops, revise_candidates, stop_window_km
-from .result import Issue, Result
-from .route import MAX_REPORTED_ITEMS
-from .route_table import STRETCH_BREAK_KM, density_bins_from_rows, route_bins, service_stretches
-from .runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
-from .stages import route_windows
-from .stops import (
+from ..overpass_cache import FileCache, cache_key
+from ..pacing import DEFAULT_FLAT_SPEED_KMH
+from ..places import CATEGORIES, CategoryResult, TagGroup, searched_categories
+from ..ranking import FUNNELS, interval_km
+from ..resolve import Resolution, resolve_stops, revise_candidates, stop_window_km
+from ..result import Issue, Result
+from ..route import MAX_REPORTED_ITEMS
+from ..route_table import STRETCH_BREAK_KM, density_bins_from_rows, route_bins, service_stretches
+from ..runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
+from ..stages import route_windows
+from ..stops import (
     cheapest_to_reach,
 )
-from .survey import (
+from ..survey import (
     DEFAULT_GAP_WARNING_KM,
     QUERY_RADIUS_FLOOR_M,
     VERTEX_SPACING_FRACTION,
@@ -83,6 +72,17 @@ from .survey import (
     tag_breakdown,
     vertex_spacing_for,
     within_radius,
+)
+from .support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    discovery_register,
+    newest_request,
+    outside_run_issues,
+    progress,
+    read_discovered,
+    run_sources,
 )
 
 __all__ = ["add_subcommands"]
@@ -709,7 +709,7 @@ def _overpass_source(
     within = f"{radius_m / 1000.0:.1f} km" if radius_m >= 1000.0 else f"{radius_m:.0f} m"
     return Source(
         # The group's name begins with its category's, which is how a source
-        # is read back to its category (``cli_support.read_discovered``).
+        # is read back to its category (``cli.support.read_discovered``).
         id=f"osm-{group.name}-{chunk_index}",
         title=f"{described}, within {within} of the route (OpenStreetMap)",
         publisher="OpenStreetMap contributors, via the Overpass API",

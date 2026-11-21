@@ -608,7 +608,8 @@ its own), and `runs.py` over its module budget (part 3).
    structure, in this order, each its own change. Decided 2026-11-21 (owner),
    on figures checked that day; each engineering.md note is deleted when its
    step lands, and the outlook note is rewritten for slice-9c.md item 7, which
-   takes the lifecycle collapse and the place reference.
+   takes the lifecycle collapse and the place reference; d takes its place
+   here (owner, 2026-11-21).
    - **a. Checks out of the handlers, and R7.** `_worker_result_issues`
      (107 lines) and `_candidate_reference_issues` (75) move from `cli_plan`
      to `research`. R7 enters `tests/repo/test_architecture.py`: only `runs`,
@@ -618,10 +619,7 @@ its own), and `runs.py` over its module budget (part 3).
      `ranking.read_ranking` (647) are one-liners whose callers read the file
      and pass the model; `stops.py` 503 splits parsing from reading, and its
      sources path (530, found by renaming `places-` to `sources-`) becomes
-     required. The other handlers are not reshaped: 26 over `HANDLER_LINES`
-     (60), led by `_handle_find_places` 239, `_handle_save_worker_result`
-     204, `_handle_rank_candidates` 193, `_handle_save_plan` 185 and
-     `_handle_prefetch` 181; the budget stays a warning.
+     required. The other handlers are d's.
      **Done 2026-11-21:** `research.worker_result_issues`; the rule is
      `test_only_runs_gpx_io_and_the_cache_read_or_write_files`. The register
      is the `sources` row whose `derived_from` names the pass
@@ -630,12 +628,23 @@ its own), and `runs.py` over its module budget (part 3).
      the rename went with it. A pass outside the run has no register: its
      categories carry no source ids, beside the `input_not_in_the_run`
      warning it already raised. Package 0.22.1, a patch: no command, artifact or
-     run record changed. Over `HANDLER_LINES`: 24.
+     run record changed. Over `HANDLER_LINES`: 24. The engineering.md note
+     *The handlers take the shape* stays, rewritten to what a left, until d
+     lands.
    - **b. The `cli/` package**, after a, not after every handler is thin: once
      the checks are out the move is mechanical. `cli.py`, `cli_support` and
      the six `cli_*` modules, 7,266 of 28,599 package lines (25%).
      `test_the_deterministic_layer_does_not_import_the_cli` and
      `test_the_cli_is_a_layer_and_not_a_level` change with it.
+     **Done 2026-11-21:** `cli/app.py` (was `cli.py`), `cli/support.py` and
+     `cli/<group>.py`; `cli/__init__.py` re-exports `main`, so the entry point
+     stays `gpx_to_trip.cli:main`. The module is `app`, not `main`, so the
+     package attribute `cli.main` is not both a module and a function.
+     `test_architecture.py`, `test_suite_layout.py`, `test_doc_budget.py` and
+     `state_summary.py` read the subpackage by dotted name; `test_cli.py` is
+     `test_cli_app.py`. architecture.md's names are renamed in place; its
+     module list is still 3.2's to rewrite. Package 0.22.2, a patch: no command,
+     artifact or run record changed.
    - **c. `models` split by topic**, a pure move: `models/__init__.py`
      re-exports, the schema is unchanged, no version bump. 3,512 lines, 70
      classes, imported from 46 files. The table, redrawn from the 11-12 one
@@ -657,6 +666,12 @@ its own), and `runs.py` over its module budget (part 3).
 
      Its former precondition, 7e task 11, is dropped: the lifecycle types are
      outside `models`, so they do not block the split.
+   - **d. The handlers take the shape** docs/development/tools.md § How a
+     command is built states: parse, resolve, call, wrap. The list, the order
+     and *Done when* are docs/plan/engineering.md § *The handlers take the
+     shape* (24 functions over `HANDLER_LINES` on 2026-11-21): the logic in
+     `cli/` moves first, then the handlers longest first, one group's module a
+     change. Independent of c; after b, so each move is between known files.
 2. **The architecture document's module list rewritten** for the new
    packages (1.7), and 2.3's comparison against a topic's module made.
 3. **The form of a stop line made from an answer** (P1-23, pass 8b-1; not yet

@@ -7,9 +7,9 @@ it rather than restating it. What each file of a run holds is
 
 ## The package
 
-Each module depends only on those above it. Nothing imports `cli`. The rules
-the table follows — no cycle, the core never imports the CLI, a `cli_<group>`
-imports no other group, only `overpass` and `prefetch` touch the network,
+Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
+which re-exports `main`. The rules the table follows — no cycle, the core never
+imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` touch the network,
 only `runs`, `gpx_io` and `overpass_cache` read or write files, `geo` stands
 alone, and nothing calls a model — are asserted by
 `tests/repo/test_architecture.py`.
@@ -52,16 +52,16 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80) |
 | `runs` | Run directories and manifests |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version |
-| `cli_support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
-| `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose |
-| `cli` | `main`, the exception mapping, the event log, parser assembly |
+| `cli.support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
+| `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
+| `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |
 
 `geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
 that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
 `overpass` and `prefetch` are the only modules that use the network:
-`cli_places` alone imports the first, `cli_research` alone the second, and
+`cli.places` alone imports the first, `cli.research` alone the second, and
 neither reaches through the other (D-80). That is what keeps the rest of the
 package runnable, and the test suite runnable, without a connection; both take
 their HTTP call as a parameter.
@@ -71,16 +71,16 @@ where it is, and passes the parsed model in. Which document a command reads is
 the run's to resolve (D-43), so a core module that opened one would be making
 that choice out of the run's sight.
 
-`research` has the widest `cli_` fan-out of any module: `cli_stages`,
-`cli_research` and `cli_plan` import it, so a change to the §5 funnel reaches
+`research` has the widest `cli.` fan-out of any module: `cli.stages`,
+`cli.research` and `cli.plan` import it, so a change to the §5 funnel reaches
 three groups.
 
-The `cli_<group>` modules are `cli_route`, `cli_places`, `cli_stages`,
-`cli_research`, `cli_plan` and `cli_run`. They are a layer, not a level: none
-imports another, each imports `cli_support`, and `cli` imports all six.
-`cli_research` holds the funnel's commands before a plan, `rank-candidates`
+The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.stages`,
+`cli.research`, `cli.plan` and `cli.run`. They are a layer, not a level: none
+imports another, each imports `cli.support`, and `cli.app` imports all six.
+`cli.research` holds the funnel's commands before a plan, `rank-candidates`
 and `prefetch-references`; the plan, the results and the merge stay in
-`cli_plan`. `cli_stages` holds the
+`cli.plan`. `cli.stages` holds the
 whole-route commands, `propose-stages` and `select-variant` (§4) and
 `adjust-variant` (§6). A handler belongs to the
 group its command is in, and a command moves between groups when what it is

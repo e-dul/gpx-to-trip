@@ -10,22 +10,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from .assemble import judge_variant_day
-from .brief import BriefInputs, derive_brief, example_result
-from .cli_support import (
-    add_command,
-    add_run_option,
-    call_parameters,
-    current_variant,
-    outside_run_issues,
-    read_discovered,
-    read_selected,
-    run_sources,
-    worker_result_paths,
-)
-from .geo import path_length_m
-from .gpx_io import load_track, slice_points, write_gpx
-from .models import (
+from ..assemble import judge_variant_day
+from ..brief import BriefInputs, derive_brief, example_result
+from ..geo import path_length_m
+from ..gpx_io import load_track, slice_points, write_gpx
+from ..models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
     BreakAdjustment,
@@ -43,9 +32,9 @@ from .models import (
     WorkerBrief,
     WorkerResult,
 )
-from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
-from .ranking import apply_ranking
-from .report import (
+from ..pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
+from ..ranking import apply_ranking
+from ..report import (
     BACKUPS_HEADING,
     CLAIMS_HEADING,
     SECTIONS,
@@ -55,8 +44,8 @@ from .report import (
     not_searched,
     report_template,
 )
-from .request import plan_input_issues, spare_time_issues
-from .research import (
+from ..request import plan_input_issues, spare_time_issues
+from ..research import (
     BRIEF,
     MERGED_CANDIDATES,
     PREFETCH,
@@ -80,9 +69,9 @@ from .research import (
     unanswered_topics,
     worker_result_issues,
 )
-from .result import Issue, Result
-from .route import MAX_REPORTED_ITEMS
-from .runs import (
+from ..result import Issue, Result
+from ..route import MAX_REPORTED_ITEMS
+from ..runs import (
     Document,
     DocumentRead,
     Run,
@@ -92,9 +81,20 @@ from .runs import (
     open_run,
     superseded_inputs,
 )
-from .stops import Discovered
-from .text import slug
-from .validate import ValidationReport, validate_plan
+from ..stops import Discovered
+from ..text import slug
+from ..validate import ValidationReport, validate_plan
+from .support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    current_variant,
+    outside_run_issues,
+    read_discovered,
+    read_selected,
+    run_sources,
+    worker_result_paths,
+)
 
 __all__ = ["add_subcommands"]
 

@@ -27,7 +27,7 @@ DECISION_LINES = 60
 SLICE_LINES = 250  # one docs/plan/slice-*.md file
 PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation and § Next action together
 MODULE_LINES = 800  # one src/gpx_to_trip/*.py module
-HANDLER_LINES = 60  # one top-level function in a src/gpx_to_trip/cli*.py module
+HANDLER_LINES = 60  # one top-level function in a src/gpx_to_trip/cli/ module
 SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
 
 # The documents that grow, each held at its size when the first consolidation
@@ -161,11 +161,12 @@ def overruns() -> list[str]:
         messages.append(
             f"PLAN.md § Orientation and § Next action: {active} lines, budget {PLAN_ACTIVE_LINES}"
         )
-    for path in sorted((ROOT / "src" / "gpx_to_trip").glob("*.py")):
+    package = ROOT / "src" / "gpx_to_trip"
+    for path in sorted(package.rglob("*.py")):
         size = _lines(path)
         if size > MODULE_LINES:
             messages.append(f"{path.relative_to(ROOT)}: {size} lines, budget {MODULE_LINES}")
-        if path.name.startswith("cli"):
+        if path.relative_to(package).parts[0] == "cli":
             for name, length in function_overruns(path.read_text(encoding="utf-8")):
                 messages.append(
                     f"{path.relative_to(ROOT)} {name}: {length} lines, budget {HANDLER_LINES}"

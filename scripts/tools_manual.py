@@ -27,7 +27,7 @@ BLOCK = re.compile(r"(<!-- help:([a-z-]+) -->\n).*?(<!-- /help -->)", re.DOTALL)
 
 def command_help() -> dict[str, str]:
     """Each subcommand's ``--help`` text, in registration order."""
-    from gpx_to_trip.cli import _build_parser
+    from gpx_to_trip.cli.app import _build_parser
 
     parser = _build_parser()
     (subparsers,) = (a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
