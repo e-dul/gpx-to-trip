@@ -89,7 +89,13 @@ triaged**. Sorted by impact.
    the day's split did not change. Re-running research would have bought
    nothing, yet only a note could say so, and the warning stays. Open: whether
    the check should compare only the inputs research read, or accept a recorded
-   reason.
+   reason. Measured in slice 8c (2.7c, 2026-11-21): comparing the request by
+   the fields each kind reads clears none of the four recorded runs since
+   11-18. In 8d's closing run (`20261120T075846Z-single-day-alt`) the stale
+   request is also behind `stages-v1` and `stop-candidates-v1`, and v3's Pałac
+   Kornów line added two km 91 shops to the selected day the ranking never saw
+   (D-88), so a comparison by what each reader read would still warn there, and
+   rightly.
 10. **The sights worker read the brief's narrowed `claims` as a fault.** The
     plan asked for `identity`, `access` and `visit_forms`, because the rider
     wanted 5-min outdoor looks, not visits. The worker reported missing `hours`

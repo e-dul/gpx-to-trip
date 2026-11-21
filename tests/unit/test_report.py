@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
+
+from gpx_to_trip.models import DayPlan, Plan, PlannedStop, Source
 from gpx_to_trip.report import (
     BACKUPS_HEADING,
+    CLAIMS_HEADING,
     SECTIONS,
     StopCounts,
     backup_lines,
+    claim_lines,
     not_searched,
     report_template,
 )
@@ -145,3 +150,50 @@ def test_the_backups_are_written_per_stretch_by_code_and_unknown_stays_unknown()
     assert f"## {BACKUPS_HEADING}" in report
     assert report.index(f"## {SECTIONS[0][0]}") < report.index(f"## {BACKUPS_HEADING}")
     assert report.index(f"## {BACKUPS_HEADING}") < report.index(f"## {SECTIONS[1][0]}")
+
+
+def test_each_researched_stop_is_marked_by_the_checks_verdict():
+    """D-29: a lead reaches the report marked as one, by code, not by the prose."""
+    official = Source(
+        id="op",
+        title="Operator",
+        tier="official",
+        retrieved_at=datetime(2026, 11, 1, 12, 0),
+        applies_to="2026-11-05",
+    )
+    osm = Source(id="osm-1", title="Overpass query", tier="crowd_sourced")
+    stops = [
+        PlannedStop(name="Zamek", kind="attraction", at_km=12.0, source_ids=["op"]),
+        PlannedStop(name="Sklep", kind="resupply", at_km=30.0, source_ids=["osm-1"]),
+        PlannedStop(name="Bar", kind="meal", at_km=40.0),
+        PlannedStop(name="Rest stop", kind="rest", at_km=20.0, derived=True),
+        PlannedStop(name="Bardo", kind="attraction", candidate_id="c", resolution="position"),
+    ]
+    plan = Plan.model_validate(
+        {
+            "title": "t",
+            "request": {"title": "t", "track": "t.gpx", "default_start_time": "09:00"},
+            "days": [
+                DayPlan(
+                    day=1,
+                    date=date(2026, 11, 5),
+                    start_km=0.0,
+                    end_km=60.0,
+                    distance_km=60.0,
+                    stops=stops,
+                ).model_dump()
+            ],
+            "sources": [official.model_dump(), osm.model_dump()],
+        }
+    )
+
+    lines = claim_lines(plan)
+
+    assert lines == [
+        "- Day 1, Zamek (km 12.0): verified for the day by an official source; cites official.",
+        "- Day 1, Sklep (km 30.0): a lead, not verified for the day; cites crowd_sourced.",
+        "- Day 1, Bar (km 40.0): no source cited.",
+    ]
+    report = report_template("r", 1, "plans/plan-v1.json", 1, [], backups=[], claims=lines)
+    assert report.index(f"## {BACKUPS_HEADING}") < report.index(f"## {CLAIMS_HEADING}")
+    assert report.index(f"## {CLAIMS_HEADING}") < report.index(f"## {SECTIONS[1][0]}")

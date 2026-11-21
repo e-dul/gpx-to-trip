@@ -598,12 +598,14 @@ def _check_claims_have_sources(plan: Plan) -> CheckResult:
     A stop a rule placed is exempt: it is a calculated position, not a claim
     about the world, and it has no source because none exists. Requiring one
     would make inventing a source record the easiest way to pass, which is the
-    failure the source rules exist to prevent (D-12, D-14).
+    failure the source rules exist to prevent (D-12, D-14). A rider's line
+    §3.1 resolved to a position is exempt for the same reason (D-29): it names
+    no place to cite.
     """
     unsourced: list[dict[str, Any]] = []
     for day in plan.days:
         for stop in day.stops:
-            if stop.derived:
+            if stop.derived or stop.resolution == "position":
                 continue
             if stop.kind != "other" and not stop.source_ids:
                 unsourced.append({"day": day.day, "kind": "stop", "name": stop.name})
@@ -878,7 +880,11 @@ def _check_claims_are_verified_or_leads(plan: Plan) -> CheckResult:
     else is a lead, and a lead in a plan is not a defect -- it is the normal
     state of most of what research finds. What would be a defect is a lead
     indistinguishable from a settled claim, so this reports which entries rest
-    on one and why, and leaves what to do about it above the code (D-28).
+    on one and why, and leaves what to do about it above the code (D-28). The
+    report marks each lead from the same verdict (``Plan.researched_stops``),
+    so a lead can no longer read as settled: leads pass, counted in the
+    message, and only an official source whose period cannot be tested warns,
+    since that page can be read again for the ride date (D-29).
 
     The reason this check exists at all: §5 hands a worker the discovery pass's
     own ``opening_hours`` as a claim to verify, and handing over a time invites
@@ -890,56 +896,48 @@ def _check_claims_are_verified_or_leads(plan: Plan) -> CheckResult:
     a bar about the ride date has nothing to test and applying it would make
     every plan warn about the one thing it is careful not to claim.
     """
-    sources = {source.id: source for source in plan.sources}
     leads: list[dict[str, Any]] = []
     untestable: list[dict[str, Any]] = []
+    for day, stop, verdict in plan.researched_stops():
+        # Carrying no source at all is claims_have_sources' finding, not this
+        # one's: reporting it twice would make one fault look like two.
+        if verdict not in ("lead", "untestable"):
+            continue
+        cited = [s for s in plan.sources if s.id in stop.source_ids]
+        entry = {
+            "day": day.day,
+            "kind": "stop",
+            "name": stop.name,
+            "date": day.date.isoformat() if day.date else None,
+            "tiers": sorted({source.tier for source in cited}),
+            "source_ids": list(stop.source_ids),
+        }
+        (leads if verdict == "lead" else untestable).append(entry)
 
-    for day in plan.days:
-        entries = [("stop", stop.name, stop.source_ids) for stop in day.stops if not stop.derived]
-
-        for kind, name, source_ids in entries:
-            cited = [sources[source_id] for source_id in source_ids if source_id in sources]
-            if not cited:
-                # Carrying no source at all is claims_have_sources' finding,
-                # not this one's: reporting it twice would make one fault look
-                # like two.
-                continue
-            verdicts = [source.verifies(day.date) for source in cited]
-            if any(verdict is True for verdict in verdicts):
-                continue
-            entry = {
-                "day": day.day,
-                "kind": kind,
-                "name": name,
-                "date": day.date.isoformat() if day.date else None,
-                "tiers": sorted({source.tier for source in cited}),
-                "source_ids": list(source_ids),
-            }
-            if any(verdict is None for verdict in verdicts):
-                untestable.append(entry)
-            else:
-                leads.append(entry)
-
-    if leads or untestable:
-        counted = len(leads) + len(untestable)
-        reasons = []
-        if leads:
-            reasons.append(f"{len(leads)} rest only on leads")
-        if untestable:
-            reasons.append(
-                f"{len(untestable)} cite an official source whose period cannot be tested "
-                "against the ride date"
-            )
+    detail = {"leads": leads, "period_untestable": untestable}
+    if untestable:
         return CheckResult(
             "claims_verified_or_leads",
             "warn",
             (
-                f"{counted} researched entries are not verified for the day they are planned "
-                f"for: {'; '.join(reasons)}. Verification is an official source, used, "
-                "retrieved, whose applies_to covers that date (D-29); the rest are leads and "
-                "the plan has to carry them as leads."
+                f"{len(untestable)} researched entries cite an official source whose period "
+                "cannot be tested against the day they are planned for"
+                + (f", and {len(leads)} rest on leads" if leads else "")
+                + ". Verification is an official source, used, retrieved, whose applies_to "
+                "covers that date (D-29): read the official page again for the ride date."
             ),
-            {"leads": leads, "period_untestable": untestable},
+            detail,
+        )
+    if leads:
+        return CheckResult(
+            "claims_verified_or_leads",
+            "pass",
+            (
+                f"{len(leads)} researched entries rest on leads, which the report marks as "
+                "leads; no official source verifies them for the day they are planned for "
+                "(D-29)."
+            ),
+            detail,
         )
     return CheckResult(
         "claims_verified_or_leads",
@@ -1147,8 +1145,7 @@ def _check_plan_inputs_are_current(superseded: list[dict[str, str]] | None) -> C
             "warn",
             (
                 f"{len(superseded)} document(s) this plan was built from have been revised: "
-                f"{listed}. Re-run the steps from the earliest of them, or record why the "
-                "revision does not change this plan."
+                f"{listed}. Re-run the steps from the earliest of them."
             ),
             {"superseded": superseded},
         )

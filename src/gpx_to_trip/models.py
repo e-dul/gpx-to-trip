@@ -81,6 +81,10 @@ Claim = Literal["identity", "access", "visit_forms", "hours", "visit_minutes", "
 # apply* -- a park, a ruin seen from the road -- which is neither a lead nor
 # verified. A closure is ``contradicted`` on identity or access.
 ClaimStatus = Literal["unasked", "lead", "confirmed", "contradicted", "not_found", "not_applicable"]
+# D-29's reading of one researched stop's cited sources against its day:
+# ``untestable`` is an official, used, retrieved source whose period cannot be
+# tested, and ``unsourced`` a stop that cites no source the plan holds.
+StopVerdict = Literal["verified", "lead", "untestable", "unsourced"]
 
 
 class StrictModel(BaseModel):
@@ -1708,6 +1712,34 @@ class Plan(StrictModel):
     def source_ids(self) -> set[str]:
         """Identifiers of every recorded source."""
         return {source.id for source in self.sources}
+
+    def researched_stops(self) -> list[tuple[DayPlan, PlannedStop, StopVerdict]]:
+        """Each stop that makes a claim about a place, with D-29's verdict on it.
+
+        ``validate-plan`` and the report both read this, so the report marks a
+        lead exactly where ``claims_verified_or_leads`` finds one (D-29). A
+        stop a rule placed (``derived``) and a line §3.1 resolved to a
+        position make no claim about a place, and are left out.
+        """
+        sources = {source.id: source for source in self.sources}
+        stops: list[tuple[DayPlan, PlannedStop, StopVerdict]] = []
+        for day in self.days:
+            for stop in day.stops:
+                if stop.derived or stop.resolution == "position":
+                    continue
+                cited = [sources[i] for i in stop.source_ids if i in sources]
+                verdicts = [source.verifies(day.date) for source in cited]
+                verdict: StopVerdict
+                if not cited:
+                    verdict = "unsourced"
+                elif True in verdicts:
+                    verdict = "verified"
+                elif None in verdicts:
+                    verdict = "untestable"
+                else:
+                    verdict = "lead"
+                stops.append((day, stop, verdict))
+        return stops
 
 
 class ClaimFinding(StrictModel):

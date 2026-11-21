@@ -797,6 +797,8 @@ the documents that version was built from. **Edit that file in place**: the
 prose is yours, the structure is not, and the notice is not yours to retype or
 reword. The *Backups between stops* section is written whole from the
 plan's `backups` (D-88): it has no marker, and a backup is not a stop to add.
+So is *Verified and leads*, each researched stop marked by the verdict
+`claims_verified_or_leads` reads (D-29): carry a lead in the prose as one.
 
 **Each section's `TO WRITE` marker states what that section has to carry.**
 Read them in the file rather than from here; they are the requirement, and

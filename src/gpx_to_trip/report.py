@@ -23,6 +23,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from .models import Plan
 from .places import CATEGORIES
 
 REQUIRED_NOTICE = (
@@ -45,6 +46,10 @@ REGISTER_HEADING = "Source register"
 # The section code writes whole, after the plan's: the backups between stops
 # (D-88, A-20). No marker, since no prose is asked for in it.
 BACKUPS_HEADING = "Backups between stops"
+
+# The section code writes whole after the backups: each researched stop marked
+# verified or a lead by the verdict validate-plan reads (D-29). No marker.
+CLAIMS_HEADING = "Verified and leads"
 
 # Each section, and what the report has to carry in it. The requirement is
 # written into the file rather than left in the instructions a run was given:
@@ -185,6 +190,34 @@ def backup_lines(plan: Mapping[str, Any]) -> list[str]:
     return lines
 
 
+_VERDICT_TEXT = {
+    "verified": "verified for the day by an official source",
+    "lead": "a lead, not verified for the day",
+    "untestable": "an official source whose period cannot be tested against the day",
+    "unsourced": "no source cited",
+}
+
+
+def claim_lines(plan: Plan) -> list[str]:
+    """One line per researched stop, marked by D-29's verdict on its sources.
+
+    The verdict is ``Plan.researched_stops``', the one ``claims_verified_or_leads``
+    reads, so the report marks a lead exactly where the check finds one rather
+    than leaving the marking to the prose.
+    """
+    tiers = {source.id: source.tier for source in plan.sources}
+    lines = []
+    for day, stop, verdict in plan.researched_stops():
+        cited = sorted({tiers[i] for i in stop.source_ids if i in tiers})
+        at = f" (km {stop.at_km:.1f})" if stop.at_km is not None else ""
+        lines.append(
+            f"- Day {day.day}, {stop.name}{at}: {_VERDICT_TEXT[verdict]}"
+            + (f"; cites {', '.join(cited)}" if cited else "")
+            + "."
+        )
+    return lines
+
+
 @dataclass(frozen=True)
 class StopCounts:
     """What a plan's stops are, by granularity, as the report's header states it.
@@ -231,6 +264,7 @@ def report_template(
     stops: StopCounts | None = None,
     unsearched: Sequence[tuple[str, str]] | None = None,
     backups: Sequence[str] | None = None,
+    claims: Sequence[str] | None = None,
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
@@ -249,6 +283,9 @@ def report_template(
 
     ``backups`` are :func:`backup_lines`, written whole under their own heading
     after the plan's section. None where the plan could not be read.
+
+    ``claims`` are :func:`claim_lines`, written whole after the backups. None
+    where the plan could not be read as a plan.
     """
     lines = [
         f"# Trip report — version {version}",
@@ -292,4 +329,11 @@ def report_template(
         lines += [MARKER.format(intent), ""]
         if heading == SECTIONS[0][0] and backups is not None:
             lines += [f"## {BACKUPS_HEADING}", "", *(backups or ["- The plan has no days."]), ""]
+        if heading == SECTIONS[0][0] and claims is not None:
+            lines += [
+                f"## {CLAIMS_HEADING}",
+                "",
+                *(claims or ["- The plan has no researched stops."]),
+                "",
+            ]
     return "\n".join(lines)

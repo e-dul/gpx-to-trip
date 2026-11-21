@@ -119,6 +119,13 @@ applied to a period. An overnight area is out of scope: it is not a dated
 claim, and the plan is careful never to assert that accommodation there exists.
 The check reports; what to do about a lead stays above the code (D-28).
 
+**A lead is marked by code, and passes** (amended 2026-11-21). The report's
+*Verified and leads* marks each researched stop from the check's own verdict,
+so the check passes on leads and warns only on an untestable period. A
+position stop (`resolution: position`) makes no claim about a place and is
+left out of both source checks. Reason: every run since 11-18 warned here (3
+of 4 stops in slice 8d's closing run) while nothing marked a lead.
+
 **A retrieval count is not the standard.** L-08 measured one run settling more
 than another while finishing with two of its twelve retrievals unspent, so a
 quota measures spending and not adequacy. Depth is spent where a lead has to

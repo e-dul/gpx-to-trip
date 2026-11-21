@@ -578,30 +578,29 @@ its own), and `runs.py` over its module budget (part 3).
    - Procedure §7 takes the lessons in the file, which are only those no
      other layer states.
 7. **Warnings that teach a reader to skip warnings.**
-   - **Carried every round.** `claims_verified_or_leads` warns in every run,
-     because D-29 asks for an official source covering the ride date and no
-     rural shop or sight publishes one: 5–7 entries a plan on the second route,
-     and 3 of 4 stops in slice 8d's closing run
-     (`20261120T075846Z-single-day-alt`, every one `crowd_sourced`).
-     `claims_have_sources` can still warn on a rider's own position stop — the
-     Old Town walk, the Bardo and Świdnica walks, "1.5h to walk around
-     Świdnica" in slice 7e's run 2 — which has nothing to cite by nature: it
-     exempts only a `derived` stop and kind `other`
-     ([validate.py:565](../../src/gpx_to_trip/validate.py#L565)); 8d's closing
-     run carried no such stop and passed it. Exempting a rider's line by
-     inference (a `candidate_id` and no discovered place) is one more
-     assumption about what a stop is; to consider: a rider's line as a source
-     of its own kind, against an exemption in the check (owner, 2026-11-14).
-   - **`plan_inputs_are_current` reads the fields a document used** (P1-14).
-     It warns on every run that follows procedure §5, whose post-research
-     reply is a new request version: the ranking and the research plan then
-     read as built on superseded versions although v3 changed only
-     `mandatory_stops`. `superseded_inputs` (runs.py) walks `derived_from`
-     alone (checked 2026-11-20). Each document kind names the request fields it
-     reads (ranking: `interests`, `interest_categories`, `resupply_every`,
-     `declined_places`; research plan: `preferences`; stop candidates:
-     `mandatory_stops`, `locked_decisions`), and a newer version makes it stale
-     only where one of them changed.
+   Every validation since 11-18 warns on `claims_verified_or_leads` and
+   `plan_inputs_are_current`; `20261118T172107Z` on `claims_have_sources` too.
+   **Done 2026-11-21, package 0.22.0** (scope owner, 2026-11-21; D-29
+   amended):
+   - **a. `claims_have_sources` exempts a position stop** (`resolution:
+     position`), beside a `derived` one: it names no place to cite. Replayed,
+     `20261118T172107Z`'s warning on the Bardo and Świdnica walks passes. A
+     rider's line as a source record of its own was rejected (D-12).
+   - **b. The report marks each researched stop** verified, lead, untestable
+     or unsourced (*Verified and leads*, written by `save-report`) from
+     `Plan.researched_stops`, the verdict `claims_verified_or_leads` reads; the
+     check passes on leads and warns only on an untestable period. Replayed on
+     `20261120T075846Z-single-day-alt`: pass, "3 researched entries rest on
+     leads", and the section lists the four stops.
+   - **c. `plan_inputs_are_current`: the message only.** "Or record why the
+     revision does not change this plan" is removed: nothing reads such a
+     record. The request filter (each kind names the request fields it reads)
+     was built, replayed and reverted: it cleared nothing in any of the four
+     recorded runs since 11-18. In 8d's closing run `request-record-v1` is
+     also read by `stages-v1` and `stop-candidates-v1`, which read the whole
+     request and which v3's `mandatory_stops` line rightly made stale; the
+     other three runs list only request versions, read the same way. P1-14
+     moves to slice-9b.md item 9.
 
 ## Part 3 — the code organisation, and what is left
 

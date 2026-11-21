@@ -45,9 +45,11 @@ from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, 
 from .ranking import apply_ranking, read_ranking
 from .report import (
     BACKUPS_HEADING,
+    CLAIMS_HEADING,
     SECTIONS,
     StopCounts,
     backup_lines,
+    claim_lines,
     not_searched,
     report_template,
 )
@@ -2130,6 +2132,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
 
     stops = None
     backups = None
+    claims = None
     if plan_relative is not None:
         try:
             plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
@@ -2138,6 +2141,12 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         except (OSError, ValueError):
             # The header then states no granularity rather than a wrong one.
             stops = backups = None
+        else:
+            try:
+                claims = claim_lines(Plan.model_validate(plan_document))
+            except ValueError:
+                # A plan an older package saved: the section is left out, not guessed.
+                claims = None
 
     unsearched = _plan_pass_unsearched(run, built_from)
 
@@ -2153,6 +2162,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             stops,
             unsearched,
             backups,
+            claims,
         ),
         directory="",
         suffix=".md",
@@ -2170,7 +2180,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "not_searched": None if unsearched is None else [name for name, _ in unsearched],
         "sections": [heading for heading, _ in SECTIONS]
         + (["To refine with the rider"] if stops is not None and stops.areas else [])
-        + ([BACKUPS_HEADING] if backups is not None else []),
+        + ([BACKUPS_HEADING] if backups is not None else [])
+        + ([CLAIMS_HEADING] if claims is not None else []),
         "markers": len(SECTIONS) + (1 if stops is not None and stops.areas else 0),
         "stops": None
         if stops is None

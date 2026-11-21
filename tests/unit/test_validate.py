@@ -772,10 +772,15 @@ def test_a_claim_resting_only_on_the_discovery_query_is_a_lead():
     )
 
     report = validate_plan(plan)
-    assert _checks(report)["claims_verified_or_leads"] == "warn"
+    # A lead is the normal state of research and the report marks it (D-29):
+    # it passes, named in the detail, rather than warning every run.
+    assert _checks(report)["claims_verified_or_leads"] == "pass"
     lead = _check(report, "claims_verified_or_leads").detail["leads"][0]
     assert lead["name"] == "Zamek"
     assert lead["tiers"] == ["crowd_sourced"]
+    assert (
+        "1 researched entries rest on leads" in _check(report, "claims_verified_or_leads").message
+    )
 
 
 def test_an_official_source_for_another_season_does_not_verify_the_ride_date():
@@ -788,7 +793,7 @@ def test_an_official_source_for_another_season_does_not_verify_the_ride_date():
     )
 
     report = validate_plan(plan)
-    assert _checks(report)["claims_verified_or_leads"] == "warn"
+    assert _checks(report)["claims_verified_or_leads"] == "pass"
     assert _check(report, "claims_verified_or_leads").detail["leads"][0]["date"] == "2026-11-05"
 
 
@@ -822,9 +827,34 @@ def test_a_period_that_cannot_be_tested_is_reported_as_untestable():
     )
 
     report = validate_plan(plan)
+    assert _checks(report)["claims_verified_or_leads"] == "warn"
     detail = _check(report, "claims_verified_or_leads").detail
     assert detail["leads"] == []
     assert detail["period_untestable"][0]["name"] == "Zamek"
+
+
+def test_a_riders_line_resolved_to_a_position_needs_no_source():
+    """Run `20261118T172107Z`: the Bardo and Swidnica walks warned for citing nothing.
+
+    A position names no place, so it has nothing to cite and makes no dated
+    claim; a line resolved to a place is still checked (D-29).
+    """
+    walk = PlannedStop(
+        name="30min in Bardo to see the Town",
+        kind="attraction",
+        at_km=0.0,
+        candidate_id="stop-walk",
+        resolution="position",
+    )
+    cafe = PlannedStop(name="Cafe", kind="meal", candidate_id="stop-cafe", resolution="place")
+    plan = _plan([_day(date=date(2026, 11, 5), stops=[walk])], sources=[Source(id="s1", title="x")])
+    report = validate_plan(plan)
+    assert _checks(report)["claims_have_sources"] == "pass"
+    assert _checks(report)["claims_verified_or_leads"] == "pass"
+
+    plan = _plan([_day(stops=[walk, cafe])], sources=[Source(id="s1", title="x")])
+    entries = _check(validate_plan(plan), "claims_have_sources").detail["entries"]
+    assert [e["name"] for e in entries] == ["Cafe"]
 
 
 def test_a_day_with_no_date_cannot_verify_its_claims():
