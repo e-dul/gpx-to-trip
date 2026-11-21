@@ -11,7 +11,8 @@ Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
 imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` touch the network,
 only `runs`, `gpx_io` and `overpass_cache` read or write files, `geo` stands
-alone, and nothing calls a model — are asserted by
+alone, nothing calls a model, and this table lists every module below what it
+imports — are asserted by
 `tests/repo/test_architecture.py`.
 Today's import graph, line counts, models and checks are not kept here: `uv run
 python scripts/state_summary.py` writes them as an untracked snapshot of the
@@ -31,7 +32,6 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `route` | Route summaries and data-quality findings |
 | `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered |
 | `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload |
-| `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it |
 | `weights` | What a candidate is worth: tag weights and research |
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`; `models` re-exports them and holds `MODELS` |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment |
@@ -39,16 +39,17 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `overpass` | Querying OpenStreetMap; the only network code |
 | `overpass_cache` | Local cache of Overpass responses |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
+| `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it |
 | `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through |
 | `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind; what saving a plan computes (the sources it owes, the settles it does not carry, its version and day issues) and the day boundaries `export-days` cuts at |
 | `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40); what serves a stop's purpose near it, read and never applied (D-65) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |
-| `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, a worker result's review before it is saved (the brief it answers, the run's records it carries, every check), the prefetch a brief takes, and the merge of the workers' results onto those places |
 | `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78); the day a ranking is for and its issues |
+| `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-52, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80); which candidates a call fetches, and each fetch's source record and entries |
@@ -123,12 +124,12 @@ bytes, with about 4 bytes to a token.
 | procedure §1 | the request from the rider's words | LLM | the rider's words | `input/request-draft.json` | 1.9 KB | — |
 | | `save-request` (`request`) | tool | the draft; an amendment per correction | `input/request-record-v<N>.json` | 2.5–2.9 KB ×3 | 7.6 KB, 3 calls |
 | §2 | `inspect-route` (`route`, `geo`) | tool | the track | `route/profile-<track>.json` | 27 KB | 4.8 KB |
-| §3 | `find-places-along-route` (`survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
+| §3 | `find-places-along-route` (`discovery`, `survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
 | §3.1 | reading the rider's stop lines | LLM | the request record | `stops/readings.json` | 0.4 KB | — |
 | | `resolve-stops` (`resolve`) | tool | the readings, the request, the pass | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
-| §4 | `propose-stages` (`stages`, `stops`, `schedule`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
+| §4 | `propose-stages` (`stages`, `variants`, `stops`, `schedule`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
 | | choosing a variant | LLM | the proposal's response | `stages/selection-draft.json` | 1.0 KB | — |
-| | `select-variant` | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |
+| | `select-variant` (`variants`) | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |
 | §4.1 | `rank-candidates` (`ranking`) | tool | the selection, the pass, the request | `places/ranking-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
 | | `prefetch-references` (`prefetch`) | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
 | | the research question to the rider | LLM | the ranking's and prefetch's responses | a request amendment | 0.2 KB | — |
@@ -139,12 +140,12 @@ bytes, with about 4 bytes to a token.
 | | `merge-research` (`research`) | tool | every result, the plan | `workers/merged-candidates-v<N>.json` | 13.2 KB | 3.2 KB |
 | §6 | the adjustments | LLM | the selection's `days`, `query-break` | `stages/adjustment-draft.json` | 0.6 KB | — |
 | | `query-break` | tool | the selection, its adjustment applied again (D-94), the pass | nothing | — | 12.5 KB, 2 calls |
-| | `adjust-variant` (`stages`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | the adjustments only (D-94), the draft's 0.6 KB | 8.4 KB, 2 calls |
+| | `adjust-variant` (`stages`, `variants`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | the adjustments only (D-94), the draft's 0.6 KB | 8.4 KB, 2 calls |
 | §7 | the day judgement and the plan draft | LLM | the responses above | `plans/day-1-judgement.json`, `plans/plan-draft.json` | 0.7 + 1.2 KB | — |
 | | `save-plan` (`assemble`) | tool | the draft, the adjustment applied again, the judgements, the request, the stop candidates | `plans/plan-v<N>.json` | 38 KB | 1.7 KB |
 | §8 | `validate-plan` (`validate`) | tool | the plan, its request, stop candidates and worker results | `validation/validation-<NNN>.json` | 6.1 KB | 6.6 KB |
 | §9 | `save-report` (`report`), then the prose | tool, then LLM | the plan and its verdict | `report-v<N>.md` | 9.0 KB | 1.1 KB |
-| | `export-days` (`gpx_io`) | tool | the track, the plan | `exports/day-<n>-<NNN>.gpx` | 168 KB | 0.9 KB |
+| | `export-days` (`assemble`, `gpx_io`) | tool | the track, the plan | `exports/day-<n>-<NNN>.gpx` | 168 KB | 0.9 KB |
 | | `close-run` (`runs`) | tool | the event log | the manifest's status | — | 4.3 KB |
 
 What the coordinator carries besides: SKILL.md (50 KB) and the procedure

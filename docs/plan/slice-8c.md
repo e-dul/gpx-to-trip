@@ -740,6 +740,26 @@ its own), and `runs.py` over its module budget (part 3).
      the against-the-previous-commit method d used.
 2. **The architecture document's module list rewritten** for the new
    packages (1.7), and 2.3's comparison against a topic's module made.
+   **Done 2026-11-21, package 0.23.1**, a patch: no command, artifact or run
+   record changed.
+   - The table's rows were renamed in place by 3.1 b–d; what had drifted was
+     its order. `route_table` imports `pacing` and `variants` imports
+     `ranking`, both listed below them; each moved under what it imports.
+     `test_the_package_table_lists_each_module_below_what_it_imports` now
+     holds the order and that every module has a row (a `models` submodule
+     under `models`, a group under `cli.<group>`). The flow table names the
+     modules 3.1 d moved logic into: `discovery`, `variants`, and `assemble`
+     for `export-days`.
+   - **The comparison** (2.3's method, 0.23.1): the source of the classes
+     behind each draft the skill names, against `schema --model` compact.
+     `request-record` 24.8 KB of source (10 classes) against a 19.5 KB schema
+     and a 1.3 KB example; `worker-result` 14.0 against 9.9 and 1.7;
+     `research-plan` 9.0 against 7.5; `stage-adjustment` 3.4 against 3.2;
+     `day-judgement` 3.3 against 3.0; `stage-selection` 1.1 against 1.5. The
+     topic's whole module, which a reader would open, is 10–34 KB
+     (`models/request.py` 28.7, `research.py` 33.6). Reading a topic's module
+     is never the lighter form: the schema, and the example where there is
+     one, stay what a writer reads (D-92).
 3. **The form of a stop line made from an answer** (P1-23, pass 8b-1; not yet
    in the procedure, checked 2026-11-20), stated once in procedure § Reading
    user input and one line in the skill: an answer that completes a line is

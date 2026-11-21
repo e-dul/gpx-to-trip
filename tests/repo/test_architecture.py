@@ -1,8 +1,9 @@
 """The package's import rules, asserted rather than described.
 
 docs/development/architecture.md § The package lists today's edges; this file holds the
-rules those edges follow, each for a reason the edge list cannot state. A new
-import that keeps to them needs no change here. One that breaks one is a
+rules those edges follow, each for a reason the edge list cannot state, and
+holds the table's order to the graph. A new import that keeps to them needs no
+change here, unless it reaches down the table, which then is reordered. One that breaks one is a
 design change, and is argued in a `D-` entry before the rule is edited.
 """
 
@@ -243,3 +244,39 @@ def test_the_models_submodules_run_one_way():
     assert "models.base" in submodules
     assert not GRAPH["models.base"] & submodules
     assert not {module for module in submodules if "models" in GRAPH[module]}
+
+
+ARCHITECTURE = REPO_ROOT / "docs" / "development" / "architecture.md"
+
+
+def _row(module: str) -> str:
+    """The table row a module is listed under: a submodule under its package, a group under ``cli.<group>``."""
+    if module.startswith("models."):
+        return "models"
+    if module in GROUPS:
+        return "cli.<group>"
+    return module
+
+
+def test_the_package_table_lists_each_module_below_what_it_imports():
+    """The table in architecture.md § The package is an order of the import graph, and complete.
+
+    The document says each module depends only on those above it; this holds
+    it, so an import that reaches down the table is a reordering of the table.
+    """
+    text = ARCHITECTURE.read_text(encoding="utf-8")
+    section = text.split("## The package", 1)[1].split("\n## ", 1)[0]
+    rows = [line.split("`")[1] for line in section.splitlines() if line.startswith("| `")]
+    position = {row: index for index, row in enumerate(rows)}
+    listed = {_row(module) for module in GRAPH} - {"cli", "__init__"}
+    assert listed == set(position), listed ^ set(position)
+    upward = sorted(
+        f"{module} -> {dependency}"
+        for module in GRAPH
+        if _row(module) in position
+        for dependency in GRAPH[module]
+        if _row(dependency) in position
+        and _row(dependency) != _row(module)
+        and position[_row(dependency)] > position[_row(module)]
+    )
+    assert not upward
