@@ -23,6 +23,7 @@ either way.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,16 +40,19 @@ from .models import (
     TripRequest,
     candidate_id,
 )
-from .result import Issue
+from .result import Issue, Refusal
 
 __all__ = [
     "RequestReview",
     "accounted_fields",
     "amend_record",
+    "drafted_record",
     "example_record",
     "lock_issues",
     "plan_input_issues",
+    "refusal_reason",
     "review_request",
+    "save_issues",
     "set_fields",
     "spare_time_issues",
 ]
@@ -764,3 +768,58 @@ def example_record() -> dict[str, Any]:
         source="conversation",
     )
     return record.model_dump(mode="json", exclude_defaults=True)
+
+
+def drafted_record(
+    payload: Any, source: str, previous: RequestRecord | None, amend: bool
+) -> tuple[RequestRecord | None, list[Issue]]:
+    """The record a ``save-request`` draft makes, or None with why it cannot be made.
+
+    An amendment applies to ``previous``, the run's newest version, which it
+    needs. A whole record stands on its own; a bare ``TripRequest``, which a
+    rider who wrote their own file hands over, is accepted with ``source`` and
+    accounted for by nothing, which the review says.
+    """
+    if amend:
+        if previous is None:
+            raise Refusal(
+                "amend_without_request",
+                "This run holds no request record to amend. Save the whole record first.",
+            )
+        return amend_record(previous, RequestAmendment.model_validate(payload))
+    if isinstance(payload, dict) and "request" not in payload:
+        payload = {"request": payload, "source": source}
+    return RequestRecord.model_validate(payload), []
+
+
+def save_issues(
+    record: RequestRecord,
+    previous: RequestRecord | None,
+    previous_path: str | None,
+    track_found: bool,
+) -> list[Issue]:
+    """What saving ``record`` finds: the review, and every lock of the version before it (D-72)."""
+    return [
+        *review_request(record, track_found=track_found).issues,
+        *lock_issues(previous, record, previous_path),
+    ]
+
+
+# Why a record was refused, in the terms of the check that refused it.
+REFUSAL_REASONS = {
+    "request_field_without_provenance": "a value in it is accounted for by nothing",
+    "request_field_stated_and_assumed": "a field is recorded as both stated and assumed",
+    "request_decision_assumed": "a decision only the rider can make was assumed",
+    "request_preferred_exceeds_max": "its preferred limit is past its own maximum",
+    "request_track_not_found": "its track does not resolve to a readable file",
+    "request_lock_dropped": "it drops a locked decision the rider did not release",
+    "request_lock_released_and_kept": "a locked decision is both released and kept",
+}
+
+
+def refusal_reason(issues: Sequence[Issue]) -> str:
+    """Why the record was refused, in the terms of the checks that refused it."""
+    reasons = [
+        REFUSAL_REASONS.get(issue.code, issue.code) for issue in issues if issue.severity == "error"
+    ]
+    return "; ".join(dict.fromkeys(reasons))

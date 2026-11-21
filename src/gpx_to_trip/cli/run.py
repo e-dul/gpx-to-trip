@@ -8,8 +8,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from ..models import RequestAmendment, RequestRecord
-from ..request import amend_record, lock_issues, review_request, set_fields
+from ..models import RequestRecord
+from ..request import drafted_record, refusal_reason, save_issues, set_fields
 from ..result import Issue, Result
 from ..runs import (
     DEFAULT_RUNS_DIR,
@@ -283,26 +283,11 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         previous = RequestRecord.model_validate(
             json.loads((run.path / previous_path).read_text(encoding="utf-8"))
         )
-    if args.amend:
-        if previous is None:
-            return Result.input_error(
-                "save-request",
-                "amend_without_request",
-                "This run holds no request record to amend. Save the whole record first.",
-            )
-        amended, refused = amend_record(previous, RequestAmendment.model_validate(payload))
-        if amended is None:
-            return Result.from_issues(
-                "save-request", "Refused to amend the request. Nothing was written.", None, refused
-            )
-        record = amended
-    else:
-        if isinstance(payload, dict) and "request" not in payload:
-            # A bare TripRequest, which a rider who wrote their own file hands
-            # over. It is accepted and accounted for by nothing, which the
-            # review says.
-            payload = {"request": payload, "source": str(args.record)}
-        record = RequestRecord.model_validate(payload)
+    record, refused = drafted_record(payload, str(args.record), previous, args.amend)
+    if record is None:
+        return Result.from_issues(
+            "save-request", "Refused to amend the request. Nothing was written.", None, refused
+        )
 
     # Whether the track resolves is decided here, where the filesystem is, and
     # refused here too: a path that resolves to nothing fails at §2 and at
@@ -310,15 +295,12 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
     # has spent a query or a retrieval on it.
     track = Path(record.request.track)
     resolved = track if track.is_absolute() else Path.cwd() / track
-    review = review_request(record, track_found=resolved.is_file())
-    # A new version keeps every lock of the one before it, or names the lock
-    # the rider released (D-72).
-    issues = [*review.issues, *lock_issues(previous, record, previous_path)]
+    issues = save_issues(record, previous, previous_path, resolved.is_file())
     if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
             "save-request",
             (
-                f"Refused to save the request: {_refusal(issues)}. Nothing was "
+                f"Refused to save the request: {refusal_reason(issues)}. Nothing was "
                 "written, and the fix is to ask the rider rather than to fill the field in."
             ),
             None,
@@ -372,25 +354,6 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         ),
     }
     return Result.from_issues("save-request", message, data, issues)
-
-
-REFUSAL_REASONS = {
-    "request_field_without_provenance": "a value in it is accounted for by nothing",
-    "request_field_stated_and_assumed": "a field is recorded as both stated and assumed",
-    "request_decision_assumed": "a decision only the rider can make was assumed",
-    "request_preferred_exceeds_max": "its preferred limit is past its own maximum",
-    "request_track_not_found": "its track does not resolve to a readable file",
-    "request_lock_dropped": "it drops a locked decision the rider did not release",
-    "request_lock_released_and_kept": "a locked decision is both released and kept",
-}
-
-
-def _refusal(issues: list[Issue]) -> str:
-    """Why the record was refused, in the terms of the check that refused it."""
-    reasons = [
-        REFUSAL_REASONS.get(issue.code, issue.code) for issue in issues if issue.severity == "error"
-    ]
-    return "; ".join(dict.fromkeys(reasons))
 
 
 def add_subcommands(subparsers: Any) -> None:

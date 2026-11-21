@@ -680,11 +680,33 @@ its own), and `runs.py` over its module budget (part 3).
      file was 3,512. Package 0.22.3, a patch: the unbudgeted-topic message
      names `models/research.py`; no command, artifact or run record changed.
    - **d. The handlers take the shape** docs/development/tools.md § How a
-     command is built states: parse, resolve, call, wrap. The list, the order
-     and *Done when* are docs/plan/engineering.md § *The handlers take the
-     shape* (24 functions over `HANDLER_LINES` on 2026-11-21): the logic in
-     `cli/` moves first, then the handlers longest first, one group's module a
-     change. Independent of c; after b, so each move is between known files.
+     command is built states: parse, resolve, call, wrap. Done when no handler
+     holds a check or a calculation, each moved one tested in its core
+     module's test file; the budget stays a warning (24 functions over
+     `HANDLER_LINES` on 2026-11-21). One group's module a change.
+     **Done 2026-11-21, packages 0.22.4 to 0.22.7**, one group a change, each
+     replayed on `20261120T075846Z-single-day-alt` against the commit before
+     it, responses and written documents identical but for wall-clock
+     figures:
+     - **places** (20 calls): `discovery` (new) and `resolve`; a core
+       function refuses through `result.Refusal`, which `main` turns into the
+       same `input_error`.
+     - **plan** (25 calls, 17 documents): `research.review_worker_result`,
+       `assemble` (saving a plan, `export-days`' boundaries), `report`,
+       `TripRequest.date_of`.
+     - **research** (12 calls, 46 documents, the prefetch answered from the
+       run's recorded raws): `ranking`, `prefetch`, `stages.merge_window_km`.
+     - **stages** (17 calls then 9, 10 documents): `variants` (new), starting
+       from a fresh `propose-stages`, which reached `rank-candidates` and
+       `save-plan` from the selection that the 0.14.0 proposal had blocked.
+     - **run** (6 calls, 4 documents): `request.drafted_record`,
+       `save_issues`, `refusal_reason`.
+     20 functions in `cli/` are still over `HANDLER_LINES`, led by
+     `_handle_find_places` 228 (the fetch, the writes and the event log:
+     I/O the core may not do, and `cli.places` alone imports `overpass`).
+     What they keep is reads, writes and the response. A count or a number
+     a message or a document name rests on stays where it is (`passed` in
+     `validate-plan`'s message, a report's version).
    - **e. Old-version reading dropped, at a minor version** (owner,
      2026-11-21). D-48 says no run is migrated, yet the package still reads
      pre-0.14.0 documents while c041f8d's later removals added nothing, so a

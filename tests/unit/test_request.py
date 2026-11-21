@@ -718,3 +718,45 @@ def test_agreed_spare_time_quotes_the_rider_itself_and_needs_no_stated_key():
 
     assert "request_field_without_provenance" not in _codes(review)
     assert "request_provenance_names_no_value" not in _codes(review)
+
+
+def test_a_draft_becomes_a_whole_record_a_wrapped_bare_request_or_an_amendment():
+    import pytest
+
+    from gpx_to_trip.request import drafted_record
+    from gpx_to_trip.result import Refusal
+
+    whole = _record()
+    bare = whole.request.model_dump(mode="json")
+
+    record, refused = drafted_record(whole.model_dump(mode="json"), "draft.json", None, False)
+    assert record == whole and refused == []
+    wrapped, _ = drafted_record(bare, "rider.json", None, False)
+    assert wrapped.source == "rider.json" and wrapped.request == whole.request
+    with pytest.raises(Refusal) as nothing:
+        drafted_record({"set": {}}, "amend.json", None, True)
+    assert nothing.value.code == "amend_without_request"
+
+
+def test_a_refused_save_names_the_checks_that_refused_it_once_each():
+    from gpx_to_trip.request import refusal_reason, save_issues
+    from gpx_to_trip.result import Issue
+
+    def issue(code, severity="error"):
+        return Issue(code=code, severity=severity, message=code)
+
+    reason = refusal_reason(
+        [
+            issue("request_track_not_found"),
+            issue("request_track_not_found"),
+            issue("request_lock_dropped"),
+            issue("request_note", "info"),
+        ]
+    )
+
+    assert reason == (
+        "its track does not resolve to a readable file; "
+        "it drops a locked decision the rider did not release"
+    )
+    codes = {i.code for i in save_issues(_record(), None, None, track_found=False)}
+    assert "request_track_not_found" in codes

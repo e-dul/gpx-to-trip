@@ -632,79 +632,6 @@ is the right shape.
 3. **Until then, a new place-carrying model uses `Place`'s field names**, so
    the extraction is a move and not a rename. `StopCandidate` is the first.
 
-### The handlers take the shape docs/development/tools.md § How a command is built states
-
-Owner, 2026-11-14; scheduled as slice 8c Part 3 item 1 d, for what 1 a
-left. Every handler becomes
-parse, resolve, call, wrap: a check or a calculation a handler holds moves to
-the core module it is about, and the handler keeps the parser, the run reads,
-the call and the envelope. 1 a moved `research.worker_result_issues` out of
-`cli/plan.py` and made the core's file input and output a test; the rest is
-here. Measured 2026-11-21, 24 functions in `cli/` over `HANDLER_LINES` (60):
-
-- **Logic in the command line**, the first to move: `cli/places.py`
-  `_service_stretches` 105 and `_place_issues` 63; `cli/plan.py`
-  `_write_briefs` 101.
-- **Handlers that still compute**, longest first: `_handle_find_places` 239,
-  `_handle_save_worker_result` 204, `_handle_rank_candidates` 193,
-  `_handle_save_plan` 185, `_handle_prefetch` 181, `_handle_propose_stages`
-  172, `_handle_save_research_plan` 168, `_handle_merge_research` 161,
-  `_handle_select_variant` 125, `_handle_save_request` 117,
-  `_handle_query_places` 116, `_handle_save_report` 115; ten more between 61
-  and 85.
-- **Parsers and writers** (`_add_find_places` 97, `_log_query` 62,
-  `_write_route_bins` 61) can stay long: declaring options and writing a
-  document is the command line's job.
-
-**Done when** no handler holds a check or a calculation, each moved one tested
-in its core module's test file. The budget stays a warning, not the measure.
-Re-measured when the work starts, not taken from this list.
-
-**Progress.** `cli/places.py`, 2026-11-21: its checks, policies and
-arithmetic are `discovery` (new) and `resolve`; a core function refuses an
-input by raising `result.Refusal`, which `main` turns into the same
-`input_error`. `_handle_find_places` (242) is what is left of it: the fetch,
-the writes and the event log, an orchestration of I/O the core may not do
-(the file rule, and `cli.places` alone imports `overpass`). Next: `cli/plan.py`,
-then `research`, `stages`, `run`. Package 0.22.4, a patch; a replay of
-`20261120T075846Z-single-day-alt` against the previous commit gave identical
-responses and documents for every places command (20 calls).
-
-`cli/plan.py`, 2026-11-21: a worker result's review is
-`research.review_worker_result`, with the prefetch a brief takes and the
-merge's counts; what saving a plan computes, and `export-days`' boundaries,
-are `assemble`; the report's issues and sections are `report`;
-`TripRequest.date_of` is a day's date. A replay of the same run against the
-places commit (25 calls, 17 documents written) matched but for wall-clock
-figures. It could not reach `save-plan`'s selection path: the run's 0.14.0
-proposal carries a field the models no longer accept, so the settles and the
-judgements are covered by unit tests only. What the plan handlers keep is
-reads, writes and the response: `_handle_save_research_plan` 168,
-`_handle_save_plan` 161, `_handle_merge_research` 156,
-`_handle_save_worker_result` 148.
-
-`cli/research.py`, 2026-11-21: the day a ranking is for, its issues and
-`query-ranking`'s checks are `ranking`; which candidates a prefetch fetches,
-each fetch's source record and entries and the failed-fetch issue are
-`prefetch`; the merge window is `stages.merge_window_km`, which the stops'
-fold already computed the same way. A replay against the plan commit (12
-calls, 46 documents) matched but for elapsed times, `prefetch-references`
-answered from the run's 22 recorded raw responses. `rank-candidates` stopped
-at the 0.14.0 selection, as `save-plan` did.
-
-`cli/stages.py`, 2026-11-21: what the stage commands decide is `variants`
-(new): the proposal's checks and figures (`propose`), §4.1's readings, a
-selection's checks, the research an adjustment waits for, a break and its
-reach; a proposal's pacing is `variants.proposal_pacing`, which three modules
-repeated, and `stages` dates its days through `TripRequest.date_of`. A replay
-against 07a0364 that started from a fresh `propose-stages` reached what the
-0.14.0 proposal had blocked -- `select-variant`, `adjust-variant`,
-`query-break`, `rank-candidates` and `save-plan` built from the selection and
-its adjustment: 17 calls and 10 documents, identical but for `created_at`.
-Package 0.22.5. Then the response's views of a variant, its summary and its
-day rows with their quoted durations, moved to `variants` too (0.22.6; the
-stage chain replayed again, 9 calls, identical). Left: the run group.
-
 ## The interface
 
 ### Options declared more than once
@@ -763,7 +690,7 @@ directly, both reusing everything below the command line:
   signature and its models, so a new step is its core function plus a line.
   It stays harness-agnostic and keeps every call recorded, which is what §4.5
   asks. The cheapest of the three, and a natural end state for the thin
-  handlers (§ *The handlers take the shape*).
+  handlers (docs/plan/slice-8c.md Part 3 item 1 d, done).
 - **An MCP server over the same core.** The tools' input schemas come from the
   pydantic models the core already has, with no argparse; the harness still
   orchestrates; the run recording moves into the server's call wrapper. It is
