@@ -211,3 +211,18 @@ def test_a_break_is_found_by_its_id_and_measured_from_where_it_now_stands():
     assert placement["targets"] == {"meal": ["food"]}
     refusal = _refused("break_not_found", break_at, variant, "d1-rest-9.00h")
     assert "d1-meal-2.00h" in refusal.message
+
+
+def test_a_day_row_quotes_its_durations_and_copies_every_other_figure():
+    from gpx_to_trip.variants import day_rows
+
+    rider = PlannedStop(name="Fort", kind="attraction", at_km=12.0, candidate_id="stop-fort")
+    schedule = {"riding_time_h": 4.37, "stop_time_h": 1.0, "buffer_h": 0.0, "start_time": "09:00"}
+    (row,) = day_rows(_variant("v1", days=[_day(stops=[rider], schedule=schedule)]))
+
+    assert row["riding"] == {"minutes": 262, "text": "4 h 22 min"}
+    assert row["stop_time"] == {"minutes": 60, "text": "1 h"}
+    assert row["buffer"] == {"minutes": 0, "text": "0 min"}
+    assert row["total"] is None  # unknown stays unknown
+    assert row["start_time"] == "09:00"
+    assert row["stops"][0]["placed_by"] == "rider"

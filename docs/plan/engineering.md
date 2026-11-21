@@ -701,8 +701,9 @@ against 07a0364 that started from a fresh `propose-stages` reached what the
 0.14.0 proposal had blocked -- `select-variant`, `adjust-variant`,
 `query-break`, `rank-candidates` and `save-plan` built from the selection and
 its adjustment: 17 calls and 10 documents, identical but for `created_at`.
-Package 0.22.5. Left: `_handle_propose_stages` 147 (reads, the write, the
-response's day rows); the run group.
+Package 0.22.5. Then the response's views of a variant, its summary and its
+day rows with their quoted durations, moved to `variants` too (0.22.6; the
+stage chain replayed again, 9 calls, identical). Left: the run group.
 
 ## The interface
 

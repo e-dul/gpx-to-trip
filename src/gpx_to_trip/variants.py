@@ -21,6 +21,10 @@ over values (docs/development/tools.md § How a command is built):
   adjustment on research the newest plan's workers never entered (D-71);
   ``unapplied`` is the refusal of a set of adjustments that cannot be
   applied, none of them.
+- **What a response shows of a variant.** ``variant_summary`` and
+  ``day_rows``: each day with its clock times and one row per stop, copied
+  from the variant, a duration only rounded to the minute and written out so
+  the agent quotes it rather than converting it (D-34).
 - **A break's reach.** ``break_at`` finds a break and where its reach is
   measured from; ``break_reach`` lists what is in its window (D-60, D-86).
 
@@ -50,6 +54,7 @@ from .pacing import DEFAULT_FLAT_SPEED_KMH, TripPacing, trip_pacing
 from .ranking import interval_km
 from .result import Issue, Refusal
 from .route_table import ViewBin, route_view
+from .settlements import empty_reading
 from .stages import (
     StopContext,
     day_counts,
@@ -59,6 +64,7 @@ from .stages import (
     overnight_areas,
     propose_variants,
     route_windows,
+    spare_time,
     summary_issues,
     with_daylight,
 )
@@ -73,12 +79,14 @@ __all__ = [
     "check_buffer",
     "check_overnight",
     "check_selection",
+    "day_rows",
     "proposal_pacing",
     "propose",
     "removed_services",
     "research_not_merged",
     "unapplied",
     "variant_readings",
+    "variant_summary",
 ]
 
 
@@ -321,6 +329,133 @@ def _supplies_gap_readings(
                 }
             )
     return found
+
+
+# --- What a response shows of a variant ---------------------------------------
+
+
+def variant_summary(
+    variant: StageVariant, request: TripRequest, pacing: TripPacing, discovered: Discovered
+) -> dict[str, Any]:
+    """One variant as ``propose-stages`` returns it: its figures, readings, spare time, days.
+
+    Every other figure is in the proposal, which is sized for the next step
+    rather than for a model's context (D-02d).
+    """
+    return {
+        "variant_id": variant.variant_id,
+        "strategies": variant.strategies,
+        "area_based": variant.area_based,
+        "day_count": variant.day_count,
+        "meets_hard_limits": variant.meets_hard_limits,
+        "boundaries_km": [d.end_km for d in variant.days[:-1]],
+        "longest_day_km": variant.longest_day_km,
+        "longest_riding_day_h": variant.longest_riding_day_h,
+        "max_preferred_delta_km": variant.max_preferred_delta_km,
+        "preference_breaches": variant.preference_breaches,
+        "detour_m": variant.detour_m,
+        "readings": variant_readings(variant, request, pacing, discovered),
+        "spare_time": spare_time(variant, request.limits),
+        "days": day_rows(variant),
+    }
+
+
+def day_rows(variant: StageVariant) -> list[dict[str, Any]]:
+    """Each day of ``variant`` as the agent reads it: clock times and one row per stop.
+
+    What recorded runs opened a 110-250 KB stages or adjustment document for
+    with a script (D-02c), and what the agent
+    quotes to the rider instead of its own arithmetic. Every figure is copied
+    from the document, none is computed here -- a duration is only rounded to
+    the minute and written out -- and one a stop does not carry is null. ``break_id`` is the name an adjustment and ``query-break`` give a
+    rule-placed break, and null for any other stop.
+    """
+    characteristics = {c.day: c for c in variant.day_characteristics}
+    return [_day_row(day, characteristics.get(day.day)) for day in variant.days]
+
+
+def _day_row(day: DayPlan, characteristics: Any = None) -> dict[str, Any]:
+    schedule = day.schedule or {}
+    return {
+        "day": day.day,
+        "date": day.date.isoformat() if day.date else None,
+        "start_km": day.start_km,
+        "end_km": day.end_km,
+        "distance_km": day.distance_km,
+        "ascent_m": day.ascent_m,
+        "start_time": schedule.get("start_time"),
+        "riding_start_time": schedule.get("riding_start_time"),
+        # Buffer-free, as each stop's arrival is; finish_time and day_end_time
+        # include the buffer. None for a day saved before 0.15.0.
+        "end_arrival": schedule.get("end_arrival"),
+        "finish_time": schedule.get("finish_time"),
+        "day_end_time": schedule.get("day_end_time"),
+        "riding": _duration(schedule.get("riding_time_h")),
+        "stop_time": _duration(schedule.get("stop_time_h")),
+        "buffer": _duration(schedule.get("buffer_h")),
+        "total": _duration(schedule.get("total_time_h")),
+        "sunset": (schedule.get("daylight") or {}).get("sunset"),
+        "provisional": day.provisional,
+        # The day's windows by the settlement they are in, each name once
+        # however many categories' windows carry it (D-83).
+        "settlements": [
+            {"names": g.settlements, "km": [g.from_km, g.to_km], "categories": g.categories}
+            for g in (characteristics.settlements if characteristics is not None else [])
+        ],
+        "stops": [_stop_row(stop) for stop in day.stops],
+    }
+
+
+def _stop_row(stop: PlannedStop) -> dict[str, Any]:
+    placement = stop.placement
+    hours = placement.hours if placement is not None else None
+    return {
+        "break_id": stop.break_id,
+        "name": stop.name,
+        "kind": stop.kind,
+        "at_km": stop.at_km,
+        "arrival": stop.arrival,
+        "minutes": stop.duration_min,
+        # Where the minutes came from (D-90): rider, source, effort or none.
+        "minutes_origin": stop.minutes_origin,
+        # rider, or the rule that placed it (rhythm, effort) or the decision
+        # that settled it (D-85). A stop that took no place has no
+        # detour_min, which is what said "position" before 0.14.0.
+        "placed_by": (
+            "rider"
+            if stop.candidate_id is not None
+            else placement.placed_by
+            if placement is not None
+            else None
+        ),
+        "purposes": stop.purposes,
+        # Out and back to its place, beside its minutes and counted in the day
+        # (D-86): "XYZ 15 min (5 min detour)".
+        "detour_min": stop.detour_min,
+        "within_stop_time": placement.within_stop_time if placement is not None else None,
+        "hours": hours.reading if hours is not None else None,
+        "area_km": [stop.span.from_km, stop.span.to_km] if stop.span is not None else None,
+        "settlements": stop.settlements,
+        # Read from the stop's own label and counts, never computed afresh.
+        "settlement_reading": empty_reading(stop.settlements, stop.near),
+        "alternatives": len(stop.alternatives),
+    }
+
+
+def _duration(hours: Any) -> dict[str, Any] | None:
+    """A duration in whole minutes and as the agent quotes it, or None where it is unknown.
+
+    The text is the code's so the agent never converts a figure itself: recorded
+    runs put "4 h 22 min" in front of the rider by hand (D-34).
+    """
+    if not isinstance(hours, int | float):
+        return None
+    minutes = round(hours * 60)
+    whole, rest = divmod(minutes, 60)
+    text = " ".join(
+        part for part in (f"{whole} h" if whole else "", f"{rest} min" if rest else "") if part
+    )
+    return {"minutes": minutes, "text": text or "0 min"}
 
 
 # --- Choosing and adjusting ---------------------------------------------------
