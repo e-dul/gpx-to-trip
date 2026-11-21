@@ -20,6 +20,7 @@ from .cli_support import (
     add_command,
     add_run_option,
     call_parameters,
+    read_discovered,
     read_selected,
 )
 from .models import (
@@ -33,13 +34,13 @@ from .models import (
 )
 from .pacing import TripPacing, trip_pacing
 from .prefetch import DEFAULT_LIMIT, host, prefetch, references
-from .ranking import query_ranking, rank_candidates, read_ranking
+from .ranking import query_ranking, rank_candidates
 from .research import PREFETCH, RANKING
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
 from .runs import document_read, open_run
 from .stages import detour_speed_kmh
-from .stops import AREA_STRETCH_H, discovered_places
+from .stops import AREA_STRETCH_H
 
 __all__ = ["add_subcommands"]
 
@@ -115,7 +116,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
             "This run holds no discovery pass. Run find-places-along-route first.",
         )
     try:
-        discovered = discovered_places(read.path)
+        discovered = read_discovered(run, read.path)
     except (OSError, ValueError, KeyError) as exc:
         return Result.input_error(
             command, "places_unreadable", f"Could not read the pass {read.path}: {exc}"
@@ -346,7 +347,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
             command, "ranking_missing", "This run holds no ranking. Run rank-candidates first."
         )
     try:
-        ranking = read_ranking(read.path)
+        ranking = CandidateRanking.model_validate_json(read.path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return Result.input_error(
             command, "ranking_unreadable", f"Could not read the ranking {read.path}: {exc}"
@@ -581,7 +582,7 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
             "This run holds no ranking. Run rank-candidates first.",
         )
     try:
-        ranking = read_ranking(read.path)
+        ranking = CandidateRanking.model_validate_json(read.path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return Result.input_error(
             QUERY_RANKING, "ranking_unreadable", f"Could not read the ranking {read.path}: {exc}"

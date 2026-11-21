@@ -18,6 +18,7 @@ from .cli_support import (
     call_parameters,
     current_variant,
     outside_run_issues,
+    read_discovered,
     read_selected,
     run_sources,
     worker_result_paths,
@@ -28,6 +29,7 @@ from .models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
     BreakAdjustment,
+    CandidateRanking,
     DayJudgement,
     MergedCandidates,
     Plan,
@@ -42,7 +44,7 @@ from .models import (
     WorkerResult,
 )
 from .pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
-from .ranking import apply_ranking, read_ranking
+from .ranking import apply_ranking
 from .report import (
     BACKUPS_HEADING,
     CLAIMS_HEADING,
@@ -76,7 +78,7 @@ from .research import (
     spend_issues,
     spend_report,
     unanswered_topics,
-    unknown_references,
+    worker_result_issues,
 )
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
@@ -90,7 +92,7 @@ from .runs import (
     open_run,
     superseded_inputs,
 )
-from .stops import Discovered, discovered_places
+from .stops import Discovered
 from .text import slug
 from .validate import ValidationReport, validate_plan
 
@@ -168,7 +170,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     try:
         if not places_path:
             raise ValueError("this run holds no discovery pass")
-        pass_read = discovered_places(places_path)
+        pass_read = read_discovered(run, places_path)
         discovered = pass_read.places
     except (OSError, ValueError) as exc:
         return Result.input_error(
@@ -192,7 +194,11 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     # the ranking it selected from and states each departure (D-78).
     ranking_read = document_read(run, RANKING)
     try:
-        ranking = read_ranking(ranking_read.path) if ranking_read.path else None
+        ranking = (
+            CandidateRanking.model_validate_json(ranking_read.path.read_text(encoding="utf-8"))
+            if ranking_read.path
+            else None
+        )
     except (OSError, ValueError) as exc:
         return Result.input_error(
             "save-research-plan",
@@ -452,7 +458,13 @@ def _write_briefs(
         plan_path=plan_relative,
         discovered=place_reference(discovered.places),
         source_ids=discovered.source_ids,
-        ranking=read_ranking(run.path / plan.ranking) if plan.ranking else None,
+        ranking=(
+            CandidateRanking.model_validate_json(
+                (run.path / plan.ranking).read_text(encoding="utf-8")
+            )
+            if plan.ranking
+            else None
+        ),
         prefetch=prefetch,
         prefetch_state=state,
         prefetch_path=prefetch_path,
@@ -572,7 +584,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     try:
         if places_path is None:
             raise ValueError("this run holds no discovery pass")
-        references = place_reference(discovered_places(places_path).places)
+        references = place_reference(read_discovered(run, places_path).places)
     except (OSError, ValueError):
         # A run that has not discovered anything yet can still save a result,
         # as long as no candidate claims to be a place it found.
@@ -640,7 +652,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     asked = {c.ref: list(c.claims) for c in brief.candidates} if brief is not None else None
 
     issues = [
-        *_worker_result_issues(
+        *worker_result_issues(
             result, references, places_read, places_path, recorded, sources_read.path
         ),
         *spend_issues(result, topic),
@@ -858,192 +870,6 @@ def _carried_sources(result: WorkerResult, recorded: Mapping[str, Source]) -> li
     return [recorded[source_id] for source_id in sorted(cited) if source_id in recorded]
 
 
-def _worker_result_issues(
-    result: WorkerResult,
-    references: dict[tuple[str, int], list[Any]],
-    places_read: bool,
-    places_path: Path | None,
-    recorded: Mapping[str, Source] | None = None,
-    register_path: Path | None = None,
-) -> list[Issue]:
-    """What the saved result says about itself that a reader has to know."""
-    issues: list[Issue] = []
-    register = recorded or {}
-    known = {source.id for source in result.sources}
-    issues.extend(_candidate_reference_issues(result, references, places_read, places_path))
-
-    carried = sorted(
-        {
-            source_id
-            for candidate in result.candidates
-            for source_id in candidate.cited()
-            if source_id not in known and source_id in register
-        }
-    )
-    if carried:
-        issues.append(
-            Issue(
-                code="worker_citation_resolved_from_the_run",
-                severity="info",
-                message=(
-                    f"{len(carried)} cited source ids resolve against this run's own "
-                    f"discovery register rather than the result itself: {', '.join(carried)}. "
-                    "Each record is copied into the saved result verbatim, so the result "
-                    "stays self-contained and the worker did not retype a register it was "
-                    "handed a pointer to (D-41). A lead handed over is still a lead."
-                ),
-                detail={
-                    "source_ids": carried,
-                    "register": str(register_path),
-                },
-            )
-        )
-
-    dangling = sorted(
-        {
-            source_id
-            for candidate in result.candidates
-            for source_id in candidate.cited()
-            if source_id not in known and source_id not in register
-        }
-    )
-    if dangling:
-        issues.append(
-            Issue(
-                code="worker_source_ids_resolve",
-                severity="error",
-                message=(
-                    f"{len(dangling)} cited source ids resolve neither in this result nor "
-                    f"in this run's own discovery register: {', '.join(dangling)}. A "
-                    "citation pointing at nothing is worse than no citation."
-                ),
-                detail={"source_ids": dangling},
-            )
-        )
-
-    unsourced = [candidate.name for candidate in result.candidates if not candidate.source_ids]
-    if unsourced:
-        issues.append(
-            Issue(
-                code="worker_candidate_without_source",
-                severity="warning",
-                message=(
-                    f"{len(unsourced)} candidates carry no source, so nothing supports them. "
-                    "The coordinator cannot put an unsupported candidate in a plan as a "
-                    "researched claim."
-                ),
-                detail={"candidates": unsourced[:20], "total": len(unsourced)},
-            )
-        )
-
-    if not result.candidates:
-        issues.append(
-            Issue(
-                code="worker_found_nothing",
-                severity="info",
-                message=(
-                    "This result holds no candidate. That is what the research returned, not "
-                    "evidence that nothing is there, and the plan has to say which."
-                ),
-                detail={
-                    "failed_research": len(result.failed_research),
-                    "uncertainties": len(result.uncertainties),
-                },
-            )
-        )
-        if not result.failed_research and not result.uncertainties:
-            issues.append(
-                Issue(
-                    code="worker_silent_about_finding_nothing",
-                    severity="warning",
-                    message=(
-                        "The result holds no candidate and says nothing about why. A reader "
-                        "cannot tell a search that failed from a search that was never run."
-                    ),
-                    detail={},
-                )
-            )
-
-    return issues
-
-
-def _candidate_reference_issues(
-    result: WorkerResult,
-    references: dict[tuple[str, int], list[Any]],
-    places_read: bool,
-    places_path: Path,
-) -> list[Issue]:
-    """Whether each candidate's reference is one the run holds, or none at all."""
-    issues: list[Issue] = []
-    identified = [candidate for candidate in result.candidates if candidate.osm_type is not None]
-
-    if identified and not places_read:
-        issues.append(
-            Issue(
-                code="worker_candidate_unverifiable_reference",
-                severity="error",
-                message=(
-                    f"{len(identified)} candidates name a discovered place, and the places "
-                    f"artifact at {places_path} could not be read. An unchecked reference is "
-                    "not a reference: the merge would join these findings to nothing."
-                ),
-                detail={"places": str(places_path), "candidates": len(identified)},
-            )
-        )
-    elif places_read:
-        unknown = unknown_references(result, references)
-        if unknown:
-            issues.append(
-                Issue(
-                    code="worker_candidate_not_discovered",
-                    severity="error",
-                    message=(
-                        f"{len(unknown)} candidates carry an OSM reference this run never "
-                        f"discovered: {', '.join(unknown[:10])}. Null is how a worker says "
-                        "discovery did not have a place, so a reference nothing holds is a "
-                        "fabrication or a transcription fault."
-                    ),
-                    detail={"references": unknown[:20], "total": len(unknown)},
-                )
-            )
-
-    positioned = [
-        candidate.name
-        for candidate in result.candidates
-        if candidate.osm_type is None and candidate.at_km is not None
-    ]
-    if positioned:
-        issues.append(
-            Issue(
-                code="worker_candidate_positioned_without_identity",
-                severity="error",
-                message=(
-                    f"{len(positioned)} candidates carry a position along the route without "
-                    f"an OSM reference: {', '.join(positioned[:10])}. The position would be a "
-                    "figure the run never measured, and a candidate discovery did not "
-                    "position comes back with at_km null."
-                ),
-                detail={"candidates": positioned[:20], "total": len(positioned)},
-            )
-        )
-
-    unidentified = [candidate.name for candidate in result.candidates if candidate.osm_type is None]
-    if unidentified:
-        issues.append(
-            Issue(
-                code="worker_candidate_unpositioned",
-                severity="warning",
-                message=(
-                    f"{len(unidentified)} candidates carry no OSM reference, so each is named "
-                    "by this worker and has no position. That is the documented way to return "
-                    "something discovery did not have; it is not a stop a day can be built on."
-                ),
-                detail={"candidates": unidentified[:20], "total": len(unidentified)},
-            )
-        )
-    return issues
-
-
 def _slug(value: str) -> str:
     """Reduce ``value`` to a lowercase, filesystem-safe slug."""
     return slug(value, "worker")
@@ -1133,7 +959,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     try:
         if places_path is None:
             raise ValueError("this run holds no discovery pass")
-        discovered = discovered_places(places_path).places
+        discovered = read_discovered(run, places_path).places
     except (OSError, ValueError) as exc:
         return Result.input_error(
             "merge-research",

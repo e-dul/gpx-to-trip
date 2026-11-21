@@ -160,3 +160,52 @@ def test_only_runs_lists_a_run_directory():
         if (calls := _listings(PACKAGE / f"{module}.py"))
     }
     assert not listing
+
+
+FILE_IO = {
+    "open",
+    "read_text",
+    "write_text",
+    "read_bytes",
+    "write_bytes",
+    "unlink",
+    "mkdir",
+    "rename",
+    "touch",
+    "rmdir",
+    "rmtree",
+    "copy",
+    "copyfile",
+    "copy2",
+    "copytree",
+    "move",
+}
+FILE_MODULES = {"runs", "gpx_io", "overpass_cache"}
+
+
+def _file_calls(path: Path) -> set[str]:
+    """The file-reading and file-writing calls ``path`` makes, by method or function name."""
+    found = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            if name in FILE_IO:
+                found.add(name)
+    return found
+
+
+def test_only_runs_gpx_io_and_the_cache_read_or_write_files():
+    """The core computes on what it is handed; the command line reads the documents.
+
+    ``runs`` names, writes and records a run's documents, ``gpx_io`` reads and
+    writes a track, and ``overpass_cache`` keeps the cache. A core module that
+    opened a document itself would also decide which one it reads, which is the
+    run's to resolve (D-43).
+    """
+    touching = {
+        module: calls
+        for module in CORE - FILE_MODULES
+        if (calls := _file_calls(PACKAGE / f"{module}.py"))
+    }
+    assert not touching

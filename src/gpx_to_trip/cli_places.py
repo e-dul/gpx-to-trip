@@ -20,9 +20,11 @@ from .cli_support import (
     add_command,
     add_run_option,
     call_parameters,
+    discovery_register,
     newest_request,
     outside_run_issues,
     progress,
+    read_discovered,
     run_sources,
 )
 from .geo import (
@@ -67,7 +69,6 @@ from .runs import Document, DocumentRead, Run, document_read, inputs_outside, op
 from .stages import route_windows
 from .stops import (
     cheapest_to_reach,
-    discovered_places,
 )
 from .survey import (
     DEFAULT_GAP_WARNING_KM,
@@ -547,14 +548,10 @@ def _carried(
         return {}, None
     path = run.path / str(row["path"])
     document = json.loads(path.read_text(encoding="utf-8"))
-    places = discovered_places(path).places
-    register_path = path.with_name(path.name.replace("places-", "sources-", 1))
+    places = read_discovered(run, path).places
     try:
-        register = [
-            Source.model_validate(entry)
-            for entry in json.loads(register_path.read_text(encoding="utf-8"))
-        ]
-    except (OSError, ValueError):
+        register = [Source.model_validate(entry) for entry in discovery_register(run, path)]
+    except ValueError:
         register = []
     carried: dict[str, tuple[CategoryResult, list[Source]]] = {}
     for name, entry in (document.get("categories") or {}).items():
@@ -712,7 +709,7 @@ def _overpass_source(
     within = f"{radius_m / 1000.0:.1f} km" if radius_m >= 1000.0 else f"{radius_m:.0f} m"
     return Source(
         # The group's name begins with its category's, which is how a source
-        # is read back to its category (``stops.discovered_places``).
+        # is read back to its category (``cli_support.read_discovered``).
         id=f"osm-{group.name}-{chunk_index}",
         title=f"{described}, within {within} of the route (OpenStreetMap)",
         publisher="OpenStreetMap contributors, via the Overpass API",
@@ -1062,7 +1059,7 @@ def _read_pass(
             "Run find-places-along-route first.",
         )
     try:
-        return read, discovered_places(read.path).places
+        return read, read_discovered(run, read.path).places
     except (OSError, ValueError, KeyError) as exc:
         return Result.input_error(
             command,
@@ -1091,7 +1088,7 @@ def _pass_windows(run: Run, places_read: DocumentRead) -> list[Any]:
         rows = json.loads((run.path / str(built[-1]["path"])).read_text(encoding="utf-8"))["bins"]
     except (OSError, ValueError, KeyError):
         return []
-    return route_windows(density_bins_from_rows(rows), discovered_places(places_read.path))
+    return route_windows(density_bins_from_rows(rows), read_discovered(run, places_read.path))
 
 
 def _newer_request(run: Run, read: DocumentRead) -> str | None:
@@ -1580,7 +1577,7 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
             "This run holds no discovery pass. Run find-places-along-route first.",
         )
     try:
-        discovered = discovered_places(read.path)
+        discovered = read_discovered(run, read.path)
     except (OSError, ValueError, KeyError) as exc:
         return Result.input_error(
             command, "places_unreadable", f"Could not read the pass {read.path}: {exc}"

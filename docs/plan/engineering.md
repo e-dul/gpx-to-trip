@@ -632,39 +632,14 @@ is the right shape.
 3. **Until then, a new place-carrying model uses `Place`'s field names**, so
    the extraction is a move and not a rename. `StopCandidate` is the first.
 
-### The handlers take the shape docs/development/tools.md § How a command is built states
+### The `cli_*` modules become a package
 
-Moved here from slice 7g (docs/plan/history.md) (owner, 2026-11-14). Every
-handler becomes parse, resolve, call, wrap, **7e's included**: its rewrite did
-not hold the budget. Measured 2026-11-14, 17 functions over 60 lines in the
-`cli_*` modules — `_handle_find_places` 200, `_handle_save_plan` 175,
-`_handle_propose_stages` 141, `_handle_adjust_variant` 138,
-`_handle_save_worker_result` 126, `_handle_select_variant` 125,
-`_handle_merge_research` 119, `_worker_result_issues` 107,
-`_handle_save_research_plan` 102. Re-measured when the slice starts, not taken
-from this list.
-
-- Checks in the CLI layer move to the core: `cli_plan._worker_result_issues`
-  and `_candidate_reference_issues` belong with `research` or `validate`.
-- **R7, the core does no file input or output** outside `runs`, `gpx_io` and
-  `overpass_cache`, added to `tests/repo/test_architecture.py`. Its violations on
-  2026-11-11: `stops.py:381` and `:406`, which read a places document and find
-  its sources by renaming the file. `research.numbered_documents`, the third,
-  went with slice 8a part 1; `test_only_runs_lists_a_run_directory` holds the
-  listing half of the rule.
-- A handler budget of about 60 lines: `HANDLER_LINES` in
-  `tests/repo/test_doc_budget.py`, a warning.
-
-### The `cli_*` modules become a package, once their core logic is out
-
-Owner, 2026-11-13. Once *The handlers take the shape* above has moved what
-the handlers still compute into core modules, the five `cli_*` modules and
-`cli_support` move into a `gpx_to_trip/cli/` package — `cli/stages.py`,
-`cli/places.py` and so on — so the package reads as core modules beside one
-folder of command-line adapters. Not before: moving a handler that still holds
-checks moves the checks with it, and the move is only cheap once each handler
-is parse, resolve, call, wrap. The architecture test's rules name modules, so
-they change with it.
+Owner, 2026-11-13; the order is docs/plan/slice-8c.md Part 3 item 1 b. The
+`cli_*` modules, `cli.py` and `cli_support` move into a `gpx_to_trip/cli/`
+package — `cli/stages.py`, `cli/places.py` and so on — so the package reads as
+core modules beside one folder of command-line adapters. The checks the
+handlers held went to `research` first (1 a), so the move carries no check
+with it. The architecture test's rules name modules, so they change with it.
 
 ### `models` is one file of 2,131 lines (1,768 on 2026-11-12) — split it into a package by topic
 
@@ -741,7 +716,7 @@ recorded in the run, the harness swappable — and §4.6 sets the bar for
 changing runtime: a concrete limitation, the behaviour required, the smallest
 alternative tested. Not a decision; a candidate for when one of those is
 named. Two cheaper steps come first and reduce the share either way:
-*The handlers take the shape* (§ Code structure) and the command reference
+the checks out of the handlers (docs/plan/slice-8c.md Part 3 item 1 a, done) and the command reference
 generated from `--help` (docs/plan/slice-8c.md, the tools manual).
 
 **Where the cost actually is, and two alternatives aimed at it.** A graph

@@ -23,6 +23,7 @@ from .geo import cumulative_distances_m, point_at_km
 from .gpx_io import GpxError, load_track
 from .models import (
     BreakAdjustment,
+    MergedCandidates,
     RequestRecord,
     Source,
     StageAdjustment,
@@ -40,7 +41,7 @@ from .result import EXIT_INPUT_ERROR, Issue, Result
 from .route_table import ViewBin
 from .runs import DocumentRead, Run, document_read
 from .stages import StopContext, adjust_variant, with_daylight
-from .stops import discovered_places
+from .stops import Discovered, discovered_places
 
 __all__ = [
     "FieldPathError",
@@ -319,7 +320,7 @@ def read_selected(run: Run, command: str) -> Selected | Result:
         request: TripRequest = RequestRecord.model_validate_json(
             (run.path / proposal.request_record).read_text(encoding="utf-8")
         ).request
-        discovered = discovered_places(run.path / proposal.places)
+        discovered = read_discovered(run, run.path / proposal.places)
         candidates_path = next(
             (
                 path
@@ -389,7 +390,9 @@ def apply_adjustments(
     researched: dict[tuple[str, int], list[str]] = {}
     if research_path is not None:
         try:
-            researched = research.researched_from(research_path).source_ids
+            researched = research.researched(
+                MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
+            ).source_ids
         except (OSError, ValueError) as exc:
             return Result.input_error(
                 command,
@@ -503,3 +506,33 @@ def run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
             if source.status == "conflicting":
                 conflicting.add(source.id)
     return found, conflicting
+
+
+def discovery_register(run: Run, places: Path) -> list[dict[str, Any]]:
+    """The sources register the discovery pass at ``places`` wrote, as recorded rows.
+
+    The register is the ``sources`` row whose ``derived_from`` names that pass,
+    so a pass's places and its sources cannot come from different passes
+    (D-43). A pass the run did not record, or a register that cannot be read,
+    gives none.
+    """
+    try:
+        relative = str(places.resolve().relative_to(run.path.resolve()))
+    except ValueError:
+        return []
+    row = next(
+        (r for r in run.documents("sources") if relative in (r.get("derived_from") or [])), None
+    )
+    if row is None:
+        return []
+    try:
+        recorded = json.loads((run.path / str(row["path"])).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [entry for entry in recorded if isinstance(entry, dict)]
+
+
+def read_discovered(run: Run, places: Path) -> Discovered:
+    """The discovery pass at ``places`` and its register, read back."""
+    document = json.loads(places.read_text(encoding="utf-8"))
+    return discovered_places(document, discovery_register(run, places))

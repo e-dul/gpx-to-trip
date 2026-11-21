@@ -16,8 +16,10 @@ from gpx_to_trip.cli_support import (
     call_parameters,
     outside_run_issues,
     project,
+    read_discovered,
 )
 from gpx_to_trip.result import EXIT_INPUT_ERROR
+from gpx_to_trip.runs import create_run
 
 
 def test_project_reads_dotted_paths_with_list_indexes():
@@ -85,3 +87,54 @@ def test_a_usage_error_is_reported_in_the_envelope(capsys):
     envelope = json.loads(capsys.readouterr().out)
     assert envelope["command"] == "save-report"
     assert [issue["code"] for issue in envelope["issues"]] == ["invalid_arguments"]
+
+
+def _pass(run, source_ids):
+    places = run.write_document(
+        "places",
+        {
+            "places": [
+                {
+                    "osm_type": "node",
+                    "osm_id": 1,
+                    "category": "food",
+                    "name": "Bar",
+                    "lat": 50.0,
+                    "lon": 16.0,
+                    "at_km": 3.0,
+                    "offset_m": 40.0,
+                }
+            ],
+            "categories": {"food": {"status": "ok", "radius_m": 500.0}},
+        },
+        directory="places",
+    )
+    run.write_document(
+        "sources",
+        [{"id": source_id} for source_id in source_ids],
+        directory="places",
+        derived_from=[places.relative],
+    )
+    return places
+
+
+def test_a_pass_is_read_with_the_register_its_manifest_row_names(tmp_path):
+    """The register is found by provenance, not by renaming the file (D-43)."""
+    run = create_run("register", runs_dir=tmp_path)
+    first = _pass(run, ["osm-food-1"])
+    second = _pass(run, ["osm-food-2"])
+
+    assert read_discovered(run, first.path).source_ids == {"food": ["osm-food-1"]}
+    assert read_discovered(run, second.path).source_ids == {"food": ["osm-food-2"]}
+
+
+def test_a_pass_without_a_recorded_register_has_no_source_ids(tmp_path):
+    run = create_run("register", runs_dir=tmp_path)
+    places = _pass(run, ["osm-food-1"])
+    outside = tmp_path / "places-001.json"
+    outside.write_text(places.path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    discovered = read_discovered(run, outside)
+
+    assert [place.osm_id for place in discovered.places] == [1]
+    assert discovered.source_ids == {}

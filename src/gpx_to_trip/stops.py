@@ -30,10 +30,8 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
-import json
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 from typing import Any
 
 from . import hours as hours_reader
@@ -487,20 +485,20 @@ class Discovered:
     source_ids: dict[str, list[str]]
 
 
-def discovered_places(path: Path, sources_path: Path | None = None) -> Discovered:
-    """Read a discovery pass back into places, radii and source ids.
+def discovered_places(
+    document: Mapping[str, Any], recorded: Sequence[Mapping[str, Any]]
+) -> Discovered:
+    """A discovery pass's document and its register, as places, radii and source ids.
 
     A matched stop's ``source_ids`` name every source of its category rather
     than the one chunk the place came from: a place carries no chunk index, and
     naming the category's whole discovery pass is accurate where guessing a
     chunk would not be.
 
-    The ids come from the register the same pass wrote, which the caller names
-    because the run is what resolves a document's path (D-43). Where it is not
-    given, the register beside this document with the same number is read, so a
-    pass's places and its sources cannot be read from different passes.
+    ``recorded`` is the register the same pass wrote, which the caller resolves
+    because the run is what resolves a document's path (D-43); an empty one
+    leaves every category without source ids.
     """
-    document = json.loads(path.read_text(encoding="utf-8"))
     found = [
         Place(
             osm_type=entry["osm_type"],
@@ -524,12 +522,6 @@ def discovered_places(path: Path, sources_path: Path | None = None) -> Discovere
     }
 
     ids: dict[str, list[str]] = {}
-    if sources_path is None:
-        sources_path = path.with_name(path.name.replace("places-", "sources-", 1))
-    try:
-        recorded = json.loads(sources_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        recorded = []
     for source in recorded:
         identifier = source.get("id", "")
         for name in radius:

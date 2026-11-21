@@ -17,6 +17,7 @@ from .cli_support import (
     call_parameters,
     current_variant,
     outside_run_issues,
+    read_discovered,
     read_selected,
     track_locator,
 )
@@ -52,7 +53,6 @@ from .stages import (
 from .stops import (
     AREA_STRETCH_H,
     Discovered,
-    discovered_places,
     in_reach,
     meal_food_gap,
     supplies_gaps,
@@ -169,7 +169,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
             "No discovery pass was found for the route-bins table. Name one with --places.",
         )
     try:
-        discovered = discovered_places(places_read.path)
+        discovered = read_discovered(run, places_read.path)
     except (OSError, ValueError, KeyError) as exc:
         return Result.input_error(
             COMMAND, "places_unreadable", f"Could not read {places_read.path}: {exc}"
@@ -945,7 +945,8 @@ def _researched(run: Run) -> set[tuple[str, int]] | Result:
     if path is None:
         return set()
     try:
-        return set(research.researched_from(path).source_ids)
+        merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
+        return set(research.researched(merged).source_ids)
     except (OSError, ValueError) as exc:
         return Result.input_error(
             QUERY_BREAK,

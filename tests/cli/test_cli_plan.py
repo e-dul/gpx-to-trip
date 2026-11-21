@@ -33,6 +33,7 @@ from gpx_to_trip.models import (
     ClaimFinding,
     DayPlan,
     FailedResearch,
+    MergedCandidates,
     Plan,
     RequestRecord,
     RiderPreferences,
@@ -599,6 +600,10 @@ def test_a_draft_in_workers_is_not_a_research_plan(capsys, tmp_path):
     assert Path(envelope["data"]["path"]).name == "research-plan-001.json"
 
 
+def _researched_at(path: Path) -> research.Researched:
+    return research.researched(MergedCandidates.model_validate_json(path.read_text("utf-8")))
+
+
 def test_the_merged_file_is_what_a_weight_reads_research_from(capsys, tmp_path):
     """Task 3's join: the references a candidate weight counts (D-32, D-37)."""
     run = _researched_run(capsys, tmp_path)
@@ -607,7 +612,7 @@ def test_the_merged_file_is_what_a_weight_reads_research_from(capsys, tmp_path):
 
     path = Path(envelope["data"]["path"])
     assert document_read(open_run(run), research.MERGED_CANDIDATES).path == path
-    weighed = research.researched_from(path)
+    weighed = _researched_at(path)
     assert weighed.references == frozenset({("node", 11), ("node", 22)})
     assert weighed.without_a_source == []
     assert weighed.to_dict(path)["counted"] == ["node/11", "node/22"]
@@ -632,7 +637,7 @@ def test_a_finding_citing_no_source_is_not_counted_as_research(capsys, tmp_path)
 
     _, envelope = _run(capsys, "merge-research", "--run", run)
 
-    weighed = research.researched_from(Path(envelope["data"]["path"]))
+    weighed = _researched_at(Path(envelope["data"]["path"]))
     assert weighed.references == frozenset()
     assert weighed.without_a_source == ["Zamek"]
 

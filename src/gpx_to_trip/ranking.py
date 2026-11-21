@@ -24,7 +24,7 @@ Two figures here are starting figures, kept unfitted after two
 runs on route 2 (D-78 records what the runs showed): ``CLUSTER_FACTOR`` and
 the minor kinds. No offset cuts a place: the category radius discovery
 searched is the one bound (D-86).
-Pure but for ``read_ranking``: no network.
+No file or network input or output: the caller reads the documents.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ import statistics
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from .models import (
@@ -65,7 +64,6 @@ __all__ = [
     "interval_km",
     "query_ranking",
     "rank_candidates",
-    "read_ranking",
 ]
 
 
@@ -640,11 +638,6 @@ def query_ranking(
             }
         )
     return RankingQuery(out)
-
-
-def read_ranking(path: Path) -> CandidateRanking:
-    """A ranking document read back."""
-    return CandidateRanking.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def apply_ranking(

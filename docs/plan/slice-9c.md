@@ -62,6 +62,18 @@ skill and the procedure went from 96.5 KB to 122 KB.
    changes: a minor version.
 6. **What 8c named as left**, and what its § Order of the work deferred to a
    later consolidation.
+7. **The second round of structure work: the stop and place outlook**
+   (docs/plan/engineering.md § *Stop and place models — the outlook*;
+   separated from 8c 3.1's `models` split, owner 2026-11-21). Two pieces, each
+   its own change:
+   - **The stop lifecycle collapses.** `StopPosition`, `StopMatch` and
+     `DecidedStop` are the internals of `stops.place_day_stops` (D-40), and
+     `StopPlan` and `StopAddition` are used by `schedule` and `stages`; all
+     five are dataclasses outside `models`, live, checked 2026-11-21. A
+     refactor of placement, so a run is replayed on it.
+   - **One place reference** (`PlaceRef`, `PlaceOnRoute`) across the place
+     classes and `PlannedStop`'s join fields. It renames fields on the wire:
+     a schema change and a minor version.
 
 ## What it deliberately leaves out
 

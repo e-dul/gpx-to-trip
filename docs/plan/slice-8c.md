@@ -605,33 +605,58 @@ its own), and `runs.py` over its module budget (part 3).
 ## Part 3 — the code organisation, and what is left
 
 1. **The code-structure items**, in docs/plan/engineering.md § Code
-   structure: *The handlers take the shape* (7g's former task 10, the 7e
-   handlers included), then *The `cli_*` modules become a package*, and
-   *`models` is one file — split it into a package by topic*. Those notes are
-   stale; checked 2026-11-20, to decide and clean up when this part is
-   designed, the notes rewritten to the new figures or deleted:
-   - **Handlers:** 36 functions over `HANDLER_LINES` (60), against 17 on
-     11-14 — `_handle_find_places` 239, `_handle_save_worker_result` 203,
-     `_handle_rank_candidates` 193, `_handle_save_plan` 185,
-     `_handle_prefetch` 181. `_worker_result_issues` and
-     `_candidate_reference_issues` are still in `cli_plan`. R7 is not in
-     `tests/repo/test_architecture.py`; its named violations moved to
-     `stops.py` 501 and 526–528, and `research`, `ranking`, `prefetch` and
-     `overpass` also read or write files — which of those R7 allows is to
-     decide.
-   - **The `cli/` package:** six `cli_*` modules and `cli_support`, not five;
-     6,697 of 27,723 package lines (24%, unchanged since 11-13).
-   - **`models`:** 3,451 lines, 70 classes, imported from 43 files — the note
-     says 2,131, 36 and 27. Its split table predates research, stages and
-     settlements, so `StageAdjustment`, `StopReadings`, `Prefetch` and the
-     ranking types have no module in it; the table is redrawn.
-   - **The order against the stop and place outlook** (docs/plan/engineering.md
-     § *Stop and place models — the outlook*, kept there): the split is to come
-     with or before the outlook's place reference, and its precondition, 7e
-     task 11, is met in name only — `evaluate-day` and `match-stops` are gone,
-     but `StopMatch`, `DecidedStop`, `StopPosition`, `StopAddition` and
-     `StopPlan` remain. Decide whether the leftover lifecycle types collapse
-     before the split, and whether the place reference lands with it.
+   structure, in this order, each its own change. Decided 2026-11-21 (owner),
+   on figures checked that day; each engineering.md note is deleted when its
+   step lands, and the outlook note is rewritten for slice-9c.md item 7, which
+   takes the lifecycle collapse and the place reference.
+   - **a. Checks out of the handlers, and R7.** `_worker_result_issues`
+     (107 lines) and `_candidate_reference_issues` (75) move from `cli_plan`
+     to `research`. R7 enters `tests/repo/test_architecture.py`: only `runs`,
+     `gpx_io` and `overpass_cache` read or write files; the network is
+     `test_only_overpass_and_prefetch_touch_the_network`'s. Its three
+     violations go: `research.researched_from` (842) and
+     `ranking.read_ranking` (647) are one-liners whose callers read the file
+     and pass the model; `stops.py` 503 splits parsing from reading, and its
+     sources path (530, found by renaming `places-` to `sources-`) becomes
+     required. The other handlers are not reshaped: 26 over `HANDLER_LINES`
+     (60), led by `_handle_find_places` 239, `_handle_save_worker_result`
+     204, `_handle_rank_candidates` 193, `_handle_save_plan` 185 and
+     `_handle_prefetch` 181; the budget stays a warning.
+     **Done 2026-11-21:** `research.worker_result_issues`; the rule is
+     `test_only_runs_gpx_io_and_the_cache_read_or_write_files`. The register
+     is the `sources` row whose `derived_from` names the pass
+     (`cli_support.discovery_register`), not the renamed file, so `stops`'s
+     `sources_path` went rather than became required, and `_carried`'s copy of
+     the rename went with it. A pass outside the run has no register: its
+     categories carry no source ids, beside the `input_not_in_the_run`
+     warning it already raised. Package 0.22.1, a patch: no command, artifact or
+     run record changed. Over `HANDLER_LINES`: 24.
+   - **b. The `cli/` package**, after a, not after every handler is thin: once
+     the checks are out the move is mechanical. `cli.py`, `cli_support` and
+     the six `cli_*` modules, 7,266 of 28,599 package lines (25%).
+     `test_the_deterministic_layer_does_not_import_the_cli` and
+     `test_the_cli_is_a_layer_and_not_a_level` change with it.
+   - **c. `models` split by topic**, a pure move: `models/__init__.py`
+     re-exports, the schema is unchanged, no version bump. 3,512 lines, 70
+     classes, imported from 46 files. The table, redrawn from the 11-12 one
+     (the classes it adds; `ClaimRule`, `ResearchBudget` and `ClaimFinding`
+     placed by name and file order, unverified field by field — a cycle is
+     resolved by moving the class):
+
+     | Module | Adds to the 11-12 table |
+     |---|---|
+     | `base` | — |
+     | `request` | `ClaimRule`, `RouteInterval`, `StopRhythm`, `RiderPreferences`, `SpareTimeTaken`, `Derivation`, `LockRelease`, `RequestAmendment`, `ResearchBudget` (from `research`) |
+     | `sources` | — |
+     | `stops` | `NearbyPlaces`, `SettlementGroup`, `StopReading(s)`, `ConsideredPlace`, `PlaceResolution`, `PositionResolution`, `UnresolvedResolution`, `StopCandidate(s)` |
+     | `stages` (new) | `StageArea`, `DayCharacteristics`, `StageVariant`, `StageProposal`, `BreakAdjustment`, `StageAdjustment`, `StageSelection` |
+     | `plan` | `StretchBackups`, `UnresolvedStop`, `ClaimFinding` |
+     | `research` | `FailedResearch`, `NotResearched`, `BriefCluster`, `BriefPrefetched`, `BriefCandidate`, `WorkerBrief` |
+     | `ranking` (new) | `RankedPlace`, `RankedCluster`, `ClusterBin`, `TopicRanking`, `CandidateRanking`, `PrefetchedReference`, `Prefetch` |
+     | `manifest` | — |
+
+     Its former precondition, 7e task 11, is dropped: the lifecycle types are
+     outside `models`, so they do not block the split.
 2. **The architecture document's module list rewritten** for the new
    packages (1.7), and 2.3's comparison against a topic's module made.
 3. **The form of a stop line made from an answer** (P1-23, pass 8b-1; not yet

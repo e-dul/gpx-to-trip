@@ -79,13 +79,13 @@ __all__ = [
     "place_reference",
     "query_research",
     "researched",
-    "researched_from",
     "review_research_plan",
     "spend_issues",
     "spend_report",
     "topic_for",
     "unanswered_topics",
     "unknown_references",
+    "worker_result_issues",
 ]
 
 
@@ -835,11 +835,6 @@ def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> li
         for topic in plan.topics
         if topic.worker not in answered
     ]
-
-
-def researched_from(path: Path) -> Researched:
-    """Read :func:`researched` out of a merged-candidates file."""
-    return researched(MergedCandidates.model_validate_json(path.read_text(encoding="utf-8")))
 
 
 def researched(merged: MergedCandidates) -> Researched:
@@ -1811,3 +1806,189 @@ def query_research(
         if ref not in merged_refs and (not filtered or ref in refs)
     ]
     return ResearchQuery(len(matched), rows, unreached[:limit])
+
+
+def worker_result_issues(
+    result: WorkerResult,
+    references: dict[tuple[str, int], list[Any]],
+    places_read: bool,
+    places_path: Path | None,
+    recorded: Mapping[str, Source] | None = None,
+    register_path: Path | None = None,
+) -> list[Issue]:
+    """What the saved result says about itself that a reader has to know."""
+    issues: list[Issue] = []
+    register = recorded or {}
+    known = {source.id for source in result.sources}
+    issues.extend(_candidate_reference_issues(result, references, places_read, places_path))
+
+    carried = sorted(
+        {
+            source_id
+            for candidate in result.candidates
+            for source_id in candidate.cited()
+            if source_id not in known and source_id in register
+        }
+    )
+    if carried:
+        issues.append(
+            Issue(
+                code="worker_citation_resolved_from_the_run",
+                severity="info",
+                message=(
+                    f"{len(carried)} cited source ids resolve against this run's own "
+                    f"discovery register rather than the result itself: {', '.join(carried)}. "
+                    "Each record is copied into the saved result verbatim, so the result "
+                    "stays self-contained and the worker did not retype a register it was "
+                    "handed a pointer to (D-41). A lead handed over is still a lead."
+                ),
+                detail={
+                    "source_ids": carried,
+                    "register": str(register_path),
+                },
+            )
+        )
+
+    dangling = sorted(
+        {
+            source_id
+            for candidate in result.candidates
+            for source_id in candidate.cited()
+            if source_id not in known and source_id not in register
+        }
+    )
+    if dangling:
+        issues.append(
+            Issue(
+                code="worker_source_ids_resolve",
+                severity="error",
+                message=(
+                    f"{len(dangling)} cited source ids resolve neither in this result nor "
+                    f"in this run's own discovery register: {', '.join(dangling)}. A "
+                    "citation pointing at nothing is worse than no citation."
+                ),
+                detail={"source_ids": dangling},
+            )
+        )
+
+    unsourced = [candidate.name for candidate in result.candidates if not candidate.source_ids]
+    if unsourced:
+        issues.append(
+            Issue(
+                code="worker_candidate_without_source",
+                severity="warning",
+                message=(
+                    f"{len(unsourced)} candidates carry no source, so nothing supports them. "
+                    "The coordinator cannot put an unsupported candidate in a plan as a "
+                    "researched claim."
+                ),
+                detail={"candidates": unsourced[:20], "total": len(unsourced)},
+            )
+        )
+
+    if not result.candidates:
+        issues.append(
+            Issue(
+                code="worker_found_nothing",
+                severity="info",
+                message=(
+                    "This result holds no candidate. That is what the research returned, not "
+                    "evidence that nothing is there, and the plan has to say which."
+                ),
+                detail={
+                    "failed_research": len(result.failed_research),
+                    "uncertainties": len(result.uncertainties),
+                },
+            )
+        )
+        if not result.failed_research and not result.uncertainties:
+            issues.append(
+                Issue(
+                    code="worker_silent_about_finding_nothing",
+                    severity="warning",
+                    message=(
+                        "The result holds no candidate and says nothing about why. A reader "
+                        "cannot tell a search that failed from a search that was never run."
+                    ),
+                    detail={},
+                )
+            )
+
+    return issues
+
+
+def _candidate_reference_issues(
+    result: WorkerResult,
+    references: dict[tuple[str, int], list[Any]],
+    places_read: bool,
+    places_path: Path,
+) -> list[Issue]:
+    """Whether each candidate's reference is one the run holds, or none at all."""
+    issues: list[Issue] = []
+    identified = [candidate for candidate in result.candidates if candidate.osm_type is not None]
+
+    if identified and not places_read:
+        issues.append(
+            Issue(
+                code="worker_candidate_unverifiable_reference",
+                severity="error",
+                message=(
+                    f"{len(identified)} candidates name a discovered place, and the places "
+                    f"artifact at {places_path} could not be read. An unchecked reference is "
+                    "not a reference: the merge would join these findings to nothing."
+                ),
+                detail={"places": str(places_path), "candidates": len(identified)},
+            )
+        )
+    elif places_read:
+        unknown = unknown_references(result, references)
+        if unknown:
+            issues.append(
+                Issue(
+                    code="worker_candidate_not_discovered",
+                    severity="error",
+                    message=(
+                        f"{len(unknown)} candidates carry an OSM reference this run never "
+                        f"discovered: {', '.join(unknown[:10])}. Null is how a worker says "
+                        "discovery did not have a place, so a reference nothing holds is a "
+                        "fabrication or a transcription fault."
+                    ),
+                    detail={"references": unknown[:20], "total": len(unknown)},
+                )
+            )
+
+    positioned = [
+        candidate.name
+        for candidate in result.candidates
+        if candidate.osm_type is None and candidate.at_km is not None
+    ]
+    if positioned:
+        issues.append(
+            Issue(
+                code="worker_candidate_positioned_without_identity",
+                severity="error",
+                message=(
+                    f"{len(positioned)} candidates carry a position along the route without "
+                    f"an OSM reference: {', '.join(positioned[:10])}. The position would be a "
+                    "figure the run never measured, and a candidate discovery did not "
+                    "position comes back with at_km null."
+                ),
+                detail={"candidates": positioned[:20], "total": len(positioned)},
+            )
+        )
+
+    unidentified = [candidate.name for candidate in result.candidates if candidate.osm_type is None]
+    if unidentified:
+        issues.append(
+            Issue(
+                code="worker_candidate_unpositioned",
+                severity="warning",
+                message=(
+                    f"{len(unidentified)} candidates carry no OSM reference, so each is named "
+                    "by this worker and has no position. That is the documented way to return "
+                    "something discovery did not have; it is not a stop a day can be built on."
+                ),
+                detail={"candidates": unidentified[:20], "total": len(unidentified)},
+            )
+        )
+    return issues

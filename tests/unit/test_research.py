@@ -7,6 +7,8 @@ The §5 funnel itself -- budget, review, merge -- is tested through the CLI in
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from helpers.place_helpers import _place
 from pydantic import ValidationError
@@ -33,10 +35,10 @@ from gpx_to_trip.research import (
     place_reference,
     query_research,
     researched,
-    researched_from,
     spend_report,
     topic_for,
     unknown_references,
+    worker_result_issues,
 )
 
 
@@ -284,16 +286,14 @@ def test_a_stamped_result_joins_the_topic_of_its_own_plan():
     assert topic_for(gone, plans) is None
 
 
-def test_researched_from_reads_a_merged_candidates_file(tmp_path):
+def test_researched_counts_a_merged_candidate_by_its_reference():
     merged = MergedCandidates(
         candidates=[
             MergedCandidate(osm_type="way", osm_id=5, name="Fort", findings=[_finding("s1")])
         ]
     )
-    path = tmp_path / "merged-candidates-1.json"
-    path.write_text(merged.model_dump_json(), encoding="utf-8")
 
-    assert researched_from(path).references == frozenset({("way", 5)})
+    assert researched(merged).references == frozenset({("way", 5)})
 
 
 def _plan_with_empty_services() -> tuple[ResearchTopic, ResearchPlan]:
@@ -660,3 +660,53 @@ def test_a_candidate_no_worker_was_given_has_unknown_spend():
     found = query_research(_merged_two(), [], [])
 
     assert {c["retrievals"] for c in found.candidates} == {None}
+
+
+def test_worker_result_issues_check_references_and_citations_against_the_run():
+    """The run's own pass and register are what a result's references and ids resolve in."""
+    result = WorkerResult(
+        worker="w",
+        task="sights",
+        candidates=[
+            Candidate(
+                name="Fort",
+                osm_type="node",
+                osm_id=1,
+                claims={
+                    "hours": ClaimFinding(
+                        status="confirmed", source_ids=["osm-food-1"], value="9-17"
+                    )
+                },
+            ),
+            Candidate(
+                name="Tower",
+                osm_type="node",
+                osm_id=9,
+                claims={
+                    "hours": ClaimFinding(status="confirmed", source_ids=["nowhere"], value="9-17")
+                },
+            ),
+        ],
+    )
+    register = {"osm-food-1": Source(id="osm-food-1", title="OSM", tier="crowd_sourced")}
+
+    codes = {
+        issue.code: issue
+        for issue in worker_result_issues(
+            result, {("node", 1): []}, True, Path("places-001.json"), register
+        )
+    }
+
+    assert codes["worker_citation_resolved_from_the_run"].detail["source_ids"] == ["osm-food-1"]
+    assert codes["worker_source_ids_resolve"].detail["source_ids"] == ["nowhere"]
+    assert codes["worker_candidate_not_discovered"].detail["references"] == ["node/9"]
+
+
+def test_an_unread_pass_makes_every_reference_unverifiable():
+    result = WorkerResult(
+        worker="w", task="sights", candidates=[Candidate(name="Fort", osm_type="node", osm_id=1)]
+    )
+
+    issues = worker_result_issues(result, {}, False, Path("places-001.json"))
+
+    assert "worker_candidate_unverifiable_reference" in {issue.code for issue in issues}

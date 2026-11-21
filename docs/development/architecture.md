@@ -9,8 +9,9 @@ it rather than restating it. What each file of a run holds is
 
 Each module depends only on those above it. Nothing imports `cli`. The rules
 the table follows — no cycle, the core never imports the CLI, a `cli_<group>`
-imports no other group, only `overpass` and `prefetch` touch the network, `geo`
-stands alone, and nothing calls a model — are asserted by
+imports no other group, only `overpass` and `prefetch` touch the network,
+only `runs`, `gpx_io` and `overpass_cache` read or write files, `geo` stands
+alone, and nothing calls a model — are asserted by
 `tests/repo/test_architecture.py`.
 Today's import graph, line counts, models and checks are not kept here: `uv run
 python scripts/state_summary.py` writes them as an untracked snapshot of the
@@ -45,13 +46,13 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
-| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, and the merge of the workers' results onto those places |
+| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, a worker result's checks against the run's pass and register, and the merge of the workers' results onto those places |
 | `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80) |
 | `runs` | Run directories and manifests |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version |
-| `cli_support` | The envelope, the parser that reports a usage error in it, `--run`, and the run's selection read once for every command acting on it (`read_selected`) |
+| `cli_support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
 | `cli_<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli` | `main`, the exception mapping, the event log, parser assembly |
 
@@ -64,6 +65,11 @@ cross-checked against an independent implementation.
 neither reaches through the other (D-80). That is what keeps the rest of the
 package runnable, and the test suite runnable, without a connection; both take
 their HTTP call as a parameter.
+
+The core reads no document itself: a handler reads it, through `runs` for
+where it is, and passes the parsed model in. Which document a command reads is
+the run's to resolve (D-43), so a core module that opened one would be making
+that choice out of the run's sight.
 
 `research` has the widest `cli_` fan-out of any module: `cli_stages`,
 `cli_research` and `cli_plan` import it, so a change to the §5 funnel reaches
