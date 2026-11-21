@@ -31,14 +31,12 @@ nothing the rider wrote. Its findings are saved as artifacts the later steps
 read rather than held in the conversation.
 
 Work with structured summaries and references rather than placing the entire
-raw GPX in model context. The response carries a coarse profile; the saved
-profile holds every bin for the tools that need it.
+raw GPX in model context (D-02d).
 
 Keep missing elevation, surface, and access information explicitly unknown: a
 stretch whose elevation is unmeasured is unknown terrain, not flat terrain.
 
 What this step measures is the track alone. Whether the request can be met on
 it — a route no permitted day count covers within the limits, an ascent limit
-over elevation largely unmeasured — needs the request too, and is the first
-thing §4 does, before any variant and still before the research budget is
-spent.
+over elevation largely unmeasured — needs the request too, and falls out of
+§4's variants, before the research budget is spent (D-57).

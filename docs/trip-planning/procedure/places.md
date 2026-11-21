@@ -33,11 +33,8 @@ needs and the table of steps.
 
 This step collects; it decides nothing. Matching what the rider wrote against
 what it found is §3.1, and a stage boundary is §4 — a pass that also matched
-would hide the one judgement in the chain that most often needs the rider.
-
-Before proposing stages, establish roughly where the settlements, water, and
-resupply along the track are. This pass is deliberately cheap and bounded: it
-locates candidates and their positions, nothing more.
+would hide the one judgement in the chain that most often needs the rider. It
+runs before §4 and is deliberately cheap and bounded (D-10).
 
 It starts as soon as the track exists, beside §1 and §2, on a first pass of
 kinds every day rests on; a kind only some trips need — where to stay, water
@@ -58,21 +55,13 @@ served from that store rather than from the service, the age of the answer is
 part of the evidence, and a stop that turns on something that changes is re-asked
 rather than read from it.
 
-The discovery pass does it, from OpenStreetMap. Read its service gaps,
-not only its counts: a 40 km stretch with no shop, food place or water point
+Read the pass's service gaps, not only its counts: a 40 km stretch with no shop, food place or water point
 is what a stage boundary in §4 has to account for. Water is answered from all
 three, a tap being one source of it among them (D-35). A count of zero is a negative search result
 within a stated radius, never evidence that nothing is there, and a category
 reported as unknown means the query failed or was not sent, not that the route
-has none.
-
-It runs here because a stage boundary chosen without knowing where the next
-settlement is cannot become an overnight area, and because researching every
-candidate in depth before the boundaries exist spends the budget on places no
-day will reach.
-
-Record what was looked for and what was not found. A stretch with no candidate
-is a finding that shapes the stages, not an absence to pass over.
+has none. A stretch with no candidate is a finding that shapes the stages, not
+an absence to pass over.
 
 A stretch packed with candidates is a finding too, and the opposite one. Where
 scores of them fall inside a kilometre, that concentration is what §6 needs in

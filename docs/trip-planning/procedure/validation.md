@@ -29,10 +29,7 @@ needs and the table of steps.
   outcomes, and a restaging round is counted against the bound.
 
 A plan of sound days is not automatically a sound trip. Assess the itinerary as
-a sequence before validating, and record the assessment — including when it
-found nothing to change.
-
-Continuity is checked in code; the rest is judgement and must be explained.
+a sequence before validating.
 
 This step and §8 can send planning back to §4, which is the one revision loop
 the procedure has: new stage boundaries change the days, so the schedule (§6)
@@ -44,18 +41,12 @@ changed and why. Bound the loop — at most one restaging round from this step
 and one from §8 — and if the plan still does not hold, report it as a partial
 result with the conflict stated (§8) rather than continuing to iterate.
 
-Revision biases the evidence, so the evidence has to carry its history. Each
-day records which round staged it and which round researched it, and how far
-that research went. Without those, a revised plan is judged with dense evidence
-around the boundaries of the set it replaced and thin evidence around its own,
-which makes the days that happen to match the earlier staging look better
-merely because they were the ones researched — and the review drifts back
-toward the first set for a reason that has nothing to do with the trip.
-
-Inherited research is reused, not re-dated: a stop researched in the first
-round and still reachable keeps its original sources and retrieval times. A new
-boundary whose surroundings were never researched is unknown, not unproblematic,
-and the review says so rather than reading silence as absence of trouble.
+Revision biases the evidence, which is why each day carries its rounds (*Done
+when*): without them a revised plan is judged with dense evidence around the
+boundaries of the set it replaced and thin evidence around its own, and the
+review drifts back toward the first set for a reason that has nothing to do
+with the trip. A new boundary whose surroundings were never researched is
+unknown, not unproblematic, and the review says so.
 
 ## 8. Validate
 
@@ -76,26 +67,19 @@ and the review says so rather than reading silence as absence of trouble.
   or in a stated conflict, and a partial result names its gaps rather than
   reading as complete.
 
-Use deterministic checks for recorded constraints and plan consistency.
-
 What must hold is stated once, as the behavioral requirements in
 docs/specification/index.md §3: explicit start times and complete day budgets (R-03),
 an unbroken journey along the supplied track (R-01), hard limits and locked
 decisions respected (R-02, R-06), material claims linked to source records
 (R-05), and overnight recommendations that stay area-based (R-04). Run the
 checks the deterministic layer provides and read their issues; restating the
-requirements here would let the two copies drift.
+requirements here would let the two copies drift. A partial result with
+explicit gaps is acceptable; a complete-looking plan that is not is fabricated.
 
-If validation fails, revise the proposal within the existing constraints.
-Ask the user when resolving a conflict requires changing those constraints.
-
-A partial result with explicit gaps is acceptable. Do not fabricate a
-complete-looking plan.
-
-A warning that survives a revision is reported as carried, with the round it
-first appeared in. Checks do not weaken across rounds, but a reader who has
-seen the same warning three times does, and a persistent warning is a finding
-in itself: it has survived an attempt to fix it.
+A carried warning is reported with its round because checks do not weaken
+across rounds but a reader who has seen the same warning three times does, and
+a persistent warning is a finding in itself: it has survived an attempt to fix
+it.
 
 These checks confirm that a plan agrees with its own recorded data. They do not
 confirm that it agrees with the world, and each revision replaces more

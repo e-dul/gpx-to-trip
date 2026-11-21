@@ -817,6 +817,19 @@ its own), and `runs.py` over its module budget (part 3).
      tools already enforce, and the index's preamble. No §9 obligation lost.
      A commit of its own. Today: procedure and skill 125.4 KB together, against
      122 on 11-20 and 7g's 100 KB; the index 233 lines against 226.
+     **Done 2026-11-21, package 0.23.5**, a patch: no command, artifact or run
+     record changed. 74.1 → 60.9 KB (stops 18.9 → 12.6, stages 8.5 → 6.6,
+     index 12.6 → 10.9, the rest 0.1–1.1 each); with the skill's 51.4, 112.3
+     KB. Every step's contract lines (*Takes* to *Done when*) and §9 are as
+     they were. Removed: the index's version history (git holds it); prose
+     restating a step's own contract lines (§7, §8, §10, §1); restatements of
+     D-25, D-40, D-86, D-87, D-04a and D-15 in §6, and of D-36, D-37, D-68,
+     D-71 in §5, each now its id. Stale text corrected: §6 called an area's
+     duration the agent's estimate (D-83: a window's time is the rider's
+     only); §4 said planning continues with the first variant (D-59: the
+     agent chooses and records it); §2 said §4 checks satisfiability before
+     any variant (D-57 rejected that preflight); §3.1's minutes sentence sat
+     inside its outcome list.
    - **d. The skill trimmed** (2.2), a commit apart from c: it keeps the order
      of the steps and links to each topic, and restates no procedure step.
      917 lines against 717. Re-measured with c by 2.2's method.

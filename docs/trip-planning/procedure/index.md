@@ -1,32 +1,9 @@
 # Trip-planning operating procedure
 
-Version: 1.9v
-Status: 1.2v revised §§1-4; 1.3v states the §4 / §6 division as built
-(D-57 to D-61). §9 condensed 2026-11-14 to cite
-the report template, its obligations unchanged. 1.4v adds §6's reading of
-what a stop is for against what is near it, and the agent's move of a break
-(D-65). 1.5v adds §4.1, one exchange with the rider before research: what
-research spends on (D-67, experimental), a rider's stop whose place does not
-serve its purpose, and a day's room before its deadline (D-68); and §9 says
-what the buffer means only where it bears on a deadline. 1.6v has §4.1 ask
-for the minutes with a yes to spare time. 1.7v makes research a funnel
-per topic: §4.1's research question is its fourth step, shown from what the
-first steps left, no longer experimental, and taking additions and declines as well
-as subtractions (D-67, D-82); §5 is its selection (D-77–D-79), and a result
-contradicting the rider's interests goes to the rider before §6. 1.8v puts
-the placement of a day's agreed spare minutes into that same message, so
-placing them costs no separate exchange. 1.9v has §4.1 put a day
-below the effort floor to the rider (D-85), and
-places a break inside its window by the detour it takes, counted in the day
-(D-86, in place of D-31's reach budget); every day lists its backups between
-stops, and the services are researched only where the day turns on one — its
-meal and each stretch with a single backup — with §4.1's services question
-asked only where a day's readings name a gap (D-88, in place of D-82); a meal
-whose window holds no food is a reading too, and a change that leaves a
-stretch's only shop to no stop, or a settle a new selection no longer carries,
-is said (D-89). Where the specification (docs/specification/index.md and the
-decisions it lists) or docs/development/index.md disagree with this document, this document is the newer
-statement and they are the ones to change.
+Version: 1.9v. Its history is in git. Where the specification
+(docs/specification/index.md and the decisions it lists) or
+docs/development/index.md disagree with this document, this document is the
+newer statement and they are the ones to change.
 
 This document describes the intended behavior of the agent executing trip
 planning. It is separate from AGENTS.md, which governs development.

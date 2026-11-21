@@ -41,35 +41,21 @@ changes, invite more, and then plan with whatever arrived. It is a hint, not a
 form: an unanswered one is a labelled assumption or an open question, never a
 reason to wait.
 
-Distinguish soft preferences from hard constraints. Ask for missing critical
-information or propose explicitly labelled assumptions; do not plan around a
-silence.
-
 Every time is the route's local time. A route crossing a time-zone boundary is
 out of scope in this version (*V1 boundaries*): assume the track does not cross
 one, and do not plan around the possibility.
 
-Record the mandatory stops and locked decisions as given, in the user's own
-words, whether or not their positions along the route can be established yet.
-§3.1 resolves them; §4 plans around them.
-
-Record what the rider wants out of the stops themselves the same way — long
-visits, or mostly riding along. It is a preference and not a constraint: it
-names no place, so nothing here resolves it and no step reasons about it yet.
-What it may later do is bear on whether a stop is worth making and on which of
-several sourced durations to take; what it may never do is scale one, because a
-figure it adjusted is a figure no source gave. A stop's minutes come from the
-rider, a source the rider agreed to, the effort model, or nowhere, and each stop
-says which (D-90).
+Record what the rider wants out of the stops themselves — long visits, or
+mostly riding along — in their words too. It is a preference, not a
+constraint: it may bear on whether a stop is worth making and on which of
+several sourced durations to take, and it never scales one (D-90).
 
 Day dates follow from the start date. Where the request gives none, assume the
 trip starts tomorrow, label that as an assumption, and state that a different
 start date shifts every day's date and nothing else (A-11).
 
-Whether the request is satisfiable at all is not decided here. It falls out of
-§4's variants, from the same arithmetic: a request no variant can stage within
-its hard limits is a conflict §4 takes to the user, with the variants as the
-figures that show it, rather than a plan built around it.
+Whether the request is satisfiable at all is not decided here; it falls out of
+§4's variants (D-57).
 
 ## 10. Handle corrections
 
@@ -89,12 +75,5 @@ figures that show it, rather than a plan built around it.
   lock the amended request no longer carries was released in the rider's
   words (D-72).
 
-Interpret the requested change and identify affected parts of the plan.
-
-Preserve accepted decisions where possible. If a change conflicts with a
-lock or hard constraint, expose the conflict instead of overriding it.
-
-Create a new plan version, revalidate affected results, and explain what
-changed and what remains unresolved.
-
-Rerun previous steps with different input and data to produce new version that address corrections.
+Re-enter the procedure at the earliest step the change affects, with the
+amended request, and carry forward what the change does not touch (R-06).

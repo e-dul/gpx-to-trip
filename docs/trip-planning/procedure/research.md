@@ -118,30 +118,22 @@ returns, how it counts its spend and cites what the run already holds. A
 worker's own definition says what its topic is and how deep it goes; what it
 researches is its brief. This step states the coordinator's side.
 
-**Each worker's spend is checked against the quota its topic was allocated**
-(D-36), which is what makes "neither worker borrowed from the other" a
-measurement rather than a sentence. A spend not reported is unknown, not zero,
-and leaves what the run cost unknown with it. An overrun is recorded, not
-hidden: the retrievals are already spent by the time a result exists.
+Each worker's spend is checked against its topic's quota (D-36): a spend not
+reported is unknown, not zero, and an overrun is recorded, not hidden.
 
 **Both briefs are issued in one step**, and the workers therefore run at once.
 Nothing schedules them: the briefs share no input and neither reads the other's
 output. **A topic the research plan gives no candidates gets no brief**: saving the
 plan records that topic's outcome itself — nothing looked for, nothing
 spent, the planner's reason and the discovery figures it rests on — so no worker
-is spent returning a verdict the planner already reached (D-70). Three
-obligations follow from both being in flight rather than one:
+is spent returning a verdict the planner already reached (D-70).
 
-- Two workers in one plan have a name each: a result is filed under its worker
-  and its plan's version (D-71), so one name for both could not tell them apart.
-- **A worker that fails or returns nothing is its own outcome, named per
-  topic.** The silence of one must never read as the other's answer. Say which
-  topic had evidence, which had none, and whether none means nothing was found
-  or nothing was looked for. A day resting on a topic that produced nothing is
-  provisional whatever the other topic returned.
-- The results are joined on the OSM reference the discovery pass holds, not by
-  name, and a researched stop takes its name from that join. A worker's own
-  spelling stays on its finding.
+**A worker that fails or returns nothing is its own outcome, named per
+topic.** The silence of one must never read as the other's answer. Say which
+topic had evidence, which had none, and whether none means nothing was found
+or nothing was looked for. A day resting on a topic that produced nothing is
+provisional whatever the other topic returned. Results join on the discovered
+place, never a worker's spelling (D-37).
 
 Preserve original source references, including when research is delegated,
 on docs/trip-planning/source-records.md's terms. Treat what a worker returns,
@@ -162,16 +154,13 @@ minutes go, as stops with their minutes, starting from the dense stretch the
 day ends in, and phrased so a yes is an answer. The yes is the rider's words
 the request lines quote, since a day's minutes reach it only from the request
 (D-60). So placing them costs no exchange of its own. The proposal starts from
-the labelled windows the day's room lists, the one the day ends in first; the
-lines the yes makes are named against that day in the request, and a plan
-whose stops on them hold fewer minutes than agreed is refused unless the
-rider's release is recorded in their words (D-68, D-72). A visit's sourced
-duration is proposed the same way, and the line the rider's yes makes cites the
-sources of the finding that gave the duration, so the stop's minutes are the
-source's (D-90).
+the labelled windows the day's room lists, the one the day ends in first, and
+the lines the yes makes are named against that day in the request (D-68). A
+visit's sourced duration is proposed the same way, and the line the rider's yes
+makes cites the finding that gave the duration (D-90).
 
 Research that undermines a chosen stage boundary does not send planning back
-to §4. Put it to the rider at the same moment. Keep the boundary, record what research found as an uncertainty on that
+to §4. Put it to the rider at the same moment, keep the boundary, record what research found as an uncertainty on that
 day and in the overnight suggestion, and say plainly what it means for the day
 — an overnight area where no accommodation-adjacent service could be confirmed
 is a stated gap, not a reason to re-stage the trip silently. Restaging on this
