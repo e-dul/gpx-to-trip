@@ -36,7 +36,7 @@ import itertools
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-from .models import Plan, StopCandidate, WorkerResult
+from .models import Plan, PlannedStop, StopCandidate, WorkerResult
 from .pacing import TripPacing
 from .result import Issue, Severity
 from .schedule import check_finish, check_limits, ride_position
@@ -954,7 +954,7 @@ def _check_worker_findings_reach_the_plan(
     The one check class that generalises, because both its sides are data and
     it needs no exceptions (D-28): a worker result carrying unsuccessful
     searches or a conflicting source against a plan carrying none is a dropped
-    fact. ``warn`` rather than ``fail``, since a plan may legitimately carry
+    fact, and so is a stop at a researched place that cites none of it (D-64). ``warn`` rather than ``fail``, since a plan may legitimately carry
     fewer claims than were researched; what it may not do is carry fewer
     failures.
     """
@@ -994,11 +994,31 @@ def _check_worker_findings_reach_the_plan(
         or any(day.uncertainties for day in plan.days)
     )
 
+    # A stop that took a researched place cites what research found there: the
+    # join is the placement's ref (D-37), and a stop citing discovery alone
+    # reads in the report as a crowd-sourced lead research never touched.
+    taken: dict[str, list[tuple[int, PlannedStop]]] = {}
+    for day in plan.days:
+        for stop in day.stops:
+            ref = stop.placement.place_ref if stop.placement is not None else None
+            if ref:
+                taken.setdefault(ref, []).append((day.day, stop))
+    uncited = [
+        {"day": day_number, "stop": stop.name, "ref": candidate.ref(), "missing": missing}
+        for result in worker_results
+        for candidate in result.candidates
+        if candidate.osm_type is not None and candidate.settled()
+        for day_number, stop in taken.get(candidate.ref(), [])
+        if (missing := sorted(set(candidate.settled()) - set(stop.source_ids)))
+    ]
+
     problems: dict[str, Any] = {}
     if dropped:
         problems["conflicting_sources_absent"] = dropped
     if failures and not plan_says_something:
         problems["unsuccessful_searches"] = failures
+    if uncited:
+        problems["researched_stops_uncited"] = uncited
 
     if problems:
         parts = []
@@ -1006,6 +1026,11 @@ def _check_worker_findings_reach_the_plan(
             parts.append(
                 f"{len(dropped)} conflicting sources a worker recorded are not in the plan's "
                 "register"
+            )
+        if uncited:
+            parts.append(
+                f"{len(uncited)} stops took a researched place and do not cite what research "
+                f"found there ({', '.join(entry['stop'] for entry in uncited)})"
             )
         if "unsuccessful_searches" in problems:
             total = sum(entry["failed_research"] for entry in failures)
@@ -1024,7 +1049,8 @@ def _check_worker_findings_reach_the_plan(
         "pass",
         (
             f"Everything {len(worker_results)} worker results recorded as failed or "
-            "conflicting is still visible in the plan."
+            "conflicting is still visible in the plan, and every stop at a researched place "
+            "cites what research found there."
         ),
     )
 

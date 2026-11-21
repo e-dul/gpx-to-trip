@@ -8,6 +8,7 @@ import pytest
 
 from gpx_to_trip.models import (
     Candidate,
+    ClaimFinding,
     DailyLimits,
     DayPlan,
     FailedResearch,
@@ -961,6 +962,37 @@ def test_unsuccessful_searches_against_a_plan_carrying_nothing_are_a_dropped_fac
     assert check.detail["unsuccessful_searches"] == [
         {"worker": "research-sights", "failed_research": 1}
     ]
+
+
+def test_a_stop_at_a_researched_place_citing_none_of_the_research_is_a_dropped_fact():
+    answered = {"identity": ClaimFinding(status="confirmed", value="as found", source_ids=["s2"])}
+    researched = _result(
+        candidates=[
+            Candidate(
+                name="Zamek", osm_type="node", osm_id=11, source_ids=["s2", "s7"], claims=answered
+            )
+        ]
+    )
+    at_the_place = StopPlacement(placed_by="decision", place_ref="node/11")
+
+    def plan(stop_sources):
+        stop = PlannedStop(
+            name="Zamek", at_km=20.0, source_ids=stop_sources, placement=at_the_place
+        )
+        return _plan(
+            [_day(stops=[stop], uncertainties=["Hours unverified."])],
+            sources=[Source(id="s1", title="x"), _official()],
+        )
+
+    uncited = _check(
+        validate_plan(plan(["s1"]), worker_results=[researched]), "worker_findings_reach_the_plan"
+    )
+    assert uncited.status == "warn"
+    assert uncited.detail["researched_stops_uncited"] == [
+        {"day": 1, "stop": "Zamek", "ref": "node/11", "missing": ["s2"]}
+    ]
+    cited = validate_plan(plan(["s1", "s2"]), worker_results=[researched])
+    assert _checks(cited)["worker_findings_reach_the_plan"] == "pass"
 
 
 # --- the hours the run already holds, against the arrival (D-40) -------------

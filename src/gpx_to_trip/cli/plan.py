@@ -6,12 +6,14 @@ import argparse
 import itertools
 import json
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from ..assemble import (
     check_boundaries,
+    cite_research,
     earlier_settles,
     fill_sources,
     judged_days,
@@ -73,6 +75,7 @@ from ..research import (
     place_reference,
     prefetch_state,
     query_research,
+    researched,
     results_missing_issue,
     review_research_plan,
     review_worker_result,
@@ -1150,13 +1153,17 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     selection_read: DocumentRead | None = None
     variant_id: str | None = None
     adjustment_path: str | None = None
+    research_path: str | None = None
+    research_cited: list[str] = []
     if not document.get("days"):
         selection_read = document_read(run, "selection")
         if selection_read.path is not None:
             built = _selected_days(run, list(args.judgement or []))
             if isinstance(built, Result):
                 return built
-            document["days"], variant_id, adjustment_path, document["pacing"] = built
+            document["days"], document["pacing"] = built.days, built.pacing
+            variant_id, adjustment_path = built.variant_id, built.adjustment
+            research_path, research_cited = built.research, built.research_cited
     if args.judgement and variant_id is None:
         return Result.input_error(
             "save-plan",
@@ -1254,6 +1261,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             *answered,
             *([str(selection_read.row["path"])] if variant_id and selection_read.row else []),
             *([adjustment_path] if adjustment_path else []),
+            *([research_path] if research_path else []),
             *_inside_the_run(run, list(args.judgement or [])),
         ],
     )
@@ -1280,6 +1288,8 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "selection": selection_read.to_dict() if variant_id and selection_read else None,
         "variant_id": variant_id,
         "adjustment": adjustment_path,
+        "research": research_path,
+        "research_cited": research_cited,
         "request_record": request_read.to_dict(),
         "stop_candidates": candidates_read.to_dict(),
         "sources_filled": sources_filled,
@@ -1312,9 +1322,7 @@ def _earlier_settles(
     return earlier_settles(read)
 
 
-def _selected_days(
-    run: Run, judgements: list[str]
-) -> tuple[list[dict[str, Any]], str, str | None, dict[str, Any]] | Result:
+def _selected_days(run: Run, judgements: list[str]) -> SelectedDays | Result:
     """The selected variant's days with a judgement over each, and the trip's pacing.
 
     The proposal is the one the selection names in its row, not the run's
@@ -1322,7 +1330,8 @@ def _selected_days(
     ``plan_inputs_are_current`` reports, rather than silently swapping the days
     under it. The variant is the one the selection's newest adjustment leaves,
     applied again from its list (D-60), and the pacing is the proposal's, which
-    the plan records once rather than per day.
+    the plan records once rather than per day. Each stop then cites what the
+    run's newest merged research found about its place (D-64), adjusted or not.
     """
     selected = read_selected(run, "save-plan")
     if isinstance(selected, Result):
@@ -1331,10 +1340,40 @@ def _selected_days(
     if isinstance(current, Result):
         return current
     variant, adjustment = current
+    merged_read = document_read(run, MERGED_CANDIDATES)
+    merged_path: str | None = None
+    cited: list[str] = []
+    if merged_read.path is not None and merged_read.row is not None:
+        try:
+            merged = MergedCandidates.model_validate_json(
+                merged_read.path.read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                "save-plan",
+                "research_unreadable",
+                f"Could not read the run's research from {merged_read.path}: {exc}.",
+            )
+        by_ref = {f"{t}/{i}": ids for (t, i), ids in researched(merged).source_ids.items()}
+        variant, cited = cite_research(variant, by_ref)
+        merged_path = str(merged_read.row["path"])
     judged = _judged(variant, judgements, adjustment)
     if isinstance(judged, Result):
         return judged
-    return (*judged, selected.proposal.pacing)
+    days, variant_id, adjustment = judged
+    return SelectedDays(days, variant_id, adjustment, selected.proposal.pacing, merged_path, cited)
+
+
+@dataclass(frozen=True)
+class SelectedDays:
+    """What ``save-plan`` builds a plan's days from, and the documents it read for them."""
+
+    days: list[dict[str, Any]]
+    variant_id: str
+    adjustment: str | None
+    pacing: Any
+    research: str | None
+    research_cited: list[str]
 
 
 def _judged(

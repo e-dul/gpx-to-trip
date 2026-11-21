@@ -60,6 +60,31 @@ them when the figures in it, or a real replanning session, show the need.
       the slice-3 runs show the freshness policy has to be per claim rather than
       per retrieval, because one page carries both a description that never
       changes and an opening time that changes without notice.
+      **Evidence from three driven runs on 0.23.7** (2026-11-21, owner's
+      observation: "some things are constant or can be assumed constant for
+      the next 7 days"):
+      - *Stable claims recur.* `20261121T181202Z-single-day` and
+        `20261121T192906Z-single-day`, on the same track, both researched
+        Twierdza Srebrna Góra and Kościół Pokoju from scratch. The second
+        confirmed `identity` for the Bardo basilica, Pałac w Krzyżowej and
+        Pałac w Ostroszowicach (a ruin since 1945): facts that hold for years.
+      - *Negative results cost the most.* Sights spent 6 of 12 retrievals on
+        searches that found nothing in `20261121T184954Z-single-day-alt`, and
+        6 of 12 candidates found nothing in `20261121T192906Z-single-day` (a
+        pond, a viewpoint pavilion, an energy centre). A dated "searched,
+        nothing found" would free quota for the stops the day turns on.
+      - *Some facts are about no single place.* The year's trading-Sunday
+        calendar (22 Nov 2026 is a non-trading Sunday, so OSM's Mon–Sun hours
+        for a Dino read open on a day the law closes it), and a chain's
+        corporate site, which says nothing about one shop: marketdino.pl
+        (815 KB) was fetched in two runs, twice in one of them.
+      - *A per-claim maximum age* is the shape this suggests: years for
+        `identity` and a negative result, a week at most for `visit_forms`,
+        and none for `hours` across a season boundary (the Kościół Pokoju
+        April–October hours in November are the counter-example in
+        future.md). D-06d is amended first: a run would read evidence it did
+        not gather, recorded as such with its age, as discovery's cache is
+        (D-22). Not decided.
 - [ ] **Profile where a run's tokens go, before trying to spend fewer.** The
       event log records duration per call and nothing records context cost, so
       the two resources this project actually spends are half measured. They
@@ -280,7 +305,7 @@ evidence and stay where they are:
   agent did by hand*): both reports' registers and checklists were typed, and
   v2's prose was patched from v1's by script.
 - The places pass read as a whole (§ *Preprocess the run's large documents*).
-- The ranking view and the research view: docs/plan/slice-8c.md 2.5. The
+- The ranking view and the research view: slice 8c (docs/plan/history.md) 2.5. The
   worker result's cost: slice 8c 2.4, measured by docs/plan/slice-9.md
   § *A benchmark for the research workers*.
 
@@ -314,7 +339,7 @@ stage document: 254 KB on disk, 148 KB compact, 131 KB of it six variants.
 #### Cheap: a change in the writer, nothing downstream decides on it
 
 - The pacing copied into every day and the density windows stored per
-  variant: docs/plan/slice-8c.md 2.5.
+  variant: slice 8c (docs/plan/history.md) 2.5.
 - [ ] **Flag a variant no rider would choose, in the response.** With no limit
       and no day count stated, run 2 got six variants over one to three days,
       three of them an overnight 1 km after the start or 650 m before the end,
@@ -675,8 +700,8 @@ recorded in the run, the harness swappable — and §4.6 sets the bar for
 changing runtime: a concrete limitation, the behaviour required, the smallest
 alternative tested. Not a decision; a candidate for when one of those is
 named. Two cheaper steps come first and reduce the share either way:
-the checks out of the handlers (docs/plan/slice-8c.md Part 3 item 1 a, done) and the command reference
-generated from `--help` (docs/plan/slice-8c.md, the tools manual).
+the checks out of the handlers (slice 8c, docs/plan/history.md, part 3 item 1 a, done) and the command reference
+generated from `--help` (slice 8c, docs/plan/history.md, the tools manual).
 
 **Where the cost actually is, and two alternatives aimed at it.** A graph
 runtime would replace the orchestration — today the skill and the harness —
@@ -690,7 +715,7 @@ directly, both reusing everything below the command line:
   signature and its models, so a new step is its core function plus a line.
   It stays harness-agnostic and keeps every call recorded, which is what §4.5
   asks. The cheapest of the three, and a natural end state for the thin
-  handlers (docs/plan/slice-8c.md Part 3 item 1 d, done).
+  handlers (slice 8c, docs/plan/history.md, part 3 item 1 d, done).
 - **An MCP server over the same core.** The tools' input schemas come from the
   pydantic models the core already has, with no argparse; the harness still
   orchestrates; the run recording moves into the server's call wrapper. It is

@@ -269,6 +269,20 @@ def test_a_town_the_pass_does_not_hold_is_unresolved_and_says_so():
     assert outcome.reason == "No settlement in the pass is called 'Bielawa'."
 
 
+def test_a_town_read_as_a_settlement_place_is_unresolved_and_the_reason_says_where_it_goes():
+    reading = _reading(
+        "+20 for something interesting close", name="Srebrna Góra", category="settlement"
+    )
+
+    outcome = _one([reading], [_town("Srebrna Góra", 22.8, 1)]).candidates[0].outcome
+
+    assert isinstance(outcome, UnresolvedResolution)
+    assert outcome.reason.startswith(
+        "No place in the pass is called 'Srebrna Góra' as settlement: settlement labels the route"
+    )
+    assert "goes in the reading's settlement" in outcome.reason
+
+
 # --- the kilometre settles, never excludes -------------------------------------
 
 

@@ -148,3 +148,46 @@ def test_the_export_cuts_are_the_plans_own_day_ends_and_refuse_one_past_the_trac
     assert check_boundaries([62.0], 100.0) == [0.0, 62.0, 100.0]
     with pytest.raises(ValueError, match="past the track length"):
         check_boundaries([62.0, 120.0], 100.0)
+
+
+def test_a_stop_cites_the_research_about_the_place_it_took_and_nothing_moves():
+    from gpx_to_trip.assemble import cite_research
+    from gpx_to_trip.models import PlannedStop, StageVariant, StopPlacement
+
+    def stop(name, ref, sources):
+        placement = StopPlacement(placed_by="decision", place_ref=ref)
+        return PlannedStop(
+            name=name, at_km=5.0, duration_min=10.0, source_ids=sources, placement=placement
+        )
+
+    variant = StageVariant(
+        variant_id="v",
+        day_count=1,
+        strategies=["balanced"],
+        days=[
+            _day(
+                1,
+                10.0,
+                stops=[
+                    stop("Twierdza", "way/1", ["osm-attraction-1"]),
+                    stop("Shop", "node/2", ["osm-supplies-1"]),
+                    stop("Rest", None, []),
+                ],
+            )
+        ],
+        day_characteristics=[],
+    )
+    researched = {"way/1": ["research-sights-1", "osm-attraction-1"], "node/9": ["s"]}
+
+    cited, names = cite_research(variant, researched)
+
+    first, shop, rest = cited.days[0].stops
+    assert first.source_ids == ["osm-attraction-1", "research-sights-1"]
+    assert (first.at_km, first.duration_min, first.placement) == (
+        5.0,
+        10.0,
+        stop("Twierdza", "way/1", []).placement,
+    )
+    assert shop.source_ids == ["osm-supplies-1"] and rest.source_ids == []
+    assert names == ["Twierdza (way/1)"]
+    assert cite_research(cited, researched)[1] == []  # nothing left to add

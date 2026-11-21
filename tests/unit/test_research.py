@@ -44,11 +44,22 @@ from gpx_to_trip.research import (
 
 
 def _finding(*source_ids: str) -> CandidateFinding:
+    """A finding whose identity claim cites ``source_ids``, none where none are given."""
+    claims = (
+        {
+            "identity": ClaimFinding(
+                status="confirmed", value="as found", source_ids=list(source_ids)
+            )
+        }
+        if source_ids
+        else {}
+    )
     return CandidateFinding(
         worker="research-sights",
         task="sights",
         name_as_returned="Fort",
         source_ids=list(source_ids),
+        claims=claims,
     )
 
 
@@ -249,6 +260,34 @@ def test_researched_counts_only_findings_that_cite_a_source():
     assert found.source_ids == {("node", 1): ["s1", "s2"]}
     # A finding citing nothing is reported, not silently dropped (D-17, D-29).
     assert found.without_a_source == ["Uncited"]
+
+
+def test_researched_counts_only_the_sources_of_a_claim_answered_about_the_place():
+    """A source cited beside a not_found claim settled nothing about the place (D-64)."""
+    beside = CandidateFinding(
+        worker="research-services",
+        task="services",
+        name_as_returned="Przystan",
+        source_ids=["osm-food-1", "calendar"],
+        claims={
+            "identity": ClaimFinding(
+                status="confirmed", value="as found", source_ids=["osm-food-1"]
+            ),
+            "hours": ClaimFinding(status="not_found"),
+        },
+    )
+    only_beside = beside.model_copy(update={"claims": {"hours": ClaimFinding(status="not_found")}})
+    merged = MergedCandidates(
+        candidates=[
+            MergedCandidate(osm_type="node", osm_id=1, name="Przystan", findings=[beside]),
+            MergedCandidate(osm_type="node", osm_id=2, name="Shop", findings=[only_beside]),
+        ]
+    )
+
+    found = researched(merged)
+
+    assert found.source_ids == {("node", 1): ["osm-food-1"]}
+    assert found.without_a_source == ["Shop"]
 
 
 def test_an_empty_researched_counts_nothing():

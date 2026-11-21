@@ -473,7 +473,16 @@ def _resolve_one(
     offered = _ordered(options, at_km, priority)
 
     category = f" as {reading.category}" if reading.category else ""
-    if not exact:
+    if not exact and reading.category in LABEL_CATEGORIES:
+        # A label names the route, not a place to stop, so it is never a match
+        # (D-83): a recorded run read "Srebrna Góra" as a settlement-category
+        # place, and the bare "no place is called" read as a failed match.
+        reason = (
+            f"No place{where or ' in the pass'} is called {reading.name!r}{category}: "
+            f"{reading.category} labels the route and is no stop's match. A town the line "
+            "names goes in the reading's settlement, which resolves to the town (D-83)."
+        )
+    elif not exact:
         reason = f"No place{where or ' in the pass'} is called {reading.name!r}{category}."
     elif len(exact) > 1:
         in_reach_note = (

@@ -723,9 +723,9 @@ options:
 
 ### save-plan
 
-- **Reads:** the draft, the selection or its adjustment, the day judgements, the request (`--request`), the stop candidates (`--candidates`), the source registers
+- **Reads:** the draft, the selection or its adjustment, the newest merged research, the day judgements, the request (`--request`), the stop candidates (`--candidates`), the source registers
 - **Writes:** `plans/plan-v<N>.json`
-- **Decisions:** R-06, D-13, D-56, D-59, D-60, D-68, D-89
+- **Decisions:** R-06, D-13, D-56, D-59, D-60, D-64, D-68, D-89
 
 <!-- help:save-plan -->
 ```text

@@ -41,6 +41,14 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
    URL. The run fetched the same 21 references twice (`prefetch-001`, `-002`,
    30 KB each, 26 s) after a request version that changed one stop's minutes.
    A cross-run cache with a maximum age only if replans show the cost.
+   *Seen again 2026-11-21* (`20261121T192906Z-single-day`): the re-rank after
+   §4.1 refetched all 20 references, marketdino.pl's 834,554-byte page stored
+   twice, 1.6 MB of a 6.1 MB prefetch layer and about 25 of its 50 s. The
+   cross-run part, a research cache by claim with a maximum age (stable
+   identities, negative results, a chain's or the calendar's facts), has its
+   evidence in docs/plan/engineering.md § the item *Reuse a previous run's
+   worker results*; it needs D-06d amended and is not this slice's unless
+   decided.
 5. **`historic` as an interest category** (P1-19), read by `rank-candidates`
    as a filter over attraction tags (`historic=*`, `heritage`, a Wikipedia link
    preferred); discovery unchanged. The rider's "interesting historic places"

@@ -33,7 +33,7 @@ unticked items.
 - **The figures the report reads, and the ones it must not recompute**
   (slice 8's triage, 2026-11-16). Both runs on the second route retyped the
   stop table from the plan and converted hours by hand ("4 h 22 min", "about
-  16 km on"). Slice 8c's compact day (docs/plan/slice-8c.md § *Top priority*)
+  16 km on"). Slice 8c's compact day (D-42; slice 8c in docs/plan/history.md)
   is the per-day view the day table can be emitted from, and the day's
   `schedule.daylight` (D-75) is the only source of a sun time. Design the day
   table against those two rather than against the plan's raw documents. The

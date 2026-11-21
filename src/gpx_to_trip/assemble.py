@@ -15,6 +15,7 @@ thing an assembly must not do quietly.
 
 What saving a plan decides is here too, over values the command line read:
 ``judged_days`` lays one judgement over each of a variant's days;
+``cite_research`` has each stop cite the run's research about its place;
 ``fill_sources`` adds the sources the plan owes and its register lacks
 (D-28); ``settles_not_carried`` names an earlier selection's settle the plan
 does not carry (D-89); ``saved_plan_issues`` reports a reassigned version and
@@ -90,6 +91,35 @@ def judged_days(variant: StageVariant, judgements: Sequence[DayJudgement]) -> li
         )
     laid: Sequence[DayJudgement | None] = judgements or [None] * len(variant.days)
     return [judge_variant_day(day, j) for day, j in zip(variant.days, laid, strict=True)]
+
+
+def cite_research(
+    variant: StageVariant, researched: Mapping[str, Sequence[str]]
+) -> tuple[StageVariant, list[str]]:
+    """The variant with each stop citing what the run's research found about its place.
+
+    ``researched`` maps a place's OSM ref (``way/123``) to the source ids the
+    merged research cites about it. A stop joins on the ref its placement took
+    (D-37), never on a name, and gains the ids it lacks; its place, minutes and
+    weight are not touched, so the plan is the day the rider was shown. An
+    adjustment already cites through the placement (``stops``); this is the
+    citation for a selection nothing adjusted, which otherwise reached the
+    plan citing discovery alone (D-64). Returns the stops that gained a source,
+    by name and ref.
+    """
+    cited: list[str] = []
+    days: list[DayPlan] = []
+    for day in variant.days:
+        stops = []
+        for stop in day.stops:
+            ref = stop.placement.place_ref if stop.placement is not None else None
+            found = set(researched.get(ref, ())) if ref else set()
+            if found - set(stop.source_ids):
+                stop = stop.model_copy(update={"source_ids": sorted({*stop.source_ids, *found})})
+                cited.append(f"{stop.name} ({ref})")
+            stops.append(stop)
+        days.append(day.model_copy(update={"stops": stops}))
+    return variant.model_copy(update={"days": days}), cited
 
 
 def fill_sources(

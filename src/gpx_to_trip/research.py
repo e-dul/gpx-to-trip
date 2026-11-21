@@ -849,8 +849,9 @@ def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> li
 def researched(merged: MergedCandidates) -> Researched:
     """The references whose findings cite a source, from a merged-candidates file.
 
-    A candidate counts when a worker returned a finding about it citing at
-    least one source id. Not every candidate in the file: one with no OSM
+    A candidate counts when a worker answered a claim about it citing at
+    least one source id; the ids are those claims' (``settled``), never one
+    cited beside them, which settled nothing about the place (D-64). Not every candidate in the file: one with no OSM
     reference cannot be joined to a discovered place, and one whose findings
     cite nothing is a claim with no record behind it.
 
@@ -869,10 +870,10 @@ def researched(merged: MergedCandidates) -> Researched:
         if candidate.osm_type is None or candidate.osm_id is None:
             continue
         key = (candidate.osm_type, candidate.osm_id)
-        if any(finding.cited() for finding in candidate.findings):
+        if any(finding.settled() for finding in candidate.findings):
             references.add(key)
             names[key] = candidate.name
-            cited[key] = sorted({i for finding in candidate.findings for i in finding.cited()})
+            cited[key] = sorted({i for finding in candidate.findings for i in finding.settled()})
         elif candidate.findings:
             without_a_source.append(candidate.name)
     return Researched(

@@ -527,7 +527,18 @@ def _researched_run(capsys, tmp_path) -> str:
         _worker_result(
             worker="research-sights",
             task="Sights worth the detour",
-            candidates=[_researched(name="Zamek Ksiaz", source_ids=["s1"], notes="Open 09-17")],
+            candidates=[
+                _researched(
+                    name="Zamek Ksiaz",
+                    source_ids=["s1"],
+                    notes="Open 09-17",
+                    claims={
+                        "identity": ClaimFinding(
+                            status="confirmed", value="as found", source_ids=["s1"]
+                        )
+                    },
+                )
+            ],
             sources=[Source(id="s1", title="Operator's own site", tier="official")],
         ),
         name="sights.json",
@@ -547,6 +558,11 @@ def _researched_run(capsys, tmp_path) -> str:
                     osm_id=22,
                     at_km=30.0,
                     source_ids=["s2"],
+                    claims={
+                        "hours": ClaimFinding(
+                            status="confirmed", value="as found", source_ids=["s2"]
+                        )
+                    },
                 )
             ],
             sources=[Source(id="s2", title="Shop's own page", tier="official")],

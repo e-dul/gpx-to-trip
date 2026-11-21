@@ -82,7 +82,7 @@ whose findings are the next slice's first register.
 2026-11-14, from slice 7g): it changes no product behaviour, reads
 `tests/repo/test_doc_budget.py`'s warnings, empties and deletes the closed slice
 files into docs/plan/history.md, and re-measures the planning load. 7g was the
-first; docs/plan/slice-8c.md is the second, docs/plan/slice-9c.md the
+first; 8c (docs/plan/history.md) the second, docs/plan/slice-9c.md the
 third. **Its *Done when* is the one exception to the request-level outcome
 above** (owner, 2026-11-20): a consolidation serves no request, so it holds
 the load re-measured against the previous consolidation's figures, each growth
@@ -106,19 +106,15 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-8c  dev load, planning load, then code structure           part 1 designed
-    └── 9   the benchmark, regression coverage, testing methods
-        └── 9a  V1 refocused: multi-day decided, the rest cut   draft
-            └── 9b  research spends on what the day turns on  placeholder
-                └── 9c  the third consolidation             placeholder
-            └── 10  multi-day, the overnight area            placeholder
-                └── 11  the report emitted by code           placeholder
-                    └── 12  the demo: viewer and recording   placeholder
+9   the benchmark, regression coverage, testing methods      not designed
+    └── 9a  V1 refocused: multi-day decided, the rest cut   draft
+        └── 9b  research spends on what the day turns on  placeholder
+            └── 9c  the third consolidation             placeholder
+        └── 10  multi-day, the overnight area            placeholder
+            └── 11  the report emitted by code           placeholder
+                └── 12  the demo: viewer and recording   placeholder
 ```
 
-- **8d ran before 8c** (owner, 2026-11-19) and closed 2026-11-20, so 8c's
-  triage of docs/plan/engineering.md decides the stop-placement notes against
-  8d built, and its moves break no pointer 8d's design rested on.
 - **9a decides whether V1 is multi-day, before slice 10 is built** (owner,
   2026-11-16). It is a planning slice: it restates the finish line against
   § V1 demonstration acceptance, classifies every open item as V1 or later,
@@ -551,11 +547,12 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8c is ready to close, waiting for the closing test runs**, the second
-consolidation (docs/plan/slice-8c.md): its three parts are done (package
-0.23.7), and the owner's runs on both single-day samples exercise its § *Checks
-for the next test run* before the close. The closed slices, last 8d on
-2026-11-20, are docs/plan/history.md.
+**Slice 8c closed on 2026-11-21** (package 0.24.0), the second consolidation:
+its three closing runs found two faults fixed before the close, and moved the
+unexercised run checks to slice 9 (docs/plan/slice-9.md § *Run checks carried
+from slice 8c*). **Next: triage the closing runs' findings**
+(docs/plan/slice-8x.md, a temporary register) into the slices that fix them,
+then design slice 9. The closed slices, last 8c, are docs/plan/history.md.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

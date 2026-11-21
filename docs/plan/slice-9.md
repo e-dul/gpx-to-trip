@@ -283,3 +283,30 @@ is the one register PLAN.md § Planning the next slice gained after 6a.
 - [ ] Compare the multi-agent workflow with a single-agent baseline.
 - [ ] Refine worker responsibilities and context boundaries using results.
 - [ ] Add parallel execution where it provides practical value.
+
+## Run checks carried from slice 8c (2026-11-21)
+
+Built in packages 0.6.0–0.21.0 and not yet proven in a driven run. Slice 8c's
+three closing runs on 0.23.7 (`20261121T181202Z-single-day`,
+`20261121T184954Z-single-day-alt`, `20261121T192906Z-single-day`) exercised
+D-68's `ask`, D-89, the 0.19.0 examples, the D-94 brief by `ref` and the D-94
+views, whose rows are removed; the rows below were reached only in part or not
+at all. Each says what to say or set up, and what to observe; a scenario that
+proves one belongs in the regression set (§ Evaluation and agent design).
+
+| Built in | What to do in the run | Observe |
+| --- | --- | --- |
+| D-55 (a decision carried across an edited line) | `settle-stop` a line to a place, then correct only that line's minutes in a new request version. | `resolve-stops` keeps the place (`stop_decision_carried_across_edit`, info). Changing the line's town drops it (`stop_decision_not_carried`). |
+| D-72 (a lock) | At §1, state **a locked decision naming a place** ("lunch stays in the km 48 village"), not as a correction. | `resolve-stops` reads the lock as a stop, and the meal keeps its 30 minutes rather than the zero floor (D-85's lock case). |
+| D-72 (a release) | At §10, **move or release the lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
+| A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. |
+| D-90 | Accept a researched visit's **sourced duration** at §5 ("the fortress states 90 min; plan it?"). | The stop's `minutes_origin` is `source`, citing the `visit_minutes` finding. A researched visit with no figure is ridden past at zero (`none`), not given the effort share. |
+| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. |
+| A-12 | A day with no stated stop pattern. | A default day is longer by its meal's 30 min than before 0.14.0. Whether ten minutes an hour still holds. |
+| D-67, D-86 (0.15.0) | Decline a place a break would take; quote a day's times. | The break takes another place. `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. Arrivals after a detour are later by it. |
+| A-19, D-54 (0.16.0) | Say "snack breaks at shops" and "a meal of about 40 min" with no place. | `prefer: [supplies]` takes a shop for the break where one is in reach. `rider.meal_minutes: 40` times the effort model's meal, with `minutes_origin: rider`. |
+| 0.6.0's compact responses (`days`, `query-break`, `settle-stop`, `--amend`) | Plan a day through a correction round. | The coordinator opens no stage or adjustment document by script and quotes no figure it worked out itself. |
+
+Also from slice 8d's first run, for whoever reads the report: whether it notes
+that the ascent depends on the filter, and that the track has straight-line
+gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).

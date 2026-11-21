@@ -1,14 +1,11 @@
 # Slice 8c — the second consolidation: a lighter development session, a lighter planning session, then the code structure
 
-**Status: ready to close, waiting for the closing test runs** (2026-11-21,
-package 0.23.7). Parts 1, 2 and 3 are done, 3.4 a–e included. What is left is
-the owner's runs on both single-day samples (`example/single-day.gpx`,
-`example/single-day-alt.gpx`), which exercise § *Checks for the next test run*,
-and then the close itself (3.4, *Before the slice closes*). Opened as a
-placeholder (owner, 2026-11-14). It runs
-before slice 9 (PLAN.md § Slice order), as the consolidation slice the cadence
-in PLAN.md § Planning the next slice calls for; that section also
-names the registers to read and the shape this file takes once it is designed.
+**Status: closed 2026-11-21** (package 0.24.0). Parts 1, 2 and 3 are done,
+3.4 a–e included; the owner's three closing runs are recorded in § *The
+closing runs*, and the slice's *Done when* is § *Done when*. Opened as a
+placeholder (owner, 2026-11-14); it ran before slice 9 (PLAN.md § Slice
+order), as the consolidation slice the cadence in PLAN.md § Planning the next
+slice calls for.
 
 ## Why it is a slice
 
@@ -446,6 +443,9 @@ its own), and `runs.py` over its module budget (part 3).
      schema only for a field it does not show. **Carried:** examples for the
      other drafts, if the next run shows the coordinator still reads their
      schemas whole (checks table); the descriptions, after 2.5's removals.
+     **The condition was met** by all three closing runs (19.8–22.8 KB of
+     other drafts' schemas read in pieces); the examples are another slice's
+     (owner, 2026-11-21), the descriptions were 3.4 e.
 4. **What a research worker reads.** **Done 2026-11-21, package 0.19.0.**
    Reassessed over six worker
    transcripts (8a's two runs, 8d's closing run; `scripts/transcript_stats.py`).
@@ -877,38 +877,61 @@ its own), and `runs.py` over its module budget (part 3).
      this file (2.4, 2.5, 3.1 a and d) repointed before it moves to
      history.md.
 
-## Checks for the next test run, carried from slice 8d (owner, 2026-11-20)
+## Checks for the next test run
 
-Slice 8d closed on its first closing run (`20261120T075846Z-single-day-alt`,
-route 2, docs/plan/history.md), which left these unexercised. They are checks
-for whichever run comes next, not tasks of this slice: each says what to say
-or set up, and what to observe. Package 0.16.0 or later.
+Moved to docs/plan/slice-9.md § *Run checks carried from slice 8c* on
+2026-11-21 (owner), with what the three closing runs exercised.
 
-| Built in | What to do in the run | Observe |
-| --- | --- | --- |
-| D-68 (spare time's typed record) | At §4.1, on a day whose `spare_time` outcome is `ask`, answer **yes with a figure** ("yes, 20 min"). A deadline far enough from the day's end gets `ask`, not `suggest`. | The §5 message proposes where the minutes go, starting from the dense stretch the day ends in, before the plan is saved. The request carries `spare_time_taken` with the lines. `save-plan` refuses a plan that places fewer minutes (`spare_time_not_placed`). |
-| D-55 (a decision carried across an edited line) | `settle-stop` a line to a place, then correct only that line's minutes in a new request version. | `resolve-stops` keeps the place (`stop_decision_carried_across_edit`, info). Changing the line's town drops it (`stop_decision_not_carried`). |
-| D-72 (a lock) | At §1, state **a locked decision naming a place** ("lunch stays in the km 48 village"), not as a correction. | `resolve-stops` reads the lock as a stop, and the meal keeps its 30 minutes rather than the zero floor (D-85's lock case). |
-| D-72 (a release) | At §10, **move or release the lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
-| A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. |
-| D-90 | Accept a researched visit's **sourced duration** at §5 ("the fortress states 90 min; plan it?"). | The stop's `minutes_origin` is `source`, citing the `visit_minutes` finding. A researched visit with no figure is ridden past at zero (`none`), not given the effort share. |
-| D-89 | Move or settle a break off a stretch's only shop; or settle a break, then add a rider line naming that place. | `only_service_removed` (warning), and `settle_not_carried` (`info` where the rider's stop holds the place, `warning` where none does). |
-| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. |
-| A-12 | A day with no stated stop pattern. | A default day is longer by its meal's 30 min than before 0.14.0. Whether ten minutes an hour still holds. |
-| D-67, D-86 (0.15.0) | Decline a place a break would take; quote a day's times. | The break takes another place. `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. Arrivals after a detour are later by it. |
-| A-19, D-54 (0.16.0) | Say "snack breaks at shops" and "a meal of about 40 min" with no place. | `prefer: [supplies]` takes a shop for the break where one is in reach. `rider.meal_minutes: 40` times the effort model's meal, with `minutes_origin: rider`. |
-| 0.19.0's schemas and examples (2.3) | Plan a day through §1, §4 and §6 from the skill. | Whether the coordinator copies `request-record --example` and opens a full schema only for a field; which other drafts' schemas it still reads whole, and their size. |
-| 0.6.0's compact responses (`days`, `query-break`, `settle-stop`, `--amend`) | Plan a day through a correction round. | The coordinator opens no stage or adjustment document by script and quotes no figure it worked out itself. |
-| D-94, the brief by `ref` (0.20.0) | Research a day with both workers. | Each result's candidates carry `osm_type` and `osm_id` split from the brief's `ref`, with no `worker_candidate_not_discovered` refusal; a prefetched citation resolves (`carried_sources`). |
-| D-94, the views (0.21.0) | Ask for fewer of a kind at §4.1, ask why a place you named is missing, then read the research summary at §5. | The coordinator calls `query-ranking` (`--from-rank`, `--name`) and `query-research`, and opens no ranking, merge or worker result by script. |
+## The closing runs
 
-Also from slice 8d's first run, for whoever reads the report: whether it notes
-that the ascent depends on the filter, and that the track has straight-line
-gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
+Three runs driven by the owner on 0.23.7, all closed `complete`:
+`20261121T181202Z-single-day` and `20261121T192906Z-single-day` (route 1) and
+`20261121T184954Z-single-day-alt` (route 2). Their findings are triaged out of
+this slice (owner, 2026-11-21): the unexercised checks to slice 9, the
+examples for the other drafts to another slice, and the rest, skill
+behaviour among it (a run closed on a version the rider had not seen; an
+answer to a rider's question carried on in the same turn), to the slice that
+fixes each.
 
-## Left for the close
+**Found by them and fixed before the close, package 0.24.0** (2026-11-21, a
+minor: what a plan records and a check both change):
+- **Research did not reach a stop nothing adjusted.** Only `adjust-variant`
+  cited the merged research on stops, so two of the runs saved every
+  researched stop citing discovery alone, and the report called each a
+  crowd-sourced lead. The bug predates this slice: at 0.19.0 `save-plan`
+  already took an unadjusted selection's variant as proposed, before
+  research. `save-plan` now cites the newest merge on each stop by the place
+  it took, moving nothing; `worker_findings_reach_the_plan` warns on a stop
+  at a researched place that cites none of it; and the ids cited are only
+  those of claims answered about the place, since a trading-Sunday calendar
+  cited beside a restaurant's unfound hours "verified" it (D-64 amended).
+  Replayed on scratch copies of the three runs: the two unadjusted ones now
+  cite research, and `claims_verified_or_leads` warns on official pages with
+  no testable period that HEAD hid; the adjusted one loses two sources cited
+  only beside `not_found` claims.
+- **A town read as a `settlement` place got a refusal that read as a failed
+  match.** The unresolved reason now says the label is no stop's match and
+  that a town goes in the reading's `settlement` (D-83). Replayed: the same
+  outcome, the new reason, the other runs unchanged.
 
-The checks above stay in this file (owner, 2026-11-20); the closing test runs
-close them. The slice's *Done when* takes the consolidation's form in PLAN.md
-§ Planning the next slice, measured against this file's 2026-11-20 table, and is
-written at the close; part 1's is above.
+## Done when
+
+The consolidation's form (PLAN.md § Planning the next slice): the load
+re-measured against the previous consolidation's figures, each growth named
+with its reason, and no behaviour changed. Measured 2026-11-21 against this
+file's 2026-11-20 table:
+
+| Load | 11-20 | 11-21 | Why |
+|---|---|---|---|
+| Planning load, procedure + skill | 122 KB | 102.2 KB (60.9 + 41.3) | the procedure split by topic and trimmed, the skill trimmed (2.2, 3.4 c–d); 7g's figure was 96.5 KB |
+| Development load, by task | 124–230 KB per task | 15–90 KB per task | the reading list by task over split documents (1.3, 1.5–1.7) |
+| Specification | 227 KB, 96 `D-` | 235.1 KB, 100 `D-` | D-91–D-94 written for decisions no entry held (1.4, 1.6, 2.5), less 3.4 b's trim; **caveat** (owner, 2026-11-21): it grew, named rather than reversed |
+| docs/development/ (was development.md) | 65 KB | 100.9 KB, in five files read by task | the command manual moved in from QuickStart.md (62 → 5.8 KB), most of it generated help |
+| PLAN.md | 45 KB | 30.5 KB | 1.2's review |
+| engineering.md | 93 KB | 44.5 KB | 1.1's two triage passes |
+| Coordinator, one run to `close-run` | 400k peak, 133k out (8d's mixed session) | 167k, 188k and 215k at the close; 44.5–68.8k out | the documents above, compact responses (0.18.0), shorter schemas (3.4 e) |
+
+**No behaviour changed** in parts 1–3: every replay of 3.1 d against the
+previous commit gave identical responses and documents, and the suite passed
+at each step. The exception is the close's 0.24.0, a bug fix the closing runs
+found, recorded above with its replays.

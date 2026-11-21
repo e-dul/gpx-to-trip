@@ -327,7 +327,16 @@ asks for something §5 did not cover — and research is still one thing:
 - **A stop cites what research established about its place.** `adjust-variant`
   reads the newest merge's source ids per OSM reference, and a rule-placed or
   decided stop that takes a researched place adds them to its `source_ids`, so
-  `claims_verified_or_leads` can see an `official` source on it.
+  `claims_verified_or_leads` can see an `official` source on it. `save-plan`
+  does the same for a selection nothing adjusted, joining on the place the
+  stop took and moving nothing; `worker_findings_reach_the_plan` warns on a
+  stop at a researched place that cites none of it. The ids are those of the
+  claims answered about the place, never a `not_found` one's or one cited only
+  beside the claims: a source that settled nothing about a place is no
+  evidence about it, and a recorded run's trading-Sunday calendar, cited on a
+  restaurant whose hours were not found, "verified" it for the day. Two
+  recorded runs that adjusted nothing saved every researched stop citing
+  discovery alone.
 
 - **The workers' contract is in the run.** `save-research-plan` writes the
   `WorkerResult` schema once to `workers/contract/worker-result.schema.json`

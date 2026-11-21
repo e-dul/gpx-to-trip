@@ -229,6 +229,21 @@ def _cited(source_ids: list[str], claims: dict[str, ClaimFinding]) -> list[str]:
     return seen
 
 
+def _settled(claims: dict[str, ClaimFinding]) -> list[str]:
+    """The sources of every claim answered about the place, in order, once each (D-64).
+
+    A ``not_found`` claim settled nothing, and an id cited only beside the
+    claims settled nothing about this place: a recorded run's worker cited the
+    year's trading-Sunday calendar on a restaurant whose hours it never found,
+    and the official calendar then "verified" the stop for the day (D-29).
+    """
+    seen: list[str] = []
+    for finding in claims.values():
+        if finding.status != "not_found":
+            seen.extend(i for i in finding.source_ids if i not in seen)
+    return seen
+
+
 CLAIMS_DESCRIPTION = (
     "The status of each claim answered about this place, keyed by the claim. A claim left "
     "out was not answered; unasked is never written."
@@ -292,6 +307,10 @@ class Candidate(StrictModel):
         """Every source id this candidate cites, its own and its claims'."""
         return _cited(self.source_ids, self.claims)
 
+    def settled(self) -> list[str]:
+        """The source ids of the claims this candidate answered about its place."""
+        return _settled(self.claims)
+
     def ref(self) -> str:
         """How a ``Source`` or a failed search names this candidate (``candidate_refs``)."""
         return f"{self.osm_type}/{self.osm_id}" if self.osm_type is not None else self.name
@@ -337,6 +356,10 @@ class CandidateFinding(StrictModel):
     def cited(self) -> list[str]:
         """Every source id this finding cites, its own and its claims'."""
         return _cited(self.source_ids, self.claims)
+
+    def settled(self) -> list[str]:
+        """The source ids of the claims this finding answered about its place."""
+        return _settled(self.claims)
 
 
 class MergedCandidate(StrictModel):
