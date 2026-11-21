@@ -1433,3 +1433,11 @@ def test_agreed_minutes_are_placed_by_the_requests_own_stop_lines():
     # Released, the line may be gone with the minutes.
     released = TripRequest(**base, spare_time_taken=[{**taken, "released": "Skip it."}])
     assert released.spare_time_taken[0].released == "Skip it."
+
+
+def test_the_merge_window_is_a_quarter_hour_of_riding_at_the_detour_speed():
+    from gpx_to_trip.stages import AREA_STRETCH_H, merge_window_km
+
+    assert merge_window_km(PACING) == AREA_STRETCH_H * 20.0
+    flat = TripPacing(speed=SpeedModel(flat_speed_kmh=16.0))
+    assert merge_window_km(flat) == AREA_STRETCH_H * 16.0

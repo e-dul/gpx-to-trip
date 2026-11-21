@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import time
-from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -25,15 +24,22 @@ from ..models import (
     RankedPlace,
     Source,
 )
-from ..pacing import TripPacing, trip_pacing
-from ..prefetch import DEFAULT_LIMIT, host, prefetch, references
-from ..ranking import query_ranking, rank_candidates
+from ..prefetch import (
+    DEFAULT_LIMIT,
+    chosen,
+    fetch_entries,
+    fetch_source,
+    prefetch,
+    prefetch_issues,
+    ranking_lang,
+)
+from ..ranking import query_checks, query_ranking, rank_candidates, ranked_day, ranking_issues
 from ..research import PREFETCH, RANKING
-from ..result import Issue, Result
+from ..result import Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import document_read, open_run
-from ..stages import detour_speed_kmh
-from ..stops import AREA_STRETCH_H
+from ..stages import merge_window_km
+from ..variants import proposal_pacing
 from .support import (
     add_command,
     add_run_option,
@@ -100,14 +106,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                 "the services (D-88).",
             )
         return selected
-    day_plan = next((d for d in selected.variant.days if d.day == args.day), None)
-    if day_plan is None:
-        return Result.input_error(
-            command,
-            "ranking_day_not_selected",
-            f"The selected variant {selected.variant.variant_id} has "
-            f"{len(selected.variant.days)} day(s) and no day {args.day}.",
-        )
+    day_plan = ranked_day(selected.variant, args.day)
     read = document_read(run, "places", args.places)
     if read.path is None:
         return Result.input_error(
@@ -146,10 +145,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         selection=selection_path,
         variant_id=selected.variant.variant_id,
         # The merge window at the pace the proposal was made at (A-18, D-85).
-        meal_window_km=AREA_STRETCH_H
-        * detour_speed_kmh(
-            TripPacing.from_assumptions(selected.proposal.pacing) or trip_pacing(request)
-        ),
+        meal_window_km=merge_window_km(proposal_pacing(selected.proposal, request)),
     )
     version = run.next_number(RANKING, directory="places", numbering="version")
     ranking = ranking.model_copy(
@@ -163,37 +159,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         derived_from=[places_relative, request_path, selection_path],
     )
 
-    issues: list[Issue] = []
-    services = ranking.topic("research-services")
-    if day_plan.backups is None:
-        issues.append(
-            Issue(
-                code="ranking_without_backups",
-                severity="warning",
-                message=(
-                    f"Day {day_plan.day} of the selection carries no backups: it was proposed "
-                    "before 0.14.0 or without a discovery pass. Only its meal triggers a "
-                    "service; propose-stages and select-variant again for the rest (D-88)."
-                ),
-                detail={"day": day_plan.day},
-            )
-        )
-    elif services is not None:
-        empty = [s for s in services.thin_stretches if s.found == 0]
-        if empty:
-            issues.append(
-                Issue(
-                    code="stretch_without_backups",
-                    severity="info",
-                    message=(
-                        f"{len(empty)} stretch(es) between day {day_plan.day}'s stops hold no "
-                        "food or supplies discovered: "
-                        + ", ".join(f"km {s.from_km:g}-{s.to_km:g}" for s in empty[:10])
-                        + ". Nothing to research there; the report lists them."
-                    ),
-                    detail={"stretches": [s.model_dump() for s in empty[:20]]},
-                )
-            )
+    issues = ranking_issues(day_plan, ranking)
     topics = []
     for topic in ranking.topics:
         ranked = topic.ranked()
@@ -312,31 +278,6 @@ def _add_prefetch(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_prefetch)
 
 
-def _in_rank_order(ranking: CandidateRanking) -> list[RankedPlace]:
-    """Every topic's ranked entries interleaved by rank, each place once."""
-    seen: set[str] = set()
-    ordered = []
-    for _, _, place in sorted(
-        (p.rank or 0, index, p)
-        for index, topic in enumerate(ranking.topics)
-        for p in topic.ranked()
-    ):
-        if place.ref not in seen:
-            seen.add(place.ref)
-            ordered.append(place)
-    return ordered
-
-
-def _lang(ranking: CandidateRanking) -> str:
-    tags = Counter(
-        p.tags["wikipedia"].partition(":")[0]
-        for topic in ranking.topics
-        for p in topic.places
-        if ":" in p.tags.get("wikipedia", "")
-    )
-    return tags.most_common(1)[0][0] if tags else "en"
-
-
 def _handle_prefetch(args: argparse.Namespace) -> Result:
     """Fetch, save each raw response and a Source per fetch, and report what it took."""
     command = "prefetch-references"
@@ -352,21 +293,15 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         return Result.input_error(
             command, "ranking_unreadable", f"Could not read the ranking {read.path}: {exc}"
         )
-    if args.limit < 1:
-        return Result.input_error(command, "prefetch_limit_invalid", "--limit is at least 1.")
-    lang = args.lang or _lang(ranking)
-
-    ordered = _in_rank_order(ranking)
-    with_references = [p for p in ordered if references(p, lang)]
-    chosen = with_references[: args.limit]
-    skipped = [p.ref for p in ordered if p not in chosen]
+    lang = args.lang or ranking_lang(ranking)
+    picked, skipped = chosen(ranking, lang, args.limit)
 
     started = time.perf_counter()
-    fetched = prefetch(chosen, lang=lang)
+    fetched = prefetch(picked, lang=lang)
     elapsed = round(time.perf_counter() - started, 3)
 
     number = run.next_number(PREFETCH, directory="workers")
-    names = {p.ref: p.name for p in chosen}
+    names = {p.ref: p.name for p in picked}
     entries: list[PrefetchedReference] = []
     sources: list[Source] = []
     for index, fetch in enumerate(fetched, start=1):
@@ -400,43 +335,8 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
                     derived_from=[raw],
                 ).relative
             source_id = f"prefetch-{number}-{index}"
-            served = ", ".join(names.get(ref) or ref for ref in fetch.candidate_refs)
-            sources.append(
-                Source(
-                    id=source_id,
-                    title=fetch.title or fetch.url,
-                    publisher="Wikipedia" if fetch.kind == "wikipedia" else host(fetch.url),
-                    url=fetch.url,
-                    retrieved_at=fetch.retrieved_at,
-                    claim=f"identity of {served}",
-                    tier="crowd_sourced" if fetch.kind == "wikipedia" else "unknown",
-                    limitations=(
-                        "Fetched by code from the place's own OpenStreetMap reference (the prefetch, D-80). "
-                        "It says what the page says; nothing about hours or access on the ride "
-                        "date."
-                    ),
-                    candidate_refs=list(fetch.candidate_refs),
-                )
-            )
-        # One entry per candidate the fetch served, so a brief finds each
-        # candidate's summary; they share the one source and the one raw.
-        entries.extend(
-            PrefetchedReference(
-                candidate_ref=ref,
-                kind=fetch.kind,  # type: ignore[arg-type]
-                url=fetch.url,
-                ok=fetch.ok,
-                source_id=source_id,
-                raw=raw,
-                text=text,
-                title=fetch.title,
-                first_line=fetch.first_line,
-                extract=fetch.extract,
-                error=fetch.error,
-                elapsed_s=fetch.elapsed_s,
-            )
-            for ref in fetch.candidate_refs
-        )
+            sources.append(fetch_source(fetch, source_id, names))
+        entries.extend(fetch_entries(fetch, source_id, raw, text))
 
     ranking_relative = str(read.row["path"]) if read.row else str(read.path)
     document = Prefetch(
@@ -464,26 +364,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         ],
     )
 
-    issues: list[Issue] = []
-    if document.failed:
-        issues.append(
-            Issue(
-                code="prefetch_failed",
-                severity="warning",
-                message=(
-                    f"{document.failed} of {document.made} fetches failed. Their candidates' "
-                    "references are still the brief's starting points, for the worker to "
-                    "open within its quota."
-                ),
-                detail={
-                    "failures": [
-                        {"candidate_ref": e.candidate_ref, "url": e.url, "error": e.error}
-                        for e in entries
-                        if not e.ok
-                    ][:20]
-                },
-            )
-        )
+    issues = prefetch_issues(document.made, document.failed, entries)
     data = {
         "path": str(written.path),
         "ranking_read": read.to_dict(),
@@ -493,7 +374,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         "made": document.made,
         "failed": document.failed,
         "elapsed_s": elapsed,
-        "candidates": len(chosen),
+        "candidates": len(picked),
         "skipped": len(skipped),
         "fetched": [
             {
@@ -514,7 +395,7 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         ),
     }
     message = (
-        f"Prefetched {document.made} references for {len(chosen)} ranked candidates in "
+        f"Prefetched {document.made} references for {len(picked)} ranked candidates in "
         f"{elapsed:.1f} s, {document.failed} failed."
     )
     return Result.from_issues(command, message, data, issues)
@@ -587,15 +468,7 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
         return Result.input_error(
             QUERY_RANKING, "ranking_unreadable", f"Could not read the ranking {read.path}: {exc}"
         )
-    workers = [t.worker for t in ranking.topics]
-    if args.topic is not None and args.topic not in workers:
-        return Result.input_error(
-            QUERY_RANKING,
-            "unknown_topic",
-            f"The ranking holds no topic {args.topic!r}; its topics are {', '.join(workers)}.",
-        )
-    if args.from_rank < 1:
-        return Result.input_error(QUERY_RANKING, "from_rank_invalid", "--from-rank is at least 1.")
+    query_checks(ranking, args.topic, args.from_rank)
     found = query_ranking(
         ranking,
         topic=args.topic,

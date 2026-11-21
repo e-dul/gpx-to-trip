@@ -544,6 +544,11 @@ def detour_speed_kmh(pacing: TripPacing) -> float:
     return pacing.speed.avg_speed_kmh or pacing.speed.flat_speed_kmh
 
 
+def merge_window_km(pacing: TripPacing) -> float:
+    """``AREA_STRETCH_H`` of riding at the detour speed: the merge of marks' window (A-18, D-85)."""
+    return AREA_STRETCH_H * detour_speed_kmh(pacing)
+
+
 def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[StopAddition]:
     """The rider's resolved stops inside the day, with the minutes they gave.
 
@@ -768,7 +773,7 @@ def _place(
     """
     legs = span.legs()
     leg_times = [pacing.speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs]
-    date = request.start_date + dt.timedelta(days=number - 1) if request.start_date else None
+    date = request.date_of(number)
     day = {
         "start_time": schedule["start_time"],
         "riding_start_time": schedule["riding_start_time"],
@@ -843,7 +848,7 @@ def _place(
             context.discovered,
             span.from_km,
             span.to_km,
-            _folded_away(schedule, context.discovered, AREA_STRETCH_H * detour_speed_kmh(pacing)),
+            _folded_away(schedule, context.discovered, merge_window_km(pacing)),
         )
     ]
     return stops, record, backups
@@ -961,11 +966,7 @@ def _variant(
         days.append(
             DayPlan(
                 day=number,
-                date=(
-                    request.start_date + dt.timedelta(days=number - 1)
-                    if request.start_date
-                    else None
-                ),
+                date=request.date_of(number),
                 start_time=request.start_time_for(number),
                 start_km=round(span.from_km, 3),
                 end_km=round(span.to_km, 3),
@@ -1483,11 +1484,7 @@ def with_daylight(
 def _day_daylight(
     day: DayPlan, request: TripRequest, locate: Locate | None, reason: str | None
 ) -> tuple[dict[str, Any], list[Issue]]:
-    on = (
-        request.start_date + dt.timedelta(days=day.day - 1)
-        if request.start_date is not None
-        else None
-    )
+    on = request.date_of(day.day)
     if reason is None and on is None:
         reason = "the request names no start_date, so the day has no date"
     start = end = None

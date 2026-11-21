@@ -35,13 +35,13 @@ from ..models import (
     WorkerResult,
 )
 from ..output import dumps
-from ..pacing import TripPacing, trip_pacing
 from ..research import WORKER_RESULT
 from ..result import EXIT_INPUT_ERROR, Issue, Result
 from ..route_table import ViewBin
 from ..runs import DocumentRead, Run, document_read
 from ..stages import StopContext, adjust_variant, with_daylight
 from ..stops import Discovered, discovered_places
+from ..variants import proposal_pacing
 
 __all__ = [
     "FieldPathError",
@@ -403,7 +403,7 @@ def apply_adjustments(
     # The pacing the proposal was made at, buffer included, rather than one
     # decided again: the adjusted days differ from the proposed ones by the
     # adjustments only.
-    pacing = TripPacing.from_assumptions(proposal.pacing) or trip_pacing(request)
+    pacing = proposal_pacing(proposal, request)
     adjusted, issues = adjust_variant(
         [ViewBin(**row) for row in proposal.view],
         selected.variant,

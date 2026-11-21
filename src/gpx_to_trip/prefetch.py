@@ -23,13 +23,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 
 from . import __version__
-from .models import RankedPlace
+from .models import CandidateRanking, PrefetchedReference, RankedPlace, Source
+from .result import Issue, Refusal
 
 __all__ = [
     "DEFAULT_LIMIT",
@@ -37,10 +39,16 @@ __all__ = [
     "MIN_INTERVAL_S",
     "Fetched",
     "Transport",
+    "chosen",
+    "fetch_entries",
+    "fetch_source",
     "host",
     "http_get",
+    "in_rank_order",
     "page_text",
     "prefetch",
+    "prefetch_issues",
+    "ranking_lang",
     "references",
 ]
 
@@ -353,3 +361,117 @@ def prefetch(
             by_url[url] = one
             fetched.append(one)
     return fetched
+
+
+# --- What a call fetches, and what it records ----------------------------------
+
+
+def in_rank_order(ranking: CandidateRanking) -> list[RankedPlace]:
+    """Every topic's ranked entries interleaved by rank, each place once."""
+    seen: set[str] = set()
+    ordered = []
+    for _, _, place in sorted(
+        (p.rank or 0, index, p)
+        for index, topic in enumerate(ranking.topics)
+        for p in topic.ranked()
+    ):
+        if place.ref not in seen:
+            seen.add(place.ref)
+            ordered.append(place)
+    return ordered
+
+
+def ranking_lang(ranking: CandidateRanking) -> str:
+    """The language most of the ranking's ``wikipedia`` tags use, else ``en``."""
+    tags = Counter(
+        p.tags["wikipedia"].partition(":")[0]
+        for topic in ranking.topics
+        for p in topic.places
+        if ":" in p.tags.get("wikipedia", "")
+    )
+    return tags.most_common(1)[0][0] if tags else "en"
+
+
+def chosen(ranking: CandidateRanking, lang: str, limit: int) -> tuple[list[RankedPlace], list[str]]:
+    """The first ``limit`` ranked places with a reference to fetch, and every other's ref."""
+    if limit < 1:
+        raise Refusal("prefetch_limit_invalid", "--limit is at least 1.")
+    ordered = in_rank_order(ranking)
+    picked = [p for p in ordered if references(p, lang)][:limit]
+    return picked, [p.ref for p in ordered if p not in picked]
+
+
+def fetch_source(fetch: Fetched, source_id: str, names: Mapping[str, str | None]) -> Source:
+    """The source record of one fetch that answered (R-05), dated by the fetch (D-12).
+
+    A Wikipedia page is crowd-sourced; an operator's own site is ``unknown``
+    until a worker weighs it (D-29). It says what the page says, nothing about
+    hours or access on the ride date.
+    """
+    served = ", ".join(names.get(ref) or ref for ref in fetch.candidate_refs)
+    return Source(
+        id=source_id,
+        title=fetch.title or fetch.url,
+        publisher="Wikipedia" if fetch.kind == "wikipedia" else host(fetch.url),
+        url=fetch.url,
+        retrieved_at=fetch.retrieved_at,
+        claim=f"identity of {served}",
+        tier="crowd_sourced" if fetch.kind == "wikipedia" else "unknown",
+        limitations=(
+            "Fetched by code from the place's own OpenStreetMap reference (the prefetch, D-80). "
+            "It says what the page says; nothing about hours or access on the ride "
+            "date."
+        ),
+        candidate_refs=list(fetch.candidate_refs),
+    )
+
+
+def fetch_entries(
+    fetch: Fetched, source_id: str | None, raw: str | None, text: str | None
+) -> list[PrefetchedReference]:
+    """One entry per candidate a fetch served, sharing its one source and one raw.
+
+    So a brief finds each candidate's summary; ``raw`` and ``text`` are where
+    the run wrote the response and its readable text, None where it holds none.
+    """
+    return [
+        PrefetchedReference(
+            candidate_ref=ref,
+            kind=fetch.kind,  # type: ignore[arg-type]
+            url=fetch.url,
+            ok=fetch.ok,
+            source_id=source_id,
+            raw=raw,
+            text=text,
+            title=fetch.title,
+            first_line=fetch.first_line,
+            extract=fetch.extract,
+            error=fetch.error,
+            elapsed_s=fetch.elapsed_s,
+        )
+        for ref in fetch.candidate_refs
+    ]
+
+
+def prefetch_issues(made: int, failed: int, entries: Sequence[PrefetchedReference]) -> list[Issue]:
+    """The ``failed`` of ``made`` fetches: their references stay the brief's starting points."""
+    if not failed:
+        return []
+    return [
+        Issue(
+            code="prefetch_failed",
+            severity="warning",
+            message=(
+                f"{failed} of {made} fetches failed. Their candidates' "
+                "references are still the brief's starting points, for the worker to "
+                "open within its quota."
+            ),
+            detail={
+                "failures": [
+                    {"candidate_ref": e.candidate_ref, "url": e.url, "error": e.error}
+                    for e in entries
+                    if not e.ok
+                ][:20]
+            },
+        )
+    ]

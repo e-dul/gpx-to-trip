@@ -175,3 +175,76 @@ def test_a_website_fetch_carries_its_text_and_a_summary_none():
 
     assert site[0].text == "Open daily"
     assert summary[0].text is None
+
+
+def _fetched(ok: bool = True, refs=("node/1",)):
+    from datetime import UTC, datetime
+
+    from gpx_to_trip.prefetch import Fetched
+
+    return Fetched(
+        candidate_refs=list(refs),
+        kind="wikipedia",
+        url="https://pl.wikipedia.org/x",
+        ok=ok,
+        body="{}" if ok else None,
+        content_type="application/json",
+        title="Zamek" if ok else None,
+        first_line="Zamek is a castle." if ok else None,
+        extract=None,
+        error=None if ok else "timeout",
+        elapsed_s=0.2,
+        retrieved_at=datetime(2026, 11, 1, tzinfo=UTC),
+    )
+
+
+def test_a_call_fetches_the_first_ranked_places_with_a_reference_in_the_rankings_language():
+    import pytest
+
+    from gpx_to_trip.models import CandidateRanking, TopicRanking
+    from gpx_to_trip.prefetch import chosen, ranking_lang
+    from gpx_to_trip.result import Refusal
+
+    tagged = _ranked(wikipedia="pl:Zamek").model_copy(update={"rank": 2})
+    bare = _ranked().model_copy(update={"ref": "node/2", "osm_id": 2, "rank": 1})
+    topic = TopicRanking(
+        worker="research-sights",
+        funnel="places_to_see",
+        categories=["attraction"],
+        quota=4,
+        spans=1,
+        places=[bare, tagged],
+    )
+    ranking = CandidateRanking(
+        day=1,
+        from_km=0.0,
+        to_km=60.0,
+        budget="default",
+        cluster_factor=3.0,
+        places="p",
+        topics=[topic],
+    )
+
+    assert ranking_lang(ranking) == "pl"
+    picked, skipped = chosen(ranking, "pl", 5)
+    assert [p.ref for p in picked] == ["node/1"] and skipped == ["node/2"]
+    with pytest.raises(Refusal) as limit:
+        chosen(ranking, "pl", 0)
+    assert limit.value.code == "prefetch_limit_invalid"
+
+
+def test_a_fetch_is_recorded_once_as_a_source_and_once_per_candidate_it_served():
+    from gpx_to_trip.prefetch import fetch_entries, fetch_source, prefetch_issues
+
+    fetch = _fetched(refs=("node/1", "node/2"))
+
+    source = fetch_source(fetch, "prefetch-1-1", {"node/1": "Zamek", "node/2": None})
+    entries = fetch_entries(fetch, "prefetch-1-1", "workers/prefetch/raw.json", None)
+    failed = fetch_entries(_fetched(ok=False), None, None, None)
+
+    assert (source.tier, source.claim) == ("crowd_sourced", "identity of Zamek, node/2")
+    assert source.retrieved_at == fetch.retrieved_at
+    assert [e.candidate_ref for e in entries] == ["node/1", "node/2"]
+    assert prefetch_issues(2, 0, entries) == []
+    (issue,) = prefetch_issues(2, 1, [*entries, *failed])
+    assert issue.code == "prefetch_failed" and issue.detail["failures"][0]["error"] == "timeout"

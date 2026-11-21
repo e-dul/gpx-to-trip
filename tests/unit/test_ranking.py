@@ -468,3 +468,42 @@ def test_a_ref_finds_a_cut_entry_with_its_reason():
 
     (entry,) = topic["entries"]
     assert (entry["standing"], entry["cut"]) == ("cut", "minor_kind")
+
+
+def test_a_ranking_names_a_day_without_backups_and_a_stretch_whose_backups_found_none():
+    from gpx_to_trip.ranking import ranking_issues
+
+    bare = _day([_meal(31.0)])
+    empty = _day([_meal(31.0)], [StretchBackups(from_km=0.0, to_km=31.0, found=0, places=[])])
+
+    (without,) = ranking_issues(bare, _rank([], selected=bare))
+    (stretch,) = ranking_issues(empty, _rank([], selected=empty))
+
+    assert (without.code, without.severity) == ("ranking_without_backups", "warning")
+    assert (stretch.code, stretch.severity) == ("stretch_without_backups", "info")
+    assert stretch.detail["stretches"][0]["to_km"] == 31.0
+
+
+def test_a_ranked_day_is_one_the_variant_has_and_a_query_names_a_topic_it_holds():
+    import pytest
+
+    from gpx_to_trip.models import StageVariant
+    from gpx_to_trip.ranking import query_checks, ranked_day
+    from gpx_to_trip.result import Refusal
+
+    variant = StageVariant(
+        variant_id="v", day_count=1, strategies=["balanced"], days=[_day()], day_characteristics=[]
+    )
+    ranking = _rank([])
+
+    assert ranked_day(variant, 1).day == 1
+    with pytest.raises(Refusal) as missing:
+        ranked_day(variant, 2)
+    assert missing.value.code == "ranking_day_not_selected"
+    query_checks(ranking, "research-sights", 1)
+    with pytest.raises(Refusal) as topic:
+        query_checks(ranking, "research-castles", 1)
+    assert topic.value.code == "unknown_topic"
+    with pytest.raises(Refusal) as rank:
+        query_checks(ranking, None, 0)
+    assert rank.value.code == "from_rank_invalid"

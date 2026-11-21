@@ -685,6 +685,23 @@ its own), and `runs.py` over its module budget (part 3).
      shape* (24 functions over `HANDLER_LINES` on 2026-11-21): the logic in
      `cli/` moves first, then the handlers longest first, one group's module a
      change. Independent of c; after b, so each move is between known files.
+   - **e. Old-version reading dropped, at a minor version** (owner,
+     2026-11-21). D-48 says no run is migrated, yet the package still reads
+     pre-0.14.0 documents while c041f8d's later removals added nothing, so a
+     0.14.0 proposal no longer reads (the 8c 3.1 d replay). The rule, amended
+     into D-48: a reader accepts the documents of its own compatibility line --
+     0.y before 1.0, where any minor may break it as semantic versioning
+     allows, and X.* from 1.0, where only a major does -- and the version
+     that breaks the line drops every shim. Counted 2026-11-21: seven
+     `mode="before"` validators (`TopicRanking`, `CandidateRanking`,
+     `NearestCandidate`, `StopSearch`, `StopPlacement`, `StopCandidates`,
+     `StopRhythm`), seven fallbacks for a value an old document lacks
+     (`stops.py` 596, `pacing.py` 452, `cli/stages.py` 322 and 890, and the
+     pre-0.14.0 half of `ranking_without_backups`, `report.py` 162 and
+     `cli/plan.py` 1647's older-plan case), and eight schema descriptions
+     naming pre-0.14.0 data. Each goes, or keeps only its current reason.
+     Package 0.23.0: what reads a recorded run changes. After d, so the
+     replays of d still run against the previous commit on the same run.
 2. **The architecture document's module list rewritten** for the new
    packages (1.7), and 2.3's comparison against a topic's module made.
 3. **The form of a stop line made from an answer** (P1-23, pass 8b-1; not yet

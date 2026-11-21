@@ -1,0 +1,213 @@
+"""`variants` directly: what §4 and §6 decide about a stage variant apart from computing it."""
+
+from __future__ import annotations
+
+from datetime import time
+
+import pytest
+
+from gpx_to_trip.models import (
+    DayPlan,
+    PlannedStop,
+    StageProposal,
+    StageSelection,
+    StageVariant,
+    StopCandidates,
+    StopPlacement,
+    TripRequest,
+)
+from gpx_to_trip.result import Issue, Refusal
+from gpx_to_trip.stops import Discovered
+from gpx_to_trip.variants import (
+    break_at,
+    candidate_notes,
+    check_buffer,
+    check_overnight,
+    check_selection,
+    propose,
+    removed_services,
+    research_not_merged,
+    unapplied,
+)
+
+
+def _request(**extra) -> TripRequest:
+    return TripRequest(title="t", track="t.gpx", default_start_time=time(9, 0), **extra)
+
+
+def _day(number: int = 1, **extra) -> DayPlan:
+    return DayPlan(day=number, start_km=0.0, end_km=40.0, distance_km=40.0, **extra)
+
+
+def _variant(variant_id: str, meets: bool | None = True, days=None) -> StageVariant:
+    return StageVariant(
+        variant_id=variant_id,
+        day_count=1,
+        strategies=["balanced"],
+        days=days or [_day()],
+        day_characteristics=[],
+        meets_hard_limits=meets,
+    )
+
+
+def _proposal(*variants: StageVariant, request: str = "input/request-record-v1.json"):
+    return StageProposal(
+        request_record=request,
+        places="places/places-001.json",
+        route_bins="places/route-bins-001.json",
+        pacing={},
+        minimum_days={},
+        day_counts=[1],
+        areas=[],
+        variants=list(variants),
+    )
+
+
+def _refused(code: str, call, *args, **kwargs) -> Refusal:
+    with pytest.raises(Refusal) as refused:
+        call(*args, **kwargs)
+    assert refused.value.code == code
+    return refused.value
+
+
+def test_a_negative_buffer_and_a_multi_day_pass_without_overnight_are_refused():
+    check_buffer(None)
+    check_buffer(0.5)
+    _refused("buffer_invalid", check_buffer, -0.1)
+    discovered = Discovered(places=[], radius_m={"food": 1200.0}, source_ids={})
+    check_overnight(_request(days=1), discovered, "places/places-001.json")
+    refusal = _refused(
+        "overnight_not_searched", check_overnight, _request(days=2), discovered, "p.json"
+    )
+    assert refusal.detail == {"places": "p.json"}
+
+
+def test_a_route_without_bins_is_not_staged():
+    discovered = Discovered(places=[], radius_m={}, source_ids={})
+
+    refusal = _refused(
+        "route_bins_empty",
+        propose,
+        _request(),
+        [],
+        discovered,
+        [],
+        buffer_h=None,
+        locate=None,
+        bins_path="places/route-bins-001.json",
+    )
+    assert refusal.message.startswith("places/route-bins-001.json holds no bins")
+
+
+def test_candidate_notes_name_stops_unaccounted_for_and_candidates_of_another_request():
+    named = _request(mandatory_stops=["Bardo"])
+    document = StopCandidates(
+        request_record="input/request-record-v1.json", places="p", window_km=None, candidates=[]
+    )
+
+    assert [i.code for i in candidate_notes(None, named, "input/request-record-v2.json")] == [
+        "stop_candidates_missing"
+    ]
+    assert candidate_notes(None, _request(), "r") == []
+    assert [i.code for i in candidate_notes(document, named, "input/request-record-v2.json")] == [
+        "stop_candidates_stale"
+    ]
+    assert candidate_notes(document, named, "input/request-record-v1.json") == []
+
+
+def test_a_removed_service_is_listed_once_with_every_variant_that_holds_it():
+    removed = {
+        "code": "only_service_removed",
+        "severity": "warning",
+        "message": "The merge removed the only shop.",
+        "detail": {"ref": "node/1", "change": "folded"},
+    }
+    day = _day(schedule={"placement": {"issues": [removed]}})
+
+    (issue,) = removed_services([_variant("a", days=[day]), _variant("b", days=[day])])
+
+    assert issue.detail["variants"] == ["a", "b"]
+    assert issue.message.startswith("Day 1 (a, b): ")
+
+
+def test_a_selection_names_a_variant_the_proposal_holds_that_breaks_no_hard_limit():
+    violation = {"code": "max_distance_exceeded", "severity": "error", "message": "m"}
+    breaking = _variant("v2", meets=False, days=[_day(schedule={"violations": [violation]})])
+    proposal = _proposal(_variant("v1", meets=None), breaking)
+
+    _refused(
+        "variant_not_found",
+        check_selection,
+        proposal,
+        StageSelection(variant_id="v9", reason="r"),
+        "stages/stages-v1.json",
+        None,
+    )
+    refusal = _refused(
+        "variant_breaks_hard_limits",
+        check_selection,
+        proposal,
+        StageSelection(variant_id="v2", reason="r"),
+        "stages/stages-v1.json",
+        None,
+    )
+    assert refusal.detail["violations"][0]["day"] == 1
+    chosen, issues = check_selection(
+        proposal,
+        StageSelection(variant_id="v1", reason="r", alternatives={"v7": "gone"}),
+        "stages/stages-v1.json",
+        "input/request-record-v2.json",
+    )
+    assert chosen.variant_id == "v1"
+    assert [i.code for i in issues] == [
+        "alternative_not_in_proposal",
+        "selected_variant_unverifiable",
+        "stages_stale",
+    ]
+
+
+def test_an_adjustment_waits_for_the_newest_plans_merge():
+    assert research_not_merged(None, None, None) is None
+    plan = "workers/research-plan-002.json"
+    assert research_not_merged(plan, "workers/merged-candidates-v2.json", plan) is None
+    stale = research_not_merged(
+        plan, "workers/merged-candidates-v1.json", "workers/research-plan-001.json"
+    )
+    assert stale.code == "research_not_merged"
+    assert stale.detail["merged_for"] == "research-plan-001.json"
+    assert "holds no merge" in research_not_merged(plan, None, None).message
+
+
+def test_a_set_of_adjustments_one_of_which_cannot_apply_is_refused_whole():
+    issues = [
+        Issue(code="adjustment_break_unknown", severity="error", message="No break d1-x."),
+        Issue(code="adjustment_noted", severity="info", message="Fine."),
+    ]
+
+    refusal = unapplied(issues)
+
+    assert refusal.code == "adjustment_break_unknown"
+    assert refusal.message.startswith("1 adjustment(s) cannot be applied")
+    assert len(refusal.detail["issues"]) == 2
+
+
+def test_a_break_is_found_by_its_id_and_measured_from_where_it_now_stands():
+    moved = PlannedStop(
+        name="Rynek",
+        kind="meal",
+        at_km=21.0,
+        break_id="d1-meal-2.00h",
+        placement=StopPlacement(placed_by="effort", position_at_km=22.5),
+    )
+    schedule = {
+        "stops": [{"break_id": "d1-meal-2.00h", "at_km": 20.0, "kind": "meal"}],
+        "placement": {"targets": {"meal": ["food"]}},
+    }
+    variant = _variant("v1", days=[_day(stops=[moved], schedule=schedule)])
+
+    day, stop, kind, at_km, placement = break_at(variant, "d1-meal-2.00h")
+
+    assert (day.day, stop.name, kind, at_km) == (1, "Rynek", "meal", 22.5)
+    assert placement["targets"] == {"meal": ["food"]}
+    refusal = _refused("break_not_found", break_at, variant, "d1-rest-9.00h")
+    assert "d1-meal-2.00h" in refusal.message

@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
-from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -20,32 +18,23 @@ from ..models import (
     StopCandidates,
     TripRequest,
 )
-from ..pacing import DEFAULT_FLAT_SPEED_KMH, TripPacing, trip_pacing
-from ..ranking import interval_km
 from ..result import Issue, Result
 from ..route import MAX_REPORTED_ITEMS
-from ..route_table import route_view
 from ..runs import DocumentRead, Run, document_read, inputs_outside, open_run
 from ..settlements import empty_reading
-from ..stages import (
-    StopContext,
-    day_counts,
-    detour_speed_kmh,
-    minimum_days,
-    overnight_areas,
-    propose_variants,
-    route_windows,
-    spare_time,
-    summary_issues,
-    with_daylight,
-)
-from ..stops import (
-    AREA_STRETCH_H,
-    Discovered,
-    in_reach,
-    meal_food_gap,
-    supplies_gaps,
-    window_km,
+from ..stages import spare_time
+from ..variants import (
+    break_at,
+    break_reach,
+    candidate_notes,
+    check_buffer,
+    check_overnight,
+    check_selection,
+    proposal_pacing,
+    propose,
+    research_not_merged,
+    unapplied,
+    variant_readings,
 )
 from .support import (
     add_command,
@@ -120,8 +109,7 @@ def _relative(read: DocumentRead) -> str | None:
 
 
 def _handle_propose_stages(args: argparse.Namespace) -> Result:
-    if args.buffer_h is not None and args.buffer_h < 0:
-        return Result.input_error(COMMAND, "buffer_invalid", "--buffer-h must not be negative.")
+    check_buffer(args.buffer_h)
     run = open_run(args.run)
     outside = inputs_outside(
         run,
@@ -174,53 +162,29 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         return Result.input_error(
             COMMAND, "places_unreadable", f"Could not read {places_read.path}: {exc}"
         )
-    # Where a day can end is read from overnight, fetched for any request that
-    # is not a single day (D-84). A pass without it knows
-    # nothing about where to stay, which is not the same as nowhere.
-    if request.days != 1 and "overnight" not in discovered.radius_m:
-        return Result.input_error(
-            COMMAND,
-            "overnight_not_searched",
-            f"{places_read.path} did not search overnight, and this request is not a single "
-            "day, so where a day can end is unknown. Run find-places-along-route again: it "
-            "fetches overnight for this request.",
-            detail={"places": str(places_read.path)},
-        )
+    check_overnight(request, discovered, str(places_read.path))
 
     candidates_read = document_read(run, "stop-candidates", args.candidates)
     candidates, notes = _candidates(candidates_read, request_read, request)
     if isinstance(candidates, Result):
         return candidates
 
-    places = discovered.places
-    pacing = trip_pacing(request, buffer_h=args.buffer_h)
-    view = route_view(
-        table.get("bins") or [], pacing.speed, [p for p in places if p.category == "overnight"]
-    )
-    if not view:
-        return Result.input_error(
-            COMMAND,
-            "route_bins_empty",
-            f"{bins_read.path} holds no bins, so there is no route to stage.",
-        )
-    minimum = minimum_days(view, request.limits, pacing, request.start_time_for(1))
-    counts = day_counts(view[-1].to_km - view[0].from_km, request, minimum)
-    variants = propose_variants(
-        view,
+    proposed = propose(
         request,
-        pacing,
-        counts,
+        table.get("bins") or [],
+        discovered,
         candidates,
-        StopContext(discovered, priority=tuple(request.preferences.interest_categories)),
+        buffer_h=args.buffer_h,
+        locate=track_locator(request),
+        bins_path=str(bins_read.path),
     )
-    locate = track_locator(request)
-    variants = [with_daylight(variant, request, locate) for variant in variants]
-    issues = [
-        *summary_issues(variants, request, counts, candidates),
-        *_removed_services(variants),
-        *notes,
-        *containment,
-    ]
+    pacing, minimum, counts, variants = (
+        proposed.pacing,
+        proposed.minimum,
+        proposed.counts,
+        proposed.variants,
+    )
+    issues = [*proposed.issues, *notes, *containment]
 
     proposal = StageProposal(
         request_record=_relative(request_read) or str(request_read.path),
@@ -229,9 +193,9 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         pacing=pacing.assumptions(),
         minimum_days=minimum,
         day_counts=counts,
-        areas=overnight_areas(view),
-        view=[bin_.to_dict() for bin_ in view],
-        windows=route_windows(view, discovered),
+        areas=proposed.areas,
+        view=[bin_.to_dict() for bin_ in proposed.view],
+        windows=proposed.windows,
         variants=variants,
     )
     written = run.write_revision(
@@ -283,7 +247,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
                 "max_preferred_delta_km": v.max_preferred_delta_km,
                 "preference_breaches": v.preference_breaches,
                 "detour_m": v.detour_m,
-                "readings": _readings(v, request, pacing, discovered),
+                "readings": variant_readings(v, request, pacing, discovered),
                 "spare_time": spare_time(v, request.limits),
                 "days": _days(v),
             }
@@ -391,109 +355,6 @@ def _duration(hours: Any) -> dict[str, Any] | None:
     return {"minutes": minutes, "text": text or "0 min"}
 
 
-def _removed_services(variants: Sequence[StageVariant]) -> list[Issue]:
-    """Each ``only_service_removed`` the merge produced, once, naming the variants it is in.
-
-    Recorded in each day's placement; the response is what the agent reads
-    (D-89), and two variants sharing a day share its finding.
-    """
-    found: dict[tuple[int, str, str], tuple[dict[str, Any], list[str]]] = {}
-    for variant in variants:
-        for day in variant.days:
-            for issue in ((day.schedule or {}).get("placement") or {}).get("issues") or []:
-                if issue.get("code") != "only_service_removed":
-                    continue
-                key = (day.day, issue["detail"]["ref"], issue["detail"]["change"])
-                found.setdefault(key, (issue, []))[1].append(variant.variant_id)
-    return [
-        Issue(
-            code=issue["code"],
-            severity=issue["severity"],
-            message=f"Day {day} ({', '.join(ids)}): {issue['message']}",
-            detail={**issue["detail"], "day": day, "variants": ids},
-        )
-        for (day, _, _), (issue, ids) in found.items()
-    ]
-
-
-def _readings(
-    variant: StageVariant, request: TripRequest, pacing: TripPacing, discovered: Discovered
-) -> list[dict[str, Any]]:
-    """What the agent has to put to the rider at §4.1, one line each.
-
-    ``stop`` (D-65): a rule-placed break with a kilometre to move to,
-    or a rider's stop whose place does not serve its purpose -- a stop that is
-    not an area and carries alternatives. An area break's alternatives are its
-    options, already the stop; the alternatives themselves are in the document.
-
-    ``meal_in_food_gap`` (D-68): a stop serving the meal whose
-    merge window holds no food -- the rider is asked the meal's time or place,
-    with the nearest food either way. Whatever the request says: a meal needs
-    food, and the window is A-18's quarter hour at the trip's pace.
-
-    ``supplies_gap`` (D-88): where the request is silent on resupply, a day's
-    stretch with no shop longer than its stop rhythm -- ``break_every``'s
-    interval, else an hour's riding at the trip's flat pace, the effort
-    model's mark spacing (A-12). A rider who stated ``resupply_every`` said
-    what they want, and the day's backups answer it.
-    """
-    found: list[dict[str, Any]] = []
-    for day in variant.days:
-        for stop in day.stops:
-            if stop.span is not None or not stop.alternatives:
-                continue
-            found.append(
-                {
-                    "reading": "stop",
-                    "day": day.day,
-                    "stop": stop.name,
-                    "at_km": stop.at_km,
-                    "rider_stop": stop.candidate_id is not None,
-                    "alternatives": [a.name for a in stop.alternatives],
-                }
-            )
-    window = AREA_STRETCH_H * detour_speed_kmh(pacing)
-    for day in variant.days:
-        for stop in day.stops:
-            gap = meal_food_gap(stop, discovered, window)
-            if gap is not None:
-                found.append(
-                    {"reading": "meal_in_food_gap", "day": day.day, **gap, "rider_stop": False}
-                )
-    return found + _supplies_gap_readings(variant, request, pacing, discovered)
-
-
-def _supplies_gap_readings(
-    variant: StageVariant, request: TripRequest, pacing: TripPacing, discovered: Discovered
-) -> list[dict[str, Any]]:
-    """Each day's ``supplies_gap``, where the request is silent on resupply (D-88)."""
-    found: list[dict[str, Any]] = []
-    preferences = request.preferences
-    if preferences.resupply_every is not None:
-        return found
-    speed = detour_speed_kmh(pacing)
-    every = preferences.break_every
-    rhythm_km, _ = interval_km(every.every, speed) if every is not None else (speed, None)
-    if not rhythm_km:
-        return found
-    for day in variant.days:
-        gaps = supplies_gaps(discovered, day.start_km, day.end_km, rhythm_km)
-        for lo, hi in gaps or []:
-            found.append(
-                {
-                    "reading": "supplies_gap",
-                    "day": day.day,
-                    "from_km": lo,
-                    "to_km": hi,
-                    "length_km": round(hi - lo, 3),
-                    "rhythm_km": round(rhythm_km, 3),
-                    "rhythm": "break_every" if every is not None else "effort",
-                    "rider_stop": False,
-                }
-            )
-    return found
-
-
 def _places_for(run: Run, given: str | None, bins_read: DocumentRead) -> DocumentRead:
     """The pass the route table was built from, unless the caller names another.
 
@@ -513,23 +374,11 @@ def _places_for(run: Run, given: str | None, bins_read: DocumentRead) -> Documen
 
 
 def _candidates(
-    read: DocumentRead, request_read: DocumentRead, request: Any
+    read: DocumentRead, request_read: DocumentRead, request: TripRequest
 ) -> tuple[list | Result, list[Issue]]:
     """The candidates §3.1 resolved, and what is wrong with reading them here."""
-    notes: list[Issue] = []
     if read.path is None:
-        if request.mandatory_stops:
-            notes.append(
-                Issue(
-                    code="stop_candidates_missing",
-                    severity="warning",
-                    message=(
-                        "The request names mandatory stops and the run holds no stop "
-                        "candidates, so no variant accounts for them. Run resolve-stops first."
-                    ),
-                )
-            )
-        return [], notes
+        return [], candidate_notes(None, request, _relative(request_read))
     try:
         document = StopCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -537,25 +386,9 @@ def _candidates(
             Result.input_error(
                 COMMAND, "stop_candidates_unreadable", f"Could not read {read.path}: {exc}"
             ),
-            notes,
+            [],
         )
-    if document.request_record != _relative(request_read):
-        notes.append(
-            Issue(
-                code="stop_candidates_stale",
-                severity="warning",
-                message=(
-                    f"The stop candidates were resolved against {document.request_record}, "
-                    f"and these variants answer {_relative(request_read)}. Run resolve-stops "
-                    "against the request staged here."
-                ),
-                detail={
-                    "candidates_request_record": document.request_record,
-                    "request_record": _relative(request_read),
-                },
-            )
-        )
-    return list(document.candidates), notes
+    return list(document.candidates), candidate_notes(document, request, _relative(request_read))
 
 
 def _add_select_variant(subparsers: Any) -> None:
@@ -608,76 +441,13 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
             SELECT, "stages_unreadable", f"Could not read {stages_read.path}: {exc}"
         )
     stages_relative = str(stages_read.row["path"])
-    held = {variant.variant_id: variant for variant in proposal.variants}
-    chosen = held.get(selection.variant_id)
-    if chosen is None:
-        return Result.input_error(
-            SELECT,
-            "variant_not_found",
-            f"{stages_relative} holds no variant {selection.variant_id!r}. An id from an "
-            "earlier proposal names a split that proposal no longer stands behind; choose "
-            "from the newest. Nothing was saved.",
-            {"stages": stages_relative, "variant_ids": list(held)},
-        )
-    if chosen.meets_hard_limits is False:
-        violations = [
-            {"day": day.day, **violation}
-            for day in chosen.days
-            for violation in (day.schedule or {}).get("violations", [])
-            if violation.get("severity") == "error"
-        ]
-        return Result.input_error(
-            SELECT,
-            "variant_breaks_hard_limits",
-            f"{selection.variant_id} breaks a hard limit, and a plan is built on one only on "
-            "the rider's decision. Take the violations to the rider; a changed limit or day "
-            "count is a new request version, and propose-stages is run again against it "
-            "(D-57). Nothing was saved.",
-            {"variant_id": selection.variant_id, "violations": violations},
-        )
-
-    issues: list[Issue] = []
-    unknown = sorted(set(selection.alternatives) - set(held))
-    if unknown:
-        issues.append(
-            Issue(
-                code="alternative_not_in_proposal",
-                severity="warning",
-                message=(
-                    f"The selection describes {', '.join(unknown)}, which {stages_relative} "
-                    "does not hold. Each alternative is keyed by a variant_id of the proposal."
-                ),
-                detail={"unknown": unknown, "variant_ids": list(held)},
-            )
-        )
-    if chosen.meets_hard_limits is None:
-        issues.append(
-            Issue(
-                code="selected_variant_unverifiable",
-                severity="warning",
-                message=(
-                    f"{selection.variant_id} breaks no hard limit it could be checked against, "
-                    "and one could not be checked: part of its climbing is unmeasured. Say "
-                    "so where the plan's days rest on it."
-                ),
-                detail={"variant_id": selection.variant_id},
-            )
-        )
     newest_request = run.latest_document("request-record")
-    answered = proposal.request_record
-    if newest_request is not None and newest_request.get("path") != answered:
-        issues.append(
-            Issue(
-                code="stages_stale",
-                severity="warning",
-                message=(
-                    f"The proposal answers {answered}, and the run's newest request is "
-                    f"{newest_request.get('path')}. Run propose-stages against it before "
-                    "choosing."
-                ),
-                detail={"stages_request": answered, "request": newest_request.get("path")},
-            )
-        )
+    chosen, issues = check_selection(
+        proposal,
+        selection,
+        stages_relative,
+        str(newest_request.get("path")) if newest_request is not None else None,
+    )
 
     written = run.write_revision(
         "selection",
@@ -719,47 +489,13 @@ def _add_adjust_variant(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_adjust_variant)
 
 
-def _research_not_merged(merged_path: Path | None, plan_path: Path | None) -> Issue | None:
-    """A refusal where the run's newest research plan has no merge of its own (D-71).
-
-    The adjustment reads the newest merged list. Where that list was merged
-    before the newest plan, or none was, a chained command line runs the
-    adjustment on research the newest plan's workers never entered — a recorded
-    run, where a refused merge left the pass-1 list in place. A run with no
-    research plan has nothing to merge and is not refused; an unreadable merged
-    list is reported by the read that follows.
-    """
-    if plan_path is None:
-        return None
-    merged_for = None
-    if merged_path is not None:
-        try:
-            merged_for = MergedCandidates.model_validate_json(
-                merged_path.read_text(encoding="utf-8")
-            ).research_plan
-        except (OSError, ValueError):
-            return None
-    if merged_for is not None and Path(merged_for).name == plan_path.name:
-        return None
-    return Issue(
-        code="research_not_merged",
-        severity="error",
-        message=(
-            f"The run's newest research plan, {plan_path.name}, has no merged research: "
-            + (
-                f"the newest merge, {merged_path.name}, was made for "
-                f"{Path(merged_for).name if merged_for else 'no research plan'}."
-                if merged_path is not None
-                else "the run holds no merge."
-            )
-            + " Save every topic's result and run merge-research first."
-        ),
-        detail={
-            "research_plan": plan_path.name,
-            "merged_candidates": merged_path.name if merged_path is not None else None,
-            "merged_for": Path(merged_for).name if merged_for else None,
-        },
-    )
+def _merged_for(path: Path) -> tuple[bool, str | None]:
+    """Whether the merged list at ``path`` reads, and the research plan it names."""
+    try:
+        merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False, None
+    return True, merged.research_plan
 
 
 def _handle_adjust_variant(args: argparse.Namespace) -> Result:
@@ -790,7 +526,18 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     discovered, variant = selected.discovered, selected.variant
 
     research_path = document_read(run, research.MERGED_CANDIDATES).path
-    unmerged = _research_not_merged(research_path, document_read(run, research.RESEARCH_PLAN).path)
+    plan_path = document_read(run, research.RESEARCH_PLAN).path
+    readable, merged_for = _merged_for(research_path) if research_path else (True, None)
+    # An unreadable merged list is reported by the read that follows.
+    unmerged = (
+        None
+        if not readable
+        else research_not_merged(
+            str(plan_path) if plan_path else None,
+            str(research_path) if research_path else None,
+            merged_for,
+        )
+    )
     if unmerged is not None:
         return Result.from_issues(
             ADJUST, "Refused to adjust: the newest research is not merged.", None, [unmerged]
@@ -800,16 +547,8 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         return applied
     adjusted, issues = applied
     if adjusted is None:
-        errors = [issue for issue in issues if issue.severity == "error"]
-        return Result.input_error(
-            ADJUST,
-            errors[0].code,
-            f"{len(errors)} adjustment(s) cannot be applied, so none was: "
-            + " ".join(issue.message for issue in errors)
-            + " Nothing was saved.",
-            {"issues": [issue.to_dict() for issue in issues]},
-        )
-    pacing = TripPacing.from_assumptions(proposal.pacing) or trip_pacing(request)
+        raise unapplied(issues)
+    pacing = proposal_pacing(proposal, request)
 
     research_relative = (
         research_path.relative_to(run.path).as_posix()
@@ -835,7 +574,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "research": research_relative,
         "adjustments": len(draft.adjustments),
         "meets_hard_limits": adjusted.meets_hard_limits,
-        "readings": _readings(adjusted, request, pacing, discovered),
+        "readings": variant_readings(adjusted, request, pacing, discovered),
         "spare_time": spare_time(adjusted, request.limits),
         "days": _days(adjusted),
     }
@@ -875,41 +614,21 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
         return current
     variant, adjustment = current
     source = adjustment or str(selected.selection_read.row["path"])
-    found = _break_at(variant, args.break_id)
-    if isinstance(found, Result):
-        return found
-    day, stop, kind, at_km, placement = found
+    day, stop, kind, at_km, placement = break_at(variant, args.break_id)
     researched = _researched(run)
     if isinstance(researched, Result):
         return researched
     arrival = stop.arrival if stop is not None else None
-    categories = list((placement.get("targets") or {}).get(kind) or [])
-    # The speed the proposal timed detours at; a proposal from before 0.14.0
-    # recorded none. Without the day's legs the window is a quarter hour at
-    # that speed on the flat, as resolve-stops measures it (D-86).
-    speed = float(placement.get("detour_speed_kmh") or DEFAULT_FLAT_SPEED_KMH)
-    window = window_km(at_km, speed)
-    minutes = float(stop.duration_min) if stop is not None else 0.0
-    mark = next(
-        m for m in (day.schedule or {}).get("stops") or [] if m.get("break_id") == args.break_id
+    found = break_reach(
+        selected.discovered, day, stop, kind, at_km, placement, researched, args.break_id
     )
-    reach = in_reach(
-        selected.discovered.places,
-        categories,
-        window,
-        speed,
-        researched,
-        _moment(day, arrival),
-        kind=kind,
-        priority=tuple(placement.get("priority") or ()),
-        prefer=tuple(mark.get("prefer") or ()),
-    )
-    # A placed stop keeps its place's name and kilometre, not its OSM reference
-    # (SCHEDULE_ONLY_STOP_FIELDS), so the place it took is found by those two.
-    taken = (
-        (stop.name, round(stop.at_km, 3))
-        if stop is not None and not stop.derived and stop.at_km is not None
-        else None
+    reach, taken, minutes, speed, window, categories = (
+        found.reach,
+        found.taken,
+        found.minutes,
+        found.speed_kmh,
+        found.window,
+        found.categories,
     )
     listed = reach[:MAX_REPORTED_ITEMS]
     message = (
@@ -953,47 +672,6 @@ def _researched(run: Run) -> set[tuple[str, int]] | Result:
             "research_unreadable",
             f"Could not read the run's research from {path}: {exc}.",
         )
-
-
-def _break_at(variant: StageVariant, name: str) -> tuple | Result:
-    """The break named ``name``: its day, the stop holding it, its kind, where reach is
-    measured from, and the day's placement record.
-
-    Reach is measured from the break's own position -- a moved break's new
-    mark -- and the stop is None where the break placed none.
-    """
-    for day in variant.days:
-        schedule = day.schedule or {}
-        mark = next((m for m in schedule.get("stops") or [] if m.get("break_id") == name), None)
-        if mark is None:
-            continue
-        stop = next((s for s in day.stops if s.break_id == name), None)
-        at_km = (
-            stop.placement.position_at_km
-            if stop is not None
-            and stop.placement is not None
-            and stop.placement.position_at_km is not None
-            else float(mark["at_km"])
-        )
-        return day, stop, str(mark.get("kind", "other")), at_km, schedule.get("placement") or {}
-    names = sorted(
-        str(m.get("break_id"))
-        for day in variant.days
-        for m in (day.schedule or {}).get("stops") or []
-    )
-    return Result.input_error(
-        QUERY_BREAK,
-        "break_not_found",
-        f"{variant.variant_id} has no break {name!r}; it has {', '.join(names) or 'none'}.",
-    )
-
-
-def _moment(day: Any, arrival: str | None) -> dt.datetime | dt.time | None:
-    """The arrival on the day's date, the hour alone without one, or None without either."""
-    if not arrival:
-        return None
-    hour = dt.time.fromisoformat(arrival)
-    return dt.datetime.combine(day.date, hour) if day.date else hour
 
 
 def _in_reach_row(

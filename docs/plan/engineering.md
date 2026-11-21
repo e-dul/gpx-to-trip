@@ -683,6 +683,27 @@ reads, writes and the response: `_handle_save_research_plan` 168,
 `_handle_save_plan` 161, `_handle_merge_research` 156,
 `_handle_save_worker_result` 148.
 
+`cli/research.py`, 2026-11-21: the day a ranking is for, its issues and
+`query-ranking`'s checks are `ranking`; which candidates a prefetch fetches,
+each fetch's source record and entries and the failed-fetch issue are
+`prefetch`; the merge window is `stages.merge_window_km`, which the stops'
+fold already computed the same way. A replay against the plan commit (12
+calls, 46 documents) matched but for elapsed times, `prefetch-references`
+answered from the run's 22 recorded raw responses. `rank-candidates` stopped
+at the 0.14.0 selection, as `save-plan` did.
+
+`cli/stages.py`, 2026-11-21: what the stage commands decide is `variants`
+(new): the proposal's checks and figures (`propose`), §4.1's readings, a
+selection's checks, the research an adjustment waits for, a break and its
+reach; a proposal's pacing is `variants.proposal_pacing`, which three modules
+repeated, and `stages` dates its days through `TripRequest.date_of`. A replay
+against 07a0364 that started from a fresh `propose-stages` reached what the
+0.14.0 proposal had blocked -- `select-variant`, `adjust-variant`,
+`query-break`, `rank-candidates` and `save-plan` built from the selection and
+its adjustment: 17 calls and 10 documents, identical but for `created_at`.
+Package 0.22.5. Left: `_handle_propose_stages` 147 (reads, the write, the
+response's day rows); the run group.
+
 ## The interface
 
 ### Options declared more than once

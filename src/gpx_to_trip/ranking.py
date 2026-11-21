@@ -45,12 +45,13 @@ from .models import (
     ResearchPlan,
     ResearchTopic,
     RouteInterval,
+    StageVariant,
     StretchBackups,
     TopicRanking,
 )
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import MINOR_KINDS, Place, minor_kind, priority_rank
-from .result import Issue
+from .result import Issue, Refusal
 from .text import fold
 
 __all__ = [
@@ -62,8 +63,11 @@ __all__ = [
     "RankingQuery",
     "apply_ranking",
     "interval_km",
+    "query_checks",
     "query_ranking",
     "rank_candidates",
+    "ranked_day",
+    "ranking_issues",
 ]
 
 
@@ -775,3 +779,65 @@ def apply_ranking(
             )
         )
     return plan, issues
+
+
+def ranked_day(variant: StageVariant, day: int) -> DayPlan:
+    """The selected variant's day a ranking is for, or the refusal naming the days it has."""
+    found = next((d for d in variant.days if d.day == day), None)
+    if found is None:
+        raise Refusal(
+            "ranking_day_not_selected",
+            f"The selected variant {variant.variant_id} has "
+            f"{len(variant.days)} day(s) and no day {day}.",
+        )
+    return found
+
+
+def ranking_issues(day: DayPlan, ranking: CandidateRanking) -> list[Issue]:
+    """A day with no backups to trigger services from, or stretches whose backups hold none.
+
+    Without backups only the day's meal triggers a service (D-88); a stretch
+    whose backups found nothing has nothing to research, and the report lists it.
+    """
+    if day.backups is None:
+        return [
+            Issue(
+                code="ranking_without_backups",
+                severity="warning",
+                message=(
+                    f"Day {day.day} of the selection carries no backups: it was proposed "
+                    "before 0.14.0 or without a discovery pass. Only its meal triggers a "
+                    "service; propose-stages and select-variant again for the rest (D-88)."
+                ),
+                detail={"day": day.day},
+            )
+        ]
+    services = ranking.topic("research-services")
+    empty = [s for s in services.thin_stretches if s.found == 0] if services else []
+    if not empty:
+        return []
+    return [
+        Issue(
+            code="stretch_without_backups",
+            severity="info",
+            message=(
+                f"{len(empty)} stretch(es) between day {day.day}'s stops hold no "
+                "food or supplies discovered: "
+                + ", ".join(f"km {s.from_km:g}-{s.to_km:g}" for s in empty[:10])
+                + ". Nothing to research there; the report lists them."
+            ),
+            detail={"stretches": [s.model_dump() for s in empty[:20]]},
+        )
+    ]
+
+
+def query_checks(ranking: CandidateRanking, topic: str | None, from_rank: int) -> None:
+    """Refuse a topic the ranking does not hold, or a first rank below one."""
+    workers = [t.worker for t in ranking.topics]
+    if topic is not None and topic not in workers:
+        raise Refusal(
+            "unknown_topic",
+            f"The ranking holds no topic {topic!r}; its topics are {', '.join(workers)}.",
+        )
+    if from_rank < 1:
+        raise Refusal("from_rank_invalid", "--from-rank is at least 1.")

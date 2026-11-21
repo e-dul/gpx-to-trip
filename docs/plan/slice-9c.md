@@ -74,6 +74,31 @@ skill and the procedure went from 96.5 KB to 122 KB.
    - **One place reference** (`PlaceRef`, `PlaceOnRoute`) across the place
      classes and `PlannedStop`'s join fields. It renames fields on the wire:
      a schema change and a minor version.
+8. **The architecture review: pyreverse as a second tool** (owner,
+   2026-11-21). `tests/repo/test_architecture.py` stays the check on the
+   dependency direction (docs/development/architecture.md § The package);
+   pyreverse reports and gates nothing. Read from the sample output in
+   docs/generated/ (untracked, 0.17.3 and 0.22.3, 2026-11-21):
+   - **The package graph compares coupling across versions** — fan-in
+     (`models` 15, `places` 12, `result` 10 at 0.22.3), fan-out (the
+     `cli_*` modules' 13–17 fell to ≤ 10 after the `cli` split), edges into
+     `runs` (8 → 0). It is not read for cycles: pyreverse resolves an import
+     to the wrong module where two module names match, so `from .ranking`
+     in `models/__init__.py` draws `models → ranking` (likewise `request`,
+     `research`, `stages`, `stops`), and `from .. import research` in
+     `cli/support.py` and `cli/stages.py` draws `→ cli.research`. Both
+     cycles in the 0.22.3 graph (11 core modules, 4 `cli` modules) are these
+     false edges.
+   - **The class graph is item 7's field inventory**, before and after its
+     two changes: every class with its fields. It does not show
+     composition: a field typed `list[X]`, `X | None` or `Annotated[…]`
+     draws no edge (`BriefCandidate.claims`, `.cluster`), so 59 of 155
+     classes have no edge, 67 of 70 inheritance edges point to
+     `StrictModel`, and 113 attributes show no type.
+   - Output stays untracked in docs/generated/, named by package version.
+     Decided here: `pylint` added to pyproject.toml's dev dependencies, the
+     command as a line in CLAUDE.md § Commands, and the format (dot with
+     its SVG, as the samples, or Mermaid).
 
 ## What it deliberately leaves out
 
