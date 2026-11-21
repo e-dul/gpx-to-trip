@@ -15,7 +15,7 @@ the command line resolves which documents they were.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,7 +37,7 @@ from .models import (
 )
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import LABEL_CATEGORIES, Place, priority_rank
-from .result import Issue
+from .result import Issue, Refusal
 from .schedule import AREA_STRETCH_H
 from .settlements import SETTLEMENT_RADIUS_M, distance_m
 from .text import fold
@@ -45,9 +45,15 @@ from .text import fold
 __all__ = [
     "MAX_ALTERNATIVES",
     "Resolution",
+    "check_candidate",
     "check_candidates",
+    "minutes_source_issues",
+    "parse_place_ref",
     "resolve_stops",
     "revise_candidates",
+    "revised_ids",
+    "settled",
+    "settled_outcome",
 ]
 
 
@@ -910,4 +916,122 @@ def revise_candidates(
     candidates.sort(key=lambda c: position[c.candidate_id])
     return Resolution(
         candidates, check_candidates(candidates, request, places, newer_request=newer_request)
+    )
+
+
+def minutes_source_issues(readings: Sequence[StopReading], held: Collection[str]) -> list[Issue]:
+    """A reading whose sourced minutes cite an id the run's register does not hold (D-90).
+
+    A figure is the source's only where the source is a record the run holds --
+    discovery's or a worker's -- so ``minutes_origin: source`` never rests on an
+    id nobody retrieved (D-17).
+    """
+    missing = [
+        {"line": reading.line, "source_ids": sorted(set(reading.minutes_source_ids) - set(held))}
+        for reading in readings
+        if set(reading.minutes_source_ids) - set(held)
+    ]
+    if not missing:
+        return []
+    return [
+        Issue(
+            code="minutes_source_not_recorded",
+            severity="error",
+            message=(
+                f"{len(missing)} reading(s) give minutes from sources this run does not hold: "
+                + "; ".join(f"{m['line']!r} cites {', '.join(m['source_ids'])}" for m in missing)
+                + ". Cite the visit_minutes finding's own source ids from the merged research, "
+                "or leave minutes_source_ids out where the figure is the rider's."
+            ),
+            detail={"readings": missing},
+        )
+    ]
+
+
+def revised_ids(previous: StopCandidates, revised: Sequence[StopCandidate]) -> list[str]:
+    """The candidates whose outcome a revision changed, read off the two versions."""
+    before = {c.candidate_id: c.outcome for c in previous.candidates}
+    return [c.candidate_id for c in revised if c.outcome != before[c.candidate_id]]
+
+
+def parse_place_ref(text: str) -> tuple[str, int]:
+    """``node/123`` as ``("node", 123)``, or the refusal that says it is not one."""
+    osm_type, _, osm_id = text.partition("/")
+    if osm_type not in ("node", "way", "relation") or not osm_id.isdigit():
+        raise Refusal("settle_place_invalid", f"--place {text!r} is not TYPE/ID, as in node/123.")
+    return osm_type, int(osm_id)
+
+
+def settled_outcome(
+    *,
+    place: tuple[str, int] | None,
+    position: float | None,
+    category: str | None,
+    places: Sequence[Place],
+    pass_name: str,
+) -> PlaceResolution | PositionResolution:
+    """The outcome ``settle-stop`` names: a position, or one place of the version's pass.
+
+    A place is chosen from what was found, by its reference and, where the
+    pass holds it under several, its category; its figures come from the pass.
+    """
+    if position is not None:
+        if category is not None:
+            raise Refusal(
+                "settle_category_without_place",
+                "--category names the category of a --place; a position has none.",
+            )
+        return PositionResolution(at_km=position)
+    assert place is not None
+    named = f"{place[0]}/{place[1]}"
+    same = [p for p in places if (p.osm_type, p.osm_id) == place]
+    matching = [p for p in same if category is None or p.category == category]
+    if len(matching) > 1:
+        raise Refusal(
+            "settle_place_ambiguous",
+            f"{named} is in the pass as {', '.join(sorted(p.category for p in same))}; "
+            "name one with --category.",
+        )
+    if not matching:
+        raise Refusal(
+            "stop_place_not_in_pass",
+            f"{named}"
+            + (f" as {category}" if category else "")
+            + f" is not in the pass {pass_name}. A place is chosen from what was found.",
+        )
+    (found,) = matching
+    return PlaceResolution(
+        osm_type=found.osm_type,
+        osm_id=found.osm_id,
+        category=found.category,
+        at_km=found.at_km,
+        offset_m=found.offset_m,
+    )
+
+
+def check_candidate(previous: StopCandidates, candidate: str, version: str) -> None:
+    """Refuse a candidate id the version does not hold."""
+    ids = [c.candidate_id for c in previous.candidates]
+    if candidate not in ids:
+        raise Refusal(
+            "stop_candidate_not_found",
+            f"{version} holds no candidate {candidate!r}; it holds {', '.join(ids) or 'none'}.",
+        )
+
+
+def settled(
+    previous: StopCandidates,
+    candidate: str,
+    outcome: StopResolution,
+    version: str,
+) -> StopCandidates:
+    """``previous`` with one candidate's outcome replaced, the rest carried as they were."""
+    check_candidate(previous, candidate, version)
+    return previous.model_copy(
+        update={
+            "candidates": [
+                c.model_copy(update={"outcome": outcome}) if c.candidate_id == candidate else c
+                for c in previous.candidates
+            ]
+        }
     )

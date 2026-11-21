@@ -41,11 +41,13 @@ from .models import (
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,
+    Prefetch,
     ResearchBudget,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
     Source,
+    WorkerBrief,
     WorkerResult,
 )
 from .result import Issue
@@ -63,6 +65,9 @@ __all__ = [
     "ResearchPlanReview",
     "ResearchQuery",
     "Researched",
+    "WorkerReview",
+    "allocated_by",
+    "answered_brief",
     "apply_budget",
     "candidate_cap",
     "candidate_ref_issues",
@@ -74,12 +79,16 @@ __all__ = [
     "floor_issues",
     "label_for",
     "merge_claims",
+    "merge_counts",
     "merge_worker_results",
     "not_delegated_result",
     "place_reference",
+    "prefetch_state",
     "query_research",
     "researched",
+    "results_missing_issue",
     "review_research_plan",
+    "review_worker_result",
     "spend_issues",
     "spend_report",
     "topic_for",
@@ -1992,3 +2001,270 @@ def _candidate_reference_issues(
             )
         )
     return issues
+
+
+# --- A worker's result reviewed before it is saved ---------------------------
+
+
+def allocated_by(plans: Sequence[ResearchPlan]) -> int:
+    """What a run's budgeted research plans allocated, which a later plan's cap is left of (D-64)."""
+    return sum(plan.allocated() for plan in plans if plan.budgeted())
+
+
+def answered_brief(brief: WorkerBrief | None, plan: ResearchPlan | None) -> WorkerBrief | None:
+    """The brief a result answers: the worker's newest, where the plan it is saved against
+    emitted it (D-79); None otherwise."""
+    if brief is None or plan is None:
+        return None
+    return brief if brief.research_plan_version == plan.version else None
+
+
+# Why a refused result was refused, in the terms of the check that refused it.
+REFUSAL_REASONS = {
+    "worker_candidate_ref_unknown": (
+        "a record names a candidate that is in neither the brief nor the result"
+    ),
+    "worker_source_ids_resolve": (
+        "its citations resolve neither within it nor in the run's own discovery register"
+    ),
+    "worker_candidate_not_discovered": "a candidate names a place this run never discovered",
+    "worker_candidate_positioned_without_identity": (
+        "a candidate carries a position without the reference it would have come from"
+    ),
+    "worker_candidate_unverifiable_reference": (
+        "its candidates name discovered places and there is nothing to check them against"
+    ),
+}
+
+
+@dataclass(frozen=True)
+class WorkerReview:
+    """A worker's result as it would be saved, and what the checks found.
+
+    ``result`` carries the tool's figures (the elapsed time, the plan version,
+    the brief); ``saved`` adds the run's own records its citations resolve
+    against (``carried``), copied verbatim (D-17, D-41). ``refused`` is set by
+    an error among ``issues``, and ``reason`` names the checks that refused it.
+    """
+
+    result: WorkerResult
+    saved: WorkerResult
+    carried: list[Source]
+    topic: ResearchTopic | None
+    planned: list[str] | None
+    issues: list[Issue]
+
+    @property
+    def refused(self) -> bool:
+        return any(issue.severity == "error" for issue in self.issues)
+
+    @property
+    def reason(self) -> str:
+        reasons = [
+            REFUSAL_REASONS.get(issue.code, issue.code)
+            for issue in self.issues
+            if issue.severity == "error"
+        ]
+        return "; ".join(dict.fromkeys(reasons))
+
+
+def review_worker_result(
+    result: WorkerResult,
+    *,
+    references: dict[tuple[str, int], list[Any]],
+    places_read: bool,
+    places_path: Path | None,
+    recorded: Mapping[str, Source],
+    register_path: Path | None,
+    plan: ResearchPlan | None,
+    brief: WorkerBrief | None,
+    brief_path: str | None,
+    now: datetime | None = None,
+) -> WorkerReview:
+    """Every check ``save-worker-result`` runs, over values the command line read.
+
+    ``brief`` is the one ``answered_brief`` accepted and ``recorded`` the run's
+    register with the prefetch records that brief names. The one duration a
+    result carries is the gap since its brief was written, else since the
+    plan: the tool's figure, replacing any the worker wrote, unknown with
+    neither.
+    """
+    topic = next(
+        (t for t in (plan.topics if plan else []) if t.worker == result.worker),
+        None,
+    )
+    mismatch = (
+        result.brief is not None
+        and brief_path is not None
+        and Path(result.brief).name != Path(brief_path).name
+    )
+    carried = _carried_sources(result, recorded)
+    began = brief.created_at if brief is not None else plan.created_at if plan else None
+    elapsed: float | None = None
+    if began is not None:
+        gap = ((now or datetime.now(UTC)) - began).total_seconds()
+        elapsed = gap if gap >= 0 else None
+    result = result.model_copy(
+        update={
+            "elapsed_since_plan_s": elapsed,
+            # Which plan this answers, the tool's figure like the elapsed time:
+            # merge-research refuses a newest plan left unanswered (D-71).
+            "research_plan_version": plan.version if plan is not None else None,
+            "brief": brief_path,
+        }
+    )
+    planned = [c.ref for c in brief.candidates] if brief is not None else None
+    prefetched = {c.ref for c in brief.candidates if c.prefetched} if brief is not None else set()
+    asked = {c.ref: list(c.claims) for c in brief.candidates} if brief is not None else None
+    issues = [
+        *worker_result_issues(
+            result, references, places_read, places_path, recorded, register_path
+        ),
+        *spend_issues(result, topic),
+        *candidate_ref_issues(result, topic),
+        *floor_issues(result, topic, planned, prefetched),
+        *claim_issues(
+            result, topic, {**recorded, **{source.id: source for source in result.sources}}, asked
+        ),
+        *_brief_issues(result, brief, brief_path, mismatch),
+    ]
+    if not result.delegated:
+        issues.append(
+            Issue(
+                code="worker_result_claims_not_delegated",
+                severity="error",
+                message=(
+                    "The result says no worker produced it. Only save-research-plan writes "
+                    "that outcome, for a topic it gave no candidates (D-70); a result "
+                    "arriving here came from a worker."
+                ),
+                detail={"worker": result.worker},
+            )
+        )
+    saved = (
+        result.model_copy(update={"sources": [*result.sources, *carried]}) if carried else result
+    )
+    return WorkerReview(
+        result=result, saved=saved, carried=carried, topic=topic, planned=planned, issues=issues
+    )
+
+
+def _carried_sources(result: WorkerResult, recorded: Mapping[str, Source]) -> list[Source]:
+    """The run's own records a citation in ``result`` resolves against.
+
+    Only ids the result does not carry itself: a worker that recorded the
+    query on its own terms keeps its own record, because its status is a
+    statement about its own research -- ``conflicting`` where the mapped value
+    lost to the operator -- and overwriting it with the register's would
+    destroy exactly that.
+    """
+    known = {source.id for source in result.sources}
+    cited = {
+        source_id
+        for candidate in result.candidates
+        for source_id in candidate.cited()
+        if source_id not in known
+    }
+    return [recorded[source_id] for source_id in sorted(cited) if source_id in recorded]
+
+
+def _brief_issues(
+    result: WorkerResult,
+    brief: WorkerBrief | None,
+    brief_relative: str | None,
+    mismatch: bool,
+) -> list[Issue]:
+    """A result naming another brief is refused; a candidate the brief lacks is an addition."""
+    if brief is None:
+        return []
+    issues: list[Issue] = []
+    if mismatch:
+        issues.append(
+            Issue(
+                code="worker_brief_mismatch",
+                severity="error",
+                message=(
+                    f"The result names the brief {result.brief}, and {result.worker}'s brief "
+                    f"for this research plan is {brief_relative}. A result answers the brief "
+                    "it was given."
+                ),
+                detail={"named": result.brief, "brief": brief_relative},
+            )
+        )
+    briefed = {c.ref for c in brief.candidates}
+    added = sorted({c.ref() for c in result.candidates} - briefed)
+    if added:
+        issues.append(
+            Issue(
+                code="worker_candidate_not_in_brief",
+                severity="warning",
+                message=(
+                    f"{len(added)} candidates are not the brief's, so they are additions the "
+                    f"worker made: {', '.join(added[:10])}. Whether to keep one is the "
+                    "planner's call."
+                ),
+                detail={"candidates": added[:20], "total": len(added)},
+            )
+        )
+    return issues
+
+
+def prefetch_state(
+    use_prefetch: bool,
+    prefetch: Prefetch | None,
+    prefetch_path: str | None,
+    plan: ResearchPlan,
+) -> tuple[str, list[Issue]]:
+    """Whether a plan's briefs take the run's newest prefetch, and why not (D-79).
+
+    It is used only when made from the ranking the plan selected from: a
+    re-rank after it would otherwise hand over summaries of another candidate
+    set. A prefetch still running in the background is not in the run yet,
+    and reads as ``not_run``.
+    """
+    if not use_prefetch:
+        return "off", []
+    if prefetch is None:
+        return "not_run", []
+    if (prefetch.ranking, prefetch.ranking_version) != (plan.ranking, plan.ranking_version):
+        return "other_ranking", [
+            Issue(
+                code="research_prefetch_other_ranking",
+                severity="warning",
+                message=(
+                    f"The run's newest prefetch ({prefetch_path}) was made from "
+                    f"{prefetch.ranking}, and this plan selected from {plan.ranking}, so its "
+                    "summaries were left out of the briefs. Run prefetch-references on the "
+                    "newest ranking and save the plan again to hand them over."
+                ),
+                detail={"prefetch": prefetch_path, "prefetch_ranking": prefetch.ranking},
+            )
+        ]
+    return "used", []
+
+
+def merge_counts(candidates: Sequence[MergedCandidate]) -> dict[str, int]:
+    """A merge in figures: candidates, findings, those two topics researched, unpositioned."""
+    return {
+        "candidates": len(candidates),
+        "findings": sum(len(c.findings) for c in candidates),
+        "researched_by_two_topics": sum(1 for c in candidates if len(c.findings) > 1),
+        "unpositioned": sum(1 for c in candidates if c.osm_type is None),
+    }
+
+
+def results_missing_issue(named: Collection[str], read: int) -> list[Issue]:
+    """A merge naming results the run no longer holds: their spend cannot be listed."""
+    if read >= len(named):
+        return []
+    return [
+        Issue(
+            code="research_results_missing",
+            severity="warning",
+            message=(
+                f"{len(named) - read} of the {len(named)} results the merge names "
+                "are not saved in the run, so their spend and failures are not listed."
+            ),
+            detail={"merged": sorted(named), "read": read},
+        )
+    ]

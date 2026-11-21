@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from gpx_to_trip.models import (
     PlaceResolution,
     PositionResolution,
@@ -17,9 +19,15 @@ from gpx_to_trip.places import Place
 from gpx_to_trip.resolve import (
     MAX_ALTERNATIVES,
     MAX_ALTERNATIVES_WITHOUT_KM,
+    minutes_source_issues,
+    parse_place_ref,
     resolve_stops,
     revise_candidates,
+    revised_ids,
+    settled,
+    settled_outcome,
 )
+from gpx_to_trip.result import Refusal
 
 
 def _place(name, at_km, *, osm_id, category="attraction", offset_m=50.0, tags=None) -> Place:
@@ -876,3 +884,58 @@ def test_two_new_lines_sharing_the_place_fields_drop_the_decision():
     assert resolution.carried == []
     (issue,) = [i for i in resolution.issues if i.code == "stop_decision_not_carried"]
     assert issue.detail["reason"].startswith("2 lines of this version read its place fields")
+
+
+def test_sourced_minutes_must_cite_a_source_the_run_holds():
+    reading = _reading("Fort, 40 min", minutes=40, minutes_source_ids=["w-1", "osm-food-1"])
+
+    (issue,) = minutes_source_issues([reading], held={"osm-food-1"})
+
+    assert issue.code == "minutes_source_not_recorded"
+    assert issue.detail["readings"] == [{"line": "Fort, 40 min", "source_ids": ["w-1"]}]
+    assert minutes_source_issues([reading], held={"w-1", "osm-food-1"}) == []
+
+
+def test_settling_names_one_place_of_the_pass_or_refuses():
+    both = [
+        _place("Rynek", 5.0, osm_id=7, category="food"),
+        _place("Rynek", 5.0, osm_id=7, category="supplies"),
+    ]
+
+    assert parse_place_ref("way/12") == ("way", 12)
+    with pytest.raises(Refusal) as invalid:
+        parse_place_ref("node/x")
+    assert invalid.value.code == "settle_place_invalid"
+    with pytest.raises(Refusal) as ambiguous:
+        settled_outcome(place=("node", 7), position=None, category=None, places=both, pass_name="p")
+    assert ambiguous.value.code == "settle_place_ambiguous"
+    with pytest.raises(Refusal) as absent:
+        settled_outcome(place=("node", 8), position=None, category=None, places=both, pass_name="p")
+    assert absent.value.code == "stop_place_not_in_pass"
+    outcome = settled_outcome(
+        place=("node", 7), position=None, category="food", places=both, pass_name="p"
+    )
+    assert (outcome.category, outcome.at_km) == ("food", 5.0)
+    with pytest.raises(Refusal) as stray:
+        settled_outcome(place=None, position=3.0, category="food", places=[], pass_name="p")
+    assert stray.value.code == "settle_category_without_place"
+    assert (
+        settled_outcome(place=None, position=3.0, category=None, places=[], pass_name="p").at_km
+        == 3.0
+    )
+
+
+def test_a_settled_version_changes_one_outcome_and_reports_it():
+    places = [_place("Fort", 12.0, osm_id=1)]
+    resolution = _one([_reading("Fort", name="Fort", at_km=12.0)], places)
+    previous = StopCandidates(
+        request_record="r", places="p", window_km=None, candidates=resolution.candidates
+    )
+    (candidate,) = previous.candidates
+
+    draft = settled(previous, candidate.candidate_id, PositionResolution(at_km=13.0), "v1")
+
+    assert revised_ids(previous, draft.candidates) == [candidate.candidate_id]
+    with pytest.raises(Refusal) as missing:
+        settled(previous, "nope", PositionResolution(at_km=13.0), "v1")
+    assert missing.value.code == "stop_candidate_not_found"

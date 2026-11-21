@@ -197,3 +197,32 @@ def test_each_researched_stop_is_marked_by_the_checks_verdict():
     report = report_template("r", 1, "plans/plan-v1.json", 1, [], backups=[], claims=lines)
     assert report.index(f"## {BACKUPS_HEADING}") < report.index(f"## {CLAIMS_HEADING}")
     assert report.index(f"## {CLAIMS_HEADING}") < report.index(f"## {SECTIONS[1][0]}")
+
+
+def test_a_report_names_a_plan_without_a_passing_verdict_and_one_without_a_plan():
+    from gpx_to_trip.report import report_issues
+
+    (none,) = report_issues("runs/r", None, None, None)
+    (unvalidated,) = report_issues("runs/r", "plans/plan-v2.json", 2, None)
+    (failed,) = report_issues(
+        "runs/r", "plans/plan-v2.json", 2, {"path": "validation/v-1.json", "status": "fail"}
+    )
+
+    assert none.code == "report_names_no_plan"
+    assert unvalidated.code == failed.code == "report_plan_unvalidated"
+    assert "status fail" in failed.message
+    assert report_issues("runs/r", "plans/plan-v2.json", 2, {"path": "v", "status": "warn"}) == []
+
+
+def test_a_report_version_lists_its_sections_and_markers():
+    from gpx_to_trip.report import report_sections
+
+    sections, markers = report_sections(StopCounts(areas=1), ["b"], None)
+
+    assert sections == [
+        *(heading for heading, _ in SECTIONS),
+        "To refine with the rider",
+        BACKUPS_HEADING,
+    ]
+    assert markers == len(SECTIONS) + 1
+    assert report_sections(None, None, None) == ([h for h, _ in SECTIONS], len(SECTIONS))

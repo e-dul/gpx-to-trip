@@ -20,6 +20,11 @@ one vocabulary reads the whole package.
 The one distinction the three statuses cannot express is a bad call against a
 failed check, since both are ``error``: ``Result.input_error`` marks the
 former, which is what sets exit 1 instead of 3.
+
+``Refusal`` is how a core function refuses an input it was handed, with the
+stable code that call's envelope carries: the command line's ``main`` turns it
+into ``Result.input_error`` under the command's name. It subclasses
+``ValueError``, so a caller outside the command line reads it as bad input.
 """
 
 from __future__ import annotations
@@ -210,3 +215,18 @@ class Result:
             exit_code=EXIT_INPUT_ERROR,
             run_id=run_id,
         )
+
+
+class Refusal(ValueError):
+    """A refused input, carrying the code and detail of the ``input_error`` it becomes.
+
+    The closest existing type is ``Issue``, which a check returns among others;
+    a refusal stops the call, so it is raised, and the one issue it becomes is
+    built by ``Result.input_error`` and nowhere else.
+    """
+
+    def __init__(self, code: str, message: str, detail: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.detail = detail or {}

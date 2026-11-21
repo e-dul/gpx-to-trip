@@ -660,6 +660,29 @@ here. Measured 2026-11-21, 24 functions in `cli/` over `HANDLER_LINES` (60):
 in its core module's test file. The budget stays a warning, not the measure.
 Re-measured when the work starts, not taken from this list.
 
+**Progress.** `cli/places.py`, 2026-11-21: its checks, policies and
+arithmetic are `discovery` (new) and `resolve`; a core function refuses an
+input by raising `result.Refusal`, which `main` turns into the same
+`input_error`. `_handle_find_places` (242) is what is left of it: the fetch,
+the writes and the event log, an orchestration of I/O the core may not do
+(the file rule, and `cli.places` alone imports `overpass`). Next: `cli/plan.py`,
+then `research`, `stages`, `run`. Package 0.22.4, a patch; a replay of
+`20261120T075846Z-single-day-alt` against the previous commit gave identical
+responses and documents for every places command (20 calls).
+
+`cli/plan.py`, 2026-11-21: a worker result's review is
+`research.review_worker_result`, with the prefetch a brief takes and the
+merge's counts; what saving a plan computes, and `export-days`' boundaries,
+are `assemble`; the report's issues and sections are `report`;
+`TripRequest.date_of` is a day's date. A replay of the same run against the
+places commit (25 calls, 17 documents written) matched but for wall-clock
+figures. It could not reach `save-plan`'s selection path: the run's 0.14.0
+proposal carries a field the models no longer accept, so the settles and the
+judgements are covered by unit tests only. What the plan handlers keep is
+reads, writes and the response: `_handle_save_research_plan` 168,
+`_handle_save_plan` 161, `_handle_merge_research` 156,
+`_handle_save_worker_result` 148.
+
 ## The interface
 
 ### Options declared more than once

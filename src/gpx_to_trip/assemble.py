@@ -12,11 +12,32 @@ A variant's day is one computation, so there is nothing left to reconcile.
 ``PlannedStop`` does not -- the rule's own working and the OSM join -- and the
 response lists what was left out of which stop: a dropped field is the one
 thing an assembly must not do quietly.
+
+What saving a plan decides is here too, over values the command line read:
+``judged_days`` lays one judgement over each of a variant's days;
+``fill_sources`` adds the sources the plan owes and its register lacks
+(D-28); ``settles_not_carried`` names an earlier selection's settle the plan
+does not carry (D-89); ``saved_plan_issues`` reports a reassigned version and
+a plan with no day. ``plan_boundaries``, ``parse_boundaries`` and
+``check_boundaries`` are the cuts ``export-days`` splits the track at, the
+plan's own by default.
 """
 
 from __future__ import annotations
 
-from .models import DayJudgement, DayPlan
+from collections.abc import Collection, Mapping, Sequence
+from typing import Any
+
+from .models import (
+    BreakAdjustment,
+    DayJudgement,
+    DayPlan,
+    Plan,
+    Source,
+    StageAdjustment,
+    StageVariant,
+)
+from .result import Issue, Refusal
 
 # Fields a schedule carries on a stop that are not part of a planned stop.
 # ``after_h`` and ``criterion`` are the rule's own working -- where the stop fell
@@ -57,3 +78,191 @@ def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:
             "provisional": day.provisional or judgement.provisional,
         }
     )
+
+
+def judged_days(variant: StageVariant, judgements: Sequence[DayJudgement]) -> list[DayPlan]:
+    """A variant's days with one judgement laid over each, in riding order, or none."""
+    if judgements and len(judgements) != len(variant.days):
+        raise Refusal(
+            "judgement_count_mismatch",
+            f"{len(judgements)} judgement(s) were given for {variant.variant_id}'s "
+            f"{len(variant.days)} day(s). Give one per day, in riding order, or none.",
+        )
+    laid: Sequence[DayJudgement | None] = judgements or [None] * len(variant.days)
+    return [judge_variant_day(day, j) for day, j in zip(variant.days, laid, strict=True)]
+
+
+def fill_sources(
+    plan: Plan, held: Mapping[str, Source], conflicting: Collection[str]
+) -> tuple[Plan, list[str]]:
+    """The plan with the sources it owes and its register lacks, from the run's ``held``.
+
+    It owes every source its days cite, and every source a worker marked
+    ``conflicting``, cited or not: a conflict is a fact the plan may not drop
+    (D-28, ``worker_findings_reach_the_plan``). A run on 0.5.0
+    copied a conflicting `sights-s3` in by hand because only cited ones came.
+
+    Three recorded runs failed ``source_ids_resolve`` on the discovery records
+    the stops carry, and every run merged them, and the workers' sources, into
+    the draft by a script. An id the run does not hold is left out, so the
+    check still fails on it: a source is never made up to close a reference.
+    """
+    cited = {
+        source_id
+        for day in plan.days
+        for source_id in (
+            *(sid for stop in day.stops for sid in stop.source_ids),
+            *(day.overnight.source_ids if day.overnight is not None else ()),
+        )
+    }
+    missing = sorted((cited | set(conflicting)) - plan.source_ids())
+    filled = [held[source_id] for source_id in missing if source_id in held]
+    if not filled:
+        return plan, []
+    return (
+        plan.model_copy(update={"sources": [*plan.sources, *filled]}),
+        [source.id for source in filled],
+    )
+
+
+def earlier_settles(
+    adjustments: Sequence[tuple[str, StageAdjustment]],
+) -> dict[str, tuple[str, BreakAdjustment]]:
+    """The newest settle of each place across ``adjustments``, oldest first, by place."""
+    settles: dict[str, tuple[str, BreakAdjustment]] = {}
+    for path, earlier in adjustments:
+        for adjustment in earlier.adjustments:
+            if adjustment.action == "settle":
+                settles[f"{adjustment.osm_type}/{adjustment.osm_id}"] = (path, adjustment)
+    return settles
+
+
+def settles_not_carried(
+    plan: Plan, settles: Mapping[str, tuple[str, BreakAdjustment]]
+) -> list[Issue]:
+    """Each settle of an earlier selection's adjustment the plan does not carry (D-89).
+
+    An adjustment is read only with the selection it was made against, so a
+    new proposal and selection leave the earlier settles behind. A run on route
+    2 settled ``d1-rest-3.00h`` on Dino km 64.7; the rider's
+    later Dino line absorbed that break, and plan v2 was built without the
+    adjustment and without a word. A settled place a rider's stop now holds is
+    ``info`` -- the place is in the plan, by the rider's line; one no stop holds
+    is a ``warning``: the settle is gone, and an adjustment of the current
+    selection is what carries it. A break of this selection holding the place
+    has carried it.
+    """
+    held: dict[str, Any] = {
+        stop.placement.place_ref: stop
+        for day in plan.days
+        for stop in day.stops
+        if stop.placement is not None and stop.placement.place_ref
+    }
+    issues = []
+    for ref, (path, adjustment) in settles.items():
+        stop = held.get(ref)
+        if stop is None or stop.candidate_id is not None:
+            issues.append(_settle_not_carried(path, adjustment, ref, stop))
+    return issues
+
+
+def _settle_not_carried(
+    path: str, adjustment: BreakAdjustment, ref: str, stop: Any | None
+) -> Issue:
+    """The finding for one settle the plan does not carry: info held, warning gone (D-89)."""
+    detail = {
+        "adjustment": path,
+        "break_id": adjustment.break_id,
+        "place_ref": ref,
+        "held_by": None if stop is None else {"name": stop.name, "at_km": stop.at_km},
+    }
+    settled = f"{path} settled break {adjustment.break_id} on {ref}"
+    if stop is not None:
+        return Issue(
+            code="settle_not_carried",
+            severity="info",
+            message=(
+                f"{settled}, and the rider's stop {stop.name!r} (km {stop.at_km}) now holds "
+                "that place, so the settle is not carried: the place is in the plan by the "
+                "rider's line."
+            ),
+            detail=detail,
+        )
+    return Issue(
+        code="settle_not_carried",
+        severity="warning",
+        message=(
+            f"{settled}, an adjustment of an earlier selection, and no stop of this plan "
+            "holds that place. The settle is gone; adjust-variant against the current "
+            "selection carries it, or tell the rider it was dropped."
+        ),
+        detail=detail,
+    )
+
+
+def saved_plan_issues(submitted_version: int | None, plan: Plan) -> list[Issue]:
+    """A version reassigned on save, and a plan with no riding day."""
+    issues: list[Issue] = []
+    if submitted_version != plan.version:
+        issues.append(
+            Issue(
+                code="plan_version_assigned",
+                severity="info",
+                message=(
+                    f"The submitted plan said version {submitted_version}; it was saved as "
+                    f"version {plan.version}, the next one in this run. Versions are assigned "
+                    "here so a revision cannot overwrite the plan it revises."
+                ),
+                detail={"submitted": submitted_version, "assigned": plan.version},
+            )
+        )
+    if not plan.days:
+        issues.append(
+            Issue(
+                code="plan_has_no_days",
+                severity="warning",
+                message=(
+                    "The plan holds no riding day. It is saved as given, and validate-plan "
+                    "will report it: a plan with no day is a record of work in progress, "
+                    "not a trip."
+                ),
+                detail={},
+            )
+        )
+    return issues
+
+
+def plan_boundaries(plan: Plan) -> list[float]:
+    """The day boundaries a plan's days were decided at: each day's ``end_km`` but the last's.
+
+    The boundaries the days were decided at, rather than the ones a caller
+    retypes at the last step of the run (D8); the last day's end is the end of
+    the track and is not a boundary.
+    """
+    days = sorted(plan.days, key=lambda day: day.day)
+    return [day.end_km for day in days[:-1]] if len(days) >= 2 else []
+
+
+def parse_boundaries(value: str) -> list[float]:
+    """Parse and validate a comma-separated list of day boundaries in kilometres."""
+    parts = [part.strip() for part in value.split(",") if part.strip()]
+    try:
+        boundaries = [float(part) for part in parts]
+    except ValueError:
+        raise ValueError(f"Could not parse boundaries {value!r}; expected numbers.") from None
+
+    if any(km <= 0 for km in boundaries):
+        raise ValueError("Boundaries must be greater than zero.")
+    if boundaries != sorted(boundaries) or len(set(boundaries)) != len(boundaries):
+        raise ValueError("Boundaries must be strictly increasing.")
+    return boundaries
+
+
+def check_boundaries(boundaries: Sequence[float], total_km: float) -> list[float]:
+    """The cuts from the start to the end of the track, refusing one at or past its end."""
+    beyond = [km for km in boundaries if km >= total_km]
+    if beyond:
+        raise ValueError(
+            f"Boundaries {beyond} are at or past the track length of {total_km:.1f} km."
+        )
+    return [0.0, *boundaries, total_km]

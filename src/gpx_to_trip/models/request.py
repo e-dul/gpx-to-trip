@@ -409,6 +409,10 @@ class TripRequest(StrictModel):
             zone(value)  # raises with the reason where the system knows no such zone
         return value
 
+    def date_of(self, day: int) -> dt.date | None:
+        """The date riding day ``day`` (from 1) falls on; None where no start date is given."""
+        return self.start_date + dt.timedelta(days=day - 1) if self.start_date else None
+
     @field_validator("title", "track")
     @classmethod
     def _check_line(cls, value: str, info: ValidationInfo) -> str:

@@ -1033,6 +1033,7 @@ which makes an unknown name an argparse failure and so already an
 | Exception | Code |
 |---|---|
 | `GpxError` | `invalid_gpx` |
+| `result.Refusal` | its own `code`: a core function refusing an input it was handed |
 | pydantic `ValidationError` | `invalid_plan` |
 | `FileNotFoundError` | `not_found` |
 | `FileExistsError` | `target_exists` |
@@ -1040,8 +1041,8 @@ which makes an unknown name an argparse failure and so already an
 | other `ValueError` | `invalid_input` |
 | argparse failure | `invalid_arguments` |
 
-Order matters in that `except` chain. `GpxError` and pydantic's
-`ValidationError` both subclass `ValueError`, and the file errors subclass
+Order matters in that `except` chain. `GpxError`, `Refusal` and pydantic's
+`ValidationError` all subclass `ValueError`, and the file errors subclass
 `OSError`, so the specific cases must come first.
 
 Catching `OSError` rather than only the two file errors keeps D-02's envelope

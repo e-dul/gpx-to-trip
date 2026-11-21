@@ -36,3 +36,115 @@ def test_a_judgement_over_a_variant_day_adds_and_never_clears_what_the_variant_s
     assert judged.provisional is True  # the unresolved line still stands
     assert (judged.distance_km, judged.schedule) == (52.0, {"buffer_h": 0.75})
     assert judge_variant_day(day, None) is day
+
+
+# --- what saving a plan computes ----------------------------------------------
+
+
+def _plan_with(days, sources=()):
+    from datetime import time
+
+    from gpx_to_trip.models import Plan, TripRequest
+
+    request = TripRequest(title="t", track="t.gpx", default_start_time=time(9, 0))
+    return Plan(title="t", request=request, days=days, sources=list(sources))
+
+
+def _day(day, end_km, stops=(), source_ids=()):
+    from gpx_to_trip.models import DayPlan
+
+    return DayPlan(
+        day=day,
+        start_km=end_km - 10.0,
+        end_km=end_km,
+        distance_km=10.0,
+        overnight=OvernightArea(area="a", source_ids=list(source_ids)),
+        stops=list(stops),
+    )
+
+
+def test_a_plan_is_filled_with_the_sources_it_cites_or_conflicts_on_and_no_other():
+    from gpx_to_trip.assemble import fill_sources
+    from gpx_to_trip.models import Source
+
+    held = {sid: Source(id=sid, title=sid) for sid in ("s1", "s2", "s3")}
+    plan = _plan_with([_day(1, 10.0, source_ids=["s1", "gone"])])
+
+    filled, ids = fill_sources(plan, held, conflicting={"s3"})
+
+    assert ids == ["s1", "s3"]
+    assert {s.id for s in filled.sources} == {"s1", "s3"}
+    assert fill_sources(filled, held, conflicting={"s3"}) == (filled, [])
+
+
+def test_a_settle_the_plan_does_not_carry_is_named_info_when_a_rider_stop_holds_it():
+    from gpx_to_trip.assemble import earlier_settles, settles_not_carried
+    from gpx_to_trip.models import BreakAdjustment, PlannedStop, StageAdjustment, StopPlacement
+
+    settle = BreakAdjustment(
+        break_id="d1-rest-3.00h", action="settle", osm_type="node", osm_id=5, reason="r"
+    )
+    settles = earlier_settles(
+        [("stages/adjustment-v1.json", StageAdjustment(adjustments=[settle]))]
+    )
+    rider = PlannedStop(
+        name="Dino",
+        at_km=64.7,
+        candidate_id="stop-dino",
+        placement=StopPlacement(placed_by="decision", place_ref="node/5"),
+    )
+
+    (held,) = settles_not_carried(_plan_with([_day(1, 70.0, stops=[rider])]), settles)
+    (gone,) = settles_not_carried(_plan_with([_day(1, 70.0)]), settles)
+
+    assert (held.code, held.severity) == ("settle_not_carried", "info")
+    assert gone.severity == "warning"
+
+
+def test_saving_names_a_reassigned_version_and_a_plan_without_days():
+    from gpx_to_trip.assemble import saved_plan_issues
+
+    plan = _plan_with([]).model_copy(update={"version": 3})
+
+    codes = {issue.code for issue in saved_plan_issues(1, plan)}
+
+    assert codes == {"plan_version_assigned", "plan_has_no_days"}
+    assert saved_plan_issues(3, _plan_with([_day(1, 10.0)]).model_copy(update={"version": 3})) == []
+
+
+def test_judgements_are_one_per_day_or_none():
+    import pytest
+
+    from gpx_to_trip.assemble import judged_days
+    from gpx_to_trip.models import StageVariant
+    from gpx_to_trip.result import Refusal
+
+    variant = StageVariant(
+        variant_id="v",
+        day_count=2,
+        strategies=["balanced"],
+        days=[_day(1, 10.0), _day(2, 20.0)],
+        day_characteristics=[],
+    )
+
+    assert len(judged_days(variant, [])) == 2
+    with pytest.raises(Refusal) as mismatch:
+        judged_days(variant, [DayJudgement()])
+    assert mismatch.value.code == "judgement_count_mismatch"
+
+
+def test_the_export_cuts_are_the_plans_own_day_ends_and_refuse_one_past_the_track():
+    import pytest
+
+    from gpx_to_trip.assemble import check_boundaries, parse_boundaries, plan_boundaries
+
+    plan = _plan_with([_day(2, 124.0), _day(1, 62.0), _day(3, 180.0)])
+
+    assert plan_boundaries(plan) == [62.0, 124.0]
+    assert plan_boundaries(_plan_with([_day(1, 50.0)])) == []
+    assert parse_boundaries("62, 124") == [62.0, 124.0]
+    with pytest.raises(ValueError, match="strictly increasing"):
+        parse_boundaries("124,62")
+    assert check_boundaries([62.0], 100.0) == [0.0, 62.0, 100.0]
+    with pytest.raises(ValueError, match="past the track length"):
+        check_boundaries([62.0, 120.0], 100.0)

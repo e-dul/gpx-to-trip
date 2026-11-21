@@ -40,18 +40,19 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `overpass_cache` | Local cache of Overpass responses |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
 | `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through |
-| `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind |
+| `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind; what saving a plan computes (the sources it owes, the settles it does not carry, its version and day issues) and the day boundaries `export-days` cuts at |
 | `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40); what serves a stop's purpose near it, read and never applied (D-65) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
-| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, a worker result's checks against the run's pass and register, and the merge of the workers' results onto those places |
+| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, a worker result's review before it is saved (the brief it answers, the run's records it carries, every check), the prefetch a brief takes, and the merge of the workers' results onto those places |
 | `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78) |
+| `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-52, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80) |
 | `runs` | Run directories and manifests |
-| `report` | The §9 report's template: the notice, the section headings, the header naming the plan version |
+| `report` | The §9 report's template: the notice, the section headings, the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
 | `cli.support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |

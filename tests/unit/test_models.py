@@ -426,3 +426,17 @@ def test_records_saved_before_0_14_still_read():
     assert placement.placed_by == "effort" and placement.within_stop_time is None
     assert search.window_km is None
     assert isinstance(search.nearest[0], NearestCandidate) and search.nearest[0].detour_min is None
+
+
+def test_a_riding_day_falls_on_the_start_date_plus_its_number_less_one():
+    from datetime import date, time
+
+    from gpx_to_trip.models import TripRequest
+
+    request = TripRequest(
+        title="t", track="t.gpx", default_start_time=time(9, 0), start_date=date(2026, 6, 1)
+    )
+
+    assert request.date_of(1) == date(2026, 6, 1)
+    assert request.date_of(3) == date(2026, 6, 3)
+    assert request.model_copy(update={"start_date": None}).date_of(2) is None

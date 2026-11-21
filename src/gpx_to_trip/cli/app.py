@@ -32,7 +32,7 @@ from pydantic import ValidationError
 from .. import __version__
 from ..gpx_io import GpxError
 from ..output import dumps
-from ..result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Result
+from ..result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
 from ..runs import RunClosedError, open_run
 from . import places as cli_places
 from . import plan as cli_plan
@@ -65,6 +65,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = args.handler(args)
     except GpxError as exc:
         result = Result.input_error(command, "invalid_gpx", str(exc))
+    except Refusal as exc:
+        result = Result.input_error(command, exc.code, exc.message, exc.detail)
     except ValidationError as exc:
         result = Result.input_error(
             command,

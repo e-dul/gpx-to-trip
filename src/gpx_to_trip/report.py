@@ -15,6 +15,10 @@ structure is identical across runs because code wrote it.
 ``REQUIRED_NOTICE`` is a verbatim copy of docs/trip-planning/procedure/index.md
 § Required notice, which is where that text is decided. The test suite reads
 that document and compares, so the copy cannot drift from it.
+
+``report_issues`` says what the report cannot stand on -- no saved plan, or a
+plan version with no verdict that passed (D-66) -- and ``report_sections``
+lists the headings a version is written with.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from typing import Any
 
 from .models import Plan
 from .places import CATEGORIES
+from .result import Issue
 
 REQUIRED_NOTICE = (
     "GPX to Trip is an experimental project. Generated plans may contain\n"
@@ -337,3 +342,63 @@ def report_template(
                 "",
             ]
     return "\n".join(lines)
+
+
+def report_issues(
+    run_path: str,
+    plan_relative: str | None,
+    plan_version: int | None,
+    validation: Mapping[str, Any] | None,
+) -> list[Issue]:
+    """No saved plan to name, or a plan version whose checks are not behind the report (D-66).
+
+    ``validation`` is the newest recorded verdict on the plan, its ``status``
+    None where it could not be read: read as no usable verdict, never a pass.
+    """
+    if plan_version is None or plan_relative is None:
+        return [
+            Issue(
+                code="report_names_no_plan",
+                severity="warning",
+                message=(
+                    "This run holds no saved plan, so the report's header names no plan "
+                    "version and no document any figure in it could be traced to. Save "
+                    "the plan first where there is one to save."
+                ),
+                detail={"run": run_path},
+            )
+        ]
+    if validation is not None and validation["status"] in ("pass", "warn"):
+        return []
+    found = (
+        "no recorded validation"
+        if validation is None
+        else f"a validation that did not pass ({validation['path']}, "
+        f"status {validation['status'] or 'unreadable'})"
+    )
+    return [
+        Issue(
+            code="report_plan_unvalidated",
+            severity="warning",
+            message=(
+                f"The report names plan version {plan_version}, which has {found}. Its checks "
+                f"are not behind this report. Run validate-plan on {plan_relative} with --run, "
+                "and save the report again."
+            ),
+            detail={"plan": plan_relative, "validation": dict(validation) if validation else None},
+        )
+    ]
+
+
+def report_sections(
+    stops: StopCounts | None, backups: Sequence[str] | None, claims: Sequence[str] | None
+) -> tuple[list[str], int]:
+    """The headings a report version is written with, and how many carry a TO WRITE marker."""
+    areas = stops is not None and bool(stops.areas)
+    sections = (
+        [heading for heading, _ in SECTIONS]
+        + (["To refine with the rider"] if areas else [])
+        + ([BACKUPS_HEADING] if backups is not None else [])
+        + ([CLAIMS_HEADING] if claims is not None else [])
+    )
+    return sections, len(SECTIONS) + (1 if areas else 0)

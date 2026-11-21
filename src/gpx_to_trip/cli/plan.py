@@ -5,12 +5,21 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime, timedelta
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ..assemble import judge_variant_day
+from ..assemble import (
+    check_boundaries,
+    earlier_settles,
+    fill_sources,
+    judged_days,
+    parse_boundaries,
+    plan_boundaries,
+    saved_plan_issues,
+    settles_not_carried,
+)
 from ..brief import BriefInputs, derive_brief, example_result
 from ..geo import path_length_m
 from ..gpx_io import load_track, slice_points, write_gpx
@@ -35,13 +44,13 @@ from ..models import (
 from ..pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
 from ..ranking import apply_ranking
 from ..report import (
-    BACKUPS_HEADING,
-    CLAIMS_HEADING,
     SECTIONS,
     StopCounts,
     backup_lines,
     claim_lines,
     not_searched,
+    report_issues,
+    report_sections,
     report_template,
 )
 from ..request import plan_input_issues, spare_time_issues
@@ -52,22 +61,23 @@ from ..research import (
     RANKING,
     RESEARCH_PLAN,
     WORKER_RESULT,
+    allocated_by,
+    answered_brief,
     assign,
-    candidate_ref_issues,
     candidate_spend,
     claim_counts,
-    claim_issues,
     declined_issues,
-    floor_issues,
+    merge_counts,
     merge_worker_results,
     not_delegated_result,
     place_reference,
+    prefetch_state,
     query_research,
+    results_missing_issue,
     review_research_plan,
-    spend_issues,
+    review_worker_result,
     spend_report,
     unanswered_topics,
-    worker_result_issues,
 )
 from ..result import Issue, Result
 from ..route import MAX_REPORTED_ITEMS
@@ -188,7 +198,7 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         submitted,
         discovered,
         budget=budget,
-        allocated_before=sum(plan.allocated() for plan in earlier if plan.budgeted()),
+        allocated_before=allocated_by(earlier),
     )
     # The cut and the order are the deep pass's precondition: the plan names
     # the ranking it selected from and states each departure (D-78).
@@ -403,8 +413,7 @@ def _read_model(run: Run, kind: str, model: Any) -> tuple[Any, str | None]:
 def _ride_date(run: Run, day: int) -> Any:
     """The date day ``day`` is ridden on, from the request; None where it has none."""
     record, _ = _read_model(run, "request-record", RequestRecord)
-    start = record.request.start_date if record is not None else None
-    return start + timedelta(days=day - 1) if start is not None else None
+    return record.request.date_of(day) if record is not None else None
 
 
 def brief_output_path(run: Run, worker: str, plan_version: int) -> str:
@@ -431,28 +440,7 @@ def _write_briefs(
         return [], []
     prefetch, prefetch_path = _read_model(run, PREFETCH, Prefetch)
     merged, merged_path = _read_model(run, MERGED_CANDIDATES, MergedCandidates)
-    issues: list[Issue] = []
-    if not use_prefetch:
-        state = "off"
-    elif prefetch is None:
-        state = "not_run"
-    elif (prefetch.ranking, prefetch.ranking_version) != (plan.ranking, plan.ranking_version):
-        state = "other_ranking"
-        issues.append(
-            Issue(
-                code="research_prefetch_other_ranking",
-                severity="warning",
-                message=(
-                    f"The run's newest prefetch ({prefetch_path}) was made from "
-                    f"{prefetch.ranking}, and this plan selected from {plan.ranking}, so its "
-                    "summaries were left out of the briefs. Run prefetch-references on the "
-                    "newest ranking and save the plan again to hand them over."
-                ),
-                detail={"prefetch": prefetch_path, "prefetch_ranking": prefetch.ranking},
-            )
-        )
-    else:
-        state = "used"
+    state, issues = prefetch_state(use_prefetch, prefetch, prefetch_path, plan)
     inputs = BriefInputs(
         plan=plan,
         plan_path=plan_relative,
@@ -594,109 +582,53 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
 
     plan_row = run.latest_document(RESEARCH_PLAN)
     plan = _read_research_plan(run)
-    topic = next(
-        (topic for topic in (plan.topics if plan else []) if topic.worker == result.worker),
-        None,
-    )
-    # The brief this result answers: the worker's newest, when it was emitted
-    # by the plan the result is saved against (D-79).
     brief_row = run.latest_document(BRIEF, discriminator=_slug(result.worker))
-    brief: WorkerBrief | None = None
     try:
-        if brief_row is not None and plan is not None:
-            read = WorkerBrief.model_validate_json(
+        brief = answered_brief(
+            WorkerBrief.model_validate_json(
                 (run.path / str(brief_row["path"])).read_text(encoding="utf-8")
             )
-            brief = read if read.research_plan_version == plan.version else None
+            if brief_row is not None
+            else None,
+            plan,
+        )
     except (OSError, ValueError):
         brief = None
     brief_relative = str(brief_row["path"]) if brief is not None and brief_row else None
-    brief_mismatch = (
-        result.brief is not None
-        and brief_relative is not None
-        and Path(result.brief).name != Path(brief_relative).name
-    )
 
     # The register the same pass wrote, resolved by the run rather than
-    # guessed at from a sibling filename (D-43).
+    # guessed at from a sibling filename (D-43), with the prefetched records
+    # the brief's candidates cite: the run holds them, and no worker spent on them.
     sources_read = document_read(run, "sources")
     recorded = _recorded_sources(sources_read.path) if sources_read.path else {}
     if brief is not None:
-        # The prefetched records the brief's candidates cite resolve like the
-        # discovery register's: the run holds them in the prefetch the brief
-        # names, and no worker spent on them.
         recorded = {**recorded, **_brief_prefetch_sources(run, brief)}
-    carried = _carried_sources(result, recorded)
-    # The one duration a result carries: the gap between the research plan and
-    # this result. The research plan is when the briefs went out, so this
-    # bounds the worker's own time from above. Always the tool's figure: a
-    # value the worker wrote is replaced, and with no plan it is unknown.
-    elapsed: float | None = None
-    # From the brief's write where there is one, so the figure stops counting
-    # the coordinator composing the delegation.
-    began = brief.created_at if brief is not None else plan.created_at if plan else None
-    if began is not None:
-        gap = (datetime.now(UTC) - began).total_seconds()
-        elapsed = gap if gap >= 0 else None
-    result = result.model_copy(
-        update={
-            "elapsed_since_plan_s": elapsed,
-            # Which plan this answers, the tool's figure like the elapsed time:
-            # merge-research refuses a newest plan left unanswered (D-71).
-            "research_plan_version": plan.version if plan is not None else None,
-            "brief": brief_relative,
-        }
+    review = review_worker_result(
+        result,
+        references=references,
+        places_read=places_read,
+        places_path=places_path,
+        recorded=recorded,
+        register_path=sources_read.path,
+        plan=plan,
+        brief=brief,
+        brief_path=brief_relative,
     )
-    planned = [c.ref for c in brief.candidates] if brief is not None else None
-    prefetched = {c.ref for c in brief.candidates if c.prefetched} if brief is not None else set()
-    asked = {c.ref: list(c.claims) for c in brief.candidates} if brief is not None else None
-
-    issues = [
-        *worker_result_issues(
-            result, references, places_read, places_path, recorded, sources_read.path
-        ),
-        *spend_issues(result, topic),
-        *candidate_ref_issues(result, topic),
-        *floor_issues(result, topic, planned, prefetched),
-        *claim_issues(
-            result,
-            topic,
-            {**recorded, **{source.id: source for source in result.sources}},
-            asked,
-        ),
-        *_brief_issues(result, brief, brief_relative, brief_mismatch),
-    ]
-    if not result.delegated:
-        issues.append(
-            Issue(
-                code="worker_result_claims_not_delegated",
-                severity="error",
-                message=(
-                    "The result says no worker produced it. Only save-research-plan writes "
-                    "that outcome, for a topic it gave no candidates (D-70); a result "
-                    "arriving here came from a worker."
-                ),
-                detail={"worker": result.worker},
-            )
-        )
-    if any(issue.severity == "error" for issue in issues):
+    result, saved, carried, topic, issues = (
+        review.result,
+        review.saved,
+        review.carried,
+        review.topic,
+        review.issues,
+    )
+    if review.refused:
         return Result.from_issues(
             "save-worker-result",
-            (
-                f"Refused to save {result.worker!r}'s result: "
-                f"{_refusal_reason(issues)}. Nothing was written."
-            ),
+            f"Refused to save {result.worker!r}'s result: {review.reason}. Nothing was written.",
             None,
             issues,
         )
 
-    # The record the run already holds is copied into what is saved, verbatim
-    # and without being rewritten, so the stored result is self-contained the
-    # way D-17 requires while the worker is not asked to retype a register it
-    # was handed a pointer to.
-    saved = (
-        result.model_copy(update={"sources": [*result.sources, *carried]}) if carried else result
-    )
     document = _write_worker_result(
         run,
         saved,
@@ -752,7 +684,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         },
         # Per candidate, from the records that name it: the worker's own, since
         # nothing carried in from the register was spent (D-64).
-        "spend": candidate_spend(result, topic, planned=planned),
+        "spend": candidate_spend(result, topic, planned=review.planned),
         "brief": brief_relative,
         "budget_note": result.budget_note,
         "note": (
@@ -762,70 +694,6 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         ),
     }
     return Result.from_issues("save-worker-result", message, data, issues)
-
-
-def _brief_issues(
-    result: WorkerResult,
-    brief: WorkerBrief | None,
-    brief_relative: str | None,
-    mismatch: bool,
-) -> list[Issue]:
-    """A result naming another brief is refused; a candidate the brief lacks is an addition."""
-    if brief is None:
-        return []
-    issues: list[Issue] = []
-    if mismatch:
-        issues.append(
-            Issue(
-                code="worker_brief_mismatch",
-                severity="error",
-                message=(
-                    f"The result names the brief {result.brief}, and {result.worker}'s brief "
-                    f"for this research plan is {brief_relative}. A result answers the brief "
-                    "it was given."
-                ),
-                detail={"named": result.brief, "brief": brief_relative},
-            )
-        )
-    briefed = {c.ref for c in brief.candidates}
-    added = sorted({c.ref() for c in result.candidates} - briefed)
-    if added:
-        issues.append(
-            Issue(
-                code="worker_candidate_not_in_brief",
-                severity="warning",
-                message=(
-                    f"{len(added)} candidates are not the brief's, so they are additions the "
-                    f"worker made: {', '.join(added[:10])}. Whether to keep one is the "
-                    "planner's call."
-                ),
-                detail={"candidates": added[:20], "total": len(added)},
-            )
-        )
-    return issues
-
-
-REFUSAL_REASONS = {
-    "worker_candidate_ref_unknown": "a record names a candidate that is in neither the brief nor the result",
-    "worker_source_ids_resolve": (
-        "its citations resolve neither within it nor in the run's own discovery register"
-    ),
-    "worker_candidate_not_discovered": "a candidate names a place this run never discovered",
-    "worker_candidate_positioned_without_identity": (
-        "a candidate carries a position without the reference it would have come from"
-    ),
-    "worker_candidate_unverifiable_reference": (
-        "its candidates name discovered places and there is nothing to check them against"
-    ),
-}
-
-
-def _refusal_reason(issues: list[Issue]) -> str:
-    """Why the result was refused, in the terms of the check that refused it."""
-    reasons = [
-        REFUSAL_REASONS.get(issue.code, issue.code) for issue in issues if issue.severity == "error"
-    ]
-    return "; ".join(dict.fromkeys(reasons))
 
 
 def _recorded_sources(path: Path) -> dict[str, Source]:
@@ -849,25 +717,6 @@ def _recorded_sources(path: Path) -> dict[str, Source]:
             continue
         recorded[source.id] = source
     return recorded
-
-
-def _carried_sources(result: WorkerResult, recorded: Mapping[str, Source]) -> list[Source]:
-    """The run's own records a citation in ``result`` resolves against.
-
-    Only ids the result does not carry itself: a worker that recorded the
-    query on its own terms keeps its own record, because its status is a
-    statement about its own research -- ``conflicting`` where the mapped value
-    lost to the operator -- and overwriting it with the register's would
-    destroy exactly that.
-    """
-    known = {source.id for source in result.sources}
-    cited = {
-        source_id
-        for candidate in result.candidates
-        for source_id in candidate.cited()
-        if source_id not in known
-    }
-    return [recorded[source_id] for source_id in sorted(cited) if source_id in recorded]
 
 
 def _slug(value: str) -> str:
@@ -1048,10 +897,10 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     )
     path = document.path
 
-    findings = sum(len(candidate.findings) for candidate in merge.candidates)
+    counts = merge_counts(merge.candidates)
     message = (
-        f"Merged {len(results)} worker results into {len(merge.candidates)} candidates "
-        f"carrying {findings} findings, to {path}."
+        f"Merged {len(results)} worker results into {counts['candidates']} candidates "
+        f"carrying {counts['findings']} findings, to {path}."
     )
     data = {
         "path": str(path),
@@ -1060,12 +909,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         "research_plan": str(plan_path) if plan_path is not None else None,
         "places": str(places_path),
         "places_read": places_read.to_dict(),
-        "candidates": len(merge.candidates),
-        "findings": findings,
-        "researched_by_two_topics": sum(
-            1 for candidate in merge.candidates if len(candidate.findings) > 1
-        ),
-        "unpositioned": sum(1 for candidate in merge.candidates if candidate.osm_type is None),
+        **counts,
         # Per claim, candidates at each status: a lead is reported as a lead.
         "claims": claim_counts(merge.candidates),
         "spend": spend,
@@ -1163,19 +1007,7 @@ def _handle_query_research(args: argparse.Namespace) -> Result:
             "research_unreadable",
             f"Could not read the research {read.path} rests on: {exc}",
         )
-    issues: list[Issue] = []
-    if len(results) < len(names):
-        issues.append(
-            Issue(
-                code="research_results_missing",
-                severity="warning",
-                message=(
-                    f"{len(names) - len(results)} of the {len(names)} results the merge names "
-                    "are not saved in the run, so their spend and failures are not listed."
-                ),
-                detail={"merged": sorted(names), "read": len(results)},
-            )
-        )
+    issues = results_missing_issue(names, len(results))
     register = {
         source_id
         for row in run.documents("sources")
@@ -1296,39 +1128,6 @@ def _add_save_plan(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_save_plan)
 
 
-def _fill_sources(run: Run, plan: Plan) -> tuple[Plan, list[str]]:
-    """The plan with the sources it owes and its register lacks, from the run.
-
-    It owes every source its days cite, and every source a worker marked
-    ``conflicting``, cited or not: a conflict is a fact the plan may not drop
-    (D-28, ``worker_findings_reach_the_plan``). A run on 0.5.0
-    copied a conflicting `sights-s3` in by hand because only cited ones came.
-
-    Three recorded runs failed
-    ``source_ids_resolve`` on the discovery records the stops carry, and every
-    run merged them, and the workers' sources, into the draft by a script. An
-    id the run does not hold is left out, so the check still fails on it: a
-    source is never made up to close a reference.
-    """
-    cited = {
-        source_id
-        for day in plan.days
-        for source_id in (
-            *(sid for stop in day.stops for sid in stop.source_ids),
-            *(day.overnight.source_ids if day.overnight is not None else ()),
-        )
-    }
-    held, conflicting = run_sources(run)
-    missing = sorted((cited | conflicting) - plan.source_ids())
-    filled = [held[source_id] for source_id in missing if source_id in held]
-    if not filled:
-        return plan, []
-    return (
-        plan.model_copy(update={"sources": [*plan.sources, *filled]}),
-        [source.id for source in filled],
-    )
-
-
 def _handle_save_plan(args: argparse.Namespace) -> Result:
     """Validate a plan against the model, then save it as a new version.
 
@@ -1410,7 +1209,8 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     if "request" not in document:
         document["request"] = record.request.model_dump(mode="json")
     submitted = Plan.model_validate(document)
-    submitted, sources_filled = _fill_sources(run, submitted)
+    held, conflicting = run_sources(run)
+    submitted, sources_filled = fill_sources(submitted, held, conflicting)
 
     candidates_read = document_read(run, "stop-candidates", args.candidates)
     candidates_request = None
@@ -1459,36 +1259,11 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     )
     path = document.path
 
-    issues: list[Issue] = []
-    if submitted.version != version:
-        issues.append(
-            Issue(
-                code="plan_version_assigned",
-                severity="info",
-                message=(
-                    f"The submitted plan said version {submitted.version}; it was saved as "
-                    f"version {version}, the next one in this run. Versions are assigned "
-                    "here so a revision cannot overwrite the plan it revises."
-                ),
-                detail={"submitted": submitted.version, "assigned": version},
-            )
-        )
+    issues = saved_plan_issues(submitted.version, plan)
     if variant_id and selection_read is not None and selection_read.row is not None:
-        issues += _settles_not_carried(run, str(selection_read.row["path"]), adjustment_path, plan)
-    if not plan.days:
-        issues.append(
-            Issue(
-                code="plan_has_no_days",
-                severity="warning",
-                message=(
-                    "The plan holds no riding day. It is saved as given, and validate-plan "
-                    "will report it: a plan with no day is a record of work in progress, "
-                    "not a trip."
-                ),
-                detail={},
-            )
+        issues += settles_not_carried(
+            plan, _earlier_settles(run, str(selection_read.row["path"]), adjustment_path)
         )
-
     message = f"Saved version {version} of {plan.title!r} with {len(plan.days)} days to {path}." + (
         f" Built from {variant_id}, as the run's selection chose it"
         + (f" and {adjustment_path} adjusted it." if adjustment_path else ".")
@@ -1516,81 +1291,25 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     return Result.from_issues("save-plan", message, data, issues)
 
 
-def _settles_not_carried(
-    run: Run, selection_path: str, adjustment_path: str | None, plan: Plan
-) -> list[Issue]:
-    """Each settle of an earlier selection's adjustment the plan does not carry (D-89).
+def _earlier_settles(
+    run: Run, selection_path: str, adjustment_path: str | None
+) -> dict[str, tuple[str, BreakAdjustment]]:
+    """The settles of every adjustment not made against this selection, newest per place.
 
-    An adjustment is read only with the selection it was made against, so a
-    new proposal and selection leave the earlier settles behind. A run on route
-    2 settled ``d1-rest-3.00h`` on Dino km 64.7; the rider's
-    later Dino line absorbed that break, and plan v2 was built without the
-    adjustment and without a word. A settled place a rider's stop now holds is
-    ``info`` -- the place is in the plan, by the rider's line; one no stop holds
-    is a ``warning``: the settle is gone, and an adjustment of the current
-    selection is what carries it. The newest settle of each place is read.
+    An unreadable adjustment is no settle anyone could carry, and is skipped.
     """
-    held: dict[str, Any] = {
-        stop.placement.place_ref: stop
-        for day in plan.days
-        for stop in day.stops
-        if stop.placement is not None and stop.placement.place_ref
-    }
-    settles: dict[str, tuple[str, BreakAdjustment]] = {}
+    read = []
     for row in sorted(run.documents("adjustment"), key=lambda r: r.get("number") or 0):
         path = str(row.get("path"))
         if path == adjustment_path or selection_path in (row.get("derived_from") or []):
             continue
         try:
-            earlier = StageAdjustment.model_validate_json(
-                (run.path / path).read_text(encoding="utf-8")
+            read.append(
+                (path, StageAdjustment.model_validate_json((run.path / path).read_text("utf-8")))
             )
         except (OSError, ValueError):
-            continue  # an unreadable adjustment is no settle anyone could carry
-        for adjustment in earlier.adjustments:
-            if adjustment.action == "settle":
-                settles[f"{adjustment.osm_type}/{adjustment.osm_id}"] = (path, adjustment)
-    issues = []
-    for ref, (path, adjustment) in settles.items():
-        stop = held.get(ref)
-        if stop is None or stop.candidate_id is not None:
-            issues.append(_settle_not_carried(path, adjustment, ref, stop))
-        # A break of this selection holding the place has carried it.
-    return issues
-
-
-def _settle_not_carried(
-    path: str, adjustment: BreakAdjustment, ref: str, stop: Any | None
-) -> Issue:
-    """The finding for one settle the plan does not carry: info held, warning gone (D-89)."""
-    detail = {
-        "adjustment": path,
-        "break_id": adjustment.break_id,
-        "place_ref": ref,
-        "held_by": None if stop is None else {"name": stop.name, "at_km": stop.at_km},
-    }
-    settled = f"{path} settled break {adjustment.break_id} on {ref}"
-    if stop is not None:
-        return Issue(
-            code="settle_not_carried",
-            severity="info",
-            message=(
-                f"{settled}, and the rider's stop {stop.name!r} (km {stop.at_km}) now holds "
-                "that place, so the settle is not carried: the place is in the plan by the "
-                "rider's line."
-            ),
-            detail=detail,
-        )
-    return Issue(
-        code="settle_not_carried",
-        severity="warning",
-        message=(
-            f"{settled}, an adjustment of an earlier selection, and no stop of this plan "
-            "holds that place. The settle is gone; adjust-variant against the current "
-            "selection carries it, or tell the rider it was dropped."
-        ),
-        detail=detail,
-    )
+            continue
+    return earlier_settles(read)
 
 
 def _selected_days(
@@ -1622,14 +1341,7 @@ def _judged(
     variant: StageVariant, judgements: list[str], adjustment: str | None
 ) -> tuple[list[dict[str, Any]], str, str | None] | Result:
     """A variant's days with one judgement laid over each, in riding order."""
-    if judgements and len(judgements) != len(variant.days):
-        return Result.input_error(
-            "save-plan",
-            "judgement_count_mismatch",
-            f"{len(judgements)} judgement(s) were given for {variant.variant_id}'s "
-            f"{len(variant.days)} day(s). Give one per day, in riding order, or none.",
-        )
-    read: list[DayJudgement | None] = []
+    read: list[DayJudgement] = []
     for name in judgements:
         try:
             read.append(DayJudgement.model_validate_json(Path(name).read_text(encoding="utf-8")))
@@ -1637,11 +1349,7 @@ def _judged(
             return Result.input_error(
                 "save-plan", "judgement_unreadable", f"Could not read the judgement {name}: {exc}"
             )
-    read = read or [None] * len(variant.days)
-    days = [
-        judge_variant_day(day, judgement).model_dump(mode="json")
-        for day, judgement in zip(variant.days, read, strict=True)
-    ]
+    days = [day.model_dump(mode="json") for day in judged_days(variant, read)]
     return days, variant.variant_id, adjustment
 
 
@@ -1871,26 +1579,6 @@ def _record_validation(
     )
 
 
-def _unvalidated(plan_relative: str, plan_version: int, validation: dict | None) -> Issue:
-    """The report's plan version has no verdict that passed (D-66)."""
-    found = (
-        "no recorded validation"
-        if validation is None
-        else f"a validation that did not pass ({validation['path']}, "
-        f"status {validation['status'] or 'unreadable'})"
-    )
-    return Issue(
-        code="report_plan_unvalidated",
-        severity="warning",
-        message=(
-            f"The report names plan version {plan_version}, which has {found}. Its checks "
-            f"are not behind this report. Run validate-plan on {plan_relative} with --run, "
-            "and save the report again."
-        ),
-        detail={"plan": plan_relative, "validation": validation},
-    )
-
-
 def _plan_validation(run: Run, plan_relative: str) -> dict[str, Any] | None:
     """The newest recorded verdict on ``plan_relative``, or None where it has none."""
     rows = [
@@ -1939,22 +1627,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     built_from = list((plan_row or {}).get("derived_from") or [])
     validation = _plan_validation(run, plan_relative) if plan_relative is not None else None
 
-    issues: list[Issue] = []
-    if plan_version is None:
-        issues.append(
-            Issue(
-                code="report_names_no_plan",
-                severity="warning",
-                message=(
-                    "This run holds no saved plan, so the report's header names no plan "
-                    "version and no document any figure in it could be traced to. Save "
-                    "the plan first where there is one to save."
-                ),
-                detail={"run": str(run.path)},
-            )
-        )
-    elif validation is None or validation["status"] not in ("pass", "warn"):
-        issues.append(_unvalidated(plan_relative, plan_version, validation))
+    issues = report_issues(str(run.path), plan_relative, plan_version, validation)
 
     stops = None
     backups = None
@@ -1996,6 +1669,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         if plan_relative
         else [],
     )
+    sections, markers = report_sections(stops, backups, claims)
     data = {
         "path": str(document.path),
         "version": document.number,
@@ -2004,11 +1678,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "validation": validation,
         "plan_derived_from": built_from,
         "not_searched": None if unsearched is None else [name for name, _ in unsearched],
-        "sections": [heading for heading, _ in SECTIONS]
-        + (["To refine with the rider"] if stops is not None and stops.areas else [])
-        + ([BACKUPS_HEADING] if backups is not None else [])
-        + ([CLAIMS_HEADING] if claims is not None else []),
-        "markers": len(SECTIONS) + (1 if stops is not None and stops.areas else 0),
+        "sections": sections,
+        "markers": markers,
         "stops": None
         if stops is None
         else {
@@ -2095,7 +1766,7 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
     track = load_track(args.gpx)
     plan_boundaries, plan_relative = _plan_boundaries(run)
     if args.boundaries_km is not None:
-        boundaries = _parse_boundaries(args.boundaries_km)
+        boundaries = parse_boundaries(args.boundaries_km)
         boundaries_from = "the --boundaries-km given"
     elif plan_boundaries is not None:
         boundaries = plan_boundaries
@@ -2111,13 +1782,7 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
         )
 
     total_km = path_length_m(track.points) / 1000.0
-    beyond = [km for km in boundaries if km >= total_km]
-    if beyond:
-        raise ValueError(
-            f"Boundaries {beyond} are at or past the track length of {total_km:.1f} km."
-        )
-
-    cuts = [0.0, *boundaries, total_km]
+    cuts = check_boundaries(boundaries, total_km)
     # Numbered with the call, so a second export does not overwrite the files
     # the plan was handed over with (D-43).
     export = len(list(run.exports_dir.glob(f"{args.name_prefix}-1-*.gpx"))) + 1
@@ -2192,25 +1857,7 @@ def _plan_boundaries(run: Run) -> tuple[list[float] | None, str | None]:
         plan = Plan.model_validate_json((run.path / relative).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None, None
-    days = sorted(plan.days, key=lambda day: day.day)
-    if len(days) < 2:
-        return [], relative
-    return [day.end_km for day in days[:-1]], relative
-
-
-def _parse_boundaries(value: str) -> list[float]:
-    """Parse and validate a comma-separated list of day boundaries in kilometres."""
-    parts = [part.strip() for part in value.split(",") if part.strip()]
-    try:
-        boundaries = [float(part) for part in parts]
-    except ValueError:
-        raise ValueError(f"Could not parse boundaries {value!r}; expected numbers.") from None
-
-    if any(km <= 0 for km in boundaries):
-        raise ValueError("Boundaries must be greater than zero.")
-    if boundaries != sorted(boundaries) or len(set(boundaries)) != len(boundaries):
-        raise ValueError("Boundaries must be strictly increasing.")
-    return boundaries
+    return plan_boundaries(plan), relative
 
 
 def add_subcommands(subparsers: Any) -> None:

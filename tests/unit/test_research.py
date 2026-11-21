@@ -7,6 +7,7 @@ The §5 funnel itself -- budget, review, merge -- is tested through the CLI in
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -710,3 +711,119 @@ def test_an_unread_pass_makes_every_reference_unverifiable():
     issues = worker_result_issues(result, {}, False, Path("places-001.json"))
 
     assert "worker_candidate_unverifiable_reference" in {issue.code for issue in issues}
+
+
+# --- a worker's result reviewed before it is saved ------------------------
+
+
+def test_a_reviewed_result_carries_the_tools_figures_and_the_runs_records():
+    from datetime import UTC, timedelta
+
+    from gpx_to_trip.research import review_worker_result
+
+    plan = ResearchPlan(
+        version=2, day=1, from_km=0.0, to_km=60.0, topics=[_topic_of(1)], created_at=None
+    )
+    plan = plan.model_copy(update={"created_at": datetime(2026, 11, 1, 9, 0, tzinfo=UTC)})
+    result = WorkerResult(
+        worker="research-sights",
+        task="sights",
+        elapsed_since_plan_s=1.0,
+        candidates=[
+            Candidate(
+                name="Fort",
+                osm_type="node",
+                osm_id=1,
+                claims={
+                    "hours": ClaimFinding(status="lead", source_ids=["osm-food-1"], value="9-17")
+                },
+            )
+        ],
+    )
+    register = {"osm-food-1": Source(id="osm-food-1", title="OSM", tier="crowd_sourced")}
+
+    review = review_worker_result(
+        result,
+        references={("node", 1): []},
+        places_read=True,
+        places_path=Path("places-001.json"),
+        recorded=register,
+        register_path=Path("sources-001.json"),
+        plan=plan,
+        brief=None,
+        brief_path=None,
+        now=plan.created_at + timedelta(minutes=5),
+    )
+
+    assert review.result.elapsed_since_plan_s == 300.0
+    assert review.result.research_plan_version == 2
+    assert [s.id for s in review.carried] == ["osm-food-1"]
+    assert [s.id for s in review.saved.sources] == ["osm-food-1"]
+    assert review.topic is plan.topics[0] and not review.refused
+
+
+def test_a_refused_review_names_the_checks_that_refused_it():
+    from gpx_to_trip.research import review_worker_result
+
+    result = WorkerResult(
+        worker="w",
+        task="t",
+        delegated=False,
+        candidates=[Candidate(name="Fort", osm_type="node", osm_id=9)],
+    )
+
+    review = review_worker_result(
+        result,
+        references={},
+        places_read=True,
+        places_path=Path("p"),
+        recorded={},
+        register_path=None,
+        plan=None,
+        brief=None,
+        brief_path=None,
+    )
+
+    assert review.refused
+    assert "a candidate names a place this run never discovered" in review.reason
+    assert "worker_result_claims_not_delegated" in review.reason
+
+
+def test_a_brief_takes_the_prefetch_only_when_made_from_the_plans_ranking():
+    from gpx_to_trip.models import Prefetch
+    from gpx_to_trip.research import prefetch_state
+
+    plan = ResearchPlan(day=1, from_km=0.0, to_km=1.0, topics=[_topic_of(1)]).model_copy(
+        update={"ranking": "places/ranking-v2.json", "ranking_version": 2}
+    )
+    same = Prefetch(
+        ranking="places/ranking-v2.json", ranking_version=2, limit=5, made=0, failed=0, elapsed_s=0
+    )
+    other = same.model_copy(update={"ranking": "places/ranking-v1.json", "ranking_version": 1})
+
+    assert prefetch_state(False, same, "p", plan) == ("off", [])
+    assert prefetch_state(True, None, None, plan) == ("not_run", [])
+    assert prefetch_state(True, same, "p", plan) == ("used", [])
+    state, (issue,) = prefetch_state(True, other, "p", plan)
+    assert (state, issue.code) == ("other_ranking", "research_prefetch_other_ranking")
+
+
+def test_a_merge_is_counted_and_a_missing_result_named():
+    from gpx_to_trip.research import allocated_by, merge_counts, results_missing_issue
+
+    merged = [
+        MergedCandidate(osm_type="way", osm_id=5, name="Fort", findings=[_finding("s1")] * 2),
+        MergedCandidate(name="Hut", findings=[_finding("s2")]),
+    ]
+
+    assert merge_counts(merged) == {
+        "candidates": 2,
+        "findings": 3,
+        "researched_by_two_topics": 1,
+        "unpositioned": 1,
+    }
+    assert [i.code for i in results_missing_issue({"a.json", "b.json"}, 1)] == [
+        "research_results_missing"
+    ]
+    assert results_missing_issue({"a.json"}, 1) == []
+    assert allocated_by([]) == 0
