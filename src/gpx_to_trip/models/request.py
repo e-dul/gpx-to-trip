@@ -102,10 +102,8 @@ class RiderFacts(StrictModel):
         default=None,
         description=(
             "How long the rider says a meal takes, where they state a length and no place "
-            "('a major meal ~30min'). It replaces A-12's 30 for the effort model's meal; a "
-            "meal at a named place is a stop line with its own minutes. Under A-12's "
-            "20-minute floor it stands and is reported (stop_time_below_effort_floor). "
-            "None means A-12's 30."
+            "('a major meal ~30min'), replacing A-12's 30; a meal at a named place is a "
+            "stop line. None means A-12's 30."
         ),
     )
 
@@ -160,9 +158,8 @@ class StopRhythm(StrictModel):
         description=(
             "The categories the stop should settle on where the stretch holds one, as the "
             "discovery vocabulary names them: 'joined with resupply or viewpoint' is "
-            "[supplies, attraction]. A preference, read by the weight per purpose, never an "
-            "exclusion. Empty means the purpose's own: any for a break, supplies and food "
-            "for a resupply."
+            "[supplies, attraction]. A preference, never an exclusion. Empty means the "
+            "purpose's own: any for a break, supplies and food for a resupply."
         ),
     )
 
@@ -204,9 +201,8 @@ class RiderPreferences(StrictModel):
         description=(
             "The place categories the rider prioritises, as the discovery vocabulary names "
             "them: the agent maps the rider's words onto them ('lakes' is natural) and the "
-            "words stay in 'stated'. A priority, not an exclusion -- a category left out is "
-            "still searched and still eligible -- and it does not steer discovery, which "
-            "is extra_categories' (D-53, D-84). Empty means no priority."
+            "words stay in 'stated'. A priority, not an exclusion (D-53). Empty means no "
+            "priority."
         ),
     )
     extra_categories: list[OnDemandCategory] = Field(
@@ -214,20 +210,16 @@ class RiderPreferences(StrictModel):
         description=(
             "The on-demand categories the rider's words ask discovery for, beside the first "
             "pass it always searches: the agent maps them ('water every 20 km' is water, "
-            "'toilet stops' is toilets) and the words stay in 'stated'. overnight is fetched "
-            "for any request that is not a single day without being named. A category not "
-            "fetched reads as not searched, never as none found. Empty means the first pass."
+            "'toilet stops' is toilets) and the words stay in 'stated' (D-84). overnight "
+            "needs no naming. Empty means the first pass."
         ),
     )
     stop_preferences: OneLineList = Field(
         default_factory=list,
         description=(
             "What the rider wants out of the stops themselves, in their own words: long "
-            "visits, or mostly riding along. §1 records it; no step here reasons about it. "
-            "It is not a figure and never becomes one -- it bears on whether to stop and on "
-            "which of several sourced durations to take, and a duration it scaled would be "
-            "a figure no source gave. A break rhythm or a break's length is break_every, "
-            "a resupply rhythm resupply_every, not a line here."
+            "visits, or mostly riding along. Never a figure (D-90). A break rhythm or "
+            "length is break_every, a resupply rhythm resupply_every."
         ),
     )
     declined_places: list[Annotated[str, Field(pattern=PLACE_REF_PATTERN)]] = Field(
@@ -236,8 +228,7 @@ class RiderPreferences(StrictModel):
         description=(
             "Places the rider said they do not want, as OpenStreetMap refs ('way/123') the "
             "agent read from their words, which stay in 'stated'. Kept across request "
-            "versions. Stop placement never takes one; save-research-plan, resolve-stops "
-            "and validate-plan refuse one."
+            "versions (D-67)."
         ),
     )
     resupply_every: StopRhythm | None = Field(
@@ -245,10 +236,8 @@ class RiderPreferences(StrictModel):
         description=(
             "How often the rider wants a shop within reach, in the unit they used. With "
             "minutes, each interval is a resupply stop of that length in the day; without, "
-            "the shops are the backups every plan lists between its stops and the day holds "
-            "no time for them -- 'resupply about every 30 min as optional'. None means the "
-            "rider stated no rhythm, and propose-stages reads the day's supplies gaps for "
-            "\u00a74.1 (D-88)."
+            "the shops are backups and the day holds no time for them -- 'resupply about "
+            "every 30 min as optional'. None means no rhythm (D-88)."
         ),
     )
     break_every: StopRhythm | None = Field(
@@ -601,17 +590,14 @@ class RequestRecord(StrictModel):
         description=(
             "Request field name -- or one level into limits, rider or preferences, as in "
             "'preferences.interests' -- to the rider's own words it came from, quoted rather "
-            "than paraphrased. §1 records a constraint as given, and a paraphrase is the "
-            "agent's reading of it."
+            "than paraphrased."
         ),
     )
     assumed: dict[str, str] = Field(
         default_factory=dict,
         description=(
             "Request field name, or a dotted key as in 'stated', to why this value was "
-            "assumed, as the labelled assumption "
-            "it has to become in the plan (R-03, A-11). A value with no reason is the "
-            "silence §1 forbids planning around."
+            "assumed; it becomes a labelled assumption of the plan (R-03, A-11)."
         ),
     )
     derived: dict[str, Derivation] = Field(
@@ -619,25 +605,21 @@ class RequestRecord(StrictModel):
         description=(
             "Request field name -- or one level into limits, rider or preferences, as in "
             "'limits.max_day_duration_h' -- to the rider's words a value was worked out from "
-            "and how (D-69): '09:00 start' and 'train ~17:00' give an 8 h day, which is the "
-            "agent's arithmetic on the rider's words, neither a quote nor an assumption. A "
-            "dotted key accounts for that one value and takes precedence over a quote for "
-            "the whole field."
+            "and how (D-69): '09:00 start' and 'train ~17:00' give an 8 h day. A dotted "
+            "key accounts for that one value, ahead of a quote for the whole field."
         ),
     )
     open_questions: OneLineList = Field(
         default_factory=list,
         description=(
-            "What the rider still has to answer. A gap recorded here is not an obstacle to "
-            "saving the record -- planning may legitimately start with questions open -- "
-            "but it travels into the plan rather than being settled by the planner."
+            "What the rider still has to answer. It travels into the plan, never settled by "
+            "the planner."
         ),
     )
     source: str | None = Field(
         default=None,
         description=(
-            "Where the rider's words arrived: a conversation, a message, a file they wrote. "
-            "Named so a reader can tell a request the rider typed from one drafted for them."
+            "Where the rider's words arrived: a conversation, a message, a file they wrote."
         ),
     )
     released: list[LockRelease] = Field(

@@ -551,11 +551,10 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8c is active**, the second consolidation (docs/plan/slice-8c.md), in
-its three parts: a development session lighter and the documents (its
-engineering.md triage done 2026-11-20), then a planning and research session
-lighter, then the code structure. Its § *Checks for the next test run* holds
-what slice 8d's closing run left unexercised. The closed slices, last 8d on
+**Slice 8c is ready to close, waiting for the closing test runs**, the second
+consolidation (docs/plan/slice-8c.md): its three parts are done (package
+0.23.7), and the owner's runs on both single-day samples exercise its § *Checks
+for the next test run* before the close. The closed slices, last 8d on
 2026-11-20, are docs/plan/history.md.
 
 **Where findings live.** A finding goes to the slice that fixes it

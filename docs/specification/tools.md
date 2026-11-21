@@ -183,6 +183,10 @@ not published on their own; a reader meets them nested in the document that
 carries them (`models.MODELS` lists what is). Every model
 rejects unknown fields, which the schema states as `additionalProperties:
 false`, and the length bounds of D-18 are in it as `maxLength` and `maxItems`.
+A model's description is its docstring's first paragraph: the rest, the
+closest type and the invariant it cannot hold, is the maintainer's, and a
+field's description says what to write, citing a decision rather than arguing
+it.
 A field a tool fills in a document the caller drafts — the adjusted variant,
 the research plan's ranking, a worker result's timing — is left out of the
 schema the caller writes against. `--example` gives a small valid document of

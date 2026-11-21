@@ -411,10 +411,7 @@ class ResearchCandidate(StrictModel):
     )
     categories: list[str] = Field(
         default_factory=list,
-        description=(
-            "Every category discovery matched this object in, assigned from places.json. "
-            "One object can legitimately match two, which is why this is a list."
-        ),
+        description=("Every category discovery matched this object in, assigned from the pass."),
     )
     at_km: NonNegativeFloat | None = Field(
         default=None, description="Assigned from places.json; not for the caller to state."
@@ -428,12 +425,7 @@ class ResearchCandidate(StrictModel):
     selected_by: Literal["planner", "rider"] = Field(
         default="planner",
         description=(
-            "Who put this candidate on the list. `planner` is the default because that "
-            "is how every candidate arrives today; `rider` is one the rider asked for. "
-            "A deselection is the candidate's absence from the plan, which is why this "
-            "records the choice rather than a flag per outcome -- and without it a "
-            "checkpoint that asks the rider what not to spend on could never be checked, "
-            "whichever slice builds it."
+            "Who put this candidate on the list: the planner, or the rider at §4.1 (D-67)."
         ),
     )
 
@@ -474,11 +466,7 @@ class ResearchTopic(StrictModel):
 
     name: OneLine
     worker: OneLine = Field(
-        description=(
-            "The worker definition that owns this topic. Distinct across topics: "
-            "save-worker-result derives a result's path from the worker's own name, so two "
-            "topics sharing one would make the two results unattributable."
-        )
+        description=("The worker definition that owns this topic, distinct across topics (D-36).")
     )
     depth: ResearchDepth
     retrieval_quota: int | None = Field(
@@ -486,19 +474,15 @@ class ResearchTopic(StrictModel):
         ge=0,
         description=(
             "Retrievals this topic may spend, counted against the run's cap. Leave it out: "
-            "save-research-plan fills it from the run's research budget, keyed on the worker, "
-            "and reports which figure came from where. A worker the budget says nothing about "
-            "gets no quota and the plan is refused -- unknown is not zero."
+            "save-research-plan fills it from the run's budget (D-36)."
         ),
     )
     claims: list[Claim] = Field(
         min_length=1,
         description=(
             "The claims this topic is to settle, from the fixed vocabulary: identity, "
-            "access, visit_forms, hours, visit_minutes, water_available. The claim is part "
-            "of what makes two topics disjoint: two topics may research one place for "
-            "different claims, and may not both buy the same claim about it. What a planner "
-            "wants beyond them is the candidate's note."
+            "access, visit_forms, hours, visit_minutes, water_available (D-76). Two topics "
+            "may not both research the same claim about one place."
         ),
     )
     candidates: list[ResearchCandidate] = Field(default_factory=list)
@@ -554,9 +538,8 @@ class ResearchPlan(StrictModel):
         ge=0,
         description=(
             "Retrievals this run's research may spend across all workers. Leave it out: "
-            "save-research-plan fills it from the run's research budget. A figure stated "
-            "here overrides the budget and is reported as an override, so raising the cap "
-            "stays visible in the artifact."
+            "save-research-plan fills it from the run's budget; a figure stated here is "
+            "reported as an override (D-36)."
         ),
     )
     cap_reason: OneLine | None = Field(
@@ -672,11 +655,8 @@ class WorkerResult(StrictModel):
         default=None,
         ge=0,
         description=(
-            "Retrievals this result cost, against the quota its topic stated (D-36). Not "
-            "derived from the sources: a retrieval that produced nothing usable lands in "
-            "failed_research and not as a Source, so counting the Sources alone "
-            "would undercount the spend. Null means the worker did not report it, which is "
-            "unknown and not zero."
+            "Retrievals this result cost, counted as they happen, failed ones included: "
+            "never the count of sources (D-36). Null is unknown, not zero."
         ),
     )
     # Filled by save-worker-result, never by the worker, so it is left out of

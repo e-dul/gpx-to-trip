@@ -21,8 +21,10 @@ from gpx_to_trip.models import (
     OvernightArea,
     Plan,
     PlannedStop,
+    RequestRecord,
     ResearchCandidate,
     RiderPreferences,
+    RouteInterval,
     Source,
     TripRequest,
     WorkerResult,
@@ -312,6 +314,22 @@ def test_the_published_contract_says_whose_unknown_an_item_is():
     questions = Plan.model_json_schema()["properties"]["open_questions"]["description"]
     assert "question actually put to the rider" in questions
     assert "verification_task" in questions
+
+
+def test_a_published_model_is_described_by_its_docstring_summary():
+    """D-92: the schema carries the docstring's first paragraph, the code the rest.
+
+    The later paragraphs name the closest type and the invariant it cannot
+    hold, which the maintainer reads and a writer of the document does not.
+    """
+    schema = RequestRecord.model_json_schema()
+    assert schema["description"] == (
+        "The request as §1 established it, with where every value came from."
+    )
+    assert "closest existing type" not in json.dumps(schema)
+    assert "closest existing type" in (RouteInterval.__doc__ or "")
+    nested = schema["$defs"]["RouteInterval"]["description"]
+    assert nested == "A spacing along the route, as a distance or as riding time: exactly one."
 
 
 def test_a_research_candidate_records_who_selected_it():

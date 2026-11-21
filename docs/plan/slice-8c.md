@@ -1,7 +1,11 @@
 # Slice 8c — the second consolidation: a lighter development session, a lighter planning session, then the code structure
 
-**Status: part 1 designed 2026-11-20, not started; parts 2 and 3 not designed
-yet.** Opened as a placeholder (owner, 2026-11-14). It runs
+**Status: ready to close, waiting for the closing test runs** (2026-11-21,
+package 0.23.7). Parts 1, 2 and 3 are done, 3.4 a–e included. What is left is
+the owner's runs on both single-day samples (`example/single-day.gpx`,
+`example/single-day-alt.gpx`), which exercise § *Checks for the next test run*,
+and then the close itself (3.4, *Before the slice closes*). Opened as a
+placeholder (owner, 2026-11-14). It runs
 before slice 9 (PLAN.md § Slice order), as the consolidation slice the cadence
 in PLAN.md § Planning the next slice calls for; that section also
 names the registers to read and the shape this file takes once it is designed.
@@ -849,6 +853,18 @@ its own), and `runs.py` over its module budget (part 3).
    - **e. The schema descriptions shortened** (2.3, carried until 2.5's
      removals, which are done): after d, so a description the skill no longer
      relies on can go. `request-record` 19.5 KB.
+     **Done 2026-11-21, package 0.23.7**, a patch: no command or run record
+     changed; the worker contract a run writes carries the shorter text.
+     Two thirds of the bytes were class docstrings, which pydantic publishes
+     whole: `StrictModel`'s `json_schema_extra` now publishes the first
+     paragraph only, the maintainer's closest-type note staying in the code
+     (D-92 amended, `test_a_published_model_is_described_by_its_docstring_summary`).
+     Then the 18 longest field descriptions of `request-record`,
+     `research-plan` and `worker-result` cut to what to write and the id.
+     `schema --model`, HEAD → 0.23.7: `request-record` 19.5 → 13.6 KB,
+     `worker-result` 9.9 → 7.1, `research-plan` 7.5 → 5.4, `stop-readings`
+     4.5 → 3.5, `stage-adjustment` 3.2 → 2.3, `day-judgement` 3.0 → 2.4,
+     `stage-selection` 1.5 → 1.0; the seven 49.1 → 35.3 KB.
    - **Kept as it is:** what QuickStart.md keeps (1.6, owner, 2026-11-21:
      nothing to do now).
    - **Then the closing test runs** (owner, 2026-11-21): when a–e are closed,
@@ -890,9 +906,9 @@ Also from slice 8d's first run, for whoever reads the report: whether it notes
 that the ascent depends on the filter, and that the track has straight-line
 gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
 
-## Not decided
+## Left for the close
 
-The design of parts 2 and 3. The checks above stay in this file (owner,
-2026-11-20); the slice's closing test run closes them. The slice's *Done when*
-takes the consolidation's form in PLAN.md § Planning the next slice, measured
-against this file's 2026-11-20 table; part 1's is above.
+The checks above stay in this file (owner, 2026-11-20); the closing test runs
+close them. The slice's *Done when* takes the consolidation's form in PLAN.md
+§ Planning the next slice, measured against this file's 2026-11-20 table, and is
+written at the close; part 1's is above.

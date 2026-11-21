@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+import inspect
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -32,14 +33,28 @@ ClaimStatus = Literal["unasked", "lead", "confirmed", "contradicted", "not_found
 StopVerdict = Literal["verified", "lead", "untestable", "unsourced"]
 
 
+def _summary_description(schema: dict[str, Any], model: type[BaseModel]) -> None:
+    """Publish a model's docstring summary as its schema description (D-92).
+
+    Pydantic publishes the whole docstring. The paragraphs after the first are
+    the maintainer's -- the closest type and the invariant it cannot hold --
+    and a caller writing the document reads past them in every schema. A model
+    with no docstring keeps whatever pydantic gave it.
+    """
+    doc = inspect.cleandoc(model.__doc__ or "")
+    if doc and "description" in schema:
+        schema["description"] = " ".join(doc.split("\n\n", 1)[0].split())
+
+
 class StrictModel(BaseModel):
     """Base model that rejects unknown fields.
 
     A typo in a persisted artifact or a worker result should fail loudly rather
-    than be silently dropped.
+    than be silently dropped. Its schema description is the docstring's first
+    paragraph only (``_summary_description``).
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_extra=_summary_description)
 
 
 # Caps on free text arriving from outside. They are structural, not editorial:
