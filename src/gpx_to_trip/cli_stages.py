@@ -11,15 +11,15 @@ from typing import Any
 
 from . import research
 from .cli_support import (
-    Selected,
     add_command,
     add_run_option,
+    apply_adjustments,
     call_parameters,
+    current_variant,
     outside_run_issues,
     read_selected,
+    track_locator,
 )
-from .geo import cumulative_distances_m, point_at_km
-from .gpx_io import GpxError, load_track
 from .models import (
     MergedCandidates,
     RequestRecord,
@@ -34,17 +34,17 @@ from .pacing import DEFAULT_FLAT_SPEED_KMH, TripPacing, trip_pacing
 from .ranking import interval_km
 from .result import Issue, Result
 from .route import MAX_REPORTED_ITEMS
-from .route_table import ViewBin, route_view
+from .route_table import route_view
 from .runs import DocumentRead, Run, document_read, inputs_outside, open_run
 from .settlements import empty_reading
 from .stages import (
     StopContext,
-    adjust_variant,
     day_counts,
     detour_speed_kmh,
     minimum_days,
     overnight_areas,
     propose_variants,
+    route_windows,
     spare_time,
     summary_issues,
     with_daylight,
@@ -62,26 +62,6 @@ from .stops import (
 __all__ = ["add_subcommands"]
 
 COMMAND = "propose-stages"
-
-
-def _track_locator(request: TripRequest):
-    """The request's track as a kilometre-to-position lookup, or None where it cannot be read.
-
-    The track is the request's own, resolved as ``save-request`` resolves it:
-    the route bins carry kilometres and no coordinates, and the sun's times are
-    read at a position (D-75).
-    """
-    try:
-        points = load_track(request.track).points
-    except (OSError, GpxError):
-        return None
-    cumulative = cumulative_distances_m(points)
-
-    def locate(km: float) -> tuple[float, float]:
-        point = point_at_km(points, cumulative, km)
-        return point.lat, point.lon
-
-    return locate
 
 
 SELECT = "select-variant"
@@ -119,7 +99,7 @@ def _add_propose_stages(subparsers: Any) -> None:
         default=None,
         help=(
             "The contingency every day carries, in hours: the planner's margin for this "
-            "trip, one figure for all of it (procedure §6). Recorded in each day's pacing "
+            "trip, one figure for all of it (procedure §6). Recorded in the proposal's pacing "
             "as the call's own setting; omitted, the project's default applies. Not a "
             "rider fact, so not in the request (D-54)."
         ),
@@ -233,7 +213,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         candidates,
         StopContext(discovered, priority=tuple(request.preferences.interest_categories)),
     )
-    locate = _track_locator(request)
+    locate = track_locator(request)
     variants = [with_daylight(variant, request, locate) for variant in variants]
     issues = [
         *summary_issues(variants, request, counts, candidates),
@@ -251,6 +231,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         day_counts=counts,
         areas=overnight_areas(view),
         view=[bin_.to_dict() for bin_ in view],
+        windows=route_windows(view, discovered),
         variants=variants,
     )
     written = run.write_revision(
@@ -798,14 +779,6 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         return Result.input_error(
             ADJUST, "adjustment_invalid", f"Could not read the adjustment draft: {exc}"
         )
-    if draft.variant is not None:
-        return Result.input_error(
-            ADJUST,
-            "adjustment_draft_has_variant",
-            "The draft carries a variant. The adjusted variant is this tool's to compute; "
-            "the draft lists the adjustments only.",
-        )
-
     selected = read_selected(run, ADJUST)
     if isinstance(selected, Result):
         return selected
@@ -814,7 +787,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         selected.proposal,
         selected.request,
     )
-    discovered, candidates, variant = selected.discovered, selected.candidates, selected.variant
+    discovered, variant = selected.discovered, selected.variant
 
     research_path = document_read(run, research.MERGED_CANDIDATES).path
     unmerged = _research_not_merged(research_path, document_read(run, research.RESEARCH_PLAN).path)
@@ -822,36 +795,10 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         return Result.from_issues(
             ADJUST, "Refused to adjust: the newest research is not merged.", None, [unmerged]
         )
-    researched: dict[tuple[str, int], list[str]] = {}
-    if research_path is not None:
-        try:
-            researched = research.researched_from(research_path).source_ids
-        except (OSError, ValueError) as exc:
-            return Result.input_error(
-                ADJUST,
-                "research_unreadable",
-                f"Could not read the run's research from {research_path}: {exc}.",
-            )
-
-    # The pacing the proposal was made at, buffer included, rather than one
-    # decided again: the adjusted days differ from the proposed ones by the
-    # adjustments only.
-    pacing = TripPacing.from_assumptions(proposal.pacing) or trip_pacing(request)
-    adjusted, issues = adjust_variant(
-        [ViewBin(**row) for row in proposal.view],
-        variant,
-        request,
-        pacing,
-        candidates,
-        StopContext(
-            discovered,
-            researched=researched,
-            priority=tuple(request.preferences.interest_categories),
-        ),
-        draft.adjustments,
-    )
-    if adjusted is not None:
-        adjusted = with_daylight(adjusted, request, _track_locator(request))
+    applied = apply_adjustments(run, selected, draft.adjustments, research_path, ADJUST)
+    if isinstance(applied, Result):
+        return applied
+    adjusted, issues = applied
     if adjusted is None:
         errors = [issue for issue in issues if issue.severity == "error"]
         return Result.input_error(
@@ -862,6 +809,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
             + " Nothing was saved.",
             {"issues": [issue.to_dict() for issue in issues]},
         )
+    pacing = TripPacing.from_assumptions(proposal.pacing) or trip_pacing(request)
 
     research_relative = (
         research_path.relative_to(run.path).as_posix()
@@ -870,7 +818,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     )
     written = run.write_revision(
         "adjustment",
-        StageAdjustment(adjustments=draft.adjustments, variant=adjusted).model_dump(mode="json"),
+        StageAdjustment(adjustments=draft.adjustments).model_dump(mode="json"),
         directory="stages",
         parameters=call_parameters(args, "adjustment"),
         derived_from=[str(selection_read.row["path"]), *filter(None, [research_relative])],
@@ -922,10 +870,11 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     selected = read_selected(run, QUERY_BREAK)
     if isinstance(selected, Result):
         return selected
-    current = _current_variant(run, selected)
+    current = current_variant(run, selected, QUERY_BREAK)
     if isinstance(current, Result):
         return current
-    variant, source = current
+    variant, adjustment = current
+    source = adjustment or str(selected.selection_read.row["path"])
     found = _break_at(variant, args.break_id)
     if isinstance(found, Result):
         return found
@@ -1003,26 +952,6 @@ def _researched(run: Run) -> set[tuple[str, int]] | Result:
             "research_unreadable",
             f"Could not read the run's research from {path}: {exc}.",
         )
-
-
-def _current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str] | Result:
-    """The selection's variant as the newest adjustment of it left it, and where it was read."""
-    path = selected.selection_read.row["path"]
-    adjustments = [
-        row for row in run.documents("adjustment") if (row.get("derived_from") or [None])[0] == path
-    ]
-    if not adjustments:
-        return selected.variant, str(path)
-    source = str(adjustments[-1]["path"])
-    try:
-        adjusted = StageAdjustment.model_validate_json(
-            (run.path / source).read_text(encoding="utf-8")
-        ).variant
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            QUERY_BREAK, "adjustment_unreadable", f"Could not read {source}: {exc}"
-        )
-    return adjusted or selected.variant, source
 
 
 def _break_at(variant: StageVariant, name: str) -> tuple | Result:

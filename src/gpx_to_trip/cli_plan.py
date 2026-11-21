@@ -16,7 +16,9 @@ from .cli_support import (
     add_command,
     add_run_option,
     call_parameters,
+    current_variant,
     outside_run_issues,
+    read_selected,
     run_sources,
     worker_result_paths,
 )
@@ -34,8 +36,6 @@ from .models import (
     ResearchPlan,
     Source,
     StageAdjustment,
-    StageProposal,
-    StageSelection,
     StageVariant,
     StopCandidates,
     WorkerBrief,
@@ -606,9 +606,10 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     sources_read = document_read(run, "sources")
     recorded = _recorded_sources(sources_read.path) if sources_read.path else {}
     if brief is not None:
-        # The prefetched records the brief handed over resolve like the
-        # discovery register's: the run holds them, no worker spent on them.
-        recorded = {**recorded, **{source.id: source for source in brief.sources}}
+        # The prefetched records the brief's candidates cite resolve like the
+        # discovery register's: the run holds them in the prefetch the brief
+        # names, and no worker spent on them.
+        recorded = {**recorded, **_brief_prefetch_sources(run, brief)}
     carried = _carried_sources(result, recorded)
     # The one duration a result carries: the gap between the research plan and
     # this result. The research plan is when the briefs went out, so this
@@ -1247,6 +1248,24 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     return Result.from_issues("merge-research", message, data, [*merge.issues, *spend_findings])
 
 
+def _brief_prefetch_sources(run: Run, brief: WorkerBrief) -> dict[str, Source]:
+    """The prefetch records a brief's candidates cite, read from the prefetch it names.
+
+    Empty where the brief used no prefetch or the document cannot be read: a
+    citation of one is then unresolved, as any other is.
+    """
+    if brief.prefetch_document is None:
+        return {}
+    cited = {p.source_id for c in brief.candidates for p in c.prefetched}
+    try:
+        document = Prefetch.model_validate_json(
+            (run.path / brief.prefetch_document).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return {}
+    return {source.id: source for source in document.sources if source.id in cited}
+
+
 def _prefetched_source_ids(run: Run) -> set[str]:
     """The ids of every record the prefetch wrote: code's fetches, no worker's spend."""
     ids: set[str] = set()
@@ -1395,10 +1414,10 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     if not document.get("days"):
         selection_read = document_read(run, "selection")
         if selection_read.path is not None:
-            built = _selected_days(run, selection_read, list(args.judgement or []))
+            built = _selected_days(run, list(args.judgement or []))
             if isinstance(built, Result):
                 return built
-            document["days"], variant_id, adjustment_path = built
+            document["days"], variant_id, adjustment_path, document["pacing"] = built
     if args.judgement and variant_id is None:
         return Result.input_error(
             "save-plan",
@@ -1635,67 +1654,28 @@ def _settle_not_carried(
 
 
 def _selected_days(
-    run: Run, selection_read: DocumentRead, judgements: list[str]
-) -> tuple[list[dict[str, Any]], str, str | None] | Result:
-    """The selected variant's days, each with its judgement laid over it.
+    run: Run, judgements: list[str]
+) -> tuple[list[dict[str, Any]], str, str | None, dict[str, Any]] | Result:
+    """The selected variant's days with a judgement over each, and the trip's pacing.
 
     The proposal is the one the selection names in its row, not the run's
     newest: a newer proposal makes the selection stale, which
     ``plan_inputs_are_current`` reports, rather than silently swapping the days
-    under it.
+    under it. The variant is the one the selection's newest adjustment leaves,
+    applied again from its list (D-60), and the pacing is the proposal's, which
+    the plan records once rather than per day.
     """
-    try:
-        selection = StageSelection.model_validate_json(
-            selection_read.path.read_text(encoding="utf-8")  # type: ignore[union-attr]
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "save-plan", "selection_unreadable", f"Could not read {selection_read.path}: {exc}"
-        )
-    # §6's adjustment of this selection, where there is one: its variant is the
-    # selected one with the adjustments applied (D-60). One of an
-    # earlier selection is not this one's, and is not read.
-    selection_path = (selection_read.row or {}).get("path")
-    adjustments = [
-        row
-        for row in run.documents("adjustment")
-        if selection_path in (row.get("derived_from") or [])
-    ]
-    if adjustments:
-        newest = max(adjustments, key=lambda row: row.get("number") or 0)
-        try:
-            adjusted = StageAdjustment.model_validate_json(
-                (run.path / newest["path"]).read_text(encoding="utf-8")
-            ).variant
-        except (OSError, ValueError) as exc:
-            return Result.input_error(
-                "save-plan", "adjustment_unreadable", f"Could not read {newest['path']}: {exc}"
-            )
-        if adjusted is not None:
-            return _judged(adjusted, judgements, str(newest["path"]))
-    named = list((selection_read.row or {}).get("derived_from") or [])
-    if not named:
-        return Result.input_error(
-            "save-plan",
-            "selection_names_no_proposal",
-            f"{selection_read.path} names no stage proposal in its row. Run select-variant.",
-        )
-    try:
-        proposal = StageProposal.model_validate_json(
-            (run.path / named[0]).read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "save-plan", "stages_unreadable", f"Could not read {named[0]}: {exc}"
-        )
-    variant = next((v for v in proposal.variants if v.variant_id == selection.variant_id), None)
-    if variant is None:
-        return Result.input_error(
-            "save-plan",
-            "variant_not_found",
-            f"{named[0]} holds no variant {selection.variant_id!r}, which the selection names.",
-        )
-    return _judged(variant, judgements, None)
+    selected = read_selected(run, "save-plan")
+    if isinstance(selected, Result):
+        return selected
+    current = current_variant(run, selected, "save-plan")
+    if isinstance(current, Result):
+        return current
+    variant, adjustment = current
+    judged = _judged(variant, judgements, adjustment)
+    if isinstance(judged, Result):
+        return judged
+    return (*judged, selected.proposal.pacing)
 
 
 def _judged(
@@ -1797,9 +1777,9 @@ def _add_validate_plan(subparsers: Any) -> None:
         type=float,
         default=None,
         help=(
-            "Only for a day that recorded no pacing: each day is rechecked at the pacing "
-            "it records. Without this, such a day is checked at the average the plan's "
-            "request states, else at the project's own parameters."
+            "Only for a plan that recorded no pacing: a plan built from a selection is "
+            "rechecked at the pacing it records. Without this, such a plan is checked at the "
+            "average its request states, else at the project's own parameters."
         ),
     )
     parser.add_argument(

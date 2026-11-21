@@ -13,10 +13,11 @@ number whose origin is unclear.
 ``trip_pacing(request, **flags)`` builds a ``TripPacing``: a figure the rider
 stated in ``request.rider`` overrides the default, a flag overrides both, every
 parameter records which of the three it is (``sources``), and a stated figure a
-flag replaced is kept in ``overridden``. A day records its pacing whole as
-``assumptions.pacing``, and ``TripPacing.from_assumptions`` reads it back --
-``None`` for a record it cannot read, never a default -- so a day is rechecked
-and adjusted by the figures that built it.
+flag replaced is kept in ``overridden``. The stage proposal and the plan
+record it whole, once per trip, as ``pacing``, and
+``TripPacing.from_assumptions`` reads it back -- ``None`` for a record it
+cannot read, never a default -- so a day is rechecked and adjusted by the
+figures that built it.
 
 ``SpeedModel`` holds two models and ``model_name`` says which ran. With
 ``avg_speed_kmh`` set, a speed the rider stated, riding time is the distance at

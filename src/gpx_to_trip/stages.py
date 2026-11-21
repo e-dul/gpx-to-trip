@@ -502,7 +502,6 @@ def _characteristics(
         steepest_to_km=steepest.to_km if steepest else None,
         overnight=area,
         previous_area_to_km=previous_area.to_km if previous_area else None,
-        windows=day_windows,
         settlements=group_windows(day_windows),
     )
 

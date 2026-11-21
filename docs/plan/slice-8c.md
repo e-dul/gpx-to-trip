@@ -470,66 +470,79 @@ its own), and `runs.py` over its module budget (part 3).
      the services worker reads the gaps from `places/places.json` was stale:
      the path hook refuses the discovery files to every worker.
 5. **Derived data generated when asked, not always serialised** (owner,
-   2026-11-20; to consider). Each run writes versioned data at every step, and
-   part of it is redundant: derivable from the inputs and the earlier versions,
-   and pushed into context by every response or every read. The trade-off, per
-   data layer: store and return it every time, or keep only what cannot be
-   derived and compute the rest when a step asks for it (`query-break` and
-   `query-places` are that shape). What decides it is what a run must keep to
-   be checked and replayed (the decisions and the inputs they read) against
-   what is only a view of them. 2.1 shows which layers are large and
-   redundant; docs/plan/engineering.md § *Tooling gaps the 8a run exposed* and
-   § *Preprocess the run's large documents in the tools* hold cases already
-   measured. **The first two views** (moved from docs/plan/engineering.md
-   § *Tooling gaps the 8a run exposed*, run `20261118T073335Z-single-day-alt`),
-   ordered by what 2.1 shows:
-   - **A ranking view.** `rank-candidates` returns the top 15 of each topic.
-     Finding ranks 16–29 to refill the slots the rider's "fewer ponds" freed,
-     and why a named viewpoint (Platforma widokowa) was absent, took two
-     scripts over `ranking-v1.json`: it sat in cluster `cluster-km-24-25`,
-     represented by the museum. Wanted: the whole order per topic, and per ref
-     its rank, cut reason, cluster and representative. `query-places` already
-     has the shape (`--name`, `--tag`, `--field`).
-   - **What research returned, per candidate.** `merge-research` and
-     `save-worker-result` return counts. Each candidate's claim statuses, the
-     workers' `failed_research`, `not_researched` and the per-candidate spend
-     were read out of `merged-candidates-v1.json` and both results by script,
-     for the rider's summary and the report. Per candidate: name, km, each
-     claim's status and value, sources, and the failures naming it.
+   2026-11-20; scope decided 2026-11-21). **The criterion:** a run stores the
+   decisions and the inputs they read, which is what checking and replaying it
+   needs; the rest is a view, computed when a step asks (`query-break` and
+   `query-places` are that shape). It is D-94, which cites the cases below,
+   not a survey of every layer. 2.1 has already
+   answered most of that survey: no model reads the prefetch, ranking or stages
+   documents whole. The coordinator reads them through a response or `jq`, so
+   redundancy in them costs disk and replay size, not context. The cost to
+   context is in the responses (slice 9c) and in the brief, which every worker
+   reads whole. The brief stays stored although it is derived, because a
+   worker has no shell to ask for a view. One minor version for 1–4 (the
+   stored shapes change), with a test per removed field. Figures are from 8d's
+   closing run (`20261120T075846Z-single-day-alt`), re-serialised compact,
+   unless named otherwise.
+   **1–4 done 2026-11-21, package 0.20.0** (D-94 states the criterion and the
+   cases; D-60 amended). Replayed offline on scratch copies of 8d's closing
+   run, `propose-stages` → `select-variant` → `adjust-variant` → `save-plan`
+   → `validate-plan`, against the same chain on HEAD's code: the plan's days
+   are identical but for the removed fields and one reworded `basis`; the
+   plan's `pacing` equals the per-day copy it replaces; validation gives the
+   same two warnings. Compact sizes, HEAD → 0.20.0:
 
-   **Stored once, not per day or per variant** (moved from
-   docs/plan/engineering.md § *Preprocess the run's large documents in the
-   tools*, measured on slice 7e's run 2, `stages-v3.json` 254 KB):
-   - **The pacing is copied into every day.** Each day's
-     `schedule.assumptions.pacing` equals the document's top-level `pacing`,
-     2.2–3.6 KB a day, eleven copies in that run's v3 beside the one at the
-     top; still written per day on 2026-11-20 (`schedule.py`). One pacing per
-     trip is what §6 says it is; a day can reference it.
-   - **Density windows are route facts stored per variant.** Each variant's
-     `day_characteristics` carries the windows its days span
-     (`DayCharacteristics.windows`), so a window appears once per variant
-     reaching it: `1d-preferred` and `1d-area-based` held identical copies
-     (5.2 KB each). The route-level bins are already the document's `view`;
-     the windows belong beside them, and a day names the ones it passes.
+   | Document | HEAD | 0.20.0 |
+   |---|---|---|
+   | `stages-v3` | 93.6 KB | 72.3 KB (34 windows, once) |
+   | `adjustment-v3` | 37.4 KB | 0.6 KB |
+   | `plan-v2` | 26.0 KB | 25.4 KB |
+   | sights brief (8d's v2, fields stripped) | 7.5 KB | 5.4 KB |
+   | services brief | 2.4 KB | 1.5 KB |
 
-   **The first cases, decided** (P1-22, pass 8b-1): fields nobody
-   reads are removed, each naming the reader it no longer needs. Brief
-   candidates (12.7 KB of 22.6): `osm_type`/`osm_id` beside `ref`,
-   `lat`/`lon`, `rank`, the same `source_ids` on every candidate,
-   `prefetched.title`/`first_line`/`text`, cluster member lists (11 names for
-   the fortress), the top-level `sources` copy of the prefetch records — about
-   6 KB. Plan schedule (11 KB of 41 KB): `assumptions.pacing.rest` equals
-   `assumptions.stops`, `assumptions.stop_additions.additions` equals
-   `schedule.stop_additions` — about 4 KB. Stored shapes change: a minor
-   version. On 2026-11-21 the brief's fields named here were still written:
-   about 3 KB of 8d's 7.8 KB sights brief, compact.
+   Where the code differed from P1-22's list, its reader decided:
+   - **Kept** (P1-22 said nobody reads them):
+     - `prefetched.text` is the path of the page text that research-worker.md
+       §3 tells the worker to read.
+     - `cluster.members` is read by research-sights.md ("the span and members
+       it names").
+     - `source_ids` differs by category (a services brief mixes food, water
+       and supplies), at about 25 B a candidate.
+   - **Removed:**
+     - The brief's `osm_type`, `osm_id`, `lat`, `lon`, `rank`, and
+       `prefetched.title` and `first_line`. The worker splits `ref`
+       (research-worker.md).
+     - The brief's `sources`. `save-worker-result` reads the records from the
+       brief's `prefetch_document`.
+   - **Not added:** a day naming the windows it passes. The overlap with its
+     kilometres already says which they are (D-94).
+   - **Moved:**
+     - `adjust-variant`, `query-break` and `save-plan` apply an adjustment
+       through one function, `cli_support.apply_adjustments` /
+       `current_variant`.
+     - `track_locator` moved to `cli_support` with them.
+   - **Left by D-48:** older runs' adjustments carry `variant` and no longer
+     read.
+   5. **A ranking view** (run `20261118T073335Z-single-day-alt`).
+      `rank-candidates` returns the top 15 of each topic. Finding ranks 16–29
+      to refill the slots the rider's "fewer ponds" freed, and finding why a
+      named viewpoint (Platforma widokowa) was absent, took two scripts over
+      `ranking-v1.json`: the viewpoint sat in cluster `cluster-km-24-25`,
+      represented by the museum. Wanted: the whole order per topic, and for
+      each ref its rank, cut reason, cluster and representative, in
+      `query-places`' shape (`--name`, `--tag`, `--field`).
+   6. **What research returned, per candidate.** `merge-research` and
+      `save-worker-result` return only counts. Each candidate's claim
+      statuses, the workers' `failed_research` and `not_researched`, and the
+      per-candidate spend were read out of `merged-candidates-v1.json` and
+      both results by script, for the rider's summary and the report. Wanted
+      for each candidate: name, km, each claim's status and value, its
+      sources, and the failures that name it.
 
-   **Read by 2.3 and 2.4** (2026-11-21): the examples 2.3 generates follow
-   these removals by themselves. `stage-adjustment.variant` is one of this
-   item's cases — the selection and its adjustments, recomputed — and its
-   `SkipJsonSchema` is the interim until this item decides whether the
-   document stores it. A worker's brief stays stored although derived: a
-   worker has no shell to ask for a view.
+   **Done when:** the brief and the plan carry none of 1's fields;
+   `stages-v*` holds one `pacing` and one copy of each window; the adjustment
+   stores no `variant`; the two views answer 5's and 6's questions without a
+   script; the `D-` entry states the criterion and cites 1–6.
 6. **lessons.md at review.** procedure.md §7 (Review the trip as a whole) cites lessons.md (17 KB)
    without saying what to read of it; whether a run reads it whole is 2.1's to
    show. Each lesson already says where it must land, so the review could be

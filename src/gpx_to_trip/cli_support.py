@@ -3,7 +3,8 @@
 The response envelope every subcommand prints, the parser that reports a usage
 error inside that envelope, the projection a caller reads one figure through,
 the options every subcommand declares the same way, and the run's selection
-read once for the commands acting on it (``read_selected``). Separate from
+read once for the commands acting on it (``read_selected``) with the variant
+its newest adjustment leaves (``current_variant``). Separate from
 :mod:`gpx_to_trip.cli` so a command module can use them without importing the
 module that imports it.
 """
@@ -17,9 +18,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn
 
+from . import research
+from .geo import cumulative_distances_m, point_at_km
+from .gpx_io import GpxError, load_track
 from .models import (
+    BreakAdjustment,
     RequestRecord,
     Source,
+    StageAdjustment,
     StageProposal,
     StageSelection,
     StageVariant,
@@ -28,9 +34,12 @@ from .models import (
     WorkerResult,
 )
 from .output import dumps
+from .pacing import TripPacing, trip_pacing
 from .research import WORKER_RESULT
 from .result import EXIT_INPUT_ERROR, Issue, Result
+from .route_table import ViewBin
 from .runs import DocumentRead, Run, document_read
+from .stages import StopContext, adjust_variant, with_daylight
 from .stops import discovered_places
 
 __all__ = [
@@ -40,13 +49,16 @@ __all__ = [
     "add_command",
     "add_field_option",
     "add_run_option",
+    "apply_adjustments",
     "call_parameters",
+    "current_variant",
     "emit",
     "outside_run_issues",
     "progress",
     "project",
     "read_selected",
     "run_sources",
+    "track_locator",
     "worker_result_paths",
 ]
 
@@ -337,6 +349,115 @@ def read_selected(run: Run, command: str) -> Selected | Result:
             f"{stages_path} holds no variant {selection.variant_id!r}, which the selection names.",
         )
     return Selected(selection_read, proposal, request, discovered, candidates, variant)
+
+
+def track_locator(request: TripRequest):
+    """The request's track as a kilometre-to-position lookup, or None where it cannot be read.
+
+    The track is the request's own, resolved as ``save-request`` resolves it:
+    the route bins carry kilometres and no coordinates, and the sun's times are
+    read at a position (D-75).
+    """
+    try:
+        points = load_track(request.track).points
+    except (OSError, GpxError):
+        return None
+    cumulative = cumulative_distances_m(points)
+
+    def locate(km: float) -> tuple[float, float]:
+        point = point_at_km(points, cumulative, km)
+        return point.lat, point.lon
+
+    return locate
+
+
+def apply_adjustments(
+    run: Run,
+    selected: Selected,
+    adjustments: list[BreakAdjustment],
+    research_path: Path | None,
+    command: str,
+) -> tuple[StageVariant | None, list[Issue]] | Result:
+    """The selected variant with ``adjustments`` applied, and what applying them found.
+
+    One computation for ``adjust-variant``, which records the adjustments, and
+    for every command that reads the variant they leave, which computes it
+    again from what the adjustment names rather than reading a stored copy
+    (D-60, D-94). ``research_path`` is the merged research the adjustment was made
+    with; the variant is None where an adjustment cannot be applied.
+    """
+    researched: dict[tuple[str, int], list[str]] = {}
+    if research_path is not None:
+        try:
+            researched = research.researched_from(research_path).source_ids
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                command,
+                "research_unreadable",
+                f"Could not read the run's research from {research_path}: {exc}.",
+            )
+    proposal, request = selected.proposal, selected.request
+    # The pacing the proposal was made at, buffer included, rather than one
+    # decided again: the adjusted days differ from the proposed ones by the
+    # adjustments only.
+    pacing = TripPacing.from_assumptions(proposal.pacing) or trip_pacing(request)
+    adjusted, issues = adjust_variant(
+        [ViewBin(**row) for row in proposal.view],
+        selected.variant,
+        request,
+        pacing,
+        selected.candidates,
+        StopContext(
+            selected.discovered,
+            researched=researched,
+            priority=tuple(request.preferences.interest_categories),
+        ),
+        adjustments,
+    )
+    if adjusted is not None:
+        adjusted = with_daylight(adjusted, request, track_locator(request))
+    return adjusted, issues
+
+
+def current_variant(
+    run: Run, selected: Selected, command: str
+) -> tuple[StageVariant, str | None] | Result:
+    """The selection's variant as its newest adjustment leaves it, and that adjustment's path.
+
+    The path is None where nothing adjusted the selection. The adjustment
+    stores its list and the research it read, so the variant is applied again
+    from them; an adjustment that no longer applies is refused rather than
+    passed over, since the variant it stood for is then not the one shown.
+    """
+    path = selected.selection_read.row["path"] if selected.selection_read.row else None
+    rows = [
+        row for row in run.documents("adjustment") if (row.get("derived_from") or [None])[0] == path
+    ]
+    if not rows:
+        return selected.variant, None
+    newest = max(rows, key=lambda row: row.get("number") or 0)
+    source = str(newest["path"])
+    try:
+        adjustment = StageAdjustment.model_validate_json(
+            (run.path / source).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            command, "adjustment_unreadable", f"Could not read {source}: {exc}"
+        )
+    research_path = next((run.path / str(p) for p in (newest.get("derived_from") or [])[1:]), None)
+    applied = apply_adjustments(run, selected, adjustment.adjustments, research_path, command)
+    if isinstance(applied, Result):
+        return applied
+    variant, issues = applied
+    if variant is None:
+        return Result.input_error(
+            command,
+            "adjustment_not_applicable",
+            f"{source} no longer applies to the selected variant: "
+            + " ".join(issue.message for issue in issues if issue.severity == "error"),
+        )
+    return variant, source
 
 
 def worker_result_paths(run: Run) -> list[Path]:

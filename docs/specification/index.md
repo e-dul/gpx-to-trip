@@ -416,6 +416,7 @@ by its bare id; the table below says which file holds it, and
 | D-91 | A research worker reads and writes an allow-list of paths | [research.md](research.md) |
 | D-92 | `schema` publishes the documents a caller writes or reads, not their computed parts | [tools.md](tools.md) |
 | D-93 | A day's GPX is exported into the run, at the plan's boundaries | [stages.md](stages.md) |
+| D-94 | A run stores the decisions and what they read; a view is computed when asked | [runs.md](runs.md) |
 
 ## 10. Retired ids
 

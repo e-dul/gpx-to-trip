@@ -359,11 +359,12 @@ uv run gpx-to-trip propose-stages --run <run>
 - **The buffer is yours** (procedure §6): one figure for the whole trip,
   `--buffer-h`, judged from the profile, unmeasured climbing and how much of
   the plan is provisional. Omitted, the project default applies. Say why in
-  the selection's reason; the figure itself is in every day's pacing.
+  the selection's reason; the figure itself is in the proposal's `pacing`.
 - Every variant comes back, one breaking a limit included, compliant ones
   first. Each day is complete: its load, its clock times, its stops already
   placed (D-58), and in `day_characteristics` the figures it is compared by
-  and the density windows it passes, each with its `peak_ratio` — how far its
+  and its `settlements`. The route's density windows are the proposal's
+  `windows`, stored once (D-94), each with its `peak_ratio` — how far its
   densest kilometre stands above the route. Read and quote a day from the
   response's `days` — clock times, durations as text, a row per stop — never
   by opening the document or converting a figure yourself. `end_arrival` is
@@ -856,7 +857,7 @@ an inventory of it.
   category chunk this run queried — nothing missing, and nothing from a
   category it did not query.
 - `<run>/stages/` holds the proposal, the selection and any adjustment: every
-  variant with its placed stops and its days' density windows.
+  variant with its placed stops, and the route's density windows once.
 - `<run>/notes.md` says why the plan looks the way it does, and what is
   unresolved.
 - **`<run>/input/` holds the request the plan rests on, and where its values

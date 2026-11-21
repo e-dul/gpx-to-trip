@@ -417,7 +417,7 @@ options:
   --candidates CANDIDATES
                         The stop candidates §3.1 resolved, in the run (default: the newest).
   --buffer-h BUFFER_H   The contingency every day carries, in hours: the planner's margin for this
-                        trip, one figure for all of it (procedure §6). Recorded in each day's
+                        trip, one figure for all of it (procedure §6). Recorded in the proposal's
                         pacing as the call's own setting; omitted, the project's default applies.
                         Not a rider fact, so not in the request (D-54).
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
@@ -717,9 +717,9 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --avg-speed-kmh AVG_SPEED_KMH
-                        Only for a day that recorded no pacing: each day is rechecked at the
-                        pacing it records. Without this, such a day is checked at the average the
-                        plan's request states, else at the project's own parameters.
+                        Only for a plan that recorded no pacing: a plan built from a selection is
+                        rechecked at the pacing it records. Without this, such a plan is checked
+                        at the average its request states, else at the project's own parameters.
   --flat-speed-kmh FLAT_SPEED_KMH
                         As --avg-speed-kmh, for the default model (default: 16.0).
   --ascent-penalty-h-per-1000m ASCENT_PENALTY_H_PER_1000M

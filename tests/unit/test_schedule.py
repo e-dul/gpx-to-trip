@@ -65,7 +65,9 @@ def test_riding_time_rejects_negative_distance():
 def test_assumptions_are_reported_with_every_estimate():
     """An estimated riding time must never appear without its parameters."""
     schedule = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=300)
-    pacing = schedule.assumptions["pacing"]
+    # The day records no pacing of its own: the trip's is recorded once.
+    assert "pacing" not in schedule.assumptions
+    pacing = TripPacing().assumptions()
     assert pacing["model"] == "trip-pacing"
     assert pacing["speed"]["model"] == "flat-speed-with-ascent-penalty"
     assert "flat_speed_kmh" in pacing["speed"]
@@ -713,9 +715,12 @@ def test_an_addition_says_what_placed_it_in_the_day():
     assert reported["budget_minutes"] == pytest.approx(plan.total_minutes)
     assert reported["added_minutes"] == pytest.approx(40.0)
     assert reported["total_minutes"] == pytest.approx(plan.total_minutes + 40.0)
-    assert reported["additions"][0]["name"] == "Fortress"
-    assert "researched visit" in reported["additions"][0]["placed_by"]
-    assert schedule.to_dict()["stop_additions"][0]["source_ids"] == ["web-1"]
+    # The additions are listed once, in the schedule's own stop_additions (D-94).
+    assert "additions" not in reported
+    (addition,) = schedule.to_dict()["stop_additions"]
+    assert addition["name"] == "Fortress"
+    assert "researched visit" in addition["placed_by"]
+    assert addition["source_ids"] == ["web-1"]
 
 
 def test_additions_also_add_to_a_stated_budget():

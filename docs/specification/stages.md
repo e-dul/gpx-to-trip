@@ -236,9 +236,11 @@ document, which a plan on the rider's own boundaries does not have.
 `adjust-variant` takes the agent's draft — every adjustment to the selected
 variant, the whole set each time — and recomputes that variant from its own
 split, writing `stages/adjustment-v<N>.json`, a revision whose row names the
-selection and the research merge it read. `save-plan` builds from the newest
-adjustment of the current selection where there is one, else from the
-selection, and names it in its row. Three operations, each on one rule-placed
+selection and the research merge it read. The document holds the adjustments
+and not the variant they produce (D-94): `query-break` and `save-plan` apply
+the newest adjustment of the current selection again, from the selection and
+the merge its row names, where there is one, else read the selection's
+variant, and `save-plan` names it in its row. Three operations, each on one rule-placed
 break, named by its `break_id` — its day, kind and riding-time mark, as the
 day's `schedule.stops` and each placed stop carry it (package 0.6.0). The id
 holds while the marks hold — a rider stop resets the marks after it (D-85),

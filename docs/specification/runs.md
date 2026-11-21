@@ -192,3 +192,43 @@ Reason: the alternative is a compatibility branch in every reader, which every
 tool added later would inherit. It is also why the traceability demonstration
 is an isolated check over a fixture run built through the helper rather than a
 replay of an existing run.
+
+### D-94 — A run stores the decisions and what they read; a view is computed when asked
+
+A run document holds what checking and replaying the run needs: each decision,
+and the inputs it read. Anything derivable from those is a view, computed when
+a step asks for it, as `query-places` and `query-break` compute theirs. A
+figure the whole document shares is stored once, at the document's top, and
+never copied into each of its days. Each case:
+
+- **An adjustment stores its list** (D-60). The variant it produces is applied
+  again by every command reading it.
+- **A trip's pacing is stored once**, as the stage proposal's and the plan's
+  `pacing`, not in each day's `schedule.assumptions`. The plan's is the
+  proposal's, written by `save-plan`, and `validate-plan` rechecks the days at
+  it.
+- **The route's density windows are stored once**, as the stage proposal's
+  `windows`. A day passes the windows that overlap its kilometres, and keeps
+  only its `settlements`, the windows grouped by name.
+- **A schedule's stop additions are listed once**, in `stop_additions`. The
+  assumption that explains the budget gives the totals only.
+- **A worker's brief names a place by its `ref` alone.** It carries no
+  `osm_type` and `osm_id` beside it, no position and no rank, a prefetched
+  page's `extract` without its title and first line, and no copy of the
+  prefetch's source records: `save-worker-result` reads the records from the
+  prefetch the brief names. The brief itself stays stored although derived,
+  because a worker has no shell to ask for a view (D-79).
+
+Reason: a copy is one more statement that can disagree with what it copies.
+Every reader then has to choose which one to believe. Measured on a recorded
+single-day run on route 2, before this change: the stage proposal was 97 KB
+(compact), of which 19.9 KB were windows repeated across two variants, plus
+1.5 KB of pacing for each day. A 7.8 KB sights brief carried about 3 KB that
+no worker reads, and that brief is the only one of these documents a model
+reads whole. Stage and ranking documents are read only through a command's
+response, so for them a copy costs disk and replay, not context.
+
+Rejected: a survey of every data layer before any change. The large layers
+are not read by a model, so the survey would decide disk size only. Each day
+naming the windows it passes was rejected too, because the overlap with its
+kilometres already says which they are.

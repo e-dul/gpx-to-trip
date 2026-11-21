@@ -1148,9 +1148,9 @@ def evaluate_day(
     clock = load.clock(start_time)
     load.violations.extend(check_finish(start_time, total_h, limits))
 
-    # One record of how the day was paced, in place of a speed model's and a
-    # rest model's: what re-derives this day reads it back whole.
-    assumptions: dict[str, Any] = {"pacing": pacing.assumptions()}
+    # The pacing is the trip's, recorded once by the document holding the day
+    # (the stage proposal, the plan) rather than in every day (D-94).
+    assumptions: dict[str, Any] = {}
     if stop_plan is not None:
         assumptions["stops"] = stop_plan.assumptions
         assumptions["stop_budget"] = {
@@ -1181,11 +1181,8 @@ def evaluate_day(
             "budget_from": "derived" if stop_plan is not None else "stated",
             "added_minutes": addition_minutes,
             "total_minutes": budget_minutes + addition_minutes,
-            "additions": [
-                {**addition.to_dict(), "position": position} for addition, position in placed
-            ],
             "basis": (
-                "The day's stop time is the budget above plus the additions listed here, "
+                "The day's stop time is the budget above plus the schedule's stop_additions, "
                 "each named and each saying what placed it. An addition sits beside the "
                 "budget rather than replacing it, so the budget keeps its own derivation."
             ),
@@ -1314,9 +1311,8 @@ class DayLoad:
     def to_dict(self) -> dict[str, Any]:
         """The load as a day's ``schedule`` records it, with no clock times.
 
-        It carries what ``validate`` reads back -- ``buffer_h`` and the pacing
-        under ``assumptions`` -- so a day built from it is checked at the pace
-        it was built with.
+        It carries ``buffer_h``, which ``validate`` reads back; the pacing is
+        the trip's, recorded once by the document holding the day.
         """
         return {
             "distance_km": self.distance_km,
@@ -1332,7 +1328,6 @@ class DayLoad:
             "stop_additions": [
                 {**addition.to_dict(), "position": position} for addition, position in self.placed
             ],
-            "assumptions": {"pacing": self.pacing.assumptions()},
             "violations": [v.to_dict() for v in self.violations],
         }
 

@@ -471,7 +471,9 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
     for variant in proposal.variants:
         for day in variant.days:
             assert day.schedule["buffer_h"] == 1.5
-            assert day.schedule["assumptions"]["pacing"]["sources"]["buffer_h"] == "flag"
+            assert "pacing" not in day.schedule["assumptions"]
+    # One pacing per trip, on the proposal (§6).
+    assert proposal.pacing["sources"]["buffer_h"] == "flag"
     assert open_run(run).latest_document("stages")["parameters"]["buffer_h"] == 1.5
 
     _select(capsys, tmp_path, run, proposal.variants[0].variant_id)
@@ -493,7 +495,18 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
     )
     _, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
     document = json.loads(Path(adjusted["data"]["path"]).read_text())
-    assert {day["schedule"]["buffer_h"] for day in document["variant"]["days"]} == {1.5}
+    # The adjustment stores its list; the variant it leaves is applied again (D-60).
+    assert set(document) == {"adjustments"}
+
+    code, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+    assert code == EXIT_OK, saved
+    plan = json.loads(Path(saved["data"]["path"]).read_text())
+    assert saved["data"]["adjustment"] == "stages/adjustment-v1.json"
+    assert {day["schedule"]["buffer_h"] for day in plan["days"]} == {1.5}
+    assert plan["pacing"]["sources"]["buffer_h"] == "flag"
+    # The declined place is not taken by the recomputed variant.
+    names = [stop["name"] for day in plan["days"] for stop in day["stops"]]
+    assert "Bistro" in names and "Bar" not in names
 
 
 def test_a_negative_buffer_is_refused(capsys, tmp_path, single_day_gpx):

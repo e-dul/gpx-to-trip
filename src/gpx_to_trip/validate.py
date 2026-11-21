@@ -165,13 +165,18 @@ def validate_plan(
     candidates version the plan's row names -- an empty list where it names
     none -- and the documents in the plan's derivation that the run has since
     revised. None means nobody looked, and each check then says so.
+
+    ``pacing`` is the caller's, for a plan that recorded none: the pacing a
+    plan's days were built at is the plan's own and is read first.
     """
     checks = [
         _check_has_days(plan),
         _check_start_times(plan),
         _check_distances_consistent(plan),
         _check_trip_is_continuous(plan),
-        _check_hard_limits(plan, pacing or TripPacing()),
+        _check_hard_limits(
+            plan, TripPacing.from_assumptions(plan.pacing) or pacing or TripPacing()
+        ),
         _check_overnight_is_area(plan),
         _check_claims_have_sources(plan),
         _check_source_ids_resolve(plan),
@@ -490,7 +495,7 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         stop_h = breaks / 60.0
         off_ride_h = off_ride_min / 60.0
         buffer_h = _stored_float(day.schedule, "buffer_h", default=0.0)
-        model = _day_pacing(day.schedule, pacing).speed
+        model = pacing.speed
         models[day.day] = model.model_name
         riding_h = model.riding_time_h(day.distance_km, day.ascent_m)
         total_h = riding_h + stop_h + buffer_h
@@ -748,12 +753,6 @@ def _check_provisional_days_name_their_blocker(plan: Plan) -> CheckResult:
         "pass",
         "No day is marked provisional.",
     )
-
-
-def _day_pacing(schedule: dict[str, Any] | None, fallback: TripPacing) -> TripPacing:
-    """The pacing a day was built with, or the caller's where it recorded none."""
-    assumptions = (schedule or {}).get("assumptions") or {}
-    return TripPacing.from_assumptions(assumptions.get("pacing")) or fallback
 
 
 def _stored_float(schedule: dict[str, Any] | None, key: str, default: float) -> float:

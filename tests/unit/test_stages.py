@@ -40,7 +40,6 @@ from gpx_to_trip.stages import (
     with_daylight,
 )
 from gpx_to_trip.stops import Discovered
-from gpx_to_trip.validate import _day_pacing
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 
@@ -251,7 +250,7 @@ def _candidate(line: str, at_km: float, minutes=None, resolved: bool = True):
     )
 
 
-def test_a_day_records_its_load_at_the_trips_pace_as_validate_reads_it():
+def test_a_day_records_its_load_at_the_trips_pace_and_no_pacing_of_its_own():
     (variant,) = propose_variants(_view(60), _request(), PACING, [1])
     schedule = variant.days[0].schedule
 
@@ -260,7 +259,8 @@ def test_a_day_records_its_load_at_the_trips_pace_as_validate_reads_it():
     assert schedule["riding_day_h"] == pytest.approx(
         3.0 + schedule["stop_time_h"] + PACING.buffer_h
     )
-    assert _day_pacing(schedule, TripPacing()).speed.avg_speed_kmh == 20.0
+    # The pacing is the trip's, recorded once by the proposal holding the day.
+    assert "pacing" not in schedule["assumptions"]
     assert variant.meets_hard_limits is True
     assert variant.longest_riding_day_h == pytest.approx(schedule["riding_day_h"], abs=1e-3)
 
@@ -570,7 +570,7 @@ def test_an_unresolved_line_makes_every_day_provisional_naming_it():
             assert any(unknown.candidate_id in note for note in day.uncertainties)
 
 
-def test_each_day_lists_the_windows_it_passes_with_their_strength():
+def test_the_route_lists_its_windows_once_with_their_strength():
     view = _view(80)
     for b in view:
         b.counts["food"] = 4  # a background of about 4.1 per occupied kilometre
@@ -580,16 +580,24 @@ def test_each_day_lists_the_windows_it_passes_with_their_strength():
     view[49] = ViewBin(**{**view[49].__dict__, "overnight_offset_m": 200.0})
     context = StopContext(_discovered(_food(30.5, 1)))
     variant = propose_variants(view, _request(), PACING, [2], context=context)[0]
+    windows = route_windows(view, context.discovered)
 
-    first, second = variant.day_characteristics
-    (weak,) = [w for w in first.windows if w.category == "food"]
-    (strong,) = [w for w in second.windows if w.category == "food"]
+    def passed(day):
+        return [
+            w
+            for w in windows
+            if w.category == "food" and w.from_km < day.end_km and w.to_km > day.start_km
+        ]
+
+    first, second = variant.days
+    (weak,) = passed(first)
+    (strong,) = passed(second)
     assert weak.peak_ratio < 2.0 < strong.peak_ratio  # both kept; the reader weighs them
     assert strong.count >= 12
     assert strong.source_ids == ["osm-food-1"]
-    assert not [
-        w for d in variant.day_characteristics for w in d.windows if w.category == "overnight"
-    ]
+    assert not [w for w in windows if w.category == "overnight"]
+    # Stored once on the proposal, not per day of every variant.
+    assert "windows" not in variant.day_characteristics[0].model_dump()
 
 
 # --- §6 adjusts the selected variant (D-60) ----------------------------

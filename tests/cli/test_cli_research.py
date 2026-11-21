@@ -175,7 +175,11 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     assert brief.research_plan_version == 1
     assert brief.prefetch == "used"
     assert [c.ref for c in brief.candidates] == ["node/11", "node/12"]
-    assert brief.candidates[0].prefetched[0].first_line == "Zamek is a ruined castle."
+    assert brief.candidates[0].prefetched[0].source_id == "prefetch-1-1"
+    # The ref is the join; its two parts, a position and a rank are not repeated (D-94).
+    assert not {"osm_type", "osm_id", "lat", "lon", "rank"} & set(
+        brief.candidates[0].model_dump(exclude_unset=False)
+    )
     assert brief.candidates[0].claims == ["identity", "access"]
     assert not Path(brief.output_path).resolve().is_relative_to(Path(run).resolve())
     # No brief schema: no worker opened one in six (D-79).

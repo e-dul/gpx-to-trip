@@ -1026,7 +1026,7 @@ def test_unmapped_hours_pass_and_are_counted_as_unknown_not_open():
     assert "unknown rather than open" in check.message
 
 
-def test_a_day_built_on_a_stated_average_is_checked_against_that_average():
+def test_a_plan_built_on_a_stated_average_is_checked_against_that_average():
     """P4: a day is not rechecked with a model it was never built with.
 
     85 km with 1200 m of climbing is 6.5 h at the project's own parameters and
@@ -1039,14 +1039,11 @@ def test_a_day_built_on_a_stated_average_is_checked_against_that_average():
         end_km=85,
         distance_km=85,
         ascent_m=1200,
-        schedule={
-            "buffer_h": 1.0,
-            "assumptions": {
-                "pacing": TripPacing(speed=SpeedModel(avg_speed_kmh=20.0)).assumptions()
-            },
-        },
+        schedule={"buffer_h": 1.0},
     )
-    plan = _plan([day], request=_request(max_day_duration_h=7.0))
+    plan = _plan([day], request=_request(max_day_duration_h=7.0)).model_copy(
+        update={"pacing": TripPacing(speed=SpeedModel(avg_speed_kmh=20.0)).assumptions()}
+    )
 
     report = validate_plan(plan)
 
@@ -1056,7 +1053,7 @@ def test_a_day_built_on_a_stated_average_is_checked_against_that_average():
 
 
 def test_a_day_recording_no_model_is_checked_with_the_callers():
-    """The default path is unchanged: nothing is read out of a silent schedule."""
+    """A plan recording no pacing is checked at the caller's."""
     day = _day(
         start_km=0,
         end_km=85,

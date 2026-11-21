@@ -96,7 +96,6 @@ def _candidate(
     candidate: ResearchCandidate, topic: ResearchTopic, inputs: BriefInputs, claims: list[str]
 ) -> BriefCandidate:
     found = inputs.discovered.get((candidate.osm_type, candidate.osm_id), [])
-    first = min(found, key=lambda place: place.category) if found else None
     tags: dict[str, str] = {}
     for place in found:
         tags.update(place.tags)
@@ -126,8 +125,6 @@ def _candidate(
                 source_id=entry.source_id,
                 kind=entry.kind,
                 url=entry.url,
-                title=entry.title,
-                first_line=entry.first_line,
                 extract=entry.extract,
                 text=entry.text,
             )
@@ -137,13 +134,8 @@ def _candidate(
 
     return BriefCandidate(
         ref=ref,
-        osm_type=candidate.osm_type,
-        osm_id=candidate.osm_id,
         name=candidate.name or (label_for(found) if found else ref),
         at_km=candidate.at_km,
-        lat=first.lat if first else None,
-        lon=first.lon if first else None,
-        rank=candidate.rank,
         selected_by=candidate.selected_by,
         source_ids=sorted(
             {i for place in found for i in inputs.source_ids.get(place.category, ())}
@@ -190,10 +182,6 @@ def derive_brief(
             continue
         candidates.append(_candidate(candidate, topic, inputs, claims))
 
-    cited = {p.source_id for c in candidates for p in c.prefetched}
-    sources = (
-        [s for s in inputs.prefetch.sources if s.id in cited] if inputs.prefetch is not None else []
-    )
     plan = inputs.plan
     return (
         WorkerBrief(
@@ -217,7 +205,6 @@ def derive_brief(
             candidates=candidates,
             first_round=[c.ref for c in candidates if not c.prefetched],
             settled=left_out,
-            sources=sources,
         ),
         left_out,
     )

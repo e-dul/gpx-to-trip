@@ -160,7 +160,8 @@ def test_a_prefetched_summary_reaches_the_brief_as_a_source_the_run_holds():
 
     assert brief.prefetch == "used"
     assert brief.candidates[0].prefetched[0].source_id == "prefetch-1-1"
-    assert [s.id for s in brief.sources] == ["prefetch-1-1"]
+    # The record stays in the prefetch the brief names, not copied into it (D-94).
+    assert "sources" not in brief.model_dump()
     assert prefetched_refs(_prefetch()) == {"node/1"}
 
 
@@ -170,7 +171,7 @@ def test_the_prefetch_switched_off_gives_the_same_references_as_starting_points(
 
     assert off.prefetch == "off"
     assert off.candidates[0].prefetched == []
-    assert off.sources == []
+    assert off.prefetch_document is None
     assert off.candidates[0].starting_points == on.candidates[0].starting_points
 
 

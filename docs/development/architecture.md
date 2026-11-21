@@ -130,10 +130,10 @@ bytes, with about 4 bytes to a token.
 | | `save-worker-result` (`research`) | tool | a result, the plan, its brief | `workers/worker-result-<worker>-<NNN>.json` | 3.3 and 15.5 KB | 6.8 KB, 3 calls |
 | | `merge-research` (`research`) | tool | every result, the plan | `workers/merged-candidates-v<N>.json` | 13.2 KB | 3.2 KB |
 | §6 | the adjustments | LLM | the selection's `days`, `query-break` | `stages/adjustment-draft.json` | 0.6 KB | — |
-| | `query-break` | tool | the selection or its adjustment, the pass | nothing | — | 12.5 KB, 2 calls |
-| | `adjust-variant` (`stages`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | 74–77 KB ×2 | 8.4 KB, 2 calls |
+| | `query-break` | tool | the selection, its adjustment applied again (D-94), the pass | nothing | — | 12.5 KB, 2 calls |
+| | `adjust-variant` (`stages`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | the adjustments only (D-94), the draft's 0.6 KB | 8.4 KB, 2 calls |
 | §7 | the day judgement and the plan draft | LLM | the responses above | `plans/day-1-judgement.json`, `plans/plan-draft.json` | 0.7 + 1.2 KB | — |
-| | `save-plan` (`assemble`) | tool | the draft, the adjustment, the judgements, the request, the stop candidates | `plans/plan-v<N>.json` | 38 KB | 1.7 KB |
+| | `save-plan` (`assemble`) | tool | the draft, the adjustment applied again, the judgements, the request, the stop candidates | `plans/plan-v<N>.json` | 38 KB | 1.7 KB |
 | §8 | `validate-plan` (`validate`) | tool | the plan, its request, stop candidates and worker results | `validation/validation-<NNN>.json` | 6.1 KB | 6.6 KB |
 | §9 | `save-report` (`report`), then the prose | tool, then LLM | the plan and its verdict | `report-v<N>.md` | 9.0 KB | 1.1 KB |
 | | `export-days` (`gpx_io`) | tool | the track, the plan | `exports/day-<n>-<NNN>.gpx` | 168 KB | 0.9 KB |

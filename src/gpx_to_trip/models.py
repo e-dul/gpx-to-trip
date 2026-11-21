@@ -1673,6 +1673,16 @@ class Plan(StrictModel):
         default=None, description="Path to the saved route summary this plan was built on."
     )
     days: list[DayPlan] = Field(default_factory=list)
+    # Written by save-plan from the stage proposal its days were built from,
+    # once per trip (D-94), so it is left out of the schema the agent writes a
+    # plan against.
+    pacing: SkipJsonSchema[dict[str, Any] | None] = Field(
+        default=None,
+        description=(
+            "The trip's pacing the days were built at, as the stage proposal records it: one "
+            "per trip, never per day. None for a plan that lists its own days."
+        ),
+    )
     sources: list[Source] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     open_questions: list[str] = Field(
@@ -2551,8 +2561,6 @@ class BriefPrefetched(StrictModel):
     source_id: str
     kind: Literal["wikipedia", "website"]
     url: str
-    title: str | None = None
-    first_line: str | None = None
     extract: str | None = None
     text: str | None = Field(
         default=None,
@@ -2574,14 +2582,14 @@ class BriefCandidate(StrictModel):
     brief leaves out.
     """
 
-    ref: str
-    osm_type: OsmType
-    osm_id: int
+    ref: str = Field(
+        description=(
+            "The place's OpenStreetMap reference, <osm_type>/<osm_id>: the two fields a "
+            "result's candidate carries for it."
+        )
+    )
     name: str
     at_km: NonNegativeFloat | None = None
-    lat: float | None = None
-    lon: float | None = None
-    rank: PositiveInt | None = None
     selected_by: Literal["planner", "rider"] = "planner"
     source_ids: list[str] = Field(
         default_factory=list, description="The discovery sources to cite for its tags (D-41)."
@@ -2669,13 +2677,6 @@ class WorkerBrief(StrictModel):
         description=(
             "The plan's candidates left out because the run's research already settled "
             "every claim the topic asks."
-        ),
-    )
-    sources: list[Source] = Field(
-        default_factory=list,
-        description=(
-            "The prefetched records the candidates cite: sources the run already holds, cited "
-            "by id and not fetched again."
         ),
     )
 
@@ -3238,21 +3239,12 @@ class DayCharacteristics(StrictModel):
             "ends -- what a shorter day would have ended in. None where there is none."
         ),
     )
-    windows: list[StopSpan] = Field(
-        default_factory=list,
-        description=(
-            "Where stopping makes sense along the day: every D-27 window overlapping it, per "
-            "category, at or above the route's background, each with its peak_ratio. Figures "
-            "with no time -- which one a break or a visit uses is the adjust step's "
-            "(D-58). Empty where no pass was read."
-        ),
-    )
     settlements: list[SettlementGroup] = Field(
         default_factory=list,
         description=(
-            "The windows above that carry a settlement label, grouped by it: one entry per "
-            "name, however many categories' windows carry it. A window with no node in its "
-            "span is in no group (D-83)."
+            "The proposal's windows overlapping the day that carry a settlement label, grouped "
+            "by it: one entry per name, however many categories' windows carry it. A window "
+            "with no node in its span is in no group (D-83)."
         ),
     )
 
@@ -3333,6 +3325,15 @@ class StageProposal(StrictModel):
             "pace, with its nearest overnight offset (route_table.route_view)."
         ),
     )
+    windows: list[StopSpan] = Field(
+        default_factory=list,
+        description=(
+            "Where stopping makes sense along the route: every D-27 window, per category, at "
+            "or above the route's background, each with its peak_ratio. Figures with no "
+            "time -- which one a break or a visit uses is the adjust step's (D-58). A day "
+            "passes those overlapping its start_km to end_km. Empty where no pass was read."
+        ),
+    )
     variants: list[StageVariant]
 
 
@@ -3397,22 +3398,17 @@ class BreakAdjustment(StrictModel):
 
 
 class StageAdjustment(StrictModel):
-    """Every §6 change to the selected variant, and the variant they produce.
+    """Every §6 change to the selected variant.
 
     The closest existing type is :class:`StageSelection`, and it cannot hold
     the invariant this exists for: **changes to days the selection only
     names** -- the whole set at once, applied to the variant as proposed, so a
-    new draft replaces the last rather than stacking on it. ``variant`` is the
-    tool's: a draft carrying one is refused.
+    new draft replaces the last rather than stacking on it. The variant they
+    produce is not stored: every reader applies the list again to the
+    selection it was made against (D-60).
     """
 
     adjustments: list[BreakAdjustment] = Field(default_factory=list)
-    # Computed by adjust-variant, which refuses a draft carrying it, so it is
-    # left out of the schema the agent writes the draft against.
-    variant: SkipJsonSchema[StageVariant | None] = Field(
-        default=None,
-        description="The selected variant with the adjustments applied, written by adjust-variant.",
-    )
 
 
 class StageSelection(StrictModel):
