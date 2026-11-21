@@ -19,12 +19,15 @@ def _expected_test_file(module: str):
     return TESTS / folder / f"test_{module.replace('.', '_')}.py"
 
 
+def _unit(path) -> str:
+    """The module a test file answers for. ``models`` is one: its submodules are
+    the contracts split by topic, re-exported whole, and tested as one."""
+    name = ".".join(path.relative_to(PACKAGE).with_suffix("").parts)
+    return "models" if name.startswith("models.") else name
+
+
 def test_every_package_module_has_its_own_test_file():
-    modules = sorted(
-        ".".join(path.relative_to(PACKAGE).with_suffix("").parts)
-        for path in PACKAGE.rglob("*.py")
-        if path.stem != "__init__"
-    )
+    modules = sorted({_unit(path) for path in PACKAGE.rglob("*.py") if path.stem != "__init__"})
     missing = [
         str(_expected_test_file(module).relative_to(REPO_ROOT))
         for module in modules

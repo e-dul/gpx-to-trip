@@ -1,0 +1,346 @@
+"""Structured models for the tool and persistence boundaries.
+
+These cover the request, the plan, source records, and worker results. They are
+intentionally small: enough to persist a plan and validate it, not a complete
+domain model.
+
+:data:`MODELS` names every model a caller writes or reads, so the ``schema``
+subcommand can hand out the contract instead of a caller inferring it from an
+example.
+
+Every model inherits ``StrictModel``, which forbids unknown fields: a typo in a
+persisted artifact or a worker result fails rather than being dropped. Two
+details encode requirements rather than convenience: ``DailyLimits`` keeps
+``preferred_*`` apart from ``max_*``, never treated alike; and
+``OvernightArea`` has no field for a property, a price, availability or a
+booking, which a test asserts (R-04).
+
+``RouteSummary.profile`` holds the full-resolution profile, and ``to_dict``
+emits its coarsened ``SUMMARY_PROFILE_BINS`` form, leaving ``detail`` for the
+caller to fill in once it knows where the full profile went; ``ascent_m`` is
+``None`` where no point carries elevation, since a zero would read as flat
+ground (D-04). ``DayPlan.start_time`` is optional so that an unresolved start
+can be recorded and then failed by validation. ``datetime`` is imported as
+``dt`` because ``DayPlan`` has a field named ``date``.
+
+``MODELS`` holds the documents a caller writes or reads, and not the parts a
+tool computes inside them (D-92); a test asserts every entry produces a schema.
+§3.1's two contracts are ``StopReadings`` -- the agent's reading of each
+``mandatory_stops`` and ``locked_decisions`` line, verbatim, with the request
+version -- and ``StopCandidate``, a reading plus an ``outcome`` discriminated
+on ``resolution``. ``candidate_id(field, line)`` derives the id from the line
+alone and ``StopCandidate`` refuses any other, which is why ``TripRequest``
+refuses a line repeated within either field.
+
+``RunManifest`` and ``ManifestDocument`` describe the manifest, which ``runs``
+writes as plain data without importing a model; a test validates a real run's
+manifest against ``RunManifest``, the one thing keeping the two together. A
+length bound travels with its field: ``OneLine``, ``BoundedText``,
+``OneLineList`` and ``BoundedTextList`` carry ``max_length``, so ``maxLength``
+and ``maxItems`` reach the schema, and the validators stay for what no JSON
+Schema keyword states, line breaks and control characters (D-18).
+
+The contracts are one submodule a topic, and this package re-exports every
+public name, so an import site names ``models`` and not the topic. The imports
+run one way: ``base`` imports no sibling; ``sources``, ``request``, ``stops``
+and ``manifest`` import only ``base``; ``research`` and ``ranking`` add
+``sources``, ``ranking`` ``stops`` too; ``plan`` imports ``request``,
+``sources`` and ``stops``; ``stages`` imports ``plan`` and ``stops``. No
+submodule imports this package, which would be a cycle through it.
+"""
+
+from __future__ import annotations
+
+from .base import (
+    MAX_LINE_CHARS,
+    MAX_LIST_ITEMS,
+    MAX_TEXT_CHARS,
+    PLACE_REF_PATTERN,
+    BoundedText,
+    BoundedTextList,
+    CategoryName,
+    Claim,
+    ClaimStatus,
+    OnDemandCategory,
+    OneLine,
+    OneLineList,
+    OsmType,
+    ResearchDepth,
+    SourceStatus,
+    SourceTier,
+    StopKind,
+    StopVerdict,
+    StrictModel,
+)
+from .manifest import (
+    ManifestDocument,
+    RunManifest,
+)
+from .plan import (
+    DayJudgement,
+    DayPlan,
+    OvernightArea,
+    Plan,
+    UnresolvedStop,
+)
+from .ranking import (
+    CandidateRanking,
+    ClusterBin,
+    Prefetch,
+    PrefetchedReference,
+    RankedCluster,
+    RankedPlace,
+    TopicRanking,
+)
+from .request import (
+    NESTED_REQUEST_FIELDS,
+    DailyLimits,
+    Derivation,
+    LockRelease,
+    RequestAmendment,
+    RequestRecord,
+    RiderFacts,
+    RiderPreferences,
+    RouteInterval,
+    SpareTimeTaken,
+    StopRhythm,
+    TripRequest,
+)
+from .research import (
+    CLAIMS,
+    CLAIMS_DESCRIPTION,
+    DEFAULT_BUDGET_NAME,
+    DEFAULT_RETRIEVAL_CAP,
+    DEFAULT_WORKER_QUOTAS,
+    RESEARCH_BUDGETS,
+    RETRIEVAL_CAP_REASON,
+    TEST_RETRIEVAL_CAP,
+    TEST_RETRIEVAL_CAP_REASON,
+    TEST_WORKER_QUOTAS,
+    BriefCandidate,
+    BriefCluster,
+    BriefPrefetched,
+    Candidate,
+    CandidateFinding,
+    ClaimFinding,
+    ClaimRule,
+    FailedResearch,
+    MergedCandidate,
+    MergedCandidates,
+    NotResearched,
+    ResearchBudget,
+    ResearchCandidate,
+    ResearchPlan,
+    ResearchTopic,
+    WorkerBrief,
+    WorkerResult,
+)
+from .sources import (
+    Source,
+)
+from .stages import (
+    BreakAdjustment,
+    DayCharacteristics,
+    StageAdjustment,
+    StageArea,
+    StageProposal,
+    StageSelection,
+    StageStrategy,
+    StageVariant,
+)
+from .stops import (
+    CANDIDATE_SLUG_CHARS,
+    NEAR_DESCRIPTION,
+    SETTLEMENTS_DESCRIPTION,
+    STOP_LINE_FIELDS,
+    ConsideredPlace,
+    NameTag,
+    NearbyPlaces,
+    NearestCandidate,
+    PlaceResolution,
+    PlannedStop,
+    PositionResolution,
+    SettlementGroup,
+    StopAlternative,
+    StopCandidate,
+    StopCandidates,
+    StopHours,
+    StopLineField,
+    StopPlacement,
+    StopReading,
+    StopReadings,
+    StopResolution,
+    StopSearch,
+    StopSpan,
+    StopWeight,
+    StretchBackups,
+    UnresolvedResolution,
+    candidate_id,
+)
+
+__all__ = [
+    "CANDIDATE_SLUG_CHARS",
+    "CLAIMS",
+    "CLAIMS_DESCRIPTION",
+    "DEFAULT_BUDGET_NAME",
+    "DEFAULT_RETRIEVAL_CAP",
+    "DEFAULT_WORKER_QUOTAS",
+    "MAX_LINE_CHARS",
+    "MAX_LIST_ITEMS",
+    "MAX_TEXT_CHARS",
+    "MODELS",
+    "NEAR_DESCRIPTION",
+    "NESTED_REQUEST_FIELDS",
+    "PLACE_REF_PATTERN",
+    "RESEARCH_BUDGETS",
+    "RETRIEVAL_CAP_REASON",
+    "SETTLEMENTS_DESCRIPTION",
+    "STOP_LINE_FIELDS",
+    "TEST_RETRIEVAL_CAP",
+    "TEST_RETRIEVAL_CAP_REASON",
+    "TEST_WORKER_QUOTAS",
+    "BoundedText",
+    "BoundedTextList",
+    "BreakAdjustment",
+    "BriefCandidate",
+    "BriefCluster",
+    "BriefPrefetched",
+    "Candidate",
+    "CandidateFinding",
+    "CandidateRanking",
+    "CategoryName",
+    "Claim",
+    "ClaimFinding",
+    "ClaimRule",
+    "ClaimStatus",
+    "ClusterBin",
+    "ConsideredPlace",
+    "DailyLimits",
+    "DayCharacteristics",
+    "DayJudgement",
+    "DayPlan",
+    "Derivation",
+    "FailedResearch",
+    "LockRelease",
+    "ManifestDocument",
+    "MergedCandidate",
+    "MergedCandidates",
+    "NameTag",
+    "NearbyPlaces",
+    "NearestCandidate",
+    "NotResearched",
+    "OnDemandCategory",
+    "OneLine",
+    "OneLineList",
+    "OsmType",
+    "OvernightArea",
+    "PlaceResolution",
+    "Plan",
+    "PlannedStop",
+    "PositionResolution",
+    "Prefetch",
+    "PrefetchedReference",
+    "RankedCluster",
+    "RankedPlace",
+    "RequestAmendment",
+    "RequestRecord",
+    "ResearchBudget",
+    "ResearchCandidate",
+    "ResearchDepth",
+    "ResearchPlan",
+    "ResearchTopic",
+    "RiderFacts",
+    "RiderPreferences",
+    "RouteInterval",
+    "RunManifest",
+    "SettlementGroup",
+    "Source",
+    "SourceStatus",
+    "SourceTier",
+    "SpareTimeTaken",
+    "StageAdjustment",
+    "StageArea",
+    "StageProposal",
+    "StageSelection",
+    "StageStrategy",
+    "StageVariant",
+    "StopAlternative",
+    "StopCandidate",
+    "StopCandidates",
+    "StopHours",
+    "StopKind",
+    "StopLineField",
+    "StopPlacement",
+    "StopReading",
+    "StopReadings",
+    "StopResolution",
+    "StopRhythm",
+    "StopSearch",
+    "StopSpan",
+    "StopVerdict",
+    "StopWeight",
+    "StretchBackups",
+    "StrictModel",
+    "TopicRanking",
+    "TripRequest",
+    "UnresolvedResolution",
+    "UnresolvedStop",
+    "WorkerBrief",
+    "WorkerResult",
+    "candidate_id",
+]
+
+
+# The models a caller actually produces or consumes, under the names the
+# ``schema`` subcommand accepts. Kebab-case to match the subcommand names.
+#
+# What is published is what a caller writes or is handed. Publishing a model
+# nothing hands over invites a caller to construct it; withholding one the
+# agent has to write is the defect, and ``ResearchTopic`` and
+# ``ResearchCandidate`` were both -- reachable only nested inside
+# ``research-plan``, while the agent writes them by hand.
+#
+# Deliberately unpublished, and why: ``NearestCandidate``, ``StopSearch``,
+# ``StopWeight``, ``StopSpan``, ``StopPlacement``'s neighbours and
+# ``MergedCandidate`` are written by a tool and only read -- a caller that
+# constructed one would be inventing the arithmetic the tool exists to do. They
+# are reachable nested inside the documents that carry them (``plan``,
+# ``merged-candidates``), which is where a reader meets them.
+MODELS: dict[str, type[StrictModel]] = {
+    "candidate": Candidate,
+    "candidate-finding": CandidateFinding,
+    "merged-candidates": MergedCandidates,
+    "daily-limits": DailyLimits,
+    "day-judgement": DayJudgement,
+    "day-plan": DayPlan,
+    "overnight-area": OvernightArea,
+    "plan": Plan,
+    "planned-stop": PlannedStop,
+    "manifest": RunManifest,
+    "manifest-document": ManifestDocument,
+    "request-amendment": RequestAmendment,
+    "request-record": RequestRecord,
+    "research-plan": ResearchPlan,
+    # The two of the seven unpublished contracts the agent writes itself.
+    "research-topic": ResearchTopic,
+    "research-candidate": ResearchCandidate,
+    "stop-alternative": StopAlternative,
+    "stop-hours": StopHours,
+    "stop-placement": StopPlacement,
+    # §3.1's two contracts: the readings the agent writes, and the candidate
+    # resolve-stops writes and save-stop-candidates takes back (D-55).
+    "stop-reading": StopReading,
+    "stop-readings": StopReadings,
+    "stop-candidate": StopCandidate,
+    "stop-candidates": StopCandidates,
+    "stage-proposal": StageProposal,
+    "stage-selection": StageSelection,
+    "stage-adjustment": StageAdjustment,
+    "source": Source,
+    "trip-request": TripRequest,
+    "worker-result": WorkerResult,
+    # What a worker is given, published beside worker-result in the run's
+    # contract folder (D-79).
+    "worker-brief": WorkerBrief,
+    "candidate-ranking": CandidateRanking,
+}

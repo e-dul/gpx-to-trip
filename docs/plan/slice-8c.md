@@ -666,6 +666,19 @@ its own), and `runs.py` over its module budget (part 3).
 
      Its former precondition, 7e task 11, is dropped: the lifecycle types are
      outside `models`, so they do not block the split.
+     **Done 2026-11-21:** `src/gpx_to_trip/models/`, the nine modules above
+     and `__init__.py` re-exporting every public name and holding `MODELS`;
+     `schema` output for every published model is byte-identical to the one
+     file's, compared against HEAD. The name dependencies moved four classes
+     from the table: `ResearchBudget`, `ClaimRule` and `ClaimFinding` are
+     `research`'s (nothing in `request` or `plan` names them), and
+     `StretchBackups` is `stops`', so `ranking` does not import `plan`.
+     `test_the_models_submodules_run_one_way` holds the direction beside
+     `test_no_import_cycle`; `test_suite_layout.py` counts `models` as one
+     module, tested by `test_models.py`. `models/stops.py` (892) and
+     `models/research.py` (860) are over `MODULE_LINES` (800), where the one
+     file was 3,512. Package 0.22.3, a patch: the unbudgeted-topic message
+     names `models/research.py`; no command, artifact or run record changed.
    - **d. The handlers take the shape** docs/development/tools.md § How a
      command is built states: parse, resolve, call, wrap. The list, the order
      and *Done when* are docs/plan/engineering.md § *The handlers take the

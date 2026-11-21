@@ -518,7 +518,7 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   will ride is planned on the default. The plan records which.
 - **Claims come from a fixed vocabulary** — `identity`, `access`,
   `visit_forms`, `hours`, `visit_minutes`, `water_available` (`CLAIMS` in
-  `models.py` gives each one's bar). What you want beyond them is the
+  `models/research.py` gives each one's bar). What you want beyond them is the
   candidate's `note`. Two topics may research one place for different claims,
   never the same claim (refused).
 - **The services' candidates are the ranking's triggers** (D-88). Each ranked

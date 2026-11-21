@@ -1,0 +1,681 @@
+"""The rider's request and its record: limits, facts, preferences, the amendments and the locks (§1)."""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Annotated, Any
+
+from pydantic import (
+    Field,
+    NonNegativeFloat,
+    PositiveFloat,
+    PositiveInt,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+
+from ..clock import zone
+from .base import (
+    MAX_LIST_ITEMS,
+    PLACE_REF_PATTERN,
+    BoundedText,
+    CategoryName,
+    OnDemandCategory,
+    OneLine,
+    OneLineList,
+    StrictModel,
+    _bounded_lines,
+    _bounded_text,
+    _one_line,
+)
+
+
+class DailyLimits(StrictModel):
+    """Soft preferences and hard limits for a riding day.
+
+    ``preferred_*`` fields may be exceeded with an explanation. ``max_*`` fields
+    are hard limits and must not be silently relaxed.
+    """
+
+    preferred_distance_km: NonNegativeFloat | None = None
+    max_distance_km: NonNegativeFloat | None = None
+    max_ascent_m: NonNegativeFloat | None = None
+    max_day_duration_h: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Hours the riding day may take: riding, breaks and the buffer, not the time off "
+            "the bike before or after it (D-39). A clock time the day must end by is "
+            "max_finish_time, not a duration worked out from it (D-74)."
+        ),
+    )
+    preferred_finish_time: dt.time | None = Field(
+        default=None,
+        description=(
+            "The clock time the rider would like the whole day to end by, time off the bike "
+            "and the buffer included (D-74)."
+        ),
+    )
+    max_finish_time: dt.time | None = Field(
+        default=None,
+        description=(
+            "The clock time the whole day must end by -- a train, a closing door -- time off "
+            "the bike and the buffer included (D-74)."
+        ),
+    )
+
+
+class RiderFacts(StrictModel):
+    """What the rider says about themselves that a tool computes with (D-54).
+
+    A field belongs here when the rider states it, a tool reads it, and neither
+    the route nor the run can derive it. A tool's own settings do not: they are
+    the agent's choice and are recorded per call in the manifest (D-45).
+    """
+
+    avg_speed_kmh: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "The rider's own average speed over their own terrain, where they state one. "
+            "It replaces the speed model's parameters rather than tuning them (A-05a); "
+            "None means the project's model applies."
+        ),
+    )
+    rest_minutes_per_hour: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Minutes the rider says they stop for each hour ridden, where they state a "
+            "pattern ('about ten minutes every hour'). It replaces A-12's hourly figure and "
+            "is the breaks' alone: the meal takes its own minutes beside it. None means "
+            "A-12's ten."
+        ),
+    )
+    rest_minutes_per_climb_step: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Minutes of rest the rider says each 200 m of climbing adds, where they state "
+            "it; zero says climbing adds none. It replaces A-12's climbing figure, and the "
+            "200 m step stays the project's. None means A-12's five."
+        ),
+    )
+    meal_minutes: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "How long the rider says a meal takes, where they state a length and no place "
+            "('a major meal ~30min'). It replaces A-12's 30 for the effort model's meal; a "
+            "meal at a named place is a stop line with its own minutes. Under A-12's "
+            "20-minute floor it stands and is reported (stop_time_below_effort_floor). "
+            "None means A-12's 30."
+        ),
+    )
+
+
+class RouteInterval(StrictModel):
+    """A spacing along the route, as a distance or as riding time: exactly one.
+
+    The closest existing type is ``DailyLimits``' pairs of figures, and it
+    cannot hold the invariant this exists for: **exactly one unit, the one the
+    rider used**. Riders state a spacing both ways ("a shop every 25 km",
+    "resupply about every 30 min"); turning one into the other is a reader's
+    arithmetic, done where a speed is known and reported there, never stored as
+    if stated. The spacing of ``StopRhythm``; any other
+    "every so often" the rider states takes the same shape.
+    """
+
+    km: PositiveFloat | None = None
+    minutes: PositiveFloat | None = None
+
+    @model_validator(mode="after")
+    def _one_unit(self) -> RouteInterval:
+        if (self.km is None) == (self.minutes is None):
+            raise ValueError(
+                "an interval takes km or minutes, exactly one: the unit the rider used"
+            )
+        return self
+
+
+class StopRhythm(StrictModel):
+    """A stop the rider wants every so often: how often, how long, and where (D-81).
+
+    The closest existing type is ``RouteInterval``, its spacing, and it cannot
+    hold the invariant this exists for: **a stated rhythm places stops of the
+    rider's length**, with the kind of place they asked for beside the
+    spacing. The spacing nests under ``every`` because ``RouteInterval`` has a
+    ``minutes`` of its own ("every 30 min"), which a stop's length beside it
+    would make ambiguous. One type serves the break and the resupply rhythm;
+    what an unstated length means is the field's, below. A record written
+    before 0.14.0 holds a bare interval as ``resupply_every`` and reads as
+    ``{every: <interval>}``: no minutes, so backups, which is what it meant then.
+    """
+
+    every: RouteInterval
+    minutes: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "The length of each stop, as the rider gave it ('quick 5min stops'). What None "
+            "means is the field's: break_every's is the effort budget's share, "
+            "resupply_every's no stop at all."
+        ),
+    )
+    prefer: list[CategoryName] = Field(
+        default_factory=list,
+        description=(
+            "The categories the stop should settle on where the stretch holds one, as the "
+            "discovery vocabulary names them: 'joined with resupply or viewpoint' is "
+            "[supplies, attraction]. A preference, read by the weight per purpose, never an "
+            "exclusion. Empty means the purpose's own: any for a break, supplies and food "
+            "for a resupply."
+        ),
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _bare_interval(cls, data: Any) -> Any:
+        # A pre-0.14.0 resupply_every holds the interval itself.
+        if isinstance(data, dict) and data and set(data) <= {"km", "minutes"}:
+            return {"every": data}
+        return data
+
+    @field_validator("prefer")
+    @classmethod
+    def _distinct(cls, value: list[str]) -> list[str]:
+        repeated = sorted({name for name in value if value.count(name) > 1})
+        if repeated:
+            raise ValueError(f"prefer names {', '.join(repeated)} more than once")
+        return value
+
+
+class RiderPreferences(StrictModel):
+    """What the rider wants the plan to offer, as they stated it (D-81).
+
+    The rule for a field here: the rider states it, and it shapes what the plan
+    offers -- not what the rider can ride (``limits``) or how they ride
+    (``rider``, D-54). Which fields a tool reads and which only the agent does:
+
+    - ``interests``, ``stop_preferences``: the agent only (D-62). No tool
+      matches the prose; ``save-research-plan`` echoes it.
+    - ``interest_categories``: ``resolve-stops``, ``rank-candidates`` and the
+      stop proposals order by it (D-53).
+    - ``extra_categories``: ``find-places-along-route`` fetches them beside
+      the first pass (D-84).
+    - ``declined_places``: ``save-research-plan`` refuses a plan carrying one,
+      stop placement never takes one, ``resolve-stops`` refuses a line naming
+      one, and ``validate-plan`` fails a stop holding one (D-67).
+    - ``resupply_every``: the stretch view of ``query-places``, and whether
+      ``propose-stages`` reads a supplies gap (D-88); with ``minutes``, stop
+      placement.
+    - ``break_every``: stop placement, in place of the effort model's marks
+      (D-81).
+    """
+
+    interests: OneLineList = Field(default_factory=list)
+    interest_categories: list[CategoryName] = Field(
+        default_factory=list,
+        description=(
+            "The place categories the rider prioritises, as the discovery vocabulary names "
+            "them: the agent maps the rider's words onto them ('lakes' is natural) and the "
+            "words stay in 'stated'. A priority, not an exclusion -- a category left out is "
+            "still searched and still eligible -- and it does not steer discovery, which "
+            "is extra_categories' (D-53, D-84). Empty means no priority."
+        ),
+    )
+    extra_categories: list[OnDemandCategory] = Field(
+        default_factory=list,
+        description=(
+            "The on-demand categories the rider's words ask discovery for, beside the first "
+            "pass it always searches: the agent maps them ('water every 20 km' is water, "
+            "'toilet stops' is toilets) and the words stay in 'stated'. overnight is fetched "
+            "for any request that is not a single day without being named. A category not "
+            "fetched reads as not searched, never as none found. Empty means the first pass."
+        ),
+    )
+    stop_preferences: OneLineList = Field(
+        default_factory=list,
+        description=(
+            "What the rider wants out of the stops themselves, in their own words: long "
+            "visits, or mostly riding along. §1 records it; no step here reasons about it. "
+            "It is not a figure and never becomes one -- it bears on whether to stop and on "
+            "which of several sourced durations to take, and a duration it scaled would be "
+            "a figure no source gave. A break rhythm or a break's length is break_every, "
+            "a resupply rhythm resupply_every, not a line here."
+        ),
+    )
+    declined_places: list[Annotated[str, Field(pattern=PLACE_REF_PATTERN)]] = Field(
+        default_factory=list,
+        max_length=MAX_LIST_ITEMS,
+        description=(
+            "Places the rider said they do not want, as OpenStreetMap refs ('way/123') the "
+            "agent read from their words, which stay in 'stated'. Kept across request "
+            "versions. Stop placement never takes one; save-research-plan, resolve-stops "
+            "and validate-plan refuse one."
+        ),
+    )
+    resupply_every: StopRhythm | None = Field(
+        default=None,
+        description=(
+            "How often the rider wants a shop within reach, in the unit they used. With "
+            "minutes, each interval is a resupply stop of that length in the day; without, "
+            "the shops are the backups every plan lists between its stops and the day holds "
+            "no time for them -- 'resupply about every 30 min as optional'. None means the "
+            "rider stated no rhythm, and propose-stages reads the day's supplies gaps for "
+            "\u00a74.1 (D-88)."
+        ),
+    )
+    break_every: StopRhythm | None = Field(
+        default=None,
+        description=(
+            "The rider's break rhythm: 'snack breaks joined with resupply or viewpoint every "
+            "28km' with 'quick 5min stops' is {every: {km: 28}, minutes: 5, prefer: "
+            "[supplies, attraction]}. It places the breaks in place of the effort model's "
+            "hourly marks; a rhythm without minutes takes the effort budget's share. None "
+            "means the effort model (A-12)."
+        ),
+    )
+
+    @field_validator("interests", "stop_preferences")
+    @classmethod
+    def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        return _bounded_lines(value, str(info.field_name))
+
+    def declined_keys(self) -> set[tuple[str, int]]:
+        """``declined_places`` as (osm_type, osm_id) pairs, the key placement matches on."""
+        keys: set[tuple[str, int]] = set()
+        for ref in self.declined_places:
+            osm_type, _, osm_id = ref.partition("/")
+            keys.add((osm_type, int(osm_id)))
+        return keys
+
+    @field_validator("interest_categories", "extra_categories", "declined_places")
+    @classmethod
+    def _check_distinct(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        repeated = sorted({name for name in value if value.count(name) > 1})
+        if repeated:
+            raise ValueError(f"{info.field_name} names {', '.join(repeated)} more than once")
+        return value
+
+
+class SpareTimeTaken(StrictModel):
+    """Minutes of a day's room the rider agreed to fill, and the lines that place them (D-68).
+
+    The closest existing type is a ``mandatory_stops`` line, and it cannot hold
+    the invariant this exists for: **an amount the rider agreed to, kept apart
+    from where it went** -- the lines say where, this says how much and in whose
+    words, so a plan that drops a line, or never gets one, is caught against the
+    figure rather than read as a plan with fewer stops (D-68).
+    """
+
+    day: PositiveInt
+    minutes: PositiveFloat = Field(description="The minutes the rider agreed to, their figure.")
+    stated: BoundedText = Field(
+        description="The rider's own words agreeing, quoted: 'yes, 20 min'.",
+    )
+    lines: OneLineList = Field(
+        default_factory=list,
+        description=(
+            "The mandatory_stops lines, verbatim, that place these minutes: §5's proposal "
+            "the rider said yes to (D-83's '20 min in Świdnica'). save-plan refuses a plan "
+            "whose stops answering them hold fewer minutes, spare_time_not_placed."
+        ),
+    )
+    released: BoundedText | None = Field(
+        default=None,
+        description=(
+            "The rider's own words giving the minutes up, as a released lock is given up "
+            "(D-72): with them, the plan need not place the minutes."
+        ),
+    )
+
+
+class TripRequest(StrictModel):
+    """The user's request: route, dates, limits, and fixed decisions.
+
+    Every free-text field here is untrusted input. It is checked at this
+    boundary rather than wherever it is later used, because it reaches several
+    places — agent context, a worker brief, the report — and each of them would
+    otherwise have to remember (D-18). The text is bounded and rejected, never
+    rewritten: §1 requires the user's constraints to be recorded as given.
+    """
+
+    title: OneLine
+    track: OneLine = Field(description="Path to the GPX track used as the route backbone.")
+    start_date: dt.date | None = None
+    days: PositiveInt | None = None
+    default_start_time: dt.time = Field(
+        description="Start time for riding days without an explicit override."
+    )
+    start_time_overrides: dict[int, dt.time] = Field(
+        default_factory=dict,
+        description="Day number to start time, for days that differ from the default.",
+    )
+    time_zone: OneLine | None = Field(
+        default=None,
+        description=(
+            "The IANA zone every clock time of the trip is in, e.g. 'Europe/Warsaw' (A-03). "
+            "Read where a time is computed rather than given -- the sun's -- and None leaves "
+            "those unknown. Assumed from the route's country unless the rider names it."
+        ),
+    )
+    limits: DailyLimits = Field(default_factory=DailyLimits)
+    rider: RiderFacts = Field(
+        default_factory=RiderFacts,
+        description=(
+            "Rider facts that a tool reads, each one stated by the rider and never assumed (D-54)."
+        ),
+    )
+    preferences: RiderPreferences = Field(
+        default_factory=RiderPreferences,
+        description=(
+            "What the rider wants the plan to offer: interests, priorities, declined places, "
+            "a resupply rhythm. Each stated by the rider and never assumed."
+        ),
+    )
+    mandatory_stops: OneLineList = Field(default_factory=list)
+    locked_decisions: OneLineList = Field(
+        default_factory=list,
+        description="Decisions the user has accepted; corrections must preserve these.",
+    )
+    spare_time_taken: list[SpareTimeTaken] = Field(
+        default_factory=list,
+        description=(
+            "Each day's room the rider agreed to fill at §4.1, with their figure and words "
+            "and the stop lines placing it (D-68). Each entry quotes the rider itself, so "
+            "it needs no 'stated' key of its own."
+        ),
+    )
+    notes: BoundedText | None = None
+
+    @model_validator(mode="after")
+    def _spare_time_lines_are_stops(self) -> TripRequest:
+        """A line placing agreed minutes is a stop line of this request, until released."""
+        for taken in self.spare_time_taken:
+            if taken.released is not None:
+                continue
+            missing = [line for line in taken.lines if line not in self.mandatory_stops]
+            if missing:
+                raise ValueError(
+                    f"spare_time_taken for day {taken.day} names "
+                    f"{', '.join(repr(line) for line in missing)}, which mandatory_stops does "
+                    "not hold. The lines placing the minutes are stop lines, verbatim."
+                )
+        days = [taken.day for taken in self.spare_time_taken]
+        if len(days) != len(set(days)):
+            raise ValueError("spare_time_taken holds a day more than once: one entry per day")
+        return self
+
+    @field_validator("time_zone")
+    @classmethod
+    def _known_zone(cls, value: str | None) -> str | None:
+        if value is not None:
+            zone(value)  # raises with the reason where the system knows no such zone
+        return value
+
+    @field_validator("title", "track")
+    @classmethod
+    def _check_line(cls, value: str, info: ValidationInfo) -> str:
+        return _one_line(value, str(info.field_name))
+
+    @field_validator("mandatory_stops", "locked_decisions")
+    @classmethod
+    def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        return _bounded_lines(value, str(info.field_name))
+
+    @field_validator("mandatory_stops", "locked_decisions")
+    @classmethod
+    def _check_lines_distinct(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        """A line §3.1 resolves appears once: its candidate's id is derived from it."""
+        repeated = sorted({line for line in value if value.count(line) > 1})
+        if repeated:
+            raise ValueError(
+                f"{info.field_name} holds {', '.join(repr(line) for line in repeated)} more "
+                "than once. Ask the rider whether they meant one stop or two, and record "
+                "two in words that tell them apart."
+            )
+        return value
+
+    @field_validator("notes")
+    @classmethod
+    def _check_text(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else _bounded_text(value, str(info.field_name))
+
+    def start_time_for(self, day: int) -> dt.time:
+        """Start time for ``day``, falling back to the default."""
+        return self.start_time_overrides.get(day, self.default_start_time)
+
+
+# The request fields a provenance key may reach one level into, as in
+# 'limits.max_day_duration_h' or 'preferences.interests': the ones holding
+# several values the rider states separately.
+NESTED_REQUEST_FIELDS: dict[str, type[StrictModel]] = {
+    "limits": DailyLimits,
+    "rider": RiderFacts,
+    "preferences": RiderPreferences,
+}
+
+
+class Derivation(StrictModel):
+    """A request value the agent worked out from the rider's words (D-69).
+
+    The closest existing type is ``RequestRecord.stated``'s value, one quote per
+    field, and it cannot hold the invariant this exists for: **the words and
+    the step from them to the value, kept apart**. "Starting around 9:00" and
+    "before train ~17:00h" are the rider's; 8 hours is the agent's arithmetic
+    on them. Filed as a quote, the figure reads as the rider's own; filed as an
+    assumption, it reads as the agent's guess. It is neither.
+    """
+
+    from_words: list[str] = Field(
+        min_length=1,
+        description="The rider's own words the value was worked out from, each quoted.",
+    )
+    reasoning: str = Field(
+        min_length=1,
+        description="How the value follows from those words, in one sentence.",
+    )
+
+    @field_validator("from_words")
+    @classmethod
+    def _check_quotes(cls, value: list[str]) -> list[str]:
+        for text in value:
+            if not text.strip():
+                raise ValueError("a quote in from_words is empty")
+            _bounded_text(text, "derived.from_words")
+        return value
+
+    @field_validator("reasoning")
+    @classmethod
+    def _check_reasoning(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("reasoning is empty: a derivation says how the value follows")
+        _bounded_text(value, "derived.reasoning")
+        return value
+
+
+class LockRelease(StrictModel):
+    """A locked decision the rider gave up, with their words giving it up (D-72).
+
+    The closest existing type is ``RequestRecord.stated``'s value, a quote per
+    request field, and it cannot hold the invariant this exists for: **a lock
+    that is absent from this version and present in the one before, named with
+    the words that removed it**. A quote accounts for a value the request
+    carries; a released lock is one it no longer carries, so there is no field
+    left for a quote to sit under.
+    """
+
+    line: OneLine = Field(
+        description="The locked_decisions line released, verbatim as the previous version held it."
+    )
+    words: str = Field(
+        min_length=1,
+        description="The rider's own words releasing it, quoted rather than paraphrased.",
+    )
+
+    @field_validator("words")
+    @classmethod
+    def _check_words(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("words is empty: a lock is released by the rider, in their words")
+        _bounded_text(value, "released.words")
+        return value
+
+
+class RequestAmendment(StrictModel):
+    """A correction to the run's newest request record: the fields it changes, and why.
+
+    The closest existing type is :class:`RequestRecord`, and it cannot hold the
+    invariant this exists for: **a partial request, whose every changed value
+    carries its own provenance**. A whole record restates what did not change,
+    and a recorded run made each correction by loading the previous record
+    and editing it: ``notes`` grew by concatenation, and a quote the correction
+    made false survived beside the new value. Here a field not named is carried
+    verbatim, a field named is replaced -- ``limits``, ``rider`` and
+    ``preferences`` one level into them -- and ``save-request --amend`` refuses a changed value whose
+    words are not in the amendment, so an old quote never covers a new figure.
+    """
+
+    request: dict[str, Any] = Field(
+        description=(
+            "The request fields this correction changes, each with its whole new value; "
+            "limits, rider and preferences take only the keys that change. A field not named keeps the "
+            "previous version's value. null or an empty list clears a field."
+        )
+    )
+    stated: dict[str, str] = Field(
+        default_factory=dict, description="As RequestRecord.stated, for the changed fields."
+    )
+    assumed: dict[str, str] = Field(
+        default_factory=dict, description="As RequestRecord.assumed, for the changed fields."
+    )
+    derived: dict[str, Derivation] = Field(
+        default_factory=dict, description="As RequestRecord.derived, for the changed fields."
+    )
+    open_questions: OneLineList | None = Field(
+        default=None,
+        description="The open questions now, replacing the previous list; null keeps it.",
+    )
+    released: list[LockRelease] = Field(
+        default_factory=list, description="As RequestRecord.released (D-72)."
+    )
+    source: str | None = Field(
+        default=None,
+        description="Where the correction's words arrived; null keeps the previous source.",
+    )
+
+
+def _check_request_key(key: str, account: str) -> None:
+    """A provenance key names a request field, or one level into a nested one."""
+    field, _, sub = key.partition(".")
+    if field not in TripRequest.model_fields:
+        raise ValueError(
+            f"{account} names {key!r}, which is not a request field. "
+            f"Known: {', '.join(sorted(TripRequest.model_fields))}."
+        )
+    if not sub:
+        return
+    nested = NESTED_REQUEST_FIELDS.get(field)
+    if nested is None or sub not in nested.model_fields:
+        known = ", ".join(
+            f"{name}.{inner}"
+            for name, model in NESTED_REQUEST_FIELDS.items()
+            for inner in model.model_fields
+        )
+        raise ValueError(
+            f"{account} names {key!r}, which is not a field one level into a request "
+            f"field. Known: {known}."
+        )
+
+
+class RequestRecord(StrictModel):
+    """The request as §1 established it, with where every value came from.
+
+    A rider does not write JSON. §1 takes "the user's own words" and the agent
+    turns them into a request, which leaves one question that matters more than
+    the structure: which of these values did the rider actually give? A limit
+    the agent supplied and a limit the rider stated read identically in a
+    `TripRequest`, and the whole of §1 is the instruction not to plan around a
+    silence.
+
+    So every field the request sets is accounted for here -- quoted in
+    ``stated``, labelled in ``assumed``, or worked out from the rider's words
+    in ``derived`` -- and `save-request` refuses a record that leaves one
+    unaccounted. That turns "the agent did not invent a limit" from a promise
+    into a check (D-42, D-69).
+    """
+
+    request: TripRequest
+    stated: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Request field name -- or one level into limits, rider or preferences, as in "
+            "'preferences.interests' -- to the rider's own words it came from, quoted rather "
+            "than paraphrased. §1 records a constraint as given, and a paraphrase is the "
+            "agent's reading of it."
+        ),
+    )
+    assumed: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Request field name, or a dotted key as in 'stated', to why this value was "
+            "assumed, as the labelled assumption "
+            "it has to become in the plan (R-03, A-11). A value with no reason is the "
+            "silence §1 forbids planning around."
+        ),
+    )
+    derived: dict[str, Derivation] = Field(
+        default_factory=dict,
+        description=(
+            "Request field name -- or one level into limits, rider or preferences, as in "
+            "'limits.max_day_duration_h' -- to the rider's words a value was worked out from "
+            "and how (D-69): '09:00 start' and 'train ~17:00' give an 8 h day, which is the "
+            "agent's arithmetic on the rider's words, neither a quote nor an assumption. A "
+            "dotted key accounts for that one value and takes precedence over a quote for "
+            "the whole field."
+        ),
+    )
+    open_questions: OneLineList = Field(
+        default_factory=list,
+        description=(
+            "What the rider still has to answer. A gap recorded here is not an obstacle to "
+            "saving the record -- planning may legitimately start with questions open -- "
+            "but it travels into the plan rather than being settled by the planner."
+        ),
+    )
+    source: str | None = Field(
+        default=None,
+        description=(
+            "Where the rider's words arrived: a conversation, a message, a file they wrote. "
+            "Named so a reader can tell a request the rider typed from one drafted for them."
+        ),
+    )
+    released: list[LockRelease] = Field(
+        default_factory=list,
+        description=(
+            "Each locked_decisions line of the run's previous request version that this one "
+            "no longer carries, with the rider's words releasing it. save-request refuses a "
+            "version that drops a lock without naming it here (D-72)."
+        ),
+    )
+
+    @field_validator("stated", "assumed")
+    @classmethod
+    def _check_provenance(cls, value: dict[str, str], info: ValidationInfo) -> dict[str, str]:
+        for field, text in value.items():
+            _check_request_key(field, str(info.field_name))
+            if not text.strip():
+                raise ValueError(
+                    f"{info.field_name}[{field!r}] is empty. A field is accounted for by "
+                    "what the rider said or by why it was assumed, never by a blank."
+                )
+            _bounded_text(text, f"{info.field_name}[{field}]")
+        return value
+
+    @field_validator("derived")
+    @classmethod
+    def _check_derived_keys(cls, value: dict[str, Derivation]) -> dict[str, Derivation]:
+        for key in value:
+            _check_request_key(key, "derived")
+        return value
+
+    @field_validator("open_questions")
+    @classmethod
+    def _check_questions(cls, value: list[str]) -> list[str]:
+        return _bounded_lines(value, "open_questions")

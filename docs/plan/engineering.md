@@ -660,38 +660,6 @@ here. Measured 2026-11-21, 24 functions in `cli/` over `HANDLER_LINES` (60):
 in its core module's test file. The budget stays a warning, not the measure.
 Re-measured when the work starts, not taken from this list.
 
-### `models` is one file of 2,131 lines (1,768 on 2026-11-12) — split it into a package by topic
-
-Measured 2026-11-12: 36 classes, imported from 27 places. One file hides the
-coupling between them — any class uses any other without an import, so
-`Plan` → `PlannedStop` → `StopPlacement` is free and nowhere stated — and every
-slice edits the same file. Agreed (owner, 2026-11-12) as a split, not in
-slice 7e (docs/plan/history.md).
-
-| Module | Classes |
-|---|---|
-| `base` | `StrictModel`, the text bounds and their validators, `StopKind`, `OsmType`, `CategoryName` |
-| `request` | `DailyLimits`, `RiderFacts`, `TripRequest`, `RequestRecord` |
-| `sources` | `Source` |
-| `stops` | `NearestCandidate`, the `Stop*` components, `StopAlternative`, `PlannedStop`, §3.1's contracts |
-| `plan` | `OvernightArea`, `DayPlan`, `Plan`, `DayJudgement` |
-| `research` | `ResearchBudget`, `Candidate`, `CandidateFinding`, `MergedCandidate(s)`, `ResearchCandidate`, `ResearchTopic`, `ResearchPlan`, `WorkerResult` |
-| `manifest` | `ManifestDocument`, `RunManifest` |
-
-- **The direction is one-way**: `base` ← `request`, `sources`, `stops` ←
-  `plan`, `research`; `manifest` needs only `base`. Unverified field by field —
-  a cycle found while moving is resolved by moving the class, not by a
-  `TYPE_CHECKING` import.
-- **A pure move.** `models/__init__.py` re-exports the public names and holds
-  `MODELS`, so no import site changes and `schema` publishes the same set.
-- **Done when** `tests/repo/test_architecture.py` asserts that `models.base`
-  imports no sibling and that the submodules form no cycle, and
-  docs/development/architecture.md § The package and § models name the submodules.
-- **When: after slice 7e (docs/plan/history.md) task 11**, which removes the stop types
-  `evaluate-day` and `match-stops` exist for — so the `stops` group is moved
-  once, in its final shape — and with or before § *Stop and place models — the
-  outlook*'s place reference, which lands in it.
-
 ## The interface
 
 ### Options declared more than once

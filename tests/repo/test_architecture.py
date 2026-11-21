@@ -68,12 +68,14 @@ def _module_of(name: str, modules: set[str]) -> str | None:
     return None
 
 
+PATHS = {_name(path): path for path in sorted(PACKAGE.rglob("*.py"))}
+
+
 def _graph() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    paths = sorted(PACKAGE.rglob("*.py"))
     raw: dict[str, set[str]] = {}
     external: dict[str, set[str]] = {}
-    for path in paths:
-        raw[_name(path)], external[_name(path)] = _imports(path)
+    for name, path in PATHS.items():
+        raw[name], external[name] = _imports(path)
     modules = set(raw)
     graph = {
         module: {
@@ -180,11 +182,7 @@ def test_only_runs_lists_a_run_directory():
     ``workers/`` was once counted as a research plan. ``runs`` alone may list
     the directory: it assigns the numbers the rows record.
     """
-    listing = {
-        module: calls
-        for module in CORE - {"runs"}
-        if (calls := _listings(PACKAGE / f"{module}.py"))
-    }
+    listing = {module: calls for module in CORE - {"runs"} if (calls := _listings(PATHS[module]))}
     assert not listing
 
 
@@ -230,8 +228,18 @@ def test_only_runs_gpx_io_and_the_cache_read_or_write_files():
     run's to resolve (D-43).
     """
     touching = {
-        module: calls
-        for module in CORE - FILE_MODULES
-        if (calls := _file_calls(PACKAGE / f"{module}.py"))
+        module: calls for module in CORE - FILE_MODULES if (calls := _file_calls(PATHS[module]))
     }
     assert not touching
+
+
+def test_the_models_submodules_run_one_way():
+    """``models.base`` imports no sibling, and no submodule imports the package.
+
+    The package re-exports every submodule, so a submodule importing it would
+    be a cycle through ``models``; ``test_no_import_cycle`` holds the rest.
+    """
+    submodules = {module for module in GRAPH if module.startswith("models.")}
+    assert "models.base" in submodules
+    assert not GRAPH["models.base"] & submodules
+    assert not {module for module in submodules if "models" in GRAPH[module]}

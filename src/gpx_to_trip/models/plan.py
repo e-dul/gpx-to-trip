@@ -1,0 +1,255 @@
+"""The plan: its days, overnight areas, unresolved stops, and the agent's judgement of a day."""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Any
+
+from pydantic import (
+    Field,
+    NonNegativeFloat,
+    PositiveInt,
+    ValidationInfo,
+    field_validator,
+)
+from pydantic.json_schema import SkipJsonSchema
+
+from .base import (
+    MAX_LIST_ITEMS,
+    BoundedText,
+    BoundedTextList,
+    OneLine,
+    StopVerdict,
+    StrictModel,
+    _bounded_text,
+)
+from .request import (
+    TripRequest,
+)
+from .sources import (
+    Source,
+)
+from .stops import (
+    PlannedStop,
+    StretchBackups,
+)
+
+
+class OvernightArea(StrictModel):
+    """A suggested overnight *area*.
+
+    This never asserts that suitable accommodation exists or is available, which
+    is why there is no field for a specific property, price, or booking.
+    """
+
+    area: str
+    rationale: str | None = None
+    at_km: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+
+
+class DayPlan(StrictModel):
+    """One riding day of the plan."""
+
+    day: PositiveInt
+    date: dt.date | None = None
+    start_time: dt.time | None = Field(
+        default=None,
+        description="Required for a valid plan; None marks it as still unresolved.",
+    )
+    start_km: NonNegativeFloat
+    end_km: NonNegativeFloat
+    distance_km: NonNegativeFloat
+    ascent_m: NonNegativeFloat | None = None
+    stops: list[PlannedStop] = Field(default_factory=list)
+    overnight: OvernightArea | None = None
+    backups: list[StretchBackups] | None = Field(
+        default=None,
+        description=(
+            "Per stretch between the day's stops, the food and supplies discovered in it, "
+            "by detour and capped (D-88, A-20). None where nothing computed them "
+            "-- a day placed without a discovery pass, or a plan saved before 0.14.0 -- which "
+            "is not a day without backups."
+        ),
+    )
+    boundary_reason: BoundedText | None = Field(
+        default=None,
+        description=(
+            "Why this day ends where it does, in the agent's words, where it is more than a "
+            "kilometre from the preferred distance either way: the climbing that pays for a "
+            "short day, the overnight area a long one had to reach, the rider's own boundary, "
+            "the route's end (procedure \u00a74, R-07). validate-plan warns where such a day "
+            "has none."
+        ),
+    )
+    schedule: dict[str, object] | None = Field(
+        default=None, description="Output of evaluate_day, including its assumptions."
+    )
+    assumptions: BoundedTextList = Field(default_factory=list)
+    uncertainties: BoundedTextList = Field(default_factory=list)
+    provisional: bool = Field(
+        default=False,
+        description=(
+            "True when this day rests on something still unresolved, so its figures are "
+            "not to be acted on as planned. It is a state, not a caveat: `uncertainties` "
+            "says what to note about a day, this says the day is not finished. A "
+            "provisional day must say in `uncertainties` which unresolved item makes it "
+            "so (procedure §6)."
+        ),
+    )
+
+
+class UnresolvedStop(StrictModel):
+    """A rider-named line the plan does not answer with a stop, and why.
+
+    The closest existing type is a plan's ``open_questions``, and it cannot
+    hold the invariant this exists for: **which candidate is unanswered, by
+    its id**, so a check can account for every line §3.1 resolved without
+    searching prose for the rider's words.
+    """
+
+    candidate_id: OneLine
+    reason: OneLine = Field(
+        description="Why no stop answers it -- what was found, and what the rider is asked."
+    )
+
+
+class Plan(StrictModel):
+    """A versioned trip plan.
+
+    Material changes create a new version rather than mutating an existing one.
+    """
+
+    version: PositiveInt = 1
+    created_at: dt.datetime | None = None
+    title: str
+    request: TripRequest
+    route_summary_path: str | None = Field(
+        default=None, description="Path to the saved route summary this plan was built on."
+    )
+    days: list[DayPlan] = Field(default_factory=list)
+    # Written by save-plan from the stage proposal its days were built from,
+    # once per trip (D-94), so it is left out of the schema the agent writes a
+    # plan against.
+    pacing: SkipJsonSchema[dict[str, Any] | None] = Field(
+        default=None,
+        description=(
+            "The trip's pacing the days were built at, as the stage proposal records it: one "
+            "per trip, never per day. None for a plan that lists its own days."
+        ),
+    )
+    sources: list[Source] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+    open_questions: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What is still unanswered, each as the question it is. A preference or a "
+            "decision belongs here only as a question actually put to the rider, with the "
+            "consequence of either answer; it is not a substitute for asking (procedure "
+            "\u00a76). A fact nobody has settled is a verification_task instead, naming what "
+            "would settle it."
+        ),
+    )
+    verification_tasks: list[str] = Field(default_factory=list)
+    unresolved_stops: list[UnresolvedStop] = Field(
+        default_factory=list,
+        description=(
+            "Every stop candidate the plan does not answer with a stop, by its id. Together "
+            "with the stops' candidate_id it accounts for every line §3.1 resolved; a line "
+            "in neither has been dropped (D-56)."
+        ),
+    )
+
+    def source_ids(self) -> set[str]:
+        """Identifiers of every recorded source."""
+        return {source.id for source in self.sources}
+
+    def researched_stops(self) -> list[tuple[DayPlan, PlannedStop, StopVerdict]]:
+        """Each stop that makes a claim about a place, with D-29's verdict on it.
+
+        ``validate-plan`` and the report both read this, so the report marks a
+        lead exactly where ``claims_verified_or_leads`` finds one (D-29). A
+        stop a rule placed (``derived``) and a line §3.1 resolved to a
+        position make no claim about a place, and are left out.
+        """
+        sources = {source.id: source for source in self.sources}
+        stops: list[tuple[DayPlan, PlannedStop, StopVerdict]] = []
+        for day in self.days:
+            for stop in day.stops:
+                if stop.derived or stop.resolution == "position":
+                    continue
+                cited = [sources[i] for i in stop.source_ids if i in sources]
+                verdicts = [source.verifies(day.date) for source in cited]
+                verdict: StopVerdict
+                if not cited:
+                    verdict = "unsourced"
+                elif True in verdicts:
+                    verdict = "verified"
+                elif None in verdicts:
+                    verdict = "untestable"
+                else:
+                    verdict = "lead"
+                stops.append((day, stop, verdict))
+        return stops
+
+
+class DayJudgement(StrictModel):
+    """What a day carries that no tool can calculate: the reading of it.
+
+    Assembly separates the figures from the judgement. Every number in a day
+    comes from the documents the run already holds, and everything in this
+    model is something a person or an agent decided and has to be accountable
+    for -- which is why it arrives as its own structured input rather than as
+    prose typed beside the figures. A misspelled field is rejected here for
+    the same reason it is in ``TripRequest``: this text reaches the plan, the
+    report and the checks.
+    """
+
+    date: dt.date | None = None
+    assumptions: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What the day rests on that nobody has settled -- about the world, not about "
+            "the rider. A preference the rider has not stated and a decision that is "
+            "theirs are asked, not filed here: they are settled in a sentence for "
+            "nothing, and recording one as an uncertainty makes the plan read as blocked "
+            "on the route while it waits on a question nobody put (procedure \u00a76)."
+        ),
+    )
+    overnight: OvernightArea | None = None
+    boundary_reason: BoundedText | None = Field(
+        default=None,
+        description=(
+            "Why this day ends where it does, in the agent's words, where it is more than a "
+            "kilometre from the preferred distance either way: the climbing that pays for a "
+            "short day, the overnight area a long one had to reach, the rider's own boundary, "
+            "the route's end (procedure \u00a74, R-07). validate-plan warns where such a day "
+            "has none."
+        ),
+    )
+    provisional: bool = Field(
+        default=False,
+        description=(
+            "True when the day rests on something unresolved. The unresolved item has to "
+            "be named in uncertainties; validate-plan reports a provisional day that names "
+            "no blocker."
+        ),
+    )
+
+    @field_validator("assumptions", "uncertainties")
+    @classmethod
+    def _check_entries(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        """Bounded in count and in length, but not to one line each.
+
+        Unlike a request's fields, these are the agent's own explanation and
+        they reach a reader through the report, where an uncertainty that has
+        to say what was searched, over what stretch, and what that does not
+        establish does not fit in a line. So ``_bounded_text`` per entry: the
+        structural bound stays, the editorial one would truncate a reason.
+        """
+        field = str(info.field_name)
+        if len(value) > MAX_LIST_ITEMS:
+            raise ValueError(f"{field} holds more than {MAX_LIST_ITEMS} entries")
+        return [_bounded_text(entry, f"{field}[{index}]") for index, entry in enumerate(value)]

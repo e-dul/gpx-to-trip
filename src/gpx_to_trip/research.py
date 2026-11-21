@@ -203,7 +203,7 @@ def apply_budget(
                     f"{', '.join(unbudgeted)}, and the plan states none. An unbudgeted topic "
                     "is a topic whose spend is unknown, not one allowed to spend nothing, so "
                     "it is refused rather than allocated zero. Add the worker to the budget "
-                    "in models.py, or state the quota in the plan."
+                    "in models/research.py, or state the quota in the plan."
                 ),
                 detail={
                     "budget": budget.name,

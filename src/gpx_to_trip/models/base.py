@@ -1,0 +1,106 @@
+"""What every model shares: ``StrictModel``, the text bounds and their validators (D-18), and the vocabularies the other topics name."""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+)
+
+from ..places import CATEGORIES, ON_DEMAND
+
+StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
+OsmType = Literal["node", "way", "relation"]
+ResearchDepth = Literal["deep", "shallow"]
+SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
+SourceTier = Literal["official", "crowd_sourced", "editorial", "derived", "unknown"]
+# The fixed vocabulary of what research settles about a place (D-76). A
+# planner's wish beyond these is a candidate's question, not a new claim: the
+# checks key on the claim, so free text would make every check a fold.
+Claim = Literal["identity", "access", "visit_forms", "hours", "visit_minutes", "water_available"]
+# What is known of one claim about one place. ``unasked`` is never written: it
+# is what a claim no finding carries reads as. ``not_applicable`` is *no hours
+# apply* -- a park, a ruin seen from the road -- which is neither a lead nor
+# verified. A closure is ``contradicted`` on identity or access.
+ClaimStatus = Literal["unasked", "lead", "confirmed", "contradicted", "not_found", "not_applicable"]
+# D-29's reading of one researched stop's cited sources against its day:
+# ``untestable`` is an official, used, retrieved source whose period cannot be
+# tested, and ``unsourced`` a stop that cites no source the plan holds.
+StopVerdict = Literal["verified", "lead", "untestable", "unsourced"]
+
+
+class StrictModel(BaseModel):
+    """Base model that rejects unknown fields.
+
+    A typo in a persisted artifact or a worker result should fail loudly rather
+    than be silently dropped.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# Caps on free text arriving from outside. They are structural, not editorial:
+# the request's words reach agent context and worker briefs, where a field that
+# can carry line breaks can carry something that reads as a new instruction,
+# and a field with no length bound can crowd out the brief around it.
+MAX_LINE_CHARS = 300
+MAX_TEXT_CHARS = 4000
+MAX_LIST_ITEMS = 50
+
+
+# The same bounds as types, so that they travel with the field they bind and
+# reach ``schema --model``. The validators below still run: they reject line
+# breaks and control characters, which no JSON Schema keyword states. What was
+# missing is the length, which the skill calls part of the contract and which
+# both independent passes exceeded on their first attempt -- against a limit
+# the published schema did not mention.
+OneLine = Annotated[str, Field(max_length=MAX_LINE_CHARS)]
+BoundedText = Annotated[str, Field(max_length=MAX_TEXT_CHARS)]
+OneLineList = Annotated[list[OneLine], Field(max_length=MAX_LIST_ITEMS)]
+BoundedTextList = Annotated[list[BoundedText], Field(max_length=MAX_LIST_ITEMS)]
+
+
+def _one_line(value: str, field: str) -> str:
+    """Reject text that cannot be a single line, rather than repairing it.
+
+    Repairing would change the user's words, which §1 requires to be recorded
+    as given. A refusal says which field and why; a silent strip would not.
+    """
+    if len(value) > MAX_LINE_CHARS:
+        raise ValueError(f"{field} is longer than {MAX_LINE_CHARS} characters")
+    if any(character in value for character in "\r\n"):
+        raise ValueError(f"{field} must be a single line; it contains a line break")
+    if any(ord(character) < 32 and character != "\t" for character in value):
+        raise ValueError(f"{field} contains control characters")
+    return value
+
+
+def _bounded_text(value: str, field: str) -> str:
+    """Multi-line text, bounded in length and free of control characters."""
+    if len(value) > MAX_TEXT_CHARS:
+        raise ValueError(f"{field} is longer than {MAX_TEXT_CHARS} characters")
+    if any(ord(character) < 32 and character not in "\t\r\n" for character in value):
+        raise ValueError(f"{field} contains control characters")
+    return value
+
+
+def _bounded_lines(values: list[str], field: str) -> list[str]:
+    """A list of single-line entries, bounded in count."""
+    if len(values) > MAX_LIST_ITEMS:
+        raise ValueError(f"{field} holds more than {MAX_LIST_ITEMS} entries")
+    return [_one_line(value, f"{field}[{index}]") for index, value in enumerate(values)]
+
+
+# A category as the discovery pass names it. The names are the vocabulary
+# `places` owns, so the schema publishes them as an enum and a caller can see
+# what is accepted rather than learning it from a refusal (D-53).
+CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
+
+# A category discovery fetches only where the request asks for it (D-84); the first pass is searched whatever the request says.
+OnDemandCategory = Literal[ON_DEMAND]  # type: ignore[valid-type]
+
+# An OpenStreetMap object as a ranking and a research candidate name it.
+PLACE_REF_PATTERN = r"^(node|way|relation)/[1-9][0-9]*$"

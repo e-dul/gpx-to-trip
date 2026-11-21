@@ -1,0 +1,287 @@
+"""§4's stage proposal, the selection of a variant, and §6's adjustment of it (D-57, D-60)."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import (
+    Field,
+    NonNegativeFloat,
+    NonNegativeInt,
+    PositiveInt,
+    model_validator,
+)
+
+from .base import (
+    BoundedText,
+    OneLine,
+    OsmType,
+    StrictModel,
+)
+from .plan import (
+    DayPlan,
+)
+from .stops import (
+    SettlementGroup,
+    StopSpan,
+)
+
+StageStrategy = Literal["preferred", "balanced", "long-first", "short-first"]
+
+
+class StageArea(StrictModel):
+    """An overnight area along the route: a run of bins holding overnight candidates.
+
+    The closest existing type is :class:`OvernightArea`, and it cannot hold the
+    invariant this exists for: **where along the route the area lies and what it
+    holds, as figures** -- an ``OvernightArea`` is the plan's suggestion, named
+    for the rider, and carries no extent, no count and no isolation.
+    """
+
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    candidates: NonNegativeInt = Field(description="Overnight candidates found in its bins.")
+    isolated: bool = Field(description="True where the area is a single bin.")
+    nearest_offset_m: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Straight-line offset of its nearest candidate from the track; what reaching it "
+            "costs is the stage's to derive (D-49)."
+        ),
+    )
+
+
+class DayCharacteristics(StrictModel):
+    """One day of a stage variant, as figures the code can establish.
+
+    The closest existing type is :class:`DayPlan`, and it cannot hold the
+    invariant this exists for: **how a day compares** -- to the preferred
+    distance, to the route's mean climbing, to the areas it could have ended in
+    -- which is the variant's to state and not the plan's. The reason a day
+    misses the preferred distance is the agent's sentence, written as the plan
+    day's ``boundary_reason`` (D-57).
+    """
+
+    day: PositiveInt
+    preferred_delta_km: float | None = Field(
+        default=None,
+        description=(
+            "The day's distance less the preferred distance: negative short, positive long. "
+            "None where the request states no preferred distance."
+        ),
+    )
+    ascent_vs_mean_m: float | None = Field(
+        default=None,
+        description=(
+            "The day's ascent less the route's mean ascent per day. None where any of the "
+            "day's climbing is unmeasured."
+        ),
+    )
+    steepest_from_km: NonNegativeFloat | None = None
+    steepest_to_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="The bin of the day with the most climbing. None where none is measured.",
+    )
+    overnight: StageArea | None = Field(
+        default=None, description="The area the day ends in. None for the last day."
+    )
+    previous_area_to_km: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "For a day ending past its target, where the nearest area before the target "
+            "ends -- what a shorter day would have ended in. None where there is none."
+        ),
+    )
+    settlements: list[SettlementGroup] = Field(
+        default_factory=list,
+        description=(
+            "The proposal's windows overlapping the day that carry a settlement label, grouped "
+            "by it: one entry per name, however many categories' windows carry it. A window "
+            "with no node in its span is in no group (D-83)."
+        ),
+    )
+
+
+class StageVariant(StrictModel):
+    """One complete split of the route into days, and what it costs.
+
+    The closest existing type is :class:`Plan`, and it cannot hold the
+    invariant this exists for: **a candidate split that may break a limit and
+    stands beside alternatives** -- a plan is the one the rider is given, and a
+    plan breaking a hard limit is refused. Its days are ``DayPlan`` so a chosen
+    variant's days become the plan's without conversion (D-57).
+    """
+
+    variant_id: OneLine
+    day_count: PositiveInt
+    strategies: list[StageStrategy] = Field(
+        min_length=1, description="Every strategy that produced this same split."
+    )
+    area_based: bool = Field(
+        default=False,
+        description=(
+            "True for the variant that commits to stretches rather than places: another "
+            "variant's boundaries, each rule-placed break offered as a span with its options "
+            "and a rough time, for the rider or the adjust step to settle (D-58). "
+            "False where a break takes a place in reach, or stays a position with its search."
+        ),
+    )
+    days: list[DayPlan]
+    day_characteristics: list[DayCharacteristics]
+    meets_hard_limits: bool | None = Field(
+        default=None,
+        description=(
+            "False where any day breaks a hard limit; None where none does but one could "
+            "not be checked -- an unmeasured climb under an ascent or duration limit; "
+            "True only where every day was checked and passed. Never a pass by default."
+        ),
+    )
+    longest_day_km: NonNegativeFloat | None = None
+    longest_riding_day_h: NonNegativeFloat | None = Field(
+        default=None, description="None where any day's riding time is unknown."
+    )
+    max_preferred_delta_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="The largest distance from the preferred distance, either way.",
+    )
+    preference_breaches: NonNegativeInt = 0
+    detour_m: NonNegativeFloat = Field(
+        default=0.0, description="Every overnight's detour, out and back (D-49), summed."
+    )
+
+
+class StageProposal(StrictModel):
+    """The variants ``propose-stages`` produced, and everything they were computed from.
+
+    The closest existing type is :class:`StopCandidates`, and it cannot hold
+    the invariant this exists for: **the inputs and intermediate figures a set
+    of variants was computed from** -- the areas, the minimum days per limit, the
+    day counts tried -- so a reader can check a variant against what it rests on.
+    """
+
+    request_record: OneLine
+    places: OneLine
+    route_bins: OneLine
+    pacing: dict[str, Any] = Field(description="The trip's pacing, as its assumptions state it.")
+    minimum_days: dict[str, PositiveInt | None] = Field(
+        description=(
+            "Per hard limit, the fewest days an even split meets it with; None where it "
+            "cannot be known (an ascent limit over unmeasured climbing)."
+        )
+    )
+    day_counts: list[PositiveInt]
+    areas: list[StageArea]
+    view: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description=(
+            "The route view the variants were computed over: one row per bin at the trip's "
+            "pace, with its nearest overnight offset (route_table.route_view)."
+        ),
+    )
+    windows: list[StopSpan] = Field(
+        default_factory=list,
+        description=(
+            "Where stopping makes sense along the route: every D-27 window, per category, at "
+            "or above the route's background, each with its peak_ratio. Figures with no "
+            "time -- which one a break or a visit uses is the adjust step's (D-58). A day "
+            "passes those overlapping its start_km to end_km. Empty where no pass was read."
+        ),
+    )
+    variants: list[StageVariant]
+
+
+class BreakAdjustment(StrictModel):
+    """One change §6 makes to a rule-placed break of the selected variant.
+
+    The closest existing type is :class:`PlannedStop`, and it cannot hold the
+    invariant this exists for: **a change that moves where a break's time is
+    spent and never how much** -- so no action carries a duration for the day,
+    and a visit longer than its break is a question for the rider rather than
+    minutes added here (D-60, D-38). ``move`` takes the break to
+    another kilometre within A-18's reach of its mark, the agent's to make with
+    the reason recorded; no rule moves a break (D-31, D-65).
+    """
+
+    break_id: OneLine = Field(
+        description=(
+            "Which rule-placed break: its break_id, as the variant day's schedule.stops and "
+            "the stage responses' days rows carry it -- day, kind and riding-time mark, as "
+            "in d1-meal-2.00h. One the variant does not hold is refused, so an adjustment "
+            "written for a break a later proposal absorbed or re-placed never lands on "
+            "another."
+        )
+    )
+    action: Literal["decline", "settle", "move"] = Field(
+        description=(
+            "decline: the break is placed again without this place. settle: the break "
+            "takes this place, at its own minutes. move: the break is placed again from "
+            "at_km, within the riding minutes either side of its mark that A-18 allows, at "
+            "its own minutes; the breaks after it keep their marks."
+        )
+    )
+    osm_type: OsmType | None = Field(default=None, description="decline and settle: the place.")
+    osm_id: int | None = Field(default=None, description="decline and settle: the place.")
+    at_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="move only: the kilometre the break is placed again from.",
+    )
+    minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "settle only: the time the place asks for, as research or the agent states it. "
+            "Compared with the break's minutes; more than the break is reported for the "
+            "rider to decide, never added."
+        ),
+    )
+    reason: BoundedText
+
+    @model_validator(mode="after")
+    def _fields_match_the_action(self) -> BreakAdjustment:
+        if self.action == "move":
+            if self.at_km is None:
+                raise ValueError("a move names the kilometre in at_km")
+            if self.osm_type is not None or self.osm_id is not None:
+                raise ValueError("a move names a kilometre, not a place")
+        else:
+            if self.osm_type is None or self.osm_id is None:
+                raise ValueError(f"{self.action} names the place by osm_type and osm_id")
+            if self.at_km is not None:
+                raise ValueError(f"{self.action} names a place; at_km is for a move")
+        return self
+
+
+class StageAdjustment(StrictModel):
+    """Every §6 change to the selected variant.
+
+    The closest existing type is :class:`StageSelection`, and it cannot hold
+    the invariant this exists for: **changes to days the selection only
+    names** -- the whole set at once, applied to the variant as proposed, so a
+    new draft replaces the last rather than stacking on it. The variant they
+    produce is not stored: every reader applies the list again to the
+    selection it was made against (D-60).
+    """
+
+    adjustments: list[BreakAdjustment] = Field(default_factory=list)
+
+
+class StageSelection(StrictModel):
+    """The variant the agent plans on, and why, at the end of §4.
+
+    The closest existing type is :class:`DayJudgement`, and it cannot hold the
+    invariant this exists for: **one decision over the whole trip, naming the
+    proposal it chose from, beside what it rejected** -- procedure §4 keeps the
+    other variants for §7, §8 and the report, so what each gives up is recorded
+    with the choice rather than reconstructed later (D-59). The
+    proposal it chose from is not a field: ``select-variant`` resolves the
+    newest and its row's ``derived_from`` names it. A first cut, refined in use.
+    """
+
+    variant_id: OneLine = Field(description="A variant_id of the proposal it chose from.")
+    reason: BoundedText = Field(description="Why this variant, in the agent's words.")
+    alternatives: dict[str, BoundedText] = Field(
+        default_factory=dict,
+        description=(
+            "Per other variant_id, what it gives up against the chosen one. Keyed by id so "
+            "a reader can find the variant the sentence is about."
+        ),
+    )

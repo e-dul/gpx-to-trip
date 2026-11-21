@@ -101,7 +101,7 @@ rather than an edit. It blocks nothing current: the pass is PLAN.md 4.1 work.
 **Where the assessment is persisted is unsettled, and it has to be settled
 before the auditor can do more than advise.** `append-note` writes prose and
 D-06c forbids prose holding state the coordinator then acts on. Nothing in
-`models.py` fits: `Plan` carries `open_questions` and `verification_tasks` but
+`models` fits: `Plan` carries `open_questions` and `verification_tasks` but
 no assessment, and `WorkerResult` is shaped for candidates and sources. Either
 a model gains an assessment record or the audit result becomes an artifact of
 its own with a model behind it.

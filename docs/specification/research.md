@@ -199,7 +199,7 @@ reported as the declared limit D-29 requires it to be.
 were prose — A-17 here, and the per-topic shape in the skill — and a planner
 typed them into every plan it wrote, which is a figure a model states and
 therefore a figure nothing measured (D-04). They are now `RESEARCH_BUDGETS` in
-`src/gpx_to_trip/models.py`, keyed on the *worker* because that is the identity
+`src/gpx_to_trip/models/research.py`, keyed on the *worker* because that is the identity
 the plan already requires to be distinct across topics, and `retrieval_cap` and
 `retrieval_quota` are optional in the document: `save-research-plan` fills what
 the plan leaves out and reports which figure came from where. A figure the plan
@@ -461,7 +461,7 @@ its quota, and a skipped candidate is already reported there).
 
 A research topic's claims are drawn from `identity`, `access`, `visit_forms`,
 `hours`, `visit_minutes` and `water_available`, replacing free text.
-`CLAIMS` in `models.py` gives each the funnel step that asks it (the prefetch's
+`CLAIMS` in `models/research.py` gives each the funnel step that asks it (the prefetch's
 shallow confirm for `identity`, research for the rest; D-78) and its bar: the source tiers a `confirmed`
 status may rest on — `official` only for `access`, `hours` and
 `water_available` (D-29). A worker's candidate and a merged candidate carry

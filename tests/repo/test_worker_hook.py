@@ -77,7 +77,7 @@ def _not_own_result(path: str) -> str:
         f"{RUN}/workers/research-plan-001.json",
         f"{RUN}/workers/prefetch/prefetch-raw-website-node-1-001.html",
         f"{RUN}/workers/../places/places-001.json",
-        "/work/src/gpx_to_trip/models.py",
+        "/work/src/gpx_to_trip/models/research.py",
     ],
 )
 def test_a_worker_is_refused_the_heavy_documents_with_the_brief_as_the_reason(path):
