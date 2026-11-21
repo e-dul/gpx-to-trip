@@ -21,6 +21,7 @@ from gpx_to_trip.ranking import (
     PASS_BY_PER_DAY,
     apply_ranking,
     interval_km,
+    query_ranking,
     rank_candidates,
 )
 
@@ -418,3 +419,52 @@ def test_places_to_see_carry_no_trigger():
 
     assert _sights(ranking).ranked()[0].trigger is None
     assert _sights(ranking).thin_stretches == []
+
+
+# --- the stored ranking, queried (D-94) --------------------------------------
+
+
+def _clustered():
+    sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
+    centre = [_place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Old town {i}") for i in range(8)]
+    centre += [
+        _place(55.2, "attraction", 200 + i, name=None, tags={"historic": "wayside_shrine"})
+        for i in range(4)
+    ]
+    return _rank([*sparse, *centre])
+
+
+def test_a_ranking_page_lists_the_order_from_a_rank_and_names_the_next():
+    ranking = _clustered()
+    ranked = _sights(ranking).ranked()
+
+    (topic,) = query_ranking(ranking, topic="research-sights", from_rank=2, limit=2).topics
+
+    assert [e["rank"] for e in topic["entries"]] == [2, 3]
+    assert topic["next_rank"] == 4
+    assert topic["ranked"] == len(ranked)
+    assert {e["standing"] for e in topic["entries"]} == {"ranked"}
+
+
+def test_a_name_the_order_does_not_hold_says_who_stands_for_it():
+    ranking = _clustered()
+    cluster = _sights(ranking).clusters[0]
+    absorbed = next(m for m in cluster.members if m != cluster.representative)
+    name = _sights(ranking).place(absorbed).name
+
+    (topic,) = query_ranking(ranking, topic="research-sights", name=name.upper()).topics
+
+    (entry,) = topic["entries"]
+    assert entry["standing"] == "absorbed"
+    assert entry["rank"] is None
+    assert entry["represented_by"]["ref"] == cluster.representative
+    assert topic["next_rank"] is None
+
+
+def test_a_ref_finds_a_cut_entry_with_its_reason():
+    ranking = _clustered()
+
+    (topic,) = query_ranking(ranking, topic="research-sights", refs=["node/200"]).topics
+
+    (entry,) = topic["entries"]
+    assert (entry["standing"], entry["cut"]) == ("cut", "minor_kind")

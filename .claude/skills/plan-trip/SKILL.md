@@ -497,6 +497,12 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   cluster another candidate stands for is a departure: its `note` says why,
   or the response warns (`research_departure_unexplained`). A plan with no
   ranking in the run is refused.
+- **Past the response's top, ask the ranking**, never open it by script
+  (D-94): `query-ranking --topic <worker> --from-rank <n> --run <run>` for
+  the next ranks, when a reply like "fewer ponds" frees slots;
+  `query-ranking --name <words> --run <run>` for a place the order does not
+  show, which comes back with its `standing` and, if a cluster absorbed it,
+  the member it is `represented_by`.
 - **An unnamed place is not a research candidate**, the rider's included: it
   has nothing to search (`research_candidate_unsearchable`). An unnamed
   viewpoint the rider wants is a stop line for §3.1, not a candidate here.
@@ -566,6 +572,11 @@ uv run gpx-to-trip merge-research --run <run>
   there**, never from a worker's string. It runs once every topic of the newest
   research plan has a saved result; a refused result is repaired and saved
   again first (D-71).
+- **What research returned per candidate** (claims, `retrievals`, the
+  failures naming it, the planned candidates no worker returned) is
+  `query-research --run <run>`, narrowed with `--name`, `--ref` or
+  `--status`. Quote the rider's summary and the report from it, never from a
+  script over the merge and the results (D-94).
 
 What the outcome obliges:
 

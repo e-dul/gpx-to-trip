@@ -539,3 +539,64 @@ def test_a_named_candidate_raises_no_unsearchable_warning(capsys, tmp_path):
     _, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
     assert "research_candidate_unsearchable" not in _issue_codes(envelope)
+
+
+# --- the stored ranking and research, queried (D-94) -------------------------
+
+
+def test_query_ranking_pages_the_order_and_refuses_an_unknown_topic(
+    capsys, tmp_path, offline_fetch
+):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+
+    code, envelope = _run(
+        capsys, "query-ranking", "--topic", "research-sights", "--from-rank", "2", "--run", run
+    )
+
+    assert code == EXIT_OK, envelope
+    (topic,) = envelope["data"]["topics"]
+    assert [e["rank"] for e in topic["entries"]] == list(range(2, topic["ranked"] + 1))
+    assert envelope["data"]["ranking_read"]["kind"] == "ranking"
+
+    code, envelope = _run(capsys, "query-ranking", "--ref", "node/13", "--run", run)
+    sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
+    (cross,) = sights["entries"]
+    assert (cross["standing"], cross["cut"]) == ("cut", "minor_kind")
+
+    code, envelope = _run(capsys, "query-ranking", "--topic", "research-food", "--run", run)
+    assert "unknown_topic" in _issue_codes(envelope)
+
+
+def test_query_ranking_without_a_ranking_is_refused(capsys, tmp_path):
+    run = _run_with_places(capsys, tmp_path)
+
+    _, envelope = _run(capsys, "query-ranking", "--run", run)
+
+    assert "ranking_missing" in _issue_codes(envelope)
+
+
+def test_query_research_lists_claims_and_spend_per_candidate(capsys, tmp_path, offline_fetch):
+    run, _ = _briefed_run(capsys, tmp_path)
+    _save_result(capsys, tmp_path, run, _result())
+    _run(capsys, "merge-research", "--run", run)
+
+    code, envelope = _run(capsys, "query-research", "--name", "zamek", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    (zamek,) = envelope["data"]["candidates"]
+    assert zamek["ref"] == "node/11"
+    assert zamek["claims"]["identity"]["status"] == "confirmed"
+    # The prefetched page was no worker's retrieval, as merge-research counts it.
+    assert zamek["retrievals"] == 0
+
+    _, envelope = _run(capsys, "query-research", "--status", "lead", "--run", run)
+    assert [c["ref"] for c in envelope["data"]["candidates"]] == ["node/12"]
+
+
+def test_query_research_without_a_merge_is_refused(capsys, tmp_path, offline_fetch):
+    run, _ = _briefed_run(capsys, tmp_path)
+
+    _, envelope = _run(capsys, "query-research", "--run", run)
+
+    assert "research_missing" in _issue_codes(envelope)

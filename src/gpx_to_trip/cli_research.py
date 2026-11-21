@@ -16,7 +16,12 @@ from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
-from .cli_support import add_command, add_run_option, call_parameters, read_selected
+from .cli_support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    read_selected,
+)
 from .models import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -28,9 +33,10 @@ from .models import (
 )
 from .pacing import TripPacing, trip_pacing
 from .prefetch import DEFAULT_LIMIT, host, prefetch, references
-from .ranking import rank_candidates, read_ranking
+from .ranking import query_ranking, rank_candidates, read_ranking
 from .research import PREFETCH, RANKING
 from .result import Issue, Result
+from .route import MAX_REPORTED_ITEMS
 from .runs import document_read, open_run
 from .stages import detour_speed_kmh
 from .stops import AREA_STRETCH_H, discovered_places
@@ -513,7 +519,117 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
     return Result.from_issues(command, message, data, issues)
 
 
+QUERY_RANKING = "query-ranking"
+
+
+def _add_query_ranking(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        QUERY_RANKING,
+        "List a stored ranking's entries per topic: its order past the response's top, or "
+        "where a named place stands.",
+    )
+    parser.add_argument(
+        "--ranking", default=None, help="A ranking in the run (default: the run's newest)."
+    )
+    parser.add_argument(
+        "--topic",
+        default=None,
+        help="One topic, by its worker (research-sights, research-services; default: every topic).",
+    )
+    parser.add_argument(
+        "--from-rank",
+        type=int,
+        default=1,
+        help=(
+            f"The first rank listed, {MAX_REPORTED_ITEMS} entries from it in rank order "
+            "(default: 1). Each topic's next_rank is the page after."
+        ),
+    )
+    parser.add_argument(
+        "--name",
+        default=None,
+        help=(
+            "Words a place's name contains, folded for case and diacritics: every entry it "
+            "matches, ranked, cut or absorbed into a cluster."
+        ),
+    )
+    parser.add_argument(
+        "--ref",
+        action="append",
+        default=None,
+        help="A place by its OSM reference, as node/123 (repeatable), whatever its standing.",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_query_ranking)
+
+
+def _handle_query_ranking(args: argparse.Namespace) -> Result:
+    """A page of the stored ranking, or where named places stand in it (D-02c, D-78, D-94).
+
+    The ranking document holds every entry; ``rank-candidates`` returns each
+    topic's top. This reads the rest without a script: the order past the top,
+    and for a place the order does not hold, whether it was cut or absorbed
+    into a cluster and which member stands for it. Nothing is written.
+    """
+    run = open_run(args.run)
+    read = document_read(run, RANKING, args.ranking)
+    if read.path is None:
+        return Result.input_error(
+            QUERY_RANKING,
+            "ranking_missing",
+            "This run holds no ranking. Run rank-candidates first.",
+        )
+    try:
+        ranking = read_ranking(read.path)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            QUERY_RANKING, "ranking_unreadable", f"Could not read the ranking {read.path}: {exc}"
+        )
+    workers = [t.worker for t in ranking.topics]
+    if args.topic is not None and args.topic not in workers:
+        return Result.input_error(
+            QUERY_RANKING,
+            "unknown_topic",
+            f"The ranking holds no topic {args.topic!r}; its topics are {', '.join(workers)}.",
+        )
+    if args.from_rank < 1:
+        return Result.input_error(QUERY_RANKING, "from_rank_invalid", "--from-rank is at least 1.")
+    found = query_ranking(
+        ranking,
+        topic=args.topic,
+        from_rank=args.from_rank,
+        name=args.name,
+        refs=list(args.ref or []),
+        limit=MAX_REPORTED_ITEMS,
+    )
+    lookup = args.name is not None or bool(args.ref)
+    message = (
+        "; ".join(
+            f"{t['worker']}: {t['matched']} match, {t['listed']} listed"
+            if lookup
+            else f"{t['worker']}: ranks {args.from_rank}+ of {t['ranked']}, {t['listed']} listed"
+            + (f", next from {t['next_rank']}" if t["next_rank"] else "")
+            for t in found.topics
+        )
+        + "."
+    )
+    data = {
+        "ranking_read": read.to_dict(),
+        "day": ranking.day,
+        "filters": {
+            "topic": args.topic,
+            "from_rank": None if lookup else args.from_rank,
+            "name": args.name,
+            "refs": list(args.ref or []),
+        },
+        **found.to_dict(),
+    }
+    return Result.from_issues(QUERY_RANKING, message, data, [])
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_rank_candidates(subparsers)
+    _add_query_ranking(subparsers)
     _add_prefetch(subparsers)

@@ -535,6 +535,39 @@ options:
 ```
 <!-- /help -->
 
+### query-ranking
+
+- **Reads:** a ranking (`--ranking`)
+- **Writes:** nothing
+- **Decisions:** D-02c, D-78, D-94
+
+<!-- help:query-ranking -->
+```text
+usage: gpx-to-trip query-ranking [-h] [--ranking RANKING] [--topic TOPIC] [--from-rank FROM_RANK]
+                                 [--name NAME] [--ref REF] --run RUN [--field PATH]
+
+options:
+  -h, --help            show this help message and exit
+  --ranking RANKING     A ranking in the run (default: the run's newest).
+  --topic TOPIC         One topic, by its worker (research-sights, research-services; default:
+                        every topic).
+  --from-rank FROM_RANK
+                        The first rank listed, 20 entries from it in rank order (default: 1). Each
+                        topic's next_rank is the page after.
+  --name NAME           Words a place's name contains, folded for case and diacritics: every entry
+                        it matches, ranked, cut or absorbed into a cluster.
+  --ref REF             A place by its OSM reference, as node/123 (repeatable), whatever its
+                        standing.
+  --run RUN             Path to a run directory created by new-run. The call is recorded in the
+                        run's event log.
+  --field PATH          Print only these paths of the response's data, repeatable: a dotted path
+                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
+                        unchanged -- status, command, message and issues are all still there --
+                        and the run records the call, not the view. A path that does not resolve
+                        is an error, so a mistyped field cannot read as a missing figure.
+```
+<!-- /help -->
+
 ### prefetch-references
 
 - **Reads:** the newest ranking
@@ -651,6 +684,35 @@ options:
   --places PLACES       A places.json from find-places-along-route (default: the run's own).
   --run RUN             Path to a run directory created by new-run. The merged list is saved
                         inside it and the call is recorded in its event log.
+  --field PATH          Print only these paths of the response's data, repeatable: a dotted path
+                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
+                        unchanged -- status, command, message and issues are all still there --
+                        and the run records the call, not the view. A path that does not resolve
+                        is an error, so a mistyped field cannot read as a missing figure.
+```
+<!-- /help -->
+
+### query-research
+
+- **Reads:** a merged research list (`--merged`), the worker results it names, the research plans, the run's source registers and prefetches
+- **Writes:** nothing
+- **Decisions:** D-02c, D-76, D-94
+
+<!-- help:query-research -->
+```text
+usage: gpx-to-trip query-research [-h] [--merged MERGED] [--name NAME] [--ref REF]
+                                  [--status {lead,confirmed,contradicted,not_found,not_applicable}]
+                                  --run RUN [--field PATH]
+
+options:
+  -h, --help            show this help message and exit
+  --merged MERGED       A merged research list in the run (default: the run's newest).
+  --name NAME           Words a candidate's name contains, folded for case and diacritics.
+  --ref REF             A candidate by its OSM reference, as node/123 (repeatable).
+  --status {lead,confirmed,contradicted,not_found,not_applicable}
+                        Only candidates holding at least one claim at this status.
+  --run RUN             Path to a run directory created by new-run. The call is recorded in the
+                        run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
                         relative to data, with list indexes, as in stops.0.at_km. The envelope is
                         unchanged -- status, command, message and issues are all still there --

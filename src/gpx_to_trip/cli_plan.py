@@ -69,6 +69,7 @@ from .research import (
     merge_worker_results,
     not_delegated_result,
     place_reference,
+    query_research,
     review_research_plan,
     spend_issues,
     spend_report,
@@ -76,6 +77,7 @@ from .research import (
     unknown_references,
 )
 from .result import Issue, Result
+from .route import MAX_REPORTED_ITEMS
 from .runs import (
     Document,
     DocumentRead,
@@ -1266,6 +1268,116 @@ def _brief_prefetch_sources(run: Run, brief: WorkerBrief) -> dict[str, Source]:
     return {source.id: source for source in document.sources if source.id in cited}
 
 
+QUERY_RESEARCH = "query-research"
+CLAIM_STATUSES = ("lead", "confirmed", "contradicted", "not_found", "not_applicable")
+
+
+def _add_query_research(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        QUERY_RESEARCH,
+        "List what the run's merged research returned per candidate: each claim, the "
+        "retrievals spent, and the failures naming it.",
+    )
+    parser.add_argument(
+        "--merged",
+        default=None,
+        help="A merged research list in the run (default: the run's newest).",
+    )
+    parser.add_argument(
+        "--name",
+        default=None,
+        help="Words a candidate's name contains, folded for case and diacritics.",
+    )
+    parser.add_argument(
+        "--ref",
+        action="append",
+        default=None,
+        help="A candidate by its OSM reference, as node/123 (repeatable).",
+    )
+    parser.add_argument(
+        "--status",
+        choices=CLAIM_STATUSES,
+        default=None,
+        help="Only candidates holding at least one claim at this status.",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_query_research)
+
+
+def _handle_query_research(args: argparse.Namespace) -> Result:
+    """Per candidate, what research settled, spent and failed on (D-02c, D-76, D-94).
+
+    ``merge-research`` returns counts; the per-candidate view is derived from
+    the merge and the worker results it names, with the spend figured as the
+    merge figures it (``spend_report``). Nothing is written.
+    """
+    run = open_run(args.run)
+    read = document_read(run, MERGED_CANDIDATES, args.merged)
+    if read.path is None:
+        return Result.input_error(
+            QUERY_RESEARCH,
+            "research_missing",
+            "This run holds no merged research. Run merge-research first.",
+        )
+    try:
+        merged = MergedCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
+        names = {Path(path).name for path in merged.results}
+        results = [
+            WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
+            for path in worker_result_paths(run)
+            if path.name in names
+        ]
+        plans = _research_plans(run, strict=True)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            QUERY_RESEARCH,
+            "research_unreadable",
+            f"Could not read the research {read.path} rests on: {exc}",
+        )
+    issues: list[Issue] = []
+    if len(results) < len(names):
+        issues.append(
+            Issue(
+                code="research_results_missing",
+                severity="warning",
+                message=(
+                    f"{len(names) - len(results)} of the {len(names)} results the merge names "
+                    "are not saved in the run, so their spend and failures are not listed."
+                ),
+                detail={"merged": sorted(names), "read": len(results)},
+            )
+        )
+    register = {
+        source_id
+        for row in run.documents("sources")
+        for source_id in _recorded_sources(run.path / str(row["path"]))
+    } | _prefetched_source_ids(run)
+    spend, _ = spend_report(results, plans, register)
+    found = query_research(
+        merged,
+        results,
+        spend,
+        name=args.name,
+        refs=list(args.ref or []),
+        status=args.status,
+        names={c.ref(): c.name for plan in plans for t in plan.topics for c in t.candidates},
+        limit=MAX_REPORTED_ITEMS,
+    )
+    message = (
+        f"{found.matched} candidate(s) match, {len(found.candidates)} listed"
+        + (f"; {len(found.unreached)} planned and not returned" if found.unreached else "")
+        + "."
+    )
+    data = {
+        "merged_read": read.to_dict(),
+        "research_plan": merged.research_plan,
+        "filters": {"name": args.name, "refs": list(args.ref or []), "status": args.status},
+        **found.to_dict(),
+    }
+    return Result.from_issues(QUERY_RESEARCH, message, data, issues)
+
+
 def _prefetched_source_ids(run: Run) -> set[str]:
     """The ids of every record the prefetch wrote: code's fetches, no worker's spend."""
     ids: set[str] = set()
@@ -2269,6 +2381,7 @@ def add_subcommands(subparsers: Any) -> None:
     _add_save_research_plan(subparsers)
     _add_save_worker_result(subparsers)
     _add_merge_research(subparsers)
+    _add_query_research(subparsers)
     _add_save_plan(subparsers)
     _add_validate_plan(subparsers)
     _add_save_report(subparsers)

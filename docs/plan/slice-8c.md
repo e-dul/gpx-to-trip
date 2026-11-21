@@ -523,6 +523,16 @@ its own), and `runs.py` over its module budget (part 3).
      - `track_locator` moved to `cli_support` with them.
    - **Left by D-48:** older runs' adjustments carry `variant` and no longer
      read.
+   **5 and 6 done 2026-11-21, package 0.21.0** (D-94's last case):
+   `query-ranking` (cli_research, `ranking.query_ranking`) and
+   `query-research` (cli_plan, `research.query_research`), and the skill says
+   when to call each one at §5. On a scratch copy of 8d's closing run,
+   `query-ranking --name platforma` answers 8a's question in one call: the
+   viewpoint is `absorbed` into `cluster-km-24-25`, `represented_by` the
+   museum. `--topic research-sights --from-rank 16` lists ranks 16–35 of 77
+   and `next_rank: 36`, in a 4.8 KB response. `query-research` lists 4
+   candidates with their claims, retrievals and failures, plus 6 planned
+   candidates no worker returned, in 6.4 KB.
    5. **A ranking view** (run `20261118T073335Z-single-day-alt`).
       `rank-candidates` returns the top 15 of each topic. Finding ranks 16–29
       to refill the slots the rider's "fewer ponds" freed, and finding why a

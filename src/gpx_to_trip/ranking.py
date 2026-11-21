@@ -52,6 +52,7 @@ from .models import (
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import MINOR_KINDS, Place, minor_kind, priority_rank
 from .result import Issue
+from .text import fold
 
 __all__ = [
     "CLUSTER_FACTOR",
@@ -59,8 +60,10 @@ __all__ = [
     "MINOR_KINDS",
     "PASS_BY_PER_DAY",
     "Funnel",
+    "RankingQuery",
     "apply_ranking",
     "interval_km",
+    "query_ranking",
     "rank_candidates",
     "read_ranking",
 ]
@@ -537,6 +540,106 @@ def _pass_by(topic: TopicRanking, from_km: float, to_km: float) -> tuple[list[st
         by_span.setdefault(index, []).append(place)
     chosen = [min(members, key=lambda p: p.offset_m).ref for _, members in sorted(by_span.items())]
     return chosen, len(eligible) - len(chosen)
+
+
+@dataclass(frozen=True)
+class RankingQuery:
+    """The entries of a stored ranking that answer one query, per topic (D-94).
+
+    The closest existing type is :class:`~gpx_to_trip.models.TopicRanking`,
+    which holds every entry of a topic; it cannot hold the invariant this
+    exists for: **one bounded page of it, each entry with its standing** --
+    ranked, cut, or absorbed into a cluster and which member stands for it --
+    so a reader finds rank 16 or a missing name without reading the document.
+    """
+
+    topics: list[dict[str, Any]]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"topics": self.topics}
+
+
+def _standing(place: RankedPlace) -> str:
+    if place.rank is not None:
+        return "ranked"
+    if place.cut is not None:
+        return "cut"
+    if place.cluster is not None:
+        return "absorbed"
+    return "unranked"
+
+
+def _ranking_row(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
+    cluster = next((c for c in topic.clusters if c.id == place.cluster), None)
+    representative = (
+        topic.place(cluster.representative)
+        if cluster is not None and cluster.representative not in (None, place.ref)
+        else None
+    )
+    return {
+        "ref": place.ref,
+        "name": place.name,
+        "at_km": place.at_km,
+        "offset_m": place.offset_m,
+        "categories": place.categories,
+        "standing": _standing(place),
+        "rank": place.rank,
+        "cut": place.cut,
+        "cluster": place.cluster,
+        "represented_by": (
+            {"ref": representative.ref, "name": representative.name}
+            if representative is not None
+            else None
+        ),
+        "trigger": place.trigger,
+    }
+
+
+def query_ranking(
+    ranking: CandidateRanking,
+    *,
+    topic: str | None = None,
+    from_rank: int = 1,
+    name: str | None = None,
+    refs: Sequence[str] = (),
+    limit: int = 20,
+) -> RankingQuery:
+    """One page of a stored ranking per topic, or the entries a name or ref finds.
+
+    With neither ``name`` nor ``refs``, a topic's ranked entries in rank order
+    from ``from_rank``, ``limit`` of them, and ``next_rank`` for the page after
+    (None at the end). With either, every entry of the topic it matches,
+    whatever its standing, so an entry the order does not hold says why: cut,
+    or absorbed into a cluster another member stands for. A name matches by
+    its folded words, as ``query-places``' does.
+    """
+    wanted = fold(name) if name else None
+    out = []
+    for entry in ranking.topics:
+        if topic is not None and entry.worker != topic:
+            continue
+        if wanted is None and not refs:
+            matched = [p for p in entry.ranked() if (p.rank or 0) >= from_rank]
+        else:
+            matched = [
+                p
+                for p in entry.places
+                if p.ref in refs or (wanted is not None and wanted in fold(p.name or ""))
+            ]
+            matched.sort(key=lambda p: (p.rank is None, p.rank or 0, p.at_km))
+        listed = matched[:limit]
+        rest = matched[limit:]
+        out.append(
+            {
+                "worker": entry.worker,
+                "ranked": len(entry.ranked()),
+                "matched": len(matched),
+                "listed": len(listed),
+                "next_rank": (rest[0].rank if wanted is None and not refs and rest else None),
+                "entries": [_ranking_row(entry, p) for p in listed],
+            }
+        )
+    return RankingQuery(out)
 
 
 def read_ranking(path: Path) -> CandidateRanking:

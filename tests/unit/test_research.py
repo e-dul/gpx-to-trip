@@ -31,8 +31,10 @@ from gpx_to_trip.research import (
     merge_claims,
     not_delegated_result,
     place_reference,
+    query_research,
     researched,
     researched_from,
+    spend_report,
     topic_for,
     unknown_references,
 )
@@ -575,3 +577,86 @@ def test_a_riders_candidate_left_at_zero_is_named_whatever_the_reason():
 
     assert _codes(result, topic) == {"worker_rider_candidate_unresearched"}
     assert _codes(_spent(_at(1, "node/1"), _at(2, "node/2")), topic) == set()
+
+
+# --- what research returned, queried (D-94) ----------------------------------
+
+
+def _merged_two() -> MergedCandidates:
+    return MergedCandidates(
+        candidates=[
+            MergedCandidate(
+                osm_type="node",
+                osm_id=1,
+                name="Twierdza Srebrna Góra",
+                claims={"hours": ClaimFinding(status="confirmed", source_ids=["s1"], value="9-17")},
+                findings=[
+                    _claimed(
+                        hours=ClaimFinding(status="confirmed", source_ids=["s1"], value="9-17")
+                    )
+                ],
+            ),
+            MergedCandidate(
+                osm_type="node",
+                osm_id=2,
+                name="Pałac",
+                claims={"hours": ClaimFinding(status="lead", source_ids=["s2"], value="park")},
+                findings=[
+                    _claimed(hours=ClaimFinding(status="lead", source_ids=["s2"], value="park"))
+                ],
+            ),
+        ]
+    )
+
+
+def _answered() -> tuple[WorkerResult, list[dict]]:
+    from gpx_to_trip.models import FailedResearch, NotResearched
+
+    result = _spent(
+        _at(1, "node/1"),
+        _at(2, "node/1"),
+        _at(3, "node/2"),
+        failed_research=[FailedResearch(what="Gmina page 404", candidate_refs=["node/2"])],
+        not_researched=[NotResearched(candidate_ref="node/3", reason="quota_spent")],
+    )
+    rows, _ = spend_report(
+        [result], [ResearchPlan(day=1, from_km=0.0, to_km=60.0, topics=[_topic_of(1, 2, 3)])]
+    )
+    return result, rows
+
+
+def test_a_candidates_research_comes_with_its_spend_and_its_failures():
+    result, rows = _answered()
+
+    found = query_research(_merged_two(), [result], rows, names={"node/3": "Krzyż"}).to_dict()
+
+    first, second = found["candidates"]
+    assert first["claims"]["hours"] == {
+        "status": "confirmed",
+        "value": "9-17",
+        "source_ids": ["s1"],
+    }
+    assert first["retrievals"] == 2
+    assert second["retrievals"] == 2  # one source and one failed retrieval
+    assert second["failed_research"] == [{"worker": "research-sights", "what": "Gmina page 404"}]
+    (left,) = found["unreached"]
+    assert left["ref"] == "node/3" and left["name"] == "Krzyż"
+    assert left["not_researched"] == [{"worker": "research-sights", "reason": "quota_spent"}]
+    assert left["retrievals"] == 0
+
+
+def test_research_is_found_by_folded_name_and_by_status():
+    result, rows = _answered()
+
+    by_name = query_research(_merged_two(), [result], rows, name="srebrna gora")
+    by_status = query_research(_merged_two(), [result], rows, status="lead")
+
+    assert [c["ref"] for c in by_name.candidates] == ["node/1"]
+    assert [c["ref"] for c in by_status.candidates] == ["node/2"]
+    assert by_name.unreached == []  # a filtered query lists only what it names
+
+
+def test_a_candidate_no_worker_was_given_has_unknown_spend():
+    found = query_research(_merged_two(), [], [])
+
+    assert {c["retrievals"] for c in found.candidates} == {None}

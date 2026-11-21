@@ -218,6 +218,11 @@ never copied into each of its days. Each case:
   prefetch's source records: `save-worker-result` reads the records from the
   prefetch the brief names. The brief itself stays stored although derived,
   because a worker has no shell to ask for a view (D-79).
+- **A stored ranking and a merge are read through a view.** `query-ranking`
+  pages a topic's whole order and gives any entry's standing: its rank, its
+  cut, or the cluster member that stands for it. `query-research` gives each
+  merged candidate's claims, the retrievals spent on it as `merge-research`
+  figures them, and the worker results' failures that name it. Neither writes.
 
 Reason: a copy is one more statement that can disagree with what it copies.
 Every reader then has to choose which one to believe. Measured on a recorded
