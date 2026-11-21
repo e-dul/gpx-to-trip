@@ -34,7 +34,7 @@ for the session. QuickStart.md covers installing it.
 
 These instructions are for developing the repository. The behaviour of an agent
 *executing* trip planning is specified separately in
-docs/trip-planning/procedure.md; keep the two apart.
+docs/trip-planning/procedure/index.md; keep the two apart.
 
 Planned capabilities in README.md are not necessarily implemented. Check
 PLAN.md before assuming something exists.

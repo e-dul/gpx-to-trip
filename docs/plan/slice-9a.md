@@ -96,6 +96,38 @@ Not decided, and written on 2026-11-16, before 8a–9 ran.
 | 11, the report emitted by code | **V1**, cut to the checklist and the source register | same | the acceptance item names verification tasks; the rider-facing register and the template can follow |
 | 12, viewer and recording | **V1** for the recording and the README; the viewer as a development aid open | same, recorded on a single-day run | the README/demo acceptance item |
 
+## What discovery fetches by default (owner, 2026-11-20)
+
+To classify under task 3, then build where task 4 places it. Measured on both
+routes' runs (`20261118T172107Z-single-day`, `20261120T075846Z-single-day-alt`)
+by matched tag, followed through the ranking, the briefs and the plan.
+
+- **On demand, like water taps and toilets (D-84):** artwork (sculptures,
+  murals, statues, dwarfs), wayside crosses and shrines, memorials. That is
+  `places.MINOR_KINDS`: 160 and 151 places, every one cut by the ranking and
+  none researched. The trigger is the request's
+  `preferences.extra_categories` from the rider's words ("murals", "roadside
+  shrines").
+- **Still fetched, filtered:** water only where it has a name, without
+  wastewater, basins, rivers, streams or canals (363 and 634 found, 92–96%
+  unnamed, none researched; a rider asks for a lake by name, so all-water on
+  demand would break "stop at the lake in Bielawa"). `historic=building` only
+  with a name (107 on route 1, 87 unnamed).
+- **Unchanged:** food, supplies, rest (bus stops and shelters carry the
+  breaks), peaks, named attractions, settlements.
+- **The rider is told what is not fetched.** Today they learn it only from
+  the report's *Not searched* rows (D-84), after the plan. Discovery's
+  response names the on-demand categories each with its description, from
+  `places.CATEGORIES`, and §1's first summary says them in one line ("not
+  searched unless you ask: water taps, toilets, artwork, roadside crosses
+  and shrines, memorials"), so the list comes from the code and is never
+  written into the procedure.
+- **What it costs:** D-83's settlement counts stop counting the minor kinds,
+  so a village holding only those reads emptier in the density windows.
+- **The decision:** D-84 amended (the new on-demand kinds and the rider being
+  told), D-83 for the counts. Discovery's queries, the pass and a response
+  change: a minor version.
+
 ## What it deliberately leaves out
 
 - **No code and no product behaviour.** Task 3 may name a fix; it is built in

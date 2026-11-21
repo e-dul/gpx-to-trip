@@ -52,7 +52,16 @@ KEY_DOCUMENT_LINES = {
     "docs/specification/stops.md": 749,
     "docs/specification/tools.md": 204,  # D-92/D-93 from QuickStart (2026-11-20)
     "docs/specification/validation.md": 260,
-    "docs/trip-planning/procedure.md": 1086,
+    # The procedure by topic, each file at its size when it was split
+    # (2026-11-21, 1,198 lines before).
+    "docs/trip-planning/procedure/index.md": 226,
+    "docs/trip-planning/procedure/places.md": 87,
+    "docs/trip-planning/procedure/request.md": 100,
+    "docs/trip-planning/procedure/research.md": 178,
+    "docs/trip-planning/procedure/route.md": 44,
+    "docs/trip-planning/procedure/stages.md": 133,
+    "docs/trip-planning/procedure/stops.md": 309,
+    "docs/trip-planning/procedure/validation.md": 161,
     ".claude/skills/plan-trip/SKILL.md": 717,
     "docs/plan/engineering.md": 1839,
     "docs/development/index.md": 110,

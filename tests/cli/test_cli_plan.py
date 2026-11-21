@@ -360,8 +360,10 @@ def test_a_verdict_with_no_plan_version_to_bind_to_is_reported(capsys, tmp_path)
 
 
 def test_the_notice_in_the_code_is_the_one_the_procedure_states():
-    """The text is decided in procedure.md § Required notice; this copy must match it."""
-    procedure = (REPO_ROOT / "docs" / "trip-planning" / "procedure.md").read_text(encoding="utf-8")
+    """The text is decided in procedure/index.md § Required notice; this copy must match it."""
+    procedure = (REPO_ROOT / "docs" / "trip-planning" / "procedure" / "index.md").read_text(
+        encoding="utf-8"
+    )
     quoted = procedure.split("## Required notice", 1)[1]
     block = [line[2:].strip() for line in quoted.splitlines() if line.startswith("> ")]
     stated = " ".join(block)

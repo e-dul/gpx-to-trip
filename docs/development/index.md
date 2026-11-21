@@ -104,8 +104,8 @@ separate config file.
 - [PLAN.md](../../PLAN.md) — active milestone and what is deferred; the slice
   detail, engineering notes and future versions are under [docs/plan/](../plan)
 - [specification/](../specification/index.md) — requirements, assumptions, decisions
-- [trip-planning/procedure.md](../trip-planning/procedure.md) — intended runtime
-  behaviour, including the required report notice
+- [trip-planning/procedure/](../trip-planning/procedure/index.md) — intended runtime
+  behaviour by topic; its index holds the required report notice
 - [trip-planning/lessons.md](../trip-planning/lessons.md) — what runs taught us
   about plan quality, and where each lesson has to land to take effect
 - [AGENTS.md](../../AGENTS.md) — instructions for agents developing the repository

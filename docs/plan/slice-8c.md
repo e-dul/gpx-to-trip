@@ -388,6 +388,12 @@ its own), and `runs.py` over its module budget (part 3).
      research-worker.md names an issue code (the set read from `src/`), a CLI
      command or a `--flag`; response keys cannot be listed mechanically and
      stay review. The self-review checklist has the line (2026-11-20).
+     **Done 2026-11-21:** the procedure keeps the concepts and their ids, the
+     skill gained the two mappings it lacked (`minutes_origin: effort` as a
+     share; §9's buffer wording on a `suggest` day), and
+     `tests/repo/test_procedure_names_no_code.py` holds the check. Beyond the
+     list: line 19 (`stop_time_below_effort_floor`), `save-research-plan` in
+     §5, `report.SECTIONS` in §9 and `minutes_source_ids` in §1.
    - The planning load is 122 KB
    against the 100 KB 7g met (96.5 KB at its close) and the first 70 KB target
    it stopped short of, because the rest was procedure §6 (14 KB) and §4
@@ -397,6 +403,19 @@ its own), and `runs.py` over its module budget (part 3).
    step needs. Trimming without losing detail: the restatements of `D-` rules
    (cite the id), prose for steps the skill does not run (§7), what the tools
    already enforce. No §9 obligation lost; re-measured by the same method.
+   **Split done 2026-11-21, trimming not started.** `git mv` to
+   `docs/trip-planning/procedure/index.md`, then the steps verbatim into
+   request (§1, §10), route (§2), places (§3), stops (§3.1, §6), stages (§4),
+   research (§4.1, §5) and validation (§7–9); a step's heading is one level
+   up, nothing else changed (a line multiset against the old file checked
+   it). Sizes: index 12.2 KB (shared sections, step table, notice), stops
+   18.8, research 11.1, validation 9.7, stages 8.5, request 5.8, places 5.2,
+   route 2.3. As with the specification, a step is cited as `procedure §n` or
+   by the index, never by a topic file's path: the skill reads the index and
+   its step headings carry the §; `tests/repo/test_procedure_index.py` checks
+   the table, the files, the skill's § and that no document or `src/` names a
+   topic file. The index's preamble (version history, "this document") is left
+   for the trimming commit.
 3. **A compact schema rendering.** `schema --model` returns pydantic's JSON
    Schema: `stage-adjustment` 50 KB as a response, `request-record` 21 KB,
    `worker-result` 17 KB, and `workers/contract/worker-brief.schema.json`

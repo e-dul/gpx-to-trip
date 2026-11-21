@@ -104,7 +104,10 @@ def test_a_retired_id_names_a_live_replacement_where_it_names_one():
 LAYERS = (
     "docs/vision.md",
     *(path.relative_to(ROOT).as_posix() for path in SPECIFICATION_FILES),
-    "docs/trip-planning/procedure.md",
+    *(
+        path.relative_to(ROOT).as_posix()
+        for path in sorted((ROOT / "docs" / "trip-planning" / "procedure").glob("*.md"))
+    ),
     "docs/trip-planning/research-worker.md",
     "docs/development/index.md",
     "docs/development/architecture.md",

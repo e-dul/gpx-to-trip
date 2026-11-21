@@ -13,7 +13,7 @@ Each lesson says where it has to end up to take effect:
 - **A check**, when it can be decided from the plan's own data. It becomes a
   deterministic check in `validate`, and the specification records it.
 - **A procedure step**, when it needs judgement. It becomes a step in
-  docs/trip-planning/procedure.md the agent has to carry out.
+  docs/trip-planning/procedure/index.md the agent has to carry out.
 - **Open**, when neither is settled yet.
 
 Runtime preference memory — inferring preferences from feedback and carrying
@@ -40,7 +40,7 @@ Whether the days make sense *as a sequence* cannot be decided from the plan's
 own numbers.
 
 Landed as a procedure step: review the trip as a whole before validating, and
-record the assessment. See docs/trip-planning/procedure.md §7.
+record the assessment. See docs/trip-planning/procedure/index.md §7.
 
 ## L-03 — Repeated lookups along a track are the expensive part
 
@@ -173,7 +173,7 @@ afternoon, and the cathedral's contradicted the parish's own page and is still
 unresolved. A plan trusting either would have sent a rider to a closed door or
 asserted a conflict as fact.
 
-Landed as a procedure step: docs/trip-planning/procedure.md §5 now requires a
+Landed as a procedure step: docs/trip-planning/procedure/index.md §5 now requires a
 brief to carry discovered contact details as a starting point and a discovered
 opening time as a claim to verify, marked as one, with the operator's own
 version winning a disagreement and the disagreement recorded.
@@ -254,7 +254,7 @@ specifics quietly left out.
 
 Landed as a procedure step: §4 produces one variant that is area-based
 throughout, and *Completion* lists an area-granularity recommendation among the
-ways planning may finish. See docs/trip-planning/procedure.md §4 and
+ways planning may finish. See docs/trip-planning/procedure/index.md §4 and
 *Completion*. And in the report's template (§9, D-16): its header states the
 plan's granularity, an area-level plan says it is one, and a plan holding an
 area gets *To refine with the rider* (D-16).
@@ -301,4 +301,4 @@ correction round after it.
 
 Landed as a procedure step: §4.1 asks whether to fill a day with room **and
 with how many minutes**, in the same question. See
-docs/trip-planning/procedure.md §4.1.
+docs/trip-planning/procedure/index.md §4.1.

@@ -12,7 +12,7 @@ as an argument would be the stdout redirect this slice removed, in another
 form. The tool writes the template, the agent edits the file in place, and the
 structure is identical across runs because code wrote it.
 
-``REQUIRED_NOTICE`` is a verbatim copy of docs/trip-planning/procedure.md
+``REQUIRED_NOTICE`` is a verbatim copy of docs/trip-planning/procedure/index.md
 § Required notice, which is where that text is decided. The test suite reads
 that document and compares, so the copy cannot drift from it.
 """

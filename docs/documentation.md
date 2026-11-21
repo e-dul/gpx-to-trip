@@ -12,11 +12,11 @@ rule stated in the wrong place.
 |---|---|---|---|
 | [vision.md](vision.md) | what this is for, and what makes a plan good | a non-negotiable | the product's purpose does |
 | [specification/](specification/index.md) | what is committed, and why that way rather than another | `R-`, `A-`, `D-`, an open question | a decision is accepted or revised, or an assumption is confirmed |
-| [trip-planning/procedure.md](trip-planning/procedure.md) | who decides what, in which order | a step, with its contract lines | a requirement changes |
+| [trip-planning/procedure/](trip-planning/procedure/index.md) | who decides what, in which order | a step, with its contract lines | a requirement changes |
 | `.claude/skills/plan-trip/SKILL.md` | what to run here, today | a command | the CLI or the active slice does |
 
 Vision outranks all of them; the specification records what was settled;
-procedure.md binds any agent executing a plan whatever the harness; the skill
+the procedure binds any agent executing a plan whatever the harness; the skill
 binds this harness and this slice. Where the skill and the procedure disagree,
 the procedure wins and the skill is wrong — the skill says so itself.
 
@@ -26,6 +26,11 @@ so a reader opens the topic a change needs. The specification is the first
 (`docs/specification/`). Its decisions are cited by bare id, never by file, so
 an entry moves without breaking a citation;
 `tests/repo/test_specification_index.py` keeps the index and the files in step.
+The procedure is the second (`docs/trip-planning/procedure/`), on the same
+topics. Its steps are cited as `procedure §n` or by the index, never by
+file, so a step moves without breaking a citation;
+`tests/repo/test_procedure_index.py` keeps the step table and the files in
+step, and fails on a path to a topic file anywhere else.
 
 ## What belongs where
 

@@ -115,7 +115,7 @@ progress.
 
 - Requirements, decisions, assumptions, and open questions —
   docs/specification/index.md.
-- What the agent does, step by step — docs/trip-planning/procedure.md.
+- What the agent does, step by step — docs/trip-planning/procedure/index.md.
 - Structure, boundaries, and conventions — docs/development/index.md.
 - Which document a rule belongs in — docs/documentation.md.
 - Milestones and what is deferred — PLAN.md, with the slice detail,

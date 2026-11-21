@@ -10,7 +10,9 @@ all inside a run directory that shows what happened. It walks procedure steps
 §1, §2, §3, §3.1, §4, §5, §6, §8 and §9 in that order, applies the rider's
 corrections inside the run (§10), and closes on their acceptance.
 
-Read docs/trip-planning/procedure.md before starting. It is the contract; this
+Read docs/trip-planning/procedure/index.md before starting, and at each step
+below the file its step table names for the § the step cites. The procedure is
+the contract; this
 file says which part of it runs today and with which commands. Where the two
 disagree, the procedure wins and this file is wrong.
 
@@ -612,7 +614,9 @@ variant — a stretch with its options. Read each stop's `placement`, `search`
 and `detour_min` rather than recomputing them (D-86): candidates are ordered by
 what their tags and the run's research are worth (D-87), then the smaller
 detour, and a stop's `duration_min` is a share of the day's budget or the
-rider's figure (D-34, D-85), never a recommended length. Quote a stop with its
+rider's figure (D-34, D-85), never a recommended length: its `minutes_origin`
+says whose (D-90) — `effort` is quoted as a share of the budget, never as
+advice. Quote a stop with its
 detour — "Zamek 15 min (5 min detour)" — since the day's time holds both.
 `detour_exceeds_stop_time` is a decided stop whose ride out and back is longer
 than the stop: put it to the rider; their yes keeps it with the time counted.
@@ -678,7 +682,7 @@ uv run gpx-to-trip append-note --run <run> --phase schedule --text "..."
 The note says which breaks became places, which stayed positions and what was
 searched for there, and what was asked of the rider.
 
-### 7. Save the plan
+### 7. Save the plan — §9
 
 The plan's days are the selected variant's, adjusted where you adjusted it.
 You write the part no tool can calculate — per day, a judgement: the overnight
@@ -794,7 +798,10 @@ published for a point inside the day is buffer-free** (§9). Each stop's
 `arrival` is in the plan, written by the placement step: read it rather than
 re-deriving it from a sub-span, and never estimate one by hand. A
 table mixing the two conventions published an arrival an hour early with every
-figure in it individually correct.
+figure in it individually correct. A day's end is `end_arrival` without the
+buffer and `finish_time` and `day_end_time` with it (step 4). The buffer's
+meaning is said only on a day whose `spare_time` outcome is `suggest` (D-68):
+the margin is smaller than the contingency.
 
 **Sun times come from the plan, weather from nowhere yet.** Each day's
 `schedule.daylight` holds sunrise, sunset and civil dusk (D-75): quote those,
@@ -802,7 +809,7 @@ with their method, and `finish_after_dusk` where a day has it. Where it is
 `known: false`, say why and name no time. Weather is not checked (procedure
 § V1 boundaries): one verification task, "check the forecast for <date>".
 
-### 10. Ask the rider, then close the run
+### 10. Ask the rider, then close the run — §10
 
 **Ask the rider whether they accept the plan before closing.** A change they ask
 for is §10 inside this run: a request change is a new `save-request`, then

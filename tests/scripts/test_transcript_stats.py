@@ -60,7 +60,7 @@ def _session(tmp_path):
                         {"command": f"gpx-to-trip propose-stages --run runs/{RUN} | jq .data"},
                     ),
                     ("u3", bash, {"command": f"cat runs/{RUN}/stages/stages-v1.json"}),
-                    ("u4", "Read", {"file_path": "/repo/docs/trip-planning/procedure.md"}),
+                    ("u4", "Read", {"file_path": "/repo/docs/trip-planning/procedure/stages.md"}),
                 ],
                 3000,
                 20,
@@ -118,7 +118,7 @@ def test_results_are_classed_by_what_the_call_was(tmp_path):
     }
     paths = {p: (n, b) for p, n, b in stats_module.files_read(coordinator)}
     assert paths[f"runs/{RUN}/stages/stages-v1.json"] == (1, 800)
-    assert paths["docs/trip-planning/procedure.md"] == (1, 300)
+    assert paths["docs/trip-planning/procedure/stages.md"] == (1, 300)
 
 
 def test_run_filter_keeps_the_span_naming_the_run(tmp_path):

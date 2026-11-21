@@ -25,11 +25,11 @@ row adds to the default, measured 2026-11-20; a decision is read by id
 |---|---|---|
 | Change a command or its response | docs/development/tools.md § The response and the command's section; docs/development/architecture.md; the module's docstring; the decisions the command's row names | 25–30 |
 | Add a command | the row above, and docs/development/adding-a-tool.md with tools.md § How a command is built | 35–40 |
-| Change product behaviour | docs/vision.md; docs/specification/index.md §1–8; the topic file or its entries by id; the procedure step's section in docs/trip-planning/procedure.md | 35–90 |
+| Change product behaviour | docs/vision.md; docs/specification/index.md §1–8; the topic file or its entries by id; docs/trip-planning/procedure/index.md and the step's topic file it names | 35–90 |
 | Add or amend a decision | docs/specification/index.md with its §9 table; the topic file; docs/documentation.md | 45–90 |
 | Write or change tests | docs/development/testing.md; the module's test file | 20 |
 | Change a document | docs/documentation.md; that document | 8 + it |
-| Change the planning workflow | the procedure step, its step in .claude/skills/plan-trip/SKILL.md, docs/trip-planning/run-layout.md; for a worker, docs/trip-planning/research-worker.md | 15–45 |
+| Change the planning workflow | the procedure step, by docs/trip-planning/procedure/index.md's step table, its step in .claude/skills/plan-trip/SKILL.md, docs/trip-planning/run-layout.md; for a worker, docs/trip-planning/research-worker.md | 15–45 |
 | Read a run's files | docs/trip-planning/run-layout.md; `scripts/run_stats.py` for its sizes | 10 |
 | Learn from past runs | docs/trip-planning/lessons.md | 17 |
 | Set up the environment | QuickStart.md; README.md for the status | 12 |
@@ -87,8 +87,9 @@ Before changing product behavior, read docs/specification/index.md §1–8
 (requirements, assumptions, open questions), then the topic file the change
 touches, or single entries by id (`grep -n '^### D-85'
 docs/specification/*.md`, then read from that line to the next `###` heading); and
-the relevant part of docs/trip-planning/procedure.md. Do not read the whole
-directory: the index's §9 says which file holds each decision.
+docs/trip-planning/procedure/index.md with the step's topic file it names. Read neither
+directory whole: the specification index's §9 says which file holds each
+decision, and the procedure index's step table which file holds each step.
 
 - Treat accepted requirements as constraints.
 - Treat provisional assumptions as revisable, not established facts.

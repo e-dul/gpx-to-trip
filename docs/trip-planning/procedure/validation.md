@@ -1,0 +1,161 @@
+# Procedure — Review, validation and the report
+
+A topic of the trip-planning procedure; [index.md](index.md) holds what every step
+needs and the table of steps.
+
+## 7. Review the trip as a whole
+
+- **Takes:** the assembled plan, the request it answers, and the lessons
+  recorded from earlier runs.
+- **Gives:** a recorded assessment — what was examined, what it found, what it
+  changed, and what it deliberately left — and one of three outcomes: accept
+  the plan, take another candidate set from §4, or stop and state the conflict.
+- **Code owns:** continuity along the supplied track, and the figures the
+  judgement reads — how the load is distributed across days, where the stops
+  fall.
+- **Agent owns:** the judgement itself, and saying that it is one: whether
+  effort is sensibly distributed across the trip and not only within each day;
+  whether interests and mandatory stops are spread rather than crowded into one
+  day; whether the trip has somewhere to arrive, or the last day is merely what
+  remained; whether the plan answers the request that was made.
+- **Not settled here:** the recorded constraints are not revisited, and a
+  judgement is never presented as a calculation.
+- **Done when:** the assessment is recorded, including where it found
+  nothing to change, and its judgements are stated as judgements. Each day
+  records which round staged it and which round researched it, and how far
+  that research went; research inherited from an earlier round keeps its
+  original sources and retrieval times. The step ends in one of its three
+  outcomes, and a restaging round is counted against the bound.
+
+A plan of sound days is not automatically a sound trip. Assess the itinerary as
+a sequence before validating, and record the assessment — including when it
+found nothing to change.
+
+Continuity is checked in code; the rest is judgement and must be explained.
+Lessons from earlier runs are recorded in docs/trip-planning/lessons.md.
+
+This step and §8 can send planning back to §4, which is the one revision loop
+the procedure has: new stage boundaries change the days, so the schedule (§6)
+and the review itself have to be redone, and already-researched stops may no
+longer be reachable. Plan for it rather than discovering it: prefer another
+candidate set from §4 over generating boundaries afresh, keep the research from
+§5 that the new boundaries still reach, and record which day each re-staging
+changed and why. Bound the loop — at most one restaging round from this step
+and one from §8 — and if the plan still does not hold, report it as a partial
+result with the conflict stated (§8) rather than continuing to iterate.
+
+Revision biases the evidence, so the evidence has to carry its history. Each
+day records which round staged it and which round researched it, and how far
+that research went. Without those, a revised plan is judged with dense evidence
+around the boundaries of the set it replaced and thin evidence around its own,
+which makes the days that happen to match the earlier staging look better
+merely because they were the ones researched — and the review drifts back
+toward the first set for a reason that has nothing to do with the trip.
+
+Inherited research is reused, not re-dated: a stop researched in the first
+round and still reachable keeps its original sources and retrieval times. A new
+boundary whose surroundings were never researched is unknown, not unproblematic,
+and the review says so rather than reading silence as absence of trouble.
+
+## 8. Validate
+
+- **Takes:** the assembled plan, with the constraints and decisions it records.
+- **Gives:** an outcome per check and the issues behind it, then either a
+  revised plan or a stated conflict for the user to settle.
+- **Code owns:** the checks and the verdict. Whether the plan passes is not the
+  agent's assessment to make or to summarise differently.
+- **Agent owns:** how to revise within the existing constraints; when a
+  conflict cannot be resolved without changing a constraint, which is the
+  user's call; when to stop and report a partial result.
+- **Not settled here:** a check is never weakened, reinterpreted, or reported
+  as something other than what it returned.
+- **Done when:** every check has an outcome, reported as the check returned
+  it, and the verdict is the one code gave. A warning that survived a
+  revision is reported as carried, with the round it first appeared in. The
+  plan says which round it comes from. The step ends in a plan that passes
+  or in a stated conflict, and a partial result names its gaps rather than
+  reading as complete.
+
+Use deterministic checks for recorded constraints and plan consistency.
+
+What must hold is stated once, as the behavioral requirements in
+docs/specification/index.md §3: explicit start times and complete day budgets (R-03),
+an unbroken journey along the supplied track (R-01), hard limits and locked
+decisions respected (R-02, R-06), material claims linked to source records
+(R-05), and overnight recommendations that stay area-based (R-04). Run the
+checks the deterministic layer provides and read their issues; restating the
+requirements here would let the two copies drift.
+
+If validation fails, revise the proposal within the existing constraints.
+Ask the user when resolving a conflict requires changing those constraints.
+
+A partial result with explicit gaps is acceptable. Do not fabricate a
+complete-looking plan.
+
+A warning that survives a revision is reported as carried, with the round it
+first appeared in. Checks do not weaken across rounds, but a reader who has
+seen the same warning three times does, and a persistent warning is a finding
+in itself: it has survived an attempt to fix it.
+
+These checks confirm that a plan agrees with its own recorded data. They do not
+confirm that it agrees with the world, and each revision replaces more
+request-derived input with input the plan itself produced — so a pass after
+several rounds attests to more self-consistency and no more reality than the
+first one did. Say which round the validated plan comes from.
+
+## 9. Save and report
+
+- **Takes:** two things, and not at the same point. **Persistence takes the
+  assembled plan**: a version is saved before §8 can validate it, because
+  validation reads a saved plan and saving checks structure, not truth. **The
+  report takes the validated plan**, the sources behind it, the decisions taken,
+  and the inputs its calculations used.
+- **Gives:** a persisted plan version outside conversation history; the
+  readable report, its source register, the preparation and verification
+  checklist, the required notice, and the supported exports.
+- **Code owns:** persistence and versioning; the report's template — the
+  notice, the header naming the plan version and counting its places, areas and
+  positions, the sections and what each must carry (and the refine section an
+  area-level plan adds) — the exports, so none of them can
+  be omitted or paraphrased away, and whether the plan version the report names
+  has a verdict that passed (D-66). Where a statement came from is derived from
+  where its value sits in the plan, not asserted after the fact.
+- **Agent owns:** what the report foregrounds and how the trip is described. The
+  report is written for the rider — the only output that is — in their terms: a
+  check code, a requirement id, or an internal path belongs in the run, not in
+  the report.
+- **Not settled here:** the notice, the register, and the checklist are not the
+  agent's to rewrite, shorten, or leave out.
+- **Done when:** the plan version is persisted outside conversation history,
+  and every material claim in the report carries the class assigned where its
+  value arose. The notice, the source register and the checklist are present
+  as they stand, every section the template asks for is written, and the
+  supported exports are emitted, one per riding day. Where the plan was
+  revised, the report says which round it comes from, which days that round
+  restaged, and which rest on inherited research or on none. Nothing internal
+  to the project — a check code, a requirement id, a path — appears in the
+  report.
+
+What each section carries is stated once, in the template's own markers,
+written into the report's file with its sections; this step states
+the obligations and the template the detail. Three of them have cost a run a
+wrong figure or a misread plan, and are why the template says what it says:
+
+- **A class is assigned where the value arises**, not at report time: a bare
+  figure no longer remembers whether it was measured, estimated or suggested.
+  The classes are source-reported, calculated, estimated, model recommendation,
+  unverified, and user-provided.
+- **A question for the rider is not an uncertainty about the world** (§6): an
+  unanswered preference or decision is presented as the question it is, with
+  the answer's consequence; an unsettled fact is a verification task naming
+  what would settle it.
+- **A published time is buffer-free, and the buffer is stated once**, beside
+  the end of the day it bounds. A table mixing the two conventions published an
+  arrival an hour early with every figure in it individually correct. A day's
+  end carries both: its arrival without the buffer, beside each stop's
+  arrival, and its finish and the end of the rider's day with it (a run added
+  the buffer to the finish a second time). **What
+  the buffer means is said only where it bears on a deadline**: on a day whose
+  room is under one buffer (D-68) say the margin
+  is smaller than the contingency; on a day with more room, "fits with the
+  buffer included" tells the rider nothing and is not said.
