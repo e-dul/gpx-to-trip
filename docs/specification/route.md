@@ -59,7 +59,7 @@ The terrain is **recomputed** from the track by the same `elevation_profile`
 call the route step uses, not read from `route/profile-*.json` and not written
 into it. Reading it would make discovery depend on an earlier step's artifact
 existing; writing into it would be one step overwriting evidence it did not
-produce, which is L-09 one step out. The threshold is recorded in the table so
+produce, which is D-22 one step out. The threshold is recorded in the table so
 a reader can tell whether it matches the profile's.
 
 Four rules the rows hold to:

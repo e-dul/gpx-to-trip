@@ -252,7 +252,7 @@ the source record, and `events.jsonl` marks the query `cached` with it.
 - The run gains `places/places-<NNN>.json`, the exact query sent, the raw
   response, and one source record per query, each numbered with the pass: evidence that the query ran and what it
   returned, which is the standing §3 gives it and no more (D-11).
-- **A second search is its own pass** (D-22, L-09). Every document a pass
+- **A second search is its own pass** (D-22). Every document a pass
   writes is numbered, so searching again writes `places-002` beside the first
   rather than over it, and each pass's parameters are in its manifest row —
   `fetched` and `carried_from` among them. Say in

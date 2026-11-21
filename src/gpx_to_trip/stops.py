@@ -1136,7 +1136,7 @@ def place_day_stops(
     Both come out carrying a ``placement``, so the plan holds the figures the
     choice was made on rather than prose a reader has to parse. The day's own
     stops are copied, never edited in place: a step that rewrites another
-    step's artifact destroys the evidence of the first (L-09).
+    step's artifact destroys the evidence of the first (D-22).
 
     ``decided`` pairs each document's path with the document, so a finding can
     name the file a stop came from.

@@ -96,7 +96,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 
 # The section an area-level plan adds: its choices put to the rider rather
-# than left out of a plan that reads as specific (procedure § Completion, L-10).
+# than left out of a plan that reads as specific (procedure § Completion, D-16).
 REFINE_SECTION = (
     "To refine with the rider",
     (

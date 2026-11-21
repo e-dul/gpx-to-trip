@@ -5,8 +5,9 @@ needs and the table of steps.
 
 ## 7. Review the trip as a whole
 
-- **Takes:** the assembled plan, the request it answers, and the lessons
-  recorded from earlier runs.
+- **Takes:** the assembled plan, the request it answers, and the lessons in
+  docs/trip-planning/lessons.md, which holds only those no other layer
+  states yet.
 - **Gives:** a recorded assessment — what was examined, what it found, what it
   changed, and what it deliberately left — and one of three outcomes: accept
   the plan, take another candidate set from §4, or stop and state the conflict.
@@ -32,7 +33,6 @@ a sequence before validating, and record the assessment — including when it
 found nothing to change.
 
 Continuity is checked in code; the rest is judgement and must be explained.
-Lessons from earlier runs are recorded in docs/trip-planning/lessons.md.
 
 This step and §8 can send planning back to §4, which is the one revision loop
 the procedure has: new stage boundaries change the days, so the schedule (§6)

@@ -27,7 +27,7 @@ and the policy lives in one place.
 filesystem (D-20). What matters when editing either module: the cache is
 consulted *outside* ``fetch``, never inside it or around its transport, because
 ``fetch`` re-asks an empty answer with the byte-identical query before
-believing it (L-04), and a cache any closer in would answer that confirmation
+believing it (D-20), and a cache any closer in would answer that confirmation
 from the entry the first attempt just wrote --
 ``test_an_empty_answer_is_still_confirmed_when_the_cache_is_warm`` catches it.
 ``CACHE_FORMAT_VERSION`` covers the entry format; a changed query needs no

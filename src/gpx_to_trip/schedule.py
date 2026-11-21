@@ -406,7 +406,7 @@ def _effort_floor(
 ) -> Issue | None:
     """The day's breaks against the effort model's budget, which is their floor.
 
-    D-14, L-11. The budget is computed from riding and climbing
+    D-14, D-85. The budget is computed from riding and climbing
     alone, before the merge; the breaks are the rule's rest and resupply stops
     and the rider's own on the ride, a visit included -- a 40-minute fortress
     stop is rest. The meal is not a break: a rider's meal is checked against

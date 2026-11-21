@@ -207,8 +207,13 @@ silent: `day_limit_excludes_off_ride_time` (info) states it, and
 inside the limit and the rider's whole day is not.
 
 No arrival time is lost with it. A before-ride activity pushes
-`riding_start_time` and every arrival after it back by its own length, the
-riding day ends at `finish_time`, and the rider is free at `day_end_time`. A
+`riding_start_time` and every arrival after it back by its own length. A day
+has three ends: `end_arrival`, when riding stops, buffer-free as every stop's
+`arrival` is; `finish_time`, the riding day the limits bound, buffer
+included; and `day_end_time`, when the rider is free. A check or a report
+reading a day's end names which one it means: a report read a route-1 day's
+16:17 `finish_time` as the end of riding, which had stopped 39 minutes before,
+and warned of riding in the dark. A
 church closing at 16:30 bounds a visit whether its minutes sit inside the ride
 or after it, and all three clock times are reported so that check has figures
 to read.

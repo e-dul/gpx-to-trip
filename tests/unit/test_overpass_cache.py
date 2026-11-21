@@ -209,7 +209,7 @@ def test_a_hit_and_a_miss_produce_the_same_answer():
 
 
 def test_an_empty_answer_is_still_confirmed_when_the_cache_is_warm():
-    """The regression the wrapper exists to prevent (L-04).
+    """The regression the wrapper exists to prevent (D-20).
 
     ``fetch`` asks an empty answer a second time before believing it, with the
     byte-identical query. A cache placed inside ``fetch``, or around its

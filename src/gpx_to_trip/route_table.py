@@ -373,7 +373,7 @@ class RouteBinTable:
     is made from is terrain and density together, and two files would have to be
     joined by whoever read them. ``route/profile-*.json`` is left exactly as the
     route step wrote it -- this table recomputes the terrain from the same track
-    with the same function instead of editing another step's artifact (L-09),
+    with the same function instead of editing another step's artifact (D-22),
     so the two cannot drift apart while both remain regenerable.
     """
 

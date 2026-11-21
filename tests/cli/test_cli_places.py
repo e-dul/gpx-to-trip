@@ -466,7 +466,7 @@ def test_the_route_table_joins_terrain_and_counts_without_a_pacing(
 def test_the_route_table_leaves_the_route_steps_profile_alone(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
-    """L-09 one step out: the terrain is recomputed, not written into §2's file."""
+    """D-22 one step out: the terrain is recomputed, not written into §2's file."""
     _fake_overpass(monkeypatch)
     run = _wanting(capsys, tmp_path, "water")
     _run(capsys, "inspect-route", str(multi_day_gpx), "--run", run)
@@ -520,7 +520,7 @@ def test_a_second_search_is_its_own_pass_and_destroys_nothing(
 ):
     """D-22 lifted: a pass is a numbered call, so the refusal has nothing to prevent.
 
-    L-09 was that the second search replaced the first one's query, raw answer
+    D-22 exists because the second search replaced the first one's query, raw answer
     and positioned candidates in place. Numbering the pass removes the
     collision instead of forbidding the call, and both answers stay readable
     with the parameters that produced each in its row.

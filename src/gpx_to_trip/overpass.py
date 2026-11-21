@@ -6,7 +6,7 @@ testable without a connection.
 
 One request covers a corridor as a union of one ``around`` per thinned vertex:
 the linestring form of ``around`` is valid Overpass and matches nothing against
-the server (L-05), so do not simplify it back. Vertex spacing comes from each
+the server (D-11), so do not simplify it back. Vertex spacing comes from each
 category's radius (``survey.vertex_spacing_for``). ``nwr`` with ``out center``,
 because campsites and guest houses are often ways or relations. One query per
 category per chunk: a combined query would lose every category to one timeout.
@@ -468,7 +468,7 @@ def fetch_cached(
 
     A wrapper rather than a branch inside ``fetch``, for one reason worth
     stating because it is easy to undo: ``fetch`` asks an empty answer a second
-    time before believing it (L-04), and that second request carries the
+    time before believing it (D-20), and that second request carries the
     byte-identical query. A cache consulted inside ``fetch``, or around its
     ``transport``, would answer the confirmation from the entry the first
     attempt just wrote -- and the false-negative guard would silently stop

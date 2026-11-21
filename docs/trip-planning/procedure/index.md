@@ -9,7 +9,7 @@ what a stop is for against what is near it, and the agent's move of a break
 research spends on (D-67, experimental), a rider's stop whose place does not
 serve its purpose, and a day's room before its deadline (D-68); and §9 says
 what the buffer means only where it bears on a deadline. 1.6v has §4.1 ask
-for the minutes with a yes to spare time (L-12). 1.7v makes research a funnel
+for the minutes with a yes to spare time. 1.7v makes research a funnel
 per topic: §4.1's research question is its fourth step, shown from what the
 first steps left, no longer experimental, and taking additions and declines as well
 as subtractions (D-67, D-82); §5 is its selection (D-77–D-79), and a result

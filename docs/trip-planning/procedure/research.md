@@ -60,7 +60,7 @@ exist and before research spends anything:
   not where. How much a day holds is the rider's; where the time goes is §6's
   proposal, first the dense stretch the day ends in. A yes without a figure
   cannot reach the day — a stop's minutes come from the rider or a source (§6)
-  — so the figure is asked in the same question (L-12). A yes is recorded in
+  — so the figure is asked in the same question. A yes is recorded in
   the request — the day, the minutes, the rider's words — and its lines follow
   from §5's proposal (D-68). A day whose room is under one buffer is not asked
   about: the report says what its room could go to. A day whose room is

@@ -1140,7 +1140,7 @@ def test_a_resupply_rhythm_with_minutes_places_stops_and_without_none():
     assert backups.stops == _merged().stops
 
 
-# --- the effort floor (D-14, L-11) ------------------------------
+# --- the effort floor (D-14, D-85) ------------------------------
 
 
 def test_the_effort_models_own_day_is_never_below_its_floor():

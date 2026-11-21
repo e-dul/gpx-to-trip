@@ -446,7 +446,7 @@ def _write_route_bins(
     the route step uses, rather than read out of ``route/profile-*.json`` or
     joined into it. Reading it would make this step depend on an earlier one
     having run; writing into it would be one step overwriting evidence it did
-    not produce, which is L-09 one step out. Recomputing costs a pass over the
+    not produce, which is D-22 one step out. Recomputing costs a pass over the
     points and cannot drift from the profile as long as the threshold matches,
     which is why the threshold is recorded in the table.
     """

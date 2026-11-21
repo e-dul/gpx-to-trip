@@ -94,7 +94,8 @@ other's body.
 
 Two documents sit outside the layers. [trip-planning/lessons.md](trip-planning/lessons.md)
 is observation, and takes effect only where the lesson says it must land — a
-check in `validate`, a step in the procedure, or open. [plan/](plan/) is the
+check in `validate`, a step in the procedure, or open. A lesson that lands
+leaves it, its id retired in specification/index.md § 10. [plan/](plan/) is the
 working record: a slice file, an engineering note, a future version. Both are
 deleted or promoted rather than maintained in parallel, by the steps below.
 

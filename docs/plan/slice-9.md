@@ -110,6 +110,13 @@ cuts or reorders them.
   without a person in the loop is not checked yet.
 - *The benchmark's form*: § *What it has to produce, at minimum* above.
 
+- *A known-answer probe for retrieval* (from L-05, retired 2026-11-21). A
+  query that returns a plausible, wrong answer passes every check of the plan
+  against itself: the linestring `around` matched nothing for 50 km over two
+  runs, every figure consistent. Self-checks cannot catch the class; a probe
+  whose answer is known, or a figure a person recognises as wrong, can.
+  Recommended: one probe per category in the fixture runs (item 2).
+
 **Out of scope**: an HTTP-recording library, a migration framework, model
 graders (testing § 4), and a separately maintained end-to-end suite.
 

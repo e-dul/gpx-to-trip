@@ -470,7 +470,9 @@ its own), and `runs.py` over its module budget (part 3).
      the services worker reads the gaps from `places/places.json` was stale:
      the path hook refuses the discovery files to every worker.
 5. **Derived data generated when asked, not always serialised** (owner,
-   2026-11-20; scope decided 2026-11-21). **The criterion:** a run stores the
+   2026-11-20; scope decided 2026-11-21). **Done 2026-11-21, packages
+   0.20.0–0.21.0**; what a driven run has still to show is in § *Checks for
+   the next test run*. **The criterion:** a run stores the
    decisions and the inputs they read, which is what checking and replaying it
    needs; the rest is a view, computed when a step asks (`query-break` and
    `query-places` are that shape). It is D-94, which cites the cases below,
@@ -556,7 +558,25 @@ its own), and `runs.py` over its module budget (part 3).
 6. **lessons.md at review.** procedure.md §7 (Review the trip as a whole) cites lessons.md (17 KB)
    without saying what to read of it; whether a run reads it whole is 2.1's to
    show. Each lesson already says where it must land, so the review could be
-   given only the lessons that have not landed yet.
+   given only the lessons that have not landed yet. **Done 2026-11-21** (owner):
+   - lessons.md is an inbox: a lesson leaves it when it lands, and its id is
+     retired in specification/index.md § 10 naming the entry. 17 KB → about
+     3 KB, holding L-08 alone.
+   - Eleven ids were retired and their live citations repointed:
+     - L-01 → R-01; L-02 → procedure §7;
+     - L-03 and L-04 → D-20; L-05 → D-11; L-06 → D-75; L-07 → D-39;
+     - L-09 → D-22; L-10 → D-16; L-11 → D-85; L-12 → procedure §4.1.
+   - What only a lesson held moved into its entry:
+     - L-04's limitation (an empty body cannot tell a true zero) into D-20.
+     - L-05's failure into D-11. Its open class (a known-answer probe) went to
+       slice-9.md's scope.
+     - L-07's three ends of a day (`end_arrival` buffer-free, `finish_time`,
+       `day_end_time`) into D-39, which no entry had specified.
+     - L-09's observed failure into D-22's reason.
+   - L-06's and L-11's open parts were already in docs/plan/engineering.md
+     (§ *Daylight*; *A gap check between breaks*).
+   - Procedure §7 takes the lessons in the file, which are only those no
+     other layer states.
 7. **Warnings that teach a reader to skip warnings.**
    - **Carried every round.** `claims_verified_or_leads` warns in every run,
      because D-29 asks for an official source covering the ride date and no
@@ -646,6 +666,8 @@ or set up, and what to observe. Package 0.16.0 or later.
 | A-19, D-54 (0.16.0) | Say "snack breaks at shops" and "a meal of about 40 min" with no place. | `prefer: [supplies]` takes a shop for the break where one is in reach. `rider.meal_minutes: 40` times the effort model's meal, with `minutes_origin: rider`. |
 | 0.19.0's schemas and examples (2.3) | Plan a day through §1, §4 and §6 from the skill. | Whether the coordinator copies `request-record --example` and opens a full schema only for a field; which other drafts' schemas it still reads whole, and their size. |
 | 0.6.0's compact responses (`days`, `query-break`, `settle-stop`, `--amend`) | Plan a day through a correction round. | The coordinator opens no stage or adjustment document by script and quotes no figure it worked out itself. |
+| D-94, the brief by `ref` (0.20.0) | Research a day with both workers. | Each result's candidates carry `osm_type` and `osm_id` split from the brief's `ref`, with no `worker_candidate_not_discovered` refusal; a prefetched citation resolves (`carried_sources`). |
+| D-94, the views (0.21.0) | Ask for fewer of a kind at §4.1, ask why a place you named is missing, then read the research summary at §5. | The coordinator calls `query-ranking` (`--from-rank`, `--name`) and `query-research`, and opens no ranking, merge or worker result by script. |
 
 Also from slice 8d's first run, for whoever reads the report: whether it notes
 that the ascent depends on the filter, and that the track has straight-line

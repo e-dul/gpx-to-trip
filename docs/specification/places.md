@@ -31,7 +31,9 @@ How it queries, and why:
   thinned vertex. Thousands of separate requests would mean overlapping
   corridors and a request per point; one combined query would lose every
   category to a single timeout. The linestring form of `around` is valid
-  Overpass, is accepted by this endpoint, and matches nothing (L-05), so the
+  Overpass, is accepted by this endpoint, and matches nothing — two successful runs on route 1 reported no attractions in
+  their first 50 km, every figure consistent, until a reader who knew the area
+  caught it — so the
   union of circles is the form that answers.
 - Vertex spacing is derived per category from its own radius, so a query's
   size scales with how narrow the search is rather than with a fixed step: the
@@ -104,14 +106,17 @@ Four rules it holds to:
   flag are the only permitted differences, and that is a tested invariant.
 
 The cache sits outside `fetch`, not inside it: `fetch` asks an empty answer a
-second time before believing it (L-04) with the byte-identical query, so a
+second time before believing it with the byte-identical query, so a
 cache consulted inside `fetch` or around its transport would answer that
 confirmation from the entry the first attempt had just written, and the
-false-negative guard would silently stop existing. A run keeps its own copy of
+false-negative guard would silently stop existing. The guard lowers the cost
+of a false zero without ruling one out: nothing in an empty body tells a true
+zero from a dropped one, which a public instance at capacity returned with
+HTTP 200 and no remark, 11 minutes after two calls returning hundreds. A run keeps its own copy of
 every raw response regardless, so a closed run stays readable after the cache
 is pruned or expires.
 
-Reason: L-03 held caching back until a run measured the need, and slice 3
+Reason: caching was held back until a run measured the need, and slice 3
 measured it — about 54 seconds per category over a 65 km route, reproduced
 across two runs, with a planning run now querying several categories. After the
 endpoint change and D-51/D-52 the estimate is 3–45 s per category and about
@@ -136,7 +141,7 @@ Reason: one call to `find-places-along-route` sends a query per category per
 chunk, so a single `tool_call` record cannot say what any one of them cost.
 Without the per-query event a cache hit appears in the log as a
 two-millisecond Overpass query that never happened, and the measured cost of a
-category — the figure L-03 and D-20 both rest on — exists only in whatever
+category — the figure D-20 rests on — exists only in whatever
 terminal someone had open. The progress lines on stderr stay as they are: those
 are for the person watching a fifty-second call, the log is for the closed run.
 
@@ -157,7 +162,9 @@ The naming policy itself is one rule for every document a tool writes: D-43
 names it, D-44 separates a call from a revision, and D-45 is the manifest row
 it rests on.
 
-Reason: L-09. Re-querying is legitimate -- a rider's day can turn on something
+Reason: a second search in a live run replaced the first pass's queries,
+answers and register in place, and a recorded run was abandoned because the
+finding it was opened to establish no longer had its evidence. Re-querying is legitimate -- a rider's day can turn on something
 that may have changed since an entry was cached, which is what `--refresh` is
 for -- and what has to be stopped is a re-query silently taking the place of
 the record of the first one. It is held by the tool rather than by the

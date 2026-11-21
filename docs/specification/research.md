@@ -289,7 +289,7 @@ A worker's own record of the same id wins and is never overwritten. Its
 `status` is a statement about its own research — `conflicting` where the mapped
 value lost to the operator — and replacing it with the register's `used` would
 destroy the one thing the worker established about it. Nothing is rewritten in
-that register either; this step reads it (L-09).
+that register either; this step reads it (D-22).
 
 Reason: procedure §5 requires a brief to hand a discovered opening time over
 *carrying the discovery query's source id*, so the worker does not spend a
