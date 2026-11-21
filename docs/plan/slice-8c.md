@@ -767,6 +767,11 @@ its own), and `runs.py` over its module budget (part 3).
    proposed> (accepted: «<reply>»)`; `stated` holds the question and the reply.
    Lines stay strings. The run composed three forms of its own. Written with
    2.2's split if that lands first.
+   **Done 2026-11-21, package 0.23.2**, a patch: no command, artifact or run
+   record changed. The form is a paragraph of procedure § Reading user input
+   (index.md), with no field name, as test 1 requires; the skill's §1 has the
+   one line naming `stated` under `mandatory_stops`. Judgement: no check reads
+   a line's form, as the lines stay strings.
 4. **What parts 1 and 2 named as left.**
 
 ## Checks for the next test run, carried from slice 8d (owner, 2026-11-20)

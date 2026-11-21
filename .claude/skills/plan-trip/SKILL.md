@@ -125,6 +125,9 @@ other way is refused (`request_lock_dropped`, D-72).
   A pick among options you offered is quoted as their reply, the labels they
   chose included, never as your option's description. Judgement; nothing
   checks it.
+- **A stop line from an answer** takes procedure § Reading user input's form:
+  `<line>; <rider's words>`, or `<proposal> (accepted: «<reply>»)`, with the
+  question and the reply in `stated` under `mandatory_stops`.
 - **A finish is a clock time** (D-74). "Finish 15:00 at latest" is
   `limits.max_finish_time` under `stated`; a soft one is
   `limits.preferred_finish_time`. Never turn a finish into

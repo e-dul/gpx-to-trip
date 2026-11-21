@@ -121,6 +121,13 @@ interchangeable:
 Only the third creates a version. The first two leave the plan's decisions
 standing and make the record of them more complete.
 
+A stop line made from an answer has one form, so that the line shows which
+words are the rider's. An answer that completes a line is appended to it after
+a semicolon, in the rider's words: "lunch in Bielawa; at the market square".
+A proposal the rider accepts is the proposal followed by their reply:
+"Przełęcz Wilcza 5 min (accepted: «ok for all smaller stops»)". The line stays
+text, and the words kept as given hold both the question asked and the reply.
+
 None of the three overwrites what it revises. A refined request keeps its
 earlier version, and so does every tool output a plan or a report was built
 from; which of those outputs a given version used is recorded rather than
