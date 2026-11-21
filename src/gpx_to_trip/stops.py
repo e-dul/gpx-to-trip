@@ -591,8 +591,7 @@ def apply_match(
         {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
     )
     stop.pop("search", None)
-    # A stop from before 0.14.0 names no rule; every rule then was the effort
-    # model's.
+    # A stop that names no rule was placed by the effort model's marks.
     placement = match.placement(str(stop.get("rule") or "effort"))
     if placement is not None:
         stop["placement"] = placement.model_dump(mode="json")

@@ -191,9 +191,19 @@ The method, as it was run:
   (`overpass_cache.TTL_WITH_ELEMENTS` and `TTL_EMPTY`). Re-deriving
   `places.json` from the run's raw responses
   ([plan/engineering.md](../plan/engineering.md)) removes that limit;
-- a run older than the request record, which D-48 does not migrate;
+- a run from another compatibility line (D-48): from 0.23.0, any run recorded
+  before it, the request record's predecessors included;
 - a command whose inputs the change itself altered upstream, until the
   upstream command is replayed first.
+
+**Against the previous commit** (slice 8c 3.1 d, five times): the same calls
+on two scratch copies of the run, one with the previous commit's code from a
+`git worktree` on `PYTHONPATH`, one with the working tree, then the responses
+and every document written compared with clock figures normalised. A
+refactor is then shown to change nothing, call by call. The prefetch replays
+from the run's recorded raw responses served back for their URLs, and a
+command blocked by a stale document replays from a fresh one written by the
+command before it (`propose-stages` before `select-variant`).
 
 Nor does a replay judge the plan. It shows the change working on real data,
 not that the result is good.

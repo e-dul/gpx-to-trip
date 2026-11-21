@@ -580,8 +580,7 @@ The funnel's five steps are named, not numbered, here and in the code (owner,
   below a named one). A cut place is kept in the ranking with its reason,
   counted per reason and per minor kind. Its offset is no reason (amended
   2026-11-19, D-86): the category radius is the one bound, and a place 1.6 km
-  off is a visit's to weigh by its detour, not the ranking's to cut. A ranking
-  recorded before then may carry `out_of_reach`, D-31's 500 m cut.
+  off is a visit's to weigh by its detour, not the ranking's to cut.
 - **The order is by the rider's priority, then spread**, never by a tag
   score. The priority is `interest_categories` (D-53) through
   `places.priority_rank`, the one helper `stops` and `resolve` also read. The

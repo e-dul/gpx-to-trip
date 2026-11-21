@@ -806,7 +806,7 @@ def ranking_issues(day: DayPlan, ranking: CandidateRanking) -> list[Issue]:
                 severity="warning",
                 message=(
                     f"Day {day.day} of the selection carries no backups: it was proposed "
-                    "before 0.14.0 or without a discovery pass. Only its meal triggers a "
+                    "without a discovery pass. Only its meal triggers a "
                     "service; propose-stages and select-variant again for the rest (D-88)."
                 ),
                 detail={"day": day.day},

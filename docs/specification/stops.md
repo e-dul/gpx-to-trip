@@ -740,8 +740,7 @@ length was the folded mark's. A source's figure reaches the day only through
 the request (D-60): `resolve-stops` refuses a reading citing an id the run's
 register does not hold (`minutes_source_not_recorded`), so `source` never rests
 on a retrieval nobody made (D-17). `stop_preferences` is a stance, never a
-figure, and nothing scales one. A plan saved before 0.14.0 has no origin, which
-is unknown.
+figure, and nothing scales one.
 
 Reason: a stop's duration had three possible origins and nothing said which,
 so "Zamek 15 min" read the same whether the rider said it, a site stated it, or

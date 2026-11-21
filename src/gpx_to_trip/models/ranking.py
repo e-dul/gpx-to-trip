@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import (
     Field,
     NonNegativeFloat,
     PositiveInt,
-    model_validator,
 )
 
 from .base import (
@@ -58,12 +57,11 @@ class RankedPlace(StrictModel):
     span: int | None = Field(
         default=None, description="The equal span of the day it was spread into, from 0."
     )
-    cut: Literal["unnamed", "out_of_reach", "minor_kind"] | None = Field(
+    cut: Literal["unnamed", "minor_kind"] | None = Field(
         default=None,
         description=(
             "Why the cut kept it out of research. A cut place stays a discovery candidate, "
-            "eligible for placement and for the pass-by list. out_of_reach is a ranking "
-            "recorded before 0.14.0, under D-31's offset cut, which is gone (D-86)."
+            "eligible for placement and for the pass-by list."
         ),
     )
     cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")
@@ -73,18 +71,9 @@ class RankedPlace(StrictModel):
             "Services only: why it ranks where it does (D-88). meal -- the selected day's "
             "meal place, or the best food in its window; sole_backup -- the one option of a "
             "stretch between the day's stops; spread -- the rest, round-robin over the spans. "
-            "Null for places to see, unranked entries, and a ranking recorded before 0.14.0 "
-            "under D-82's need and dependency."
+            "Null for places to see and unranked entries."
         ),
     )
-
-    @model_validator(mode="before")
-    @classmethod
-    def _before_0_14(cls, data: Any) -> Any:
-        # D-82's triggers, superseded by D-88: what they said is not what these say.
-        if isinstance(data, dict) and data.get("trigger") in {"need", "dependency"}:
-            return {**data, "trigger": None}
-        return data
 
 
 class RankedCluster(StrictModel):
@@ -167,16 +156,6 @@ class TopicRanking(StrictModel):
         ),
     )
 
-    @model_validator(mode="before")
-    @classmethod
-    def _before_0_14(cls, data: Any) -> Any:
-        # Recorded before 0.14.0: D-31's offset cut (D-86) and D-82's stretches and
-        # long gaps (D-88), all gone.
-        if isinstance(data, dict):
-            gone = {"near_reach", "stretch_km", "dependencies"}
-            return {k: v for k, v in data.items() if k not in gone}
-        return data
-
     def ranked(self) -> list[RankedPlace]:
         """The ranked entries, in rank order."""
         return sorted((p for p in self.places if p.rank is not None), key=lambda p: p.rank or 0)
@@ -195,23 +174,6 @@ class CandidateRanking(StrictModel):
     ``created_at`` are the tool's.
     """
 
-    @model_validator(mode="before")
-    @classmethod
-    def _before_0_14(cls, data: Any) -> Any:
-        # Recorded before 0.14.0: D-31's offset cut (D-86) and D-82's rhythm and
-        # long gap (D-88), all gone.
-        if isinstance(data, dict):
-            gone = {
-                "reach_offset_m",
-                "near_reach_offset_m",
-                "resupply_every",
-                "resupply_every_km",
-                "resupply_speed_kmh",
-                "long_gap_km",
-            }
-            return {k: v for k, v in data.items() if k not in gone}
-        return data
-
     version: PositiveInt = 1
     run_id: str | None = None
     created_at: dt.datetime | None = None
@@ -227,8 +189,7 @@ class CandidateRanking(StrictModel):
         default=None,
         description=(
             "The stage selection whose day the services were triggered from (D-88): its "
-            "stops cut the stretches, and its meal is researched. None on a ranking recorded "
-            "before 0.14.0."
+            "stops cut the stretches, and its meal is researched."
         ),
     )
     variant_id: OneLine | None = Field(

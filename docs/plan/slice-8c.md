@@ -724,6 +724,20 @@ its own), and `runs.py` over its module budget (part 3).
      naming pre-0.14.0 data. Each goes, or keeps only its current reason.
      Package 0.23.0: what reads a recorded run changes. After d, so the
      replays of d still run against the previous commit on the same run.
+     **Done 2026-11-21, package 0.23.0;** D-48 amended. Dropped: eight
+     `mode="before"` validators (the seven counted and `RankedPlace`'s D-82
+     triggers), the `out_of_reach` cut value nothing writes, `query-break`'s
+     default detour speed (every placement records one), the report's
+     tolerance of a plan an older package saved, and every pre-0.14.0 clause
+     of a schema description, a message and the specification (`stops.md`,
+     `request.md`). Kept, each for its current reason only:
+     `ranking_without_backups` and the report's *not computed* line (a day
+     placed without a discovery pass), `pacing._recorded_rhythm`'s None (a
+     request that states no rhythm), and a stop with no `rule` read as the
+     effort model's, which today's fixtures still build. Three tests of the
+     shims went with them; two resolve fixtures named the dropped
+     `reach_budget_m`. testing.md § 6 states the line as a replay limit and
+     the against-the-previous-commit method d used.
 2. **The architecture document's module list rewritten** for the new
    packages (1.7), and 2.3's comparison against a topic's module made.
 3. **The form of a stop line made from an answer** (P1-23, pass 8b-1; not yet

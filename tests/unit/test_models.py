@@ -391,43 +391,6 @@ def test_an_extra_category_is_one_discovery_fetches_only_on_demand():
             TripRequest.model_validate({**base, "preferences": {"extra_categories": refused}})
 
 
-def test_records_saved_before_0_14_still_read():
-    """D-31's reach figures are dropped and "rule" reads as the effort model (D-86)."""
-    from gpx_to_trip.models import NearestCandidate, StopPlacement, StopSearch
-
-    placement = StopPlacement.model_validate(
-        {
-            "placed_by": "rule",
-            "reach_budget_m": 1000.0,
-            "reach_cost_m": 240.0,
-            "within_budget": True,
-            "weighted_cost_m": 160.0,
-        }
-    )
-    search = StopSearch.model_validate(
-        {
-            "categories": ["food"],
-            "reach_budget_m": 1000.0,
-            "along_route_cost_weight": 0.2,
-            "offset_cost_weight": 2.0,
-            "nearest": [
-                {
-                    "category": "food",
-                    "at_km": 1.0,
-                    "delta_km": 0.5,
-                    "offset_m": 10.0,
-                    "reach_cost_m": 120.0,
-                    "source_id": "osm-node-1",
-                }
-            ],
-        }
-    )
-
-    assert placement.placed_by == "effort" and placement.within_stop_time is None
-    assert search.window_km is None
-    assert isinstance(search.nearest[0], NearestCandidate) and search.nearest[0].detour_min is None
-
-
 def test_a_riding_day_falls_on_the_start_date_plus_its_number_less_one():
     from datetime import date, time
 

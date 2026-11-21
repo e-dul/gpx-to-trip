@@ -1641,11 +1641,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             # The header then states no granularity rather than a wrong one.
             stops = backups = None
         else:
-            try:
-                claims = claim_lines(Plan.model_validate(plan_document))
-            except ValueError:
-                # A plan an older package saved: the section is left out, not guessed.
-                claims = None
+            claims = claim_lines(Plan.model_validate(plan_document))
 
     unsearched = _plan_pass_unsearched(run, built_from)
 

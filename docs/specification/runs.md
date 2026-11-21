@@ -182,16 +182,29 @@ notes). A correction after the close would land in a new run, which D-06d bars
 from reading this one's plan, and every decision R-06 preserves would be lost.
 Whether the rider accepted is the agent's judgement: `close-run` cannot read it.
 
-### D-48 — No run is migrated
+### D-48 — No run is migrated; a reader accepts its own compatibility line
 
 The helper writes the layout D-43 to D-45 describe and readers accept only it.
 A run written before them stays readable as a record and is not an input to the
 new tools.
 
+Amended 2026-11-21 (owner): a reader accepts the documents of its own
+compatibility line, and nothing older. Before 1.0 the line is the minor
+version, which semantic versioning lets break; from 1.0 it is the major. The
+version that breaks the line drops every shim that read the older documents --
+a validator that strips a removed field or rewrites a removed value, a default
+for a value only an older document lacks, a schema description naming an older
+version -- and a field removed inside a line is either carried by a shim for
+the rest of that line or is the break. 0.23.0 is the first such break: it
+dropped the eight validators and the fallbacks that read pre-0.14.0 documents.
+
 Reason: the alternative is a compatibility branch in every reader, which every
-tool added later would inherit. It is also why the traceability demonstration
-is an isolated check over a fixture run built through the helper rather than a
-replay of an existing run.
+tool added later would inherit. Before the amendment the package read
+pre-0.14.0 documents while later removals carried no shim, so a 0.14.0 run
+read in part and failed in part, and nothing said which. It is also why the
+traceability demonstration is an isolated check over a fixture run built
+through the helper rather than a replay of an existing run, and why a replay
+uses a run recorded inside the current line.
 
 ### D-94 — A run stores the decisions and what they read; a view is computed when asked
 

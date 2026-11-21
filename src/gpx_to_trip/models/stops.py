@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import (
     Field,
@@ -64,14 +64,6 @@ class NearestCandidate(StrictModel):
     )
     source_id: str
 
-    @model_validator(mode="before")
-    @classmethod
-    def _no_reach_cost(cls, data: Any) -> Any:
-        # Recorded before 0.14.0, against D-31's reach budget, which is gone.
-        if isinstance(data, dict) and "reach_cost_m" in data:
-            return {k: v for k, v in data.items() if k != "reach_cost_m"}
-        return data
-
 
 class StopSearch(StrictModel):
     """What was looked for at a stop that is still a position, and not found.
@@ -112,15 +104,6 @@ class StopSearch(StrictModel):
         default_factory=list,
         description="The closest candidate of each category searched, in the window or not.",
     )
-
-    @model_validator(mode="before")
-    @classmethod
-    def _no_reach_budget(cls, data: Any) -> Any:
-        # Recorded before 0.14.0, against D-31's reach budget, which is gone.
-        if isinstance(data, dict):
-            gone = {"reach_budget_m", "along_route_cost_weight", "offset_cost_weight"}
-            return {k: v for k, v in data.items() if k not in gone}
-        return data
 
 
 class StopWeight(StrictModel):
@@ -201,19 +184,6 @@ class StopPlacement(StrictModel):
         )
     )
 
-    @model_validator(mode="before")
-    @classmethod
-    def _before_0_14(cls, data: Any) -> Any:
-        # A plan saved before 0.14.0 says "rule", and every rule then was A-12's;
-        # its reach figures were against D-31's budget, which is gone.
-        if not isinstance(data, dict):
-            return data
-        gone = {"reach_budget_m", "reach_cost_m", "within_budget", "weighted_cost_m"}
-        data = {k: v for k, v in data.items() if k not in gone}
-        if data.get("placed_by") == "rule":
-            data["placed_by"] = "effort"
-        return data
-
     position_at_km: NonNegativeFloat | None = Field(
         default=None,
         description=(
@@ -226,7 +196,7 @@ class StopPlacement(StrictModel):
         description=(
             "The discovered place the stop took, as its OpenStreetMap ref ('node/123'): what "
             "the day's backups leave out and rank-candidates reads the meal by (D-88)."
-            " None for a stop that stayed a position, an area, and a plan saved before 0.14.0."
+            " None for a stop that stayed a position, and an area."
         ),
     )
     within_stop_time: bool | None = Field(
@@ -475,8 +445,7 @@ class PlannedStop(StrictModel):
             "included; source -- a source's figure the rider agreed to, its ids in "
             "source_ids; effort -- the effort model's share or A-12's meal; none -- no "
             "figure, so zero and the stop is ridden past. After a merge, the longer "
-            "length's. placement.placed_by says where the stop is; this, how long. None on "
-            "a plan saved before 0.14.0, which is unknown."
+            "length's. placement.placed_by says where the stop is; this, how long."
         ),
     )
     purposes: list[StopKind] = Field(
@@ -484,8 +453,7 @@ class PlannedStop(StrictModel):
         description=(
             "What the stop serves: its own kind, then each mark that folded into it within "
             "15 riding minutes -- a meal that is also the resupply, a rider's stop that is "
-            "also the break (D-85). More than one is a merge. Empty on a plan "
-            "saved before 0.14.0."
+            "also the break (D-85). More than one is a merge."
         ),
     )
     placement: StopPlacement | None = Field(
@@ -877,16 +845,7 @@ class StopCandidates(StrictModel):
         default=None,
         description=(
             "How far either side of a kilometre the rider gave a place still answers the "
-            "line: a quarter hour of riding at the rider's speed (D-86). Null in a version "
-            "written before 0.14.0, which measured D-31's reach budget instead."
+            "line: a quarter hour of riding at the rider's speed (D-86)."
         ),
     )
     candidates: list[StopCandidate] = Field(default_factory=list)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _no_reach_budget(cls, data: Any) -> Any:
-        # Recorded before 0.14.0, against D-31's reach budget, which is gone.
-        if isinstance(data, dict) and "reach_budget_m" in data:
-            return {k: v for k, v in data.items() if k != "reach_budget_m"}
-        return data

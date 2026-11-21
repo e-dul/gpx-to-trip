@@ -449,5 +449,5 @@ def _rest_model(
 
 
 def _recorded_rhythm(recorded: Any) -> StopRhythm | None:
-    """A rhythm a pacing recorded; one written before 0.14.0 recorded none."""
+    """A rhythm a pacing recorded; None where the request stated none."""
     return None if recorded is None else StopRhythm.model_validate(recorded)

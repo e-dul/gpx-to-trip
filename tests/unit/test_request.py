@@ -432,16 +432,6 @@ def test_a_stops_length_is_apart_from_its_spacing():
         StopRhythm.model_validate({"every": {"km": 25}, "km": 25})
 
 
-def test_a_pre_0_14_resupply_interval_reads_as_backups():
-    """A recorded run holds the bare interval; it meant a ranking trigger, so backups."""
-    old = RiderPreferences.model_validate({"resupply_every": {"minutes": 30}})
-    assert old.resupply_every == StopRhythm(every={"minutes": 30})
-    assert old.model_dump(exclude_none=True)["resupply_every"] == {
-        "every": {"minutes": 30},
-        "prefer": [],
-    }
-
-
 def test_a_declined_place_is_an_osm_ref_named_once():
     assert RiderPreferences(declined_places=["way/1", "node/2"]).declined_places
     with pytest.raises(ValidationError):

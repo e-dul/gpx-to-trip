@@ -487,7 +487,7 @@ def _resolved_biedronka():
     previous = StopCandidates(
         request_record="input/request-record-v1.json",
         places="places/places-001.json",
-        reach_budget_m=1000.0,
+        window_km=4.0,
         candidates=resolve_stops(readings, request, places).candidates,
     )
     return request, places, previous
@@ -694,7 +694,7 @@ def test_a_revision_cannot_adjust_the_riders_minutes():
     previous = StopCandidates(
         request_record="input/request-record-v1.json",
         places="places/places-001.json",
-        reach_budget_m=1000.0,
+        window_km=4.0,
         candidates=resolve_stops(
             [_reading(line, field="locked_decisions", name="Twierdza", minutes=120)],
             request,

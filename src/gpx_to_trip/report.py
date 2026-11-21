@@ -159,8 +159,8 @@ def backup_lines(plan: Mapping[str, Any]) -> list[str]:
         stretches = day.get("backups")
         if stretches is None:
             lines.append(
-                f"- Day {number}: not computed (a plan saved before 0.14.0, or placed "
-                "without a discovery pass); unknown, not none."
+                f"- Day {number}: not computed (placed without a discovery pass); "
+                "unknown, not none."
             )
             continue
         for stretch in stretches:

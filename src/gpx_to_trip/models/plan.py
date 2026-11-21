@@ -69,8 +69,7 @@ class DayPlan(StrictModel):
         description=(
             "Per stretch between the day's stops, the food and supplies discovered in it, "
             "by detour and capped (D-88, A-20). None where nothing computed them "
-            "-- a day placed without a discovery pass, or a plan saved before 0.14.0 -- which "
-            "is not a day without backups."
+            "-- a day placed without a discovery pass -- which is not a day without backups."
         ),
     )
     boundary_reason: BoundedText | None = Field(

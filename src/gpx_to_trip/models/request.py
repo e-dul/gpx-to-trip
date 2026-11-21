@@ -143,9 +143,7 @@ class StopRhythm(StrictModel):
     spacing. The spacing nests under ``every`` because ``RouteInterval`` has a
     ``minutes`` of its own ("every 30 min"), which a stop's length beside it
     would make ambiguous. One type serves the break and the resupply rhythm;
-    what an unstated length means is the field's, below. A record written
-    before 0.14.0 holds a bare interval as ``resupply_every`` and reads as
-    ``{every: <interval>}``: no minutes, so backups, which is what it meant then.
+    what an unstated length means is the field's, below.
     """
 
     every: RouteInterval
@@ -167,14 +165,6 @@ class StopRhythm(StrictModel):
             "for a resupply."
         ),
     )
-
-    @model_validator(mode="before")
-    @classmethod
-    def _bare_interval(cls, data: Any) -> Any:
-        # A pre-0.14.0 resupply_every holds the interval itself.
-        if isinstance(data, dict) and data and set(data) <= {"km", "minutes"}:
-            return {"every": data}
-        return data
 
     @field_validator("prefer")
     @classmethod

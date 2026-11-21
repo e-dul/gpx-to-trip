@@ -334,9 +334,7 @@ settle on. What an unstated length means is the field's: a break rhythm's is
 the effort budget's share (A-12); a resupply rhythm's is no stop at all, the
 shops listed as backups between the plan's stops, because a stop is time the
 rider did not assign and a shop stop's length is neither a break's nor the
-effort budget's. A record written before 0.14.0 holds the bare interval as
-`resupply_every` and reads as `{every: <interval>}`, backups, what it meant
-then. Every field is the rider's: `save-request` refuses any of them
+effort budget's. Every field is the rider's: `save-request` refuses any of them
 assumed (`request_decision_assumed`).
 
 **A provenance key may reach one level into `limits`, `rider` or

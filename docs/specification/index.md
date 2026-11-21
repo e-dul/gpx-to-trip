@@ -372,7 +372,7 @@ by its bare id; the table below says which file holds it, and
 | D-45 | The manifest carries a row per document | [runs.md](runs.md) |
 | D-46 | Run identity is `manifest.run_id`; `--run` stays a path | [runs.md](runs.md) |
 | D-47 | A closed run is immutable at the write | [runs.md](runs.md) |
-| D-48 | No run is migrated | [runs.md](runs.md) |
+| D-48 | No run is migrated; a reader accepts its own compatibility line | [runs.md](runs.md) |
 | D-49 | A detour is twice the straight-line offset, and no route is found | [stages.md](stages.md) |
 | D-50 | An Overpass answer carrying a remark is refused | [places.md](places.md) |
 | D-51 | Tag values are matched exactly, one statement per value | [places.md](places.md) |

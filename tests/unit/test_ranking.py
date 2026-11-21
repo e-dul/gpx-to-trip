@@ -5,7 +5,6 @@ from __future__ import annotations
 from helpers.place_helpers import _place
 
 from gpx_to_trip.models import (
-    CandidateRanking,
     DayPlan,
     NearestCandidate,
     PlannedStop,
@@ -397,20 +396,6 @@ def test_a_rhythm_in_minutes_is_turned_into_km_at_the_riders_speed():
     every, speed = interval_km(RouteInterval(minutes=60), None)
     assert (every, speed) == (16.0, 16.0)
     assert interval_km(RouteInterval(km=25), 20.0) == (25, None)
-
-
-def test_a_ranking_recorded_under_d82_loads_without_its_triggers():
-    """Before 0.14.0: need and dependency said what D-88's triggers do not."""
-    recorded = _rank([_place(5.0, "supplies", 1, name="Sklep A")]).model_dump(mode="json")
-    recorded.update({"resupply_every": {"km": 25}, "resupply_every_km": 25, "long_gap_km": 30})
-    services = next(t for t in recorded["topics"] if t["worker"] == "research-services")
-    services.update({"stretch_km": 25, "dependencies": []})
-    services["places"][0]["trigger"] = "need"
-
-    loaded = CandidateRanking.model_validate(recorded)
-
-    assert _services(loaded).ranked()[0].trigger is None
-    assert loaded.selection is None
 
 
 def test_places_to_see_carry_no_trigger():

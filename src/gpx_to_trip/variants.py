@@ -50,7 +50,7 @@ from .models import (
     StopCandidates,
     TripRequest,
 )
-from .pacing import DEFAULT_FLAT_SPEED_KMH, TripPacing, trip_pacing
+from .pacing import TripPacing, trip_pacing
 from .ranking import interval_km
 from .result import Issue, Refusal
 from .route_table import ViewBin, route_view
@@ -386,7 +386,7 @@ def _day_row(day: DayPlan, characteristics: Any = None) -> dict[str, Any]:
         "start_time": schedule.get("start_time"),
         "riding_start_time": schedule.get("riding_start_time"),
         # Buffer-free, as each stop's arrival is; finish_time and day_end_time
-        # include the buffer. None for a day saved before 0.15.0.
+        # include the buffer.
         "end_arrival": schedule.get("end_arrival"),
         "finish_time": schedule.get("finish_time"),
         "day_end_time": schedule.get("day_end_time"),
@@ -420,7 +420,7 @@ def _stop_row(stop: PlannedStop) -> dict[str, Any]:
         "minutes_origin": stop.minutes_origin,
         # rider, or the rule that placed it (rhythm, effort) or the decision
         # that settled it (D-85). A stop that took no place has no
-        # detour_min, which is what said "position" before 0.14.0.
+        # detour_min.
         "placed_by": (
             "rider"
             if stop.candidate_id is not None
@@ -658,13 +658,13 @@ def break_reach(
 ) -> BreakReach:
     """The candidates in reach of one break, best first (D-60, D-86, D-87).
 
-    The speed is the one the proposal timed detours at, else the flat speed;
-    without the day's legs the window is a quarter hour at that speed on the
-    flat, as resolve-stops measures it (D-86).
+    The speed is the one the proposal timed detours at; without the day's
+    legs the window is a quarter hour at that speed on the flat, as
+    resolve-stops measures it (D-86).
     """
     arrival = stop.arrival if stop is not None else None
     categories = list((placement.get("targets") or {}).get(kind) or [])
-    speed = float(placement.get("detour_speed_kmh") or DEFAULT_FLAT_SPEED_KMH)
+    speed = float(placement["detour_speed_kmh"])
     window = window_km(at_km, speed)
     mark = next(m for m in (day.schedule or {}).get("stops") or [] if m.get("break_id") == break_id)
     reach = in_reach(
