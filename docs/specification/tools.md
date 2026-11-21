@@ -193,6 +193,12 @@ candidate, a merged candidate — are not published on their own; a reader meets
 them nested in the document that carries them (`models.MODELS`). Every model
 rejects unknown fields, which the schema states as `additionalProperties:
 false`, and the length bounds of D-18 are in it as `maxLength` and `maxItems`.
+A field a tool fills in a document the caller drafts — the adjusted variant,
+the research plan's ranking, a worker result's timing — is left out of the
+schema the caller writes against. `--example` gives a small valid document of
+a model the caller writes, built from the models and accepted by the command
+that saves it, as the shape to copy; the schema is for a field it does not
+show.
 
 Reason: a caller that constructed a computed part would be inventing the
 arithmetic the tool exists to do, and a misspelled field silently dropped would
@@ -200,5 +206,7 @@ turn a mistyped `max_distance_km` into a plan with no hard limit.
 
 Rejected: publishing every model (an invitation to hand-build a stop's
 placement); publishing only what a caller writes (a reader of a tool's document
-would infer its fields from an example).
+would infer its fields from an example); an example as the only form (a
+field it does not show would have no description); hand-written templates (they
+drift from the models).
 

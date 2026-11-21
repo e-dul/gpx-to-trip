@@ -22,6 +22,7 @@ either way.
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,9 +30,12 @@ from pydantic import ValidationError
 
 from .models import (
     NESTED_REQUEST_FIELDS,
+    DailyLimits,
     DayPlan,
+    Derivation,
     RequestAmendment,
     RequestRecord,
+    RiderPreferences,
     TripRequest,
     candidate_id,
 )
@@ -41,6 +45,7 @@ __all__ = [
     "RequestReview",
     "accounted_fields",
     "amend_record",
+    "example_record",
     "lock_issues",
     "plan_input_issues",
     "review_request",
@@ -713,3 +718,49 @@ def _value_at(request: dict[str, Any], key: str) -> Any:
     head, _, tail = key.partition(".")
     value = request.get(head)
     return value.get(tail) if tail and isinstance(value, dict) else value
+
+
+def example_record() -> dict[str, Any]:
+    """A small ``RequestRecord`` that `save-request` accepts, for `schema --example`.
+
+    It shows the three accounts side by side -- a quote, an assumption with its
+    reason, a value worked out from the rider's words -- because which one a
+    value goes in is what the schema's descriptions take 19 KB to say. Built
+    from the models and held by a test to :func:`review_request`, so it cannot
+    drift from what the command accepts. Every name is a placeholder, so
+    nothing in it reads as a place on a route.
+    """
+    record = RequestRecord(
+        request=TripRequest(
+            title="Example Town to Example Lake, one day",
+            track="input/example.gpx",
+            start_date=dt.date(2026, 6, 6),
+            days=1,
+            default_start_time=dt.time(9, 0),
+            time_zone="Europe/Warsaw",
+            limits=DailyLimits(preferred_distance_km=80, max_day_duration_h=8),
+            preferences=RiderPreferences(
+                interests=["castles would be nice"], interest_categories=["attraction"]
+            ),
+            mandatory_stops=["lunch in Example Village, about 40 min"],
+        ),
+        stated={
+            "start_date": "Saturday 6 June",
+            "days": "a day ride",
+            "default_start_time": "starting around 9:00",
+            "limits.preferred_distance_km": "about 80 km",
+            "preferences.interests": "castles would be nice",
+            "preferences.interest_categories": "castles would be nice",
+            "mandatory_stops": "lunch in Example Village, 40 minutes or so",
+        },
+        assumed={"time_zone": "The route is in Poland; the rider named no zone."},
+        derived={
+            "limits.max_day_duration_h": Derivation(
+                from_words=["starting around 9:00", "train home ~17:00"],
+                reasoning="From a 09:00 start to a 17:00 train is 8 hours.",
+            )
+        },
+        open_questions=["Whether the 17:00 train is firm or a later one would do."],
+        source="conversation",
+    )
+    return record.model_dump(mode="json", exclude_defaults=True)

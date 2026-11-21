@@ -178,7 +178,8 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     assert brief.candidates[0].prefetched[0].first_line == "Zamek is a ruined castle."
     assert brief.candidates[0].claims == ["identity", "access"]
     assert not Path(brief.output_path).resolve().is_relative_to(Path(run).resolve())
-    assert (Path(run) / "workers/contract/worker-brief.schema.json").exists()
+    # No brief schema: no worker opened one in six (D-79).
+    assert not (Path(run) / "workers/contract/worker-brief.schema.json").exists()
     assert (Path(run) / "workers/contract/worker-result.example.json").exists()
     # The example is what the worker writes from, named ahead of the schema: the
     # second 8a run's workers opened the schema the brief named as the contract.

@@ -50,7 +50,7 @@ KEY_DOCUMENT_LINES = {
     "docs/specification/runs.md": 194,
     "docs/specification/stages.md": 416,  # D-92/D-93 from QuickStart (2026-11-20)
     "docs/specification/stops.md": 749,
-    "docs/specification/tools.md": 204,  # D-92/D-93 from QuickStart (2026-11-20)
+    "docs/specification/tools.md": 212,  # D-92/D-93 from QuickStart; D-92's --example (11-21)
     "docs/specification/validation.md": 260,
     # The procedure by topic, each file at its size when it was split
     # (2026-11-21, 1,198 lines before).
@@ -67,7 +67,7 @@ KEY_DOCUMENT_LINES = {
     "docs/development/index.md": 110,
     "docs/development/architecture.md": 153,
     "docs/development/testing.md": 361,
-    "docs/development/tools.md": 1058,  # generated help included
+    "docs/development/tools.md": 1061,  # generated help included; schema --example (11-21)
     "PLAN.md": 812,
 }
 

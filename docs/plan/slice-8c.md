@@ -38,9 +38,9 @@ whole.
 
 Two items were tied to part 3 and now come first. The architecture document
 (1.7) is written from the modules as they are; its one-line-per-module list is
-rewritten when the `models` and `cli_*` splits land (3.2). The compact schema
-rendering (2.3) is generated from the models wherever they live, so it does not
-wait for the split; only its comparison against reading a topic's module does.
+rewritten when the `models` and `cli_*` splits land (3.2). The schema
+examples (2.3) are generated from the models wherever they live, so they do
+not wait for the split.
 
 ## Part 1 — a development session lighter, and the documents
 
@@ -416,45 +416,59 @@ its own), and `runs.py` over its module budget (part 3).
    the table, the files, the skill's § and that no document or `src/` names a
    topic file. The index's preamble (version history, "this document") is left
    for the trimming commit.
-3. **A compact schema rendering.** `schema --model` returns pydantic's JSON
-   Schema: `stage-adjustment` 50 KB as a response, `request-record` 21 KB,
-   `worker-result` 17 KB, and `workers/contract/worker-brief.schema.json`
-   17 KB per run (11-18). About half is descriptions; the rest is
-   `anyOf`-with-null, titles and `$ref` scaffolding. The owner's view: the code
-   is the compact form, and after `models` is split by topic a worker could
-   read its topic's module. Measured against that: the source of the classes
-   behind `WorkerResult` is 14 KB against a 10 KB compact schema, and
-   `StageAdjustment`'s 28 KB against 31 KB, because the source carries
-   validators and docstrings a writer of the document does not need. The
-   smaller form is likely neither: a rendering generated from the models — one
-   line per field, type, required or not, one-line meaning — kept as the single
-   source by being generated. Reassessed after 2.5 removes the fields nobody
-   reads (owner, 2026-11-20); until then the tools manual (1.6) names each
-   model. Compared against a topic's module once 3.1's split exists, by the
-   same method on the same models.
-4. **What a research worker reads.** Every worker pays it again in every run:
-   docs/trip-planning/research-worker.md (16 KB), its agent definition (3–5 KB),
-   which repeats parts of that contract, the two contract schemas (17 + 15 KB,
-   beside a 2 KB example), and a brief that embeds `contract`, `ranking`,
-   `research_plan` and `sources` — 78 KB before the first retrieval in pass
-   8b-1's run, the brief 22.6 KB of it. Measure which brief fields a worker
-   uses, whether it reads `prefetch-00N.json` and `merged-candidates` (about
-   22 KB each) whole or only its own candidates, and keep in the agent files
-   only what belongs to their topic. Say in the contract what a brief
-   deliberately leaves out: the category gaps touching the span (the services
-   worker reads them from `places/places.json` by its own definition) and the
-   limits bearing on a stop's duration (the coordinator's to apply) — never
-   decided, noted when the runtime sketch was retired. **The writing side**
-   (moved from docs/plan/engineering.md): composing the result costs more
-   than reading the brief — the result-writing turn was 33k of 56k output
-   tokens for sights on slice 8a's first run, and 36k of 58k on its second
-   after 0.10.0's worked example and checklist, the schema still read; 0.11.0
-   names the example in the brief (D-79). docs/plan/slice-9.md § *A benchmark
-   for the research workers* measures it; 2.1 supplies the figures. **The
-   brief's schema** (P1-21 d):
-   research-worker.md already says to open it only where a field is unclear;
-   what is left is whether `prepare-briefs` still writes it to every run
-   (`BRIEF_CONTRACT`, cli_plan.py) and whether workers open it — 2.1 says.
+3. **What the coordinator reads to write a draft.** **Done 2026-11-21,
+   package 0.19.0.** Reassessed
+   with 2.4, after 0.18.0's compact output. The generated one-line-per-field
+   rendering is dropped: what made the schemas large was structure the writer
+   never writes, not the JSON form. Measured with `schema --model` on 0.18.1:
+   the seven models the skill named came to 85 KB, 54 KB of it descriptions,
+   and 8d's closing run spent 51 KB on 12 `schema` calls (some of
+   `request-record` piped in pieces).
+   - **Done 2026-11-21, package 0.19.0.** `stage-adjustment.variant`, which
+     `adjust-variant` computes and refuses in a draft, is `SkipJsonSchema`, as
+     `WorkerResult`'s tool-filled fields already were: 35.4 → 3.2 KB.
+     `research-plan`'s `ranking` and `ranking_version` likewise (8.0 → 7.5 KB).
+     The skill names `request-record` only, which holds `trip-request` whole
+     (it named both, 14.5 KB read twice). The stop-candidate fields marked
+     "never written" stay: `candidate_id` is required, and no step reads that
+     schema. Left: about 38 KB, `request-record` 19.4 of it.
+   - **`schema --model X --example`** (owner: generated, so it cannot drift as
+     hand-written templates would): `request-record` (1.0 KB against its
+     19.4 KB schema, `request.example_record`) and `worker-result`
+     (`brief.example_result`, the run's example file); another model is
+     refused (`no_example`). Each is built from the models and validated by
+     `tests/cli/test_cli_route.py`, the request's against `save-request`'s
+     review. D-92 states it; the skill's §1 copies the example and opens the
+     schema only for a field it does not show. **Carried:** examples for the
+     other drafts, if the next run shows the coordinator still reads their
+     schemas whole (checks table); the descriptions, after 2.5's removals.
+4. **What a research worker reads.** **Done 2026-11-21, package 0.19.0.**
+   Reassessed over six worker
+   transcripts (8a's two runs, 8d's closing run; `scripts/transcript_stats.py`).
+   - **The contract schemas stopped being read** once the brief named the
+     example (D-79): opened by 2 of 2 workers on 8a's first run, 1 of 2 on its
+     second, 0 of 2 on 8d's. `worker-brief.schema.json` was opened by none.
+     **Done 2026-11-21, package 0.19.0:** it is no longer written (D-79,
+     research-worker.md, run-layout.md); `worker-result.schema.json` stays as
+     the fallback.
+   - **The fixed load is about 30 KB, not 78.** The brief's `contract`,
+     `ranking` and `research_plan` are paths; only `candidates` and `sources`
+     carry content, 2.5–8 KB compact. research-worker.md 16.5, source-records.md
+     3, the agent definition 3–5 (topic-specific, a two-line pointer to the
+     contract), the example 2. No worker read `prefetch-00N.json` or
+     `merged-candidates`; two read one prefetched page text each (about 6 KB).
+     What is left of the brief is 2.5's removals (about 3 of the sights
+     brief's 7.8 KB).
+   - **The writing turn is reasoning.** Sights: 32.9k of 55.6k output tokens
+     for a 17 KB result, 37.4k of 54.9k for 18 KB, 22.8k of 39.6k for 13 KB;
+     the result is about a fifth of the turn. No schema change reaches it:
+     docs/plan/slice-9.md § *A benchmark for the research workers*.
+   - **What a brief leaves out, said in the contract** (research-worker.md
+     § What you are given): where the route has no shop or water, read before
+     the brief and the reason a service candidate is in it (D-88), and the
+     limits a stop's length must fit, the coordinator's (D-60). The note that
+     the services worker reads the gaps from `places/places.json` was stale:
+     the path hook refuses the discovery files to every worker.
 5. **Derived data generated when asked, not always serialised** (owner,
    2026-11-20; to consider). Each run writes versioned data at every step, and
    part of it is redundant: derivable from the inputs and the earlier versions,
@@ -507,7 +521,15 @@ its own), and `runs.py` over its module budget (part 3).
    6 KB. Plan schedule (11 KB of 41 KB): `assumptions.pacing.rest` equals
    `assumptions.stops`, `assumptions.stop_additions.additions` equals
    `schedule.stop_additions` — about 4 KB. Stored shapes change: a minor
-   version.
+   version. On 2026-11-21 the brief's fields named here were still written:
+   about 3 KB of 8d's 7.8 KB sights brief, compact.
+
+   **Read by 2.3 and 2.4** (2026-11-21): the examples 2.3 generates follow
+   these removals by themselves. `stage-adjustment.variant` is one of this
+   item's cases — the selection and its adjustments, recomputed — and its
+   `SkipJsonSchema` is the interim until this item decides whether the
+   document stores it. A worker's brief stays stored although derived: a
+   worker has no shell to ask for a view.
 6. **lessons.md at review.** procedure.md §7 (Review the trip as a whole) cites lessons.md (17 KB)
    without saying what to read of it; whether a run reads it whole is 2.1's to
    show. Each lesson already says where it must land, so the review could be
@@ -599,6 +621,7 @@ or set up, and what to observe. Package 0.16.0 or later.
 | A-12 | A day with no stated stop pattern. | A default day is longer by its meal's 30 min than before 0.14.0. Whether ten minutes an hour still holds. |
 | D-67, D-86 (0.15.0) | Decline a place a break would take; quote a day's times. | The break takes another place. `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. Arrivals after a detour are later by it. |
 | A-19, D-54 (0.16.0) | Say "snack breaks at shops" and "a meal of about 40 min" with no place. | `prefer: [supplies]` takes a shop for the break where one is in reach. `rider.meal_minutes: 40` times the effort model's meal, with `minutes_origin: rider`. |
+| 0.19.0's schemas and examples (2.3) | Plan a day through §1, §4 and §6 from the skill. | Whether the coordinator copies `request-record --example` and opens a full schema only for a field; which other drafts' schemas it still reads whole, and their size. |
 | 0.6.0's compact responses (`days`, `query-break`, `settle-stop`, `--amend`) | Plan a day through a correction round. | The coordinator opens no stage or adjustment document by script and quotes no figure it worked out itself. |
 
 Also from slice 8d's first run, for whoever reads the report: whether it notes

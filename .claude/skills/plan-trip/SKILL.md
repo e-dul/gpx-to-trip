@@ -79,10 +79,11 @@ them to write JSON, and do not refuse to start without a file.
 
 **Draft it, show it, ask, then save it.** One pass, in that order:
 
-1. **Draft** a `TripRequest` from what they said. `schema --model
-   trip-request` is the contract; `schema --model request-record` is what you
-   actually write, which is the request plus where each of its values came
-   from.
+1. **Draft** a `TripRequest` from what they said, inside the record you
+   write: the request plus where each of its values came from. Copy the shape
+   of `schema --model request-record --example`; open `schema --model
+   request-record` only for a field the example does not show (it holds the
+   `TripRequest` schema whole).
 2. **Show them every field that carries a value**, and say for each one
    whether it is theirs, assumed, or still open. A table or a short list — the
    point is that they can correct it, which they cannot do if the request only
@@ -142,8 +143,8 @@ other way is refused (`request_lock_dropped`, D-72).
 - **Each preference keeps its own quote**: `stated` takes a dotted key,
   `"preferences.interests": "castles would be nice"`, as `derived` does.
 - **A value the rider states that a tool computes with goes in its typed
-  field, mapped by you; their words stay in `stated`.** `schema --model
-  trip-request` lists the fields and the values each accepts. *"Lakes and old
+  field, mapped by you; their words stay in `stated`.** The `request` part of
+  `request-record`'s schema lists the fields and the values each accepts. *"Lakes and old
   churches"* is `preferences.interest_categories: ["natural", "attraction"]`,
   a priority and not an exclusion (D-53); *"nice viewpoints"* is
   `attraction`, where `tourism=viewpoint` is searched, and not `natural`,

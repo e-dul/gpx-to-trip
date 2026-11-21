@@ -639,8 +639,8 @@ a pass a cluster and left the fortress out at every factor).
 `workers/brief-<worker>-v<N>.json` through `write_revision`, with the plan,
 the ranking, the prefetch and the merged candidates it read in
 `derived_from`, and `research_plan_version` inside (`brief.derive_brief`).
-Its schema is `workers/contract/worker-brief.schema.json`, beside the
-result's. Nothing edits a brief: a wrong one is fixed in the plan and emitted
+No schema of the brief is written: its fields are named plainly, and no
+worker of six opened one (11-18, 11-20). Nothing edits a brief: a wrong one is fixed in the plan and emitted
 again. The delegation names the worker and the brief's path.
 
 Per candidate it carries the OSM reference, discovery's name, `at_km`,

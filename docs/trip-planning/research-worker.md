@@ -27,14 +27,18 @@ to report, not a file to go looking in.
 ## What you are given
 
 A brief, `workers/brief-<worker>-v<N>.json`: the delegation names its path.
-A tool derived it from the research plan (D-79), so what it holds is described
-by its schema, `workers/contract/worker-brief.schema.json`, and not repeated
-here. The brief's own fields are named plainly; open that schema only where
-one is unclear. The brief says what to do and nothing about why: each
+A tool derived it from the research plan (D-79). Its fields are named
+plainly and are not repeated here. The brief says what to do and nothing about why: each
 candidate's `claims` are the only ones you settle about it, its `question` is
 the planner's, answered in the candidate's `notes`, and its `selected_by`
 says who asked for it — your definition says what a rider's candidate changes
 for your topic.
+
+Two things are left out on purpose, and neither is yours to look for. Where
+the route has no shop or water was read before the brief existed: it is why a
+service candidate is in it at all (D-88), and the discovery files are not
+yours to open. The limits a stop's length has to fit are the coordinator's to
+apply (D-60): report what a visit costs, never whether the day can afford it.
 
 Two fields carry a standing, and the standing is the rule:
 

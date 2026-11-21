@@ -331,7 +331,6 @@ def _echoed_preferences(preferences: Any, request_path: str | None) -> dict[str,
 # not a numbered document of it.
 WORKER_CONTRACT = "workers/contract/worker-result.schema.json"
 WORKER_EXAMPLE = "workers/contract/worker-result.example.json"
-BRIEF_CONTRACT = "workers/contract/worker-brief.schema.json"
 
 
 def _write_worker_contract(run: Any) -> Path:
@@ -340,10 +339,10 @@ def _write_worker_contract(run: Any) -> Path:
     A worker has no shell to run `schema`, and reading models.py for three
     models cost it 90 KB in a recorded run. The schema comes from the code, so it
     cannot drift from what save-worker-result checks, and one run is one tool
-    version, so the first plan's copy holds for every later one.
+    version, so the first plan's copy holds for every later one. The brief's
+    own schema is not written: its fields are named plainly, and no worker
+    opened it (D-79).
     """
-    if not (run.path / BRIEF_CONTRACT).exists():
-        run.write_json(BRIEF_CONTRACT, WorkerBrief.model_json_schema())
     # The shape to copy, beside the schema to consult (D-79): the 8a run's
     # workers read the 16 KB schema before any search.
     if not (run.path / WORKER_EXAMPLE).exists():

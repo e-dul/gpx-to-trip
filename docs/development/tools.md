@@ -146,12 +146,15 @@ and the **decisions** it implements. Then its help.
 ```text
 usage: gpx-to-trip schema [-h] --model
                           {candidate,candidate-finding,candidate-ranking,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
-                          [--field PATH]
+                          [--example] [--field PATH]
 
 options:
   -h, --help            show this help message and exit
   --model {candidate,candidate-finding,candidate-ranking,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
                         Which model to describe.
+  --example             Print a small valid document of the model instead of its schema, built
+                        from the models: request-record, worker-result. Copy its shape, never its
+                        places, which are placeholders.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
                         relative to data, with list indexes, as in stops.0.at_km. The envelope is
                         unchanged -- status, command, message and issues are all still there --

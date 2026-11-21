@@ -2103,14 +2103,16 @@ class ResearchPlan(StrictModel):
     notes: BoundedText | None = Field(
         default=None, description="What this distribution deliberately leaves out."
     )
-    ranking: str | None = Field(
+    # Assigned by save-research-plan, so left out of the schema the agent
+    # writes the plan against.
+    ranking: SkipJsonSchema[str | None] = Field(
         default=None,
         description=(
             "The ranking the candidates were selected from, assigned by save-research-plan "
             "from the run's newest; not for the caller to state."
         ),
     )
-    ranking_version: PositiveInt | None = Field(
+    ranking_version: SkipJsonSchema[PositiveInt | None] = Field(
         default=None, description="That ranking's version, assigned with it."
     )
 
@@ -3405,7 +3407,9 @@ class StageAdjustment(StrictModel):
     """
 
     adjustments: list[BreakAdjustment] = Field(default_factory=list)
-    variant: StageVariant | None = Field(
+    # Computed by adjust-variant, which refuses a draft carrying it, so it is
+    # left out of the schema the agent writes the draft against.
+    variant: SkipJsonSchema[StageVariant | None] = Field(
         default=None,
         description="The selected variant with the adjustments applied, written by adjust-variant.",
     )

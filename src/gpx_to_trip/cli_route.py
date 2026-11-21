@@ -3,19 +3,30 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .brief import example_result
 from .cli_support import add_command, add_run_option
 from .geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 from .gpx_io import load_track
 from .models import MODELS
 from .output import dumps
+from .request import example_record
 from .result import Issue, Result
 from .route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
 from .runs import open_run, slug_for_track
 
 __all__ = ["add_subcommands"]
+
+# The models with a worked example, each built from the models and held by a
+# test to the command that saves it. An example is the shape a writer copies;
+# the schema is for a field the example does not show.
+EXAMPLES: dict[str, Callable[[], dict[str, Any]]] = {
+    "request-record": example_record,
+    "worker-result": example_result,
+}
 
 
 def _add_schema(subparsers: Any) -> None:
@@ -30,11 +41,36 @@ def _add_schema(subparsers: Any) -> None:
         choices=sorted(MODELS),
         help="Which model to describe.",
     )
+    parser.add_argument(
+        "--example",
+        action="store_true",
+        help=(
+            "Print a small valid document of the model instead of its schema, built from "
+            f"the models: {', '.join(sorted(EXAMPLES))}. Copy its shape, never its "
+            "places, which are placeholders."
+        ),
+    )
     parser.set_defaults(handler=_handle_schema)
 
 
 def _handle_schema(args: argparse.Namespace) -> Result:
     model = MODELS[args.model]
+    if args.example:
+        build = EXAMPLES.get(args.model)
+        if build is None:
+            return Result.input_error(
+                "schema",
+                "no_example",
+                f"{args.model} has no example; read its schema instead. Models with one: "
+                f"{', '.join(sorted(EXAMPLES))}.",
+                detail={"models_with_example": sorted(EXAMPLES)},
+            )
+        return Result.ok(
+            "schema",
+            f"An example {model.__name__}, valid as it stands. Copy its shape, never its "
+            "places: they are placeholders.",
+            {"model": args.model, "class": model.__name__, "example": build()},
+        )
     schema = model.model_json_schema()
 
     data = {
