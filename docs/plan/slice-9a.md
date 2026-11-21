@@ -20,25 +20,51 @@ Deterministic breadth that does not advance it is not progress."* Its
 planned more than one day. Whether V1 keeps that bar is the largest scope
 question left, and this slice decides it.
 
-The planning load is the second cost: docs/plan/engineering.md is 1,966
-lines, docs/specification.md 3,047, the procedure 1,140 (2026-11-16), and a
-slice file is read whole before work starts.
+The planning load is the second cost: docs/plan/engineering.md is 712 lines
+(1,966 on 2026-11-16, before 8c's triage), docs/specification/ and the
+procedure directory 6,179 with the skill (2026-11-21), and a slice file is
+read whole before work starts.
 
-## The finish line, as PLAN.md states it on 2026-11-16
+## The finish line, as PLAN.md states it
 
-A first reading, checked again in task 1 against what 8a–9 changed.
+First read 2026-11-16; corrected 2026-11-21 against the code (task 1's
+draft, to be triaged by the owner).
 
 | V1 acceptance item | State | Where the rest is |
 | --- | --- | --- |
 | One GPX and explicit preferences produce a saved itinerary | single-day only | slice 10 |
-| A coordinator delegates to at least two research workers | built (slice 6, D-36) | — |
-| Route and schedule calculations use deterministic tools | built | — |
-| Daily start times and overnight areas appear in the result | start times built; no tool proposes an area since D-61 | slice 10 (R-04) |
-| Material researched claims retain source references | built (D-37, D-41, D-64) | — |
+| A coordinator delegates to at least two research workers | built (slice 6, D-36); box unticked | — (task 6) |
+| Route and schedule calculations use deterministic tools | built; box unticked | — (task 6) |
+| Daily start times and overnight areas appear in the result | start times built. An area is proposed: `stages.overnight_areas` groups overnight candidates into a km span and each variant day carries an `OvernightArea` the agent names (`assemble`); never run past one day | slice 10 (R-04) |
+| Material researched claims retain source references | built (D-37, D-41, D-64); box unticked | — (task 6) |
 | The report includes the notice and verification tasks | notice emitted; checklist written by the agent | slice 11 |
 | One correction preserves a locked decision or exposes a conflict | built (D-72), run on a single day (slice 8, second run) | the vision's correction is multi-day: slice 10 |
-| Incomplete research does not become fabricated certainty | rules built (D-04, D-29); milestone 5's failed-call exercise not run | milestone 5 |
+| Incomplete research does not become fabricated certainty | rules built (D-04, D-29). A failed *search* is recorded in every run (`failed_research`; 8a: 6 of 8 sights searches); a failed *tool or service* call (Overpass refusing, a worker result refused) never exercised deliberately | milestone 5, slice 9 item 1 |
 | README and the demo reflect the working implementation | not started | slice 12, milestone 7 |
+
+The "complete runs" to tick with are `20261120T075846Z-single-day-alt` (8d's
+closing run) and `20261118T172107Z-single-day` (route 1).
+
+### Where the top-level documents disagree (task 1, draft)
+
+1. **PLAN.md § Goal** says "a cycling itinerary", no day count; docs/vision.md
+   § Success is three days, milestone 4's *Done when* "a complete multi-day
+   plan", acceptance row 4 overnight areas.
+2. **Milestone 6's *Done when*** requires a run inspectable on a map (the
+   viewer); acceptance row 9 asks only for the README and the demo.
+3. **PLAN.md § Orientation** says milestones 1–3 are complete "but for §3.5's
+   `command` on an unrecognised flag"; §3.5 ticks that (0.17.2). What is left
+   is §3.5's unticked interface review.
+4. **Milestone 5** asks to "show the changes" between plan versions;
+   acceptance row 7 accepts "preserves a lock *or* exposes a conflict", and
+   the version diff is docs/plan/future.md § Runs compared and grouped.
+5. **docs/plan/slice-12.md** records "the V1 run with a correction", which
+   presumes slice 10.
+6. **No example request is the vision's exchange.** `example/request.full.json`
+   exercises every `TripRequest` field (3 days, 08:30 with overrides, ≤85 km, a
+   Nowy Sącz lock) on `example/multi-day.gpx` (180.9 km, one-way: start and end
+   86.2 km apart, checked 2026-11-21); vision § Success is 09:00 / Day 1 11:00
+   / ~70 km / ≤90 km.
 
 Milestone 4's *Done when* is a complete multi-day plan; milestone 5's adds the
 correction, a failed research call and "a small regression check"; PLAN.md
@@ -86,15 +112,101 @@ correction, a failed research call and "a small regression check"; PLAN.md
    exercised are ticked with the run named; slice files emptied by task 3 are
    deleted into docs/plan/history.md.
 
-## A first classification of what follows 9, for task 3 to confirm or overturn
+## A first classification, for task 3 to confirm or overturn
 
-Not decided, and written on 2026-11-16, before 8a–9 ran.
+Draft, 2026-11-21, not triaged. Measured against **multi-day stays the bar**
+(task 2's recommendation: the stage split and the overnight area exist in code,
+so what is left is a run, the locked boundary and the budget across days, not
+a feature). **V1** / **V1, cheap** / **later** as task 3 defines them. Item
+names are the registers' own headings.
 
-| Slice | If multi-day stays V1 | If V1 is single-day | Why |
-| --- | --- | --- | --- |
-| 10, multi-day and the overnight area | **V1** | **later** (V1.1) | three acceptance items and the vision's success exchange rest on it |
-| 11, the report emitted by code | **V1**, cut to the checklist and the source register | same | the acceptance item names verification tasks; the rider-facing register and the template can follow |
-| 12, viewer and recording | **V1** for the recording and the README; the viewer as a development aid open | same, recorded on a single-day run | the README/demo acceptance item |
+**Row 1, a saved itinerary** — slice 10.
+
+- **V1**: a closed `/plan-trip` run over `example/multi-day.gpx`.
+- **V1**: a locked boundary (engineering.md § Multi-day), *day 2 ends in Nowy
+  Sącz*; the vision's "keep the overnight area" is the same lock.
+- **V1**: the research budget across days (§ Not decided): A-17's 40 per run
+  starves a third day.
+- **V1, cheap**: an example request that is vision § Success's exchange.
+- **V1, cheap**: flag a variant no rider would choose (engineering.md
+  § Preprocess, `shortest_day_km`); multi-day multiplies them.
+- **later**: a loop track giving a place two positions (both example routes
+  and the multi-day track are one-way); a position relative to a day (carried
+  unresolved today); time near the overnight area.
+
+**Row 4, start times and overnight areas** — slice 10.
+
+- **V1**: milestone 5's "overnight suggestions are areas", checked on the
+  multi-day run.
+- **V1, cheap**: the area named by its settlement (D-83) rather than "km a–b".
+- **later**: administrative boundaries; a radius per `place` rank.
+
+**Row 6, notice and verification tasks** — slice 11, cut.
+
+- **V1**: `save-report` emits the checklist from `plan.verification_tasks`.
+- **V1, cheap**: it emits the source register and the day table (no figure
+  retyped); the header loses internal paths and the run id (engineering.md
+  § What the closing run of slice 7e found).
+- **later**: the rider-facing register and the template; the audit agent
+  (needs a procedure sign-off and a persisted assessment); report prose checked
+  against the plan; a stop's `notes` restating its `placement`.
+
+**Row 7, a correction** — slice 10.
+
+- **V1**: the vision's correction, on day 2 of the multi-day run.
+- **V1, cheap**: `save-request --amend` compares validated values; a draft a
+  tool reads is not overwritten at its fixed path (plan-v1's row names v2's
+  judgement); a rider stop without minutes is reported before the first
+  proposal.
+- **later**: the version diff (future.md § Runs compared); a correction
+  rewriting `readings.json` in full; a list field's one quote.
+
+**Row 8, incomplete research** — milestone 5, slice 9 items 1–3.
+
+- **V1**: one deliberate failed tool or service call, ending in an honest
+  partial result (slice 9 item 1 makes a cache miss an error, so cheap).
+- **V1**: milestone 5's small regression check (slice 9 items 1–3).
+- **V1, cheap**: research reaches a stop placed by decision without a break
+  adjustment (the fortress cites a lead beside a verified source).
+- **V1, cheap, owner's call**: year-less operator pages counting as verified
+  (a D-29 policy question).
+- **later**: slice 9 items 4–8.
+
+**Row 9, README and demo** — slice 12, milestone 7.
+
+- **V1**: the recording of the multi-day run with its correction (PLAN.md
+  §6.2); every milestone 7 item.
+- **open** (§ Not decided): the viewer (§6.1), which only milestone 6's *Done
+  when* asks for (disagreement 2).
+
+**Rows 2, 3, 5**: built; ticked with a run in task 6.
+
+**V1, cheap, no row**, each paid by every run: the ride date's weekday in the
+request response; `append-note` phases for acceptance and close;
+slice-9b.md item 8 (the ranking ignores `declined_places`); item 7(c) (the tool
+fills `kind`, ending the `kind: "shop"` refusals).
+
+**later**: slice-9b.md items 1–6, 9, 10; engineering.md § Systematic candidate
+selection, § Services research for small shops, § Daylight, § What a day's
+stop time may contain, § The final hour's rules, § Stop and place models (9c
+item 7), § Options declared more than once, § Runtime and integration,
+§ Observability and reuse, the slice-3 tooling gaps not named above; this
+file's § What discovery fetches by default, unless the places pass's cost is
+judged V1; PLAN.md §3.5's interface review.
+
+**The order this gives** (task 4's draft):
+
+```text
+8c (active) → 9 (items 1–3) → 9a → 10 (+ the cheap items above)
+  → 11 (checklist, register, day table) → 12 (recording) + milestone 7
+9b → later, but items 7(c) and 8, folded into 10
+9c → after 10 or after 12; a consolidation holds no acceptance item by rule
+```
+
+**If V1 is single-day instead**: slice 10 and the budget across days go to
+future.md as V1.1, R-04 recorded as untested; row 7's cheap items stay V1,
+since a single-day correction still has to work; slice 12 records a single-day
+run.
 
 ## What discovery fetches by default (owner, 2026-11-20)
 
