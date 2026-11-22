@@ -49,7 +49,8 @@ unverified; none blocks single-day planning.
 ## What discovery fetches by default
 
 **V1, as simple decisions** (owner, 2026-11-20; triaged 2026-11-22, moved from
-slice 9a). No slice is assigned. Measured on both routes' runs
+slice 9a, docs/plan/history.md). No slice is assigned. Measured on both
+routes' runs
 (`20261118T172107Z-single-day`, `20261120T075846Z-single-day-alt`) by matched
 tag, followed through the ranking, the briefs and the plan.
 
@@ -249,14 +250,6 @@ task 21, run 3; slice 7a (docs/plan/history.md) and slice 7d (docs/plan/history.
 run's reading*). The defect it found was fixed in the run (D-63 amended); these
 are what it left.
 
-- [ ] **Research does not reach a stop placed by decision unless a break is
-      adjusted.** D-64 copies a merged candidate's sources onto a stop only in
-      `adjust-variant`, so with no adjustment the fortress cites
-      `osm-attraction-1` alone, and `claims_verified_or_leads` reads it as a
-      lead beside the operator's hours in the plan's own sources.
-      `propose-stages` reading the newest merged candidates for decided stops
-      would close it. Open: `propose-stages` reads no merged candidates
-      (checked 2026-11-20).
 - [ ] **A draft a tool reads is overwritten at its fixed path.** The rows
       record `stops/readings.json`, `stages/selection-draft.json` and
       `plans/day-1-judgement.json` as parameters, and each was rewritten

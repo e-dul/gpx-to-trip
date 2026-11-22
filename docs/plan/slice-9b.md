@@ -212,6 +212,6 @@ Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
 
 ## Not decided
 
-Its design, its order against 9 and 9a, and its *Done when* — a request-level
+Its design, its order against 9, and its *Done when* — a request-level
 outcome would be a rider's stop whose hours research settles on the first
 round, measured on route 1 with the same request.

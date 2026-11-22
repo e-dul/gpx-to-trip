@@ -12,9 +12,9 @@ Every slice ends with more open items than it started with (slice 9a,
 docs/plan/history.md), and each run's findings land in the registers whether or
 not a slice takes them. Slice 8c triaged docs/plan/engineering.md from 2,052
 to 873 lines and moved what no slice before V1 needs to docs/plan/future.md
-(597 lines, 2026-11-20). Slices 9, 9a and 9b will add their own findings; 9a
-classifies every open item as V1 or later, and that classification is only
-useful if the registers are then rearranged to follow it. Without a slice that
+(597 lines, 2026-11-20). Slices 9 and 9b will add their own findings. PLAN.md
+§ V1 scope says by topic what is V1, and that is only useful if the registers
+are then rearranged to follow it. Without a slice that
 does it, the planning load grows back as it did between 7g and 8c, when the
 skill and the procedure went from 96.5 KB to 122 KB.
 
@@ -26,9 +26,9 @@ skill and the procedure went from 96.5 KB to 122 KB.
    checked <date>: …" where it is not done), moves each item to where the
    mark says, and rewrites every citation of a moved section in the same
    change. Registers, in this order:
-   - docs/plan/engineering.md — what slices 9, 9a and 9b added, and what 8c
-     kept with "checked 2026-11-20".
-   - docs/plan/future.md — against 9a's classification: an item 9a made V1
+   - docs/plan/engineering.md — what slice 9, slice 9b and 9a's triage added,
+     and what 8c kept with "checked 2026-11-20".
+   - docs/plan/future.md — against PLAN.md § V1 scope: an item in V1 there
      leaves for the slice that builds it; § Engineering, not scheduled is
      re-read for what a run since has asked for.
    - docs/trip-planning/lessons.md — each lesson still `Open`, and each that
@@ -41,7 +41,7 @@ skill and the procedure went from 96.5 KB to 122 KB.
    current states the marks, what the agent verifies for each, and that a move
    rewrites its citations, so a third consolidation cites it rather than
    re-deriving it.
-3. **Closed slice files removed.** 8c, 9, 9a and 9b, and any other slice
+3. **Closed slice files removed.** 9 and 9b, and any other slice
    closed by then, emptied by docs/documentation.md's rule and deleted, each
    leaving its line in docs/plan/history.md. A finding a closed slice's file
    still holds goes to a register first.
@@ -252,13 +252,13 @@ needs code, it leaves for the slice that builds it.
 - New tools, checks or planning rules: a finding that needs code goes to the
   slice that builds it. The exception is 8c's kind of refactor, and only
   where 8c named it as left.
-- Re-deciding what 9a classified. 9c follows 9a's classification and records
-  where an item no longer fits it; overturning it is 9a's or the owner's.
+- Re-deciding V1's scope. 9c follows PLAN.md § V1 scope and records where an
+  item no longer fits it; changing it is the owner's.
 
 ## Not decided
 
 - **Its position.** After 9b and before 10 is the cadence's reading (9, 9b
-  after 8c); after 10 is the other. Not decided yet, and not by 9a's triage
+  after 8c); after 10 is the other. Not decided yet
   (owner, 2026-11-22).
 
 Its *Done when* takes the consolidation's form in PLAN.md § Planning the

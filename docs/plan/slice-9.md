@@ -255,7 +255,8 @@ By scratch scripts, not maintained; a copy is untracked in
 
 ## Open for the refinement
 
-From the design review of 2026-11-22, against slices 8e and 9a as of 13:25.
+From the design review of 2026-11-22, against slices 8e and 9a
+(docs/plan/history.md) as of 13:25.
 The owner answers in the last column: "ok" takes the recommendation, and Q-7
 to Q-12 need only an objection. Each is then merged into the part it names and
 this table goes. The slice is designed when the trial's first part has also run.
@@ -275,7 +276,7 @@ this table goes. The slice is designed when the trial's first part has also run.
 | Q-9 | **The properties are names, not tests**: "unknown is not zero" cannot be coded as written. | Each gets the documents it reads, its pass condition and a known-bad case. Added: less evidence never improves the verdict, with 8e's severities (a failed category warns, an unanswered research plan fails, a failed confirmation is a failed category). | tasks 1, 3a | |
 | Q-10 | **Trials are not pinned**: run 3 says "tomorrow", and no model or brief is named. | Absolute dates in every case; model, instruction revision and package version recorded, a model change starting a new baseline; run 3's briefs for L2b, which serve S-7 and S-8. | tasks 7, 8 | |
 | Q-11 | **Fixtures and baselines have no home.** `tests/fixtures/runs/` would be ignored without a word (`.gitignore`'s unanchored `runs/`). | `tests/fixtures/scenarios/`; baselines as tracked JSON holding figures only. What reads a transcript stays outside pytest. | tasks 3, 5, 6 | |
-| Q-12 | **Stale text.** The replay was measured again (2026-11-22, `prototype/script3.py`): through the real `save-request --amend`, 122 of 122 executed steps and every request version matched, and on 0.23.7's code the three final plans are identical but for run ids and times. Plans differ on 0.24.0 by D-64's citation change, and earlier plan versions by the judgement file overwritten in place, whose texts are in the kept transcripts. | Replace "cause not isolated" with this. Merge task 3's three authored failures into 3a. Remove the old evaluation checklist and the 30-window text, fix the dead references (`procedure.md`, § *Found by…*). Clear Y-5, Y-8 and Y-10, which slice 9a answered: V1 is what this slice delivers. | § *Measured before design*; the inherited sections; the appendix | |
+| Q-12 | **Stale text.** The replay was measured again (2026-11-22, `prototype/script3.py`): through the real `save-request --amend`, 122 of 122 executed steps and every request version matched, and on 0.23.7's code the three final plans are identical but for run ids and times. Plans differ on 0.24.0 by D-64's citation change, and earlier plan versions by the judgement file overwritten in place, whose texts are in the kept transcripts. | Replace "cause not isolated" with this. Merge task 3's three authored failures into 3a. Remove the old evaluation checklist and the 30-window text, fix the dead references (`procedure.md`, § *Found by…*). | § *Measured before design*; the inherited sections | |
 
 **Open without blocking**: continuous integration (none, so "every change" is
 `uv run pytest` by hand), the 12-window labelled set, and when an L2 rate
@@ -486,15 +487,3 @@ what to observe; a scenario that proves one belongs in the regression set
 Also from slice 8d's first run, for whoever reads the report: whether it notes
 that the ascent depends on the filter, and that the track has straight-line
 gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
-
-## Appendix: to sync with slice 9a (2026-11-22)
-
-Left for a later session on slice 9a (owner, 2026-11-22). The other rows moved
-to slices 8e, 9b, 9c and 10 and to docs/plan/engineering.md, keeping their
-T- and Y- ids. A row leaves when both sides agree.
-
-| Id | With | What differs or depends | Proposed sync |
-| --- | --- | --- | --- |
-| Y-5 | 9a triage rows 5, 6, 7, 8, 22 and row 8 of its classification | They predate task 3a, the probes in task 9, the seed labels, and the moves out of this slice. | tasks 1–3a; task 3a for failed calls; only the labels' expansion later; row 5 says 16 tasks; row 22 says none left here: T-1, T-4, T-6 to T-8 are slice 8e's, T-3 is answered by its task 4, T-2 and T-5 are slice 9c's |
-| Y-8 | 9a triage row 21 | It cites this slice's § *Out of scope*. The scenario is now written in slice 10. | row 21 cites slice 10 |
-| Y-10 | 9a triage rows 6, 7, 22, the owner's input | Row 6 reads "V1 fundamental coverage, V2 more refined version" and row 7 "prably same as 6", where this slice delivers regression and benchmarks in full. Row 22 reads V1, where T-2 and T-5 were proposed later. | say which tasks here are the fundamental coverage, and whether T-2 and T-5 are V1 in slice 9c |
