@@ -40,4 +40,10 @@ the pass that catches where they were missed.
       a reader of a run must be able to see — a run's `tool_version` is the only
       thing that tells two runs apart (0.2.0 marks D-61) — and none where every
       command and artifact is as it was.
-- [ ] Report what was run, what it returned, and what is left unverified.
+- [ ] The change assumed wrong: the task reread against the diff, each reader
+      of what changed checked, an input tried that its tests take as given,
+      and a claimed *all*, *only* or count backed by the search that shows it.
+- [ ] Report per task: what was run and returned, the cases added and removed
+      against those the design listed, what only a driven run can show, what
+      was decided while building, what was seen and not built, and what
+      remains open.

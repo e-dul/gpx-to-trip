@@ -167,6 +167,24 @@ stays current.
   areas and a report emitted by code are what is left of it; 5 is exercised on
   single days; 6 onward is not started. Ticked items trimmed: text at 98c962e.
 
+### Planning levels and approval
+
+Work starts by naming its level and what is already settled for it. It moves
+to another level on the owner's word.
+
+| Level | Decides | Leaves | Ends with |
+|---|---|---|---|
+| Triage | scope, owner slice, priority, by topic | design questions: noted in the building slice, not asked | a table the owner marks |
+| Design | the slice's open questions and tasks | code; other slices, synced through this slice's appendix | each rule in a sentence, its premise tested, its *Done when* |
+| Build | what the approved task leaves open, by the stated recommendation | scope, a stored shape, what a rider sees: the owner's; a rule found wrong: back to design | the task's as-built record |
+
+- Triage decisions stay in the document being triaged until the owner ends
+  the triage or names a destination.
+- An approved move is checked at both ends: gone from the source, present at
+  the destination.
+- Closing a slice or a review, and deleting a note whose work is not finished,
+  each need the owner's approval of the final state.
+
 ### Where the rest of the plan lives
 
 - **`docs/plan/slice-<n>.md`** — one file per slice: what it is for, the

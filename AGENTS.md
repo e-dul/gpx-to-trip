@@ -40,7 +40,15 @@ not necessarily implemented.
 
 ## Working approach
 
-- Build small, runnable increments; avoid speculative infrastructure.
+- Build small, runnable increments on the simplest model that covers the
+  case; avoid speculative infrastructure. The simplest model has the fewest
+  cases for every reader and later change. It is often not the smallest diff,
+  and being cheap to build today is no reason to choose it.
+- Test a behaviour change's premise before building it, and that includes its
+  simplicity: list the cases it adds and removes, write the expected
+  differences, then try it on recorded runs and on inputs they lack. An added
+  case, or a difference not expected, reopens the decision: look for the rule,
+  or the source of the value, that makes the case unnecessary.
 - Inspect existing code and configuration before introducing conventions.
 - Do not assume a library, function, or capability exists. Dependencies are
   in pyproject.toml; what is built is in PLAN.md. Read a file before relying
@@ -70,6 +78,8 @@ not necessarily implemented.
 - Use commands documented or configured in the repository; do not invent them.
 - Add or update tests for changed behavior.
 - Prefer offline fixtures for routine tests.
+- Replay and experiment on a scratch copy of a run, read-only commands
+  included (docs/development/testing.md §6).
 - Run a relevant scenario when changing an end-to-end workflow.
 - Never weaken assertions or product constraints just to pass checks.
 - Report checks actually executed, results, and anything left unverified.
