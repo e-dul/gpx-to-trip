@@ -76,7 +76,7 @@ Reuse when replanning the same track is wanted, and is deferred rather than
 refused. It needs `derived_from` and a freshness policy that is per claim
 rather than per retrieval, because one page carries a description that never
 changes beside an opening time that changes without notice
-(docs/plan/engineering.md § Observability and reuse). A real replanning
+(docs/plan/future.md § Observability and reuse). A real replanning
 session should set that policy; inventing one before then would be
 speculative.
 

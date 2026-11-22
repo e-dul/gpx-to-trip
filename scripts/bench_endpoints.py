@@ -41,8 +41,8 @@ of it: the bench measures a query as stated, so the package's query floor and
 its spacing (D-52) are not applied here.
 
 It is not a test and asserts nothing: a difference is a measurement to record,
-not a failure. Paste the table into the note in docs/plan/engineering.md that
-holds the decision.
+not a failure. Paste the table into docs/plan/future.md § Rotating Overpass
+instances, which holds the decision.
 
 **It queries community-run instances.** Requests go one at a time with a pause
 between them (``--pause-s``), carrying the project's own ``USER_AGENT``, and

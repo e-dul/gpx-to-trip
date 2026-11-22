@@ -1270,7 +1270,7 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         "breakdown": [{"tag": pair, "count": n} for pair, n in breakdown[:MAX_REPORTED_ITEMS]],
         "breakdown_omitted": max(0, len(breakdown) - MAX_REPORTED_ITEMS),
         # The discovery source each listed category cites, so a brief or a
-        # plan stop names it without reading the register (engineering.md).
+        # plan stop names it without reading the register (D-41).
         "source_ids": {
             name: list(discovered.source_ids.get(name, []))
             for name in sorted({place.category for place, _ in listed})

@@ -92,9 +92,18 @@ a direction, not a design.
 
 - **MD-6. A locked day end is ignored in silence.** "Day 2 ends at km 100"
   leaves every boundary as it was (km 71 / 141), with no issue. Read through
-  `resolve-stops`, it becomes a 0-min stop on day 2. procedure §4 says a
+  `resolve-stops`, it becomes a stop. procedure §4 says a
   locked stage end is a boundary each variant keeps. A correction keeps its
   overnight area only where recomputing happens to give the same split.
+  - *Replayed on 0.27.0* (2026-11-22), the line read at each km 2–179 of a
+    synthetic 181 km route, 3 days at 18 km/h, first variant: no boundary
+    moved and the response gained no issue. At 133 of the 178 positions the
+    stop is 0 min. At 45 it takes a break's or the meal's place and minutes
+    (15–36, `effort`): a town at km 107.2 becomes day 2's meal.
+  - On route 1 (run `20261121T192906Z-single-day`, copied), "Day 1 ends in
+    Bielawa." read as the town is an 18-min stop in place of the rest break,
+    status `ok`. Only a reading left unresolved warns
+    (`stage_constraint_unplaced`).
 - **MD-7. The area reaches the plan as `km 70-72` and a candidate count.** The
   proposal also holds its offset and the previous area. R-04's nearby
   services, alternatives and trade-offs are left to the agent's prose, and no

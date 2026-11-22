@@ -202,6 +202,13 @@ and 10's, X-14 items 2 and 3's.
 | X-30 | **The date's trading rules are unknown to the code.** 22 Nov 2026 is a non-trading Sunday. OSM maps the Dino at km 34.1 as open Mon–Sun 06:00–23:00. The services worker established the closure from zielonalinia.gov.pl, but only for the three candidates it was given. | 3 | `hours` from OSM reads open on a day when the law closes most shops. |
 | X-32 | **A re-rank refetches the whole prefetch, and a chain store's page is stored whole each time.** The re-rank after §4.1 required a second `prefetch-references` (`research_prefetch_other_ranking`), which fetched all 20 references again. marketdino.pl, linked from a Dino shop candidate, is stored twice at 834,554 bytes (`prefetch-raw-website-1-9-001.html`, `2-9-001.html`): 1.6 MB of the 6.1 MB prefetch layer, and about 25 of its 50 s. Run 2 holds the same page once. | 2, 3 | A cache across prefetch passes, as discovery has across runs, would answer the second pass. A chain's corporate site says nothing about one shop. |
 
+## From slice 9a's triage (2026-11-22)
+
+13. **Discovery's defaults** (owner, 2026-11-22: in V1, built here). The minor
+    kinds kept on demand, the two name filters, and the rider told what is
+    left out. What is decided, its measurements and the decisions it amends
+    are docs/plan/engineering.md § *What discovery fetches by default*.
+
 ## To sync with slice 9 (2026-11-22)
 
 Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.

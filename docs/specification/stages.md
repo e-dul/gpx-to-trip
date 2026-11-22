@@ -89,7 +89,7 @@ thing that could do better. A cost every tool can derive from what a run
 already holds is worth more than a correct cost that needs a service, a key and
 a network call at the one step that must stay cheap. Revisiting it means
 introducing routing, which is a V2+ question and is noted as one in
-docs/plan/engineering.md.
+docs/plan/future.md § *Stops and days* (the routed detour).
 
 ### D-57 — Stage variants are proposed whole, and every one is returned
 

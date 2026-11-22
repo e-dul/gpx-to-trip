@@ -74,7 +74,7 @@ public data keeps the capability useful while the question is still open.
 
 Status: the constraint is the current decision, not the intended end state. A
 later iteration lifts it, and what that needs is recorded in
-docs/plan/engineering.md — the
+docs/plan/future.md § *Better scheduling and fallback options* — the
 rider's agreement, disclosure in the report of what was sent where, and
 escaping for any user string that reaches a query language.
 

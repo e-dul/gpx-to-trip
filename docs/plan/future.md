@@ -231,6 +231,410 @@ deterministic checks; no write path to the plan, the request, or the report
 it is judging — an auditor that can fix what it found removes the boundary
 its role exists to create.
 
+## V2 — Engineering notes
+
+Moved from docs/plan/engineering.md on 2026-11-22: what PLAN.md § V1 scope
+leaves out, by name or by listing nothing for it. The text is as it stood
+there. Slice 9c's review of the planning-rule notes below (settlement, a day's
+stop time) is V1; the changes it suggests are mostly not.
+
+### Multi-day: not in the basic version
+
+- **A loop track gives a place two positions.** On a track that returns to its start
+  (`inspect-route`'s `start_end_distance_m` near zero), a place near the start is
+  also near the end, so it has two valid positions along the route: km 0 and
+  the last kilometre. Nothing has checked what projection keeps, whether a
+  service gap or a density window across the start counts the place once,
+  twice or at the wrong end, or whether a day ending at the start can reach
+  it. All three example tracks are one-way (38–86 km start to end), so no
+  run could have shown it. Done when a loop track in a test fixture shows each
+  of those three, and each is either correct or fixed with a regression test.
+- **A position the rider gives relative to a day** — *on day 2, after 30 km*.
+  §3.1 runs before day boundaries exist, so `resolve-stops` takes route
+  kilometres only and the agent carries such a line unresolved, naming that it
+  needs the day boundaries. What resolves it after §4 — the agent re-reading
+  it against the chosen variant, or a tool converting it — is undecided, and
+  converting it must never put a guessed position into a boundary.
+- **Time near the overnight area** (owner, 2026-11-14). On a multi-day trip the
+  buffer matters less — a day's contingency is absorbed by the evening — but a
+  day should leave time for an activity near its overnight area. Slice 7f's
+  spare-time rule asks about slack against the day's deadline with the buffer
+  as its threshold; whether multi-day is that rule with the overnight area as
+  the stretch the day ends in, or a rule of its own, is undecided.
+
+### Observability and reuse
+
+The run event log (D-06a) is the evidence these need. Build them when the
+figures in it, or a real replanning session, show the need.
+
+- [ ] Reuse a previous run's worker results when replanning the same track,
+      rather than researching again. Needs `derived_from` in the manifest and a
+      freshness policy, so a reused finding is not presented as newly verified.
+      Until both exist, D-06d forbids the interim version: a run does not read
+      another run's output at all, because nothing could record that it had.
+      Harder than it reads: see § *Does the cache extend to research?* below, where
+      the slice-3 runs show the freshness policy has to be per claim rather than
+      per retrieval, because one page carries both a description that never
+      changes and an opening time that changes without notice.
+      **Evidence from three driven runs on 0.23.7** (2026-11-21, owner's
+      observation: "some things are constant or can be assumed constant for
+      the next 7 days"):
+      - *Stable claims recur.* `20261121T181202Z-single-day` and
+        `20261121T192906Z-single-day`, on the same track, both researched
+        Twierdza Srebrna Góra and Kościół Pokoju from scratch. The second
+        confirmed `identity` for the Bardo basilica, Pałac w Krzyżowej and
+        Pałac w Ostroszowicach (a ruin since 1945): facts that hold for years.
+      - *Negative results cost the most.* Sights spent 6 of 12 retrievals on
+        searches that found nothing in `20261121T184954Z-single-day-alt`, and
+        6 of 12 candidates found nothing in `20261121T192906Z-single-day` (a
+        pond, a viewpoint pavilion, an energy centre). A dated "searched,
+        nothing found" would free quota for the stops the day turns on.
+      - *Some facts are about no single place.* The year's trading-Sunday
+        calendar (22 Nov 2026 is a non-trading Sunday, so OSM's Mon–Sun hours
+        for a Dino read open on a day the law closes it), and a chain's
+        corporate site, which says nothing about one shop: marketdino.pl
+        (815 KB) was fetched in two runs, twice in one of them.
+      - *A per-claim maximum age* is the shape this suggests: years for
+        `identity` and a negative result, a week at most for `visit_forms`,
+        and none for `hours` across a season boundary (the Kościół Pokoju
+        April–October hours in November are the counter-example in
+        that section). D-06d is amended first: a run would read evidence it did
+        not gather, recorded as such with its age, as discovery's cache is
+        (D-22). Not decided.
+- [ ] **Profile where a run's tokens go, before trying to spend fewer.**
+      `scripts/transcript_stats.py` gives context and output per agent, and
+      `scripts/run_stats.py` duration and response bytes per command. Left:
+      both axes per procedure phase, kept with the run. They diverge sharply:
+      the `rest` probe cost 224 s and almost no tokens, while hand-assembling
+      a day cost many tokens and no wall clock, so slow work and expensive
+      work are told apart only side by side.
+
+      Tokens are spent by the harness, not by the package, so nothing in
+      `src/` measures this and nothing in it should try. The figures land in
+      the run directory, where this project keeps its evidence — a usage record
+      beside `events.jsonl`, written by harness configuration. Keyed by
+      procedure phase, the vocabulary `append-note --phase` already defines,
+      because "what did discovery cost" is the question and "what did message
+      14 cost" is not.
+
+      Four counters: fresh input, cache creation, cache read, output. The
+      script sums the three inputs into one context figure. Prompt caching
+      makes re-reading the docs at session start nearly free, so that sum
+      reports startup as a major cost centre and prompts exactly the wrong
+      edit: trimming the documentation a session needs.
+
+      Per-call attribution is not available and the record has to say so: a
+      tool result's cost appears in the following request, so the honest unit
+      is a turn, and a per-call figure is an approximation from diffing
+      cumulative usage. Good enough to find waste, not good enough to cite.
+
+      The figure worth having is comparative, not a breakdown. A single run's
+      split across prompt, docs and tool results is guessable. The same phase
+      measured across runs says whether discovery is inherently expensive or
+      whether one run read something it should not have. The one absolute
+      number that would change a design decision is **context spent on evidence
+      that did not reach the plan**: slice 3 put 406 candidates through
+      discovery and six into the brief, and the cost of that discard is the
+      quantitative argument for D-78's cut.
+
+      Recorded as profiling, never as a budget, and the intent stated next to
+      the numbers. A target would push toward reading fewer artifacts, which is
+      backwards for a project whose thesis is that figures come from evidence
+      rather than memory.
+
+### Tooling gaps and run findings
+
+#### From the slice-3 runs
+
+- [ ] **Read a run's notes back by phase.** Calls, durations, documents and
+      research have their readers (`scripts/run_stats.py`, `query-research`).
+      The notes by phase are still `cat` and a script.
+- [ ] **Show the query without sending it.** Diagnosing the `around` fault
+      meant reading a query out of a closed run directory, because there is no
+      way to see what `find-places-along-route` would send. A dry run would
+      have shortened that investigation and costs nothing to the server.
+- [ ] **What `query-places` cannot yet be asked**: a place by its OSM id,
+      places within an offset of the track, one place's cache age (run 2 of
+      slice 7e read it by script), and counts per tag where the list is not
+      cut.
+
+#### From the closing run of slice 7e
+
+`runs/20261114T110140Z-single-day`, read 2026-11-14.
+
+- [ ] **A draft a tool reads is overwritten at its fixed path.** The rows
+      record `stops/readings.json`, `stages/selection-draft.json` and
+      `plans/day-1-judgement.json` as parameters, and each was rewritten
+      between versions. The content survives in each tool's output, but
+      `plan-v1`'s row and `report-v1`'s header name a judgement file that now
+      holds plan v2's. A tool could copy the draft it read into its own
+      versioned name, or number the draft. Open: the drafts are still
+      parameters at the agent's path (checked 2026-11-20).
+- [ ] **A stop's choice has nowhere to carry its reason.** `settle-stop` and
+      `save-stop-candidates` take none, for the agent's choice of one Żabka
+      of 26.
+- [ ] **A worker overran its quota on parallel calls**: sights spent 6 of 5,
+      having lost count. `worker_over_its_quota` recorded it; the worker
+      definition could say to count before each batch.
+
+#### From the Bardo–Świdnica rider run
+
+`runs/20261114T144756Z-single-day`, read 2026-11-14. The run is untracked.
+
+- [ ] **State the ride date's weekday.** The agent computed it by hand, and
+      it is what exposed the Sunday problem. A-11's derived date could carry
+      its weekday in the request response and the plan. Today only the moment
+      a place's mapped hours are read at carries one (`hours._moment_text`).
+- [ ] **No note phase for acceptance or close.** Skill step 10 wants a last
+      note before `close-run`, and no `--phase` fits; `acceptance` was
+      rejected by argparse outside the event log, so the failure left no
+      trace and the run closed without its acceptance note. The corrections
+      were also filed under `schedule` though a `correction` phase exists.
+- [ ] Year-less operator pages count as verified: forty.pl's "Nov–Mar" was
+      given an `applies_to` covering the ride date. A D-29 policy question.
+
+#### From the run's large documents
+
+Measured 2026-11-13 on runs 1 and 2 of slice 7e.
+
+- [ ] **A stop's `notes` restate its `placement`.** About 930 bytes of prose a
+      stop, against about 400 for the `placement` it describes, and most of
+      the prose is the same sentences on every stop: "which the rule did not
+      read: a riding-time mark is the whole of what placed this stop…", "That
+      is the normal case and not a sign the place is shut…", "Mapped in
+      OpenStreetMap, which is not verification…". Every figure in it is a
+      field already. Keep `notes` for what no field holds, and render the rest
+      from `placement` where a person reads it — the report. V2 (owner,
+      2026-11-22). Still open on 2026-11-20: the repeated sentences are in
+      `schedule.py` (the riding-time mark) and `stops.py` (the mapped-hours
+      and OpenStreetMap sentences). A stored shape changes: a minor version.
+
+### Systematic candidate selection
+
+**The rule is D-78's**, built in slice 8a: the cut, cluster collapse, then an
+order by the rider's `interest_categories` (D-53) and spread along the route,
+per topic. Not a score on the kept tags: `heritage`, `ref:nid`, `wikidata` and
+`wikipedia` measure how completely a place is mapped (D-78's Reason), and
+stay for the prefetch's lookup and the brief.
+
+- [ ] **Spread by a shallow pass rather than by spans.** D-78
+      starts with equal spans filled round-robin. The improvement (owner,
+      2026-11-17): a shallow research pass over many candidates at once,
+      excluding the ones the deep pass covers, so spread is decided by what
+      each place is rather than where it falls.
+- [ ] **Bridge a one-kilometre gap between dense runs** in D-78's cluster
+      detection, which leaves route 1's fortress and Fort Ostróg (km 16–17)
+      two entries.
+- [ ] **Offer a cluster beside its members, and as a stop.** A cluster is
+      ranked, briefed and researched as an area, by its representative
+      (D-78). Left: its other members are not ranked beside it, and nothing
+      carries its span and count into a planned stop's `StopSpan`, though
+      procedure §6 prefers an hour in a dense centre over one place inside
+      it. This is the overnight rule (R-04) applied to sightseeing.
+
+### A settlement: what slice 8b left out
+
+**A radius per `place` rank, for a town with no window: deferred.** Where a
+town carries no D-27 window, slice 8b takes its facilities as those within
+1.5 km of its node (decision 5), so a hamlet and a city take the same radius.
+A radius per rank (city > town > village > hamlet) would fit their sizes, at
+four fitted constants of the kind the label was chosen to avoid. Revisit when
+a run shows the fallback admitting a neighbouring village's shop for a hamlet,
+or leaving out a city's for a city.
+
+**Administrative boundaries as membership: deferred, not rejected.** Slice 8b
+takes a settlement as a label: a window's span says where the town is as the
+route sees it, and a facility "in Świdnica" is one inside the spans labelled
+Świdnica, or within 1.5 km of the node where the town has no window
+(D-83). A boundary would replace both
+approximations with the town's own extent.
+
+- **What it would give.** Exact membership for "Żabka in Świdnica", whatever
+  the town's size, with no radius standing in for a hamlet and a city alike.
+  A locked day end — *day 2 ends in Nowy Sącz* (docs/plan/slice-10.md) —
+  checked against the area the rider named rather than a point near it. And an
+  overnight area named by the municipality it lies in.
+- **What it costs.**
+  - A boundary is a relation, and an Overpass area query over it is far
+    dearer than the `around` statements D-24 budgets. It is also a second
+    query shape beside them, with its own cost to measure.
+  - The `admin_level` to ask is country-specific. In Poland a town and the
+    rural gmina around it often share a name — gmina Świdnica holds villages
+    that are not Świdnica — so a match on the name alone would admit them.
+  - `addr:city` is no substitute: sparsely tagged, and on rural addresses it
+    names the post town rather than the village.
+- **When to revisit.** A run where span-or-radius membership puts a facility
+  in the wrong town, or leaves one out that the rider meant. Or multi-day
+  (slice 10), if a locked boundary needs the town's extent and the node is too
+  far from the track to stand for it.
+
+**A stop's label by the node radius, not the window: kept, watched.** Slice 8b
+decision 2 labels a planned stop with the nearest `place` node within 1.5 km.
+In run `20261118T172107Z-single-day` the lunch at Przystań. Tu (km 39.94) lies
+inside the Bielawa window (km 36–40) but 1.7 km from the node, so it carries
+no label though the rider wrote "lunch in Bielawa"; Twierdza Srebrna Góra
+likewise (node at km 22.75). Kept as it is (owner, 2026-11-18,
+pass 8b-1 P1-09): span-first labelling may cost more later. Revisit
+when a run's report or a rider correction turns on a stop missing the town
+the rider named.
+
+**Minor kinds in a town itinerary: low priority, or on the rider's request.**
+Slice 8b task 15 leaves D-78's minor kinds — memorials, wayside crosses and
+shrines, artwork — out of the names beside a stop, and `rank-candidates`
+cuts them from research. When the rider asks what to see in a town ("some
+hints about things to see in bardo", "1h to walk around" in Świdnica), they
+are part of the answer: listed after the ranked sights at low priority, or
+first where the rider asks for them (a memorial, a statue). Evidence: run
+`20261118T172107Z-single-day`, where Świdnica's attraction names were
+memorials and the walk's suggestions came from the agent reading the pass by
+hand; pass 8b-1 P1-10 (owner, 2026-11-18). Needs a home for
+"what to see in this town" first. Today a town walk is a position whose
+`considered` list is the named places by the rider's priority, then offset
+(D-55), minor kinds included: replayed offline on 0.27.0, Świdnica's walk
+lists *Tomasz Stańko* and *Uczestnikom walk o wolność…* ahead of the fort
+ruins.
+
+### Services research for small shops
+
+Moved from slice 8a (docs/plan/history.md) on 2026-11-18 (owner). Web search for a small
+shop's hours buys almost nothing: across slice 8a's 14 measured runs only a
+chain's standard hours and the Sunday-trading calendar settled anything, and
+its second run settled none of 5 services candidates. About 24k output tokens and 5 retrievals bought one chain-level
+lead, and that lead came from the prefetch, not from a search. When the topic
+is delegated is D-88's. To decide, for funnel B:
+
+- whether a chain's published standard hours, taken by the prefetch, settle
+  `hours` as a lead with no worker retrieval;
+- whether an unnamed or unchained shop gets any web retrieval at all, or goes
+  straight to a verification task.
+
+docs/plan/slice-9.md § *A benchmark for the research workers* is how a
+change here would be measured.
+
+### What a day's stop time may contain
+
+#### What slice 8d left out of stop placement
+
+Each needs a run that shows it matters before it is designed.
+
+- **A meal stated by the clock alone** ("lunch around 13:00"). A meal's length
+  alone is `rider.meal_minutes` (D-54) and a meal at a place is a stop line;
+  a time has no field.
+- **How many meals a day holds.** The effort model puts one every two counted
+  hours (A-12), so a rider's "a **single** stop for a major meal" holds only on
+  a day of four counted hours or less (slice 8d's closing run, route 2).
+
+#### The final hour's rules are to be reviewed together
+
+Raised 2026-11-12 (owner), while designing `propose-stages`, which applies them
+once per day. Today A-12 excludes each day's final hour of riding from the stop
+budget, excludes the climbing inside it with it, and the effort model places
+no break in it (`RestModel.unbroken_tail_h`, `derive_stop_plan`, D-14); only
+the rider's own stops and rhythm fall there (D-85). D-39 reads the same thought at
+the day's edges. The owner's reading: **a break near the end can be the one that
+matters.** A rider who has ridden three hours without a stop and has an hour to
+go is not safe to send on because the last hour is "unbroken" by rule —
+fatigue, light, weather and a long climb before the finish all make a late break
+necessary. So whether a break is placed should depend on how much riding and
+climbing has accrued since the last one, not on a fixed tail.
+
+What a review has to settle, together rather than one rule at a time:
+
+- **The condition for a late break.** Riding time or climbing accrued since the
+  previous break, against a threshold; or the hour marks kept and the tail
+  shortened; or the tail kept for the budget and dropped for placement.
+- **Whether the budget and the placement stay one rule.** Today the effort
+  model gives the excluded hour neither budget nor break; a late break with no
+  budget behind it would take time from earlier breaks or exceed the budget.
+- **What else bears on it**: a final climb (the excluded hour's climbing is
+  exactly what a late break would rest), the day's finish against daylight
+  (docs/plan/engineering.md § *Daylight*), and D-85 — the budget is a floor, so a late break the rider
+  wants is already allowed above it.
+- **What it changes**: every day's budget and finish time, and so every limit
+  verdict in `propose-stages` and `validate-plan`; D-14, D-39, A-12 and the
+  `derived_stop_outside_the_ride` warning move together.
+
+**The first hour is the same question from the other end** (slice 8's second
+route, both runs). The effort model's hourly mark places nothing before the
+first riding hour however dense the start is, and the second route's densest stretch was its
+first 3 km — Żmigród castle and park, `peak_ratio` rest 7.68 and natural 7.59 —
+offered to nobody; the rider added a before-ride walk themselves in the second
+run. A review of the final hour reviews the first with it: what places a break
+should be what the stretch holds and what has accrued, not a fixed mark at
+either end.
+
+A-12 is provisional and this is a reason of the kind its trigger names. It is
+not decided here: the review needs a real ride's evidence or a rider's stated
+pattern, and until then the rule stands as built.
+
+### The interface
+
+#### Options declared more than once
+
+**Found 2026-11-09 by slice 7a (docs/plan/history.md) task 6, re-counted
+2026-11-22.** That task added `--field` once for every subcommand rather than
+as an entry per command (D-02e), on the owner's rule that multiplying a common
+option into per-command entries is obsolete. Of the flags it found multiplied,
+three still are:
+
+| Flag | Declared in | What repeats |
+| --- | --- | --- |
+| `--places` | `cli.places`, `cli.plan`, `cli.research`, `cli.stages` (7 commands) | the flag, `default=None`, and a help saying it is the run's own pass by default; most then state why that command reads it |
+| `--ascent-threshold-m` | `cli.places`, `cli.route` | the flag and its default |
+| `--bin-km` | `cli.places`, `cli.route` | the flag and its default |
+
+`--run` is the pattern to copy: one
+`cli.support.add_run_option(parser, required=...)`, used by 20 of the 24
+commands that take it, the required/optional half of the help chosen by the
+argument. Four commands in `cli.plan` still declare their own.
+
+**What it would be: `add_places_option(parser, why)` and its two siblings** —
+the flag, the default and the shared clause in `cli.support`, the per-command
+reason passed in, because that reason is genuinely the command's and is the
+reason these were not shared in the first place. It ends in no run, so it is
+not slice work; it is PLAN.md § 3.5's *"review tool names, descriptions,
+inputs, outputs and error messages"*, which is V2 and the sweep this belongs
+to.
+
+### Runtime and integration
+
+#### The command line is a large share of the work
+
+Owner's observation, 2026-11-13: the CLI feels like a burden next to a graph
+runtime such as LangGraph. Measured 2026-11-22: `cli/` is 5,831 of the
+package's 30,113 lines, 19%, and every new step pays for a parser, a
+handler, a response envelope, `--run` recording and containment before any of
+its logic runs. What it buys is what docs/specification/index.md §4.5 and AGENTS.md
+require — core logic usable without an LLM or an agent framework, every call
+recorded in the run, the harness swappable — and §4.6 sets the bar for
+changing runtime: a concrete limitation, the behaviour required, the smallest
+alternative tested. Not a decision; a candidate for when one of those is
+named.
+
+**Where the cost actually is, and two alternatives aimed at it.** A graph
+runtime would replace the orchestration — today the skill and the harness —
+not the tool boundary: a graph still needs typed inputs per step and a record
+of each one, so the envelope and the recording would be rebuilt as nodes and
+checkpoints. That share is per-command plumbing, and two changes target that
+directly, both reusing everything below the command line:
+
+- **Declarative commands.** One decorator per command, generating its parser,
+  `--run` handling, containment and envelope from the core function's
+  signature and its models, so a new step is its core function plus a line.
+  It stays harness-agnostic and keeps every call recorded, which is what §4.5
+  asks. The cheapest of the three, and a natural end state for the thin
+  handlers (slice 8c, docs/plan/history.md, part 3 item 1 d, done).
+- **An MCP server over the same core.** The tools' input schemas come from the
+  pydantic models the core already has, with no argparse; the harness still
+  orchestrates; the run recording moves into the server's call wrapper. It is
+  what D-01 names to revisit if sharing the tools across clients makes it
+  worthwhile, and it would make the CLI one client among others rather than
+  the only door.
+
+Neither is chosen. The bar is §4.6's: name the concrete limitation first —
+the share of new-step work spent on plumbing is the measurable one — then try
+the smallest of these against it.
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections
@@ -495,7 +899,7 @@ slice-3 fix to the per-bin counts was verified against the real 407-element
 answer with no live query, by replaying the run's stored body through the
 parser. Re-testing our own parsing against kept evidence is not replaying that
 evidence as current fact; only the second is unsafe. See the tooling-gaps item
-for re-deriving `places.json` offline.
+in docs/plan/engineering.md for re-deriving `places.json` offline.
 
 #### The prefetch fetches one URL at a time
 

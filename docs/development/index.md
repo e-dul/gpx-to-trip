@@ -95,9 +95,8 @@ separate config file.
   code -- what a tool does and why -- is a `D-` entry, new or amended, and the
   code cites its id; a docstring states only how the code does it. Code, tests
   and runtime documents cite `R-`, `A-`, `D-` or `L-` ids or a procedure
-  section, never a slice, a task or a path under `docs/plan/`, which is deleted
-  when its slice closes (`tests/repo/test_plan_citations.py`). A run is cited by
-  its id or date.
+  section, never a slice, a task or a plan file, by path or by name
+  (`tests/repo/test_plan_citations.py`). A run is cited by its id or date.
 
 ## Where to look next
 

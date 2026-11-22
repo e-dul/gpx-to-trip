@@ -122,9 +122,9 @@ uv run python scripts/bench_endpoints.py             # 6 requests, 2 s apart
 
 Compares Overpass instances on what each says about itself (data timestamp,
 rate-limit slots), on latency for the same real query, and on parity — the set
-of `(osm_type, osm_id)` each returns. It prints the tables to paste into the
-note that holds the rotation decision in
-[docs/plan/engineering.md](docs/plan/engineering.md); `--json` keeps the raw
+of `(osm_type, osm_id)` each returns. It prints the tables to paste into
+[docs/plan/future.md](docs/plan/future.md) § *Rotating Overpass instances*,
+which holds the rotation decision; `--json` keeps the raw
 figures. It asserts nothing: a difference is a measurement.
 
 `--radius CATEGORY=METRES`, repeatable, queries a category at another radius,

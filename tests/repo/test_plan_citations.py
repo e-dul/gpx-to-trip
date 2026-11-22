@@ -3,7 +3,8 @@
 A slice file is deleted when its slice closes (docs/documentation.md § How a
 document stays current), so "slice 8b decision 8" or a path under `docs/plan/`
 dies with it, and a schema description carrying one reaches the runtime agent
-through `schema --model`. A decision above the code is a `D-` entry and is
+through `schema --model`. A plan file named without its path is the same
+citation. A decision above the code is a `D-` entry and is
 cited by its id; a code-level detail is stated in the docstring
 (docs/development/index.md § Conventions). The same holds for a plan's internal
 numbering: a slice's task, decision or finding number, a review pass, and the
@@ -29,7 +30,7 @@ EXEMPT = {
 
 PATTERNS = {
     "a slice": re.compile(r"\b[Ss]lice[- ]?\d"),
-    "a plan file": re.compile(r"docs/plan/"),
+    "a plan file": re.compile(r"docs/plan/|\b(?:PLAN|engineering|future|history)\.md\b"),
     "a funnel stage number": re.compile(r"\b[Ss]tages? \d"),
     "a task number": re.compile(r"\btasks? \d"),
     "a decision number": re.compile(r"\bdecisions? \d"),
@@ -72,6 +73,13 @@ def test_a_trip_stage_is_not_a_funnel_stage():
     # A trip's stage is a domain word; only a numbered one is the plan's.
     assert not plan_citations("propose-stages proposes stage variants; a stage day")
     assert plan_citations("what stage 1 cut") == [(1, "a funnel stage number", "what stage 1 cut")]
+
+
+def test_a_plan_file_is_found_by_its_bare_name():
+    for name in ("PLAN.md", "engineering.md", "future.md", "history.md"):
+        line = f"without reading the register ({name})."
+        assert plan_citations(line) == [(1, "a plan file", line)]
+    assert not plan_citations("plans/plan-v1.json, research.md, planning.md")
 
 
 def test_each_kind_of_plan_citation_is_found():
