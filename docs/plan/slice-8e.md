@@ -1,7 +1,8 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: not started** (opened 2026-11-22, owner). Its scope is decided; a
-design marked *proposed* below is not. It runs before slice 9, so the benchmark
+**Status: not started** (opened 2026-11-22, owner). Its scope and designs are
+decided (owner, 2026-11-22, after each task was checked against the code and
+replayed), with no question open. It runs before slice 9, so the benchmark
 does not record these faults as expected behaviour. Its place in the sequence
 is PLAN.md § Slice order.
 
@@ -14,81 +15,199 @@ Runs 1–3 are slice 8c's closing runs on package 0.23.7:
 They closed `complete` while a hard-limit check read a shorter day than the
 plan's, a run was closed on a plan the rider had not seen, and the rider's
 minutes and open choices were settled without them. Checking those findings
-against the code on 2026-11-22 found two more (N-1, N-2).
+against the code on 2026-11-22 found four more (N-1 to N-4). Slice 9's
+analysis found five others, moved here the same day (owner): T-1, T-4 and T-6
+to T-8, with this slice's side of what that slice asked to sync (Y-1 to Y-5,
+Y-8). Answering this slice's open questions found two more (N-5, N-6).
 
-## Tasks, in order
+## Order of work
 
-1. **The limit check reads the whole day** (X-25, N-1). The stops' detour time
-   counts in the recomputed day, and a missing buffer makes the limit
-   unverifiable rather than counting as zero.
-   *Done when* a regression test fails each reproduced case on the old code.
+A task's number is its id and is cited from outside this file. The order is
+this table's. Each group is a minor version: each changes what a run records
+or what a check returns.
+
+| Group | Tasks | Why here |
+|---|---|---|
+| 1 | 1, 3, 5, 17, 16, then 14 | Correctness, and what the later replays read. 14 reads the status 16 gives, and 15's way out of a *fail* needs 17. |
+| 2 | 4, 9 | One amendment to D-85, D-90 and A-12. |
+| 3 | 8, 12, 11 | What a proposal says. 8 needs 5: an info is invisible without it. |
+| 4 | 2, then 15, then 6, then 7 | Results and the harness. 15 reads saved results alone, as 2 leaves them. 7 reads what 6 writes. |
+| 5 | 10, then 13 | The stored shape last, since tasks 4, 11 and 12 replay recorded runs and 13 needs their inputs converted. 13's `replaces` is fixed before 10 is built: both define what editing a line is. |
+
+A replay here stops at the proposal it names. Tasks 4, 11 and 12 change
+proposals, so a recorded run's later decisions may no longer apply: slice 9
+extracts its scripts after this slice and reviews each divergence (Y-4).
+
+## Tasks
+
+1. **The limit check reads the whole day** (X-25, N-1, N-3).
+   - The stops' `detour_min` counts in the recomputed day. On the six plans of
+     runs 1–3 that closes the gap to `total_time_h` to 0.0 min (1.7–14.4 min
+     today).
+   - A missing buffer, or an unknown ascent the day's time depends on, makes a
+     hard time limit unverifiable: a warning where such a limit is set, as
+     `propose-stages`' `max_day_duration_unverifiable` is. Neither is zero.
+   - A known lower bound already past the limit still fails.
+   - An unverifiable limit is worded as one. Today it reads "Hard limits are
+     respected, but 1 preferences are exceeded".
+   - D-74 is amended.
+
+   *Done when* a regression test fails each reproduced case on the old code
+   (the detours, the buffer, the ascent, the wording), and one holds the lower
+   bound.
 2. **Worker results inside the run, the hook confined to it** (X-11, N-2).
-   Proposed:
    - The path is `runs/<run>/workers/inbox/<worker>-plan-<N>.json`.
    - The hook anchors reads and writes to the project and to a run that is
-     `in_progress`: a worker's Write does not pass `RunClosedError`.
-   - `merge-research --result` and `validate-plan --worker-result` refuse an
-     inbox path, so only `save-worker-result` takes a raw result in.
-   - The raw file is kept and listed in `artifacts`, with no document row: the
-     saved result is transformed, so it is the only record of what the worker
-     wrote.
+     `in_progress`: a worker's Write does not pass `RunClosedError`. It exits 2
+     on any error of its own: an exit 1 lets the call through, as malformed
+     input does today.
+   - Only `save-worker-result` takes a raw result in. `merge-research --result`
+     and `validate-plan --worker-result` are removed, and both commands read
+     the run's saved results. The skill uses neither flag, and refusing the
+     inbox path alone would pass a copy from anywhere else.
+   - The raw file is kept and listed in `artifacts`, with no document row. A
+     repair is a new file beside it, never an edit: in run 3 the coordinator
+     ran `sed -i` on the services result before saving it. No check can see
+     that, so it is judgement, under a new `D-` entry.
    - D-17 and D-91 are amended. research-worker.md, which today refuses a path
-     inside a run, changes with them, as do the skill, run-layout.md and
-     architecture.md. A minor version.
+     inside a run, changes with them, as do the skill, run-layout.md, tools.md
+     and architecture.md.
    - Existing `<run>-results/` directories stay readable by `run_stats.py`.
 
-   *Done when* tests cover a write outside the run, into a closed run and
-   through a symlink, and both refusals.
+   *Done when* tests cover a write outside the project, outside the run, into
+   a closed run and through a symlink, and a hook error refusing the call, and
+   neither command takes a result path.
 3. **An amendment accepts a self-quoting field** (X-02).
    *Done when* `spare_time_taken` amends with no `stated` key, under test.
-4. **The rider's stated minutes stand** (X-20). D-55 says nothing adjusts
-   them and D-85 says a fold keeps the longer length: D-85 is amended.
-   *Done when* a replay of run 3 keeps Fort Ostróg's 10 min.
-5. **The compact day carries its issues and daylight** (G-2).
-   *Done when* a `propose-stages` response holds both, under test.
+4. **The rider's stated minutes stand** (X-20).
+   - A length the rider stated, or a source's that they agreed to (D-90),
+     stands over an effort mark folded into it. A share of the break budget is
+     an effort mark even where the rider gave the rate.
+   - Between two figures of the rider's the longer stands, as D-85 has it: a
+     stop's minutes against `rider.meal_minutes` or a rhythm's minutes. An
+     effort mark in the same fold does not compete.
+   - **A stated 0 is a figure like any other**, with no case of its own
+     (owner: "not creating exceptions and edge cases"). It is never made 1,
+     which would reset the break clock: in run 1 that removed a 20-min break.
+     A line with no figure still keeps the mark's minutes (the lock case).
+   - A fold is reported (`break_absorbed_by_rider_stop`) with both lengths and
+     asks nothing. The rider is asked only where the day falls under the
+     effort floor, which counts their own stops (A-12), at §4.1 or at §10.
+   - **Under the floor the rider gets an explanation** (owner): the minutes
+     held, the model's figure and the assumptions it comes from, then three
+     choices: consider a break, review those assumptions, or leave it, with
+     the day recomputed. No stop is named and no minutes are promised: an
+     added 6-min break left a 5.9-min shortfall as it was or made it 19.9. The
+     "lengthen the breaks at km …" message, its `breaks_at_km` and the skill's
+     instruction are deleted. The wording approved, on run 1 with Twierdza
+     ridden past:
+
+     > Your breaks total 35 min. The model suggests about 41 for this day:
+     > 10 min for each of the 2 h 14 min of riding it counts (22), plus 5 min
+     > per 200 m over 742 m of climbing (19). It doesn't count the last hour
+     > of riding.
+     >
+     > You could add a break, change those assumptions if they don't fit you,
+     > or leave it. Either change moves or resizes the other breaks, so I'll
+     > show you the recomputed day.
+
+   - A short meal takes the same form: the 20-min meal floor and its
+     assumption, in place of "is that enough to eat?".
+   - D-55 already says nothing adjusts the minutes. D-85, D-90 and A-12 are
+     amended.
+
+   *Done when*, under test or replay: run 3's proposal after request v5 holds
+   Fort Ostróg and Twierdza both at 10 min, the day ending 16:39, with no
+   floor finding; run 2's at stages v3 keeps the Zawonia meal at 20; a stated
+   0 stands through a fold; and a shortfall's message names no stop.
+5. **The compact day carries its issues and daylight** (G-2, T-1). `day_rows`
+   serves `propose-stages` and `adjust-variant`.
+   - A request track that cannot be read is a warning with its own code in
+     both responses. Today it is `ok`, the reason only in the stage document.
+   *Done when* both responses hold both, and an unresolvable track warns,
+   under test.
 6. **The run keeps its dialogue** (owner, 2026-11-22: option a, a hook on
    `close-run`). A run holds tool calls and no conversation: in runs 1–3, 0 of
    the 17 planner messages the rider answered and 6 of the rider's 18
    multi-word messages were stored whole. The question behind X-19 and the
    challenge behind X-27 were in no file of their runs.
-   - The hook reads the session's `transcript_path` and writes
-     `dialogue.jsonl` into the run before it closes. It is harness
-     configuration in `.claude/`, never `src/`. An abandoned session runs the
-     same script by hand.
+   - The hook is a PreToolUse hook in a new `.claude/settings.json`, never
+     `src/`, and not in the skill's frontmatter: a skill's hooks are gone when
+     its session is left, and a resumed run would close unchecked.
+   - **It covers the run the command names, whatever started the session**
+     (owner, 2026-11-22): a `close-run --status complete` of an open run under
+     the project's `runs/`. The run is found by its id in the command's text,
+     which all 30 recorded closes hold (`R=runs/<id>; … --run $R`). A command
+     naming no run, or two open ones, is refused and told to name one. A run
+     elsewhere, such as a replay's scratch copy, is untouched, and a closed
+     one is `close-run`'s own refusal. `/plan-trip` is no trigger: 7 of 22
+     recorded planning closes had none.
+   - It reads the session's `transcript_path` and writes `dialogue.jsonl` into
+     the run before it closes, replacing its own file where a refused close is
+     tried again. An abandoned session runs the same script by hand.
    - It starts from `scripts/export_dialogue.py` (experimental, owner,
      2026-11-22), which reproduces the backfill: it takes a closed run and writes
      beside it. Still to build: the write inside an open run, the abandoned
-     session, finding the run, and the two record types below.
+     session, finding the run, a start without `/plan-trip`, and the record
+     types below.
    - One row per text block, `{ts, role, text}`, `role` being `rider` or
-     `planner`, verbatim, from the `/plan-trip` call (its arguments are the
-     first rider row) to the close. A rider's record is a user record with
+     `planner`, verbatim, to the close from the last rider message at or
+     before the session's first record naming the run (in runs 1–3 the
+     `/plan-trip` call, whose arguments are the first rider row). Where the
+     session did not create the run, the dialogue is marked partial. A rider's record is a user record with
      `origin.kind` `human` and no `isMeta`: task notifications and worker
      hand-backs are user records too. Left out: tool calls and results,
      thinking, sidechains, system reminders and IDE context blocks.
-   - The hook cannot read the run from the command's `--run`: all three
-     recorded closes passed `$R`. It has to find the open run the session
-     created, and refuse rather than guess between two.
-   - To check when building: a rider message queued mid-turn and a tool
-     rejection's feedback are stored as other record types. Runs 1–3 had
-     neither.
-   - A new `D-` entry, since a run then holds the rider's words whole, and a
-     minor version. `runs/` stays untracked; a dialogue is scrubbed before it
-     becomes a fixture (run 3's holds a contact address research found).
+   - **A message queued mid-turn is the rider's too**: an `attachment` of type
+     `queued_command`, `commandMode` `prompt`, human origin, no `isMeta`. This
+     project's transcripts hold 34, none also stored as a user record, and the
+     script drops them all. Task 7's questions during research produce them.
+   - To check when building: a tool rejection's feedback, another record type.
+     Runs 1–3 had none.
+   - The transcript is written asynchronously, so the closing turn's last
+     planner text can be missing. The script's docstring says so.
+   - **It works from a copy of `.claude/`** outside this project (Y-3): no
+     absolute path, the project taken from `CLAUDE_PROJECT_DIR`. A headless
+     session's rider record is to check: every human record seen so far is
+     from the VS Code entrypoint.
+   - A new `D-` entry, since a run then holds the rider's words whole.
+     `runs/` stays untracked; a dialogue is scrubbed before it becomes a
+     fixture (run 3's holds a contact address research found).
    - Runs 1–3 were backfilled on 2026-11-22 as `runs/<run>-dialogue.jsonl`,
      beside the closed runs, from transcripts that may expire about
      2026-12-21.
 
    *Done when* `tests/scripts/test_export_dialogue.py` also covers what is
-   still to build, a driven run closes with its dialogue in `artifacts`, and
-   the script is no longer marked experimental.
-7. **The rider's turn** (X-15, X-27, X-28, X-29). The last saved plan is
+   still to build (a queued message, a copied `.claude/`, a session started
+   without `/plan-trip` and one that did not create the run among it), a
+   driven run closes with its dialogue in `artifacts`, and the script is no
+   longer marked experimental.
+7. **The rider's turn** (X-15, X-27, X-28, X-29, T-4). The last saved plan is
    accepted before the close, a question about a proposal ends the turn, an
    open choice is offered before it is saved, and what does not depend on
    research is asked while the workers run.
-   *Done when* a check over the dialogue and `events.jsonl` fails a close
-   with no rider turn since the last `save-plan` (of the backfilled runs, run
-   2 alone fails it), and each other new rule names its test or the `D-` entry
-   that makes it judgement.
+   - Task 6's hook refuses `close-run --status complete` where no rider turn
+     follows the last successful `save-plan`, or where the same Bash call also
+     runs `save-plan`. A test with one message and no rider therefore closes
+     `abandoned`, or is given a second message.
+   - **The rider can always end a run** (owner, 2026-11-22: "should be able
+     to close/abandon run if I want to"). `abandoned` is never refused, by a
+     check, by a missing call or by the hook: the hook lets every command that
+     is not a `complete` close through before anything in it can fail. Their
+     word to close is itself the turn `complete` needs from the hook.
+   - **An answer that changes a stop is a request version before the close,
+     and an unclear one is asked about** (T-4). Its measure is slice 9's
+     planner case of a rider changing a 10 to 18: after task 4 run 3's «keep
+     fort» question no longer arises (Y-1).
+   - The hook's check is necessary and not sufficient, since any turn passes
+     it. Whether the turn accepts the plan, and the other four rules, are
+     judgement, under a `D-` entry.
+
+   *Done when* the hook's test, over scrubbed fixtures of the three backfilled
+   dialogues and their events, refuses run 2's close alone and refuses a
+   chained save and close, lets `abandoned` through with no rider turn, no
+   run named and an unreadable transcript, and each rule left to judgement
+   names its `D-` entry.
 8. **Daylight is a hint** (X-19; owner, 2026-11-22: "daylight should be a
    hint for user to potentially adjust, as very specific preference only
    considered in prose").
@@ -98,57 +217,148 @@ against the code on 2026-11-22 found two more (N-1, N-2).
    - What the rider says about daylight stays prose, in their words
      (`notes`), and the agent weighs it. No finish time or other typed value
      is derived from it, and no check reads it.
+   - `finish_after_dusk` drops from warning to info, worded as the hint.
    - This answers engineering.md § *Daylight*'s open question: a day need not
      end in daylight, and `validate-plan` does not re-check it. D-75 is
      amended, the skill follows, and that section is deleted.
-   - Proposed, not decided: `finish_after_dusk` drops from warning to info,
-     worded as the hint.
 
-   *Done when* D-75 holds the rule, and a driven run in which the rider
-   mentions dusk records their words, no finish time from them and no question
-   about daylight.
+   *Done when* D-75 holds the rule, the severity is under test, and a driven
+   run in which the rider mentions dusk records their words, no finish time
+   from them and no question about daylight.
 9. **A meal line without minutes takes the meal's length** (X-09; owner,
-   2026-11-22): `kind: meal` takes `rider.meal_minutes`, else A-12's 30.
-   `kind: food` stays as it is. D-85 is amended.
+   2026-11-22): `kind: meal` takes `rider.meal_minutes`, else A-12's 30, with
+   that figure's origin. `kind: food` stays as it is. D-85 and D-90, whose
+   `none` row says no figure is zero, are amended.
    *Done when* both kinds are under test.
 10. **A lock on a stop line** (X-10; owner, 2026-11-22). A lock identical to a
     stop line locks that stop and is read once; changing the line needs the
     release. D-55 and D-72 are amended.
     *Done when* one stop results and an unreleased edit is refused, under test.
-11. **A lost settle is said at the proposal** (X-16; owner, 2026-11-22).
-    `propose-stages` reports `settle_not_carried` per variant. D-89 is amended.
-    *Done when* a replay of run 2 reports its three lost places before
-    `select-variant`.
+11. **A re-plan says what it changed, and a settle stays in its window**
+    (X-16, N-4).
+    - `propose-stages` compares each variant with every stop of the last saved
+      plan: place, position and minutes. Before a first plan there is nothing
+      to compare, and `save-plan`'s `settle_not_carried` stays. How two stops
+      with no place are paired is the build's, under the picnic case below.
+    - A place a variant no longer holds is read by the window (A-18), never by
+      `break_id`, which carries the riding time and changes with the speed:
+      inside a break's window it can be re-applied (info, naming the break and
+      what it holds now), outside every window it is out of reach (warning).
+    - An affected break's options, A-18's best three, are in the response:
+      `query-break` needs a selection and the question comes before one.
+    - **The rider is asked before `select-variant`**, only where something
+      moved, shrank or was lost: which planned stops are kept, with the
+      alternatives, a stop of their own with minutes among them. The rest is
+      told. A change the rider has just stated is not asked back. The question
+      ends the turn (task 7).
+    - **A settle outside its break's window is refused**, by the check `move`
+      has: from the mark, inside the day, with no exception for a meal, an
+      area or a researched place. Such a place is the rider's line with
+      minutes, after their yes (D-60). No settle in the recorded plans lies
+      outside, estimated from distance and each plan's speed.
+    - D-60 and D-89 are amended. The procedure's §6 and the skill follow.
+
+    *Done when* a settle of run 2's km 21.6 break onto km 82.7 is refused, and
+    the owner's speed change is a test case. That case is run 2's plan v1 with
+    only the speed changed, 16 → 20 km/h, on `1d-area-based`, reported before
+    `select-variant`:
+
+    | In plan v1 | At 20 km/h |
+    |---|---|
+    | Shelter, km 19.5 | can be re-applied, window km 16.6–26.6 |
+    | Picnic, km 31.9 | moved to km 40.0, no food mapped at km 35–45 |
+    | Bus stop, km 48.0 | out of reach |
+    | Dwór w Siedlcu, km 82.7 | out of reach |
+    | Dino Zawonia, 20 min | 15 min |
+    | Day ends 16:52 | 15:00 |
 12. **Spare time reads the preferred finish** (X-17; owner, 2026-11-22). The
-    deadline is the nearest the rider stated: `preferred_finish_time`,
-    `max_finish_time`, or the start plus `max_day_duration_h`. D-68 and D-74
-    are amended.
-    *Done when* a replay of run 2 gives `ask` with 106 and 79 min at stages v6
-    and v7, and run 1 still gives `suggest`.
+    deadline is the nearest of `preferred_finish_time`, `max_finish_time` and
+    the start plus `max_day_duration_h`, whether stated or derived (D-69).
+    D-68 and D-74 are amended.
+    *Done when* a replay of run 2 gives `ask` with 106 and 78 min at stages v6
+    and v7 (the room is taken before rounding, so not 17:00 less the displayed
+    15:41), and run 1 still gives `suggest`.
 13. **Quotes per stop line** (X-31; owner, 2026-11-22). Each `mandatory_stops`
-    line has its own quotes, and code carries them across an amendment.
+    line has a list of quotes, and code carries it across an amendment: an
+    amended line names the line it `replaces`, as a release names its lock,
+    and code carries that list and appends the new words.
     Keying by the line's text is not enough: in runs 1–3 the amendments edited
     an existing line 10 times (6 extended, 4 rewritten), and each would have
     dropped that line's quotes, run 3's meal at v3 and v4 among them.
-    Proposed shape: a list of quotes per line, and an amended line names the
-    line it replaces, as a release names its lock, so code carries that list
-    and appends the new words. D-42 and D-69 are amended; a minor version.
-    It is last because recorded runs need converting to replay after it, and
-    tasks 4, 11 and 12 replay them.
-    *Done when* a replay of run 3's amendments keeps every earlier quote of
-    the meal line byte for byte.
+    What is converted to replay is a script's inputs (the drafts and
+    amendments), once, shared with slice 9's scripts. No run is migrated
+    (D-48, Y-2).
+    D-42 and D-69 are amended.
+    *Done when* a replay of run 3's amendments, converted, keeps every earlier
+    quote of the meal line byte for byte.
+14. **A failed category stays failed** (T-6).
+    - The report names it, as it names one not searched, and a `validate-plan`
+      check warns (owner, 2026-11-22): the run may have no way to mend it.
+    - A stop's search no longer lists it as searched: today
+      `discovered_places` drops only `not_searched`, so a failure reads as
+      searched with none found (D-04).
+    *Done when* with `rest` failed on run 1's inputs the report and the check
+    both name it, the verdict is a warning, and no stop's search claims it.
+15. **An unanswered research plan fails** (T-7, Y-8; owner, 2026-11-22).
+    - A `validate-plan` check fails, naming each topic with no saved result in
+      the newest research plan of each day. Not every plan: run 1's v1 was
+      superseded unanswered and would fail.
+    - **Unanswered is no saved result, never a fact not found.** A result
+      whose every claim is `not_found`, an empty one saying why and a topic
+      not delegated (D-70) each answer it, so what is unavailable does not
+      fail and the run can always mend a failure. No check reads a claim's
+      status for this: in the 14 recorded results that hold claim statuses,
+      119 of 206 claims are `not_found`, and 13 of the results hold one.
+    - Measured over the 39 recorded runs, 19 with a research plan: none of
+      their validations and none of their final states would have failed. The
+      4 refused saves were each saved again before a validation.
+    - The fail is a verdict and no new gate (N-5; owner: "complete as work is
+      done, result is result"). The gate that exists stays (owner,
+      2026-11-22): `complete` needs one `validate-plan` at exit 0 in the run,
+      so a run whose every validation failed is mended or closed `abandoned`.
+      D-06b is amended to say both, and that `abandoned` is always open.
+    - `merge-research` uses the same rule, which is today's over the one
+      newest plan. One check serves one day and slice 10's MD-3, whose
+      multi-day scenario is that slice's. D-71 is amended.
+    *Done when* run 1's inputs without worker results fail naming both topics,
+    each of the three kinds of answer above passes the check, the three
+    recorded runs name none, and a two-day case with day 1 unanswered is
+    refused at the merge.
+16. **An unconfirmed empty answer is not a zero** (T-8; owner, 2026-11-22).
+    - The confirmation is a request like any other: one retry, then the
+      category is failed (task 14), uncached. No third status.
+    - **The event log shows it.** An `overpass_query` event lists its
+      attempts and each one's outcome, for any retried request. Today it holds
+      the last outcome alone, so an answer after a 504 logs as one that came
+      first time.
+    - `_confirm_empty`'s docstring follows, and D-20 is amended.
+    *Done when*, on route 2's second `food` query answering empty, then 504:
+    an answer on the retry gives all 34 places, a second empty gives a
+    confirmed zero for that part, a second 504 gives `food` failed and no
+    cache entry, and each event lists its three attempts.
+17. **A plan with two topics without candidates saves** (N-6; owner,
+    2026-11-22). `_write_not_delegated` reassigns `document` in its loop, so
+    the second topic crashes after the plan is saved.
+    *Done when* a two-topic test saves both not-delegated results and merges.
 
 ## What it deliberately leaves out
 
 - Research quality (9b), the other tool gaps and the cost (9c).
 - Whether a mark folds into a rider's stop just beyond A-18's window (X-28's
   second half): D-85's, not decided.
+- A close gate on the last plan's verdict (N-5; owner, 2026-11-22: "complete
+  as work is done, result is result"), and counting a failed validation as
+  the call `complete` needs (owner, the same day).
+- A check that a reading's minutes are in that line's own words (X-20's
+  Zawonia 15): D-55's rule, the agent's judgement.
 
 ## Done when
 
-The tasks above hold, and a driven run closes on a plan version the rider
-accepted, every length the rider stated unchanged in it, with no worker file
-beside the run.
+The tasks above hold, and one driven run, its script holding a message during
+research, a mention of dusk, a break folded into a timed stop, a change of
+speed and a correction after the last save, closes on a plan version the rider
+accepted, every length the rider stated standing as task 4 has it, with its
+dialogue inside and no worker file beside the run.
 
 ## Evidence
 
@@ -165,21 +375,37 @@ beside the run.
 | Id | Issue | Runs | Note |
 |---|---|---|---|
 | X-25 | **`validate-plan` and the plan disagree on the day's end.** `hard_limits_respected` puts the end at 16:39; plan v2's `day_end_time` is 16:47. `validate.py` recomputes `riding_time_h` from the speed model without the stops' `detour_min`, about 7.8 min here, which `propose-stages` counts (D-86). | 3 | The check is wrong, reproduced 2026-11-22: with `max_finish_time` 16:43 that plan gives no error. A check that recomputes a figure the plan carries can disagree with the plan it passes. |
-| X-11 | Worker results are written outside the run, to `<run>-results/` (D-17, D-91, `.claude/hooks/worker-paths.py`). The directory outlives `close-run`, and neither the manifest nor a copy of the run carries it. | 1, 2, 3 | Seen again in runs 2 and 3. The proposed fix is task 2. |
+| X-11 | Worker results are written outside the run, to `<run>-results/` (D-17, D-91, `.claude/hooks/worker-paths.py`). The directory outlives `close-run`, and neither the manifest nor a copy of the run carries it. | 1, 2, 3 | Seen again in runs 2 and 3. The fix is task 2. |
 | X-02 | The skill says `spare_time_taken` has "no `stated` key of its own". `save-request --amend` refuses one without it (`amend_change_unaccounted`). | 1 | The tool is wrong, reproduced 2026-11-22: `amend_record` does not read `SELF_QUOTING_FIELDS`, which the record's own review does. |
-| X-20 | **A rider stop's minutes were replaced without asking.** The line "then also Dino in Zawonia" was read at 15 min. After the fold it became 20 min (the meal mark), then 22 min at `minutes_origin: effort` once the rest mark folded in too. The rider did not see that the stop had changed. | 2, 3 | D-85: the longer length wins. Related to X-09. Run 3: the rider's «Allocate 10min for Twierdza and Fort each» gave Fort Ostróg 18 min (`minutes_origin: effort`), because the 1-h rest mark folded into it. No issue was raised. The coordinator noticed and asked, and the rider kept 18, but the request line still says 10. |
-| X-15 | **The run was closed on a version the rider had not seen.** The rider wrote "make 5min stops into 10min, and propose something at end of route. Other than that lock that plan in", then picked the Żabka over the proposal. The coordinator then built v3 (its own choice of Żabka, new times, Zawonia at 22 min) and validated, exported and closed it in one turn without asking. The owner's words: "why run was closed with changes I didn't approve?" | 2 | The skill's §10 asks for acceptance before closing; nothing checks it. Proposed, not decided: the last `save-plan` before `close-run` is shown and accepted again, and a test fails where `close-run` follows a `save-plan` with no rider turn between them. **Not repeated in run 3**: plan v2 was shown with its open question, and the run was closed on the rider's reply. X-27 is the same failure one step earlier. **Left out of slice 8c** (owner, 2026-11-21): not consolidation, and fixed with the other skill items here (X-15, X-27, X-28, X-29). |
+| X-20 | **A rider stop's minutes were replaced without asking.** The line "then also Dino in Zawonia" was read at 15 min. After the fold it became 20 min (the meal mark), then 22 min at `minutes_origin: effort` once the rest mark folded in too. The rider did not see that the stop had changed. | 2, 3 | D-85: the longer length wins. Related to X-09. Run 3: the rider's «Allocate 10min for Twierdza and Fort each» gave Fort Ostróg 18 min (`minutes_origin: effort`), because the 1-h rest mark folded into it. No issue was raised. The coordinator put the rider's decision back to them as a question and read «keep fort, otherise plan is ok» as 18. The owner, 2026-11-22: both Fort and Twierdza at 10 was their decision. No rest was short: their stops count toward A-12's floor, 58 min against about 35. Run 2's 15 was itself a misreading: that line states no minutes (D-55). |
+| X-15 | **The run was closed on a version the rider had not seen.** The rider wrote "make 5min stops into 10min, and propose something at end of route. Other than that lock that plan in", then picked the Żabka over the proposal. The coordinator then built v3 (its own choice of Żabka, new times, Zawonia at 22 min) and validated, exported and closed it in one turn without asking. The owner's words: "why run was closed with changes I didn't approve?" | 2 | The skill's §10 asks for acceptance before closing; nothing checks it. The fix is task 7. **Not repeated in run 3**: plan v2 was shown with its open question, and the run was closed on the rider's reply. X-27 is the same failure one step earlier. **Left out of slice 8c** (owner, 2026-11-21): not consolidation, and fixed with the other skill items here (X-15, X-27, X-28, X-29). |
 | X-27 | **The coordinator answered the rider's challenge and went on in the same turn.** The rider asked «"Ride past everything else on the way" why this is a suggestion?». The coordinator answered, then saved v4 with its own pick and built and reported plan v1 before the rider could react (owner: "got answer but no option to react"). | 3 | A rider's question about a proposal ends the turn, with the options laid out. Neither the procedure nor the skill says so. The same shape as X-15, earlier in the run. **Left out of slice 8c** (owner, 2026-11-21): not consolidation, and fixed with the other skill items here (X-15, X-27, X-28, X-29). |
 | X-28 | **The coordinator filled an open choice itself, and the proposal clustered the stops.** For «+20 for something interesting close» it picked Srebrna Góra village. With the 1-h rest break placed at Fort Ostróg (km 17.8), 1.7 km before the rider's fortress stop (km 19.6), the mark did not fold, being outside A-18's 15-min window. Plan v1 held three of four stops in km 17.8–22.8. The rider corrected it: «most stops are planned in first ~22km, this is not right». | 3 | A rider-visible pick is asked or offered, not taken. Whether a rule mark should fold into a rider stop just beyond its window is D-85's. |
-| X-29 | **Nothing happens while research runs** (owner: "what can happen while waiting for research results?"). Run 3 spent a §5 round afterwards asking the tour length that research did not find, and the stop pattern question came only at §10. | 3 | Proposed: a §5 step "while the workers run", asking what does not depend on research: a fallback length for a visit no source may state, how the stops are spread over the day, and the choices the rider left open. |
+| X-29 | **Nothing happens while research runs** (owner: "what can happen while waiting for research results?"). Run 3 spent a §5 round afterwards asking the tour length that research did not find, and the stop pattern question came only at §10. | 3 | Task 7: a §5 step "while the workers run", asking what does not depend on research: a fallback length for a visit no source may state, how the stops are spread over the day, and the choices the rider left open. |
 | X-19 | **"Finish before dusk" has no field** (D-75 leaves a daylight rule undecided). The coordinator made it a worked-out `preferred_finish_time` of 16:32 from the computed civil dusk. The rider then said "I said soft 17:00 nothing about dusk, so ignore dusk", although their reply had read "soft 17:00, finish before dusk". The question had offered the two as alternatives. | 2, 3 | Traced 2026-11-22 in the three sessions: at §1 the coordinator raised the sun itself each time, from memory and before any tool had computed it, and no skill or procedure line asks it to. In runs 2 and 3 its question offered dusk as a finish and the reply became a limit. In run 3 it then argued from that limit against visits («almost no daylight left»). Run 3: «Before dusk, but not a hard requirement» took a request version of its own (v2), worked out to 16:36 from `stages-v1`'s civil dusk, which had to be read by script (G-2). Checked 2026-11-22: the derived field bounds the whole day (D-74), so run 3's plan v2 warned for the walk after arrival, which the rider had put «ok even after dusk»; its `finish_time` 15:47 was before dusk. `finish_after_dusk` (D-75) already reads the riding day alone. |
 | X-09 | A rider's meal line with no minutes took 14 min of effort share and raised `stop_time_below_effort_floor` (the floor is 20). An empty `rider.meal_minutes` means A-12's 30 elsewhere. | 1 | D-85 / A-12: which one a rider-placed meal takes. Checked 2026-11-22: `MEAL_STOP_KINDS` holds `food` beside `meal`, so a default by that set would also give a snack line 30 min. |
 | X-10 | The rider said "exactly lock that" of a proposed stop. A matching `locked_decisions` line would make §3.1 read the same stop twice, so the lock was held as the stop line's quoted reply. | 1, 2 | How a lock on a stop line is written. In run 2 the rider said "lock that plan in" of the whole plan. No lock was written; it was taken as acceptance (X-15). |
-| X-16 | **A rider's stop absorbs the rule break beside it (D-85), and the place that break was settled to goes without a word.** In v2, three settled places (shelter km 19.5, bus stop km 48.0, Dwór w Siedlcu km 82.7) were dropped. In v1, the coordinator's §5 message offered Skarszyn and Kornów as break places, and in the same message proposed two visits whose lines moved those breaks out of reach. Only `save-plan`'s `settle_not_carried` reports it, 6 times over the run. The rider was told afterwards. | 2 | Recorded as a lesson in the run's notes. `propose-stages` could name the settles a new line makes unreachable before the rider is asked. |
-| X-17 | **`spare_time` was empty in every proposal**, although v2 and v3 ended 1 h 46 min and 1 h 19 min before the rider's soft 17:00 (`preferred_finish_time`). So the D-68 question was never asked; the coordinator offered the room in prose. | 2, 3 | Checked 2026-11-22: D-68 and `stages.spare_time` read only `max_finish_time` and `max_day_duration_h`. Run 3: empty in all five proposals, with a soft 16:36 from request v2 on: the day ended at 14:58, 15:10 and 15:43 (98, 86 and 53 min of room), then at 16:47, past it. |
+| X-16 | **A rider's stop absorbs the rule break beside it (D-85), and the place that break was settled to goes without a word.** In v2, three settled places (shelter km 19.5, bus stop km 48.0, Dwór w Siedlcu km 82.7) were dropped. In v1, the coordinator's §5 message offered Skarszyn and Kornów as break places, and in the same message proposed two visits whose lines moved those breaks out of reach. Only `save-plan`'s `settle_not_carried` reports it, 6 times over the run. The rider was told afterwards. | 2 | Recorded as a lesson in the run's notes. Comparing settles alone is too narrow: replayed 2026-11-22 with only the speed changed, the rider's picnic moved 8 km and the Zawonia stop lost 5 min (task 11). |
+| X-17 | **`spare_time` was empty in every proposal**, although v2 and v3 ended 106 and 78 min before the rider's soft 17:00 (`preferred_finish_time`). So the D-68 question was never asked; the coordinator offered the room in prose. | 2, 3 | Checked 2026-11-22: D-68 and `stages.spare_time` read only `max_finish_time` and `max_day_duration_h`. Run 3: empty in all five proposals, with a soft 16:36 from request v2 on: the day ended at 14:58, 15:10 and 15:43 (98, 86 and 53 min of room), then at 16:47, past it. |
 | X-31 | **`stated.mandatory_stops` is one string for every line.** With five lines, each with its question and reply, the quotes are joined by `\|` in one string, which cannot be read back per line. | 3 | Related to G-5: a line could be keyed by index. Checked 2026-11-22: an amendment to any line drops the whole quote (`amend_record`), so the coordinator writes all of it again. In run 3 the meal's unchanged quote lost «(project default 30 min)» at v3 and two of its three offered options at v4, and v5 still holds the dropped village's pick. |
 | N-1 | `hard_limits_respected` reads a missing `buffer_h` as zero (`_stored_float`, `default=0.0`). | check of 2026-11-22 | Reproduced on run 3's plan v2: with the buffer removed, a 16:15 maximum passes on a day ending 16:47. Whether `save-plan` can write such a plan is not checked. |
 | N-2 | The workers' path hook is not confined to the project or the run: `fnmatch`'s `*` crosses `/`. | check of 2026-11-22 | The sights worker's hook allows a write to `/tmp/any-results/research-sights-x.json` and to another run's results, and a read of another run's brief. The hook knows the worker and not its run, so two open runs would still share access after task 2. |
+| N-3 | `hard_limits_respected` passes a time limit on a day whose ascent is unknown. | check of 2026-11-22 | Reproduced on run 2's plan v1 with a 16:30 maximum: *fail* with the ascent, *pass* with `ascent_m` null. `propose-stages` reports the same day `max_day_duration_unverifiable`. |
+| N-4 | A settle has no window. A-18 says the window bounds where a named break may settle, and only `move` enforces it. | check of 2026-11-22 | Reproduced on run 2 at stages v6: the km 21.6 rest settled onto km 82.7 with `ok` and no issue, the longest gap between stops going from 24.7 to 38.4 km. |
+| N-5 | `close-run` takes any earlier successful `validate-plan`, so a last plan that fails, or was never validated, closes `complete`. | check of 2026-11-22 | Reproduced on run 3. No recorded close did it: all 22 planning closes followed a successful validation of the last saved plan. Not a fault (owner): `complete` says the work is done and not what the verdict was. |
+| N-6 | `save-research-plan` crashes where two topics have no candidates (`AttributeError` in `_write_not_delegated`). | check of 2026-11-22 | Reproduced on run 1's draft: the plan is saved with one result of two and no briefs, and the merge then refuses. The test holds one such topic. Renaming the loop's variable fixed it in scratch. |
+
+### Moved from slice 9's appendix
+
+Each reproduced again on 2026-11-22, package 0.24.0, on scratch copies.
+
+| Id | Finding | Evidence | Task |
+|---|---|---|---|
+| T-1 | `propose-stages` returns `ok` with no issue, and daylight unknown, when the request's track path does not resolve. The run's own `input/` copy is not read. | Run 3 proposed from a directory without the track: no issue, the reason only in the stage document ("the track could not be read"), with `input/single-day.gpx` present. | 5 |
+| T-4 | An answer about a stop's length never reached the request before the close. | Run 3: «keep fort, otherise plan is ok» was taken as 18, `request-record-v5` says 10, closed `complete`. The owner's decision was 10 (X-20), so the answer was also unclear and not asked about. | 7 |
+| T-6 | A failed category is gone after discovery: the report lists only `not_searched` (`report.not_searched`) and no check reads `failed`. | Run 1 with `rest` marked failed: `propose-stages` `ok`, validation the control's 18 of 20, the report's list without it. `stop_search` gives `rest` as searched, nearest none. Slice 9's run with the query failed five ways closed `complete`. | 14 |
+| T-7 | Less evidence gives a cleaner verdict: nothing checks that the research plan was answered. | Run 1 without worker results: `merge-research` refuses, then 19 of 20 checks pass against 18 with research, closed `complete`. | 15 |
+| T-8 | An empty answer whose confirmation failed is returned as a confirmed zero and cached 7 days, against D-20's "a failure is never cached". | Empty, then 504: 0 elements, cached, nothing in the result telling it from two empty answers. | 16 |
 
 ### Tool gap
 

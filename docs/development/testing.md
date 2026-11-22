@@ -6,9 +6,8 @@ direction and the rules a new test follows. How the current suite is laid out
 (its folders, markers and commands) is §10. What is built now, and in what order the rest gets built, is in
 PLAN.md and [plan/slice-9.md](../plan/slice-9.md).
 
-**Status (2026-11-19).** The tool suite (§ 2, first row) and the offline replay
-(§ 6) exist; the replay is still run by hand. The rest of this file is
-direction: a suite marked *not built* is not built.
+**Status (2026-11-22).** L0 (§ 2) and L1's manual form (§ 6) exist. The rest
+is direction: a level marked *no* is not built.
 
 ## 1. Why a check that passes is not enough
 
@@ -22,7 +21,7 @@ wrong. In practice that is [vision.md](../vision.md) § The riskiest unknown.
 The second reason is the owner's time. Today a slice closes on a run the owner
 drives and reviews, so the owner is the test for every change a unit test
 cannot show. Six slices each closed a run over the same track, and the sixth
-plan was about as good as the fifth ([plan/engineering.md](../plan/engineering.md)
+plan was about as good as the fifth ([plan/slice-9.md](../plan/slice-9.md)
 § Evaluation and agent design). An agent run mostly tests the machinery, and a
 person reading it is an expensive way to find that a figure moved.
 
@@ -32,41 +31,32 @@ correct handling of unknowns and failures. A human review develops the
 criteria and investigates new problems. Approving routine runs is not its job
 (owner, 2026-11-18).
 
-## 2. The suites
+## 2. The levels
 
-Each suite answers a different question, and each runs at a different time.
+A runner runs a scenario and graders judge it (§ 4). A level is what is real.
 
-| Suite | What runs | What it answers | When it runs | Built |
-|---|---|---|---|---|
-| Tool tests | Package code: calculations, geometry, validation, exports, the CLI envelope | Is each tool right on its inputs? | Every change (`uv run pytest`) | yes |
-| Workflow regression | The CLI command chain over a fixture run, with the agent's and the rider's choices read from the run's files instead of from a model | Does a recorded trip still come out as it should after a change to the code? | Every change | no; § 6 is its manual form |
-| Planner evaluation | The plan-trip coordinator on a real model, with discovery frozen and saved worker results in place of research | Does the model use the tools and follow the procedure? | A slice's close; a change to the procedure, the skill, a tool contract or the model | no |
-| Worker evaluation | One research worker on a real model, on a fixed brief | Does a worker follow its contract within its spend? | A change to a worker definition, the contract, the brief or the model | no ([plan/slice-9.md](../plan/slice-9.md) § A benchmark for the research workers) |
-| Integration run | The whole workflow, live, driven by the owner | Do the handoffs work against the real services, and what is still wrong that no check names? | An integration change; a release; exploration | yes, as owner-driven runs |
+| Level | Real | Controlled | A failure means | Runs at | Built |
+|---|---|---|---|---|---|
+| L0 tool | one tool | its inputs | the code is wrong | every change (`uv run pytest`) | yes |
+| L1 workflow | every tool, the run's state | the model's and the rider's decisions, read from a script; the evidence | the tools do not compose | every change | no; § 6 is its manual form |
+| L2a planner | the planner on a real model, the tools | the rider's message, discovery, saved worker results for research | the skill, a contract or the model is wrong | a change to one of those; a slice's close | no |
+| L2b worker | one worker on a real model | the brief | the worker's contract or model is wrong | a change to the worker, the contract, the brief or the model | no |
+| L3 smoke | the whole workflow, live | the request, the track | a handoff or a service broke, or something is wrong that no check names | an integration change; a release; exploration | as owner-driven runs |
 
-A planner-only evaluation and a controlled end-to-end evaluation exercise
-almost the same path, so they are one suite, not two.
-
-Two qualifications:
-
+- **A script is the commands and the JSON written for them.** The model acts
+  on a run in no other way, so L1 needs no model mock.
 - **A schema checks shape, not meaning.** A result that validates can still
   cite the wrong place or ignore a decision the rider locked.
 - **Live is not the same as expensive.** What makes a test *live* is that its
   external dependencies are not controlled. A short smoke run can cost less
   than a repeated frozen evaluation.
 
-## 3. Matching the case to the suite
+## 3. Matching the case to the level
 
-Complexity does not have to grow toward the end-to-end suites. A full-system
-test can ask a simple question, and a workflow regression can walk a
-complicated recovery sequence.
-
-| Suite | Cases |
-|---|---|
-| Tool tests | Small inputs, thorough boundary coverage |
-| Workflow regression | Focused scenarios, including complicated failure and recovery sequences |
-| Planner evaluation | Mostly narrow diagnostic scenarios, plus a few realistic compound trips |
-| Integration run | Short representative routes, not the hardest trip available |
+A fault's test belongs at the lowest level that reproduces it. L0 takes small
+inputs and thorough boundaries; L1 the complicated failure and recovery
+sequences; L2 narrow cases, each started from a copy of the state at one
+decision; L3 short representative routes, not the hardest trip available.
 
 Cases start from specific unacceptable behaviour that has been observed, not
 from an attempt to define a good plan in full.
@@ -88,6 +78,18 @@ valid plans both pass:
 Outcomes are judged, not the route taken to them. A test does not require one
 historical sequence of calls unless that call is itself a requirement
 ([Anthropic, multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system)).
+
+A grader works on any runner's output, so it is tried on recorded runs first:
+
+| Grader | Reads | Gives |
+|---|---|---|
+| state | run documents, `validate-plan` | pass or fail per property |
+| trace | `events.jsonl`, the dialogue, a transcript | pass or fail per property |
+| measure | bytes, calls, tokens, durations | a figure beside its baseline: a benchmark |
+| human | the plan | new criteria |
+
+L0 and L1 pass or fail and can block a change; L2 and L3 give k of n trials.
+L1's difference from a baseline is reported, never failed (owner, 2026-11-22).
 
 Checks come in three kinds, kept apart:
 
@@ -122,16 +124,16 @@ fresh workspace and session
 What a trial controls:
 
 - the files, the run state, the conversation history and the memory;
-- the external evidence and the cache contents;
+- the external evidence, as recorded responses, and the cache switched off;
 - the date, the time zone, the configuration and the budgets;
 - network access, and what happens on a fixture miss.
 
-**A cache is a fixture only when both its contents and its miss behaviour are
-explicit.** A miss is an error. It never falls back silently to the live
-service, and it is never recorded as "nothing found": a miss is a hole in the
-fixture's coverage, not evidence about the route. Today `fetch_cached` queries
-the live endpoint on a miss ([overpass.py](../../src/gpx_to_trip/overpass.py)
-`fetch_cached`), so a replay has to refuse `overpass.fetch` itself (§ 6).
+**The fixture is recorded transport, not the cache** (owner, 2026-11-22). It is
+served in place of HTTP, below the cache, so retry, confirmation and parsing
+run; it does not expire and can hold a failure, which the cache by design
+cannot (D-20). A miss is an error: never a fallback to the live service, never
+"nothing found", since it is a hole in the fixture and not evidence about the
+route. Until that exists a replay refuses `overpass.fetch` itself (§ 6).
 
 A test never writes into a shared fixture. A fresh temporary directory (pytest's
 `tmp_path`) is enough isolation for the file system; containers are not needed.
@@ -146,15 +148,11 @@ prose and not run goes stale this way, and nothing fails when it does.
 
 ## 6. Replaying a recorded run, offline
 
-**Used once, to close slice 8b** (2026-11-18, package 0.13.0). Tasks 10–16 were
-checked by replaying the owner's closing run `20261118T172107Z-single-day`
-instead of driving a new one, and every task got a before/after figure. It used
-no skill, no worker and no network, and the owner's run was left untouched. It
-is the cheapest evidence between a unit test and a rider run, and the manual
-form of the workflow regression suite. Use it at the close of every slice whose
-change a recorded run can show.
+A recorded run's commands are run again on a copy, with no skill, worker or
+network: the cheapest evidence between a unit test and a rider run, and L1's
+manual form. Use it at every slice's close whose change a recorded run shows.
 
-The method, as it was run:
+The method:
 
 1. **Copy the run to the scratchpad** (`cp -r runs/<id> <scratch>/replay/run`).
    The original is never written to.
@@ -163,15 +161,13 @@ The method, as it was run:
    src/gpx_to_trip/runs.py), so `open` is refused too. Set the copy's
    `manifest.json` `status` to `in_progress`.
 3. **Re-run the deterministic commands on the copy** from the scratch
-   directory, with `uv --project <repo> run gpx-to-trip <command> --run run`
-   (`propose-stages` and `save-report` that time). Each command writes a new
-   revision, `stages-v5` beside the recorded `stages-v4`, so before and after
-   sit side by side.
+   directory, with `uv --project <repo> run gpx-to-trip <command> --run run`.
+   Copy `example/` beside it so the request's track resolves, and give each
+   call the flags `events.jsonl` recorded (`--buffer-h`). Each writes a new
+   revision, so before and after sit side by side.
 4. **Read a library function's outcome without writing it** where a command
-   would also record: a scratch script loads the run's documents
-   (`input/request-record-v3.json`, `stops/readings.json`,
-   `places/places-001.json`, `places/route-bins-001.json`), calls the function
-   (`resolve_stops` that time) and prints each outcome.
+   would also record: a scratch script loads the run's documents, calls the
+   function and prints each outcome.
 5. **Run discovery with the network refused.** A wrapper script replaces
    `gpx_to_trip.overpass.fetch` with one that raises, then calls
    `gpx_to_trip.cli.main`. `find-places-along-route` then answers from
@@ -213,7 +209,7 @@ not that the result is good.
 | Area | How it is tested |
 |---|---|
 | External adapters (Overpass, the prefetch) | Real parsing code against recorded response bodies, through the `transport` parameter every external call takes (§10). No HTTP-recording library is needed. |
-| Research workers | A real model against controlled evidence (§ 2, worker evaluation) |
+| Research workers | A real model on a controlled brief (§ 2, L2b) |
 | The planner | A real model with saved worker results in place of research |
 | A few integration cases | The planner and the workers together |
 
@@ -269,8 +265,9 @@ Versioned JSON, git and schema validation are enough for a file-based project.
 A migration framework is not
 ([Alembic cookbook](https://alembic.sqlalchemy.org/en/latest/cookbook.html)
 separates schema migration from data work). D-48 holds for runs: no run is
-migrated. How a fixture follows a layout change is open
-([plan/slice-9.md](../plan/slice-9.md) § Proposed scope).
+migrated. An L1 fixture is a script from a run's saved revisions plus the raw
+responses, edited by hand when an input's shape changes (owner, 2026-11-22),
+and scrubbed of personal data, contact addresses included, before a commit.
 
 A routine test never rewrites a fixture or an expected result. A fixture kept
 to test an old format stays unchanged. Refreshing evidence, migrating a fixture
@@ -288,10 +285,10 @@ Working assumptions, each revisable when a run or a test shows it wrong:
   research?*).
 - **A benchmark that only checks figures misses what slice 3's faults were
   about.** It has to be able to say that a plan is coherent and wrong.
-- **The agent's decisions can be fixtures.** Every choice a model or the
-  rider makes in a run is a run document (the request record, the readings,
-  the candidates, the worker results), so the code downstream of a choice is
-  testable without the model that made it.
+- **The agent's decisions can be fixtures.** A run keeps most as revisions
+  (request, readings, selections, worker results), so code downstream of a
+  choice is testable without the model. An overwritten draft (research plan,
+  plan) keeps its earlier text only in the session's transcript.
 - **The owner stays the source of new criteria.** Owner-driven runs find what
   no check names. Each finding becomes a failure-derived check (§ 4), so the
   same finding never needs a person a second time.

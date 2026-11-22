@@ -23,7 +23,7 @@ no other layer states: a lesson still open, or a finding several decisions
 rest on. The review (procedure §7) reads the lessons here.
 
 Runtime preference memory — inferring preferences from feedback and carrying
-them between trips — is a separate, deferred capability (V1.1). Until it
+them between trips — is a separate, deferred capability (V2). Until it
 exists, this file is how a lesson survives a run.
 
 ## L-08 — A mapped opening time is a lead; a mapped website is worth its weight

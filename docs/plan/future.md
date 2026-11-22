@@ -8,7 +8,7 @@ based on experience with the working workflow and actual trips.
 
 Do not implement future features unless they are part of the active task.
 
-## V1.1 — Refine plans and learn from trips
+## V2 — Refine plans and learn from trips
 
 ### Rest days
 
@@ -170,7 +170,7 @@ commit `2a69747` (docs/plan/history.md).
       day's times and say which zone a start or finish time is in. V1 declines
       such a route instead (procedure §1, A-03).
 
-## V2 — Broader trip composition
+## V3 — Broader trip composition
 
 ### Multiple tracks and connections
 

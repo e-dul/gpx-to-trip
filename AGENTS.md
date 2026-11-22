@@ -11,7 +11,7 @@ executing trip planning.
 Every session reads PLAN.md § Orientation and § Next action, for the state of
 the code and the active slice, and the active slice's file under docs/plan/
 (engineering.md holds design notes awaiting the slice that needs them,
-future.md V1.1 and beyond). That is the whole default; the rest of PLAN.md is
+future.md V2 and beyond). That is the whole default; the rest of PLAN.md is
 the milestone checklists, read when a task reaches them. A slice file is
 tracked and a run directory is not, so a measurement a decision rests on
 belongs in the slice file until the slice closes, then in the decision

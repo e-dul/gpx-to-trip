@@ -46,6 +46,45 @@ unverified; none blocks single-day planning.
   as its threshold; whether multi-day is that rule with the overnight area as
   the stretch the day ends in, or a rule of its own, is undecided.
 
+## What discovery fetches by default
+
+**V1, as simple decisions** (owner, 2026-11-20; triaged 2026-11-22, moved from
+slice 9a). No slice is assigned. Measured on both routes' runs
+(`20261118T172107Z-single-day`, `20261120T075846Z-single-day-alt`) by matched
+tag, followed through the ranking, the briefs and the plan.
+
+- **Kept only on demand:** artwork (sculptures, murals, statues, dwarfs),
+  wayside crosses and shrines, memorials. That is `places.MINOR_KINDS`: 160
+  and 151 places, every one cut by the ranking and none researched. The
+  trigger is the request's `preferences.extra_categories` from the rider's
+  words ("murals", "roadside shrines").
+- **They are filtered after the fetch, not left out of the query** (checked
+  2026-11-22). Attractions are fetched with `historic=*`, which returns
+  crosses, shrines and memorials whatever else is asked; artwork alone has a
+  query value of its own (32 and 72 of the two runs' minor places). One filter
+  for all four also leaves the queries, and so recordings keyed by them, as
+  they are. Unlike taps and toilets (D-84) these kinds are then searched and
+  set aside, so *not searched* would be untrue of them.
+- **Still kept, filtered:** water only where it has a name, without
+  wastewater, basins, rivers, streams or canals (363 and 634 found, 92–96%
+  unnamed, none researched; a rider asks for a lake by name, so all-water on
+  demand would break "stop at the lake in Bielawa"). `historic=building` only
+  with a name (107 on route 1, 87 unnamed).
+- **Unchanged:** food, supplies, rest (bus stops and shelters carry the
+  breaks), peaks, named attractions, settlements.
+- **The rider is told what is left out.** Today they learn of an unsearched
+  category only from the report's *Not searched* rows (D-84), after the plan.
+  Discovery's response names the on-demand categories and the kinds set aside,
+  each with its description, from the code and never written into the
+  procedure, and §1's first summary says them in one line ("left out unless
+  you ask: water taps, toilets, artwork, roadside crosses and shrines,
+  memorials").
+- **What it costs:** D-83's settlement counts stop counting the minor kinds,
+  so a village holding only those reads emptier in the density windows.
+- **The decisions it needs:** D-84 amended (the kinds set aside, how a pass
+  records them, and the rider being told), D-83 for the counts. The pass and
+  a response change: a minor version.
+
 ## Observability and reuse
 
 The run event log exists (D-06a) and is the evidence these items need. Build
@@ -154,6 +193,8 @@ The plan assembly below was the former, which is why it comes first.
       monkey-patched `fetch`. It is also the honest half of the caching
       question: replaying recorded evidence to re-test our own parsing is not
       the same as replaying it as current fact, and only the first is safe.
+      Built by slice 9 task 2, and closed here when that is (Y-9, moved from
+      slice 9, 2026-11-22).
 - [ ] **Read a run back.** The run directory is the project's deliverable and
       no tool inspects it. Listing the tool calls with their durations, the
       notes by phase, the worker results and the plan versions was done three

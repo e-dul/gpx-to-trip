@@ -52,6 +52,10 @@ skill and the procedure went from 96.5 KB to 122 KB.
    route. Whatever grew past 8c's closing figure is either trimmed here or
    named with the reason it grew. `tests/repo/test_doc_budget.py`'s warnings
    are read and each is cleared or its budget changed with a reason.
+   Proposed (Y-7, moved from slice 9, 2026-11-22): the run and session figures
+   come from slice 9 task 5's command, which measures the same. That task
+   fixes `transcript_stats --run`, which is why § *Tokens* was recomputed by
+   hand, so the command has to cut at `close-run` as that method does.
 5. **What a response repeats** (8c 2.1's measurement, 2026-11-20, package
    0.18.0). Every response that reads the discovery pass carries
    `places_read.parameters` (365 B: endpoint, query budget, bin size,
@@ -204,7 +208,7 @@ development session.
 |---|---|---|---|---|---|
 | C-1 | **The fixed load.** It is re-read on every call. Most of it is not planning: the harness's system prompt and tool definitions (the Artifact and Docs tool texts, the MCP instructions, the skills list), the development instructions (CLAUDE.md, AGENTS.md, communication-style.md, self-review.md, the memory index, about 7k), and the skill (about 10k). | 59k × 68 calls ≈ 4.0M, about half of 8.0M | 59k × 87 ≈ 5.1M, about 43% of 12.0M | 59k × 81 ≈ 4.8M, about 47% of 10.2M | `/plan-trip` runs inside the development session. To try: an entry point that loads no development instructions. **A planner environment** (owner, 2026-11-21): the development instructions are the small part of the 59k (about 7k; the skill about 10k). The rest is the harness: the Artifact and Docs tools, the MCP instructions, the skills list, memory, the IDE context. An environment of its own would drop all of that: development rules, memory, connectors, unrelated skills, and the Artifact and Docs tools if the report stays a file. At a fixed load of about 20k instead of 59k, runs 1–3 would each read about 2.6–3.4M tokens less to the close. The workers (4.9–5.6k at the start) would gain too, if they carry the development instructions (future.md § *Whether development instructions reach a planning worker*). It is harness configuration in `.claude/` (AGENTS.md § Code boundaries), never `src/`. Two shapes: a `planner/` working directory with its own CLAUDE.md and settings and no MCP servers, running the same package; or an Agent SDK entry point. Measure first: one run in it, against these three. |
 | C-2 | **The number of calls.** Each re-reads everything accumulated so far. One command per call, plus the filter scripts (§ Tool gaps). | 68 calls to the close | 87 calls to the close. Three §10 rounds, each a `save-request` → `resolve-stops` → `propose-stages` → `select-variant` → `adjust-variant` → `save-plan` → `validate-plan` → `export-days` → `save-report` chain of about 10 calls | 81 calls to the close. Four request rounds after v1 (dusk, §4.1, §5, one §10), each a `save-request` → `resolve-stops` → (`settle-stop`) → `propose-stages` → `select-variant` chain; one §10 round through `save-report` | Folding calls saves more than shrinking a response. Schemas, for comparison, came to about 6k tokens carried for the rest of the run, about 0.3M (4%). |
-| C-3 | **A worker's reasoning before it writes.** A worker's input is cheap: it makes few calls and starts at about 5k. Its fixed load is the contract (`research-worker.md` 17.4 KB, `source-records.md` 3.1, the example 1.5), the brief (2.4–7.7 KB), a prefetched page (6–12 KB) and the web (7–30 KB). The cost is the turn that writes the result. | Sights: 6 calls, 5.6k → 76k, 0.20M summed, 41k output, 31.6k of it in one turn for a 15.5 KB result (about 27k reasoning). Services: 9 calls, 4.9k → 43k, 0.22M summed, 16k output, 11.5k of it in the writing turns. | Sights: 7 calls, 5.6k → 88k, 0.28M summed, 50k output, 21.9k of it in the writing call for a 15.7 KB result (about 18k reasoning), and 23.0k in the two calls before it. Services: 7 calls, 4.9k → 41k, 0.17M summed, 16k output, 5.3k of it in the writing call for a 6.4 KB result (about 3.7k reasoning). | Sights: 6 calls, 5.6k → 73k, 0.20M summed, 42k output, 25.6k of it in the writing call for a 15.0 KB result (about 22k reasoning), and 12.9k in the two calls before it. Services: 7 calls, 4.9k → 44k, 0.15M summed, 23k output, 15.1k of it in the writing call for an 8.2 KB result (about 13k reasoning). | Output costs well above cached input, so this turn outweighs every input item. Across runs 1–3 the writing call is 44–77% of sights' output (77, 44, 60) and 33–72% of services' (72 over its writing calls, 33, 66). Method (runs 2, 3): a call is a unique assistant message id in `subagents/agent-*.jsonl`; context is input plus cache read plus cache creation, summed per call; the result is the `Write` content's bytes; reasoning is the writing call's output minus the result at bytes ÷ 4. Halving `research-worker.md` would save about 15–20k of input per worker. Tracked as slice 9 § *A benchmark for the research workers*. Services also read `worker-result.schema.json` (6.8 KB) despite the example, the same pattern as G-1. |
+| C-3 | **A worker's reasoning before it writes.** A worker's input is cheap: it makes few calls and starts at about 5k. Its fixed load is the contract (`research-worker.md` 17.4 KB, `source-records.md` 3.1, the example 1.5), the brief (2.4–7.7 KB), a prefetched page (6–12 KB) and the web (7–30 KB). The cost is the turn that writes the result. | Sights: 6 calls, 5.6k → 76k, 0.20M summed, 41k output, 31.6k of it in one turn for a 15.5 KB result (about 27k reasoning). Services: 9 calls, 4.9k → 43k, 0.22M summed, 16k output, 11.5k of it in the writing turns. | Sights: 7 calls, 5.6k → 88k, 0.28M summed, 50k output, 21.9k of it in the writing call for a 15.7 KB result (about 18k reasoning), and 23.0k in the two calls before it. Services: 7 calls, 4.9k → 41k, 0.17M summed, 16k output, 5.3k of it in the writing call for a 6.4 KB result (about 3.7k reasoning). | Sights: 6 calls, 5.6k → 73k, 0.20M summed, 42k output, 25.6k of it in the writing call for a 15.0 KB result (about 22k reasoning), and 12.9k in the two calls before it. Services: 7 calls, 4.9k → 44k, 0.15M summed, 23k output, 15.1k of it in the writing call for an 8.2 KB result (about 13k reasoning). | Output costs well above cached input, so this turn outweighs every input item. Across runs 1–3 the writing call is 44–77% of sights' output (77, 44, 60) and 33–72% of services' (72 over its writing calls, 33, 66). Method (runs 2, 3): a call is a unique assistant message id in `subagents/agent-*.jsonl`; context is input plus cache read plus cache creation, summed per call; the result is the `Write` content's bytes; reasoning is the writing call's output minus the result at bytes ÷ 4. Halving `research-worker.md` would save about 15–20k of input per worker. Tracked as slice 9 § *A benchmark for the research workers*. Naming the example did not stop the schema reads (T-5, moved from slice 9, 2026-11-22): 3 of the 6 workers read `worker-result.schema.json` (6.8 KB), services in runs 1 and 2 and sights in run 2, the same pattern as G-1. Closed by slice 9 task 6's measure, after the change. |
 
 **The next run measures these.** For each one, record:
 
@@ -234,6 +238,15 @@ re-reading a context of 100k–190k tokens.
 
 Still dropped: the 1 km route profile (2.4 KB), not read in run 2.
 
+## From slice 9's analysis (2026-11-22)
+
+Moved from slice 9's appendix (owner, 2026-11-22) for item 1's triage. If it
+needs code, it leaves for the slice that builds it.
+
+| Id | Finding | Evidence | Closed by |
+| --- | --- | --- | --- |
+| T-2 | D-48's compatibility line is held by document shape, not by version: no reader compares `tool_version`. | A 0.14.0 run was accepted by `propose-stages`, `validate-plan` and `save-report` on 0.24.0. | a check on the line, or D-48 amended to say shape |
+
 ## What it deliberately leaves out
 
 - New tools, checks or planning rules: a finding that needs code goes to the
@@ -245,8 +258,8 @@ Still dropped: the 1 km route profile (2.4 KB), not read in run 2.
 ## Not decided
 
 - **Its position.** After 9b and before 10 is the cadence's reading (9, 9b
-  after 8c); after 10 is the other, if 9a's rewrite of the order puts 10
-  straight after 9b. 9a's rewrite of PLAN.md § Slice order decides it.
+  after 8c); after 10 is the other. Not decided yet, and not by 9a's triage
+  (owner, 2026-11-22).
 
 Its *Done when* takes the consolidation's form in PLAN.md § Planning the
 next slice, measured against 8c's closing figures.

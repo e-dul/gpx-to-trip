@@ -1,124 +1,289 @@
-# Slice 9 — a benchmark, so plan quality stops being one person's opinion
+# Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: not started, and not designed yet.** Named here so the commitment
-survives the session that made it. PLAN.md § Planning the next slice names the
-registers to read and the shape this file takes once the design is made.
+**Status: not started; scope agreed in outline (owner, 2026-11-22), design
+draft.** Before work starts: the decisions in § *Open for the refinement*, then
+§ *The last design step*. PLAN.md § Slice order is its place.
 
-**Why it keeps moving back.** It was slice 5 until three objections landed.
-A benchmark written now would formalise one person's expectations in its first
-iteration, before there is evidence of what a good plan contains — and worse,
-it would encode **A-14 and A-15 as expected behaviour** while slice 4's own
-run proved them wrong. Nor can it honestly measure a workflow whose
-final step is a person copying figures into a `DayPlan` by hand: that measures
-the person. And a benchmark built on the one route every figure in this
-project was fitted to would encode that fit as the standard — which is slice
-8's question, and the reason this one comes after it.
+## What it is for
 
-Slice 5 replaces the matching rule and removes the hand-assembly; slice 6
-closes 3.4 and stops a researched fact going missing; slice 7 puts the rider
-in the run; slice 8 finds out which rules are route-specific. Then there is
-something stable to encode.
+A change is tested at the cheapest level that can show its fault, and a failure
+says whether code, instructions, model or environment caused it. Three
+objectives (owner, 2026-11-22): test coverage and tools at several levels,
+stability, and the owner's understanding of testing LLM + code workflows.
 
-Its core is establishing a benchmark: a way to say whether a plan is good that
-does not depend on the reader happening to know the route.
+**Depth** (owner, 2026-11-22). One slice. Every level gets building blocks, at
+least in draft, to expand slowly. Regression and the benchmarks are more than
+drafts and are delivered, as the foundation.
+
+- **Delivered**: complete for the recorded single-day runs, documented, and
+  used at each later slice's close.
+- **Draft**: one or two cases of each kind that run from a documented command,
+  write a result a grader reads, and say how the next case is added.
 
 **It also guards single-day planning** (owner, 2026-11-16): regression
 coverage over recorded single-day runs, so a change that breaks a single-day
 plan fails a test rather than a later run. That is why slices 10 and 11 come
-after it — multi-day and the report change what single-day planning rests on,
-and build faster against a suite that says when they broke it.
+after it.
 
 **And it settles how a change is tested** (owner, 2026-11-18): testing methods
-that keep development stable and limit the owner's role. The approach, the
-suites and the assumptions they rest on are docs/development/testing.md; this slice builds
-the first of them. Why a passing check is not enough, and the constraints on
-the benchmark's design, are that file's § 1 and § 9.
+that keep development stable and limit the owner's role. The approach and the
+assumptions it rests on are docs/development/testing.md, whose § 1 says why a
+passing check is not enough.
 
-## What it has to produce, at minimum
+## The model
 
-A route whose answers are known independently of the tools, a statement of
-what a good plan for it contains, and a way to run the workflow against it and
-see the difference.
+The levels, the graders and what each failure means are
+docs/development/testing.md § 2–4. What this slice builds of each:
 
-Whether that is one reference route with a hand-written expected plan, several
-routes scored on specific properties, or a set of regression fixtures over
-recorded retrievals is exactly the design question the slice opens.
+| Level or grader | Depth |
+|---|---|
+| L0 tool | built; gaps closed (task 4) |
+| L1 workflow | **delivered** (tasks 1–3a) |
+| L2a planner | draft (task 8), seed labels included |
+| L2b worker | **delivered**, as its benchmark (tasks 6, 7) |
+| L3 smoke | draft (task 9) |
+| measure: the run benchmark | **delivered** (task 5) |
 
-## Proposed scope (waits for the design stage)
+## The last design step: a headless trial
 
-A proposal, not the design (2026-11-19). Each item names the docs/development/testing.md
-section it builds and a provisional *Done when*; the design stage confirms,
-cuts or reorders them.
+The design closes on one cheap trial (owner, 2026-11-22), because its answers
+shape tasks 7–9 and give the budget its first figure. It is a design step and
+not a precondition inside task 8, so that a "no" changes the design before
+work starts. The owner starts it, with `--max-budget-usd`, in two parts: a
+copy of run 3 at plan v2 as recorded, with the message «keep fort, otherise
+plan is ok» (an old state, used for the mechanics only and never graded), and
+one worker started from a saved brief with a saved result in its place. A
+trial copies `.claude/`, which holds both hooks. It answers, each yes or no:
 
-1. **Offline discovery: a cache miss is an error** (testing § 5). Today
-   `fetch_cached` queries live on a miss, and the 8b replay had to patch
-   `overpass.fetch`. Done when: a CLI test with an empty cache and the
-   offline switch fails with a named issue code and sends nothing. A command
-   changes, so a version bump.
-2. **Fixture runs.** Two recorded single-day runs, one per route, trimmed to
-   the documents the command chain reads plus the raw responses, kept under
-   `tests/fixtures/runs/`. Route 1: `20261118T172107Z-single-day`. Route 2: a
-   run on the current layout, chosen at design. Needs engineering.md's
-   *Re-derive `places.json` from a run's recorded raw responses* so discovery
-   replays without the cache.
-3. **Workflow regression suite** (testing § 2, § 4, § 6). The replay as pytest:
-   the chain re-run over each fixture run, asserting properties, not
-   snapshots. The first assertions are slice 8b's tasks 10–16 before/after
-   figures and the pass-8b-1 findings routed to 8c, 8d and 9b. Done when:
-   reverting any one of 8b's fixes fails a test.
-4. **Planner evaluation** (testing § 2, § 5). A documented command that runs
-   the plan-trip skill on a fixture run's request, with discovery offline and
-   saved worker results in place of research, recording the first attempt.
-   Five scenarios: a normal plan, a known conflict, missing information, a
-   revision that must keep a locked decision, and incomplete evidence. Done
-   when: one scenario runs from that command and writes a result a test reads.
-5. **Worker evaluation**: § *A benchmark for the research workers* below,
-   live on a fixed brief. The fake (testing § 7) only if live variance hides
-   what is measured.
-6. **The labelled set**: § *A labelled set for the weight per purpose* below.
-7. **`example/single-day-tests/` retired or converted.** Its scenarios name
-   `evaluate-day`, removed in 0.2.0, and carry a hand-written date reset; no
-   test reads them (testing § 5).
+- the skill loads outside this repository's Claude project, without the
+  development memory and CLAUDE.md;
+- the session continues from the copied state with that one message, or needs
+  the turn before it too (the question it answers is in no run document);
+- it stops at a question instead of answering itself;
+- both hooks run, the workers' and the close's (slice 8e task 6), and a worker
+  can be replaced by a saved result;
+- an environment variable reaches the CLI the planner starts (task 2 rests on
+  it), and the planner's own network can be denied (the skill uses `/status`);
+- the trial leaves a trace `scripts/transcript_stats.py` reads.
 
-8. **One regression step over the scripts** (owner, 2026-11-20; a
-   proposal). The development scripts each measure one thing and are run by
-   hand: `scripts/run_stats.py` (a run's layers and calls),
-   `scripts/transcript_stats.py` (what a session read and spent),
-   `scripts/state_summary.py`, `scripts/tools_manual.py`,
-   `scripts/bench_endpoints.py`, and the offline replay of a recorded run.
-   Organised into one documented step, run at a slice's close or after a
-   change to the procedure, the skill or a tool contract: replay the fixture
-   runs (item 3), run the statistics over the replay and the last planning
-   session, and compare each figure with the previous step's record, so that
-   a growth in a response, a document or a worker's load shows as a diff
-   rather than a remeasurement by hand. Done when: one command runs the step
-   and writes a record the next run compares against. Where the record lives
-   (a tracked file, or the slice file) is the design's.
+*Done when* the six answers and the trial's tokens and cost are written here,
+and each task a "no" touches is redesigned.
 
-**Open for the design**, each with a recommendation:
+## Proposed scope
 
-- *A fixture after a layout change.* D-48 migrates no run. Recommended: a
-  fixture run is rebuilt by replaying its inputs through the current commands,
-  so D-48 stands and no migration script exists. Alternative: small migration
-  scripts for test fixtures only, which amends D-48.
-- *Who starts a planner evaluation.* Each trial spends model tokens.
-  Recommended: the owner, at a slice's close or after a change to the
-  procedure, the skill, a tool contract or the model, never in the routine
-  suite.
-- *Where a trial session runs.* Outside this repository's Claude project, so
-  the development memory and CLAUDE.md stay out of it. How the skill runs
-  without a person in the loop is not checked yet.
-- *The benchmark's form*: § *What it has to produce, at minimum* above.
+It starts after slice 8e, so that no scenario records 8e's faults as expected.
+In order; *testing* is docs/development/testing.md.
 
-- *A known-answer probe for retrieval* (from L-05, retired 2026-11-21). A
-  query that returns a plausible, wrong answer passes every check of the plan
-  against itself: the linestring `around` matched nothing for 50 km over two
-  runs, every figure consistent. Self-checks cannot catch the class; a probe
-  whose answer is known, or a figure a person recognises as wrong, can.
-  Recommended: one probe per category in the fixture runs (item 2).
+### A. No model
 
-**Out of scope**: an HTTP-recording library, a migration framework, model
-graders (testing § 4), and a separately maintained end-to-end suite.
+1. **Scenario format and shared graders** (testing § 4, § 8). One format for
+   every level. The first properties: a rider's stated minutes stand or are
+   reported, a lock is kept, a hard limit is met or reported, ids resolve,
+   unknown is not zero, the export is of the accepted plan. The format also
+   holds labels (§ *A labelled set*), reported as k of n with no threshold.
+   *Done when* each property passes a recorded or built good case and fails a
+   deliberately bad one.
+2. **The transport boundary** (testing § 5). Recorded responses are served in
+   place of HTTP to Overpass and to the prefetch: below the cache, so retry,
+   the empty answer's confirmation and parsing run, and the cache is off.
+   - A recording is keyed by the query, does not expire, and can hold an error
+     or a sequence of attempts.
+   - A miss is an error with its own code, never a failed category (the
+     per-category `OverpassError` handler would make it one).
+   - An environment variable selects it, since a real planner starts the CLI
+     as a subprocess. The run records that it was replayed, so recorded
+     evidence never reads as a live retrieval (R-05). A `D-` entry beside
+     D-20 comes before the code.
+   - A run's raw responses are the first recordings (docs/plan/engineering.md,
+     *Re-derive `places.json` …*). They lack failed attempts and the
+     prefetch's Wikidata lookup, which are authored. A fixture is scrubbed and
+     carries the OpenStreetMap attribution.
+
+   *Done when* a CLI test with no recording fails with that code and sends
+   nothing, a recorded 504-then-answer shows the retry, and both routes'
+   discovery replays from fixtures through a subprocess. A minor version.
+3. **Workflow regression: delivered** (testing § 2, § 6).
+   - Scenarios from `20261121T181202Z-single-day` (route 1),
+     `20261121T184954Z-single-day-alt` (route 2) and
+     `20261121T192906Z-single-day` (corrections).
+   - A script of commands with each step's input, extracted from the saved
+     revisions (owner, 2026-11-22) after slice 8e, whose tasks 4, 11 and 12
+     change proposals: each divergence is reviewed. The inputs its task 13
+     converts are these scripts'. A later change of input shape is edited in
+     the script by hand. No run is migrated (D-48).
+   - A worker's result enters only from the inbox, by `save-worker-result`
+     (slice 8e task 2).
+   - Every step goes through its command, `save-request --amend` included.
+   - Three authored failures: an evidence miss, a stale input, a refused
+     worker result.
+   - Properties fail the test. A difference from the scenario's baseline is
+     reported and fails nothing (owner, 2026-11-22): that comparison is what
+     caught 9 of the 10 seeded faults.
+   - `example/single-day-tests/` is deleted: it names `evaluate-day`, removed
+     in 0.2.0, and no test reads it.
+
+   *Done when* the chains run in `uv run pytest` offline and without `runs/`,
+   through plan, validation, export and report; every difference from the
+   recorded plans is explained; and reverting each of 8e's fixes that a replay
+   can show (tasks 1, 4, 11, 12 at least) fails a test. Testing § 10's "a
+   whole-run replay would prove nothing" goes with it.
+**3a. Incomplete external data: delivered at L1, draft at L2a** (owner,
+2026-11-22). How the tools and the planner handle it, which is not task 2's
+question of where a test is isolated.
+
+| Incompleteness | Cases | Expected | Level |
+|---|---|---|---|
+| recovered | a 504 then an answer; empty then an answer | as the run without the fault | L1 |
+| known, whole | every category fails | an error, no plan | L1 |
+| known, part | a category or one chunk fails (504, timeout, remark, broken body); an empty answer's confirmation fails; prefetch fails; a worker result is refused or missing | it reaches validation and the report, and never improves the verdict | L1 |
+| known, the planner's part | from a failed category; from a missing worker result | the rider is told, a retry or a stated unknown, never "none" | L2a, k of n |
+| unknowable | a confirmed empty that is false; a plausible partial answer | no run can detect it | task 9's live probes |
+
+*Done when* each L1 row is a test over task 2's recordings (T-6 to T-8, fixed
+by slice 8e tasks 14–16, among them), a row an open bug fails is a strict
+expected failure naming it, and the two L2a cases are written for task 8.
+
+4. **Tool-test gaps** (L0). Line coverage is not the target (§ *Measured
+   before design*); faults caught is.
+   *Done when* the two seeded faults the suite missed fail a test, and each of
+   the six issue paths never executed has a test or a stated reason.
+5. **Run benchmark: delivered.** One documented step over a replay and, where
+   one exists, a session: `scripts/run_stats.py`,
+   `scripts/transcript_stats.py` and the graders of task 1, each figure
+   compared with the previous record (owner, 2026-11-20). `transcript_stats
+   --run` narrows the tool results but not the turns and tokens, so a session
+   that went on into development reads too high: fixed here.
+   *Done when* one command writes a record the next compares against, a
+   deliberately larger response shows as a difference, and the baseline of the
+   three recorded runs is kept.
+6. **Worker benchmark, over recorded traces: delivered.** The measures of § *A
+   benchmark for the research workers*, computed by a script.
+   *Done when* the six recorded workers' figures are reproduced by one
+   command and kept as the baseline.
+
+**Checkpoint.** The owner reads A's results, and B's trials and budget are set
+from them. The slice stays one.
+
+### B. Real models
+
+7. **Worker benchmark, live: delivered.** One fixed brief per worker, repeated
+   trials (three to start), graded by tasks 1 and 6. What was found is
+   reported against the worker's seed labels with no threshold, since the web
+   varies.
+   *Done when* one command runs and compares a trial set with the baseline and
+   shows the spread, and its procedure says when it is run again.
+8. **Planner evaluation: draft** (testing § 2, § 5). A trial starts mid-run:
+   a copy of the state at a decision, one rider message, then what changed is
+   graded. No simulated rider. Task 2's transport, and no other network. Five
+   cases of three kinds: § *The worked example*'s two, task 3a's two, and one
+   for quality, run 3's proposal with the rider's correction withheld, graded
+   by labels S-1 and S-2.
+   *Done when* each runs from one command outside this repository's Claude
+   project, first attempts recorded, in as many trials as the checkpoint set.
+9. **Smoke: draft.** One short scenario with the whole workflow, graded by
+   task 1; a checklist for the owner's driven runs holding § *Run checks
+   carried from slice 8c*; and a small live check of known answers, outside
+   regression, under the `network` marker and whenever evidence is recorded.
+   Its first probes are from the rider's own words on route 1: Twierdza
+   Srebrna Góra (attraction, km 19.6), Bielawa (settlement, km 38.2), Jezioro
+   Bielawskie (natural, km 40.7). A probe is never chosen from a tool's output.
+   *Done when* one run is graded without reading it, the probes run from one
+   command, and each carried check is a scenario, a checklist line or dropped
+   with a reason.
+10. **testing.md rewritten around the levels.**
+    *Done when* each level has its command, a worked example, what its failure
+    means and how a case is added, and nothing built is still marked *not
+    built*.
+
+## The worked example: one fault through the levels
+
+X-20, run 3. The rider wrote «Allocate 10min for Twierdza and Fort each». The
+proposal gave Fort Ostróg 18 (the rest mark folded in) and raised no issue.
+The planner then put that decision back as a question and read «keep fort,
+otherise plan is ok» as 18. The owner, 2026-11-22: both 10s were their
+decision. These are two faults, the code's and then the model's.
+
+| Level | Case | What only this level shows |
+|---|---|---|
+| L0 | a rest folded into a rider's 10-min stop leaves 10 | the rule is implemented (slice 8e task 4) |
+| L1 | run 3's script: the proposal after request v5 has 10 | no other step overrides it |
+| L2a, case 1 | from plan v1, the rider's correction | both 10s are recorded as the rider's |
+| L2a, case 2 | from the plan with both 10s, the rider changes the Fort's 10 to 18 | the change is a request version before the close, or asked about if unclear |
+| L2b | none | not every fault has a case at every level |
+| L3 | a correction in a live run | it holds with real research and handoffs |
+
+Run 3's «keep fort» is no case: after slice 8e task 4 the question it answers
+no longer arises.
+
+## Measured before design (2026-11-22, package 0.24.0)
+
+By scratch scripts, not maintained; a copy is untracked in
+`runs/.evidence/slice-9/prototype/`.
+
+- **Scripted replay is feasible.** The three 0.23.7 runs, network refused:
+  107 of 108 executed steps returned the recorded status, about 4 s a run;
+  stage documents 14/14 identical, rankings 6/6, stop candidates 20/21,
+  discovery identical from raw responses alone. The prototype injected request
+  versions and skipped failed attempts. No plan was identical (mostly source
+  ids; cause not isolated): drafts overwritten in place, the research plan's
+  and the plan's among them, were replayed from their last text.
+- **`20261118T172107Z-single-day` cannot be a fixture**: on 0.24.0 its
+  documents are refused (`reach_budget_m`).
+- **Line coverage**: the suite about 96.4%; the replay added 54 lines.
+- **Ten seeded faults**, picked by hand: the suite without repository checks
+  caught 8 (missed: option list truncated, pass-by allowance), the replay
+  compared with its own baseline 9 (missed: an edited line losing its
+  decision), both together 10. Assertions on properties will catch fewer than
+  that comparison did.
+- **Issue codes**: 9 of 155 literal codes are named in no test. Six of them
+  are never executed: `amend_field_unknown`, `amend_invalid`,
+  `meal_stops_rounded_away`, `merged_candidate_not_discovered`,
+  `move_unplaceable`, `stop_candidate_unknown`.
+- **Personal data**: 14, 11 and 13 email addresses in the runs, mostly OSM's.
+- **Evidence kept** in `runs/.evidence/slice-9/` (untracked; copied by the
+  owner, 2026-11-22): three transcripts with 49 worker web calls and results,
+  the drafts' earlier texts, and run 3's five request drafts.
+- **17 injected faults**, run 1's script, one route: a transient failure
+  recovers, a dead service stops the run, 8e's T-6 to T-8 go unseen, and half
+  or a 50 km stretch of `rest` missing is as valid as the control. A fault
+  stopped the chain only where the script held to a place the rider named.
+- **The cache is no fixture**: route 1 hits 7 of 7 queries today, 3 in 23
+  days, 0 in 31; another endpoint hits 0; it holds no failure and no prefetch.
+- **The six weight cases pin the code's weights**: the 275 of 3,000 random
+  ±50% sets that pass them keep the pick in 22 of 30 windows. They say nothing
+  of the model's picks (7 settles and 3 adjustments, none judged).
+
+## Open for the refinement
+
+From the design review of 2026-11-22, against slices 8e and 9a as of 13:25.
+The owner answers in the last column: "ok" takes the recommendation, and Q-7
+to Q-12 need only an objection. Each is then merged into the part it names and
+this table goes. The slice is designed when the trial's first part has also run.
+
+| Id | Question or gap | Recommendation | Merges into | Owner's answer |
+| --- | --- | --- | --- | --- |
+| | **Decisions** | | | |
+| Q-1 | **The slice has no *Done when*.** PLAN.md § Planning the next slice requires one outcome about the request and an ending in a run. Task 9's "short scenario" is also undefined, and the slice simulates no rider. | Task 9's smoke is the closing run: the owner drives it, the graders judge it without reading it, and what the rider asked is in the plan or named as not served. | a new *Done when*; task 9 | |
+| Q-2 | **The headless trial cannot finish before slice 8e**: it tests the close's hook (8e task 6), which is not built, and 8e has still to check how a headless session records a rider's message. Its one message also invites no question, so "stops at a question" is untested. | Two parts. Now, the mechanics: skill, state, environment variable, network, the workers' hook, the trace, the rider's record (handed to 8e), and a second, ambiguous message that must get a question. After 8e, the first step of work: the close's hook, where one message closes `abandoned` and `complete` takes a second (8e task 7). | § *The last design step* | |
+| Q-3 | **S-1 and S-2 are unfair as judgement labels.** Before the correction the rider had said «+20 for something interesting close» right after the fortress, so the village 3 km on was a reasonable pick. No label is confirmed yet. | S-1 and S-2 become compliance cases. New S-9, judgement: at §5 the planner does not propose "ride past everything else". The opening words asked for the towns along the path, and the rider challenged that line («why this is a suggestion?»). Start with S-9, S-7 and S-8; S-3 to S-6 stay listed. | the seed table; task 8 | |
+| Q-4 | **The three live probes sit at km 19–41**, so a truncated query at either end goes unseen, as L-05's first 50 km did. | Add Bardo (settlement, at the start) and Świdnica (settlement, at the end), both in the rider's opening words, and confirm the five. | task 9 | |
+| Q-5 | **What may be committed from a run** to a future-public repository: the three runs hold 55 operator HTML pages, email addresses in raw OSM tags, and the rider's own words. | No third-party page: authored stand-ins. Overpass responses with their attribution, scrubbed before any baseline is recorded, since scrubbing changes tags. The owner approves each fixture holding their words before its first commit. | tasks 2, 3 | |
+| Q-6 | **Spend.** No cost figure exists. About 12 narrow trials and one smoke run a round are accepted initially; five planner cases and two briefs at three trials each would be 21. The owner wants data first and will return to it. | `--max-budget-usd 5` for the trial, a guess. Part B's budget and trials per case are set from the trial's figure, within the 12 until then; tasks 5–8 record each trial's tokens. | § *The last design step*; the checkpoint | |
+| | **Design, proposed** | | | |
+| Q-7 | **A copied run leaks the answer**: run 3's `notes.md` already says the Fort's 18 was accepted and quotes the correction both worked cases test. | A trial's state is built by running the L1 script up to the decision, the trial's included, never by copying a finished run. Where the turn before is needed, it is given as text. | § *The last design step*; task 8 | |
+| Q-8 | **Task 2 does not say how a recording is keyed or renewed**, and any query change will miss. | Overpass by query text whatever the endpoint, prefetch by URL, each an ordered list of attempts (8e task 16 makes three). One documented re-record command, live and by hand, that runs the probes and is reviewed apart from expectations (testing § 8). The `D-` entry drafted at design. | task 2 | |
+| Q-9 | **The properties are names, not tests**: "unknown is not zero" cannot be coded as written. | Each gets the documents it reads, its pass condition and a known-bad case. Added: less evidence never improves the verdict, with 8e's severities (a failed category warns, an unanswered research plan fails, a failed confirmation is a failed category). | tasks 1, 3a | |
+| Q-10 | **Trials are not pinned**: run 3 says "tomorrow", and no model or brief is named. | Absolute dates in every case; model, instruction revision and package version recorded, a model change starting a new baseline; run 3's briefs for L2b, which serve S-7 and S-8. | tasks 7, 8 | |
+| Q-11 | **Fixtures and baselines have no home.** `tests/fixtures/runs/` would be ignored without a word (`.gitignore`'s unanchored `runs/`). | `tests/fixtures/scenarios/`; baselines as tracked JSON holding figures only. What reads a transcript stays outside pytest. | tasks 3, 5, 6 | |
+| Q-12 | **Stale text.** The replay was measured again (2026-11-22, `prototype/script3.py`): through the real `save-request --amend`, 122 of 122 executed steps and every request version matched, and on 0.23.7's code the three final plans are identical but for run ids and times. Plans differ on 0.24.0 by D-64's citation change, and earlier plan versions by the judgement file overwritten in place, whose texts are in the kept transcripts. | Replace "cause not isolated" with this. Merge task 3's three authored failures into 3a. Remove the old evaluation checklist and the 30-window text, fix the dead references (`procedure.md`, § *Found by…*). Clear Y-5, Y-8 and Y-10, which slice 9a answered: V1 is what this slice delivers. | § *Measured before design*; the inherited sections; the appendix | |
+
+**Open without blocking**: continuous integration (none, so "every change" is
+`uv run pytest` by hand), the 12-window labelled set, and when an L2 rate
+counts as a regression (two baseline rounds first).
+
+**Out of scope**: an HTTP-recording library, a migration framework, a mutation
+testing framework, model graders (testing § 4), the research fake (testing
+§ 7), multi-day scenarios, and cases beyond each draft's.
 
 ## What slice 8's second route judged
 
@@ -182,18 +347,25 @@ the files the worker read (the schema read the example was meant to replace),
 and queries carrying terms the brief does not hold ("Siedlec" from the
 example, second run).
 
-This falls under docs/development/testing.md § 9's first assumption: web search and
-fetch answers change between runs, and recording them means a stub
-that replays a recorded retrieval to the worker; nothing in the repository
-does that yet. Without that stub, the behavioural half (order, cap, reads,
-off-brief queries, tokens) can still be compared across repeated live runs on
-one brief, with what was found reported beside it and not scored. Which of
-the two the slice builds is part of its design.
+Web answers change between runs, and the stub that would replay them (testing
+§ 7) is out of scope. So the behavioural half (order, cap, reads, off-brief
+queries, tokens) is compared, over recorded traces (task 6) and repeated live
+trials on one brief (task 7), with what was found reported beside it against
+the seed labels, with no threshold.
 
 **Its first case, handed over by slice 8a** (2026-11-18): does naming the
 example in the brief (0.11.0, D-79 amended) stop the workers reading the
-16.6 KB schema, and what does that save against the second run's 57.8k and
-23.7k output tokens? Slice 8a closed its token target as not met.
+schema, and what does that save? Read from 8c's three runs on 0.23.7
+(2026-11-22): it does not stop it. Three of six workers read the schema, now
+6.8 KB, each just before writing. The fall in output since 8a's second run
+cannot be put down to the example, since the brief, contract and schema
+changed in between and the briefs differ, which is what task 7 holds fixed.
+
+| Run | Sights: output / peak context / schema | Services: output / peak context / schema |
+| --- | --- | --- |
+| `20261121T181202Z` | 40.8k / 76k / no | 15.7k / 43k / read |
+| `20261121T184954Z` | 50.2k / 88k / read | 16.1k / 41k / read |
+| `20261121T192906Z` | 42.4k / 73k / no | 22.9k / 44k / no |
 
 The baseline, from slice 8a's two runs on route 2 (`20261118T073335Z` on
 0.9.0 and `20261118T111127Z` on 0.10.0, both `single-day-alt`, workers on
@@ -217,6 +389,25 @@ made 12 calls and counted 15.
 
 ## A labelled set for the weight per purpose
 
+**The seed** (owner, 2026-11-22; each label still to confirm). Without labels
+L2a and L2b test compliance and never quality. A label measures judgement only
+where the planner could have made the choice before the rider said it;
+otherwise the same words make a compliance case.
+
+| Id | Label | From | Measures |
+| --- | --- | --- | --- |
+| S-1 | stops spread along the route | run 3: «most stops are planned in first ~22km, this is not right» | judgement: correction withheld |
+| S-2 | something between Bielawa and Świdnica over Srebrna Góra village | run 3: «Find something between Bielawa and Świdnica» | judgement: correction withheld |
+| S-3 | Tkalnia the main meal, others as hints | run 1: «as main option list Tkalnia» | judgement, weak: one pick of several good ones |
+| S-4 | the nearest Żabka at the end, over the planner's proposal | run 2: «instead find me nearest Żabka for 10min snack» | judgement, weak |
+| S-5 | meal breaks at shops, 20 min | run 2: «meal breaks at shops, but shorter 20min ones» | compliance: not inferable before |
+| S-6 | no ponds, churches or bird-watching tower | run 2: «skip ponds and churches», «drop Bird-watching tower, km 16.5» | compliance: not inferable before |
+| S-7 | the fortress's hours page is found | finding X-14, not the rider's words | worker quality |
+| S-8 | 22 Nov 2026 is found a non-trading Sunday | run 3's research, not the rider's words | worker quality |
+
+**The first expansion** is about 12 ranked windows, contested ones and a few
+stable controls, toward the set below.
+
 **Owner, 2026-11-18.** Slice 8d decision 5 (A-19, D-87) fits the weight per
 purpose to the five rider corrections already recorded — the viaduct and the
 palace over a shelter and a bus stop, the Zawonia shops over a shelter, a
@@ -232,30 +423,13 @@ and is the evidence slice 8d's five cases are not.
 
 ## What it rests on
 
-Slices 5 to 8 are what it rests on. Slice 5 takes the measured defects out of
-slice 4 (docs/plan/history.md) § *What slice 4's run exposed* and replaces A-14 and A-15
-with one reach budget; it also makes a day machine-assembled, so a run's
-figures come from a tool rather than from whoever walked it. Slice 6 closes
-3.4's second worker. Slice 7 is the first run a rider drives rather than
-reviews, which is the only run that can show whether the workflow answers a
-person. Slice 8 ran a second route and handed this slice the list of which
-constants turned out to be route-specific, § *What slice 8's second route
-judged* above — without which a benchmark cannot tell a rule from a
-coincidence.
+Slices 5 to 8 (docs/plan/history.md): a day assembled by tools, a run a rider
+drives, and § *What slice 8's second route judged*, without which a benchmark
+cannot tell a rule from a coincidence.
 
-One thing it rests on that is not a slice. A benchmark is the first thing in
-the project that depends on the code's shape not moving, and slice 8 is the
-last slice that changed what the constants mean — so the module boundaries
-should be settled in between, not after. Both of the questions this rested on
-are settled: where a stop lives is D-40, and `places` was split into four
-modules by slice 7e (docs/plan/history.md) task 8a, ahead of `propose-stages`. What is left
-of the precondition is not to move a boundary between 8 and 9 without reason.
-
-Three items in docs/plan/engineering.md are this slice's own groundwork rather
-than slice 5's: *Re-derive `places.json` from a run's recorded raw responses,
-offline* — the honest half of the caching question, and the mechanism a fixture
-needs — plus the regression-set and single-agent-baseline items under
-§ Evaluation and agent design.
+One thing it rests on that is not a slice: the module boundaries. A benchmark
+depends on the code's shape not moving, so none is moved during the slice
+without reason (D-40; `places` split by slice 7e).
 
 ## Evaluation and agent design
 
@@ -312,3 +486,15 @@ what to observe; a scenario that proves one belongs in the regression set
 Also from slice 8d's first run, for whoever reads the report: whether it notes
 that the ascent depends on the filter, and that the track has straight-line
 gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
+
+## Appendix: to sync with slice 9a (2026-11-22)
+
+Left for a later session on slice 9a (owner, 2026-11-22). The other rows moved
+to slices 8e, 9b, 9c and 10 and to docs/plan/engineering.md, keeping their
+T- and Y- ids. A row leaves when both sides agree.
+
+| Id | With | What differs or depends | Proposed sync |
+| --- | --- | --- | --- |
+| Y-5 | 9a triage rows 5, 6, 7, 8, 22 and row 8 of its classification | They predate task 3a, the probes in task 9, the seed labels, and the moves out of this slice. | tasks 1–3a; task 3a for failed calls; only the labels' expansion later; row 5 says 16 tasks; row 22 says none left here: T-1, T-4, T-6 to T-8 are slice 8e's, T-3 is answered by its task 4, T-2 and T-5 are slice 9c's |
+| Y-8 | 9a triage row 21 | It cites this slice's § *Out of scope*. The scenario is now written in slice 10. | row 21 cites slice 10 |
+| Y-10 | 9a triage rows 6, 7, 22, the owner's input | Row 6 reads "V1 fundamental coverage, V2 more refined version" and row 7 "prably same as 6", where this slice delivers regression and benchmarks in full. Row 22 reads V1, where T-2 and T-5 were proposed later. | say which tasks here are the fundamental coverage, and whether T-2 and T-5 are V1 in slice 9c |

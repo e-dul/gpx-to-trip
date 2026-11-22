@@ -38,6 +38,34 @@ then by writing the part that outlives the run into the slice's file under
 docs/plan/ — the run directory is not tracked. A lesson reaches
 docs/trip-planning/lessons.md only when a person promotes it.
 
+### V1 scope
+
+Decided by the owner, 2026-11-22.
+
+**What this table doesn't list is not in V1.** An issue found before V1 closes
+enters only when the owner calls it critical, and is then added here. Row
+order is not build order. *Not in V1* means V2.
+
+| Topic | Where | In V1 | Not in V1 | Still open |
+|---|---|---|---|---|
+| Stabilization | 8e | tasks 1–17 | | |
+| Testing | 9 | tasks 1–10 and 3a, at the depth each states: delivered or draft | refinement, more cases, larger labelled set | slice 9's Q-rows |
+| Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
+| Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |
+| Run cost | 9c | C-1 session load, C-2 number of calls, C-3 workers' writing, and small fixes that reduce them | other small fixes, CLI interface review | |
+| Discovery defaults | engineering.md | minor kinds kept on demand, two name filters, rider told | | which slice builds it |
+| Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
+| Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
+| Overnight area | 10 | area's name and source | rest of MD-7, MD-8 | |
+| Correction | 10 | the day-2 correction, limited, known issues stated, with an example request | more stability, diff between plan versions | whether a locked day end holds (MD-6) |
+| Multi-day tests | 10 | one scenario | more scenarios | |
+| Report | 11 | day table, source register, checklist from code, no internal paths | template, wording, audit agent, prose check | |
+| Recording | 12 | multi-day run with a correction, static example report | | |
+| Map viewer | 12 | simple version, if the owner approves its initial design | improved version | that approval |
+| Documentation | every slice, milestone 7 | updated in each slice, final check before publishing | | |
+
+Slice 9a has no row: its only remaining build item is discovery defaults.
+
 ### Planning the next slice
 
 Six registers hold the candidates, and they are the whole of what designing a
@@ -107,8 +135,8 @@ deleted are in docs/plan/history.md.
 
 ```
 8e  stabilization: checks, worker paths, rider's turn    not started
-9   the benchmark, regression coverage, testing methods      not designed
-    └── 9a  V1 refocused: multi-day decided, the rest cut   draft
+9   testing at every level: regression, benchmarks, drafts   design draft
+    └── 9a  V1 refocused: multi-day decided, scope set      triaged
         └── 9b  research spends on what the day turns on  placeholder
             └── 9c  the third consolidation             placeholder
         └── 10  multi-day, the overnight area            placeholder
@@ -116,11 +144,9 @@ deleted are in docs/plan/history.md.
                 └── 12  the demo: viewer and recording   placeholder
 ```
 
-- **9a decides whether V1 is multi-day, before slice 10 is built** (owner,
-  2026-11-16). It is a planning slice: it restates the finish line against
-  § V1 demonstration acceptance, classifies every open item as V1 or later,
-  and rewrites this order to the V1 path, so scope stops growing faster than
-  V1 closes. docs/plan/slice-9a.md.
+- **9a was triaged on 2026-11-22**, ahead of its place above: V1 is
+  multi-day, and § V1 scope is its result. The order is unchanged, and 9c's
+  position is not decided (owner). docs/plan/slice-9a.md holds the triage.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -141,9 +167,9 @@ stays current.
   detail is. § Planning the next slice above is what to read when there is no
   active slice yet.
 - **Milestones 1–7** — the checklists. 1 to 3 are complete but for §3.5's
-  `command` on an unrecognised flag; 4 is built for a single day, and
-  multi-day, overnight areas and a report emitted by code are what is left of
-  it; 5 is exercised on single days; 6 onward is not started.
+  interface review; 4 is built for a single day, and multi-day, overnight
+  areas and a report emitted by code are what is left of it; 5 is exercised on
+  single days; 6 onward is not started. Ticked items trimmed: text at 1cec47a.
 
 ### Where the rest of the plan lives
 
@@ -155,7 +181,7 @@ stays current.
   produced.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
-- **docs/plan/future.md** — V1.1 and beyond, and the engineering notes no
+- **docs/plan/future.md** — V2 and beyond, and the engineering notes no
   slice before V1 needs. Proposed directions, not commitments.
 
 Deferred, and the reason this file still carries some inventory in prose: a
@@ -213,34 +239,11 @@ References, still current:
 
 ### 3.5. Improve tool interfaces
 
-- [x] Read Anthropic — Writing effective tools for agents. Already checked off
-      in 3.1; the duplicate is bookkeeping, not a second reading.
-- [ ] Review tool names, descriptions, inputs, outputs, and error messages. Not
-      done as a pass. Individual fixes have landed where a run exposed one,
-      which is not the same as having reviewed the surface.
-- [x] **A response can be read without reprocessing it.** `--field <path>`,
-      repeatable, on every subcommand, narrowing `data` and leaving the
-      envelope's other four keys alone (D-02e). Registered once in `cli.app` for
-      every subcommand a module registered, so a new command gets it by
-      existing. slice 7a (docs/plan/history.md) task 6; the measurement that chose this
-      over a text renderer or a narrower default is in that task.
-- [x] Settle the subcommand naming convention: **verb-first, kept** (owner,
-      2026-11-20). 24 subcommands, all verb-first; a rename would touch the
-      skill, the procedure and every recorded run's event names.
-- [x] Make `command` in the envelope report the subcommand on every path,
-      including argparse failures (D-02 promises one vocabulary). An
-      unrecognized flag is refused in `main` under the subcommand's name
-      (0.17.2); an unknown subcommand still reports `gpx-to-trip`, since
-      there is none.
-- [x] Cap or summarise `segment_point_counts`, and label truncated
-      collections as truncated.
-- [x] Let `evaluate-day` take the track and a span rather than distance and
-      ascent copied from `inspect-route` (D-02c). The command is retired since
-      (D-61); a day is built from the track by `propose-stages`.
-- [x] Extend the milestone 2 tests to cover any changed interface. Every
-      interface changed so far carries tests: `evaluate-day` from a track
-      (D-02c), the truncated collections, `FetchResult` and the cache flags,
-      and the chunk spans.
+- [ ] **V2:** review tool names, descriptions, inputs, outputs, and error
+      messages. Not done as a pass. Individual fixes have landed where a run
+      exposed one, which is not the same as having reviewed the surface.
+
+Subcommand names are verb-first, kept (owner, 2026-11-20).
 
 Reference:
 
@@ -274,43 +277,6 @@ Coordinator
 
 Each of these belongs in deterministic code rather than in model output:
 
-- [x] ~~`read-request`~~ — replaced by `save-request`, which validates the
-      request the agent drafted from the rider's words into a numbered
-      `RequestRecord`, every value saying whose it is (D-42, D-69), and by
-      `schema --model` for its shape.
-- [x] An elevation profile from `inspect-route`: ascent and descent per bin
-      along the route, the full resolution saved as a run artifact and a coarse
-      summary in the response (D-02d, D-09). Required by R-07 — a stage
-      boundary cannot trade distance against climbing from a route total.
-- [x] ~~`locate-on-route`~~ — not needed. A researched place must be one the
-      run discovered, which already carries its position (D-37); a place the
-      rider names is positioned by `resolve-stops` (§3.1); a detour is twice
-      the straight-line offset (D-49).
-- [x] `find-places-along-route` — the cheap discovery pass (D-10): candidate
-      overnight, water, food, supplies, attraction, rest, and toilet places
-      near the track with their positions along it and the service gaps between
-      them, from OpenStreetMap through Overpass (D-11).
-- [x] `propose-stages` — stage variants for the whole route, each day carrying
-      its stops and schedule, every variant returned (D-57, D-58); the agent
-      records its choice with `select-variant` (D-59). Exercised on single days
-      only.
-- [x] A break's position read against what is near it — each rule-placed
-      break's best stretch within reach of its mark, a rider's stop read
-      against its purpose, and the agent's `move` in §6. It reports; no rule
-      moves a stop (D-31). Built by slice 7b (docs/plan/history.md) as D-65.
-- [x] `save-worker-result` — validate a worker's output against the
-      `WorkerResult` model and write it into the run. Workers writing raw
-      JSON would bypass the model boundary the architecture requires.
-      Brought forward with the first delegation. It refuses a result whose
-      citations do not resolve, warns about a candidate carrying no source,
-      and treats an empty result as information rather than a defect — the
-      warning is reserved for an empty result that explains nothing, which a
-      reader cannot tell from research that never ran.
-- [x] `save-plan` — validate and persist a `Plan`, and write a new version
-      rather than overwriting one (R-06; milestone 5 exercises corrections).
-      Brought forward from this milestone: the first spine run showed the plan
-      was hand-written, so the model was enforced only by `validate-plan` after
-      the fact (D-13).
 - [ ] `render-report` — produce the readable report from a saved plan,
       including the source register, the experimental notice, and the
       verification checklist. These must be emitted by code so they cannot
@@ -324,26 +290,25 @@ Each of these belongs in deterministic code rather than in model output:
       developer output: check codes, requirement ids, and run-relative paths on
       the page a rider takes on the ride. Two parts, and the template is what
       makes it repeatable rather than a matter of who wrote it:
-      - [ ] Settle the register the report is written in — what a rider is
-            shown about provenance, and in what words, given that the
+      - [ ] **V2:** settle the register the report is written in — what a
+            rider is shown about provenance, and in what words, given that the
             distinction between measured, estimated and unverified is the one
             thing the project cannot drop (§9, docs/specification/index.md §2).
-      - [ ] A report template `render-report` fills, so two runs produce
+      - [ ] **V2:** a report template `render-report` fills, so two runs produce
             comparably structured reports and no obligation depends on the
             agent remembering it. The template is what carries §9's four
             obligations — the notice, the source register, the preparation and
             verification checklist, and the provenance class on each statement
             (D-16). None of them is then the agent's to drop.
       Slice 11.
-- [ ] An audit pass over the finished plan and report, from the rider's point
-      of view: does this read as a trip someone would ride, and does the report
-      say what it needs to say to be acted on. Judgement, so it is a delegated
+- [ ] **V2:** an audit pass over the finished plan and report, from the
+      rider's point of view: does this read as a trip someone would ride, and
+      does the report say what it needs to say to be acted on. Judgement, so it is a delegated
       pass rather than a check — a check can confirm the template was filled,
       not that it communicates (D-16). Pairs with the §7 whole-trip review. The
       design is docs/plan/slice-11.md § *The audit agent*, which carries
       both passes, the bound on the second, where an assessment would be
-      persisted, and the procedure sign-off it waits on. Slice 11, possibly
-      its own.
+      persisted, and the procedure sign-off it waits on.
 
 Keep each one small and in the existing response envelope (D-02). Do not add
 tools beyond what the workflow below actually calls.
@@ -358,32 +323,11 @@ directory and return a path with a bounded summary, as `export-days` does
       (D-57) and run on single days only; a multi-day run has not been made.
       docs/plan/engineering.md § *Multi-day: what to settle before it is built*
       is to be read first. Slice 10.
-- [x] Give every riding day an explicit start time and a time budget that
-      includes visits, meals, other stops, and buffer (R-03; D-38–D-40, D-60).
-- [ ] Keep overnight suggestions area-based (R-04). Nothing proposes an
-      overnight area since `propose-areas` was retired (D-61); single-day runs
-      have not needed one. Slice 10.
-- [x] Make proposed detours from the supplied track explicit (R-01): a stop's
-      reach cost and detour, twice the offset (D-31, D-49).
-- [x] Validate the assembled plan and its recorded constraints using code,
-      and surface violations instead of relaxing them (R-02). `validate-plan`,
-      its verdict bound to the plan version (D-66).
-- [x] Link researched claims in the report to saved source records (R-05;
-      D-37, D-41, `claims_verified_or_leads`).
-- [x] Handle clarification when the request is underspecified: §1 drafts the
-      request from the rider's words (D-42), §4.1 asks before research (D-67,
-      experimental).
+- [ ] Keep overnight suggestions area-based (R-04). `propose-stages` proposes
+      the areas; no run has needed one. Slice 10.
 - [ ] Include the experimental notice and user-verification checklist. The
       notice is emitted by code; the checklist is written by the agent (4.1,
       `render-report`). Slice 11.
-- [x] Support daily GPX exports for the selected stage boundaries.
-
-- [x] Trade distance against climbing when proposing stages, and record the
-      reason with the boundary (R-07): `boundary_reason`, checked by
-      `off_preferred_days_give_a_reason`.
-- [x] Settle the research budget for procedure §5: a bar per claim with a cap
-      on cost (D-29), A-17's 40 retrievals, pre-allocated per topic and checked
-      against the spend (D-36), one budget across a run's plans (D-64).
 
 Nothing blocks the rest: detour cost is D-49's, candidate overnight areas come
 from the discovery pass (D-10, D-11), and the elevation profile the proposal
@@ -398,11 +342,11 @@ automatic retries, and sophisticated recovery are optional.
 
 Done when:
 One command or prompt runs the example from GPX and request through actual
-worker delegation to a complete multi-day plan, validated in code, with
-sources and a readable report. Every calculation, persistence step, and
-report section in that path runs through a tested tool, not model prose.
-Whether V1 keeps the multi-day clause is slice 9a's to decide, and this
-condition with it.
+worker delegation to a complete multi-day plan, basic and with its limits
+stated (§ V1 scope), validated in code, with sources and a readable report.
+Every calculation and persistence step in that path runs through a tested
+tool, and so do the report's notice, day table, source register and checklist.
+The report's other prose is the agent's in V1.
 
 ## 5. Exercise the V1 scenario
 
@@ -416,15 +360,12 @@ was fitted to one track; its verdicts are docs/plan/slice-9.md § *What slice
 first run a rider drove on a route the figures were not tuned for.
 
 Single-day runs (slices 8 to 8d, both routes) have exercised what does not
-need a second day; the rest waits on the slice named.
+need a second day, and on single days only: live research, worker outputs and
+sources, start times, timing, visible unknowns. The rest waits on the slice
+named.
 
-- [x] Run a complete planning scenario using live research. Single day.
-- [x] Inspect worker outputs and source references. Single day.
-- [x] Check that every riding day has an explicit start time (R-03).
 - [ ] Check that overnight suggestions are areas, not accommodation offers.
       Slice 10.
-- [x] Check that timing calculations include stops and buffer (D-38–D-40).
-- [x] Check that unresolved facts and constraints remain visible. Single day.
 - [ ] Exercise one correction:
       "Keep the overnight area, start Day 2 at 10:00, add this attraction,
       and stay within the daily time limit." Single-day corrections ran in
@@ -433,7 +374,8 @@ need a second day; the rest waits on the slice named.
       Versions are saved (R-06); showing what changed between two is
       docs/plan/future.md § Runs compared and grouped.
 - [ ] Exercise one failed research/tool call and return an honest partial
-      result or actionable error. Not exercised deliberately.
+      result or actionable error. Not exercised deliberately. Slice 9
+      task 3a, with the fixes in slice 8e.
 - [ ] Add a small regression check for the demonstration's critical outputs.
       Slice 9.
 
@@ -480,8 +422,8 @@ name meant, or anything else that feeds a choice back into planning is not part
 of this milestone, and the deferred "polished UI" is still deferred.
 
 Depends on: the track, places and profile views work on the artifacts that
-exist today; the plan and stage views need `save-plan` and `propose-stages`
-from milestone 4.1.
+exist today; the plan and stage views need `save-plan` and `propose-stages`,
+both built.
 
 ### 6.2. The recording
 
@@ -500,7 +442,8 @@ from milestone 4.1.
 Done when:
 A visitor can quickly understand what the project does and see evidence
 that the multi-agent workflow actually runs, and a run can be inspected on a
-map without a browser test being required to prove it works.
+map without a browser test being required to prove it works. The map clause
+holds only if the owner approves the viewer's initial design (§ V1 scope).
 
 ## 7. Documentation update and publication check
 
@@ -523,10 +466,13 @@ own credentials, and recognise its limitations.
 ## V1 demonstration acceptance
 
 - [ ] One GPX and explicit preferences produce a saved proposed itinerary.
-- [ ] A coordinator delegates to at least two focused research workers.
+- [x] A coordinator delegates to at least two focused research workers.
+      `20261121T184954Z-single-day-alt`: both delegated, both returned.
 - [ ] Route and schedule calculations use deterministic tools.
+      Built; to be ticked with slice 8e's closing run.
 - [ ] Daily start times and overnight areas appear in the result.
 - [ ] Material researched claims retain source references.
+      Built; to be ticked with slice 8e's closing run.
 - [ ] The report includes the experimental notice and verification tasks.
 - [ ] One correction preserves a locked decision or exposes a conflict.
 - [ ] Incomplete research does not become fabricated certainty.

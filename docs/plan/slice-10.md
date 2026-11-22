@@ -9,10 +9,10 @@ names the registers to read and the shape this file takes once it is designed.
 
 Every run so far planned one day. `propose-stages` splits a route into days
 (D-57) and a request carries `days` and per-day start times, but no run has
-proposed more than one day, and nothing proposes an overnight area since
-`propose-areas` was retired (D-61). Milestone 4's *Done when* is a complete
-multi-day plan, and R-04 — overnight suggestions are areas, never an
-accommodation offer — has no tool behind it.
+proposed more than one day. `propose-stages` ends each day but the last in an
+overnight area (`stages.overnight_areas`), untried in a run. Milestone 4's
+*Done when* is a complete multi-day plan, and R-04 — overnight suggestions are
+areas, never an accommodation offer — has been exercised by none.
 
 ## What it would hold
 
@@ -32,6 +32,85 @@ accommodation offer — has no tool behind it.
   docs/plan/future.md § *A buffer per day, flat whatever the day's
   length*.
 
+## Multi-day blockers found before design (2026-11-22)
+
+**V1's bar, provisional** (owner, 2026-11-22: "for now I would say V1 should
+have at least basic version that will handle selecting multi day variant and
+planning stops over those days"). "Basic" is a "signal to not overcomplicate
+things and get usable but limited version" (owner, 2026-11-22). What V1 holds
+beyond that waits for the triage in docs/plan/slice-9a.md § *Topics remaining
+for V1*.
+
+Found by driving the command chain on 0.24.0, offline, over
+`example/multi-day.gpx` (180.9 km): 3 days, 18 km/h, 09:00, preferred 70 km and
+at most 90 km, over 191 synthetic places (a guest house on two km of every
+seven). No live discovery, no worker and no rider, so the counts show the
+faults and are not figures about this route. "Feasible" is every pair of
+permitted day ends put through the proposal's own per-day assessment
+(`stages._variant`). The chain itself completes: select, adjust a break on each
+day, save, validate, export three files, save the report. A fix named below is
+a direction, not a design.
+
+### In the way of that bar
+
+- **MD-1. The split does not see the rider's stops.** `stages._split` picks
+  day ends from riding and the stop budget, and the stops are added afterwards
+  (`_variant`). With two 90-min stops at km 20 and 40 and 6.5 h days, none of
+  the variants complies and `select-variant` refuses, while 12 splits are
+  feasible (km 43 / 106 among them). procedure §4 derives the day counts from
+  the placed constraints too.
+- **MD-2. Day 1's finish window is every day's.** `propose_variants` and
+  `variants.propose` (the minimum day count) read `start_time_for(1)`. With
+  day 1 at 11:00 and a latest finish of 15:00 or 15:30, no 3-day variant
+  complies and 4 days are offered, while 12 and 40 splits are feasible. The
+  long-first split given each day's own window finds one in both cases.
+- **MD-3. Research holds one current plan, and multi-day has one per day.**
+  `save-worker-result` checks a result against the newest plan and brief, and
+  `merge-research` requires only the newest plan answered (D-71).
+  - With three days planned and then delegated, day 1's result is refused
+    (`worker_brief_mismatch`).
+  - With only day 3 answered, the merge passes without a warning: days 1 and 2
+    were never researched and nothing says so.
+  - Planned and answered strictly day by day it works, which the skill does
+    not say, and `plan_inputs_are_current` then warns that the earlier days'
+    briefs were revised.
+- **MD-4. The research cap runs out on day 3** when each day delegates both
+  topics: 17, 17, then 6 and 0, refused with `research_cap_exhausted` (A-17,
+  D-64). Sights alone fit (12 a day), with 4 left for any replan. The cap
+  is to be per day (owner, 2026-11-22), defined later; A-17 and D-64 stand
+  until then.
+
+### Warnings on a sound multi-day plan
+
+- **MD-5.** `overnight_is_area` warns that the last day has no overnight area,
+  which by construction it never has. `claims_have_sources` warns for each
+  proposed area, whose `source_ids` are empty unless the judgement fills them,
+  though the discovery pass holds the source.
+
+### Beside that bar, to triage
+
+- **MD-6. A locked day end is ignored in silence.** "Day 2 ends at km 100"
+  leaves every boundary as it was (km 71 / 141), with no issue. Read through
+  `resolve-stops`, it becomes a 0-min stop on day 2. procedure §4 says a
+  locked stage end is a boundary each variant keeps. A correction keeps its
+  overnight area only where recomputing happens to give the same split.
+- **MD-7. The area reaches the plan as `km 70-72` and a candidate count.** The
+  proposal also holds its offset and the previous area. R-04's nearby
+  services, alternatives and trade-offs are left to the agent's prose, and no
+  check reads them.
+- **MD-8. A stop on a day's end is the next morning's** (`stages._additions`):
+  at km 71, the boundary, a visit starts day 2. An evening visit in the
+  overnight town cannot be expressed.
+
+## To sync with slice 9 (2026-11-22)
+
+Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
+
+- **Y-8. One check, and the scenario is this slice's.** MD-3's unanswered day
+  is caught by the check slice 8e task 15 builds, cited here and not built
+  again. Multi-day is outside slice 9's scope, so this slice adds the
+  scenario, in the format of slice 9 task 1.
+
 ## Not decided
 
 Its order against slices 8a and 8b — the settlement work in 8b is the
@@ -40,3 +119,15 @@ coverage it builds against (owner, 2026-11-16). Whether the overnight area is a 
 variant property of `propose-stages`. Its *Done when*, which needs a
 request-level outcome (PLAN.md § Planning the next slice): at least, the
 rider's locked boundary is in the plan or named as not served.
+
+Left to this slice's design (owner, 2026-11-22):
+
+- **How far the split fix goes** (MD-1, MD-2): which of each day's own time
+  window and the rider's fixed stops the split respects, and whether it
+  searches beyond today's four strategies. Proposed, not decided: both, and no
+  optimiser.
+- **Whether a locked day end, and a correction that keeps it, is inside the
+  basic version** (MD-6). Not known yet. The *Done when* above and acceptance
+  row 7 depend on it.
+- **The research cap per day** (MD-4): its figures, and whether a day may take
+  what another left.
