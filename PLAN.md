@@ -64,8 +64,6 @@ order is not build order. *Not in V1* means V2.
 | Map viewer | 12 | simple version, if the owner approves its initial design | improved version | that approval |
 | Documentation | every slice, milestone 7 | updated in each slice, final check before publishing | | |
 
-Slice 9a has no row: its only remaining build item is discovery defaults.
-
 ### Planning the next slice
 
 Six registers hold the candidates, and they are the whole of what designing a
@@ -136,17 +134,14 @@ deleted are in docs/plan/history.md.
 ```
 8e  stabilization: checks, worker paths, rider's turn    not started
 9   testing at every level: regression, benchmarks, drafts   design draft
-    └── 9a  V1 refocused: multi-day decided, scope set      triaged
-        └── 9b  research spends on what the day turns on  placeholder
-            └── 9c  the third consolidation             placeholder
-        └── 10  multi-day, the overnight area            placeholder
-            └── 11  the report emitted by code           placeholder
-                └── 12  the demo: viewer and recording   placeholder
+    └── 9b  research spends on what the day turns on     placeholder
+        └── 9c  the third consolidation                  placeholder
+    └── 10  multi-day, the overnight area                placeholder
+        └── 11  the report emitted by code               placeholder
+            └── 12  the demo: viewer and recording       placeholder
 ```
 
-- **9a was triaged on 2026-11-22**, ahead of its place above: V1 is
-  multi-day, and § V1 scope is its result. The order is unchanged, and 9c's
-  position is not decided (owner). docs/plan/slice-9a.md holds the triage.
+- **9c's position is not decided** (owner, 2026-11-22).
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -169,7 +164,7 @@ stays current.
 - **Milestones 1–7** — the checklists. 1 to 3 are complete but for §3.5's
   interface review; 4 is built for a single day, and multi-day, overnight
   areas and a report emitted by code are what is left of it; 5 is exercised on
-  single days; 6 onward is not started. Ticked items trimmed: text at 1cec47a.
+  single days; 6 onward is not started. Ticked items trimmed: text at 98c962e.
 
 ### Where the rest of the plan lives
 
@@ -499,7 +494,7 @@ its three closing runs found two faults fixed before the close, and moved the
 unexercised run checks to slice 9 (docs/plan/slice-9.md § *Run checks carried
 from slice 8c*). Their findings were triaged on 2026-11-22. **Next: slice 8e**
 (docs/plan/slice-8e.md), stabilization, then design slice 9. The closed
-slices, last 8c, and the triaged register are docs/plan/history.md.
+slices, last 9a, and the triaged register are docs/plan/history.md.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

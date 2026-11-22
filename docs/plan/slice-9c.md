@@ -8,8 +8,8 @@ it changes no product behaviour.
 
 ## Why it is a slice
 
-Every slice ends with more open items than it started with (docs/plan/slice-9a.md
-§ Why it is a slice), and each run's findings land in the registers whether or
+Every slice ends with more open items than it started with (slice 9a,
+docs/plan/history.md), and each run's findings land in the registers whether or
 not a slice takes them. Slice 8c triaged docs/plan/engineering.md from 2,052
 to 873 lines and moved what no slice before V1 needs to docs/plan/future.md
 (597 lines, 2026-11-20). Slices 9, 9a and 9b will add their own findings; 9a

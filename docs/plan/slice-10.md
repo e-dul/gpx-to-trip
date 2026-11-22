@@ -38,8 +38,9 @@ areas, never an accommodation offer — has been exercised by none.
 have at least basic version that will handle selecting multi day variant and
 planning stops over those days"). "Basic" is a "signal to not overcomplicate
 things and get usable but limited version" (owner, 2026-11-22). What V1 holds
-beyond that waits for the triage in docs/plan/slice-9a.md § *Topics remaining
-for V1*.
+beyond that is PLAN.md § V1 scope. Its example request is docs/vision.md
+§ Success's exchange, with the daily limit that exchange's correction refers
+to and its request does not state (from slice 9a, docs/plan/history.md).
 
 Found by driving the command chain on 0.24.0, offline, over
 `example/multi-day.gpx` (180.9 km): 3 days, 18 km/h, 09:00, preferred 70 km and
