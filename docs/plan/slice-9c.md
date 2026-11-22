@@ -100,6 +100,140 @@ skill and the procedure went from 96.5 KB to 122 KB.
      command as a line in CLAUDE.md § Commands, and the format (dot with
      its SVG, as the samples, or Mermaid).
 
+## From slice 8c's closing runs (2026-11-21)
+
+Moved from the 8x register (owner, 2026-11-22) for item 1's triage. One that
+needs new behaviour leaves at that triage for the slice that builds it, by
+§ What it deliberately leaves out: X-12, G-3 and G-8 read as slice 11's.
+Runs 1–3 are slice 8c's closing runs on package 0.23.7:
+`20261121T181202Z-single-day` (route 1), `20261121T184954Z-single-day-alt`
+(route 2) and `20261121T192906Z-single-day` (route 1).
+
+### Issues
+
+| Id | Issue | Runs | Note |
+|---|---|---|---|
+| X-12 | Every backup in the report's *Backups between stops* reads "0 min out and back", which does not help a rider choose between them. | 1, 2, 3 | A-20. In run 2 nearly every backup reads 0–2 min. In run 3 all read 0–2 min, and most are unnamed (`shop=convenience`, `amenity=bar`). |
+| X-13 | The coordinator opened `stages-v1.json` by script (for issue codes), `manifest.json` (4 times, tracing X-01) and both worker results (for the report's register). It also quoted a rough timing it worked out itself at §1. | 1, 2, 3 | The compact-response and D-94 view checks. Run 2 opened `prefetch-001.json` (15.7 KB, for the `first_line`s), `plan-v1.json` (12.5 KB, for the report), `stages-v1.json` (for `daylight`) and `validation-001.json` by script. It gave a sunset of "around 16:00" from memory at §1, before `propose-stages` computed one (D-75), and it worked out "the last 28 minutes after sunset" in plan v1's judgement (D-13). Run 3 grepped `stages-v1.json` for `daylight` (G-2) and read `plan-v1.json`, `sources-001.json` and both worker results for the report (G-3, G-8). It quoted figures it worked out itself: "sunset around 15:50" from memory at §1, "roughly a 7-hour day", "about 1 h 38 min" of room at §4.1, "about 40 minutes" freed at §5, km 32.3 for "half point", and "53 min before dusk" in report v1, which was removed before the rider saw it. |
+| X-22 | **`save-request` refused a draft over list-or-string shapes**: `stop_preferences` is a list and `notes` a string, and the coordinator had them the other way round. The example shows neither field. | 2, 3 | G-1. Run 3: `stop_preferences` written as a string, refused. |
+
+### Tokens
+
+Coordinator: calls to `close-run`, context at the first call → at
+`close-run` (the session's peak), output to `close-run` (the session's). Each
+worker: calls, context at the first and the largest call, output. The method
+is § Cost factors'.
+
+**Changed 2026-11-21:** the coordinator column used to give `transcript_stats`'
+turns and its "largest" context, which include the review turns after the
+close and which were read at different moments of each review: run 1's 194k was
+neither its value at the close nor its peak. All three runs were recomputed
+from their transcripts on one basis. Only the value at `close-run` compares
+across runs; the peak grows with whatever development discussion follows. The
+8d baseline is left as recorded (turns and peak), since its session mixed
+development and planning throughout.
+
+| # | Coordinator | research-sights | research-services | Files / responses |
+|---|---|---|---|---|
+| 8d baseline | 208 turns, 60k → 400k peak, 133k out (the session also held development work) | 7, 6k → 77k, 40k | 7, 5k → 33k, 13k | 103 files, 6.1 MB; responses 141.6 KB |
+| 1 | 68 calls, 59k → 167k (237k), 44.5k out (73.8k) | 6, 5.6k → 76k, 41k | 9, 4.9k → 43k, 16k | 105 files, 8.7 MB (prefetch 6.35 MB); responses 207 KB |
+| 2 | 87 calls, 59k → 215k (276k), 68.8k out (88.5k) | 7, 5.6k → 88k, 50k | 7, 4.9k → 41k, 16k | 137 files, 6.2 MB (prefetch 3.2 MB, the marketdino.pl page 815 KB); responses 359 KB |
+| 3 | 81 calls, 59k → 188k (277k so far), 62.9k out (102.6k so far) | 6, 5.6k → 73k, 42k | 7, 4.9k → 44k, 23k | 119 files, 8.8 MB (prefetch 6.1 MB, the marketdino.pl page stored twice, 1.6 MB: X-32); responses 229 KB |
+
+What run 1 showed:
+- **The coordinator came out lighter.** Its session peak fell from 400k to
+  237k, and its session output from 133k to 74k: both are whole-session
+  figures, as the baseline's are. It stood at 167k at `close-run`. `schema` reads came to 22.8 KB over 9 calls,
+  against 51 KB over 12.
+- **The workers are unchanged.**
+  - `research-worker.md` is the largest fixed item, 17.4 KB per worker.
+  - Services also read `worker-result.schema.json` (6.8 KB) even though it had
+    the example.
+  - Sights spent its tokens on web results (30 KB) and on the writing turn.
+
+What run 2 showed:
+- **The coordinator grew with the corrections**, not with the route.
+  - Three §10 rounds brought 7 `propose-stages` calls (85 KB) and 8 `query-break` calls (43.5 KB). The total response bytes rose from 207 to 359 KB.
+  - At `close-run` its context was 215k; its session peak, 276k, came during the review turns after the close.
+- **The workers repeat run 1.**
+  - Both ran on `claude-haiku-5-5`.
+  - `research-worker.md` was again 17.4 KB per worker.
+  - Services again read `worker-result.schema.json` (6.8 KB) even though it had the example.
+  - Sights' web results came to 33.9 KB.
+
+What run 3 showed:
+
+- **The coordinator sits between runs 1 and 2.** One §10 round: 188k at `close-run`, against 167k and 215k. Its `schema` reads came to 19.8 KB over 8 calls. The session peak, 277k so far, again comes from the review turns after the close.
+- **The workers repeat runs 1 and 2.**
+  - Both ran on `claude-haiku-5-5`.
+  - `research-worker.md` was 17.4 KB per worker.
+  - Services did not read `worker-result.schema.json` this time.
+  - Sights' web results came to 24.8 KB; 6 of its 12 candidates found nothing.
+- **The coordinator was idle for the whole research wait**: about 2 min for services, 3.3 min for sights (X-29).
+
+### Cost factors (coordinator)
+
+**Method** (all three runs, recomputed 2026-11-21): from the session's
+`.jsonl`, main chain only (`isSidechain` false), a call is a unique assistant
+message id. Its context is `input_tokens` + `cache_read_input_tokens` +
+`cache_creation_input_tokens`. The close is the first call whose tool use
+holds `close-run`. Growth per call is (context at the close − at the first) ÷
+(calls − 1). Schema reads are `transcript_stats`' *tool schema* classes, piped
+or not; a combined command counts whole, so each run's figure includes the one
+call that also printed procedure/request.md (5.8 KB).
+
+Run 1: 58.9k tokens at the first call and 167k at `close-run` (call 68),
+growing about 1.6k a call. Summed over the 68 calls to the close it read 8.0M
+tokens of context, mostly from cache, and 44.5k tokens of output. **Corrected
+2026-11-21:** this paragraph said 194k at the close (call about 70) and 1.9k a
+call; the transcript holds 167k at call 68. Its split of the growth, half tool
+results and half the coordinator's own output, was not recomputed.
+
+Run 2: 58.8k tokens at the first call and 215k at `close-run` (call 87),
+growing about 1.8k a call. Summed over the 87 calls to the close it read
+12.0M tokens of context, and 68.8k tokens of output. It ran inside the
+development session again, so no comparison without the development
+instructions.
+
+Run 3: 58.9k tokens at the first call and 188k at `close-run` (call 81),
+growing about 1.6k a call. Summed over the 81 calls to the close it read
+10.2M tokens of context, and 62.9k tokens of output. Again inside the
+development session.
+
+| Id | Factor | Run 1 | Run 2 | Run 3 | Note |
+|---|---|---|---|---|---|
+| C-1 | **The fixed load.** It is re-read on every call. Most of it is not planning: the harness's system prompt and tool definitions (the Artifact and Docs tool texts, the MCP instructions, the skills list), the development instructions (CLAUDE.md, AGENTS.md, communication-style.md, self-review.md, the memory index, about 7k), and the skill (about 10k). | 59k × 68 calls ≈ 4.0M, about half of 8.0M | 59k × 87 ≈ 5.1M, about 43% of 12.0M | 59k × 81 ≈ 4.8M, about 47% of 10.2M | `/plan-trip` runs inside the development session. To try: an entry point that loads no development instructions. **A planner environment** (owner, 2026-11-21): the development instructions are the small part of the 59k (about 7k; the skill about 10k). The rest is the harness: the Artifact and Docs tools, the MCP instructions, the skills list, memory, the IDE context. An environment of its own would drop all of that: development rules, memory, connectors, unrelated skills, and the Artifact and Docs tools if the report stays a file. At a fixed load of about 20k instead of 59k, runs 1–3 would each read about 2.6–3.4M tokens less to the close. The workers (4.9–5.6k at the start) would gain too, if they carry the development instructions (future.md § *Whether development instructions reach a planning worker*). It is harness configuration in `.claude/` (AGENTS.md § Code boundaries), never `src/`. Two shapes: a `planner/` working directory with its own CLAUDE.md and settings and no MCP servers, running the same package; or an Agent SDK entry point. Measure first: one run in it, against these three. |
+| C-2 | **The number of calls.** Each re-reads everything accumulated so far. One command per call, plus the filter scripts (§ Tool gaps). | 68 calls to the close | 87 calls to the close. Three §10 rounds, each a `save-request` → `resolve-stops` → `propose-stages` → `select-variant` → `adjust-variant` → `save-plan` → `validate-plan` → `export-days` → `save-report` chain of about 10 calls | 81 calls to the close. Four request rounds after v1 (dusk, §4.1, §5, one §10), each a `save-request` → `resolve-stops` → (`settle-stop`) → `propose-stages` → `select-variant` chain; one §10 round through `save-report` | Folding calls saves more than shrinking a response. Schemas, for comparison, came to about 6k tokens carried for the rest of the run, about 0.3M (4%). |
+| C-3 | **A worker's reasoning before it writes.** A worker's input is cheap: it makes few calls and starts at about 5k. Its fixed load is the contract (`research-worker.md` 17.4 KB, `source-records.md` 3.1, the example 1.5), the brief (2.4–7.7 KB), a prefetched page (6–12 KB) and the web (7–30 KB). The cost is the turn that writes the result. | Sights: 6 calls, 5.6k → 76k, 0.20M summed, 41k output, 31.6k of it in one turn for a 15.5 KB result (about 27k reasoning). Services: 9 calls, 4.9k → 43k, 0.22M summed, 16k output, 11.5k of it in the writing turns. | Sights: 7 calls, 5.6k → 88k, 0.28M summed, 50k output, 21.9k of it in the writing call for a 15.7 KB result (about 18k reasoning), and 23.0k in the two calls before it. Services: 7 calls, 4.9k → 41k, 0.17M summed, 16k output, 5.3k of it in the writing call for a 6.4 KB result (about 3.7k reasoning). | Sights: 6 calls, 5.6k → 73k, 0.20M summed, 42k output, 25.6k of it in the writing call for a 15.0 KB result (about 22k reasoning), and 12.9k in the two calls before it. Services: 7 calls, 4.9k → 44k, 0.15M summed, 23k output, 15.1k of it in the writing call for an 8.2 KB result (about 13k reasoning). | Output costs well above cached input, so this turn outweighs every input item. Across runs 1–3 the writing call is 44–77% of sights' output (77, 44, 60) and 33–72% of services' (72 over its writing calls, 33, 66). Method (runs 2, 3): a call is a unique assistant message id in `subagents/agent-*.jsonl`; context is input plus cache read plus cache creation, summed per call; the result is the `Write` content's bytes; reasoning is the writing call's output minus the result at bytes ÷ 4. Halving `research-worker.md` would save about 15–20k of input per worker. Tracked as slice 9 § *A benchmark for the research workers*. Services also read `worker-result.schema.json` (6.8 KB) despite the example, the same pattern as G-1. |
+
+**The next run measures these.** For each one, record:
+
+- the context at the first call, split into harness, development instructions and skill where the transcript can say so;
+- the calls to close, and the context summed over them;
+- the growth per call.
+
+If it can be arranged, run once with the development instructions out of the
+session for comparison.
+
+### Tool gaps (filters the coordinator wrote)
+
+Run 1 measured from the transcript: 29 scripted calls returned 76 KB of the
+300 KB all shell results returned. Their bytes are small, because each script
+already filtered. What they cost is turns: each one is an extra turn
+re-reading a context of 100k–190k tokens.
+
+| Gap | Calls, KB (run 1) | Run 2 | Run 3 | Why kept |
+|---|---|---|---|---|
+| G-1 `schema` read in pieces: no `--example` for `stage-selection`, `stop-readings`, `research-plan`, `day-judgement`, `plan`, `request-amendment`; and the parts of `request-record` its example does not show (`DailyLimits`, `RiderFacts`, `RiderPreferences`, `SpareTimeTaken`) | 9, 22.8 KB (corrected 2026-11-21 from "10, about 20–25" to the *tool schema* count) | 11, 22.2 KB (`stage-selection`, `research-plan`, `stop-readings`, `stage-adjustment`, `plan`, `day-judgement`, `request-amendment`, and `request-record`'s `DailyLimits`, `RiderFacts`, `RiderPreferences`, `TripRequest`) | 8, 19.8 KB (`request-record`'s four classes, `stop-readings`, `stage-selection` after `--example` was refused with `no_example`, `research-plan`, `plan`, `day-judgement`) | The heaviest. Fix with examples for every draft, or `schema --def <Class>`. |
+| G-3 *The plan* section of the report is written from `plan-v*.json` by hand: arrivals, minutes, daylight | 1, 3.1 | 1, 12.5 (`plan-v1.json` projected for the report). The *The plan* section was written by hand three times, once per report version | 1, 3.9 (`plan-v1.json` projected). Written by hand twice, by a Python script with the figures typed in, and reused for v2's other sections | Correctness: a figure copied by hand is what D-13 says no check catches. `save-report` could write the table, as it writes *Backups*. |
+| G-4 Lineage traced through `manifest.json` to explain `plan_inputs_are_current` | 5, 15.7 | 1, 2.9 (`validation-001.json`'s detail) | 0; `validation-002.json` (1.7 KB) and `validate.py` read for X-25 instead | Gone with X-01, or the check's `detail` names the path it followed. |
+| G-5 `mandatory_stops` lines copied verbatim by script into the readings and the amendment | 3, under 11.5 | 4: the lines were rebuilt by script from `request-record-v5` and `v6` for amend-5 and amend-6, and the readings edited by script | 2: the readings for v4 and the amendment and readings for v5 rebuilt by script from `request-record-v4`'s lines | Correctness risk, not cost: a retyped line drifts. A reading could name its line by index. |
+| G-6 The `days[*].stops[*]` projection that `--field` cannot express (dropped after run 1, repeated) | 1, 2.4 | 10, about 30: every `propose-stages` and `adjust-variant` response saved to a scratch file and projected to one row per stop | 6, about 20: all five `propose-stages` responses saved to scratch and projected, plus `plan-v2`'s stops for the report | The most frequent filter of runs 2 and 3. `--field` with a wildcard, or the response's `days` rows as a compact table |
+| G-7 Prefetch `first_line` joined to the ranking (dropped after run 1, repeated) | 1, 2.6 | 2, 15.7 (`prefetch-001.json` read whole) | 2, 3.9: the saved `prefetch-references` response walked for `first_line`s | §4.1's question needs a first line for each name. `rank-candidates` or `query-ranking` could carry it |
+| G-8 Worker sources for the report's register (dropped after run 1, repeated) | 1, 2.8 | 1, about 3 | 2, about 3 (`sources-001.json` and both worker results) | `save-report` could write the register's research rows, as it writes *Verified and leads* |
+
+Still dropped: the 1 km route profile (2.4 KB), not read in run 2.
+
 ## What it deliberately leaves out
 
 - New tools, checks or planning rules: a finding that needs code goes to the

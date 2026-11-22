@@ -289,14 +289,16 @@ is the one register PLAN.md § Planning the next slice gained after 6a.
 Built in packages 0.6.0–0.21.0 and not yet proven in a driven run. Slice 8c's
 three closing runs on 0.23.7 (`20261121T181202Z-single-day`,
 `20261121T184954Z-single-day-alt`, `20261121T192906Z-single-day`) exercised
-D-68's `ask`, D-89, the 0.19.0 examples, the D-94 brief by `ref` and the D-94
-views, whose rows are removed; the rows below were reached only in part or not
-at all. Each says what to say or set up, and what to observe; a scenario that
-proves one belongs in the regression set (§ Evaluation and agent design).
+D-89, the 0.19.0 examples, the D-94 brief by `ref` and the D-94 views, whose
+rows are removed, and D-68's `ask` but not its other branches; the rows below
+were reached only in part or not at all. Each says what to say or set up, and
+what to observe; a scenario that proves one belongs in the regression set
+(§ Evaluation and agent design).
 
 | Built in | What to do in the run | Observe |
 | --- | --- | --- |
 | D-55 (a decision carried across an edited line) | `settle-stop` a line to a place, then correct only that line's minutes in a new request version. | `resolve-stops` keeps the place (`stop_decision_carried_across_edit`, info). Changing the line's town drops it (`stop_decision_not_carried`). |
+| D-68 (the branches beside `ask`) | Give a finish that leaves less room than one buffer; in another run, agree to spare minutes and then drop the line that places them. | `suggest`, and the report may say what the room could go to. `save-plan` refuses the dropped minutes (`spare_time_not_placed`). |
 | D-72 (a lock) | At §1, state **a locked decision naming a place** ("lunch stays in the km 48 village"), not as a correction. | `resolve-stops` reads the lock as a stop, and the meal keeps its 30 minutes rather than the zero floor (D-85's lock case). |
 | D-72 (a release) | At §10, **move or release the lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
 | A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. |

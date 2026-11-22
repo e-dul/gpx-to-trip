@@ -576,6 +576,13 @@ day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
       selection. The second is smaller; the first lets `save-request` account
       for it under D-42.
 
+- [ ] **A place preference for the meal** (X-18; owner, 2026-11-22: not
+  built). `break_every.prefer` covers breaks only, so "meal breaks at shops"
+  went to `stop_preferences` in `20261121T184954Z-single-day-alt`. A `prefer`
+  would have moved nothing there: neither meal position (km 31.9, later 40.0)
+  had a shop or food in its window (km 22.3–48.0 had none). Waits for a run
+  with a shop in the window that the meal misses.
+
 - [ ] **A routed detour**: road distance from a routing engine in place of the
   straight line, an external service and a new data transfer; docs/plan/future.md
   if a run shows the lower bound misleads (D-86).

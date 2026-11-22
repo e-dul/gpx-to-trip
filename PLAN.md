@@ -106,6 +106,7 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
+8e  stabilization: checks, worker paths, rider's turn    not started
 9   the benchmark, regression coverage, testing methods      not designed
     └── 9a  V1 refocused: multi-day decided, the rest cut   draft
         └── 9b  research spends on what the day turns on  placeholder
@@ -550,9 +551,9 @@ own credentials, and recognise its limitations.
 **Slice 8c closed on 2026-11-21** (package 0.24.0), the second consolidation:
 its three closing runs found two faults fixed before the close, and moved the
 unexercised run checks to slice 9 (docs/plan/slice-9.md § *Run checks carried
-from slice 8c*). **Next: triage the closing runs' findings**
-(docs/plan/slice-8x.md, a temporary register) into the slices that fix them,
-then design slice 9. The closed slices, last 8c, are docs/plan/history.md.
+from slice 8c*). Their findings were triaged on 2026-11-22. **Next: slice 8e**
+(docs/plan/slice-8e.md), stabilization, then design slice 9. The closed
+slices, last 8c, and the triaged register are docs/plan/history.md.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
