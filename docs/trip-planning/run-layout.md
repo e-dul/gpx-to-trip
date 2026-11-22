@@ -25,7 +25,7 @@ description.
 | `input/<request>.json` | `new-run`, copied | A request file the rider wrote, where there was one; most runs are opened with a track alone |
 | `input/request-record-v<N>.json` | `save-request` | The request §1 established, with the rider's own words per field, the labelled assumptions, and what is still open — one version per correction (D-42); an `--amend` version names the one it amends in `derived_from` |
 | `input/<track>.gpx` | `new-run`, copied | The track, copied so the run survives an edit to the original |
-| `route/profile-<track>.json` | `inspect-route --run` | The per-kilometre elevation profile: ascent and descent per bin, coverage, and the unmeasured bins reported as unknown |
+| `route/profile-<track>.json` | `inspect-route --run` | The per-kilometre elevation profile: ascent and descent per bin, flat where elevation is missing, and the coverage that says where that is (D-09) |
 | `places/query-<category>-<chunk>-<NNN>.overpassql` | `find-places-along-route` | The query as sent, so what was asked can be read without re-asking |
 | `places/raw-<category>-<chunk>-<NNN>.json` | `find-places-along-route` | The Overpass response body, unaltered |
 | `places/places-<NNN>.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |

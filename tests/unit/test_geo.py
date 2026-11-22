@@ -181,12 +181,19 @@ def test_profile_span_ascent_is_the_difference_of_two_cumulative_figures():
     assert last.cumulative_ascent_m - first.cumulative_ascent_m == pytest.approx(between)
 
 
-def test_profile_is_none_without_any_elevation():
-    """An all-unknown profile would add nothing to the no_elevation finding."""
-    assert elevation_profile([Point(50.0 + i / 100, 16.0) for i in range(20)]) is None
+def test_a_profile_without_any_elevation_is_flat():
+    """D-09: the model is continuous, and the coverage says nothing was measured."""
+    profile = elevation_profile([Point(50.0 + i / 100, 16.0) for i in range(20)])
+
+    assert len(profile.bins) > 1
+    assert all((b.ascent_m, b.descent_m, b.cumulative_ascent_m) == (0, 0, 0) for b in profile.bins)
+    assert profile.ascent_m == 0.0
+    assert profile.ascent_per_km == 0.0
+    assert profile.coverage == 0.0
+    assert all(b.min_elevation_m is None for b in profile.bins)
 
 
-def test_profile_bin_without_elevation_reports_unknown_not_flat():
+def test_a_profile_bin_without_elevation_is_flat_and_keeps_the_running_total():
     points = [Point(50.0, 16.0, 100), Point(50.0005, 16.0, 140)]
     # A second kilometre of points carrying no elevation at all.
     points += [Point(50.01 + i / 1000, 16.0) for i in range(5)]
@@ -195,10 +202,42 @@ def test_profile_bin_without_elevation_reports_unknown_not_flat():
     unmeasured = [b for b in profile.bins if b.points_with_elevation == 0]
     assert unmeasured
     for bin_ in unmeasured:
-        assert bin_.ascent_m is None
-        assert bin_.net_m is None
-        assert bin_.cumulative_ascent_m is None
+        assert bin_.ascent_m == 0.0
+        assert bin_.net_m == 0.0
+        assert bin_.cumulative_ascent_m == 40.0
         assert bin_.coverage == 0.0
+
+
+@pytest.mark.parametrize(
+    "missing", [range(0), range(15), range(20, 35), range(40, 50), range(1, 50, 3), range(50)]
+)
+def test_missing_elevation_is_the_last_known_level_held_flat(missing):
+    """D-09: the same bins as a track whose gaps were filled with that level."""
+    levels = [100.0 + (i % 17) * 9 for i in range(50)]
+    track, filled = [], []
+    held = next((level for i, level in enumerate(levels) if i not in missing), 0.0)
+    for i, level in enumerate(levels):
+        known = i not in missing
+        held = level if known else held
+        track.append(Point(50.0 + i * 0.0045, 16.0, level if known else None))
+        filled.append(Point(50.0 + i * 0.0045, 16.0, held))
+
+    profile = elevation_profile(track)
+    flat = elevation_profile(filled)
+
+    assert [b.ascent_m for b in profile.bins] == [b.ascent_m for b in flat.bins]
+    assert profile.ascent_m == pytest.approx(elevation_stats(track).ascent_m)
+
+
+def test_a_bin_holding_no_point_is_not_missing_climbing():
+    """Every point has elevation, two kilometres apart: the total is the track's."""
+    points = [Point(50.0 + i * 0.018, 16.0, 100.0 + i * 30) for i in range(10)]
+
+    profile = elevation_profile(points, bin_km=1.0)
+
+    assert any(b.point_count == 0 for b in profile.bins)
+    assert all(b.ascent_m >= 0 for b in profile.bins)
+    assert profile.ascent_m == pytest.approx(270.0)
 
 
 def test_profile_reports_the_steepest_bin_and_average_gradient():

@@ -21,8 +21,8 @@ day's stop time is what its stops take; ``derived_total_minutes`` and
 ``rounding_min`` keep the rule's figure, and a break that rounds to nothing
 raises ``rest_stops_rounded_away``. ``check_limits`` returns ``Issue``s with
 the severity that is the point -- ``warning`` for a preference, ``error`` for a
-hard limit (D-03) -- and the limit and value in ``detail``; ``ascent_m=None``
-against a hard ascent limit is ``max_ascent_unverifiable`` rather than a pass.
+hard limit (D-03) -- and the limit and value in ``detail``; an ``ascent_m``
+nobody defined is considered flat, with a ``no_elevation`` warning (D-09).
 """
 
 from __future__ import annotations
@@ -66,18 +66,18 @@ class Leg:
     totals and different final hours. A sequence of legs can say, to whatever
     resolution the caller supplies them at.
 
-    ``ascent_m`` of None means the climbing in this stretch is unmeasured. It is
-    never read as flat ground (D-04).
+    ``ascent_m`` is the profile's, which is flat where elevation is missing
+    (D-09).
     """
 
     from_km: float
     to_km: float
-    ascent_m: float | None
+    ascent_m: float
 
     def __post_init__(self) -> None:
         if self.to_km < self.from_km:
             raise ValueError("A leg cannot end before it starts")
-        if self.ascent_m is not None and self.ascent_m < 0:
+        if self.ascent_m < 0:
             raise ValueError("ascent_m must not be negative")
 
     @property
@@ -102,7 +102,7 @@ class StopPlan:
     stops: list[dict[str, Any]]
     activity_h: float
     counted_h: float
-    counted_ascent_m: float | None
+    counted_ascent_m: float
     # What the rule produced before the stops were rounded to the minute, and
     # the difference. The day's budget is the rounded figure, because that is
     # what the stops tell the rider to take; this is kept so the derivation can
@@ -154,9 +154,6 @@ def derive_stop_plan(
     last stop placed, whatever it was, while the next meal counts from the
     last meal. The budget is computed before the merge, so a merge cannot
     hide a shortfall against it.
-
-    Where the climbing inside the counted stretch is unmeasured, it adds no
-    surcharge and ``counted_ascent_m`` stays None (D-04).
     """
     pacing = pacing or TripPacing()
     speed = pacing.speed
@@ -170,10 +167,7 @@ def derive_stop_plan(
 
     findings: list[Issue] = []
     budget_minutes = rest.rest_minutes_per_hour * counted_h
-    if counted_ascent_m is not None:
-        budget_minutes += rest.rest_minutes_per_ascent_step * (
-            counted_ascent_m / rest.ascent_step_m
-        )
+    budget_minutes += rest.rest_minutes_per_ascent_step * (counted_ascent_m / rest.ascent_step_m)
 
     marks = _merge_marks(legs, leg_times, activity_h, counted_h, pacing, additions)
     if (
@@ -727,10 +721,8 @@ def _rule_stop(
     return stop
 
 
-def _ascent_within(
-    legs: Sequence[Leg], leg_times: Sequence[float], counted_h: float
-) -> float | None:
-    """Climbing inside the first ``counted_h`` of riding, None where any is unmeasured.
+def _ascent_within(legs: Sequence[Leg], leg_times: Sequence[float], counted_h: float) -> float:
+    """Climbing inside the first ``counted_h`` of riding.
 
     A leg only partly inside the counted stretch contributes that fraction of
     its climbing, which assumes the climb is spread evenly within the leg. The
@@ -742,8 +734,6 @@ def _ascent_within(
         if remaining <= 0:
             break
         share = 1.0 if leg_time <= remaining else remaining / leg_time
-        if leg.ascent_m is None:
-            return None
         total += leg.ascent_m * share
         remaining -= leg_time
     return total
@@ -818,12 +808,6 @@ def criterion_sentence(criterion: dict[str, Any], at_km: float | None) -> str:
             f"{opening} The terrain it follows is not resolved at this day's resolution, so "
             "nothing here says whether it comes after a climb."
         )
-    if terrain["ascent_m"] is None:
-        return (
-            f"{opening} The climbing over the km {terrain['from_km']:.1f}-"
-            f"{terrain['to_km']:.1f} before it is unmeasured, so whether it follows a climb "
-            "is unknown rather than no."
-        )
     steepest = terrain["steepest_leg"]
     detail = (
         f" steepest kilometre km {steepest['from_km']:.0f}-{steepest['to_km']:.0f} at "
@@ -844,10 +828,7 @@ def _ascent_between(
 ) -> dict[str, Any] | None:
     """The climbing over a stretch, and the steepest leg inside it.
 
-    None where the legs cannot describe the stretch at all. A leg with
-    unmeasured climbing makes the total unknown rather than smaller (D-04),
-    because a stretch summed over the measured legs alone would understate it
-    and read as flatter ground.
+    None where the legs cannot describe the stretch at all.
     """
     if to_km is None or not legs or to_km <= from_km:
         return None
@@ -859,20 +840,11 @@ def _ascent_between(
     inside = [leg for leg in legs if leg.from_km >= from_km and leg.to_km <= to_km]
     if not inside:
         return None
-    measured = [leg for leg in inside if leg.ascent_m is not None]
-    if len(measured) != len(inside):
-        return {
-            "from_km": inside[0].from_km,
-            "to_km": inside[-1].to_km,
-            "ascent_m": None,
-            "steepest_leg": None,
-            "legs": len(inside),
-        }
-    steepest = max(measured, key=lambda leg: leg.ascent_m or 0.0)
+    steepest = max(inside, key=lambda leg: leg.ascent_m)
     return {
         "from_km": inside[0].from_km,
         "to_km": inside[-1].to_km,
-        "ascent_m": sum(leg.ascent_m or 0.0 for leg in inside),
+        "ascent_m": sum(leg.ascent_m for leg in inside),
         "steepest_leg": {
             "from_km": steepest.from_km,
             "to_km": steepest.to_km,
@@ -1082,7 +1054,7 @@ def evaluate_day(
     """Build the time budget for one riding day and check it against ``limits``.
 
     The day budget covers riding time, stops, and buffer. ``ascent_m`` of None
-    means the ascent is unknown: it stays None and adds no time (D-04).
+    means no ascent was defined: the day is considered flat, warned of (D-09).
 
     The day's stop time is one budget plus the additions named beside it
     (D-38). The budget is ``stop_plan.total_minutes`` where a plan is given and
@@ -1534,31 +1506,29 @@ def check_limits(
             )
         )
 
-    if limits.max_ascent_m is not None:
-        if ascent_m is None:
-            violations.append(
-                Issue(
-                    code="max_ascent_unverifiable",
-                    severity="warning",
-                    message=(
-                        f"A hard ascent limit of {limits.max_ascent_m:.0f} m is set, but the "
-                        "ascent for this day is unknown, so compliance cannot be checked."
-                    ),
-                    detail={"limit": limits.max_ascent_m, "actual": None},
-                )
+    if ascent_m is None:
+        violations.append(
+            Issue(
+                code="no_elevation",
+                severity="warning",
+                message=(
+                    "No ascent is defined for this day: its elevation profile is missing and "
+                    "is considered flat."
+                ),
             )
-        elif ascent_m > limits.max_ascent_m:
-            violations.append(
-                Issue(
-                    code="max_ascent_exceeded",
-                    severity="error",
-                    message=(
-                        f"Ascent {ascent_m:.0f} m exceeds the hard limit of "
-                        f"{limits.max_ascent_m:.0f} m."
-                    ),
-                    detail={"limit": limits.max_ascent_m, "actual": ascent_m},
-                )
+        )
+    if limits.max_ascent_m is not None and (ascent_m or 0.0) > limits.max_ascent_m:
+        violations.append(
+            Issue(
+                code="max_ascent_exceeded",
+                severity="error",
+                message=(
+                    f"Ascent {ascent_m:.0f} m exceeds the hard limit of "
+                    f"{limits.max_ascent_m:.0f} m."
+                ),
+                detail={"limit": limits.max_ascent_m, "actual": ascent_m},
             )
+        )
 
     if limits.max_day_duration_h is not None and total_time_h > limits.max_day_duration_h:
         violations.append(

@@ -73,8 +73,8 @@ class DayCharacteristics(StrictModel):
     ascent_vs_mean_m: float | None = Field(
         default=None,
         description=(
-            "The day's ascent less the route's mean ascent per day. None where any of the "
-            "day's climbing is unmeasured."
+            "The day's ascent less the route's mean ascent per day, both the profile's, "
+            "flat where elevation is missing (D-09)."
         ),
     )
     steepest_from_km: NonNegativeFloat | None = None
@@ -128,18 +128,16 @@ class StageVariant(StrictModel):
     )
     days: list[DayPlan]
     day_characteristics: list[DayCharacteristics]
-    meets_hard_limits: bool | None = Field(
-        default=None,
+    meets_hard_limits: bool = Field(
         description=(
-            "False where any day breaks a hard limit; None where none does but one could "
-            "not be checked -- an unmeasured climb under an ascent limit; "
-            "True only where every day was checked and passed. Never a pass by default."
+            "False where any day breaks a hard limit, True where none does, checked on the "
+            "profile as modelled (D-09). Never a pass by default."
         ),
     )
     longest_day_km: NonNegativeFloat | None = None
     longest_riding_day_h: NonNegativeFloat | None = Field(
         default=None,
-        description="The longest riding day. Unknown climbing adds no time to it (D-04).",
+        description="The longest riding day.",
     )
     max_preferred_delta_km: NonNegativeFloat | None = Field(
         default=None,
@@ -167,7 +165,7 @@ class StageProposal(StrictModel):
     minimum_days: dict[str, PositiveInt | None] = Field(
         description=(
             "Per hard limit, the fewest days an even split meets it with; None where it "
-            "cannot be known (an ascent limit over unmeasured climbing)."
+            "cannot be known (no day count searched meets it)."
         )
     )
     day_counts: list[PositiveInt]

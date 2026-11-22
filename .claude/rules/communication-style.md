@@ -38,12 +38,12 @@ Use the repository's terms as the repository uses them; they are load-bearing.
 
 **Good:**
 > **Changes:**
-> - `ascent_m=None` against a hard limit now yields `max_ascent_unverifiable` instead of passing (R-02: an uncheckable limit must surface).
+> - `buffer_h=None` against a hard time limit now yields `max_day_duration_unverifiable` instead of passing (R-02: an uncheckable limit must surface).
 >
 > ```python
-> # src/gpx_to_trip/schedule.py
-> if limits.max_ascent_m is not None and ascent_m is None:
->     issues.append(Issue("max_ascent_unverifiable", "error", ...))
+> # src/gpx_to_trip/validate.py
+> if buffer_h is None and time_limit_set and not time_limit_exceeded:
+>     found.append(Issue("max_day_duration_unverifiable", "warning", ...))
 > ```
 >
 > **Review:** `uv run pytest` passed; `uv run ruff check .` clean.

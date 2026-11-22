@@ -20,9 +20,7 @@ a wrong measurement.
 
 The exclusion of the final hour is applied along the track, not to the day's
 totals, because a day that climbs early and descends to the finish and a day
-that climbs at the end have the same totals and different final hours. Where
-the climbing inside the counted stretch is unmeasured, it adds no surcharge
-and the counted ascent stays null (D-04).
+that climbs at the end have the same totals and different final hours.
 
 **The budget is the breaks'; the meal sits beside it.** A meal served out of
 the budget first, on the reasoning that eating is resting, turned a rider's
@@ -145,8 +143,6 @@ rider has not reached, and prorating it would assume the climbing inside it is
 spread evenly, which the leg does not say. A day supplied as bare figures has
 one leg, no leg fits inside any stretch, and the stop says its terrain is
 unresolved rather than reporting the whole day's climbing as what it follows.
-Where a leg inside the stretch has unmeasured climbing the total is unknown
-rather than smaller (D-04), and the note says "unknown rather than no".
 
 **A matched stop keeps its criterion.** The placement step rewrites a stop whole
 (D-25), and the note it writes now opens with what placed the stop before

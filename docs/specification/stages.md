@@ -119,10 +119,10 @@ setting, not a rider fact); an adjustment reuses the proposal's pacing.
   own legs, the rider's resolved stops at their minutes (zero, and saying so,
   where none were given), the buffer, and the overnight detour folded in
   (D-49). Its `schedule` carries the violations; `day_characteristics` carry
-  the figures a day is compared by. Unmeasured climbing adds no time and
-  leaves only an ascent limit unverifiable (D-04).
+  the figures a day is compared by. Its climbing is the profile's, flat
+  where elevation is missing (D-09).
 - **Every variant is returned**, a violating one included: `meets_hard_limits`
-  is True, None (a limit could not be checked) or False, compliant variants
+  is True or False, compliant variants
   first. One summary issue answers the call's question: a warning where some
   variants break a hard limit, an error (exit 3) where none meets them, naming
   the closest miss — every variant still in the document. A variant is a
@@ -318,7 +318,7 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   least one buffer is `ask`: the rider is asked whether to fill it (procedure
   §4.1). Room under one buffer is `suggest`: close to the contingency, and the
   report may say what it could go to. No room is no entry — the limit check
-  speaks. Unknown climbing adds no time to the day it is read on (D-04).
+  speaks.
 - **The question is whether, not where.** How much a day holds is the rider's;
   where the time goes is the agent's proposal at §6, first the dense stretch
   the day ends in. A conflict a filled hour causes is reported when it happens,

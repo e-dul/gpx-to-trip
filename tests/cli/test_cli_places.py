@@ -492,30 +492,53 @@ def test_the_route_table_leaves_the_route_steps_profile_alone(
     assert [b["ascent_m"] for b in terrain["bins"]] == [b["ascent_m"] for b in measured["bins"]]
 
 
-def test_a_track_without_elevation_says_why_there_is_no_route_table(capsys, tmp_path, monkeypatch):
-    """Counts with no terrain would be half a table presented as a whole one."""
+@pytest.mark.parametrize("case", ["none", "partial", "sparse"])
+def test_a_track_with_missing_elevation_is_staged_and_checked_as_flat(
+    capsys, tmp_path, monkeypatch, case
+):
+    """D-09, through the real profile: the day's climbing is the one inspect-route reports."""
     _fake_overpass(monkeypatch)
-    flat = tmp_path / "no-elevation.gpx"
-    flat.write_text(
-        '<?xml version="1.0"?><gpx version="1.1" creator="t"><trk><trkseg>'
-        + "".join(f'<trkpt lat="{49.0 + i * 0.01:.4f}" lon="20.0"></trkpt>' for i in range(40))
-        + "</trkseg></trk></gpx>",
+    trackpoints = []
+    for i in range(40):
+        lat, level = 49.0 + i * (0.018 if case == "sparse" else 0.006), 100 + (i % 11) * 25
+        measured = case == "sparse" or (case == "partial" and not 10 <= i < 18)
+        ele = f"<ele>{level}</ele>" if measured else ""
+        trackpoints.append(f'<trkpt lat="{lat:.4f}" lon="20.0">{ele}</trkpt>')
+    track = tmp_path / "gaps.gpx"
+    track.write_text(
+        '<?xml version="1.0"?>'
+        '<gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1">'
+        f"<trk><trkseg>{''.join(trackpoints)}</trkseg></trk></gpx>",
         encoding="utf-8",
     )
-    run = _wanting(capsys, tmp_path, "water")
-
-    code, envelope = _run(
-        capsys,
-        "find-places-along-route",
-        str(flat),
-        "--run",
-        run,
+    run = _new_run(capsys, tmp_path)
+    trip = TripRequest(
+        title="Test",
+        track=str(track),
+        default_start_time="07:00",
+        days=1,
+        limits={"max_ascent_m": 3000, "max_day_duration_h": 14},
+    )
+    open_run(run).write_revision(
+        "request-record",
+        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        directory="input",
     )
 
-    assert code == EXIT_OK
-    assert envelope["data"]["route_bins"] is None
-    assert _issue(envelope, "route_bins_without_elevation")["severity"] == "info"
-    assert not list((Path(run) / "places").glob("route-bins-*.json"))
+    _, inspected = _run(capsys, "inspect-route", str(track), "--run", run)
+    _, found = _run(capsys, "find-places-along-route", str(track), "--run", run)
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
+
+    warned = {"none": "no_elevation", "partial": "partial_elevation"}.get(case)
+    elevation = {"no_elevation", "partial_elevation"} & _issue_codes(inspected)
+    assert elevation == ({warned} if warned else set())
+    assert found["data"]["route_bins"]["bin_count"] > 1
+    assert code == EXIT_OK, proposed
+    variant = proposed["data"]["variants"][0]
+    assert variant["meets_hard_limits"] is True
+    ascent = variant["days"][0]["ascent_m"]
+    assert ascent == pytest.approx(inspected["data"]["ascent_m"], abs=1.0)
+    assert (ascent == 0.0) == (case == "none")
 
 
 def test_a_second_search_is_its_own_pass_and_destroys_nothing(

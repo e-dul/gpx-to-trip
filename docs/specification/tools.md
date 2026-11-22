@@ -104,13 +104,10 @@ Reason: R-02. Collapsing the two would make a hard limit silently relaxable.
 
 ### D-04 — Unknown values are never defaulted to zero
 
-Absent elevation yields no ascent figure and a finding, not a flat route. A
-hard ascent limit that cannot be checked yields `max_ascent_unverifiable`.
-
-**Unknown ascent adds no time** (owner, 2026-11-22): the riding penalty and
-the surcharge are left out, the ascent stays null, and only an ascent limit is
-unverifiable. Rejected: an unverifiable time limit and "optimistic" labels,
-noise beside the buffer (5–20 min in the recorded plans measured).
+A figure nobody gave or measured is null, and a check that cannot read one
+says so rather than passing: a day that records no buffer leaves its time
+limit unverifiable (D-74). Missing elevation is the one modelled value: the
+profile is flat there, and a warning and the coverage say so (D-09).
 
 Reason: R-05. A zero that means "unknown" becomes fabricated certainty once it
 reaches a report.

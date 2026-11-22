@@ -351,7 +351,7 @@ implementation:
 | `test_example_tracks_have_no_point_timestamps` | If this ever fails, the speed model is no longer the only option. |
 | `test_consecutive_slices_join_without_gap` | Day exports must not lose route at boundaries. |
 | `test_preference_breach_is_a_warning_not_an_error` | R-02. |
-| `test_unknown_ascent_against_a_hard_ascent_limit_is_unverifiable` | An uncheckable limit must surface, not pass. |
+| `test_missing_elevation_is_the_last_known_level_held_flat` | D-09. One continuous profile; a gap is never a case downstream. |
 | `test_overnight_area_has_no_field_for_a_specific_property` | R-04, enforced at the model level. |
 | `test_duration_limit_is_rechecked_from_the_plans_own_numbers` | Validation must not trust a stored schedule. |
 | `test_dangling_source_reference_fails` | A citation pointing at nothing is worse than no citation. |

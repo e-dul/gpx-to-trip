@@ -1,6 +1,6 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: group 1 built** (2026-11-22, package 0.25.0; § Group 1 as built),
+**Status: group 1 built** (2026-11-22, package 0.26.0; § Group 1 as built),
 group 2 next. Opened 2026-11-22 (owner). Its scope and designs are
 decided (owner, 2026-11-22, after each task was checked against the code and
 replayed; task 18 added the same day), with no question open in them. It runs
@@ -48,10 +48,9 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
      today).
    - A missing buffer makes a hard time limit unverifiable: a warning where
      such a limit is set. It is not zero.
-   - An unknown ascent adds no time and blocks no time limit, in the proposal
-     and the check alike (owner, 2026-11-22, reversing N-3's fix): its
-     verdict, its labels and `spare_time`'s `unknown` go. D-04, D-14, D-57 and
-     D-68 are amended.
+   - Missing elevation is flat in the profile and an undefined ascent is
+     flat, each with a warning, so no limit has a case for it (owner,
+     2026-11-22, reversing N-3's fix; 0.26.0). D-09 holds the rule.
    - A known lower bound already past the limit still fails.
    - An unverifiable limit is worded as one. Today it reads "Hard limits are
      respected, but 1 preferences are exceeded".
@@ -59,7 +58,7 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
 
    *Done when* a regression test fails each reproduced case on the old code
    (the detours, the buffer, the wording), one holds the lower bound, and one
-   holds an unknown ascent's time to the time without that component.
+   holds a track with gaps to the same profile as that track filled flat.
 2. **Worker results inside the run, the hook confined to it** (X-11, N-2).
    - The path is `runs/<run>/workers/inbox/<worker>-plan-<N>.json`.
    - The hook anchors reads and writes to the project and to a run that is
@@ -372,7 +371,7 @@ Replayed offline on copies of runs 1–3, 0.24.0 against 0.25.0.
 
 | Task | Before | After |
 |---|---|---|
-| 1 | six plans 1.7–14.4 min short of their day; run 3 v2 passes 16:43, and 16:15 with no buffer; run 2 v1 passes 16:30 with no ascent | 0.0 min; 16:43 fails; no buffer warns at 16:15 and fails at 12:00; no ascent fails at 16:30 by the detours alone, and passes at 16:40–16:50 |
+| 1 | six plans 1.7–14.4 min short of their day; run 3 v2 passes 16:43, and 16:15 with no buffer; run 2 v1 passes 16:30 with no ascent | 0.0 min; 16:43 fails; no buffer warns at 16:15 and fails at 12:00; no ascent is checked as flat, with a warning (0.26.0) |
 | 3 | `amend_change_unaccounted` | saved |
 | 5 | no day issues, `sunset` alone; no track: `ok` | both, +13–16% response bytes on single-day runs; no track: `request_track_unreadable` |
 | 18 | run 1's Żabka 14:09, `open` | 15:39; closing 15:00 it is `shut`, with the warning in the day's row |
@@ -402,11 +401,6 @@ Seen, not built:
   proposal times and limits: task 1's gap, on multi-day plans.
 - A soft finish over an unknown buffer still reads as respected: task 1
   names hard limits.
-- A day with a gap in its elevation is timed two ways: its stops' marks and
-  arrivals with the measured bins' climbing, its total without any. On a
-  synthetic 60 km day at 12 m/km with one unknown km, the last stop is reached
-  14:31 and the riding ends 13:49. A bin's `riding_min` is null there as well
-  (D-23), and nothing reads it.
 - A zero cached unconfirmed before 0.25.0 is served up to seven days.
   `--refresh` clears one; a cache-format bump would empty the replays' cache.
 - `query-places`' stretch view counts a failed category as unserved beside
@@ -464,7 +458,7 @@ dialogue inside and no worker file beside the run.
 | X-31 | **`stated.mandatory_stops` is one string for every line.** With five lines, each with its question and reply, the quotes are joined by `\|` in one string, which cannot be read back per line. | 3 | Related to G-5: a line could be keyed by index. Checked 2026-11-22: an amendment to any line drops the whole quote (`amend_record`), so the coordinator writes all of it again. In run 3 the meal's unchanged quote lost «(project default 30 min)» at v3 and two of its three offered options at v4, and v5 still holds the dropped village's pick. |
 | N-1 | `hard_limits_respected` reads a missing `buffer_h` as zero (`_stored_float`, `default=0.0`). | check of 2026-11-22 | Reproduced on run 3's plan v2: with the buffer removed, a 16:15 maximum passes on a day ending 16:47. Whether `save-plan` can write such a plan is not checked. |
 | N-2 | The workers' path hook is not confined to the project or the run: `fnmatch`'s `*` crosses `/`. | check of 2026-11-22 | The sights worker's hook allows a write to `/tmp/any-results/research-sights-x.json` and to another run's results, and a read of another run's brief. The hook knows the worker and not its run, so two open runs would still share access after task 2. |
-| N-3 | `hard_limits_respected` passes a time limit on a day whose ascent is unknown. | check of 2026-11-22 | Reproduced on run 2's plan v1 with a 16:30 maximum: *fail* with the ascent, *pass* with `ascent_m` null. `propose-stages` reports the same day `max_day_duration_unverifiable`. Not a fault (owner, 2026-11-22): an unknown ascent adds no time (task 1, D-04). |
+| N-3 | `hard_limits_respected` passes a time limit on a day whose ascent is unknown. | check of 2026-11-22 | Reproduced on run 2's plan v1 with a 16:30 maximum: *fail* with the ascent, *pass* with `ascent_m` null. `propose-stages` reports the same day `max_day_duration_unverifiable`. Not a fault (owner, 2026-11-22): missing elevation is flat, with a warning (task 1, D-09). |
 | N-4 | A settle has no window. A-18 says the window bounds where a named break may settle, and only `move` enforces it. | check of 2026-11-22 | Reproduced on run 2 at stages v6: the km 21.6 rest settled onto km 82.7 with `ok` and no issue, the longest gap between stops going from 24.7 to 38.4 km. |
 | N-5 | `close-run` takes any earlier successful `validate-plan`, so a last plan that fails, or was never validated, closes `complete`. | check of 2026-11-22 | Reproduced on run 3. No recorded close did it: all 22 planning closes followed a successful validation of the last saved plan. Not a fault (owner): `complete` says the work is done and not what the verdict was. |
 | N-6 | `save-research-plan` crashes where two topics have no candidates (`AttributeError` in `_write_not_delegated`). | check of 2026-11-22 | Reproduced on run 1's draft: the plan is saved with one result of two and no briefs, and the merge then refuses. The test holds one such topic. Renaming the loop's variable fixed it in scratch. |

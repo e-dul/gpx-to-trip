@@ -148,23 +148,17 @@ def _handle_inspect_route(args: argparse.Namespace) -> Result:
     data.pop("findings")
 
     issues = list(summary.findings)
-    if data["profile"] is not None:
-        detail, detail_issue = _write_profile(summary, args)
-        data["profile"]["detail"] = detail
-        if detail_issue is not None:
-            issues.append(detail_issue)
+    detail, detail_issue = _write_profile(summary, args)
+    data["profile"]["detail"] = detail
+    if detail_issue is not None:
+        issues.append(detail_issue)
 
-    ascent = (
-        f"{summary.ascent_m:.0f} m ascent"
-        if summary.ascent_m is not None
-        else "ascent unknown (no elevation data)"
-    )
+    ascent = f"{summary.ascent_m:.0f} m ascent"
+    if summary.elevation_coverage < 1.0:
+        missing = "partial" if summary.elevation_coverage else "no"
+        ascent += f" ({missing} elevation data, considered flat where missing)"
     profile = summary.profile
-    shape = (
-        f" {profile.ascent_per_km:.0f} m/km"
-        if profile is not None and profile.ascent_per_km is not None
-        else ""
-    )
+    shape = f" {profile.ascent_per_km:.0f} m/km" if profile.ascent_per_km is not None else ""
     message = (
         f"{summary.name or 'Route'}: {summary.distance_km:.1f} km, {ascent},"
         f"{shape}, {summary.point_count} points."
@@ -188,9 +182,6 @@ def _write_profile(
     summary, for the same reason a lost run-log entry is (D-06a).
     """
     profile = summary.profile
-    if profile is None:
-        return None, None
-
     document = {
         "source_path": summary.source_path,
         "name": summary.name,

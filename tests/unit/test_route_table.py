@@ -19,14 +19,14 @@ from gpx_to_trip.route_table import (
 # --- the joined per-bin table ------------------------------------------------
 
 
-def _profile_bin(from_km: float, to_km: float, ascent_m: float | None, cumulative=None):
+def _profile_bin(from_km: float, to_km: float, ascent_m: float, cumulative: float = 0.0):
     return ProfileBin(
         from_km=from_km,
         to_km=to_km,
         point_count=10,
-        points_with_elevation=10 if ascent_m is not None else 0,
+        points_with_elevation=10,
         ascent_m=ascent_m,
-        descent_m=0.0 if ascent_m is not None else None,
+        descent_m=0.0,
         min_elevation_m=None,
         max_elevation_m=None,
         cumulative_ascent_m=cumulative,
@@ -139,18 +139,16 @@ def test_the_view_times_each_bin_at_the_trips_own_pace():
     assert default[0].riding_min == pytest.approx(33.0)
 
 
-def test_an_unmeasured_bin_is_unknown_only_where_the_model_reads_the_climbing():
-    """Replaces D-23's running total: one gap no longer blanks every later bin."""
+def test_a_bin_with_no_ascent_defined_is_timed_flat():
+    """D-09: every bin has a riding time, under either model."""
     rows = _rows(10.0, None, 10.0)
 
     default = route_view(rows, SpeedModel())
     stated = route_view(rows, SpeedModel(avg_speed_kmh=18.0))
 
-    assert [b.riding_min is None for b in default] == [False, True, False]
-    # A stated average does not read the climbing, so the gap does not hide time
-    # (A-05a) -- and its unknown ascent is still unknown, never zero.
-    assert all(b.riding_min is not None for b in stated)
-    assert stated[1].ascent_m is None
+    assert default[1].ascent_m == 0.0
+    assert default[1].riding_min == pytest.approx(60.0 / 16.0)
+    assert stated[1].riding_min == pytest.approx(60.0 / 18.0)
 
 
 def test_the_view_carries_each_bins_nearest_overnight_offset():

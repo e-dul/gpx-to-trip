@@ -274,7 +274,7 @@ a start and a finish.
   `validate-plan`'s `hard_limits_respected`. A finish at or before the start is
   the next day's.
 - **The check reads the whole day** (owner, 2026-11-22). The stops' detours
-  count as riding (D-86) and unknown ascent adds no time (D-04). A missing
+  count as riding (D-86). A missing
   buffer is not zero: past a hard time limit without it the day fails, and
   inside one the limit is unverifiable, a warning worded as one and never as
   a limit respected. Six recorded plans were rechecked

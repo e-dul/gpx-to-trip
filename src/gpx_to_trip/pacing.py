@@ -24,7 +24,7 @@ figures that built it.
 that average and the ascent carries no penalty, because a rider's own average
 over their own terrain contains it (A-05a); its ``assumptions()`` then carry
 that speed and not the two parameters, so one model's figures cannot be read as
-the other's. Under either model an unknown ascent adds no time (D-04).
+the other's. Under either model an ascent nobody gave is flat (D-09).
 """
 
 from __future__ import annotations
@@ -107,16 +107,6 @@ class SpeedModel:
     def model_name(self) -> str:
         """Which of the two models this is, named the same way everywhere."""
         return self.STATED_AVERAGE_NAME if self.avg_speed_kmh is not None else self.name
-
-    @property
-    def reads_ascent(self) -> bool:
-        """Whether this model's riding time depends on the climbing.
-
-        A stated average does not (A-05a), so a stretch whose climbing is
-        unmeasured still has a riding time of its own in the route view; under
-        the default model that bin's is None (D-23).
-        """
-        return self.avg_speed_kmh is None and self.ascent_penalty_h_per_1000m > 0
 
     def riding_time_h(self, distance_km: float, ascent_m: float | None) -> float:
         """Estimated riding time in hours, excluding stops and buffer."""

@@ -460,8 +460,8 @@ def _check_trip_is_continuous(plan: Plan) -> CheckResult:
 def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     """Re-check every day against the request's limits, independent of stored output.
 
-    The day's time holds its stops' detours as riding (D-86). Unknown ascent
-    adds no time (D-04). A missing buffer is neither zero nor a pass: the day
+    The day's time holds its stops' detours as riding (D-86). An ascent not
+    defined is considered flat and warned of (D-09). A missing buffer is neither zero nor a pass: the day
     without it fails where it is past a time limit and is unverifiable where
     it is not (D-74).
 
@@ -482,6 +482,7 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
     unverifiable: list[dict[str, Any]] = []
+    flat: list[dict[str, Any]] = []
     off_ride: list[dict[str, Any]] = []
     models: dict[int, str] = {}
 
@@ -542,8 +543,10 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
             entry = {"day": day.day, **asdict(violation)}
             if violation.severity == "error":
                 errors.append(entry)
-            elif violation.code in ("max_ascent_unverifiable", "max_day_duration_unverifiable"):
+            elif violation.code == "max_day_duration_unverifiable":
                 unverifiable.append(entry)
+            elif violation.code == "no_elevation":
+                flat.append(entry)
             elif violation.severity == "warning":
                 warnings.append(entry)
 
@@ -556,11 +559,12 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
                 "violations": errors,
                 "preference_violations": warnings,
                 "unverifiable_limits": unverifiable,
+                "considered_flat": flat,
                 "off_ride_activities": off_ride,
                 "speed_models": models,
             },
         )
-    if unverifiable or warnings:
+    if unverifiable or warnings or flat:
         if unverifiable:
             message = (
                 f"{len(unverifiable)} hard limit check(s) could not be made, so whether the "
@@ -572,11 +576,15 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
                     else ""
                 )
             )
-        else:
+        elif warnings:
             message = (
                 f"Hard limits are respected, but {len(warnings)} preferences are exceeded "
                 "and need an explanation."
             )
+        else:
+            message = "All recorded limits and preferences are respected."
+        if flat:
+            message += "".join(f" Day {entry['day']}: {entry['message']}" for entry in flat)
         return CheckResult(
             "hard_limits_respected",
             "warn",
@@ -584,6 +592,7 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
             {
                 "preference_violations": warnings,
                 "unverifiable_limits": unverifiable,
+                "considered_flat": flat,
                 "off_ride_activities": off_ride,
                 "speed_models": models,
             },

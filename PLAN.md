@@ -408,9 +408,10 @@ Slice 12 (docs/plan/slice-12.md), on slice 11's content core and map.
       no write to a plan. Anything shown comes from an artifact, the boundary
       D-06c draws for notes.
 - [ ] Draw the searched corridor and the service gaps explicitly, and show
-      unmeasured elevation as unknown rather than flat. A blank region of a map
-      reads as "nothing is there" when it means "nothing was searched", which
-      is D-04's rule with more at stake than in text.
+      where elevation was not measured, which the model counts flat (D-09).
+      A blank region of a map reads as "nothing is there" when it means
+      "nothing was searched", which is D-04's rule with more at stake than in
+      text.
 - [ ] Attribute OpenStreetMap contributors (ODbL, D-11). The map is offline
       SVG with no tiles, so opening a page discloses no location; a basemap is
       V2.
@@ -497,7 +498,7 @@ own credentials, and recognise its limitations.
 its three closing runs found two faults fixed before the close, and moved the
 unexercised run checks to slice 9 (docs/plan/slice-9.md § *Run checks carried
 from slice 8c*). Their findings were triaged on 2026-11-22. **Next: slice 8e**
-(docs/plan/slice-8e.md), stabilization, its group 1 built (package 0.25.0) and
+(docs/plan/slice-8e.md), stabilization, its group 1 built (package 0.26.0) and
 group 2 next, then design slice 9. The closed
 slices, last 9a, and the triaged register are docs/plan/history.md.
 

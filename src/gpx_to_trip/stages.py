@@ -122,8 +122,7 @@ class Span:
 
     The closest existing type is :class:`~gpx_to_trip.schedule.Leg`, and it
     cannot hold the invariant this exists for: **the bins a day covers**, so
-    its climbing is known only where every bin's is and its final hour can be
-    found along it.
+    its climbing is the sum of theirs and its final hour can be found along it.
     """
 
     bins: tuple[ViewBin, ...]
@@ -141,10 +140,8 @@ class Span:
         return self.to_km - self.from_km
 
     @property
-    def ascent_m(self) -> float | None:
-        if any(b.ascent_m is None for b in self.bins):
-            return None
-        return sum(b.ascent_m or 0.0 for b in self.bins)
+    def ascent_m(self) -> float:
+        return sum(b.ascent_m for b in self.bins)
 
     def legs(self) -> list[Leg]:
         return [Leg(b.from_km, b.to_km, b.ascent_m) for b in self.bins]
@@ -176,7 +173,7 @@ def overnight_areas(view: Sequence[ViewBin]) -> list[StageArea]:
 # --- how many days -------------------------------------------------------------
 
 
-def _fits_duration(span_km: float, ascent_m: float | None, pacing: TripPacing, limit_h: float):
+def _fits_duration(span_km: float, ascent_m: float, pacing: TripPacing, limit_h: float):
     legs = [Leg(0.0, span_km, ascent_m)]
     plan = derive_stop_plan(legs, pacing)
     load = day_load(span_km, ascent_m, pacing=pacing, stop_plan=plan)
@@ -192,8 +189,8 @@ def minimum_days(
     """Per hard limit, the fewest days an even split of the route meets it with.
 
     Distance and ascent give true lower bounds; duration is an estimate from an
-    even split. An ascent limit over climbing that is not all measured is None:
-    the minimum cannot be known, and is not taken from the part that was.
+    even split. The climbing is the profile's, flat where elevation is missing
+    (D-09).
     """
     whole = Span(tuple(view))
     total_km, total_ascent = whole.distance_km, whole.ascent_m
@@ -201,13 +198,11 @@ def minimum_days(
     if limits.max_distance_km:
         minimum["max_distance_km"] = max(1, ceil(total_km / limits.max_distance_km))
     if limits.max_ascent_m:
-        minimum["max_ascent_m"] = (
-            None if total_ascent is None else max(1, ceil(total_ascent / limits.max_ascent_m))
-        )
+        minimum["max_ascent_m"] = max(1, ceil(total_ascent / limits.max_ascent_m))
     if limits.max_day_duration_h:
         found = None
         for days in range(1, MAX_MINIMUM_SEARCH + 1):
-            ascent = None if total_ascent is None else total_ascent / days
+            ascent = total_ascent / days
             if _fits_duration(total_km / days, ascent, pacing, limits.max_day_duration_h):
                 found = days
                 break
@@ -218,7 +213,7 @@ def minimum_days(
     if window is not None:
         found = None
         for days in range(1, MAX_MINIMUM_SEARCH + 1):
-            ascent = None if total_ascent is None else total_ascent / days
+            ascent = total_ascent / days
             if _fits_duration(total_km / days, ascent, pacing, window):
                 found = days
                 break
@@ -309,7 +304,7 @@ def _fits(
     if limits.max_distance_km is not None and span.distance_km > limits.max_distance_km:
         return False
     ascent = span.ascent_m
-    if limits.max_ascent_m is not None and ascent is not None and ascent > limits.max_ascent_m:
+    if limits.max_ascent_m is not None and ascent > limits.max_ascent_m:
         return False
     if limits.max_day_duration_h is not None or window_h is not None:
         plan = derive_stop_plan(span.legs(), pacing)
@@ -475,14 +470,13 @@ def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[Pl
 def _characteristics(
     day: int,
     span: Span,
-    mean_ascent: float | None,
+    mean_ascent: float,
     area: StageArea | None,
     previous_area: StageArea | None,
     limits: DailyLimits,
     windows: Sequence[StopSpan] = (),
 ) -> DayCharacteristics:
-    measured = [b for b in span.bins if b.ascent_m is not None]
-    steepest = max(measured, key=lambda b: b.ascent_m or 0.0) if measured else None
+    steepest = max(span.bins, key=lambda b: b.ascent_m)
     delta = (
         round(span.distance_km - limits.preferred_distance_km, 3)
         if limits.preferred_distance_km
@@ -493,13 +487,9 @@ def _characteristics(
     return DayCharacteristics(
         day=day,
         preferred_delta_km=delta,
-        ascent_vs_mean_m=(
-            round(ascent - mean_ascent, 1)
-            if ascent is not None and mean_ascent is not None
-            else None
-        ),
-        steepest_from_km=steepest.from_km if steepest else None,
-        steepest_to_km=steepest.to_km if steepest else None,
+        ascent_vs_mean_m=round(ascent - mean_ascent, 1),
+        steepest_from_km=steepest.from_km,
+        steepest_to_km=steepest.to_km,
         overnight=area,
         previous_area_to_km=previous_area.to_km if previous_area else None,
         settlements=group_windows(day_windows),
@@ -886,12 +876,12 @@ def _variant(
     bounds = [-1, *split, len(view) - 1]
     spans = [Span(tuple(view[a + 1 : b + 1])) for a, b in itertools.pairwise(bounds)]
     whole = Span(tuple(view))
-    mean_ascent = None if whole.ascent_m is None else whole.ascent_m / len(spans)
+    mean_ascent = whole.ascent_m / len(spans)
     preferred = request.limits.preferred_distance_km
 
     days: list[DayPlan] = []
     characteristics: list[DayCharacteristics] = []
-    errors = unverifiable = breaches = 0
+    errors = breaches = 0
     riding_days: list[float] = []
     detour_total = 0.0
     for number, (span, end_index) in enumerate(zip(spans, bounds[1:], strict=False), start=1):
@@ -931,7 +921,6 @@ def _variant(
                 schedule["stops"] = rule_stops
             schedule["placement"] = placement
         errors += sum(1 for v in violations if v.severity == "error")
-        unverifiable += sum(1 for v in violations if v.code == "max_ascent_unverifiable")
         breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
         riding_days.append(schedule["riding_day_h"])
         detour_total += schedule["detour_m"]
@@ -976,7 +965,7 @@ def _variant(
         area_based=area_h is not None,
         days=days,
         day_characteristics=characteristics,
-        meets_hard_limits=False if errors else (None if unverifiable else True),
+        meets_hard_limits=not errors,
         longest_day_km=max(d.distance_km for d in days),
         longest_riding_day_h=round(max(riding_days), 3),
         max_preferred_delta_km=round(max(deltas), 3) if deltas else None,
@@ -984,8 +973,6 @@ def _variant(
         detour_m=round(detour_total, 1),
     )
 
-
-_VERDICT_ORDER = {True: 0, None: 1, False: 2}
 
 # The request field each hard-limit violation is about.
 _LIMIT_FIELDS = {
@@ -1008,8 +995,8 @@ def propose_variants(
     Two strategies that produce the same split are one variant carrying both
     tags. A day count no strategy can split -- too few overnight areas -- has
     no variant, which the summary reports. Variants that meet every hard limit
-    come first, then those that could not be checked, then those that break
-    one; within each, by day count and strategy. The order between them past
+    come first, then those that break one; within each, by day count and
+    strategy. The order between them past
     that is the agent's.
 
     With a ``context`` each day's stops are placed (D-58): a place
@@ -1042,7 +1029,7 @@ def propose_variants(
 
     def order(v: StageVariant) -> tuple:
         return (
-            _VERDICT_ORDER[v.meets_hard_limits],
+            not v.meets_hard_limits,
             v.day_count,
             STRATEGIES.index(v.strategies[0]),
             v.area_based,
@@ -1527,7 +1514,7 @@ def summary_issues(
             )
         )
     else:
-        breaking = [v for v in variants if v.meets_hard_limits is False]
+        breaking = [v for v in variants if not v.meets_hard_limits]
         if len(breaking) == len(variants):
             miss = _closest_miss(breaking)
             issues.append(

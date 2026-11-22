@@ -183,8 +183,8 @@ papers over a research gap is a worse failure than an empty day, because it
 reads as a plan.
 
 Nothing unresolved is dropped here. A mandatory stop or locked decision §3.1
-could not resolve, a place category §3 could not retrieve, a stretch whose
-elevation is unknown, research §5 could not complete — each one stays attached
+could not resolve, a place category §3 could not retrieve, research §5 could
+not complete — each one stays attached
 to the day it affects and is recorded as an open question of the plan, with a
 verification task where a person can settle it. A day that rests on one is
 marked provisional and names the item that makes it so (D-15); a caveat that
@@ -201,6 +201,6 @@ worth retrieving.
 
 Assembling the schedule never resolves one of these by choosing a value for
 it. An unplaced stop does not acquire a kilometre because the day needs a
-boundary, and unknown elevation does not become zero ascent because the budget
+boundary, and a visit nobody timed does not acquire minutes because the budget
 needs a number. If the schedule cannot be built without the missing value, that
 is a gap to report, not one to fill.

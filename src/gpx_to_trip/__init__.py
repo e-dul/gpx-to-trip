@@ -5,4 +5,4 @@ depend on an LLM or an agent harness; agents invoke it through the command line
 interface in :mod:`gpx_to_trip.cli`.
 """
 
-__version__ = "0.25.0"
+__version__ = "0.26.0"

@@ -56,7 +56,8 @@ not necessarily implemented.
 - Keep core logic usable without an LLM or a specific agent framework.
 - Use structured inputs and outputs at tool and persistence boundaries.
 - Report unknowns as unknown. Never default a missing value to zero, and never
-  supply a distance, a time, or a source the input did not provide.
+  supply a distance, a time, or a source the input did not provide. Missing
+  elevation is the one modelled value: flat, with a warning (D-09).
 - Persist trip state and sources outside conversation history.
 - Keep coding instructions, runtime prompts, and harness configuration separate.
   The planning workflow's entry point, worker definitions, and permissions

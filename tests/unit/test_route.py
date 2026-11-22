@@ -92,16 +92,17 @@ def test_ascent_threshold_reduces_reported_ascent(single_day_gpx):
     assert filtered.ascent_threshold_m == 10.0
 
 
-def test_missing_elevation_is_reported_as_warning():
+def test_missing_elevation_is_reported_as_warning_and_considered_flat():
     summary = inspect_route(_track([Point(50.0 + i / 100, 16.0) for i in range(20)]))
-    codes = _finding_codes(summary)
-    assert "no_elevation" in codes
-    # Unknown, not flat: a zero here would reach a report as fabricated
-    # certainty (D-04).
-    assert summary.ascent_m is None
-    assert summary.descent_m is None
+    (finding,) = [found for found in summary.findings if found.code == "no_elevation"]
+    assert finding.severity == "warning"
+    assert "considered flat" in finding.message
+    # Flat is the model (D-09); what was measured is still said to be nothing.
+    assert summary.ascent_m == 0.0
+    assert summary.descent_m == 0.0
+    assert summary.elevation_coverage == 0.0
     assert summary.min_elevation_m is None
-    assert summary.profile is None
+    assert summary.profile.ascent_m == 0.0
 
 
 def test_partial_elevation_is_reported():

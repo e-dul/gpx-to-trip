@@ -39,7 +39,7 @@ def _day(number: int = 1, **extra) -> DayPlan:
     return DayPlan(day=number, start_km=0.0, end_km=40.0, distance_km=40.0, **extra)
 
 
-def _variant(variant_id: str, meets: bool | None = True, days=None) -> StageVariant:
+def _variant(variant_id: str, meets: bool = True, days=None) -> StageVariant:
     return StageVariant(
         variant_id=variant_id,
         day_count=1,
@@ -133,7 +133,7 @@ def test_a_removed_service_is_listed_once_with_every_variant_that_holds_it():
 def test_a_selection_names_a_variant_the_proposal_holds_that_breaks_no_hard_limit():
     violation = {"code": "max_distance_exceeded", "severity": "error", "message": "m"}
     breaking = _variant("v2", meets=False, days=[_day(schedule={"violations": [violation]})])
-    proposal = _proposal(_variant("v1", meets=None), breaking)
+    proposal = _proposal(_variant("v1"), breaking)
 
     _refused(
         "variant_not_found",
@@ -161,7 +161,6 @@ def test_a_selection_names_a_variant_the_proposal_holds_that_breaks_no_hard_limi
     assert chosen.variant_id == "v1"
     assert [i.code for i in issues] == [
         "alternative_not_in_proposal",
-        "selected_variant_unverifiable",
         "stages_stale",
     ]
 

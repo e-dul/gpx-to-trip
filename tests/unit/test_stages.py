@@ -7,6 +7,7 @@ from datetime import date, time
 import pytest
 from helpers.place_helpers import _place
 
+from gpx_to_trip.geo import Point, elevation_profile, elevation_stats
 from gpx_to_trip.models import (
     BreakAdjustment,
     DailyLimits,
@@ -94,12 +95,6 @@ def test_distance_and_ascent_minimums_are_ceilings_of_an_even_split():
     view = _view(170, ascent=10.0)  # 1700 m over 170 km
     minimum = minimum_days(view, DailyLimits(max_distance_km=80.0, max_ascent_m=600.0), PACING)
     assert minimum == {"max_distance_km": 3, "max_ascent_m": 3}
-
-
-def test_an_ascent_minimum_over_unmeasured_climbing_is_unknown_not_partial():
-    view = _view(100, ascent=lambda km: None if km == 50 else 10.0)
-    minimum = minimum_days(view, DailyLimits(max_ascent_m=300.0), PACING)
-    assert minimum == {"max_ascent_m": None}
 
 
 def test_the_duration_minimum_is_the_first_even_day_that_fits():
@@ -223,15 +218,6 @@ def test_a_day_carries_its_dates_times_and_figures():
     assert long_day.day_characteristics[1].overnight is None
 
 
-def test_a_day_over_unmeasured_climbing_has_no_ascent_figures():
-    view = _view(100, {49: 2}, ascent=lambda km: None if km == 20 else 5.0)
-    (variant,) = propose_variants(view, _request(), PACING, [2])
-
-    assert variant.days[0].ascent_m is None
-    assert variant.day_characteristics[0].ascent_vs_mean_m is None
-    assert variant.days[1].ascent_m == pytest.approx(250.0)
-
-
 # --- each day's load and the verdict (increment 2) ---------------------------------
 
 
@@ -332,17 +318,6 @@ def test_no_duration_limit_is_no_deadline():
     assert spare_time(variant, request.limits) == []
 
 
-def test_unmeasured_climbing_leaves_the_room_computed():
-    """D-68: the room is read on the day as timed, climbing known or not."""
-    variant, request = _one_day(limit_h=24.0, ascent=lambda km: None if km == 20 else 5.0)
-
-    (entry,) = spare_time(variant, request.limits)
-
-    total = variant.days[0].schedule["total_time_h"]
-    assert entry["room_minutes"] == round((24.0 - total) * 60.0)
-    assert entry["outcome"] == "ask"
-
-
 def test_the_overnight_detour_is_folded_into_its_day():
     """D-49: twice the straight-line offset, out and back."""
     (variant,) = propose_variants(_view(100, {49: 2}), _request(), PACING, [2])
@@ -398,29 +373,49 @@ def test_compliant_variants_come_first_and_the_rest_warn():
 
 
 @pytest.mark.parametrize("pacing", [PACING, TripPacing()], ids=["average", "default"])
-def test_unknown_climbing_adds_no_time_and_blocks_no_time_limit(pacing):
-    """D-04: the component is left out; only an ascent limit needs the figure."""
-    request = _request(max_day_duration_h=12.0)
-    (unknown,) = propose_variants(_view(60, ascent=lambda km: None), request, pacing, [1])
-    (none_climbed,) = propose_variants(_view(60, ascent=0.0), request, pacing, [1])
-
-    day = unknown.days[0]
-    assert day.ascent_m is None
-    assert day.schedule["total_time_h"] == none_climbed.days[0].schedule["total_time_h"]
-    assert day.schedule["violations"] == []
-    assert unknown.meets_hard_limits is True
-    assert unknown.longest_riding_day_h == none_climbed.longest_riding_day_h
-
-    gap = _view(60, ascent=lambda km: None if km == 10 else 5.0)
-    (partly,) = propose_variants(gap, request, pacing, [1])
-    assert partly.meets_hard_limits is True
-    assert partly.longest_riding_day_h is not None
-
-    (limited,) = propose_variants(gap, _request(max_ascent_m=900.0), pacing, [1])
-    assert limited.meets_hard_limits is None
-    assert [v["code"] for v in limited.days[0].schedule["violations"]] == [
-        "max_ascent_unverifiable"
+@pytest.mark.parametrize("missing", [range(12), range(20, 35), range(52, 61), range(61)])
+def test_a_gap_in_elevation_is_flat_and_the_day_is_timed_one_way(missing, pacing):
+    """D-09: the last arrival is the riding's end, and every limit is read on the one profile."""
+    points = [
+        Point(50.0 + i * 0.009, 16.0, None if i in missing else 100.0 + (i % 13) * 30)
+        for i in range(61)
     ]
+    profile = elevation_profile(points)
+    view = [
+        ViewBin(
+            from_km=b.from_km,
+            to_km=b.to_km,
+            ascent_m=b.ascent_m,
+            counts={},
+            riding_min=0.0,
+            overnight_offset_m=None,
+        )
+        for b in profile.bins
+    ]
+    line = "a look around at the end"
+    visit = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(field="mandatory_stops", line=line, kind="attraction", minutes=15),
+        outcome=PositionResolution(at_km=view[-1].to_km),
+    )
+    request = _request(max_ascent_m=2000.0, max_day_duration_h=16.0)
+
+    variant = propose_variants(
+        view, request, pacing, [1], [visit], StopContext(Discovered([], {}, {}))
+    )[0]
+
+    day = variant.days[0]
+    assert day.ascent_m == pytest.approx(elevation_stats(points).ascent_m)
+    arrived = day.stops[-1].arrival
+    ends = day.schedule["end_arrival"]
+    assert abs(_clock_minutes(arrived) - _clock_minutes(ends)) <= 1
+    assert variant.meets_hard_limits is True
+    assert spare_time(variant, request.limits)[0]["room_minutes"] is not None
+
+
+def _clock_minutes(clock: str) -> int:
+    hour, minute = clock.split(":")
+    return int(hour) * 60 + int(minute)
 
 
 def test_the_summary_names_what_nothing_can_place_or_bound():

@@ -114,13 +114,14 @@ def test_finish_time_rolls_over_past_midnight():
     assert schedule.finish_date_offset_days == 1
 
 
-def test_unknown_ascent_stays_unknown_and_adds_no_time():
-    """D-04: the component is left out, and the figure is not made a zero."""
-    unknown = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=None)
-    none_climbed = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=0.0)
+def test_an_undefined_ascent_is_considered_flat_and_warned_of():
+    """D-09: the same day as a flat one, with the warning beside it."""
+    undefined = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=None)
+    flat = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=0.0)
 
-    assert unknown.ascent_m is None
-    assert unknown.total_time_h == none_climbed.total_time_h
+    assert undefined.total_time_h == flat.total_time_h
+    assert _codes(undefined.violations) == {"no_elevation"}
+    assert flat.violations == []
 
 
 def test_start_time_is_echoed_in_output():
@@ -169,11 +170,12 @@ def test_within_limits_reports_no_violations():
     assert check_limits(65.0, 0, 5.0, limits) == []
 
 
-def test_unknown_ascent_against_a_hard_ascent_limit_is_unverifiable():
-    """A limit that cannot be checked must be surfaced, not silently passed."""
+def test_an_undefined_ascent_meets_an_ascent_limit_as_flat_with_a_warning():
+    """D-09: nothing but the warning can be said of it."""
     violations = check_limits(50.0, None, 5.0, DailyLimits(max_ascent_m=1000.0))
-    assert _codes(violations) == {"max_ascent_unverifiable"}
+    assert _codes(violations) == {"no_elevation"}
     assert violations[0].severity == "warning"
+    assert "considered flat" in violations[0].message
 
 
 def test_ascent_limit_breach_is_an_error():
@@ -240,7 +242,7 @@ def test_violations_appear_in_the_day_schedule():
 # --- derived rest and meal stops ---------------------------------------------
 
 
-def _flat_legs(count: int, km_each: float = 1.0, ascent_m: float | None = 0.0):
+def _flat_legs(count: int, km_each: float = 1.0, ascent_m: float = 0.0):
     """``count`` consecutive legs, each ``km_each`` long."""
     return [
         Leg(from_km=i * km_each, to_km=(i + 1) * km_each, ascent_m=ascent_m) for i in range(count)
@@ -509,16 +511,6 @@ def test_the_terrain_a_stop_follows_is_stated_at_leg_resolution():
     assert f"steepest kilometre km {terrain['to_km'] - 1:.0f}" in plan.stops[0]["notes"]
 
 
-def test_unmeasured_terrain_before_a_stop_is_unknown_and_not_flat():
-    legs = _flat_legs(80, ascent_m=None)
-    plan = derive_stop_plan(legs, _pacing(_flat_model()))
-
-    terrain = plan.stops[0]["criterion"]["terrain"]
-    assert terrain["ascent_m"] is None
-    assert terrain["steepest_leg"] is None
-    assert "unknown rather than no" in plan.stops[0]["notes"]
-
-
 def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
     """One leg and no distribution: the stop cannot say what it follows."""
     plan = derive_stop_plan([Leg(from_km=0.0, to_km=80.0, ascent_m=800.0)], _pacing(_flat_model()))
@@ -526,24 +518,6 @@ def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
     first = plan.stops[0]
     assert first["criterion"]["terrain"] is None
     assert "not resolved at this day's resolution" in first["notes"]
-
-
-def test_unknown_climbing_adds_no_surcharge_and_stays_unknown():
-    legs = _flat_legs(80, ascent_m=None)
-    plan = derive_stop_plan(legs, _pacing(_flat_model()))
-    assert plan.counted_ascent_m is None
-    assert plan.findings == []
-    # The hourly component still holds; only the surcharge is missing.
-    assert plan.break_budget_minutes == pytest.approx(30.0)
-
-
-def test_unknown_climbing_outside_the_counted_stretch_leaves_the_count_known():
-    """An unmeasured final hour changes no figure the rule uses."""
-    legs = _flat_legs(80, ascent_m=0.0)
-    legs[-1] = Leg(from_km=79.0, to_km=80.0, ascent_m=None)
-    plan = derive_stop_plan(legs, _pacing(_flat_model()))
-    assert plan.findings == []
-    assert plan.counted_ascent_m == pytest.approx(0.0)
 
 
 def test_rest_model_reports_its_parameters():

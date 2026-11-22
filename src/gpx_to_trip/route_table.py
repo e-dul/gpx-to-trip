@@ -7,10 +7,8 @@ not be searched is None, as in ``survey``.
 
 ``route_bins`` times nothing, since discovery runs before the request exists.
 ``route_view`` reads the rows at the trip's ``SpeedModel`` and adds each bin's
-nearest overnight offset, for stage proposal. A bin's riding time is unknown
-only where the model reads the climbing and the bin's is unmeasured
-(``SpeedModel.reads_ascent``), and nothing accumulates from the route start, so
-one gap leaves only its own bin unknown. No stop time is carried: a
+nearest overnight offset, for stage proposal. Every bin has a riding time,
+missing elevation being flat (D-09). No stop time is carried: a
 day's budget depends on its final hour (A-12) and is computed over the day.
 
 ``density_scan`` returns everything it computed -- the background, the core
@@ -477,9 +475,9 @@ class ViewBin:
 
     from_km: float
     to_km: float
-    ascent_m: float | None
+    ascent_m: float
     counts: dict[str, int]
-    riding_min: float | None
+    riding_min: float
     overnight_offset_m: float | None
 
     def to_dict(self) -> dict[str, Any]:
@@ -488,7 +486,7 @@ class ViewBin:
             "to_km": self.to_km,
             "ascent_m": self.ascent_m,
             "counts": dict(self.counts),
-            "riding_min": _round_or_none(self.riding_min, 1),
+            "riding_min": round(self.riding_min, 1),
             "overnight_offset_m": _round_or_none(self.overnight_offset_m, 1),
         }
 
@@ -500,11 +498,9 @@ def route_view(
 ) -> list[ViewBin]:
     """The route-bins table's rows at the trip's pace, with the nearest overnight.
 
-    ``rows`` are a route-bins document's ``bins`` as written. A bin's riding
-    time is unknown only where the speed model reads the climbing and the bin's
-    is unmeasured: a stated average times it regardless (A-05a), and nothing
-    accumulates from the route start, so one unmeasured bin leaves only itself
-    unknown. ``overnight_offset_m`` is the straight-line
+    ``rows`` are a route-bins document's ``bins`` as written. An ascent a
+    row does not define is flat, as it is in the profile (D-09).
+    ``overnight_offset_m`` is the straight-line
     offset of the bin's nearest ``overnight`` candidate, None where the bin has
     none; what reaching it costs is the stage's to derive (D-49).
     """
@@ -512,11 +508,8 @@ def route_view(
     last = len(rows) - 1
     for index, row in enumerate(rows):
         from_km, to_km = float(row["from_km"]), float(row["to_km"])
-        ascent = row.get("ascent_m")
-        if ascent is None and speed.reads_ascent:
-            riding = None
-        else:
-            riding = speed.riding_time_h(to_km - from_km, ascent) * 60.0
+        ascent = float(row.get("ascent_m") or 0.0)
+        riding = speed.riding_time_h(to_km - from_km, ascent) * 60.0
         inside = [
             p.offset_m
             for p in overnight

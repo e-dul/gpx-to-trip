@@ -69,7 +69,9 @@ These outrank every feature. A feature that cannot be built without breaking
 one of them does not get built.
 
 - **Unknown stays unknown.** No missing figure becomes zero, no absent time
-  becomes an estimate, no unnamed source becomes a tier (D-04).
+  becomes an estimate, no unnamed source becomes a tier (D-04). Missing
+  elevation is modelled flat, and the track's coverage says how much was
+  measured (D-09).
 - **Every material claim is traceable.** A report distinguishes what a source
   said, what code calculated, what was estimated, and what the model
   recommended. Research that failed or conflicted stays visible (R-05).

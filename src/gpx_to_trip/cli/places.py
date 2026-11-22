@@ -74,7 +74,7 @@ from ..resolve import (
     settled_outcome,
     stop_window_km,
 )
-from ..result import Issue, Result
+from ..result import Result
 from ..route import MAX_REPORTED_ITEMS
 from ..route_table import STRETCH_BREAK_KM, density_bins_from_rows, route_bins
 from ..runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
@@ -428,7 +428,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         "parameters": places_doc.row["parameters"],
         "derived_from": places_doc.row["derived_from"],
     }
-    table, table_issue = _write_route_bins(args, run, track.points, results, places_doc)
+    table = _write_route_bins(args, run, track.points, results, places_doc)
     data["route_bins"] = table
 
     return Result.from_issues(
@@ -438,7 +438,6 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         [
             *place_issues(survey),
             *discarded_issues(discarded, categories),
-            *([table_issue] if table_issue is not None else []),
         ],
     )
 
@@ -449,7 +448,7 @@ def _write_route_bins(
     points: Sequence[Point],
     results: Sequence[CategoryResult],
     places_doc: Document,
-) -> tuple[dict[str, Any] | None, Issue | None]:
+) -> dict[str, Any]:
     """Write the joined per-bin table, and say where it went.
 
     The terrain is recomputed here from the same track with the same function
@@ -463,19 +462,6 @@ def _write_route_bins(
     profile = elevation_profile(
         points, bin_km=args.route_bin_km, threshold_m=args.ascent_threshold_m
     )
-    if profile is None:
-        return None, Issue(
-            code="route_bins_without_elevation",
-            severity="info",
-            message=(
-                "No point on this track carries an elevation, so the per-bin table would "
-                "hold candidate counts and no terrain. It was not "
-                "written; the pass's own places document has every candidate with its "
-                "position."
-            ),
-            detail={"bin_km": args.route_bin_km},
-        )
-
     # No pacing: discovery runs beside §1, often before the request exists, so
     # the trip's pace is applied where the request is known (D-23).
     table = route_bins(
@@ -503,7 +489,7 @@ def _write_route_bins(
         "bin_km": table.bin_km,
         "bin_count": len(table.bins),
         "counts": sorted({name for bin_ in table.bins for name in bin_.counts}),
-    }, None
+    }
 
 
 def _carried(
@@ -818,8 +804,7 @@ def _pass_windows(run: Run, places_read: DocumentRead) -> list[Any]:
     """The pass's labelled D-27 windows, from the route-bins table built from it.
 
     What a town's extent is read from (D-83). Empty where the
-    pass has no table -- a track without elevations -- and a town's places are
-    then those near its node.
+    pass has no table, and a town's places are then those near its node.
     """
     if places_read.path is None or places_read.row is None:
         return []

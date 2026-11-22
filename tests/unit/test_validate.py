@@ -1301,20 +1301,28 @@ def test_an_unknown_buffer_makes_a_time_limit_unverifiable(limit, schedule):
     assert "records no buffer" in check.message
 
 
-@pytest.mark.parametrize(("limit_h", "status"), [(5.0, "pass"), (4.7, "fail")])
-def test_unknown_ascent_is_checked_on_the_time_without_it(limit_h, status):
-    """D-04: 60 km at 16 km/h and an hour of buffer is 4.75 h, climbing unknown."""
+@pytest.mark.parametrize(("limit_h", "status"), [(5.0, "warn"), (4.7, "fail")])
+def test_an_undefined_ascent_is_checked_as_flat_and_warned_of(limit_h, status):
+    """D-09: 60 km at 16 km/h and an hour of buffer is 4.75 h, considered flat."""
     plan = _plan(
         [_day(ascent_m=None, schedule={"buffer_h": 1.0})],
-        request=_request(max_day_duration_h=limit_h),
+        request=_request(max_day_duration_h=limit_h, max_ascent_m=100.0),
     )
 
-    assert _checks(validate_plan(plan))["hard_limits_respected"] == status
+    check = _check(validate_plan(plan), "hard_limits_respected")
+
+    assert check.status == status
+    assert [entry["code"] for entry in check.detail["considered_flat"]] == ["no_elevation"]
+    if status == "warn":
+        assert "considered flat" in check.message
+        assert check.detail["preference_violations"] == []
+        assert check.detail["unverifiable_limits"] == []
+        assert "preferences are exceeded" not in check.message
 
 
 def test_an_unverifiable_limit_is_worded_as_one():
     """It read "Hard limits are respected, but 1 preferences are exceeded"."""
-    plan = _plan([_day(ascent_m=None)], request=_request(max_ascent_m=900.0))
+    plan = _plan([_day(schedule=None)], request=_request(max_day_duration_h=9.0))
 
     check = _check(validate_plan(plan), "hard_limits_respected")
 

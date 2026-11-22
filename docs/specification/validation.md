@@ -67,7 +67,7 @@ unsuccessful searches recorded against a plan carrying no uncertainty, open
 question or verification task anywhere. **And the seam it opens, decided
 once:** the check is given the worker results by its caller rather than
 reading them, so the package keeps off the filesystem. With none passed
-the check is **unverifiable**, in the shape of `max_ascent_unverifiable` —
+the check is **unverifiable**, in the shape of `max_day_duration_unverifiable` —
 silently passing would assert an agreement nobody looked for, which is D-04's
 rule applied to a check.
 

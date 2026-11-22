@@ -182,9 +182,10 @@ uv run gpx-to-trip inspect-route <track.gpx> --run <run>
 ```
 
 The full-resolution profile is written inside the run; put its path in the
-plan's `route_summary_path`. Read the response's `issues`: missing elevation,
-recording gaps, and absent timestamps change what the plan can claim. A route
-longer than a *daily* limit is simply a multi-day route (procedure §2).
+plan's `route_summary_path`. Read the response's `issues`: recording gaps and
+absent timestamps change what the plan can claim, and missing elevation is
+considered flat, an assumption to tell the rider and put in the plan (D-09). A
+route longer than a *daily* limit is simply a multi-day route (procedure §2).
 
 ### 3. Discover places along the route — §3
 
@@ -304,7 +305,7 @@ uv run gpx-to-trip propose-stages --run <run>
   and the stop candidates `resolve-stops` wrote. Limits and pace come from the
   request; there are no flags for them (D-54, D-57).
 - **The buffer is yours** (procedure §6): one figure for the whole trip,
-  `--buffer-h`, judged from the profile, unmeasured climbing and how much of
+  `--buffer-h`, judged from the profile, its missing elevation and how much of
   the plan is provisional; omitted, the default applies. Say why in the
   selection's reason.
 - Every variant comes back, one breaking a limit included, compliant ones

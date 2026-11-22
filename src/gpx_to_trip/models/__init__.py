@@ -17,9 +17,9 @@ booking, which a test asserts (R-04).
 
 ``RouteSummary.profile`` holds the full-resolution profile, and ``to_dict``
 emits its coarsened ``SUMMARY_PROFILE_BINS`` form, leaving ``detail`` for the
-caller to fill in once it knows where the full profile went; ``ascent_m`` is
-``None`` where no point carries elevation, since a zero would read as flat
-ground (D-04). ``DayPlan.start_time`` is optional so that an unresolved start
+caller to fill in once it knows where the full profile went; ``ascent_m``
+counts missing elevation as flat, and ``elevation_coverage`` says how much
+was measured (D-09). ``DayPlan.start_time`` is optional so that an unresolved start
 can be recorded and then failed by validation. ``datetime`` is imported as
 ``dt`` because ``DayPlan`` has a field named ``date``.
 

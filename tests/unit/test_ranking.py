@@ -477,7 +477,12 @@ def test_a_ranked_day_is_one_the_variant_has_and_a_query_names_a_topic_it_holds(
     from gpx_to_trip.result import Refusal
 
     variant = StageVariant(
-        variant_id="v", day_count=1, strategies=["balanced"], days=[_day()], day_characteristics=[]
+        variant_id="v",
+        day_count=1,
+        strategies=["balanced"],
+        days=[_day()],
+        day_characteristics=[],
+        meets_hard_limits=True,
     )
     ranking = _rank([])
 

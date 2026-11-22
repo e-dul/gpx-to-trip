@@ -514,7 +514,7 @@ def check_selection(
             "from the newest. Nothing was saved.",
             {"stages": stages_path, "variant_ids": list(held)},
         )
-    if chosen.meets_hard_limits is False:
+    if not chosen.meets_hard_limits:
         violations = [
             {"day": day.day, **violation}
             for day in chosen.days
@@ -542,19 +542,6 @@ def check_selection(
                     "does not hold. Each alternative is keyed by a variant_id of the proposal."
                 ),
                 detail={"unknown": unknown, "variant_ids": list(held)},
-            )
-        )
-    if chosen.meets_hard_limits is None:
-        issues.append(
-            Issue(
-                code="selected_variant_unverifiable",
-                severity="warning",
-                message=(
-                    f"{selection.variant_id} breaks no hard limit it could be checked against, "
-                    "and its ascent limit could not be checked: part of its climbing is "
-                    "unmeasured. Say so where the plan's days rest on it."
-                ),
-                detail={"variant_id": selection.variant_id},
             )
         )
     answered = proposal.request_record

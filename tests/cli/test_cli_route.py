@@ -127,7 +127,7 @@ def test_inspect_route_unparseable_file_is_an_input_error(capsys, tmp_path):
     assert _issue_codes(envelope) == {"invalid_gpx"}
 
 
-def test_missing_elevation_is_reported_without_claiming_zero_ascent(capsys, tmp_path):
+def test_missing_elevation_is_reported_as_considered_flat(capsys, tmp_path):
     gpx = tmp_path / "flat.gpx"
     points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(20))
     gpx.write_text(
@@ -137,8 +137,9 @@ def test_missing_elevation_is_reported_without_claiming_zero_ascent(capsys, tmp_
         encoding="utf-8",
     )
     _, envelope = _run(capsys, "inspect-route", str(gpx))
+    assert envelope["status"] == "warning"
     assert "no_elevation" in _issue_codes(envelope)
-    assert "ascent unknown" in envelope["message"]
+    assert "no elevation data, considered flat" in envelope["message"]
 
 
 # --- inspect-route elevation profile -----------------------------------------
@@ -215,7 +216,7 @@ def test_bin_km_changes_the_saved_resolution(capsys, tmp_path, multi_day_gpx):
     assert len(json.loads(fine.read_text())["bins"]) > len(json.loads(coarse.read_text())["bins"])
 
 
-def test_no_profile_without_elevation(capsys, tmp_path):
+def test_a_flat_profile_without_elevation(capsys, tmp_path):
     gpx = tmp_path / "flat.gpx"
     points = "".join(f'<trkpt lat="{50 + i / 100:.4f}" lon="16.0"></trkpt>' for i in range(20))
     gpx.write_text(
@@ -226,6 +227,6 @@ def test_no_profile_without_elevation(capsys, tmp_path):
     )
     _, envelope = _run(capsys, "inspect-route", str(gpx))
 
-    assert envelope["data"]["profile"] is None
-    assert envelope["data"]["ascent_m"] is None
-    assert "profile_detail_not_persisted" not in _issue_codes(envelope)
+    assert envelope["data"]["profile"]["ascent_m"] == 0.0
+    assert envelope["data"]["profile"]["elevation_coverage"] == 0.0
+    assert envelope["data"]["ascent_m"] == 0.0

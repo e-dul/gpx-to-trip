@@ -42,7 +42,8 @@ point to refine"), top to bottom:
 - On the dev page the searched corridor and every service gap. A pass saves
   each category's longest gap and a count only, so the rest are derived by
   the package's own `survey.gaps`, not a second implementation.
-- Unmeasured elevation shown as unknown, and OpenStreetMap attribution.
+- Where elevation was not measured, which the profile counts flat (D-09),
+  shown as such, and OpenStreetMap attribution.
 - An offline test of both renderers over a fixture run.
 
 ## What it deliberately leaves out

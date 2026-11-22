@@ -120,6 +120,7 @@ def test_judgements_are_one_per_day_or_none():
     from gpx_to_trip.result import Refusal
 
     variant = StageVariant(
+        meets_hard_limits=True,
         variant_id="v",
         day_count=2,
         strategies=["balanced"],
@@ -161,6 +162,7 @@ def test_a_stop_cites_the_research_about_the_place_it_took_and_nothing_moves():
         )
 
     variant = StageVariant(
+        meets_hard_limits=True,
         variant_id="v",
         day_count=1,
         strategies=["balanced"],

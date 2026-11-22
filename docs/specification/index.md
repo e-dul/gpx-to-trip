@@ -234,17 +234,9 @@ Settled since this list was written: how a detour is costed, with no routing
 category that labels the route (D-83, D-84); which place data source backs the
 discovery pass (D-11); what a check may say about what a plan left out, which
 is almost nothing, the omission being made legible in fields and judged above
-the code (D-28); and what research is required, which is a bar per claim type
-and a cap on cost rather than a quota (D-29).
-
-Partly settled, recorded here because the remainder is still open:
-
-- *How should unknown or unreliable elevation affect stage selection?* The
-  profile reports coverage per bin and reports an unmeasured bin's ascent as
-  unknown rather than zero (D-04, D-09), so a boundary can no longer be chosen
-  across unknown terrain while appearing to respect an ascent limit. Its time
-  is decided: unknown climbing adds none (D-04). Whether a proposal should
-  refuse or warn about a route that is only partly measured is not.
+the code (D-28); what research is required, which is a bar per claim type
+and a cap on cost rather than a quota (D-29); and how missing elevation
+affects stages, which is as flat ground with a warning, never a refusal (D-09).
 
 Do not treat unanswered questions as settled decisions.
 

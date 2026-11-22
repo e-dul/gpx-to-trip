@@ -64,8 +64,8 @@ class RouteSummary:
     segment_point_counts: list[int]
     waypoint_count: int
     distance_km: float
-    ascent_m: float | None
-    descent_m: float | None
+    ascent_m: float
+    descent_m: float
     min_elevation_m: float | None
     max_elevation_m: float | None
     elevation_coverage: float
@@ -82,7 +82,7 @@ class RouteSummary:
     findings: list[Issue]
     # Full resolution, as calculated. The response carries a coarsened form of
     # it; the whole thing belongs in a run artifact.
-    profile: ElevationProfile | None
+    profile: ElevationProfile
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-serialisable form, including the findings.
@@ -101,14 +101,12 @@ class RouteSummary:
         data["profile"] = self.profile_summary()
         return data
 
-    def profile_summary(self) -> dict[str, Any] | None:
+    def profile_summary(self) -> dict[str, Any]:
         """The profile as the response carries it: aggregates and coarse bins.
 
         ``detail`` is left for the caller to fill in once it knows where the
         full profile was written, and stays None when it was not persisted.
         """
-        if self.profile is None:
-            return None
         summary = self.profile.coarsen(SUMMARY_PROFILE_BINS).to_dict()
         summary["detail"] = None
         return summary
@@ -124,7 +122,6 @@ def inspect_route(
     points = track.points
     elevation = elevation_stats(points, threshold_m=ascent_threshold_m)
     box = bounding_box(points)
-    measured = elevation.coverage > 0.0
 
     return RouteSummary(
         name=track.name,
@@ -136,10 +133,10 @@ def inspect_route(
         segment_point_counts=list(track.segment_point_counts),
         waypoint_count=track.waypoint_count,
         distance_km=path_length_m(points) / 1000.0,
-        # Without a single elevation value there is no ascent figure, only an
-        # unmeasured route. Zero here would read as flat ground (D-04).
-        ascent_m=elevation.ascent_m if measured else None,
-        descent_m=elevation.descent_m if measured else None,
+        # Flat where elevation is missing; the coverage and the findings say
+        # where that is the model and not a measurement (D-09).
+        ascent_m=elevation.ascent_m,
+        descent_m=elevation.descent_m,
         min_elevation_m=elevation.min_ele_m,
         max_elevation_m=elevation.max_ele_m,
         elevation_coverage=elevation.coverage,
@@ -217,8 +214,8 @@ def _findings(track: Track, elevation_coverage: float, gap_threshold_m: float) -
                 code="no_elevation",
                 severity="warning",
                 message=(
-                    "No track point carries elevation. Ascent is unknown and must not be "
-                    "presented as zero."
+                    "No track point carries elevation: the elevation profile is missing and "
+                    "is considered flat."
                 ),
             )
         )
@@ -228,8 +225,8 @@ def _findings(track: Track, elevation_coverage: float, gap_threshold_m: float) -
                 code="partial_elevation",
                 severity="warning",
                 message=(
-                    f"Only {elevation_coverage:.1%} of track points carry elevation. "
-                    "Ascent totals are incomplete."
+                    f"Only {elevation_coverage:.1%} of track points carry elevation: the "
+                    "elevation profile is partial and is considered flat where it is missing."
                 ),
                 detail={"coverage": elevation_coverage},
             )

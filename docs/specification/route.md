@@ -27,8 +27,14 @@ in the test suite.
 `geo.elevation_profile` bins ascent and descent along the route in a single
 traversal, carrying the noise threshold's moving reference across bin edges, so
 the bins sum to the ascent `inspect-route` reports. Each bin carries its own
-ascent and the cumulative ascent to its end. A bin whose points have no
-elevation reports unknown, not zero.
+ascent and the cumulative ascent to its end.
+
+**Missing elevation is flat** (owner, 2026-11-22): the last known level is
+held, in a gap, a bin with no point, a whole track or a day with no ascent
+defined, and every time and limit reads that one figure. The coverage and a
+warning (`partial_elevation`, `no_elevation`) say it is considered flat.
+Rejected: a null bin, or a limit unverifiable over one (3 unmeasured km of 65
+lost route 1's day 71 min of climbing; held flat, 4).
 
 Reason: R-07 needs the shape of the climbing, not just its total. Measuring
 each bin independently would restart the threshold reference at every edge and
@@ -73,10 +79,8 @@ Four rules the rows hold to:
 
 **No time is carried.** Discovery runs before the request exists, so it has no
 pacing to time a bin at. Stage proposal reads the rows at the trip's speed
-model: a bin's riding time is unknown only
-where the model reads the climbing and the bin's is unmeasured, and nothing
-accumulates from the route start, so one gap leaves only its own bin
-unknown. A day's stop budget is computed over the day, never summed from bins,
+model, and every bin has a riding time, missing elevation being flat (D-09).
+A day's stop budget is computed over the day, never summed from bins,
 because A-12 excludes each day's final hour. Rejected: per-bin riding and stop
 time at the project's default pacing, which is wrong for a rider with a stated
 pace (D-54) and restates A-12.
