@@ -1,36 +1,69 @@
-# Slice 12 — the demo: a run viewer and the recording
+# Slice 12 — HTML views: the rider page and the dev page
 
-**Status: not started, and not designed yet.** A placeholder (owner,
-2026-11-16) so the commitment survives the session that made it. Its place in
-the sequence is PLAN.md § Slice order's; PLAN.md § Planning the next slice
-names the registers to read and the shape this file takes once it is designed.
+**Status: not started; scope agreed in outline (owner, 2026-11-22), design a
+starting point to refine.** Split from the recording, now slice 13, the same
+day. PLAN.md § V1 scope is the scope and § Slice order its place.
 
 ## Why it is a slice
 
-PLAN.md milestone 6 is untouched: nothing renders a run on a map, and no
-recording shows the workflow running. A plan is a route, places along it and
-the gaps between them, which read off a map in a second and off JSON slowly —
-so the viewer serves development as much as the demo.
+PLAN.md § 6.1 is untouched. A plan is a route, places along it and the gaps
+between them, which read off a map in a second and off JSON slowly: so the
+rider gets a page that is easier to follow than MD, the recording gets
+something to show, and development gets a run it can inspect.
+
+## The design, as a starting point
+
+- **The report and the views divide by reader.** What the rider needs to
+  decide, ride or verify is report content, on the rider page. How the planner
+  got there is the dev page's.
+- **The rider page is a second renderer on docs/plan/slice-11.md's content
+  core**, after the agent's edits are applied. It shares the map SVG, adds
+  layout and no content, and never converts or parses the MD.
+- **The dev page is a separate file**, never a hidden part of the rider page,
+  whose source would then carry ids and paths (§9). It is read-only and is
+  written outside the run, so a closed run can be viewed.
+- **Both open as a file**: offline, no server, no tiles, no script that
+  recomputes a figure. Python owns the content and the geometry.
+
+The prototype's rider page (2026-11-22, scratch, not kept; owner: "starting
+point to refine"), top to bottom:
+
+1. the notice, tinted;
+2. the summary, the agent's text marked by a side rule;
+3. the route as an SVG line on a plain ground, with numbered round markers and
+   close stops merged ("1·2");
+4. per day a vertical timeline: time, the same number, the stop, then km,
+   minutes and a small badge for what is not verified;
+5. a card per place, the backups, the checklist with boxes.
 
 ## What it would hold
 
-- **The static run viewer** (PLAN.md § 6.1): one page reading a run's saved
-  artifacts and manifest, importing nothing from `src/`, writing nothing; the
-  searched corridor and the service gaps drawn explicitly, unmeasured
-  elevation shown as unknown; OpenStreetMap attribution and the tile
-  provider's policy respected; a check that a closed run holds what the
-  viewer expects.
-- **The recording** (PLAN.md § 6.2): a public-safe scenario from request to
-  report, the viewer beside the terminal, a correction if it stays readable,
-  edited playback labelled, the GIF and a static example report in the README.
-- **Its input is milestone 5's scenario**: the V1 run with a correction and an
-  honest partial result. A demo of a single-day run would show less than the
-  project does once slices 10 and 11 are built.
+- The rider page and the dev page (PLAN.md § 6.1).
+- On the dev page the searched corridor and every service gap. A pass saves
+  each category's longest gap and a count only, so the rest are derived by
+  the package's own `survey.gaps`, not a second implementation.
+- Unmeasured elevation shown as unknown, and OpenStreetMap attribution.
+- An offline test of both renderers over a fixture run.
+
+## What it deliberately leaves out
+
+- A basemap (tile requests disclose where the route is), interactivity,
+  anything that feeds a choice back into planning.
+- The recording: slice 13.
 
 ## Not decided
 
-Whether the viewer is built earlier, as a development aid, and only the
-recording waits for 10 and 11. What tile provider, given that tile requests
-disclose roughly where the route is (§ 6.1). Its *Done when*, which needs a
-request-level outcome: at least, the recorded run's report shows what the
-rider asked for, or names it as not served.
+Whether the dev page is built earlier, as a development aid: part of the
+order, which the owner is still to think about (2026-11-22).
+
+Saved from the scope discussion (owner, 2026-11-22), each with its starting
+point.
+
+| Id | Question | Starting point |
+|---|---|---|
+| HV-1 | What does the rider page refine? | The prototype above, checked at phone width and in print. At 375 px it had no side margin and the map did not fill the width. In print the map took most of the first of two pages. |
+| HV-2 | What is on the dev page? | Candidates by category, corridor, gaps, elevation, variants, saved versions, day exports, ids. |
+
+Its *Done when*, to be refined: a closed driven run has a rider page that
+shows what the rider asked for, or names it as not served, with the same
+content as its MD report, and its dev page renders offline from that run.

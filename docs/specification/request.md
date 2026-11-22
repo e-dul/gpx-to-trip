@@ -333,3 +333,18 @@ need with no grouping saying whose it is); `resupply_every` as one figure in
 km (a rider in minutes would have the agent convert it, a figure nobody gave);
 a declined place by name (a name matches several objects; the ref is what a
 plan's candidate is).
+
+### D-95 — What a correction changed is the agent's to state
+
+Owner, 2026-11-22. After a correction the agent states what changed and why,
+what was preserved and the conflict that remains (procedure §10, R-06), to
+the rider and in the new version's report. No code compares two plan versions,
+so whether that statement is complete is judgement. What code says about a
+single change as it is made (D-72, D-89) is the agent's evidence for it.
+
+Reason: a comparison worth reading tells a decision from its effects, which a
+list of changed figures does not, and the agent is the one that knows which
+change the rider asked for.
+
+Rejected for this version: a list of changed stops in the report from code,
+and a full comparison of two plans.

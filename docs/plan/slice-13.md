@@ -1,0 +1,43 @@
+# Slice 13 — the recording, and the publication check
+
+**Status: not started, and not designed yet; scope agreed in outline (owner,
+2026-11-22).** Split from slice 12 the same day. PLAN.md § V1 scope is the
+scope and § Slice order its place.
+
+## Why it is a slice
+
+PLAN.md § 6.2 is untouched: no recording shows the workflow running. It needs
+what the slices before it build, a multi-day run with a correction (slice 10),
+the report (slice 11) and the rider page (docs/plan/slice-12.md).
+
+## What it would hold
+
+- **The recording** (PLAN.md § 6.2): a public-safe scenario from request to
+  report, with delegation and validation visible, the rider page beside the
+  terminal and a brief correction, edited playback labelled.
+- **Its scenario**: docs/vision.md § Success's exchange, with the daily limit
+  its correction refers to and its request does not state.
+- **The GIF and a static example report** in MD with its map, in the README
+  with the prompt used.
+- **The last task: milestone 7's publication check** (owner, 2026-11-22).
+
+## What it deliberately leaves out
+
+- A failed call and a partial result in the recording (owner, 2026-11-22).
+  Exercising them is slice 9 task 3a.
+
+## Not decided
+
+Saved from the scope discussion (owner, 2026-11-22), each with its starting
+point.
+
+| Id | Question | Starting point |
+|---|---|---|
+| RC-1 | Is the recording live or replayed? | A live run, with edited playback labelled. |
+| RC-2 | Where is the example report, and may it quote the rider? | Under `example/`, since `runs/` is untracked; any of the owner's words approved by them before the commit, as slice 9's Q-5 proposes for fixtures. |
+| RC-3 | Does "keep the overnight area" hold (MD-6)? | Slice 10 decides. If it does not, the recording shows the conflict. |
+
+Its *Done when*, to be refined: the recorded run's report shows what the rider
+asked for or names it as not served, the correction is a new version with the
+lock kept or the conflict shown, a visitor finds the GIF and the example
+report from the README, and milestone 7's check is done.

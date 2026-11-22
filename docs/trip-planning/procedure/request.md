@@ -62,10 +62,11 @@ Whether the request is satisfiable at all is not decided here; it falls out of
 - **Takes:** the user's requested change and the current plan version.
 - **Gives:** a new plan version; what changed and why; what was preserved; the
   conflicts the change exposed; and revalidation of everything it affected.
-- **Code owns:** versioning rather than overwriting, revalidating affected
-  results, and showing what differs between versions.
+- **Code owns:** versioning rather than overwriting, and revalidating affected
+  results.
 - **Agent owns:** what the change means, which parts of the plan it touches,
-  how far back to re-enter the procedure, and what can be preserved as it was.
+  how far back to re-enter the procedure, what can be preserved as it was, and
+  saying what differs from the previous version (D-95).
 - **Not settled here:** a lock or hard constraint is never overridden to make a
   requested change fit; the conflict is exposed instead, and the user decides.
 - **Done when:** a new plan version exists and the previous one is retained.

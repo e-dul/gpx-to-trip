@@ -36,7 +36,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`; `models` re-exports them and holds `MODELS` |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment |
 | `request` | What §1 establishes: a drafted request checked against where its values came from |
-| `overpass` | Querying OpenStreetMap; the only network code |
+| `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
 | `overpass_cache` | Local cache of Overpass responses |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
 | `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it |

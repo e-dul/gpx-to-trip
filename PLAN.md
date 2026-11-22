@@ -53,16 +53,16 @@ order is not build order. *Not in V1* means V2.
 | Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |
 | Run cost | 9c | C-1 session load, C-2 number of calls, C-3 workers' writing, and small fixes that reduce them | other small fixes, CLI interface review | |
-| Discovery defaults | engineering.md | minor kinds kept on demand, two name filters, rider told | | which slice builds it |
+| Discovery defaults | 9b | minor kinds kept on demand, two name filters, rider told (engineering.md) | | |
 | Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
 | Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
 | Overnight area | 10 | area's name and source | rest of MD-7, MD-8 | |
 | Correction | 10 | the day-2 correction, limited, known issues stated, with an example request | more stability, diff between plan versions | whether a locked day end holds (MD-6) |
 | Multi-day tests | 10 | one scenario | more scenarios | |
-| Report | 11 | day table, source register, checklist from code, no internal paths | template, wording, audit agent, prose check | |
-| Recording | 12 | multi-day run with a correction, static example report | | |
-| Map viewer | 12 | simple version, if the owner approves its initial design | improved version | that approval |
-| Documentation | every slice, milestone 7 | updated in each slice, final check before publishing | | |
+| Report | 11 | complete MD report from a content core: map, timeline, short catalogue, source register, checklist, provenance classes as a legend plus exceptions; the agent's cuts and reasoning applied before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF | |
+| HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
+| Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
+| Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
 
 ### Planning the next slice
 
@@ -137,8 +137,9 @@ deleted are in docs/plan/history.md.
     └── 9b  research spends on what the day turns on     placeholder
         └── 9c  the third consolidation                  placeholder
     └── 10  multi-day, the overnight area                placeholder
-        └── 11  the report emitted by code               placeholder
-            └── 12  the demo: viewer and recording       placeholder
+        └── 11  the report: content core, MD, map        placeholder
+            └── 12  HTML views                           placeholder
+                └── 13  the recording                    placeholder
 ```
 
 - **9c's position is not decided** (owner, 2026-11-22).
@@ -212,7 +213,7 @@ Read and build incrementally.
 
 The coordinator, the research workers and the deterministic tools were
 sketched and the direction recorded in docs/specification/index.md §4.6; the sketch is
-retired, and its one unbuilt design, the audit agent, is docs/plan/slice-11.md
+retired, and its one unbuilt design, the audit agent, is docs/plan/future.md
 § *The audit agent*. `.claude/skills/plan-trip/SKILL.md` walks every step,
 §0 to §10. Two topic workers (`research-sights`, `research-services`, slice 6,
 docs/plan/history.md) run in one step against pre-allocated quotas (D-36),
@@ -272,7 +273,7 @@ Coordinator
 
 Each of these belongs in deterministic code rather than in model output:
 
-- [ ] `render-report` — produce the readable report from a saved plan,
+- [ ] `save-report` — produce the readable report from a saved plan,
       including the source register, the experimental notice, and the
       verification checklist. These must be emitted by code so they cannot
       be omitted or paraphrased away. **Partly:** `save-report` writes the
@@ -285,23 +286,26 @@ Each of these belongs in deterministic code rather than in model output:
       developer output: check codes, requirement ids, and run-relative paths on
       the page a rider takes on the ride. Two parts, and the template is what
       makes it repeatable rather than a matter of who wrote it:
-      - [ ] **V2:** settle the register the report is written in — what a
-            rider is shown about provenance, and in what words, given that the
-            distinction between measured, estimated and unverified is the one
-            thing the project cannot drop (§9, docs/specification/index.md §2).
-      - [ ] **V2:** a report template `render-report` fills, so two runs produce
+      - [ ] **V2:** settle the register the report is written in — in what
+            words a rider is shown provenance, given that the distinction
+            between measured, estimated and unverified is the one thing the
+            project cannot drop (§9, docs/specification/index.md §2). Its
+            form is V1 and decided: a legend plus exceptions (slice 11).
+      - [ ] a content core `save-report` renders from, so two runs produce
             comparably structured reports and no obligation depends on the
-            agent remembering it. The template is what carries §9's four
-            obligations — the notice, the source register, the preparation and
-            verification checklist, and the provenance class on each statement
-            (D-16). None of them is then the agent's to drop.
+            agent remembering it. It carries §9's four obligations — the
+            notice, the source register, the preparation and verification
+            checklist, and the provenance class on each statement (D-16), the
+            last as a legend plus exceptions. The agent's cuts and reasoning
+            are applied before rendering, so none of the four is the agent's
+            to drop.
       Slice 11.
 - [ ] **V2:** an audit pass over the finished plan and report, from the
       rider's point of view: does this read as a trip someone would ride, and
       does the report say what it needs to say to be acted on. Judgement, so it is a delegated
       pass rather than a check — a check can confirm the template was filled,
       not that it communicates (D-16). Pairs with the §7 whole-trip review. The
-      design is docs/plan/slice-11.md § *The audit agent*, which carries
+      design is docs/plan/future.md § *The audit agent*, which carries
       both passes, the bound on the second, where an assessment would be
       persisted, and the procedure sign-off it waits on.
 
@@ -322,7 +326,7 @@ directory and return a path with a bounded summary, as `export-days` does
       the areas; no run has needed one. Slice 10.
 - [ ] Include the experimental notice and user-verification checklist. The
       notice is emitted by code; the checklist is written by the agent (4.1,
-      `render-report`). Slice 11.
+      `save-report`). Slice 11.
 
 Nothing blocks the rest: detour cost is D-49's, candidate overnight areas come
 from the discovery pass (D-10, D-11), and the elevation profile the proposal
@@ -365,9 +369,9 @@ named.
       "Keep the overnight area, start Day 2 at 10:00, add this attraction,
       and stay within the daily time limit." Single-day corrections ran in
       slices 8 to 8d; this one needs a second day. Slice 10.
-- [ ] Save a new plan version and show the changes or remaining conflict.
-      Versions are saved (R-06); showing what changed between two is
-      docs/plan/future.md § Runs compared and grouped.
+- [ ] Save a new plan version, the agent stating what changed and any
+      remaining conflict (D-95). Versions are saved (R-06). **V2:** code
+      comparing two, docs/plan/future.md § Runs compared and grouped.
 - [ ] Exercise one failed research/tool call and return an honest partial
       result or actionable error. Not exercised deliberately. Slice 9
       task 3a, with the fixes in slice 8e.
@@ -381,53 +385,51 @@ Done when:
 The main scenario and correction work, actual delegation is observable,
 and no critical issue prevents demonstrating the result.
 
-## 6. Demo GIF and static run viewer
+## 6. HTML views and demo GIF
 
 A plan is a route, places along it, and the gaps between them; those read off a
-map in a second and off JSON slowly. The viewer exists to make the demo legible
+map in a second and off JSON slowly. The views exist to make the demo legible
 and, before that, to make a run inspectable while developing — the whole-trip
 judgement in procedure §7 is the kind of thing a map answers and a transcript
 does not.
 
-### 6.1. Static run viewer
+### 6.1. HTML views
 
-- [ ] Build one static page that renders a run: the track, the places found
-      with their categories, the service gaps, the elevation profile, the day
-      exports, and the plan once one is saved.
-- [ ] Keep it outside the package. It reads a run's saved artifacts and the run
-      manifest, imports nothing from `src/`, and writes nothing. Anything it
-      can display therefore has to exist in an artifact, which is the same
-      boundary D-06c draws for notes.
-- [ ] Serve it from a local static file server; no application server, no
-      session state, no second interface to the tools.
+Slice 12 (docs/plan/slice-12.md), on slice 11's content core and map.
+
+- [ ] Render the rider page from the same content as the MD report, the
+      agent's edits already applied: never by converting or parsing the MD.
+- [ ] Render a separate dev page of a run's intermediate data: the track, the
+      places found with their categories, the service gaps, the elevation
+      profile, the variants, the saved versions and the day exports. No id or
+      path of it reaches the rider page.
+- [ ] Both are written by the package and open as a file: no server, no
+      script that recomputes a figure, no second interface to the tools, and
+      no write to a plan. Anything shown comes from an artifact, the boundary
+      D-06c draws for notes.
 - [ ] Draw the searched corridor and the service gaps explicitly, and show
       unmeasured elevation as unknown rather than flat. A blank region of a map
       reads as "nothing is there" when it means "nothing was searched", which
       is D-04's rule with more at stake than in text.
-- [ ] Attribute OpenStreetMap contributors on the map and respect the tile
-      provider's usage policy (ODbL, D-11).
-- [ ] Record that tile requests disclose roughly where the route is to the tile
-      provider. Acceptable for a page opened locally; a decision to take before
-      anything is hosted or a private track is viewed.
-- [ ] Add a check that a closed run contains the artifacts the viewer expects,
-      so the contract is tested without a browser.
+- [ ] Attribute OpenStreetMap contributors (ODbL, D-11). The map is offline
+      SVG with no tiles, so opening a page discloses no location; a basemap is
+      V2.
+- [ ] Test both renderers offline over a fixture run, without a browser.
 
 Read-only on purpose. Clicking a candidate set, adjudicating which place a
 name meant, or anything else that feeds a choice back into planning is not part
 of this milestone, and the deferred "polished UI" is still deferred.
 
-Depends on: the track, places and profile views work on the artifacts that
-exist today; the plan and stage views need `save-plan` and `propose-stages`,
-both built.
-
 ### 6.2. The recording
+
+Slice 13 (docs/plan/slice-13.md).
 
 - [ ] Choose a short, representative scenario.
 - [ ] Prepare a clean run with public-safe input and output.
 - [ ] Capture the request, worker delegation, validation, and final report.
-- [ ] Show the viewer beside the terminal, so the result is visible as a route
-      and not only as output.
-- [ ] Include a brief correction if it remains readable.
+- [ ] Show the rider page beside the terminal, so the result is visible as a
+      route and not only as output.
+- [ ] Include the correction, kept brief (§ V1 scope).
 - [ ] Remove secrets and sensitive information from the recording.
 - [ ] Label edited or accelerated playback.
 - [ ] Add the GIF to the README with the exact command or prompt used.
@@ -437,10 +439,12 @@ both built.
 Done when:
 A visitor can quickly understand what the project does and see evidence
 that the multi-agent workflow actually runs, and a run can be inspected on a
-map without a browser test being required to prove it works. The map clause
-holds only if the owner approves the viewer's initial design (§ V1 scope).
+map without a browser test being required to prove it works.
 
 ## 7. Documentation update and publication check
+
+Updated in every slice. The final check is slice 13's last task (owner,
+2026-11-22).
 
 - [ ] Update README.md to distinguish working features from planned ones.
 - [ ] Document installation, credentials, required tools, and the demo command.

@@ -170,6 +170,67 @@ commit `2a69747` (docs/plan/history.md).
       day's times and say which zone a start or finish time is in. V1 declines
       such a route instead (procedure §1, A-03).
 
+### The audit agent
+
+Moved from docs/plan/engineering.md § *What the runtime sketch held* on
+2026-11-20 (owner's triage), the rest of that section dropped, and from slice
+11 on 2026-11-22.
+
+**V2** (owner, 2026-11-22): the audit's input is then the agent's edits to the
+report (slice 11) beside the plan and the run's artifacts, and it checks what
+they state for correctness against both. Its case: in
+`20261114T144756Z-single-day` a hand-estimated passing time reached report v1
+and was caught only on rereading.
+
+**Status: designed in the sketch, never built, and it needs a procedure
+sign-off before it can be.** D-16 records *that* the audit pass is judgement
+rather than a check and why; what follows is the part D-16 does not carry.
+
+**Why it is a separate context, which is the whole point of the role.** It
+reads the saved plan and the run directory, not the planning transcript.
+Procedure §7 warns that revision biases the evidence toward the set researched
+first; an auditor that watched the plan being built inherits that bias, and one
+reading only what the run recorded is what makes the warning operable rather
+than a sentence in a document.
+
+**Pass 1, at §7.** In: the assembled plan, the request it answers, the run
+directory, and docs/trip-planning/lessons.md. Out: the assessment §7 requires —
+what was examined, what it found, what it changed, what it deliberately left —
+plus one of §7's three outcomes.
+
+**Pass 2, after §9.** In: the same, plus the persisted plan version and the
+rendered report. It audits the report against the plan and the request: does
+the report describe the plan it came from; are the notice, the source register
+and the verification checklist present; does each figure carry the provenance
+class it was assigned where it arose; does the report say which round the plan
+comes from and which days rest on inherited research or on none. The purpose is
+to catch there what would otherwise return as a §10 correction.
+
+**Pass 2 is bounded, and the bound is load-bearing.** Its outcome is either
+"the report stands" or discrepancies recorded against the plan for the rider to
+see. It never re-enters §4. §7 and §8 already permit at most one restaging
+round each, and a third loop after the plan is saved would break that bound.
+
+**Pass 2 has no home in procedure.md, and that is the blocker.** §9 ends at
+save-and-report and §10 begins at the rider's correction. Adding a review pass
+after §9 changes the procedure's structure and the ownership of §9 — and the
+procedure was signed off on 2026-11-01 as the ten-step version with its
+per-step contract, so a structural change of this kind needs a fresh sign-off
+rather than an edit. It blocks nothing current: the pass is PLAN.md 4.1 work.
+
+**Where the assessment is persisted is unsettled, and it has to be settled
+before the auditor can do more than advise.** `append-note` writes prose and
+D-06c forbids prose holding state the coordinator then acts on. Nothing in
+`models` fits: `Plan` carries `open_questions` and `verification_tasks` but
+no assessment, and `WorkerResult` is shaped for candidates and sources. Either
+a model gains an assessment record or the audit result becomes an artifact of
+its own with a model behind it.
+
+**Its permissions** (the sketch's permission surface): read `runs/` and the
+deterministic checks; no write path to the plan, the request, or the report
+it is judging — an auditor that can fix what it found removes the boundary
+its role exists to create.
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections

@@ -88,7 +88,14 @@ What is not finished yet: code proposes stage boundaries, but only single-day tr
 
 Place data comes from [OpenStreetMap](https://www.openstreetmap.org/copyright), queried through the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API). OpenStreetMap data is © OpenStreetMap contributors and available under the Open Database License; any report built on it carries that attribution. Presence in OpenStreetMap is not verification that a place exists, is open, or is reachable, and absence from it is not evidence that nothing is there.
 
-Finding places along a route sends the route's coordinates to a third-party Overpass server. That is the only part of the project that transmits anything, and it happens only when you run `find-places-along-route`.
+Planning a trip sends data to third parties:
+
+- **Place discovery** (`find-places-along-route`) sends the route's coordinates to a third-party Overpass server.
+- **Prefetch** (`prefetch-references`) fetches candidate places' own references from Wikipedia, Wikidata, and the websites OpenStreetMap lists for them. Those servers see which places are requested.
+- **Research workers** (`/plan-trip` only) search the web and open pages about candidate places. They are instructed to search with the places' OpenStreetMap names and tags, not your words; searches also carry what is being checked, such as a town, opening hours, or a date. No code enforces this.
+- **Claude Code** (`/plan-trip` only) sends what the agents read to the model provider: your messages and request, and the route and run data they open.
+
+The other commands make no network requests.
 
 Generated reports are intended to identify the external sources actually consulted, their retrieval times, the claims or planning decisions they informed, and relevant verification gaps.
 

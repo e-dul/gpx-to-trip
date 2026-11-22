@@ -1,112 +1,159 @@
-# Slice 11 — the report emitted by code, written for the rider
+# Slice 11 — the report: a content core, the MD report and its map
 
-**Status: not started, and not designed yet.** A placeholder (owner,
-2026-11-16) so the commitment survives the session that made it. Its place in
-the sequence is PLAN.md § Slice order's; PLAN.md § Planning the next slice
-names the registers to read and the shape this file takes once it is designed.
+**Status: not started; scope agreed in outline (owner, 2026-11-22), design
+open in § *Not decided*.** PLAN.md § V1 scope is the scope and § Slice order
+its place.
 
 ## Why it is a slice
 
 §9 says code emits the source register and the verification checklist "so none
-of them can be omitted or paraphrased away". `save-report` writes the notice
-and the section skeleton (`report.SECTIONS`) and warns on an unvalidated plan
-(D-66); the register, the checklist and the day table are `TO WRITE` markers
-the agent fills by retyping figures from the plan. Retyping is where run 2 of
-slice 7e's arrival defect surfaced, and where slice 7f's run carried facts
-from model knowledge into prose that no check reads. PLAN.md milestone 4.1's
-`render-report` and *A report that reads as the rider's document* are the
-unticked items.
+of them can be omitted or paraphrased away". `save-report` writes the notice,
+the section skeleton (`report.SECTIONS`), the backups and the verified-or-lead
+lines, and warns on an unvalidated plan (D-66). The register, the checklist and
+the day table are `TO WRITE` markers the agent fills by retyping figures from
+the plan. Retyping is where run 2 of slice 7e's arrival defect surfaced, and
+where slice 7f's run carried facts from model knowledge into prose that no
+check reads. Both runs on slice 8's route retyped the stop table and converted
+hours by hand.
+
+Read on slice 8c's three closing runs (2026-11-22):
+
+- 52–57% of a final report's words are in sections code can write whole.
+- Every report opens with the run id and run paths, and the lines code writes
+  carry D-11, D-84 and D-86, all of which §9 forbids.
+- The same figure gets a different class from one run to the next: riding time
+  is *estimated* in run 1 and *calculated* in run 3.
+- The day reads as dense text. A timeline and a map of the same data read at a
+  glance.
+
+## The design, as a starting point
+
+```
+plan + evidence -> content core -> apply the agent's edits -> MD + map SVG
+                                                           -> HTML (slice 12)
+```
+
+- **The content core says what the report holds, with no markup.** A renderer
+  lays it out and words nothing. The day's rows start from
+  `variants._day_row`, which lacks the overnight area, sunrise and dusk, and
+  the verified-or-lead marks from `Plan.researched_stops`. `backup_lines` and
+  `claim_lines` return Markdown today and are split into data and layout.
+- **The agent's edits are an input, applied before any rendering** (owner,
+  2026-11-22: matching edited text back to blocks "will generate a lot of
+  issues", marking it is "another can of worms"). A small file names the plan
+  version and does two things: `omit` a section that may be omitted, `add`
+  reasoning to a section. Another plan version, an unknown section or a
+  section that cannot be omitted is refused.
+- **With no edits the report is complete**: no `TO WRITE` marker. With edits
+  it is the next report version.
+- **The output is never edited or parsed.** Text from the agent and from
+  sources is escaped by each renderer.
+- **The map is an offline SVG** beside the MD: the track, and stops numbered as
+  in the timeline, markers that would overlap merged. A stop with no place is
+  put on the track at its `at_km`.
+
+A scratch prototype (2026-11-22, not kept) ran this over the three runs: eight
+of their touch-ups, picked and condensed, reached both formats, and all 21
+stops reached the map. It had no register, assumptions, failed research,
+not-searched rows, provenance classes, sun times or attribution, so it shows
+the mechanism and the layout, not that the content is covered.
 
 ## What it would hold
 
-- **`save-report` emits the register, the checklist and the day table**:
-  docs/plan/engineering.md, *`save-report` emits the register, the checklist
-  and the day table* — one row per `Source`, one line per verification task,
-  per day a figures table with each figure's class from the pacing's
-  `sources`, arrivals buffer-free and the buffer once.
-- **The register the report is written in** — what a rider is shown about
-  provenance, and in what words, keeping measured, estimated and unverified
-  apart (§9, docs/specification/index.md §2), without check codes, requirement ids
-  or run paths on the page a rider takes on the ride.
-- **A template** the command fills, so two runs produce comparable reports and
-  no §9 obligation depends on the agent remembering it (D-16).
-- **The figures the report reads, and the ones it must not recompute**
-  (slice 8's triage, 2026-11-16). Both runs on the second route retyped the
-  stop table from the plan and converted hours by hand ("4 h 22 min", "about
-  16 km on"). Slice 8c's compact day (D-42; slice 8c in docs/plan/history.md)
-  is the per-day view the day table can be emitted from, and the day's
-  `schedule.daylight` (D-75) is the only source of a sun time. Design the day
-  table against those two rather than against the plan's raw documents. The
-  confirmation run on 0.5.0 quoted the right sun times (07:12, 16:01, 16:38)
-  but copied them into the prose by hand: the template is what should insert
-  them.
-- **Report prose checked against the plan** (moved from
-  docs/plan/engineering.md, 2026-11-20). In `20261114T144756Z-single-day` a
-  hand-estimated passing time reached v1 and was caught only on rereading. A
-  day table emitted from the plan keeps a retyped time out; whatever prose is
-  left unchecked after it is this item. The sources half is built (D-56,
-  `sources_filled`).
-- **Possibly the audit pass** from the rider's side: § *The audit agent*
-  below. Judgement, so a delegated pass rather than a check.
+- **The report's content, from code:**
+  - the notice and a header without run id or paths;
+  - the map, and a timeline per day: each arrival from the plan and
+    buffer-free, the end of riding, the day's end with the buffer stated once,
+    the sun's times from `schedule.daylight` (D-75), never recomputed;
+  - a short catalogue of planned places from research's `identity` claim, with
+    no new research or fetch;
+  - the source register, with failed research and what was not searched or
+    failed (slice 8e task 14), kept visible (R-05, D-04);
+  - assumptions, open questions and the checklist;
+  - OpenStreetMap attribution, on the map too (D-11).
+- **Provenance classes as a legend plus exceptions** (owner, 2026-11-22). A
+  legend gives the class of each kind of figure that has one class. A value
+  is marked only where its class is not the legend's or the legend gives none
+  (a stop's minutes), so every figure still has one of §9's six. Code derives
+  it from where the value sits:
+
+  | Class | What has it | Known from |
+  |---|---|---|
+  | user-provided | start, speed, a stop's minutes | the request, `minutes_origin` rider |
+  | calculated | distance, ascent, sun times | the tool that made the figure |
+  | estimated | riding time, every arrival, detour, effort minutes | rests on A-05, A-12 or a straight line |
+  | source-reported | what a place is, hours, visit length | the claim and its source |
+  | model recommendation | the planner's pick, the agent's added reasoning | the stop's placement, the edits file |
+  | unverified | a lead, an unknown | D-29's verdict |
+
+      Times are estimated from your 15 km/h. Distance, climbing: calculated.
+      10:36  Twierdza Srebrna Góra   10 min (yours)      not verified
+      11:45  Ostroszowice palace     18 min (estimated)  planner's pick
+
+- **What a correction changed is the agent's statement** (D-95; owner,
+  2026-11-22), added to the summary with the conflict that remains. Slice 8e
+  task 11's comparison at re-planning is its evidence. The summary is not a
+  section that can be omitted. No list of changes comes from code in V1.
+- **No internal path, run id, requirement or decision id, or check code** in
+  the report (§9).
+- **Backups a rider can choose between** (X-12, which slice 9c's register
+  reads as this slice's). On the three runs 41 of the 49 listed backups have a
+  detour under half a minute, so print "0 min out and back", and 18 have no
+  name. They are the nearest by A-20's order, so the detour is the wrong
+  figure to show. G-3 and G-8 there are the timeline and the register above.
+- **A multi-day plan loops over its days.** What slice 10 adds is § *To sync
+  with slice 10*.
+- **The decisions and documents that follow when it is built:** D-16 (the
+  edits replace editing in place, the classes' form, the audit is V2),
+  procedure §9 (*code owns*, and *Done when* with a section omitted), the
+  skill, run-layout.md, tools.md, architecture.md. engineering.md's
+  *`save-report` emits the register, the checklist and the day table* is this
+  slice's, except as RP-1 and the classes above settle it: the plan's sources
+  alone are not every source consulted, a failed search is no register row
+  (source-records.md), and the pacing's `sources` give no §9 class.
+- **Tests:** properties on the core (every stop once, figures equal to the
+  plan's, no internal content), completeness and escaping per renderer. A
+  difference from a baseline report is shown and fails nothing
+  (docs/development/testing.md § 4).
+
+## What it deliberately leaves out
+
+- **Rewording or shortening one generated entry** (owner, 2026-11-22:
+  accepted for V1). The agent omits the section and writes its own, or the
+  core improves.
+- **V2:** the report's wording as a whole; the audit of the agent's edits
+  (docs/plan/future.md § *The audit agent*), so added prose is unchecked in
+  V1; PDF.
+- **HTML**: slice 12.
 
 ## Not decided
 
-Its order against slice 10 — a multi-day report has overnight areas to present,
-which argues for 10 first. It comes after slice 9, whose single-day regression
-coverage it builds against (owner, 2026-11-16). Whether the audit pass is in this slice or its own.
-Its *Done when*, which needs a request-level outcome: at least, every figure
-the report states is read from the plan, none retyped.
+Its order against slices 9b and 10, which the owner is still to think about
+(2026-11-22). It comes after slice 9, whose single-day regression coverage it
+builds against (owner, 2026-11-16).
 
-## The audit agent
+Saved from the scope discussion (owner, 2026-11-22), each with its starting
+point.
 
-Moved from docs/plan/engineering.md § *What the runtime sketch held* on
-2026-11-20 (owner's triage); the rest of that section was dropped.
+| Id | Question | Starting point |
+|---|---|---|
+| RP-1 | What is a register row? | One per distinct source, with its retrieval times, over discovery, prefetch and research; failed searches apart. The plan holds only cited sources, and the three runs' 42, 40 and 47 records are 28, 29 and 32 distinct ones, a re-rank fetching again (X-32). source-records.md says one record per retrieval, so the report groups and the records stay. |
+| RP-2 | Where do checklist items come from that code does not have? | The plan's `verification_tasks` before saving, a late one through `add`. All three reports had items the plan lacked (food and water, route access). |
+| RP-3 | Which sections can be omitted? | The catalogue and the backups only. |
+| RP-4 | What gets a catalogue card? | A planned sight, by the place's category and not the stop's kind, "not researched" shown. By `identity` alone run 2 gave two supermarket cards, and by kind run 3's fort and palace, both `rest` stops, are missed. 6 of the 10 attraction stops had an `identity`. |
+| RP-5 | Which food gap survives omitting the backups? | Each day's longest stretch with no shop and its longest with no food, read over the route and not between stops. A-20's rule (a stretch between stops with one option or none) fails on the three runs: it flags run 2's km 0–0.3 and 64.7–71.3, and misses km 22.3–48.0 without a shop there and km 0.5–22.8 in runs 1 and 3. |
+| RP-6 | How are after-ride stops and bare names shown? | After *Riding ends*: run 3's walk arrives 14:56 and riding ends 15:02, its detour counted as riding (D-86). A bare name with its km and its catalogue line, never completed from the stop's settlement: run 2's "Pałac" carries Kopiec, and research places it in Rzędziszowice. The shared arrival is slice 8e's N-7. |
 
-**Status: designed in the sketch, never built, and it needs a procedure
-sign-off before it can be.** D-16 records *that* the audit pass is judgement
-rather than a check and why; what follows is the part D-16 does not carry.
+Its *Done when*, to be refined: a driven run closes with a report whose
+figures, timeline, map, register and checklist are rendered from the run, no
+figure in them retyped, nothing internal in it, and what the rider asked for
+in it or named as not served.
 
-**Why it is a separate context, which is the whole point of the role.** It
-reads the saved plan and the run directory, not the planning transcript.
-Procedure §7 warns that revision biases the evidence toward the set researched
-first; an auditor that watched the plan being built inherits that bias, and one
-reading only what the run recorded is what makes the warning operable rather
-than a sentence in a document.
+## To sync with slice 10
 
-**Pass 1, at §7.** In: the assembled plan, the request it answers, the run
-directory, and docs/trip-planning/lessons.md. Out: the assessment §7 requires —
-what was examined, what it found, what it changed, what it deliberately left —
-plus one of §7's three outcomes.
+Proposed, not decided. Slice 10 takes these when designed, whichever runs
+first.
 
-**Pass 2, after §9.** In: the same, plus the persisted plan version and the
-rendered report. It audits the report against the plan and the request: does
-the report describe the plan it came from; are the notice, the source register
-and the verification checklist present; does each figure carry the provenance
-class it was assigned where it arose; does the report say which round the plan
-comes from and which days rest on inherited research or on none. The purpose is
-to catch there what would otherwise return as a §10 correction.
-
-**Pass 2 is bounded, and the bound is load-bearing.** Its outcome is either
-"the report stands" or discrepancies recorded against the plan for the rider to
-see. It never re-enters §4. §7 and §8 already permit at most one restaging
-round each, and a third loop after the plan is saved would break that bound.
-
-**Pass 2 has no home in procedure.md, and that is the blocker.** §9 ends at
-save-and-report and §10 begins at the rider's correction. Adding a review pass
-after §9 changes the procedure's structure and the ownership of §9 — and the
-procedure was signed off on 2026-11-01 as the ten-step version with its
-per-step contract, so a structural change of this kind needs a fresh sign-off
-rather than an edit. It blocks nothing current: the pass is PLAN.md 4.1 work.
-
-**Where the assessment is persisted is unsettled, and it has to be settled
-before the auditor can do more than advise.** `append-note` writes prose and
-D-06c forbids prose holding state the coordinator then acts on. Nothing in
-`models` fits: `Plan` carries `open_questions` and `verification_tasks` but
-no assessment, and `WorkerResult` is shaped for candidates and sources. Either
-a model gains an assessment record or the audit result becomes an artifact of
-its own with a model behind it.
-
-**Its permissions** (the sketch's permission surface): read `runs/` and the
-deterministic checks; no write path to the plan, the request, or the report
-it is judging — an auditor that can fix what it found removes the boundary
-its role exists to create.
+- The overnight area's row in the timeline, with its name and source (R-04).
+- The map over several days: each day told apart, its end marked.
+- After a correction, §9's round, restaged days and inherited research.

@@ -2,9 +2,10 @@
 
 **Status: not started** (opened 2026-11-22, owner). Its scope and designs are
 decided (owner, 2026-11-22, after each task was checked against the code and
-replayed), with no question open. It runs before slice 9, so the benchmark
-does not record these faults as expected behaviour. Its place in the sequence
-is PLAN.md § Slice order.
+replayed), with no question open in them. One finding came later and is not a
+task: N-7, § *To reassess before implementation*. It runs before slice 9, so
+the benchmark does not record these faults as expected behaviour. Its place in
+the sequence is PLAN.md § Slice order.
 
 ## Why it is a slice
 
@@ -340,6 +341,45 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     2026-11-22). `_write_not_delegated` reassigns `document` in its loop, so
     the second topic crashes after the plan is saved.
     *Done when* a two-topic test saves both not-delegated results and merges.
+
+## To reassess before implementation
+
+**N-7. Stops at one position share an arrival** (found 2026-11-22 while
+designing the report's timeline; owner, the same day: a note, reassessed
+before implementation). Not a task, and not in § Order of work or *Done when*.
+
+- **Seen.** Run 1's plan ends with the rider's 90-min Świdnica walk and then
+  their 10-min Żabka, both at km 64.651 and both arriving 14:09. In the order
+  the rider's lines have, the second is about 15:39. A replay of
+  `propose-stages` on a scratch copy at 0.24.0 gives the same two times.
+- **How often.** 3 of the 25 recorded runs with a plan, read at their last
+  plan: run 1, `20261113T203317Z-single-day` (14:20) and
+  `20261114T110140Z-single-day` (15:18). Each is an after-ride walk followed
+  by a Żabka.
+- **What it affects.** The published arrival and the hours read at it: each of
+  the three Żabkas was read `open` at the earlier time. All three would likely
+  be open later too, but a place that closes in between would pass wrongly.
+  The day's totals are not affected: run 1's `day_end_time` 16:35 holds both
+  stops, so task 1's recomputed day does not show this.
+- **Cause, after the ride.** `stops._addition_marks` leaves out every
+  `after_ride` addition, on the assumption that no stop follows one. Visits
+  before the ride already follow each other in listed order (`_day_start` in
+  `place_day_stops`).
+- **A second case, mid-ride, shown on a synthetic day only.**
+  `stops.arrival_times` counts an addition only where its mark is strictly
+  earlier, so two distinct stops at one position share an arrival. That rule
+  is deliberate, so that a stop does not count its own minutes, and
+  `test_an_addition_at_the_same_mark_is_one_break_with_the_stop` holds it for
+  a break beside an addition. A fix has to tell that from two separate stops.
+
+To decide then:
+
+- whether it becomes a task here, and for the first case or both;
+- whether listed order is the order after the ride, as it is before it;
+- how it sits with task 4, which changes what a fold holds, and task 5, whose
+  compact day publishes these arrivals;
+- whether it precedes slice 9's extracted baselines, which would otherwise
+  record these times as expected, and slice 11's timeline, which prints them.
 
 ## What it deliberately leaves out
 

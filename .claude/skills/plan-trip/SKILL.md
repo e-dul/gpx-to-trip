@@ -196,7 +196,7 @@ uv run gpx-to-trip find-places-along-route <track.gpx> --run <run>
 
 It sends the track's coordinates and a category's tags to a public Overpass
 server, and nothing the rider wrote (D-19); `prefetch-references` (step 5a) is
-the run's other call off the machine (D-80). A query already asked is served
+the other command that uses the network (D-80). A query already asked is served
 from the local cache, its age in the source record and `cached` in
 `events.jsonl`; `--refresh` is the deliberate re-ask.
 

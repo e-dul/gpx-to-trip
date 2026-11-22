@@ -49,8 +49,8 @@ unverified; none blocks single-day planning.
 ## What discovery fetches by default
 
 **V1, as simple decisions** (owner, 2026-11-20; triaged 2026-11-22, moved from
-slice 9a, docs/plan/history.md). No slice is assigned. Measured on both
-routes' runs
+slice 9a, docs/plan/history.md). Slice 9b builds it (owner, 2026-11-22).
+Measured on both routes' runs
 (`20261118T172107Z-single-day`, `20261120T075846Z-single-day-alt`) by matched
 tag, followed through the ranking, the briefs and the plan.
 
@@ -269,8 +269,8 @@ are what it left.
       `save-stop-candidates` takes no reason for the agent's choice of one
       Żabka of 26.
 - [ ] **`save-report`'s header puts internal paths and the run id in the
-      rider's report**, which §9 forbids. Belongs to the report redesign the
-      owner deferred (slice 7e (docs/plan/history.md) task 21).
+      rider's report**, which §9 forbids. In V1: slice 11 builds it (owner,
+      2026-11-22).
 - [ ] **A worker overran its quota on parallel calls**: sights spent 6 of 5,
       having lost count. `worker_over_its_quota` recorded it; the worker
       definition could say to count before each batch.
@@ -394,8 +394,8 @@ stage document: 254 KB on disk, 148 KB compact, 131 KB of it six variants.
       is the normal case and not a sign the place is shut…", "Mapped in
       OpenStreetMap, which is not verification…". Every figure in it is a
       field already. Keep `notes` for what no field holds, and render the rest
-      from `placement` where a person reads it — the report (slice 11). Still
-      open on 2026-11-20: the repeated sentences are generated in
+      from `placement` where a person reads it — the report. V2 (owner,
+      2026-11-22). Still open on 2026-11-20: the repeated sentences are in
       `schedule.py` (the riding-time mark) and `stops.py` (the mapped-hours
       and OpenStreetMap sentences). A stored shape changes: a minor version.
 
