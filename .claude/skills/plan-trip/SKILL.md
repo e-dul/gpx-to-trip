@@ -217,7 +217,9 @@ from the local cache, its age in the source record and `cached` in
   or tag, never with a script over `places-<NNN>.json`: the shops near a
   kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
   the candidates for a brief with their tags and source id.
-- An empty answer deserves one check before it is believed. The public
+- An empty answer deserves one check before it is believed. The tool asks it
+  again and fails the category where that gets no answer (D-20), and two
+  empty answers can still be false: the public
   endpoint, when it is at capacity, returns HTTP 200 with no elements and no
   remark, which arrives as `found: 0`. If a category comes back empty, read
   `data.endpoint` with `/interpreter` replaced by `/status`: a busy server, a
@@ -311,8 +313,10 @@ uv run gpx-to-trip propose-stages --run <run>
   and its `settlements`. The route's density windows are the proposal's
   `windows`, stored once (D-94), each with its `peak_ratio` — how far its
   densest kilometre stands above the route. Read and quote a day from the
-  response's `days` — clock times, durations as text, a row per stop — never
-  by opening the document or converting a figure yourself. `end_arrival` is
+  response's `days` — clock times, durations as text, `daylight`, the day's
+  `issues`, a row per stop — never by opening the document or converting a
+  figure yourself. Read each day's `issues`: the envelope's own do not repeat
+  them. `end_arrival` is
   buffer-free, as each stop's `arrival` is; `finish_time` and `day_end_time`
   include the buffer. Quote the one that matches the times beside it, and never
   add the buffer to either.
@@ -367,8 +371,8 @@ without a word). Judgement; nothing checks it.
   many minutes, never where —
   where is your proposal at step 5c, from the entry's labelled `windows`, the
   one the day ends in first. `suggest` is not asked about; the report
-  says what that room could go to. `unknown` is not asked about either.
-- **Each day carrying `stop_time_below_effort_floor`** (D-85, A-12): its
+  says what that room could go to.
+- **Each day whose `issues` carry `stop_time_below_effort_floor`** (D-85, A-12): its
   breaks and the rider's stops take fewer minutes than the effort model's
   budget for its riding and climbing, or a rider's meal is under the meal
   floor. Put its message as a proposal — "this day's climbing suggests about
@@ -654,6 +658,10 @@ check to get to `0` (R-02).
 
 - **`worker_findings_reach_the_plan`** unverifiable in a run that did research
   means the results were not where it looked (D-28).
+- **`searched_categories_answered`**: a category's query failed in the plan's
+  pass. It is unknown along the route: ask it again with
+  `find-places-along-route` and plan from that pass, or name the unknown in
+  the report (D-28, D-84).
 - **`claims_verified_or_leads`**: carry a lead *as* a lead, with its
   verification task; never delete the stop or promote the lead (D-29).
 

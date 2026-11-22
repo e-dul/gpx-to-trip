@@ -119,8 +119,8 @@ setting, not a rider fact); an adjustment reuses the proposal's pacing.
   own legs, the rider's resolved stops at their minutes (zero, and saying so,
   where none were given), the buffer, and the overnight detour folded in
   (D-49). Its `schedule` carries the violations; `day_characteristics` carry
-  the figures a day is compared by. Unmeasured climbing leaves a duration limit
-  unverifiable, never passed (D-04).
+  the figures a day is compared by. Unmeasured climbing adds no time and
+  leaves only an ascent limit unverifiable (D-04).
 - **Every variant is returned**, a violating one included: `meets_hard_limits`
   is True, None (a limit could not be checked) or False, compliant variants
   first. One summary issue answers the call's question: a warning where some
@@ -318,8 +318,7 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   least one buffer is `ask`: the rider is asked whether to fill it (procedure
   §4.1). Room under one buffer is `suggest`: close to the contingency, and the
   report may say what it could go to. No room is no entry — the limit check
-  speaks. A day whose climbing is unmeasured has an understated duration, so
-  its room is `unknown`, never computed.
+  speaks. Unknown climbing adds no time to the day it is read on (D-04).
 - **The question is whether, not where.** How much a day holds is the rider's;
   where the time goes is the agent's proposal at §6, first the dense stretch
   the day ends in. A conflict a filled hour causes is reported when it happens,
@@ -368,6 +367,10 @@ minutes between the polar circles.
 - **Unknown, never guessed**: no `time_zone`, no `start_date`, an unreadable
   track or a sun that does not cross the horizon gives `known: false` and the
   reason.
+- **In the response**: each day row of both commands carries the record beside
+  that day's issues (D-02c), and a request track that cannot be read is
+  `request_track_unreadable`, a warning: a recorded run's proposal was `ok`
+  with the reason in the stage document alone.
 - **`finish_after_dusk`, a warning**, where the riding day's `finish_time`,
   buffer included, is after civil dusk. Whether a day has to end in daylight is
   not decided (docs/plan/engineering.md § *Daylight*), and an unstated rule is

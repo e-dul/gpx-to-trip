@@ -77,16 +77,18 @@ class StopSearch(StrictModel):
 
     categories: list[str] = Field(
         description=(
-            "The categories admissible for this stop's kind that this run actually "
-            "searched. A category the run never queried belongs in not_searched instead: "
-            "claiming it was looked for is the failure this whole record exists to remove."
+            "The categories admissible for this stop's kind that this run searched and "
+            "got an answer for. One never queried, or whose query failed, belongs in "
+            "not_searched instead: claiming it was looked for is the failure this whole "
+            "record exists to remove."
         )
     )
     not_searched: list[str] = Field(
         default_factory=list,
         description=(
-            "Categories admissible for this kind that the run never searched, so the "
-            "negative result does not cover them. Searching one may still find a place."
+            "Categories admissible for this kind the run has no answer for, never searched "
+            "or failed, so the negative result does not cover them: the stop's notes say "
+            "which failed (D-84). Searching one may still find a place."
         ),
     )
     window_km: list[NonNegativeFloat] | None = Field(

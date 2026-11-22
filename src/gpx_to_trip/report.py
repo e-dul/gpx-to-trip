@@ -89,8 +89,8 @@ SECTIONS: tuple[tuple[str, str], ...] = (
         (
             "one row per retrieval whatever it returned (docs/trip-planning/source-records.md): the "
             "discovery queries from the pass's own register as well as anything research "
-            "established. The categories the pass did not search are listed above this marker by "
-            "the tool (D-84). A worker's fruitless search stays in its failed_research rather "
+            "established. The categories the pass did not search, and those whose query failed, "
+            "are listed above this marker by the tool (D-84). A worker's fruitless search stays in its failed_research rather "
             "than being merged in here. Every §3 record is crowd_sourced by construction, and "
             "OpenStreetMap data carries its attribution (D-11)"
         ),
@@ -124,15 +124,30 @@ def not_searched(places_document: Mapping[str, Any]) -> list[tuple[str, str]]:
     searched (D-84), in vocabulary order. A category not searched is unknown
     along the route, never none found (D-04), so the report names each one.
     """
+    return _with_status(places_document, "not_searched")
+
+
+def failed_searches(places_document: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """The categories whose query failed in a discovery pass, with what each looks for.
+
+    Asked and not answered: unknown along the route as one not searched is, and
+    said apart from it (D-84).
+    """
+    return _with_status(places_document, "failed")
+
+
+def _with_status(places_document: Mapping[str, Any], status: str) -> list[tuple[str, str]]:
     rows = []
     for name, entry in (places_document.get("categories") or {}).items():
-        if entry.get("status") == "not_searched":
+        if entry.get("status") == status:
             known = CATEGORIES.get(name)
             rows.append((name, known.description if known is not None else name))
     return rows
 
 
-def _not_searched_lines(rows: Sequence[tuple[str, str]] | None) -> list[str]:
+def _unanswered_lines(
+    rows: Sequence[tuple[str, str]] | None, failed: Sequence[tuple[str, str]]
+) -> list[str]:
     if rows is None:
         return [
             (
@@ -141,17 +156,23 @@ def _not_searched_lines(rows: Sequence[tuple[str, str]] | None) -> list[str]:
             ),
             "",
         ]
-    return [
+    lines = [
         f"- Not searched: {name} ({what}). Unknown along the route, never none found (D-84)."
         for name, what in rows
-    ] + ([""] if rows else [])
+    ] + [
+        f"- Search failed: {name} ({what}). Unknown along the route, never none found (D-84)."
+        for name, what in failed
+    ]
+    return lines + ([""] if lines else [])
 
 
-def backup_lines(plan: Mapping[str, Any]) -> list[str]:
+def backup_lines(plan: Mapping[str, Any], unknown: Sequence[str] = ()) -> list[str]:
     """One line per stretch between a day's stops, with the backups it lists.
 
     Read from each day's ``backups`` as the plan holds them; a day whose
-    backups nothing computed says so rather than reading as one without any.
+    backups nothing computed says so rather than reading as one without any,
+    and ``unknown``, the backup categories whose query failed, are said so
+    (D-04).
     """
     lines = []
     for day in plan.get("days") or []:
@@ -187,6 +208,11 @@ def backup_lines(plan: Mapping[str, Any]) -> list[str]:
                 + (f"; and {more} more" if more > 0 else "")
                 + "."
             )
+    if lines and unknown:
+        lines.append(
+            f"- The search failed for {' and '.join(unknown)}: a stretch listed without one "
+            "is unknown, not known to have none (D-04)."
+        )
     if lines:
         lines.append(
             "- Mapped in OpenStreetMap, not verified open (D-11); a backup takes no time in "
@@ -270,6 +296,7 @@ def report_template(
     unsearched: Sequence[tuple[str, str]] | None = None,
     backups: Sequence[str] | None = None,
     claims: Sequence[str] | None = None,
+    failed: Sequence[tuple[str, str]] = (),
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
@@ -282,9 +309,10 @@ def report_template(
     adds the section that puts its choices to the rider (D-16).
 
     ``unsearched`` is what the plan's discovery pass did not search
-    (:func:`not_searched`), written as the register's first rows the way the
-    notice is written: by code, not left to the prose. None where the pass was
-    not found, which the register says.
+    (:func:`not_searched`) and ``failed`` what it asked and got no answer for
+    (:func:`failed_searches`), written as the register's first rows the way
+    the notice is written: by code, not left to the prose. ``unsearched`` is
+    None where the pass was not found, which the register says.
 
     ``backups`` are :func:`backup_lines`, written whole under their own heading
     after the plan's section. None where the plan could not be read.
@@ -330,7 +358,7 @@ def report_template(
     for heading, intent in sections:
         lines += [f"## {heading}", ""]
         if heading == REGISTER_HEADING:
-            lines += _not_searched_lines(unsearched)
+            lines += _unanswered_lines(unsearched, failed)
         lines += [MARKER.format(intent), ""]
         if heading == SECTIONS[0][0] and backups is not None:
             lines += [f"## {BACKUPS_HEADING}", "", *(backups or ["- The plan has no days."]), ""]

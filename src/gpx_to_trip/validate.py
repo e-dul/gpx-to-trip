@@ -15,8 +15,8 @@ already carries. The list of checks is in the state snapshot
 A check fails only where the plan contradicts its own recorded data or
 constraints; missing information warns. What may become a check at all is D-28,
 which also lists those rejected. ``hard_limits_respected`` recomputes each
-day's budget from the plan's own distances and stops rather than trusting a
-stored figure. ``overnight_is_area`` is a wordlist guard against drift, not a
+day's budget from the plan's own distances, stops and detours rather than
+trusting a stored figure. ``overnight_is_area`` is a wordlist guard against drift, not a
 guarantee. ``derived_stops_report_their_search`` warns, since a plan built
 without a discovery pass is legitimate; ``area_stops_name_their_density``
 fails, because an area stop *is* its measured density.
@@ -26,7 +26,8 @@ fails, because an area stop *is* its measured density.
 placement the step recorded (D-40), not the run's places, and reports how many
 stops had hours it could read, since an unmapped value is unknown, never open.
 ``stops_avoid_declined_places`` fails a stop holding a place the request
-declines (D-67). No check reads a stop's ``at_km`` against the place it claims:
+declines (D-67). ``searched_categories_answered`` warns where a category of
+the plan's discovery pass failed (D-28). No check reads a stop's ``at_km`` against the place it claims:
 that arithmetic is the placement step's alone.
 """
 
@@ -151,6 +152,7 @@ def validate_plan(
     worker_results: list[WorkerResult] | None = None,
     stop_candidates: list[StopCandidate] | None = None,
     superseded: list[dict[str, str]] | None = None,
+    failed_categories: list[str] | None = None,
 ) -> ValidationReport:
     """Run every check against ``plan`` and combine the results.
 
@@ -165,6 +167,8 @@ def validate_plan(
     candidates version the plan's row names -- an empty list where it names
     none -- and the documents in the plan's derivation that the run has since
     revised. None means nobody looked, and each check then says so.
+    ``failed_categories`` are those of the plan's discovery pass whose query
+    failed, and None is no such pass read.
 
     ``pacing`` is the caller's, for a plan that recorded none: the pacing a
     plan's days were built at is the plan's own and is read first.
@@ -192,6 +196,7 @@ def validate_plan(
         _check_worker_findings_reach_the_plan(plan, worker_results),
         _check_request_reaches_the_plan(plan, stop_candidates),
         _check_plan_inputs_are_current(superseded),
+        _check_searched_categories_answered(failed_categories),
     ]
 
     if any(check.status == "fail" for check in checks):
@@ -455,6 +460,11 @@ def _check_trip_is_continuous(plan: Plan) -> CheckResult:
 def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     """Re-check every day against the request's limits, independent of stored output.
 
+    The day's time holds its stops' detours as riding (D-86). Unknown ascent
+    adds no time (D-04). A missing buffer is neither zero nor a pass: the day
+    without it fails where it is past a time limit and is unverifiable where
+    it is not (D-74).
+
     The day a limit bounds is the day the rider rides, so a stop with no riding
     on one side of it is counted as time off the bike at one end of the day
     rather than as a break inside it (D-39). The split is recomputed from the
@@ -471,12 +481,14 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     """
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
+    unverifiable: list[dict[str, Any]] = []
     off_ride: list[dict[str, Any]] = []
     models: dict[int, str] = {}
 
     for day in plan.days:
         breaks = 0.0
         off_ride_min = 0.0
+        detour_min = sum(stop.detour_min or 0.0 for stop in day.stops)
         for stop in day.stops:
             position = ride_position(stop.at_km, day.start_km, day.end_km)
             if position in ("before_ride", "after_ride"):
@@ -494,26 +506,44 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
                 breaks += stop.duration_min
         stop_h = breaks / 60.0
         off_ride_h = off_ride_min / 60.0
-        buffer_h = _stored_float(day.schedule, "buffer_h", default=0.0)
+        buffer_h = _stored_float(day.schedule, "buffer_h")
         model = pacing.speed
         models[day.day] = model.model_name
-        riding_h = model.riding_time_h(day.distance_km, day.ascent_m)
-        total_h = riding_h + stop_h + buffer_h
+        riding_h = model.riding_time_h(day.distance_km, day.ascent_m) + detour_min / 60.0
+        # The day without its buffer, where none is recorded.
+        known_h = riding_h + stop_h + (buffer_h or 0.0)
 
         start = day.start_time or plan.request.start_time_for(day.day)
-        for violation in [
+        found = [
             *check_limits(
                 day.distance_km,
                 day.ascent_m,
-                total_h,
+                known_h,
                 plan.request.limits,
                 off_ride_h=off_ride_h,
             ),
-            *check_finish(start, total_h + off_ride_h, plan.request.limits),
-        ]:
+            *check_finish(start, known_h + off_ride_h, plan.request.limits),
+        ]
+        limits = plan.request.limits
+        if (
+            buffer_h is None
+            and (limits.max_day_duration_h is not None or limits.max_finish_time is not None)
+            and not any(v.code in ("max_duration_exceeded", "max_finish_exceeded") for v in found)
+        ):
+            found.append(
+                Issue(
+                    code="max_day_duration_unverifiable",
+                    severity="warning",
+                    message="This day records no buffer, so its time limit cannot be checked.",
+                    detail={"limit": limits.max_day_duration_h, "actual": None},
+                )
+            )
+        for violation in found:
             entry = {"day": day.day, **asdict(violation)}
             if violation.severity == "error":
                 errors.append(entry)
+            elif violation.code in ("max_ascent_unverifiable", "max_day_duration_unverifiable"):
+                unverifiable.append(entry)
             elif violation.severity == "warning":
                 warnings.append(entry)
 
@@ -525,20 +555,35 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
             {
                 "violations": errors,
                 "preference_violations": warnings,
+                "unverifiable_limits": unverifiable,
                 "off_ride_activities": off_ride,
                 "speed_models": models,
             },
         )
-    if warnings:
+    if unverifiable or warnings:
+        if unverifiable:
+            message = (
+                f"{len(unverifiable)} hard limit check(s) could not be made, so whether the "
+                "limits are respected is unknown: "
+                + " ".join(f"Day {entry['day']}: {entry['message']}" for entry in unverifiable)
+                + (
+                    f" {len(warnings)} preference(s) are exceeded as well and need an explanation."
+                    if warnings
+                    else ""
+                )
+            )
+        else:
+            message = (
+                f"Hard limits are respected, but {len(warnings)} preferences are exceeded "
+                "and need an explanation."
+            )
         return CheckResult(
             "hard_limits_respected",
             "warn",
-            (
-                f"Hard limits are respected, but {len(warnings)} preferences are exceeded "
-                "and need an explanation."
-            ),
+            message,
             {
                 "preference_violations": warnings,
+                "unverifiable_limits": unverifiable,
                 "off_ride_activities": off_ride,
                 "speed_models": models,
             },
@@ -757,16 +802,16 @@ def _check_provisional_days_name_their_blocker(plan: Plan) -> CheckResult:
     )
 
 
-def _stored_float(schedule: dict[str, Any] | None, key: str, default: float) -> float:
-    """Read a numeric value out of a stored schedule, falling back to ``default``."""
+def _stored_float(schedule: dict[str, Any] | None, key: str) -> float | None:
+    """A numeric value out of a stored schedule; None where it holds none (D-04)."""
     if not schedule:
-        return default
+        return None
     value = schedule.get(key)
     if value is None:
         value = (schedule.get("assumptions") or {}).get(key)
     if isinstance(value, (int, float)):
         return float(value)
-    return default
+    return None
 
 
 def _join(numbers: list[int]) -> str:
@@ -1176,3 +1221,38 @@ def _check_plan_inputs_are_current(superseded: list[dict[str, str]] | None) -> C
             {"superseded": superseded},
         )
     return CheckResult(code, "pass", "Every document the plan was built from is the newest.")
+
+
+def _check_searched_categories_answered(failed: list[str] | None) -> CheckResult:
+    """Every category the plan's discovery pass searched was answered (D-28, D-84).
+
+    A warning and never a failure: the run may have no way to mend it. What
+    failed is the pass's own record, so this reads no coverage and no intent;
+    a category not searched is not one that failed.
+    """
+    code = "searched_categories_answered"
+    if failed is None:
+        return CheckResult(
+            code,
+            "warn",
+            (
+                "The discovery pass behind this plan was not read, so whether a category's "
+                "query failed is unverifiable. Validate a plan the run saved, with --run."
+            ),
+            {"failed": None},
+        )
+    if failed:
+        return CheckResult(
+            code,
+            "warn",
+            (
+                f"The query failed for {', '.join(failed)} in the discovery pass behind this "
+                "plan, so it is unknown along the route, never none found. "
+                "find-places-along-route asks it again; where it fails again the plan stands "
+                "with that unknown named."
+            ),
+            {"failed": failed},
+        )
+    return CheckResult(
+        code, "pass", "No category searched for this plan failed in its discovery pass."
+    )

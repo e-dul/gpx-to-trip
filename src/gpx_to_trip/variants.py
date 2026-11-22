@@ -22,9 +22,11 @@ over values (docs/development/tools.md § How a command is built):
   ``unapplied`` is the refusal of a set of adjustments that cannot be
   applied, none of them.
 - **What a response shows of a variant.** ``variant_summary`` and
-  ``day_rows``: each day with its clock times and one row per stop, copied
-  from the variant, a duration only rounded to the minute and written out so
-  the agent quotes it rather than converting it (D-34).
+  ``day_rows``: each day with its clock times, its sun times, what was found
+  on it and one row per stop, copied from the variant, a duration only
+  rounded to the minute and written out so the agent quotes it rather than
+  converting it (D-34). ``track_unreadable`` says why a call's days have no
+  sun times (D-75).
 - **A break's reach.** ``break_at`` finds a break and where its reach is
   measured from; ``break_reach`` lists what is in its window (D-60, D-86).
 
@@ -84,6 +86,7 @@ __all__ = [
     "propose",
     "removed_services",
     "research_not_merged",
+    "track_unreadable",
     "unapplied",
     "variant_readings",
     "variant_summary",
@@ -100,16 +103,19 @@ def check_buffer(buffer_h: float | None) -> None:
 
 
 def check_overnight(request: TripRequest, discovered: Discovered, places: str) -> None:
-    """Refuse a multi-day request whose pass never searched overnight (D-84).
+    """Refuse a multi-day request whose pass has no answer for overnight (D-84).
 
     Where a day can end is read from overnight, fetched for any request that
-    is not a single day. A pass without it knows nothing about where to stay,
-    which is not the same as nowhere.
+    is not a single day. A pass without it, unasked or failed, knows nothing
+    about where to stay, which is not the same as nowhere.
     """
     if request.days != 1 and "overnight" not in discovered.radius_m:
+        failed = "overnight" in discovered.failed
         raise Refusal(
             "overnight_not_searched",
-            f"{places} did not search overnight, and this request is not a single "
+            f"{places} "
+            + ("searched overnight and the query failed" if failed else "did not search overnight")
+            + ", and this request is not a single "
             "day, so where a day can end is unknown. Run find-places-along-route again: it "
             "fetches overnight for this request.",
             detail={"places": places},
@@ -186,6 +192,20 @@ def propose(
             *summary_issues(variants, request, counts, candidates),
             *removed_services(variants),
         ],
+    )
+
+
+def track_unreadable(track: str) -> Issue:
+    """The request's track could not be read, so no day has a position (D-75)."""
+    return Issue(
+        code="request_track_unreadable",
+        severity="warning",
+        message=(
+            f"The request's track {track} could not be read, so no day has a position and "
+            "its sun times are unknown. Run the command again from where that path "
+            "resolves, or correct the request's track."
+        ),
+        detail={"track": track},
     )
 
 
@@ -364,7 +384,7 @@ def day_rows(variant: StageVariant) -> list[dict[str, Any]]:
     """Each day of ``variant`` as the agent reads it: clock times and one row per stop.
 
     What recorded runs opened a 110-250 KB stages or adjustment document for
-    with a script (D-02c), and what the agent
+    with a script (D-02c), a day's issues and sun times among it, and what the agent
     quotes to the rider instead of its own arithmetic. Every figure is copied
     from the document, none is computed here -- a duration is only rounded to
     the minute and written out -- and one a stop does not carry is null. ``break_id`` is the name an adjustment and ``query-break`` give a
@@ -394,7 +414,17 @@ def _day_row(day: DayPlan, characteristics: Any = None) -> dict[str, Any]:
         "stop_time": _duration(schedule.get("stop_time_h")),
         "buffer": _duration(schedule.get("buffer_h")),
         "total": _duration(schedule.get("total_time_h")),
-        "sunset": (schedule.get("daylight") or {}).get("sunset"),
+        # The sun's times with their method, or why they are unknown (D-75).
+        "daylight": schedule.get("daylight"),
+        # The day's violations and its placement's findings. Their detail stays
+        # in the document (D-02d).
+        "issues": [
+            {key: found[key] for key in ("code", "severity", "message")}
+            for found in [
+                *(schedule.get("violations") or []),
+                *((schedule.get("placement") or {}).get("issues") or []),
+            ]
+        ],
         "provisional": day.provisional,
         # The day's windows by the settlement they are in, each name once
         # however many categories' windows carry it (D-83).
@@ -521,8 +551,8 @@ def check_selection(
                 severity="warning",
                 message=(
                     f"{selection.variant_id} breaks no hard limit it could be checked against, "
-                    "and one could not be checked: part of its climbing is unmeasured. Say "
-                    "so where the plan's days rest on it."
+                    "and its ascent limit could not be checked: part of its climbing is "
+                    "unmeasured. Say so where the plan's days rest on it."
                 ),
                 detail={"variant_id": selection.variant_id},
             )

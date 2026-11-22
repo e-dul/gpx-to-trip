@@ -11,6 +11,7 @@ from gpx_to_trip.models import (
     BreakAdjustment,
     DailyLimits,
     PlaceResolution,
+    Plan,
     PlannedStop,
     PositionResolution,
     StopCandidate,
@@ -40,6 +41,7 @@ from gpx_to_trip.stages import (
     with_daylight,
 )
 from gpx_to_trip.stops import Discovered
+from gpx_to_trip.validate import validate_plan
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 
@@ -330,13 +332,15 @@ def test_no_duration_limit_is_no_deadline():
     assert spare_time(variant, request.limits) == []
 
 
-def test_unmeasured_climbing_leaves_the_room_unknown():
+def test_unmeasured_climbing_leaves_the_room_computed():
+    """D-68: the room is read on the day as timed, climbing known or not."""
     variant, request = _one_day(limit_h=24.0, ascent=lambda km: None if km == 20 else 5.0)
 
     (entry,) = spare_time(variant, request.limits)
 
-    assert entry["outcome"] == "unknown"
-    assert entry["room_minutes"] is None
+    total = variant.days[0].schedule["total_time_h"]
+    assert entry["room_minutes"] == round((24.0 - total) * 60.0)
+    assert entry["outcome"] == "ask"
 
 
 def test_the_overnight_detour_is_folded_into_its_day():
@@ -393,18 +397,30 @@ def test_compliant_variants_come_first_and_the_rest_warn():
     assert [i.code for i in issues] == ["variants_break_hard_limits"]
 
 
-def test_a_duration_over_unmeasured_climbing_is_unverifiable_not_passed():
-    view = _view(60, ascent=lambda km: None if km == 10 else 5.0)
+@pytest.mark.parametrize("pacing", [PACING, TripPacing()], ids=["average", "default"])
+def test_unknown_climbing_adds_no_time_and_blocks_no_time_limit(pacing):
+    """D-04: the component is left out; only an ascent limit needs the figure."""
     request = _request(max_day_duration_h=12.0)
+    (unknown,) = propose_variants(_view(60, ascent=lambda km: None), request, pacing, [1])
+    (none_climbed,) = propose_variants(_view(60, ascent=0.0), request, pacing, [1])
 
-    for pacing in (PACING, TripPacing()):
-        (variant,) = propose_variants(view, request, pacing, [1])
-        codes = {v["code"] for v in variant.days[0].schedule["violations"]}
-        assert "max_day_duration_unverifiable" in codes
-        assert variant.meets_hard_limits is None
-    # Under a stated average the riding time itself is still known (A-05a).
-    (stated,) = propose_variants(view, request, PACING, [1])
-    assert stated.days[0].schedule["riding_time_known"] is True
+    day = unknown.days[0]
+    assert day.ascent_m is None
+    assert day.schedule["total_time_h"] == none_climbed.days[0].schedule["total_time_h"]
+    assert day.schedule["violations"] == []
+    assert unknown.meets_hard_limits is True
+    assert unknown.longest_riding_day_h == none_climbed.longest_riding_day_h
+
+    gap = _view(60, ascent=lambda km: None if km == 10 else 5.0)
+    (partly,) = propose_variants(gap, request, pacing, [1])
+    assert partly.meets_hard_limits is True
+    assert partly.longest_riding_day_h is not None
+
+    (limited,) = propose_variants(gap, _request(max_ascent_m=900.0), pacing, [1])
+    assert limited.meets_hard_limits is None
+    assert [v["code"] for v in limited.days[0].schedule["violations"]] == [
+        "max_ascent_unverifiable"
+    ]
 
 
 def test_the_summary_names_what_nothing_can_place_or_bound():
@@ -1441,3 +1457,38 @@ def test_the_merge_window_is_a_quarter_hour_of_riding_at_the_detour_speed():
     assert merge_window_km(PACING) == AREA_STRETCH_H * 20.0
     flat = TripPacing(speed=SpeedModel(flat_speed_kmh=16.0))
     assert merge_window_km(flat) == AREA_STRETCH_H * 16.0
+
+
+def test_the_limit_check_reads_the_day_the_proposal_timed():
+    """The plan's day, recomputed, is the one it carries, detours included (D-74, D-86)."""
+    shop = _food(20.4, 1, offset_m=700.0)
+    context = StopContext(_discovered(shop))
+    request = _request()
+    fort = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", "20 min at the bar"),
+        reading=StopReading(
+            field="mandatory_stops", line="20 min at the bar", kind="food", minutes=20
+        ),
+        outcome=PlaceResolution(
+            osm_type=shop.osm_type,
+            osm_id=shop.osm_id,
+            category=shop.category,
+            name=shop.name,
+            at_km=shop.at_km,
+            offset_m=shop.offset_m,
+        ),
+    )
+    variant = propose_variants(_view(60), request, PACING, [1], [fort], context)[0]
+    day = variant.days[0]
+    assert day.schedule["assumptions"]["stop_detours"]["minutes"] > 0
+    total = day.schedule["total_time_h"]
+
+    def verdict(limit_h: float) -> str:
+        limited = request.model_copy(update={"limits": DailyLimits(max_day_duration_h=limit_h)})
+        plan = Plan(title="T", request=limited, days=[day], pacing=PACING.assumptions())
+        return next(
+            c.status for c in validate_plan(plan).checks if c.code == "hard_limits_respected"
+        )
+
+    assert verdict(total + 1e-6) == "pass"
+    assert verdict(total - 1e-3) == "fail"

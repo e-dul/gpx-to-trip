@@ -1253,3 +1253,106 @@ def test_with_no_preferred_distance_the_reason_check_says_it_does_not_apply():
     check = _check(report, "off_preferred_days_give_a_reason")
     assert check.status == "pass"
     assert "No preferred distance" in check.message
+
+
+# --- the limit check reads the whole day (D-74) ------------------------------
+
+
+def _paced(day: DayPlan, **limits) -> Plan:
+    """60 km at the rider's 20 km/h: three hours of riding from 09:00."""
+    return _plan([day], request=_request(**limits)).model_copy(
+        update={"pacing": TripPacing(speed=SpeedModel(avg_speed_kmh=20.0)).assumptions()}
+    )
+
+
+@pytest.mark.parametrize(
+    ("limits", "code"),
+    [
+        ({"max_finish_time": time(13, 5)}, "max_finish_exceeded"),
+        ({"max_day_duration_h": 4.05}, "max_duration_exceeded"),
+    ],
+)
+def test_a_stops_detour_counts_in_the_rechecked_day(limits, code):
+    """A recorded plan ended 16:47 and was checked as ending 16:39 (D-86)."""
+    stop = PlannedStop(name="Fort", at_km=30.0, duration_min=0, detour_min=7.8)
+    detoured = _paced(_day(stops=[stop], schedule={"buffer_h": 1.0}), **limits)
+    direct = _paced(
+        _day(stops=[stop.model_copy(update={"detour_min": None})], schedule={"buffer_h": 1.0}),
+        **limits,
+    )
+
+    check = _check(validate_plan(detoured), "hard_limits_respected")
+
+    assert check.status == "fail"
+    assert [v["code"] for v in check.detail["violations"]] == [code]
+    assert _checks(validate_plan(direct))["hard_limits_respected"] == "pass"
+
+
+@pytest.mark.parametrize("limit", [{"max_finish_time": time(13, 0)}, {"max_day_duration_h": 4.0}])
+@pytest.mark.parametrize("schedule", [None, {"buffer_h": None}])
+def test_an_unknown_buffer_makes_a_time_limit_unverifiable(limit, schedule):
+    """Not zero: a day that fits without its buffer is not a pass (D-74)."""
+    check = _check(validate_plan(_paced(_day(schedule=schedule), **limit)), "hard_limits_respected")
+
+    assert check.status == "warn"
+    (entry,) = check.detail["unverifiable_limits"]
+    assert entry["code"] == "max_day_duration_unverifiable"
+    assert check.detail["preference_violations"] == []
+    assert "records no buffer" in check.message
+
+
+@pytest.mark.parametrize(("limit_h", "status"), [(5.0, "pass"), (4.7, "fail")])
+def test_unknown_ascent_is_checked_on_the_time_without_it(limit_h, status):
+    """D-04: 60 km at 16 km/h and an hour of buffer is 4.75 h, climbing unknown."""
+    plan = _plan(
+        [_day(ascent_m=None, schedule={"buffer_h": 1.0})],
+        request=_request(max_day_duration_h=limit_h),
+    )
+
+    assert _checks(validate_plan(plan))["hard_limits_respected"] == status
+
+
+def test_an_unverifiable_limit_is_worded_as_one():
+    """It read "Hard limits are respected, but 1 preferences are exceeded"."""
+    plan = _plan([_day(ascent_m=None)], request=_request(max_ascent_m=900.0))
+
+    check = _check(validate_plan(plan), "hard_limits_respected")
+
+    assert check.status == "warn"
+    assert "unknown" in check.message
+    assert "Hard limits are respected" not in check.message
+    assert "exceeded" not in check.message
+
+
+def test_a_day_past_the_limit_without_its_buffer_still_fails():
+    plan = _paced(_day(schedule=None), max_finish_time=time(11, 30))
+
+    check = _check(validate_plan(plan), "hard_limits_respected")
+
+    assert check.status == "fail"
+    assert [v["code"] for v in check.detail["violations"]] == ["max_finish_exceeded"]
+    assert check.detail["unverifiable_limits"] == []
+
+
+def test_a_recorded_buffer_of_none_at_all_is_known():
+    plan = _paced(_day(schedule={"buffer_h": 0.0}), max_day_duration_h=4.0)
+
+    assert _checks(validate_plan(plan))["hard_limits_respected"] == "pass"
+
+
+def test_a_missing_buffer_bounds_nothing_where_no_time_limit_is_set():
+    assert _checks(validate_plan(_paced(_day(schedule=None))))["hard_limits_respected"] == "pass"
+
+
+def test_a_failed_category_warns_and_an_unread_pass_is_unverifiable():
+    """D-28: the pass's own status against the plan built from it."""
+    plan = _plan([_day()], sources=[Source(id="s1", title="Regional tourism board")])
+    code = "searched_categories_answered"
+
+    failed = _check(validate_plan(plan, failed_categories=["rest"]), code)
+
+    assert (failed.status, failed.detail) == ("warn", {"failed": ["rest"]})
+    assert "rest" in failed.message
+    assert not validate_plan(plan, failed_categories=["rest"]).failed
+    assert _checks(validate_plan(plan, failed_categories=[]))[code] == "pass"
+    assert _check(validate_plan(plan), code).detail == {"failed": None}

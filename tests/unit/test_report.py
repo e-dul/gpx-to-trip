@@ -12,6 +12,7 @@ from gpx_to_trip.report import (
     StopCounts,
     backup_lines,
     claim_lines,
+    failed_searches,
     not_searched,
     report_template,
 )
@@ -226,3 +227,28 @@ def test_a_report_version_lists_its_sections_and_markers():
     ]
     assert markers == len(SECTIONS) + 1
     assert report_sections(None, None, None) == ([h for h, _ in SECTIONS], len(SECTIONS))
+
+
+def test_the_register_names_a_failed_category_apart_from_one_not_searched():
+    document = {"categories": {"rest": {"status": "failed"}, "water": {"status": "not_searched"}}}
+
+    text = report_template(
+        "run",
+        1,
+        None,
+        None,
+        [],
+        unsearched=not_searched(document),
+        failed=failed_searches(document),
+    )
+
+    assert "- Not searched: water (" in text
+    assert "- Search failed: rest (" in text
+    assert "Not searched: rest" not in text
+
+
+def test_the_backups_say_a_failed_category_is_unknown_not_none():
+    plan = {"days": [{"day": 1, "backups": [{"from_km": 0, "to_km": 9, "found": 0}]}]}
+
+    assert any("food" in line and "unknown" in line for line in backup_lines(plan, ["food"]))
+    assert not any("unknown" in line for line in backup_lines(plan))

@@ -226,3 +226,29 @@ def test_a_day_row_quotes_its_durations_and_copies_every_other_figure():
     assert row["total"] is None  # unknown stays unknown
     assert row["start_time"] == "09:00"
     assert row["stops"][0]["placed_by"] == "rider"
+
+
+def test_a_day_row_carries_its_issues_and_its_daylight():
+    from gpx_to_trip.variants import day_rows
+
+    daylight = {"known": True, "sunrise": "07:30", "sunset": "15:59", "civil_dusk": "16:36"}
+    short = {"code": "stop_time_below_effort_floor", "severity": "warning", "message": "Short."}
+    shut = {"code": "stop_place_mapped_shut_on_arrival", "severity": "warning", "message": "Shut."}
+    schedule = {
+        "daylight": daylight,
+        "violations": [{**short, "detail": {"shortfall_minutes": 6}}],
+        "placement": {"issues": [shut]},
+    }
+    (row,) = day_rows(_variant("v1", days=[_day(schedule=schedule)]))
+
+    assert row["daylight"] == daylight
+    assert row["issues"] == [short, shut]
+
+
+def test_a_multi_day_pass_whose_overnight_failed_is_refused_as_failed():
+    request = TripRequest(title="T", track="t.gpx", default_start_time="09:00", days=2)
+    discovered = Discovered(places=[], radius_m={}, source_ids={}, failed=frozenset({"overnight"}))
+
+    refusal = _refused("overnight_not_searched", check_overnight, request, discovered, "p.json")
+
+    assert "query failed" in refusal.message

@@ -998,3 +998,122 @@ def test_save_plan_takes_agreed_minutes_the_rider_released_in_their_words(
     code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
 
     assert code == EXIT_OK, envelope
+
+
+def test_both_stage_responses_warn_of_a_track_that_cannot_be_read(capsys, tmp_path, single_day_gpx):
+    """It was ok, the reason in the stage document alone."""
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 40)
+
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+
+    assert proposed["status"] == "warning"
+    assert _issue(proposed, "request_track_unreadable")["severity"] == "warning"
+    variant = proposed["data"]["variants"][0]
+    assert variant["days"][0]["daylight"]["known"] is False
+    assert isinstance(variant["days"][0]["issues"], list)
+
+    _select(capsys, tmp_path, run, variant["variant_id"])
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(json.dumps({"adjustments": []}))
+    _, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
+
+    assert adjusted["status"] == "warning"
+    assert "request_track_unreadable" in _issue_codes(adjusted)
+    assert adjusted["data"]["days"] == variant["days"]
+
+
+def test_both_stage_responses_carry_a_days_issues_and_daylight(capsys, tmp_path, single_day_gpx):
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        64,
+        track=str(single_day_gpx),
+        time_zone="Europe/Warsaw",
+        start_date="2026-12-20",
+        default_start_time="14:00",
+    )
+
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+
+    assert "request_track_unreadable" not in _issue_codes(proposed)
+    variant = proposed["data"]["variants"][0]
+    (day,) = [d for d in variant["days"] if d["day"] == 1]
+    stored = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
+    assert day["daylight"] == stored.variants[0].days[0].schedule["daylight"]
+    assert "finish_after_dusk" in {issue["code"] for issue in day["issues"]}
+
+    _select(capsys, tmp_path, run, variant["variant_id"])
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(json.dumps({"adjustments": []}))
+    _, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
+
+    assert "request_track_unreadable" not in _issue_codes(adjusted)
+    assert adjusted["data"]["days"][0]["daylight"] == day["daylight"]
+    assert adjusted["data"]["days"][0]["issues"] == day["issues"]
+
+
+def _checked_and_reported(capsys, tmp_path, run: str) -> tuple[dict, dict, dict]:
+    """Propose, select, save, validate and report: the three responses that read the pass."""
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
+    _, saved = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+    _, checked = _run(capsys, "validate-plan", saved["data"]["path"], "--run", run)
+    _, report = _run(capsys, "save-report", "--run", run)
+    return proposed, checked, report
+
+
+def _check_outcome(checked: dict, code: str) -> str:
+    return next(c["outcome"] for c in checked["data"]["checks"] if c["check"] == code)
+
+
+def _fail_category(run: str, name: str) -> None:
+    path = Path(run) / "places/places-001.json"
+    document = json.loads(path.read_text())
+    document["categories"][name] = {"radius_m": 400.0, "status": "failed"}
+    path.write_text(json.dumps(document))
+
+
+def test_a_failed_category_stays_failed_to_the_report_and_the_check(
+    capsys, tmp_path, single_day_gpx
+):
+    """A run with rest failed five ways closed complete, nothing naming it."""
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 40)
+    _fail_category(run, "rest")
+
+    proposed, checked, report = _checked_and_reported(capsys, tmp_path, run)
+
+    proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
+    searches = [s.search for v in proposal.variants for s in v.days[0].stops if s.search]
+    assert searches
+    assert all("rest" not in search.categories for search in searches)
+    assert _check_outcome(checked, "searched_categories_answered") == "warn"
+    assert _issue(checked, "searched_categories_answered")["severity"] == "warning"
+    assert checked["status"] == "warning"
+    assert report["data"]["failed_searches"] == ["rest"]
+    assert "- Search failed: rest (" in Path(report["data"]["path"]).read_text()
+
+
+def test_the_plans_pass_is_its_proposals_not_its_candidates(capsys, tmp_path, single_day_gpx):
+    """Stops resolved on a pass that failed, staged on one that did not: nothing failed."""
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 40)
+    opened = open_run(run)
+    other = opened.write_document(
+        "places",
+        {"categories": {"rest": {"radius_m": 400.0, "status": "failed"}}, "places": []},
+        directory="places",
+    )
+    request_path = opened.latest_document("request-record")["path"]
+    opened.write_revision(
+        "stop-candidates",
+        StopCandidates(
+            request_record=request_path, places=other.relative, candidates=[]
+        ).model_dump(mode="json"),
+        directory="stops",
+        derived_from=[request_path, other.relative],
+    )
+
+    _, checked, report = _checked_and_reported(capsys, tmp_path, run)
+
+    assert _check_outcome(checked, "searched_categories_answered") == "pass"
+    assert report["data"]["failed_searches"] == []

@@ -2524,3 +2524,21 @@ def test_a_second_pass_answered_in_full_merges_with_the_first(capsys, tmp_path):
 
     assert code == EXIT_OK, envelope["message"]
     assert len(envelope["data"]["results"]) == 4  # two from pass 1, two from pass 2
+
+
+def test_two_topics_with_no_candidates_both_save_and_merge(capsys, tmp_path):
+    """The second topic crashed after the plan was saved."""
+    run = _discovery_run(capsys, tmp_path)
+    document = _research_plan(notes="Nothing on this route turns on research.")
+    for topic in document["topics"]:
+        topic["candidates"] = []
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, document)
+
+    assert code == EXIT_OK, envelope["message"]
+    saved = envelope["data"]["not_delegated"]
+    assert [entry["worker"] for entry in saved] == ["research-sights", "research-services"]
+    assert all(Path(entry["path"]).is_file() for entry in saved)
+    code, merged = _run(capsys, "merge-research", "--run", run)
+    assert code == EXIT_OK, merged["message"]
+    assert "2 worker results" in merged["message"]

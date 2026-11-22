@@ -28,7 +28,8 @@ Server limits this works within: requests are rate-limited per IP and refused
 with HTTP 429, and each request is capped by run time and memory, defaulting to
 180 seconds. Queries therefore declare their own timeout, long routes are split
 into chunks of a bounded statement count, and a 429 is retried once before the
-category is given up on. A query the server rejected is not retried, since
+category is given up on. An empty answer's confirmation is a request of its
+own, with the same one retry (D-20). A query the server rejected is not retried, since
 retrying what it understood and declined only doubles the load, and
 ``OverpassRateLimited`` is kept apart from ``OverpassUnavailable`` because a
 caller backs off on one and tries elsewhere on the other.
@@ -407,6 +408,7 @@ def fetch(
     query: str,
     transport: Transport = http_transport,
     sleep: Callable[[float], None] | None = None,
+    attempts: list[dict[str, str]] | None = None,
 ) -> tuple[dict[str, Any], str]:
     """Run ``query`` and return the parsed response and its raw body.
 
@@ -428,7 +430,12 @@ def fetch(
     in the one direction this project must not be wrong in. A true zero
     survives being asked twice; a dropped result usually does not. If the
     second answer is also empty the empty answer stands, so a route that really
-    has no water still reports none.
+    has no water still reports none. The second question is a request like the
+    first (D-20): retried once, and its failure is the query's.
+
+    ``attempts``, where a caller passes a list, gains one ``outcome`` per
+    request sent -- ``ok``, ``empty``, or ``failed`` with its ``error`` --
+    whether this returns or raises (D-21).
 
     An answer carrying a ``remark`` is ``OverpassIncomplete`` and is not
     retried: the measured timeouts repeated identically on every attempt, so a
@@ -439,20 +446,45 @@ def fetch(
     Anything else -- a rejected query, a bad endpoint -- fails immediately.
     Retrying a request the server understood and declined only doubles the load.
     """
-    try:
-        body = transport(endpoint, query)
-    except urllib.error.HTTPError as exc:
-        if exc.code not in RETRYABLE_STATUSES:
-            raise OverpassError(f"Overpass returned HTTP {exc.code}: {exc.reason}") from exc
-        body = _retry(endpoint, query, transport, sleep, _retry_delay(exc), exc.code)
-    except OSError as exc:
-        body = _retry(endpoint, query, transport, sleep, DEFAULT_RETRY_AFTER_S, None, exc)
-
-    parsed = _parse(body)
+    log = [] if attempts is None else attempts
+    parsed, body = _request(endpoint, query, transport, sleep, log)
     if parsed["elements"]:
         return parsed, body
 
-    return _confirm_empty(endpoint, query, transport, sleep, parsed, body)
+    return _confirm_empty(endpoint, query, transport, sleep, log)
+
+
+def _request(
+    endpoint: str,
+    query: str,
+    transport: Transport,
+    sleep: Callable[[float], None] | None,
+    attempts: list[dict[str, str]],
+) -> tuple[dict[str, Any], str]:
+    """One question to the server, with its one retry."""
+    try:
+        return _attempt(endpoint, query, transport, attempts)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in RETRYABLE_STATUSES:
+            raise OverpassError(f"Overpass returned HTTP {exc.code}: {exc.reason}") from exc
+        return _retry(endpoint, query, transport, sleep, _retry_delay(exc), attempts, exc.code)
+    except OSError as exc:
+        return _retry(endpoint, query, transport, sleep, DEFAULT_RETRY_AFTER_S, attempts, None, exc)
+
+
+def _attempt(
+    endpoint: str, query: str, transport: Transport, attempts: list[dict[str, str]]
+) -> tuple[dict[str, Any], str]:
+    """One request sent, its outcome recorded whatever it was."""
+    try:
+        body = transport(endpoint, query)
+        parsed = _parse(body)
+    except (OverpassError, OSError) as exc:
+        error = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else str(exc)
+        attempts.append({"outcome": "failed", "error": error or type(exc).__name__})
+        raise
+    attempts.append({"outcome": "ok" if parsed["elements"] else "empty"})
+    return parsed, body
 
 
 def fetch_cached(
@@ -463,6 +495,7 @@ def fetch_cached(
     sleep: Callable[[float], None] | None = None,
     refresh: bool = False,
     meta: Mapping[str, Any] | None = None,
+    attempts: list[dict[str, str]] | None = None,
 ) -> FetchResult:
     """``fetch``, served from ``cache`` when it already holds this query.
 
@@ -478,13 +511,14 @@ def fetch_cached(
 
     ``refresh`` forces a miss and rewrites the entry. A failed query raises and
     nothing is written, so an outage never becomes a cached "nothing here".
+    ``attempts`` is ``fetch``'s; a hit sends nothing and adds none.
     """
     if cache is not None and not refresh:
         hit = _from_cache(cache, endpoint, query)
         if hit is not None:
             return hit
 
-    parsed, body = fetch(endpoint, query, transport=transport, sleep=sleep)
+    parsed, body = fetch(endpoint, query, transport=transport, sleep=sleep, attempts=attempts)
     retrieved_at = datetime.now(UTC)
     if cache is not None:
         cache.put(
@@ -545,25 +579,16 @@ def _confirm_empty(
     query: str,
     transport: Transport,
     sleep: Callable[[float], None] | None,
-    parsed: dict[str, Any],
-    body: str,
+    attempts: list[dict[str, str]],
 ) -> tuple[dict[str, Any], str]:
-    """Ask once more, and prefer whichever answer found something.
+    """Ask once more, and take that answer: an empty one is then a confirmed zero.
 
-    A failure on the second attempt is not allowed to turn an answer we already
-    have into an error: the first empty result stands, and the caller reports a
-    zero it was unable to confirm rather than losing the category entirely.
+    A request like any other (D-20): one retry, and a failure after it is the
+    query's failure. An empty answer nobody could confirm is not a zero, so it
+    is neither returned nor cached.
     """
     (sleep or _sleep)(DEFAULT_RETRY_AFTER_S)
-    try:
-        second_body = transport(endpoint, query)
-        second = _parse(second_body)
-    except (OverpassError, urllib.error.HTTPError, OSError):
-        return parsed, body
-
-    if second["elements"]:
-        return second, second_body
-    return second, second_body
+    return _request(endpoint, query, transport, sleep, attempts)
 
 
 def _retry(
@@ -572,9 +597,10 @@ def _retry(
     transport: Transport,
     sleep: Callable[[float], None] | None,
     delay: float,
+    attempts: list[dict[str, str]],
     status: int | None,
     cause: Exception | None = None,
-) -> str:
+) -> tuple[dict[str, Any], str]:
     """The single second attempt, or the error that ends the attempt.
 
     The message distinguishes the three ways this ends, because a caller acts
@@ -583,7 +609,7 @@ def _retry(
     """
     (sleep or _sleep)(delay)
     try:
-        return transport(endpoint, query)
+        return _attempt(endpoint, query, transport, attempts)
     except urllib.error.HTTPError as exc:
         if exc.code == 429:
             raise OverpassRateLimited(

@@ -71,6 +71,14 @@ the check is **unverifiable**, in the shape of `max_ascent_unverifiable` —
 silently passing would assert an agreement nobody looked for, which is D-04's
 rule applied to a check.
 
+A second of that class is `searched_categories_answered` (owner, 2026-11-22):
+a category recorded `failed` in the discovery pass behind the plan warns,
+naming it, and the check is unverifiable where no pass is read. A warning and
+never a failure, since the run may have no way to mend it. It reads a recorded
+failure and no coverage, so it is not the rejected check on which categories
+were discovered: a run whose `rest` query failed five ways closed `complete`
+with nothing naming it.
+
 Rejected with it, and recorded so they are not re-proposed: a check that the
 plan states which categories were discovered, a check that a researched
 candidate declares its misses, a check that a requested constraint was

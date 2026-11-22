@@ -621,7 +621,8 @@ def amend_record(
     key of each value that changes, while a whole-field quote stays for the
     values it still describes, since a dotted key takes precedence over it. Every changed value must then be
     accounted for by the amendment itself, which is the one rule that keeps a
-    stale quote from covering a new figure; a cleared value needs nothing.
+    stale quote from covering a new figure; a cleared value needs nothing, and
+    a field in ``SELF_QUOTING_FIELDS`` brings its words in its own entries.
     Whether the result is a request fit to save is ``review_request``'s and
     ``lock_issues``', as for any record.
     """
@@ -670,6 +671,7 @@ def amend_record(
         key
         for key in changed
         if not _cleared(_value_at(request, key))
+        and key not in SELF_QUOTING_FIELDS
         and key not in amendment.derived
         and key not in amendment.stated
         and key not in amendment.assumed

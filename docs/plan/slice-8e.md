@@ -1,11 +1,11 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: not started** (opened 2026-11-22, owner). Its scope and designs are
+**Status: group 1 built** (2026-11-22, package 0.25.0; § Group 1 as built),
+group 2 next. Opened 2026-11-22 (owner). Its scope and designs are
 decided (owner, 2026-11-22, after each task was checked against the code and
-replayed), with no question open in them. One finding came later and is not a
-task: N-7, § *To reassess before implementation*. It runs before slice 9, so
-the benchmark does not record these faults as expected behaviour. Its place in
-the sequence is PLAN.md § Slice order.
+replayed; task 18 added the same day), with no question open in them. It runs
+before slice 9, so the benchmark does not record these faults as expected
+behaviour. Its place in the sequence is PLAN.md § Slice order.
 
 ## Why it is a slice
 
@@ -19,7 +19,8 @@ minutes and open choices were settled without them. Checking those findings
 against the code on 2026-11-22 found four more (N-1 to N-4). Slice 9's
 analysis found five others, moved here the same day (owner): T-1, T-4 and T-6
 to T-8, with this slice's side of what that slice asked to sync (Y-1 to Y-5,
-Y-8). Answering this slice's open questions found two more (N-5, N-6).
+Y-8). Answering this slice's open questions found two more (N-5, N-6), and
+designing the report's timeline one more (N-7).
 
 ## Order of work
 
@@ -29,11 +30,11 @@ or what a check returns.
 
 | Group | Tasks | Why here |
 |---|---|---|
-| 1 | 1, 3, 5, 17, 16, then 14 | Correctness, and what the later replays read. 14 reads the status 16 gives, and 15's way out of a *fail* needs 17. |
+| 1 | 1, 3, 5, 18, 17, 16, then 14 | Correctness, and what the later replays read. 18 needs 5: its warning is invisible without it. 14 reads the status 16 gives, and 15's way out of a *fail* needs 17. |
 | 2 | 4, 9 | One amendment to D-85, D-90 and A-12. |
 | 3 | 8, 12, 11 | What a proposal says. 8 needs 5: an info is invisible without it. |
 | 4 | 2, then 15, then 6, then 7 | Results and the harness. 15 reads saved results alone, as 2 leaves them. 7 reads what 6 writes. |
-| 5 | 10, then 13 | The stored shape last, since tasks 4, 11 and 12 replay recorded runs and 13 needs their inputs converted. 13's `replaces` is fixed before 10 is built: both define what editing a line is. |
+| 5 | 10, then 13 | The stored shape last, since tasks 4, 11 and 12 replay recorded runs and 13 needs their inputs converted. 13's `replaces` is fixed before 10 is built: both define what editing a line is. 10 keeps the line order 18 reads. |
 
 A replay here stops at the proposal it names. Tasks 4, 11 and 12 change
 proposals, so a recorded run's later decisions may no longer apply: slice 9
@@ -45,17 +46,20 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
    - The stops' `detour_min` counts in the recomputed day. On the six plans of
      runs 1–3 that closes the gap to `total_time_h` to 0.0 min (1.7–14.4 min
      today).
-   - A missing buffer, or an unknown ascent the day's time depends on, makes a
-     hard time limit unverifiable: a warning where such a limit is set, as
-     `propose-stages`' `max_day_duration_unverifiable` is. Neither is zero.
+   - A missing buffer makes a hard time limit unverifiable: a warning where
+     such a limit is set. It is not zero.
+   - An unknown ascent adds no time and blocks no time limit, in the proposal
+     and the check alike (owner, 2026-11-22, reversing N-3's fix): its
+     verdict, its labels and `spare_time`'s `unknown` go. D-04, D-14, D-57 and
+     D-68 are amended.
    - A known lower bound already past the limit still fails.
    - An unverifiable limit is worded as one. Today it reads "Hard limits are
      respected, but 1 preferences are exceeded".
    - D-74 is amended.
 
    *Done when* a regression test fails each reproduced case on the old code
-   (the detours, the buffer, the ascent, the wording), and one holds the lower
-   bound.
+   (the detours, the buffer, the wording), one holds the lower bound, and one
+   holds an unknown ascent's time to the time without that component.
 2. **Worker results inside the run, the hook confined to it** (X-11, N-2).
    - The path is `runs/<run>/workers/inbox/<worker>-plan-<N>.json`.
    - The hook anchors reads and writes to the project and to a run that is
@@ -341,45 +345,72 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     2026-11-22). `_write_not_delegated` reassigns `document` in its loop, so
     the second topic crashes after the plan is saved.
     *Done when* a two-topic test saves both not-delegated results and merges.
+18. **Stops taken one after another arrive one after another** (N-7; owner,
+    2026-11-22).
+    - Off the ride, at either end (D-39's 100 m), the request's line order is
+      the order of arrivals, rows and detours. A lock read once (task 10)
+      keeps its stop line's place in that order.
+    - **At one position mid-ride the break comes first** (owner), then the
+      rider's lines in their order. No stop counts its own minutes, and the
+      order does not depend on a rounded `after_h`.
+    - Hours are read at that arrival. The day's totals do not change.
+    - D-39 is amended. `arrival_times`' docstring follows, and so does the
+      name of `test_an_addition_at_the_same_mark_is_one_break_with_the_stop`:
+      its assertion already is break first and stays.
 
-## To reassess before implementation
+    *Done when*, under test or replay: run 1's Żabka arrives 15:39 and, closing
+    at 15:00, warns in the response; two after-ride stops 70 m apart follow
+    each other; two visits before the ride, listed at km 0.08 then 0.0, are
+    printed in that order with rising arrivals; two rider stops at one
+    position mid-ride follow each other; and where a break is settled or
+    matched onto a rider's stop at km 10, 20, 30 and 40, at 15 km/h, the
+    rider's stop arrives the break's minutes after it in all four.
 
-**N-7. Stops at one position share an arrival** (found 2026-11-22 while
-designing the report's timeline; owner, the same day: a note, reassessed
-before implementation). Not a task, and not in § Order of work or *Done when*.
+## Group 1 as built
 
-- **Seen.** Run 1's plan ends with the rider's 90-min Świdnica walk and then
-  their 10-min Żabka, both at km 64.651 and both arriving 14:09. In the order
-  the rider's lines have, the second is about 15:39. A replay of
-  `propose-stages` on a scratch copy at 0.24.0 gives the same two times.
-- **How often.** 3 of the 25 recorded runs with a plan, read at their last
-  plan: run 1, `20261113T203317Z-single-day` (14:20) and
-  `20261114T110140Z-single-day` (15:18). Each is an after-ride walk followed
-  by a Żabka.
-- **What it affects.** The published arrival and the hours read at it: each of
-  the three Żabkas was read `open` at the earlier time. All three would likely
-  be open later too, but a place that closes in between would pass wrongly.
-  The day's totals are not affected: run 1's `day_end_time` 16:35 holds both
-  stops, so task 1's recomputed day does not show this.
-- **Cause, after the ride.** `stops._addition_marks` leaves out every
-  `after_ride` addition, on the assumption that no stop follows one. Visits
-  before the ride already follow each other in listed order (`_day_start` in
-  `place_day_stops`).
-- **A second case, mid-ride, shown on a synthetic day only.**
-  `stops.arrival_times` counts an addition only where its mark is strictly
-  earlier, so two distinct stops at one position share an arrival. That rule
-  is deliberate, so that a stop does not count its own minutes, and
-  `test_an_addition_at_the_same_mark_is_one_break_with_the_stop` holds it for
-  a break beside an addition. A fix has to tell that from two separate stops.
+Replayed offline on copies of runs 1–3, 0.24.0 against 0.25.0.
 
-To decide then:
+| Task | Before | After |
+|---|---|---|
+| 1 | six plans 1.7–14.4 min short of their day; run 3 v2 passes 16:43, and 16:15 with no buffer; run 2 v1 passes 16:30 with no ascent | 0.0 min; 16:43 fails; no buffer warns at 16:15 and fails at 12:00; no ascent fails at 16:30 by the detours alone, and passes at 16:40–16:50 |
+| 3 | `amend_change_unaccounted` | saved |
+| 5 | no day issues, `sunset` alone; no track: `ok` | both, +13–16% response bytes on single-day runs; no track: `request_track_unreadable` |
+| 18 | run 1's Żabka 14:09, `open` | 15:39; closing 15:00 it is `shut`, with the warning in the day's row |
+| 17 | `AttributeError` | two results saved and merged |
+| 16 | empty, 504: 13 `food`, no attempts logged | 34, a confirmed 13, or `failed` and uncached; three attempts each |
+| 14 | run 1 with `rest` failed: neither names it; run 2 with `food` failed: 2 searches claim it | the report and the check name it, exit 0 with the warning; no search claims it |
 
-- whether it becomes a task here, and for the first case or both;
-- whether listed order is the order after the ride, as it is before it;
-- how it sits with task 4, which changes what a fold holds, and task 5, whose
-  compact day publishes these arrivals;
-- whether it precedes slice 9's extracted baselines, which would otherwise
-  record these times as expected, and slice 11's timeline, which prints them.
+Of the recorded proposals 16, in 4 runs, are readable: on their 32 days no
+total and no verdict changed, and the one arrival that moved is run 1's Żabka.
+
+Decided while building, open to the owner:
+
+- A day row's `daylight` replaces its `sunset`, and its issues carry no
+  `detail` (D-02d).
+- A stop's `not_searched` takes a failed category, the note saying which
+  failed: no field was added.
+- `overnight` failed on a request of more than one day is refused at the
+  proposal (`overnight_not_searched`, worded as a failure), where it was
+  staged as a route with no area.
+- The report's and the check's pass is the stage proposal's. The lookup took
+  the stop candidates', so a mended failure would still have warned.
+- The report's backups say where `food` or `supplies` failed.
+
+Seen, not built:
+
+- The recheck reads a day without its overnight detour (D-49), which the
+  proposal times and limits: task 1's gap, on multi-day plans.
+- A soft finish over an unknown buffer still reads as respected: task 1
+  names hard limits.
+- A day with a gap in its elevation is timed two ways: its stops' marks and
+  arrivals with the measured bins' climbing, its total without any. On a
+  synthetic 60 km day at 12 m/km with one unknown km, the last stop is reached
+  14:31 and the riding ends 13:49. A bin's `riding_min` is null there as well
+  (D-23), and nothing reads it.
+- A zero cached unconfirmed before 0.25.0 is served up to seven days.
+  `--refresh` clears one; a cache-format bump would empty the replays' cache.
+- `query-places`' stretch view counts a failed category as unserved beside
+  its `unknown`.
 
 ## What it deliberately leaves out
 
@@ -389,6 +420,9 @@ To decide then:
 - A close gate on the last plan's verdict (N-5; owner, 2026-11-22: "complete
   as work is done, result is result"), and counting a failed validation as
   the call `complete` needs (owner, the same day).
+- Hours read before the detours of the earlier stops are added (D-86's "a
+  few minutes earlier"): 11 min in run 2, its Żabka read at 14:47 for an
+  arrival of 14:58. Seen while checking N-7, not decided.
 - A check that a reading's minutes are in that line's own words (X-20's
   Zawonia 15): D-55's rule, the agent's judgement.
 
@@ -430,10 +464,11 @@ dialogue inside and no worker file beside the run.
 | X-31 | **`stated.mandatory_stops` is one string for every line.** With five lines, each with its question and reply, the quotes are joined by `\|` in one string, which cannot be read back per line. | 3 | Related to G-5: a line could be keyed by index. Checked 2026-11-22: an amendment to any line drops the whole quote (`amend_record`), so the coordinator writes all of it again. In run 3 the meal's unchanged quote lost «(project default 30 min)» at v3 and two of its three offered options at v4, and v5 still holds the dropped village's pick. |
 | N-1 | `hard_limits_respected` reads a missing `buffer_h` as zero (`_stored_float`, `default=0.0`). | check of 2026-11-22 | Reproduced on run 3's plan v2: with the buffer removed, a 16:15 maximum passes on a day ending 16:47. Whether `save-plan` can write such a plan is not checked. |
 | N-2 | The workers' path hook is not confined to the project or the run: `fnmatch`'s `*` crosses `/`. | check of 2026-11-22 | The sights worker's hook allows a write to `/tmp/any-results/research-sights-x.json` and to another run's results, and a read of another run's brief. The hook knows the worker and not its run, so two open runs would still share access after task 2. |
-| N-3 | `hard_limits_respected` passes a time limit on a day whose ascent is unknown. | check of 2026-11-22 | Reproduced on run 2's plan v1 with a 16:30 maximum: *fail* with the ascent, *pass* with `ascent_m` null. `propose-stages` reports the same day `max_day_duration_unverifiable`. |
+| N-3 | `hard_limits_respected` passes a time limit on a day whose ascent is unknown. | check of 2026-11-22 | Reproduced on run 2's plan v1 with a 16:30 maximum: *fail* with the ascent, *pass* with `ascent_m` null. `propose-stages` reports the same day `max_day_duration_unverifiable`. Not a fault (owner, 2026-11-22): an unknown ascent adds no time (task 1, D-04). |
 | N-4 | A settle has no window. A-18 says the window bounds where a named break may settle, and only `move` enforces it. | check of 2026-11-22 | Reproduced on run 2 at stages v6: the km 21.6 rest settled onto km 82.7 with `ok` and no issue, the longest gap between stops going from 24.7 to 38.4 km. |
 | N-5 | `close-run` takes any earlier successful `validate-plan`, so a last plan that fails, or was never validated, closes `complete`. | check of 2026-11-22 | Reproduced on run 3. No recorded close did it: all 22 planning closes followed a successful validation of the last saved plan. Not a fault (owner): `complete` says the work is done and not what the verdict was. |
 | N-6 | `save-research-plan` crashes where two topics have no candidates (`AttributeError` in `_write_not_delegated`). | check of 2026-11-22 | Reproduced on run 1's draft: the plan is saved with one result of two and no briefs, and the merge then refuses. The test holds one such topic. Renaming the loop's variable fixed it in scratch. |
+| N-7 | Stops taken one after another share an arrival or run backwards. `place_day_stops` keeps a running total for the visits before the ride alone, and elsewhere an addition counts only at a strictly earlier mark. | 1, check of 2026-11-22 | Replayed at 0.24.0: run 1's 90-min walk and its Żabka both arrive 14:09, and with the shop closing at 15:00 it still reads `open`. At their last plan 15 recorded runs hold arrivals, 3 of them two after-ride stops, and all 3 collide (`20261113T203317Z-single-day` 14:20, `20261114T110140Z-single-day` 15:18). Removing `_addition_marks`' after-ride filter changes nothing. A running total after the ride gave 15:39 in scratch, read `shut`, the warning only in the stage document. On synthetic days: stops at km 64.58 and 64.65 share an arrival, as do two at km 30; visits listed at km 0.08 then 0.0 print 09:30 above 09:00; a break placed on a rider's stop shares its arrival at km 10 and 40 and precedes it at km 20 and 30, by how `apply_match` rounds `after_h` to four decimals. |
 
 ### Moved from slice 9's appendix
 

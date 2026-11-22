@@ -132,13 +132,14 @@ class StageVariant(StrictModel):
         default=None,
         description=(
             "False where any day breaks a hard limit; None where none does but one could "
-            "not be checked -- an unmeasured climb under an ascent or duration limit; "
+            "not be checked -- an unmeasured climb under an ascent limit; "
             "True only where every day was checked and passed. Never a pass by default."
         ),
     )
     longest_day_km: NonNegativeFloat | None = None
     longest_riding_day_h: NonNegativeFloat | None = Field(
-        default=None, description="None where any day's riding time is unknown."
+        default=None,
+        description="The longest riding day. Unknown climbing adds no time to it (D-04).",
     )
     max_preferred_delta_km: NonNegativeFloat | None = Field(
         default=None,

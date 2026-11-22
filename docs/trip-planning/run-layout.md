@@ -19,7 +19,7 @@ description.
 | Path | Writer | Holds |
 |---|---|---|
 | `manifest.json` | `new-run`, refreshed by every tool that writes | Run id, times, `tool_version`, source commit and dirty flag, status, the two inputs, and the artifact listing |
-| `events.jsonl` | `cli.app`, automatically for every call | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk |
+| `events.jsonl` | `cli.app`, automatically for every call | One event per tool call: arguments, duration, response size, status, issue codes — plus one `overpass_query` event per category chunk, with each attempt it took and that attempt's outcome (D-21) |
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
 | `report-v<N>.md` | `save-report`, then the agent in place | The §9 report. `save-report` assigns the version and writes what code owns — the required notice, the section headings, and a header naming the plan version and the documents that version was built from — leaving a marker per section for the prose (D-16). A plan version with no passing verdict is `report_plan_unvalidated` (D-66) |
 | `input/<request>.json` | `new-run`, copied | A request file the rider wrote, where there was one; most runs are opened with a track alone |

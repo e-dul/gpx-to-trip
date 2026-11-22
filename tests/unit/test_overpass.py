@@ -367,24 +367,75 @@ def test_a_confirmed_empty_answer_stands():
     assert parsed["elements"] == []
 
 
-def test_a_failed_confirmation_keeps_the_empty_answer():
-    """Losing the second attempt must not cost the answer we already have."""
-    empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
-    attempts = []
+@pytest.mark.parametrize(
+    ("answers", "error", "outcomes"),
+    [
+        (["empty", 504, 504], OverpassUnavailable, ["empty", "failed", "failed"]),
+        (["empty", 429, 429], OverpassRateLimited, ["empty", "failed", "failed"]),
+        (["empty", TimeoutError, TimeoutError], OverpassUnavailable, ["empty", "failed", "failed"]),
+        (["empty", 400], OverpassError, ["empty", "failed"]),
+        (["empty", "remark"], OverpassIncomplete, ["empty", "failed"]),
+        (["empty", "not json"], OverpassError, ["empty", "failed"]),
+    ],
+)
+def test_an_unconfirmed_empty_answer_fails_and_is_never_a_zero(answers, error, outcomes):
+    """D-20: the confirmation is a request like any other, one retry where one applies."""
+    left = list(answers)
 
     def transport(endpoint: str, query: str) -> str:
-        attempts.append(query)
-        if len(attempts) == 1:
-            return empty
-        raise _http_error(429)
+        answer = left.pop(0)
+        if isinstance(answer, int):
+            raise _http_error(answer)
+        if answer is TimeoutError:
+            raise TimeoutError("timed out")
+        if answer == "empty":
+            return (FIXTURES / "empty.json").read_text(encoding="utf-8")
+        if answer == "remark":
+            return json.dumps({"elements": [], "remark": "runtime error: Query timed out"})
+        return answer
 
-    parsed, raw = fetch(
-        "https://example.invalid/api", "query", transport=transport, sleep=lambda _: None
+    attempts = []
+    with pytest.raises(error):
+        fetch(
+            "https://example.invalid/api",
+            "query",
+            transport=transport,
+            sleep=lambda _: None,
+            attempts=attempts,
+        )
+
+    assert not left
+    assert [attempt["outcome"] for attempt in attempts] == outcomes
+    assert all(attempt["error"] for attempt in attempts[1:])
+
+
+def test_the_confirmation_has_its_own_retry_after_a_retried_first_answer():
+    """Two questions, one retry each: four requests at most, each one recorded."""
+    empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    left = [504, empty, 503, empty]
+
+    def transport(endpoint: str, query: str) -> str:
+        answer = left.pop(0)
+        if isinstance(answer, int):
+            raise _http_error(answer)
+        return answer
+
+    attempts = []
+    parsed, _ = fetch(
+        "https://example.invalid/api",
+        "query",
+        transport=transport,
+        sleep=lambda _: None,
+        attempts=attempts,
     )
 
-    assert len(attempts) == 2
     assert parsed["elements"] == []
-    assert raw == empty
+    assert attempts == [
+        {"outcome": "failed", "error": "HTTP 504"},
+        {"outcome": "empty"},
+        {"outcome": "failed", "error": "HTTP 503"},
+        {"outcome": "empty"},
+    ]
 
 
 def test_an_answer_with_elements_is_not_queried_twice():

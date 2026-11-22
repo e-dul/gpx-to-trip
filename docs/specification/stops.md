@@ -21,9 +21,8 @@ a wrong measurement.
 The exclusion of the final hour is applied along the track, not to the day's
 totals, because a day that climbs early and descends to the finish and a day
 that climbs at the end have the same totals and different final hours. Where
-the climbing inside the counted stretch is unmeasured, the surcharge is
-reported unknown and the budget understates the day, which is stated rather
-than filled in (D-04).
+the climbing inside the counted stretch is unmeasured, it adds no surcharge
+and the counted ascent stays null (D-04).
 
 **The budget is the breaks'; the meal sits beside it.** A meal served out of
 the budget first, on the reasoning that eating is resting, turned a rider's
@@ -57,8 +56,8 @@ Matching establishes what a stop is, never how long it lasts; otherwise every
 success would inflate the day (A-12).
 
 A stop with nothing in reach keeps `derived: true` and carries a `StopSearch`:
-the categories searched and at what radius, the categories the run never
-searched, and the nearest candidate of each with its distance along the route
+the categories searched and at what radius, those the run has no answer
+for — never searched, or failed (D-84) — and the nearest candidate of each with its distance along the route
 and what reaching it would have cost.
 That is the point of the whole decision. A stretch can genuinely have nothing
 within reach, so a rule demanding every break be a real place would be
@@ -203,7 +202,19 @@ silent: `day_limit_excludes_off_ride_time` (info) states it, and
 inside the limit and the rider's whole day is not.
 
 No arrival time is lost with it. A before-ride activity pushes
-`riding_start_time` and every arrival after it back by its own length. A day
+`riding_start_time` and every arrival after it back by its own length.
+
+**Stops taken one after another arrive one after another** (owner,
+2026-11-22). Off the ride, at either end, the request's line order is the
+order of the arrivals, of the rows and of the detours counted. At one position
+mid-ride the break comes first, then the rider's lines in their order. No stop
+counts its own minutes, the order is read from positions and never from a
+rounded riding mark, and a place's hours are read at that arrival. The day's
+totals do not depend on it. A recorded run gave a 90-minute walk and the shop
+after it one arrival, 14:09. The rider reaches that shop at 15:39, and with
+a 15:00 closing it still read open.
+
+A day
 has three ends: `end_arrival`, when riding stops, buffer-free as every stop's
 `arrival` is; `finish_time`, the riding day the limits bound, buffer
 included; and `day_end_time`, when the rider is free. A check or a report

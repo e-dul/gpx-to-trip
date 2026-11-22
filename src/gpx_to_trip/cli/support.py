@@ -41,7 +41,7 @@ from ..route_table import ViewBin
 from ..runs import DocumentRead, Run, document_read
 from ..stages import StopContext, adjust_variant, with_daylight
 from ..stops import Discovered, discovered_places
-from ..variants import proposal_pacing
+from ..variants import proposal_pacing, track_unreadable
 
 __all__ = [
     "FieldPathError",
@@ -418,7 +418,10 @@ def apply_adjustments(
         adjustments,
     )
     if adjusted is not None:
-        adjusted = with_daylight(adjusted, request, track_locator(request))
+        locate = track_locator(request)
+        adjusted = with_daylight(adjusted, request, locate)
+        if locate is None:
+            issues = [*issues, track_unreadable(request.track)]
     return adjusted, issues
 
 

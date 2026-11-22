@@ -478,11 +478,16 @@ def in_reach(
 
 @dataclass(frozen=True)
 class Discovered:
-    """The places a run found, with the radius each category was searched at."""
+    """The places a run found, with the radius each category was searched at.
+
+    ``radius_m`` holds the categories the pass answered. ``failed`` names those
+    whose query failed, which a reader says apart from not searched (D-84).
+    """
 
     places: list[Place]
     radius_m: dict[str, float]
     source_ids: dict[str, list[str]]
+    failed: frozenset[str] = frozenset()
 
 
 def discovered_places(
@@ -513,13 +518,17 @@ def discovered_places(
         )
         for entry in document["places"]
     ]
-    # A category the pass did not search is left out, which is how every
-    # reader of ``radius_m`` tells it apart (D-84).
+    # A category the pass has no answer for -- not searched, or its query
+    # failed -- is left out, which is how every reader of ``radius_m`` reads
+    # it as unknown rather than none found (D-84).
+    categories = document.get("categories") or {}
     radius = {
         name: detail["radius_m"]
-        for name, detail in (document.get("categories") or {}).items()
-        if detail.get("radius_m") is not None and detail.get("status") != "not_searched"
+        for name, detail in categories.items()
+        if detail.get("radius_m") is not None
+        and detail.get("status") not in ("not_searched", "failed")
     }
+    failed = frozenset(name for name, d in categories.items() if d.get("status") == "failed")
 
     ids: dict[str, list[str]] = {}
     for source in recorded:
@@ -527,7 +536,7 @@ def discovered_places(
         for name in radius:
             if identifier.startswith(f"osm-{name}-"):
                 ids.setdefault(name, []).append(identifier)
-    return Discovered(places=found, radius_m=radius, source_ids=ids)
+    return Discovered(places=found, radius_m=radius, source_ids=ids, failed=failed)
 
 
 def apply_match(
@@ -563,7 +572,7 @@ def apply_match(
         # false now: something was looked for and the answer was negative. A
         # stop carrying both would contradict its own search block, in the one
         # field a reader sees first.
-        stop["notes"] = placed + unmatched_note(match, search)
+        stop["notes"] = placed + unmatched_note(match, search, discovered.failed)
         if match.beyond:
             stop["alternatives"] = [
                 _beyond_option(stop, p, match, discovered) for p in match.beyond
@@ -657,17 +666,29 @@ def _beyond_option(
     ).model_dump(mode="json", exclude_none=True)
 
 
-def unmatched_note(match: StopMatch, search: StopSearch) -> str:
+def unmatched_note(match: StopMatch, search: StopSearch, failed: Collection[str] = ()) -> str:
     """Prose for a stop that stayed a position, consistent with its search block.
 
     The figures live in the block; this says the same thing in the field a
-    reader sees first, so the two cannot disagree.
+    reader sees first, so the two cannot disagree. The block's ``not_searched``
+    holds every category without an answer; ``failed`` says which of them were
+    asked and failed (D-84).
     """
+    unasked = [name for name in search.not_searched if name not in failed]
+    lost = [name for name in search.not_searched if name in failed]
+    failure = (
+        f" The query failed in this run for {', '.join(lost)}: unknown, not none found."
+        if lost
+        else ""
+    )
     if not search.categories:
         return (
             "Still a position. None of the categories admissible for a "
-            f"{match.stop.kind} stop was searched in this run"
+            f"{match.stop.kind} stop was "
+            + ("answered" if lost else "searched")
+            + " in this run"
             + (f" ({', '.join(search.not_searched)})." if search.not_searched else ".")
+            + failure
             + " Nothing here has been established either way."
         )
     window = search.window_km
@@ -699,11 +720,13 @@ def unmatched_note(match: StopMatch, search: StopSearch) -> str:
             f"km {nearest.at_km:.2f}, {nearest.delta_km:+.2f} km along the route and "
             f"{nearest.offset_m:.0f} m off it."
         )
-    if search.not_searched:
+    if unasked:
         parts.append(
-            f"Not searched in this run: {', '.join(search.not_searched)} — so this is a "
+            f"Not searched in this run: {', '.join(unasked)} — so this is a "
             "negative result for what was looked for, not for everything that could be."
         )
+    if failure:
+        parts.append(failure.strip())
     return " ".join(parts)
 
 
@@ -711,8 +734,8 @@ def stop_search(match: StopMatch, discovered: Discovered) -> StopSearch:
     """The negative result for a stop that stayed a position.
 
     Not "nothing has been looked up here", which stops being true the moment a
-    run searches: which categories were looked for, in which stretch and
-    radius, and what the nearest candidate of each was.
+    run searches: which categories were looked for and answered, in which
+    stretch and radius, and what the nearest candidate of each was.
     """
     searched = [name for name in match.categories if name in discovered.radius_m]
     window = match.stop.window
@@ -1159,10 +1182,9 @@ def place_day_stops(
     settle = dict(settle or {})
     if exclude:
         excluded = set(exclude)
-        discovered = Discovered(
+        discovered = replace(
+            discovered,
             places=[p for p in discovered.places if (p.osm_type, p.osm_id) not in excluded],
-            radius_m=discovered.radius_m,
-            source_ids=discovered.source_ids,
         )
     # The legs come first: an arrival counts the day's additions, whose mark is
     # a position along the route rather than a riding hour (D-38).
@@ -1217,20 +1239,23 @@ def place_day_stops(
     # well past the mark (a recorded run: km 39.4 for a break at km 36.0 kept
     # the mark's 12:15), and the rule may match one anywhere in its window
     # (route 2: Rabat at km 48.08 for a mark at km 44.0 kept the
-    # mark's 10:24, about 11 riding minutes early). The day's other
-    # stops count, the break itself does not, and the place's hours are read
-    # at that arrival. The rule ranked its candidates on hours read at the
-    # mark, which is the only time it has before it has chosen.
-    def reached_at(index: int, place: Place) -> dt.datetime | dt.time | None:
-        others = {**day, "stops": [s for i, s in enumerate(stops) if i != index]}
-        reached = _decided_arrival({"at_km": place.at_km}, others, date, legs, leg_times)
-        if reached is not None:
-            arrivals[index] = reached
-        return arrivals.get(index)
+    # mark's 10:24, about 11 riding minutes early). So every arrival is read
+    # again over the breaks as placed, and the place's hours at that arrival.
+    # The rule ranked its candidates on hours read at the mark, which is the
+    # only time it has before it has chosen.
+    reached = [dict(stop) for stop in stops]
+    if legs:
+        taken = {match.stop.index: match.place for match in matches if match.place is not None}
+        for index, place in (taken | settle).items():
+            mark = riding_h_at_km(place.at_km, legs, leg_times)
+            if 0 <= index < len(reached) and mark is not None:
+                reached[index].update(at_km=place.at_km, after_h=mark)
+    placed_day = {**day, "stops": reached}
+    arrivals = arrival_times(placed_day, date, legs, leg_times)
 
     for i, match in enumerate(matches):
         if match.place is not None:
-            at_time = reached_at(match.stop.index, match.place)
+            at_time = arrivals.get(match.stop.index)
             matches[i] = replace(
                 match,
                 stop=replace(match.stop, at_time=at_time),
@@ -1239,7 +1264,7 @@ def place_day_stops(
     for position in positions:
         place = settle.get(position.index)
         if place is not None:
-            at_time = reached_at(position.index, place)
+            at_time = arrivals.get(position.index)
             matches.append(
                 StopMatch(
                     stop=replace(position, at_time=at_time),
@@ -1295,32 +1320,53 @@ def place_day_stops(
 
     issues = match_issues(matches) + _hours_issues(matches)
     placed_decided: list[DecidedStop] = []
-    before_ride_min = 0.0
     # A decided stop is reached after the day's breaks as they were placed, each
     # at the riding hour of the place it took, not at its mark: a meal matched
     # at km 39.904 for the 2.00 h mark is reached before a rider's lunch at
     # km 39.94, and its minutes count against the lunch's arrival (a
-    # recorded run: both read 12:14 where the lunch is 12:44).
-    placed_day = {**day, "stops": rewritten}
+    # recorded run: both read 12:14 where the lunch is 12:44). Stops taken one
+    # after another -- before the ride, after it, or at one position on it --
+    # follow each other in the documents' order, which is the request's
+    # (D-39): ``earlier_min`` is what that group's earlier lines take, and
+    # no stop counts its own minutes.
+    earlier_min: dict[str | float, float] = {}
+    # Every break is before the after-ride stops, which are reached no earlier
+    # than the one before them: going back 70 m is not riding.
+    ended_h = max(
+        (h for s in reached if (h := _order_mark(s, legs, leg_times)) is not None), default=0.0
+    )
+    before_ride: list[dict[str, Any]] = []
+    on_ride: list[dict[str, Any]] = []
+    after_ride: list[dict[str, Any]] = []
     for document_path, document in decided:
         for entry in document.get("stops") or []:
             if not isinstance(entry, dict):
                 continue
             stop = dict(entry)
-            decided_at = _decided_arrival(entry, placed_day, date, legs, leg_times)
-            # A visit before the first metre of riding is reached when the day
-            # starts, not when the riding does (D-39): a run on route 2
-            # gave a 20-minute walk from 08:00 the arrival 08:20, its end. Two
-            # such visits follow each other in the order the documents list them.
             at_km = entry.get("at_km")
-            if (
-                legs
-                and isinstance(at_km, int | float)
-                and ride_position(float(at_km), legs[0].from_km, legs[-1].to_km) == "before_ride"
-            ):
-                decided_at = _day_start(day, date, before_ride_min)
+            where = (
+                ride_position(float(at_km), legs[0].from_km, legs[-1].to_km)
+                if legs and isinstance(at_km, int | float)
+                else "unknown"
+            )
+            mark = _order_mark(entry, legs, leg_times)
+            if where == "after_ride" and mark is not None:
+                ended_h = mark = max(ended_h, mark)
+            group = where if where in ("before_ride", "after_ride") else mark
+            earlier = earlier_min.get(group, 0.0) if group is not None else 0.0
+            if where == "before_ride":
+                # Reached when the day starts, not when the riding does (D-39):
+                # a run on route 2 gave a 20-minute walk from 08:00 the arrival
+                # 08:20, its end.
+                decided_at = _day_start(day, date, earlier)
+            else:
+                decided_at = _decided_arrival(mark, earlier, placed_day, date, legs, leg_times)
+            if group is not None:
                 minutes = entry.get("duration_min")
-                before_ride_min += float(minutes) if isinstance(minutes, int | float) else 0.0
+                earlier_min[group] = earlier + (
+                    float(minutes) if isinstance(minutes, int | float) else 0.0
+                )
+            {"before_ride": before_ride, "after_ride": after_ride}.get(where, on_ride).append(stop)
             if decided_at is not None:
                 stop["arrival"] = decided_at.strftime("%H:%M")
             place, found = place_decided(
@@ -1358,16 +1404,22 @@ def place_day_stops(
                     stop["notes"] = f"{stop.get('notes') or ''} {sentence}".strip()
             placed_decided.append(DecidedStop(stop=stop, place=place, document=document_path))
 
-    everything = [*rewritten, *(decided_stop.stop for decided_stop in placed_decided)]
-    # Along the route, with an unplaced stop keeping the order it arrived in:
-    # sorting None against a kilometre would invent a position for it.
-    ordered = sorted(
-        (stop for stop in everything if stop.get("at_km") is not None),
-        key=lambda stop: stop["at_km"],
-    )
+    riding = [*rewritten, *on_ride]
+    # The order they are reached in: the visits before the ride, the stops on
+    # it along the route with a break first at one position, then the visits
+    # after it. An unplaced stop keeps the order it arrived in: sorting None
+    # against a kilometre would invent a position for it.
+    ordered = [
+        *before_ride,
+        *sorted(
+            (stop for stop in riding if stop.get("at_km") is not None),
+            key=lambda stop: stop["at_km"],
+        ),
+        *after_ride,
+    ]
     _count_earlier_detours(ordered)
     return Placed(
-        stops=[*ordered, *(stop for stop in everything if stop.get("at_km") is None)],
+        stops=[*ordered, *(stop for stop in riding if stop.get("at_km") is None)],
         matches=matches,
         decided=placed_decided,
         issues=issues,
@@ -1379,7 +1431,7 @@ def _count_earlier_detours(ordered: Sequence[dict[str, Any]]) -> None:
 
     The arrivals above are read off riding time and the earlier stops' minutes,
     and a detour is only known once a stop has taken its place, so it is added
-    here, over the day's final stops in riding order. The day's end already
+    here, over the day's final stops in the order they are reached. The day's end already
     counts every detour as riding (D-86); without this an arrival did not, and
     a recorded run published Pałac Kornów at 13:11 against 13:14 with
     the three earlier detours. A stop's own detour is not counted: the rider is
@@ -1911,11 +1963,14 @@ def arrival_times(
     additions** (D-38): a researched visit taken at km 10 is an hour the rider
     has spent by km 30, and a day's additions are a separate list from its
     stops, so reading the stops alone reported an hour the rider passes well
-    before. An addition counts where its mark is strictly earlier than the
-    stop's, which also keeps a stop placed from an addition's own document from
-    counting that addition against its own arrival: at one position they are
-    one break. An addition done before or after the ride is already in
-    ``riding_start_time`` or beyond the last stop, so neither is counted again.
+    before. An addition counts where it is strictly earlier than the stop, so
+    at one position the break comes first and the rider's lines after it
+    (D-39); those follow each other by ``place_day_stops``' running total, and
+    no stop counts its own minutes. Which is earlier is read from the position
+    where the legs give one (``_order_mark``), never from a rounded
+    ``after_h``, which the clock alone reads. An addition done before or after
+    the ride is already in ``riding_start_time`` or after every break, so
+    neither is counted here.
 
     An addition whose riding mark cannot be derived -- no ``after_h``, and no
     ``at_km`` to read against ``legs`` -- makes **every** arrival unknown and
@@ -1942,17 +1997,18 @@ def arrival_times(
     stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
     order = sorted(
         (
-            (index, stop)
+            (position_h, index, stop)
             for index, stop in enumerate(stops)
             if isinstance(stop.get("after_h"), int | float)
+            and (position_h := _order_mark(stop, legs, leg_times)) is not None
         ),
-        key=lambda pair: (pair[1]["after_h"], pair[0]),
+        key=lambda entry: entry[:2],
     )
     arrivals: dict[int, dt.datetime | dt.time] = {}
     spent_min = 0.0
-    for index, stop in order:
+    for position_h, index, stop in order:
         mark = float(stop["after_h"])
-        before_min = spent_min + sum(minutes for at_h, minutes in additions if at_h < mark)
+        before_min = spent_min + sum(minutes for at_h, minutes in additions if at_h < position_h)
         clock, rollover = add_hours(start, mark + before_min / 60.0)
         arrivals[index] = (
             dt.datetime.combine(date + dt.timedelta(days=rollover), clock)
@@ -1985,24 +2041,34 @@ def _addition_marks(
         if not isinstance(entry, dict):
             continue
         # Before the ride it is already in riding_start_time, and after it no
-        # stop follows -- counting either would move every arrival twice.
+        # break follows; the visits after it follow each other by the running
+        # total of ``place_day_stops``.
         if entry.get("position") in ("before_ride", "after_ride"):
             continue
         minutes = entry.get("minutes")
         if not isinstance(minutes, int | float) or not minutes:
             continue
-        after_h = entry.get("after_h")
-        if not isinstance(after_h, int | float):
-            at_km = entry.get("at_km")
-            after_h = (
-                riding_h_at_km(float(at_km), legs, leg_times)
-                if legs and isinstance(at_km, int | float)
-                else None
-            )
-        if not isinstance(after_h, int | float):
+        mark = _order_mark(entry, legs, leg_times)
+        if mark is None:
             return None
-        marks.append((float(after_h), float(minutes)))
+        marks.append((mark, float(minutes)))
     return marks
+
+
+def _order_mark(
+    entry: Mapping[str, Any], legs: Sequence[Leg], leg_times: Sequence[float]
+) -> float | None:
+    """The riding hour a stop's order along the day is read from.
+
+    Its position's where the legs give one, so two stops at one position tie
+    exactly whatever their ``after_h`` was rounded to, and the order is the
+    rows'; else the ``after_h`` stated.
+    """
+    at_km = entry.get("at_km")
+    if legs and isinstance(at_km, int | float):
+        return riding_h_at_km(float(at_km), legs, leg_times)
+    after_h = entry.get("after_h")
+    return float(after_h) if isinstance(after_h, int | float) else None
 
 
 def _day_start(
@@ -2020,7 +2086,8 @@ def _day_start(
 
 
 def _decided_arrival(
-    stop: Mapping[str, Any],
+    mark: float | None,
+    earlier_min: float,
     day: Mapping[str, Any],
     date: dt.date | None,
     legs: Sequence[Leg],
@@ -2028,19 +2095,12 @@ def _decided_arrival(
 ) -> dt.datetime | dt.time | None:
     """When the rider reaches a decided stop, from the day's own figures.
 
-    The stop is not in the day's own list, so its riding mark comes from its
-    position along the route where the day has legs to read it from, or from an
-    ``after_h`` the decision stated. Neither available is unknown.
+    The stop is not in the day's own list, so it is read at ``mark``, the
+    riding hour of its position (``_order_mark``); None is unknown.
+    ``earlier_min`` is what the rider's lines taken before it at that position
+    take.
     """
-    after_h = stop.get("after_h")
-    if not isinstance(after_h, int | float):
-        at_km = stop.get("at_km")
-        after_h = (
-            riding_h_at_km(float(at_km), legs, leg_times)
-            if legs and isinstance(at_km, int | float)
-            else None
-        )
-    if not isinstance(after_h, int | float):
+    if mark is None:
         return None
     # Every stop earlier in the day counts, because the rider has already spent
     # those minutes by the time they get here. A probe holding this stop alone
@@ -2050,7 +2110,9 @@ def _decided_arrival(
     # the same mapped opening hours.
     probe_stops = [
         *(entry for entry in (day.get("stops") or []) if isinstance(entry, dict)),
-        {"after_h": float(after_h), "duration_min": 0.0},
+        # After the breaks at that position, and then after the lines before it.
+        {"after_h": mark, "duration_min": earlier_min},
+        {"after_h": mark, "duration_min": 0.0},
     ]
     probe = {**day, "stops": probe_stops}
     return arrival_times(probe, date, legs, leg_times).get(len(probe_stops) - 1)

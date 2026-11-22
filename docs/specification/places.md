@@ -91,7 +91,10 @@ Five rules it holds to:
   evidence as newly checked (R-05, D-12).
 - **A failure is never cached.** Storing a timeout would turn a transient
   outage into a persistent "nothing is known here", which is the opposite of
-  what `places_query_failed` means.
+  what `places_query_failed` means. An empty answer whose confirmation failed
+  is one: the confirmation is a request like any other, retried once, and a
+  failure after it fails the category, with no third status beside an answer
+  and a failure.
 - **An entry expires.** Thirty days for an answer with elements, seven for an
   empty one, because "nothing found" is the answer most likely to be wrong and
   the cheapest to ask again. Past that it is a miss, decided by the cache, so
@@ -113,6 +116,10 @@ HTTP 200 and no remark, 11 minutes after two calls returning hundreds. A run kee
 every raw response regardless, so a closed run stays readable after the cache
 is pruned or expires.
 
+An unconfirmed empty answer is not a zero (owner, 2026-11-22): replayed on
+route 2's second `food` query, empty then 504 was returned as a confirmed
+zero, 13 places where 34 are mapped, and cached seven days.
+
 Reason: caching was held back until a run measured the need — about 54
 seconds per category over a 65 km route, reproduced across two runs. After D-51
 and D-52 it is 3–45 s per category and about 90 s for a typical five-category
@@ -128,8 +135,10 @@ is why §5 retrievals are not cached.
 `events.jsonl` carries an `overpass_query` event per category per chunk,
 alongside the `tool_call` event for the subcommand: the category, the chunk and
 its span, the vertex count, the statement count, the radius, a short digest of
-the query, the duration, the outcome, and — for a cache hit — `cached: true`
-with the entry's age in seconds. A query refused under D-50 also carries the server's `remark`
+the query, the duration, the outcome, `attempts` — each request the query
+took, retries and confirmations included, with its own outcome, so an answer
+after a 504 does not log as one that came first time — and, for a cache hit,
+which took none, `cached: true` with the entry's age in seconds. A query refused under D-50 also carries the server's `remark`
 and `rejected_elements`, the count it returned and the pass discarded.
 
 Reason: one call to `find-places-along-route` sends a query per category per
@@ -397,6 +406,16 @@ register, written by the template from the pass the plan was derived from, not
 left to the prose; and unknown, not read, in a stretch's or a day's supplies
 reading (D-88). A request that is not a single day over a pass without
 `overnight` is refused at stage proposal.
+
+**A category whose query failed stays failed** (owner, 2026-11-22). Whoever
+reads the pass reads it as unknown, as one not searched is: it is no searched
+category of a stop, whose search lists it with those not searched and whose
+note says it failed, and it does not stand for a pass with `overnight`. It is
+said apart where it is reported: a *Search failed* row of the report's Source
+register, a line under the backups where it is one of theirs, and a warning of
+`validate-plan` (D-28). The pass they read is the one the plan's stage
+proposal read: the stop candidates may name an earlier one, whose failure a
+later pass mended.
 
 Reason: route 2 reported a 95.7 km water gap from one
 broken tap while 52 shops and 32 food places stood inside it, and queried 10

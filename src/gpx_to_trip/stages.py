@@ -603,7 +603,7 @@ def _assess(
     last: bool,
     number: int = 1,
     detour_minutes: float = 0.0,
-) -> tuple[dict, list[Issue], bool]:
+) -> tuple[dict, list[Issue]]:
     """One day's schedule, as ``evaluate_day`` records it, and its violations.
 
     The same record a plan day has always carried -- the clock times the report
@@ -612,9 +612,7 @@ def _assess(
     the plan's with nothing left to compute (D-61).
 
     The overnight's detour is folded into the day it belongs to as a costed
-    distance (D-49). A day whose climbing is unmeasured under a model that reads
-    it has an unknown riding time, so a duration limit over it is unverifiable,
-    never passed (D-04).
+    distance (D-49).
     """
     detour_m = (
         OVERNIGHT_DETOUR_FACTOR * area.nearest_offset_m
@@ -638,36 +636,12 @@ def _assess(
         detour_minutes=detour_minutes,
     )
     violations = list(day.violations)
-    time_known = not (span.ascent_m is None and pacing.speed.reads_ascent)
-    passed_duration = not any(
-        v.code in ("max_duration_exceeded", "max_finish_exceeded") for v in violations
-    )
-    bounded = (
-        request.limits.max_day_duration_h is not None or request.limits.max_finish_time is not None
-    )
-    if span.ascent_m is None and bounded and passed_duration:
-        # Unmeasured climbing leaves A-12's surcharge unknown under any speed
-        # model, and the riding time too under one that reads the climbing, so
-        # a duration that passed is an understatement, not a pass.
-        violations.append(
-            Issue(
-                code="max_day_duration_unverifiable",
-                severity="warning",
-                message=(
-                    "Part of this day's climbing is unmeasured, so its stop budget"
-                    + ("" if time_known else " and its riding time")
-                    + " are understated and the duration limit cannot be checked."
-                ),
-                detail={"limit": request.limits.max_day_duration_h, "actual": None},
-            )
-        )
     schedule = {
         **day.to_dict(),
         "detour_m": round(detour_m, 1),
-        "riding_time_known": time_known,
         "violations": [v.to_dict() for v in violations],
     }
-    return schedule, violations, time_known
+    return schedule, violations
 
 
 @dataclass(frozen=True)
@@ -918,7 +892,7 @@ def _variant(
     days: list[DayPlan] = []
     characteristics: list[DayCharacteristics] = []
     errors = unverifiable = breaches = 0
-    riding_days: list[float | None] = []
+    riding_days: list[float] = []
     detour_total = 0.0
     for number, (span, end_index) in enumerate(zip(spans, bounds[1:], strict=False), start=1):
         last = number == len(spans)
@@ -928,9 +902,7 @@ def _variant(
             target = span.from_km + preferred
             before = [a for _, a in ends if span.from_km < a.to_km <= target]
             previous = max(before, key=lambda a: a.to_km) if before else None
-        schedule, violations, time_known = _assess(
-            span, area, request, pacing, candidates, last, number
-        )
+        schedule, violations = _assess(span, area, request, pacing, candidates, last, number)
         name_breaks(schedule["stops"], number)
         stops: list[PlannedStop] = []
         backups: list[StretchBackups] | None = None
@@ -953,15 +925,15 @@ def _variant(
             detours = sum(stop.detour_min or 0.0 for stop in stops)
             if detours > 0:
                 rule_stops = schedule["stops"]
-                schedule, violations, time_known = _assess(
+                schedule, violations = _assess(
                     span, area, request, pacing, candidates, last, number, detours
                 )
                 schedule["stops"] = rule_stops
             schedule["placement"] = placement
         errors += sum(1 for v in violations if v.severity == "error")
-        unverifiable += sum(1 for v in violations if v.code in LIMIT_UNVERIFIABLE)
+        unverifiable += sum(1 for v in violations if v.code == "max_ascent_unverifiable")
         breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
-        riding_days.append(schedule["riding_day_h"] if time_known else None)
+        riding_days.append(schedule["riding_day_h"])
         detour_total += schedule["detour_m"]
         days.append(
             DayPlan(
@@ -1006,9 +978,7 @@ def _variant(
         day_characteristics=characteristics,
         meets_hard_limits=False if errors else (None if unverifiable else True),
         longest_day_km=max(d.distance_km for d in days),
-        longest_riding_day_h=(
-            None if any(h is None for h in riding_days) else round(max(riding_days), 3)
-        ),
+        longest_riding_day_h=round(max(riding_days), 3),
         max_preferred_delta_km=round(max(deltas), 3) if deltas else None,
         preference_breaches=breaches,
         detour_m=round(detour_total, 1),
@@ -1016,10 +986,6 @@ def _variant(
 
 
 _VERDICT_ORDER = {True: 0, None: 1, False: 2}
-
-# A hard limit that could not be checked on a day. An understated stop budget
-# on its own (`rest_time_ascent_unverifiable`) is not one of them.
-LIMIT_UNVERIFIABLE = frozenset({"max_ascent_unverifiable", "max_day_duration_unverifiable"})
 
 # The request field each hard-limit violation is about.
 _LIMIT_FIELDS = {
@@ -1373,8 +1339,7 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
 
     Nothing is returned without a finish time or a duration limit -- a deadline nobody stated
     is not invented -- nor for a day with no room, whose verdict is the limit
-    check's. A day whose climbing is unmeasured has an understated duration, so
-    its room is unknown and said to be, never computed.
+    check's.
 
     Each entry lists the day's labelled windows (D-83), the one the day ends in
     first, so the agent proposes where the minutes go -- "20 min in Świdnica" --
@@ -1388,27 +1353,6 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
         total, buffer = schedule.get("total_time_h"), schedule.get("buffer_h")
         if total is None or buffer is None:
             continue
-        characteristics = next((c for c in variant.day_characteristics if c.day == day.day), None)
-        entry: dict[str, Any] = {
-            "day": day.day,
-            "deadline": None,
-            "day_end_time": schedule.get("day_end_time"),
-            "buffer_minutes": round(buffer * 60.0),
-            "room_minutes": None,
-            "outcome": "unknown",
-            "windows": [
-                {
-                    "label": ", ".join(group.settlements),
-                    "from_km": group.from_km,
-                    "to_km": group.to_km,
-                    "categories": list(group.categories),
-                }
-                for group in sorted(
-                    characteristics.settlements if characteristics else [],
-                    key=lambda g: -g.to_km,
-                )
-            ],
-        }
         # The hours from the day's start to its deadline: the finish time the
         # rider gave where there is one (D-74), else the start plus the
         # duration limit, and the nearer of the two where both are set.
@@ -1425,17 +1369,35 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
         if not windows:
             continue
         limit = min(windows)
+        room_h = limit - total
+        if room_h <= 0:
+            continue
+        characteristics = next((c for c in variant.day_characteristics if c.day == day.day), None)
+        entry: dict[str, Any] = {
+            "day": day.day,
+            "deadline": None,
+            "day_end_time": schedule.get("day_end_time"),
+            "buffer_minutes": round(buffer * 60.0),
+            "room_minutes": round(room_h * 60.0),
+            "outcome": "ask" if room_h >= buffer else "suggest",
+            "windows": [
+                {
+                    "label": ", ".join(group.settlements),
+                    "from_km": group.from_km,
+                    "to_km": group.to_km,
+                    "categories": list(group.categories),
+                }
+                for group in sorted(
+                    characteristics.settlements if characteristics else [],
+                    key=lambda g: -g.to_km,
+                )
+            ],
+        }
         if day.start_time is not None:
             deadline, offset = add_hours(day.start_time, limit)
             entry["deadline"] = deadline.isoformat(timespec="minutes") + (
                 f" (+{offset}d)" if offset else ""
             )
-        if day.ascent_m is not None:
-            room_h = limit - total
-            if room_h <= 0:
-                continue
-            entry["room_minutes"] = round(room_h * 60.0)
-            entry["outcome"] = "ask" if room_h >= buffer else "suggest"
         found.append(entry)
     return found
 

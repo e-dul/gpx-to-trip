@@ -103,7 +103,8 @@ correction changes, each with its provenance — applies it to the run's newest
 version and carries everything else verbatim. The previous provenance for a
 changed value is dropped, and a changed value with no words of its own in the
 amendment is refused (`amend_change_unaccounted`): an old quote never covers a
-new value. Reason: a recorded run made each correction by editing the previous
+new value. A field whose entries each quote the rider, `spare_time_taken`
+(D-68), brings its words in them and takes no key of its own. Reason: a recorded run made each correction by editing the previous
 record, and a sentence the correction made false had to be scrubbed by hand.
 
 ### D-53 — The categories a rider prioritises are a request field of discovery's own names
@@ -272,6 +273,13 @@ a start and a finish.
   error, `preferred_finish_exceeded` a warning — in each day's schedule and in
   `validate-plan`'s `hard_limits_respected`. A finish at or before the start is
   the next day's.
+- **The check reads the whole day** (owner, 2026-11-22). The stops' detours
+  count as riding (D-86) and unknown ascent adds no time (D-04). A missing
+  buffer is not zero: past a hard time limit without it the day fails, and
+  inside one the limit is unverifiable, a warning worded as one and never as
+  a limit respected. Six recorded plans were rechecked
+  1.7–14.4 min short of their own day, and a day ending 16:47 passed a 16:15
+  maximum with its buffer removed.
 - **The deadline `spare_time` reads** (D-68 amended): the finish time where one
   is set, the nearer of it and the duration limit where both are.
 - **The split and the fewest days** read day 1's start against

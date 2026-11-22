@@ -7,11 +7,14 @@ the three criteria became one step (D-40).
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import replace
 
 import pytest
 
+from gpx_to_trip.clock import add_hours
 from gpx_to_trip.models import PlannedStop, StopPlacement
 from gpx_to_trip.places import CATEGORIES, Place
+from gpx_to_trip.schedule import Leg, ride_position
 from gpx_to_trip.stops import (
     BACKUPS_PER_STRETCH,
     Discovered,
@@ -20,6 +23,7 @@ from gpx_to_trip.stops import (
     cheapest_to_reach,
     day_backups,
     detour_min,
+    discovered_places,
     match_stops,
     place_day_stops,
     place_decided,
@@ -642,8 +646,8 @@ def test_an_addition_outside_the_ride_is_not_counted_twice():
     assert arrival_times(day, dt.date(2026, 11, 5))[0] == dt.datetime(2026, 11, 5, 11, 0)
 
 
-def test_an_addition_at_the_same_mark_is_one_break_with_the_stop():
-    """At one position they are the same break, so neither delays the other."""
+def test_an_addition_at_the_same_mark_comes_after_the_break():
+    """D-39: at one position the break is first, so the addition does not delay it."""
     day = {
         "riding_start_time": "09:00",
         "stops": [{"kind": "meal", "name": "Meal stop", "duration_min": 30.0, "after_h": 2.0}],
@@ -1002,3 +1006,182 @@ def test_a_supplies_gap_is_read_between_shops_and_unknown_where_none_was_searche
     assert supplies_gaps(discovered, 0.0, 60.0, longer_than_km=35.0) == []
     unsearched = Discovered(places=[], radius_m={"food": 1200.0}, source_ids={})
     assert supplies_gaps(unsearched, 0.0, 60.0, longer_than_km=20.0) is None
+
+
+# --- stops taken one after another (D-39) ------------------------------------
+
+
+def _sixty_km_day(*visits: tuple[str, float, float], stops=(), start="09:00"):
+    """The day and the decided stops as ``stages`` hands them over, at 15 km/h."""
+    legs = [Leg(float(km), float(km + 1), 0.0) for km in range(60)]
+    times = [1 / 15.0] * 60
+    additions = [
+        {"name": name, "minutes": minutes, "at_km": km, "position": ride_position(km, 0.0, 60.0)}
+        for name, km, minutes in visits
+    ]
+    before = sum(a["minutes"] for a in additions if a["position"] == "before_ride")
+    day = {
+        "start_time": start,
+        "riding_start_time": add_hours(dt.time.fromisoformat(start), before / 60.0)[0].isoformat(
+            timespec="minutes"
+        ),
+        "stops": list(stops),
+        "stop_additions": additions,
+    }
+    entries = [{"name": n, "at_km": km, "duration_min": m} for n, km, m in visits]
+    return day, legs, times, [("stop-candidates", {"stops": entries})]
+
+
+def _minutes_of(clock: str) -> int:
+    hour, minute = clock.split(":")
+    return int(hour) * 60 + int(minute)
+
+
+@pytest.mark.parametrize("how", ["matched", "settled"])
+@pytest.mark.parametrize("km", [10.0, 20.0, 30.0, 40.0])
+def test_a_break_on_a_riders_stop_comes_first_whatever_its_mark_rounds_to(km, how):
+    """They shared an arrival where ``after_h`` rounded up, at km 10 and 40."""
+    shelter = _candidate("Wiata", km, offset_m=0.0, category="rest")
+    mark_km = km - 1.0
+    rule = {
+        "kind": "rest",
+        "name": "Rest stop",
+        "duration_min": 10.0,
+        "at_km": mark_km,
+        "after_h": mark_km / 15.0,
+    }
+    day, legs, times, decided = _sixty_km_day(("Fort", km, 20.0), stops=[rule])
+
+    placed = place_day_stops(
+        day,
+        legs,
+        times,
+        _discovered(shelter),
+        {"rest": ["rest"]},
+        decided,
+        speed_kmh=15.0,
+        settle={0: shelter} if how == "settled" else None,
+    )
+
+    rest, fort = placed.stops
+    assert (rest["name"], fort["name"]) == ("Wiata", "Fort")
+    assert _minutes_of(fort["arrival"]) - _minutes_of(rest["arrival"]) == pytest.approx(10, abs=1)
+    # No stop counts its own minutes: the break is there when the riding is.
+    assert _minutes_of(rest["arrival"]) == pytest.approx(9 * 60 + km * 4, abs=1)
+
+
+def test_two_rider_stops_at_one_position_follow_each_other_in_their_order():
+    day, legs, times, decided = _sixty_km_day(("Fort", 30.0, 25.0), ("Cafe", 30.0, 15.0))
+
+    placed = place_day_stops(day, legs, times, _discovered(), {}, decided)
+
+    assert [(s["name"], s["arrival"]) for s in placed.stops] == [
+        ("Fort", "11:00"),
+        ("Cafe", "11:25"),
+    ]
+
+
+def test_visits_before_the_ride_keep_the_lines_order_with_rising_arrivals():
+    """Listed at km 0.08 then 0.0, they printed 09:30 above 09:00."""
+    day, legs, times, decided = _sixty_km_day(("Rynek", 0.08, 30.0), ("Bakery", 0.0, 10.0))
+
+    placed = place_day_stops(day, legs, times, _discovered(), {}, decided)
+
+    assert [(s["name"], s["arrival"]) for s in placed.stops] == [
+        ("Rynek", "09:00"),
+        ("Bakery", "09:30"),
+    ]
+
+
+@pytest.mark.parametrize("kms", [(59.92, 59.99), (59.99, 59.92)])
+def test_visits_after_the_ride_follow_each_other_in_the_lines_order(kms):
+    day, legs, times, decided = _sixty_km_day(
+        ("Fort", 30.0, 20.0), ("Walk", kms[0], 90.0), ("Shop", kms[1], 10.0)
+    )
+
+    placed = place_day_stops(day, legs, times, _discovered(), {}, decided)
+
+    fort, walk, shop = placed.stops
+    assert (fort["name"], walk["name"], shop["name"]) == ("Fort", "Walk", "Shop")
+    # Four hours of riding and the fort's 20 minutes; then the walk's 90.
+    assert _minutes_of(walk["arrival"]) == pytest.approx(13 * 60 + 20, abs=1)
+    assert _minutes_of(shop["arrival"]) - _minutes_of(walk["arrival"]) == pytest.approx(90, abs=1)
+
+
+def test_a_shop_after_a_walk_reads_its_hours_after_the_walk():
+    """A recorded run: both at 14:09, and a shop closing at 15:00 read open."""
+    shop = _with_hours(_candidate("Zabka", 59.99, category="supplies"), "Mo-Su 06:00-13:30")
+    day, legs, times, decided = _sixty_km_day(("Walk", 59.95, 90.0), ("Zabka", 59.99, 5.0))
+    decided[0][1]["stops"][1].update(osm_type=shop.osm_type, osm_id=shop.osm_id)
+
+    placed = place_day_stops(
+        day, legs, times, _discovered(shop), {}, decided, date=dt.date(2026, 11, 20)
+    )
+
+    assert placed.stops[-1]["placement"]["hours"]["reading"] == "shut"
+    assert "stop_place_mapped_shut_on_arrival" in {issue.code for issue in placed.issues}
+
+
+def test_an_after_ride_visit_counts_the_detour_of_the_one_before_it():
+    """The rows, the arrivals and the detours are in one order."""
+    far = _candidate("Muzeum", 59.99, offset_m=1600.0, category="attraction")
+    day, legs, times, decided = _sixty_km_day(("Muzeum", 59.99, 30.0), ("Rynek", 59.92, 10.0))
+    decided[0][1]["stops"][0].update(osm_type=far.osm_type, osm_id=far.osm_id)
+
+    placed = place_day_stops(day, legs, times, _discovered(far), {}, decided, speed_kmh=16.0)
+
+    museum, square = placed.stops
+    assert (museum["name"], square["name"]) == ("Muzeum", "Rynek")
+    # 30 minutes there and the 12 out to it and back.
+    assert _minutes_of(square["arrival"]) - _minutes_of(museum["arrival"]) == pytest.approx(
+        42, abs=1
+    )
+
+
+def test_a_failed_category_is_not_a_searched_one():
+    """D-84: a failure read as searched with none found (D-04)."""
+    document = {
+        "places": [],
+        "categories": {
+            "rest": {"radius_m": 400.0, "status": "failed"},
+            "food": {"radius_m": 1200.0, "status": "ok"},
+            "water": {"radius_m": 400.0, "status": "not_searched"},
+        },
+    }
+    discovered = discovered_places(document, [])
+    day = _day(_derived(20.0, kind="rest"))
+
+    placed = _place_stops(day, discovered, {"rest": ["rest", "food", "water"]})
+
+    search = placed.stops[0]["search"]
+    assert search["categories"] == ["food"]
+    assert search["not_searched"] == ["rest", "water"]
+    notes = placed.stops[0]["notes"]
+    assert "Not searched in this run: water" in notes
+    assert "failed in this run for rest" in notes
+
+
+def test_a_break_with_only_a_failed_category_claims_no_search():
+    discovered = discovered_places(
+        {"places": [], "categories": {"rest": {"radius_m": 400.0, "status": "failed"}}}, []
+    )
+
+    placed = _place_stops(_day(_derived(20.0, kind="rest")), discovered, {"rest": ["rest"]})
+
+    assert placed.stops[0]["search"]["categories"] == []
+    assert "was answered in this run" in placed.stops[0]["notes"]
+    assert "failed in this run for rest" in placed.stops[0]["notes"]
+
+
+def test_a_decline_keeps_what_failed():
+    bar = _candidate("Bar", 20.1)
+    discovered = replace(_discovered(bar), failed=frozenset({"rest"}))
+
+    placed = _place_stops(
+        _day(_derived(20.0)),
+        discovered,
+        {"meal": ["food", "rest"]},
+        exclude={(bar.osm_type, bar.osm_id)},
+    )
+
+    assert "failed in this run for rest" in placed.stops[0]["notes"]

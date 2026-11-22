@@ -15,6 +15,7 @@ from gpx_to_trip.pacing import (
     SpeedModel,
     TripPacing,
 )
+from gpx_to_trip.result import Issue
 from gpx_to_trip.schedule import (
     Leg,
     StopAddition,
@@ -113,10 +114,13 @@ def test_finish_time_rolls_over_past_midnight():
     assert schedule.finish_date_offset_days == 1
 
 
-def test_unknown_ascent_is_recorded_not_assumed_zero():
-    schedule = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=None)
-    assert schedule.ascent_known is False
-    assert "optimistic" in schedule.assumptions["ascent"]
+def test_unknown_ascent_stays_unknown_and_adds_no_time():
+    """D-04: the component is left out, and the figure is not made a zero."""
+    unknown = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=None)
+    none_climbed = evaluate_day(day=1, start_time=time(9, 0), distance_km=50.0, ascent_m=0.0)
+
+    assert unknown.ascent_m is None
+    assert unknown.total_time_h == none_climbed.total_time_h
 
 
 def test_start_time_is_echoed_in_output():
@@ -524,17 +528,16 @@ def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
     assert "not resolved at this day's resolution" in first["notes"]
 
 
-def test_unknown_climbing_is_reported_not_treated_as_flat():
+def test_unknown_climbing_adds_no_surcharge_and_stays_unknown():
     legs = _flat_legs(80, ascent_m=None)
     plan = derive_stop_plan(legs, _pacing(_flat_model()))
     assert plan.counted_ascent_m is None
-    assert _codes(plan.findings) == {"rest_time_ascent_unverifiable"}
-    assert plan.findings[0].severity == "warning"
+    assert plan.findings == []
     # The hourly component still holds; only the surcharge is missing.
     assert plan.break_budget_minutes == pytest.approx(30.0)
 
 
-def test_unknown_climbing_outside_the_counted_stretch_is_not_a_finding():
+def test_unknown_climbing_outside_the_counted_stretch_leaves_the_count_known():
     """An unmeasured final hour changes no figure the rule uses."""
     legs = _flat_legs(80, ascent_m=0.0)
     legs[-1] = Leg(from_km=79.0, to_km=80.0, ascent_m=None)
@@ -606,16 +609,17 @@ def test_stated_stop_time_says_it_was_not_derived():
 
 
 def test_stop_plan_findings_reach_the_schedule():
-    plan = derive_stop_plan(_flat_legs(80, ascent_m=None), _pacing(_flat_model()))
+    plan = derive_stop_plan(_flat_legs(80, ascent_m=0.0), _pacing(_flat_model()))
+    finding = Issue(code="a_finding", severity="warning", message="Found by the rule.")
     schedule = evaluate_day(
         day=1,
         start_time=time(9, 0),
         distance_km=80.0,
-        ascent_m=None,
-        stop_plan=plan,
+        ascent_m=0.0,
+        stop_plan=replace(plan, findings=[finding]),
         pacing=_pacing(_flat_model()),
     )
-    assert "rest_time_ascent_unverifiable" in _codes(schedule.violations)
+    assert finding in schedule.violations
 
 
 def test_a_small_budget_keeps_every_meal_whole():
@@ -957,9 +961,8 @@ def test_a_stated_average_of_zero_is_refused():
         SpeedModel(avg_speed_kmh=0.0)
 
 
-def test_an_unknown_ascent_does_not_make_a_stated_average_optimistic():
-    """The note that an unknown ascent leaves the estimate optimistic is the
-    default model's, and it is wrong about a stated average."""
+def test_an_unknown_ascent_leaves_a_stated_averages_time_as_it_is():
+    """A-05a: the average holds the climbing, so only the other model drops a component."""
     stated = evaluate_day(
         day=1,
         start_time=time(8, 0),
@@ -976,8 +979,8 @@ def test_an_unknown_ascent_does_not_make_a_stated_average_optimistic():
         stop_minutes=30.0,
     )
 
-    assert "optimistic" not in stated.assumptions["ascent"]
-    assert "optimistic" in default.assumptions["ascent"]
+    assert stated.riding_time_h == pytest.approx(3.0)
+    assert default.riding_time_h == pytest.approx(60.0 / 16.0)
 
 
 # --- one merge of marks (D-85) ---------------------------------

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.error
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -22,9 +23,11 @@ from helpers.cli_helpers import (
     _searched_run,
     _write,
 )
-from helpers.paths import FIXTURES
+from helpers.paths import FIXTURES, REPO_ROOT
 
+from gpx_to_trip import overpass
 from gpx_to_trip.geo import Point
+from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models import (
     RequestRecord,
     Source,
@@ -1527,3 +1530,85 @@ def test_sourced_minutes_citing_a_recorded_id_are_resolved(capsys, tmp_path, sin
 
     assert code == EXIT_OK, envelope
     assert "minutes_source_not_recorded" not in _issue_codes(envelope)
+
+
+@pytest.mark.parametrize(
+    ("third", "found", "status"),
+    [("places", 3, "ok"), ("empty", 1, "empty"), (504, None, "failed")],
+)
+def test_an_empty_then_504_is_retried_then_believed_or_failed(
+    capsys, tmp_path, monkeypatch, third, found, status
+):
+    """D-20, D-21: route 2's second food query, answered empty and then 504."""
+    gpx = REPO_ROOT / "example" / "single-day-alt.gpx"
+    points = load_track(gpx).points
+
+    def body(*nodes: tuple[int, Point]) -> str:
+        return json.dumps(
+            {
+                "elements": [
+                    {
+                        "type": "node",
+                        "id": osm_id,
+                        "lat": point.lat,
+                        "lon": point.lon,
+                        "tags": {"amenity": "restaurant", "name": f"Bar {osm_id}"},
+                    }
+                    for osm_id, point in nodes
+                ]
+            }
+        )
+
+    empty = body()
+    later = [
+        empty,
+        504,
+        504
+        if third == 504
+        else empty
+        if third == "empty"
+        else body((2, points[-20]), (3, points[-1])),
+    ]
+    food: list[str] = []
+    real_fetch = overpass.fetch
+
+    def transport(endpoint: str, query: str) -> str:
+        if '"restaurant"' not in query:
+            return empty
+        if query not in food:
+            food.append(query)
+        if food.index(query) == 0:
+            return body((1, points[0]))
+        answer = later.pop(0)
+        if answer == 504:
+            raise urllib.error.HTTPError("https://example.invalid", 504, "Timeout", {}, None)
+        return answer
+
+    def offline(endpoint, query, **kwargs):
+        return real_fetch(
+            endpoint, query, **{**kwargs, "transport": transport, "sleep": lambda _: None}
+        )
+
+    monkeypatch.setattr("gpx_to_trip.overpass.fetch", offline)
+    run = _new_run(capsys, tmp_path)
+    cache = tmp_path / "cache"
+
+    _, envelope = _run(
+        capsys, "find-places-along-route", str(gpx), "--run", run, "--cache-dir", str(cache)
+    )
+
+    assert len(food) == 2
+    assert envelope["data"]["categories"]["food"]["found"] == found
+    first, second = _places_events(run, "food")
+    assert first["attempts"] == [{"outcome": "ok"}]
+    assert second["status"] == status
+    assert [attempt["outcome"] for attempt in second["attempts"]] == [
+        "empty",
+        "failed",
+        "ok" if status == "ok" else status,
+    ]
+    assert second["attempts"][1]["error"] == "HTTP 504"
+    stored = FileCache(cache).get(DEFAULT_ENDPOINT, food[1])
+    assert (stored is None) == (status == "failed")
+    if status == "failed":
+        assert envelope["data"]["categories"]["food"]["status"] == "failed"

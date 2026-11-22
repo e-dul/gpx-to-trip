@@ -75,7 +75,7 @@ Four rules the rows hold to:
 pacing to time a bin at. Stage proposal reads the rows at the trip's speed
 model: a bin's riding time is unknown only
 where the model reads the climbing and the bin's is unmeasured, and nothing
-accumulates from the route start, so one gap leaves only the days that span it
+accumulates from the route start, so one gap leaves only its own bin
 unknown. A day's stop budget is computed over the day, never summed from bins,
 because A-12 excludes each day's final hour. Rejected: per-bin riding and stop
 time at the project's default pacing, which is wrong for a rider with a stated

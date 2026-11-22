@@ -48,7 +48,7 @@ order is not build order. *Not in V1* means V2.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Stabilization | 8e | tasks 1–17 | | |
+| Stabilization | 8e | tasks 1–18 | | |
 | Testing | 9 | tasks 1–10 and 3a, at the depth each states: delivered or draft | refinement, more cases, larger labelled set | slice 9's Q-rows |
 | Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |
@@ -497,7 +497,8 @@ own credentials, and recognise its limitations.
 its three closing runs found two faults fixed before the close, and moved the
 unexercised run checks to slice 9 (docs/plan/slice-9.md § *Run checks carried
 from slice 8c*). Their findings were triaged on 2026-11-22. **Next: slice 8e**
-(docs/plan/slice-8e.md), stabilization, then design slice 9. The closed
+(docs/plan/slice-8e.md), stabilization, its group 1 built (package 0.25.0) and
+group 2 next, then design slice 9. The closed
 slices, last 9a, and the triaged register are docs/plan/history.md.
 
 **Where findings live.** A finding goes to the slice that fixes it

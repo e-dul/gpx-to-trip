@@ -294,6 +294,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 )
             )
             started = time_module.perf_counter()
+            attempts: list[dict[str, str]] = []
             try:
                 answer = fetch_cached(
                     args.endpoint,
@@ -307,6 +308,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                         "to_km": round(chunk.to_km, 3),
                         "gpx": args.gpx,
                     },
+                    attempts=attempts,
                 )
             except OverpassError as exc:
                 # The whole category is given up on: a category answered for
@@ -315,7 +317,9 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 elapsed = time_module.perf_counter() - started
                 progress(f"{group.name}: failed after {elapsed:.0f}s: {exc}")
                 fetch_log.setdefault(name, []).append((False, 0.0, elapsed))
-                _log_query(run, args, name, category, group, chunk, query, elapsed, error=exc)
+                _log_query(
+                    run, args, name, category, group, chunk, query, elapsed, attempts, error=exc
+                )
                 failure = str(exc)
                 break
             elapsed = time_module.perf_counter() - started
@@ -325,7 +329,9 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                 f"{group.name}: {answer.elements} elements in {elapsed:.0f}s"
                 + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
             )
-            _log_query(run, args, name, category, group, chunk, query, elapsed, answer=answer)
+            _log_query(
+                run, args, name, category, group, chunk, query, elapsed, attempts, answer=answer
+            )
             evidence.append(
                 run.write_document(
                     "raw",
@@ -548,6 +554,7 @@ def _log_query(
     chunk: Chunk,
     query: str,
     elapsed_s: float,
+    attempts: Sequence[Mapping[str, str]],
     answer: FetchResult | None = None,
     error: OverpassError | None = None,
 ) -> None:
@@ -562,6 +569,10 @@ def _log_query(
 
     ``age_s`` is the entry's age on a hit and zero on a miss, so the log
     distinguishes a cached answer from a fresh one and says how old it was.
+
+    ``attempts`` is every request the query took, in order, with its outcome:
+    without it an answer after a 504 logged as one that came first time. A hit
+    took none.
 
     A refused answer (D-50) also carries the server's ``remark`` and
     ``rejected_elements``, the count that came back and was discarded. The
@@ -582,6 +593,7 @@ def _log_query(
         "query_radius_m": query_radius_for(category.radius_m),
         "digest": cache_key(args.endpoint, query)[:12],
         "duration_ms": round(elapsed_s * 1000.0, 1),
+        "attempts": list(attempts),
     }
     if answer is None:
         fields.update(status="failed", error=str(error), cached=False, age_s=0.0)

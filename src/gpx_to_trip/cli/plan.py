@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -50,6 +50,7 @@ from ..report import (
     StopCounts,
     backup_lines,
     claim_lines,
+    failed_searches,
     not_searched,
     report_issues,
     report_sections,
@@ -94,7 +95,7 @@ from ..runs import (
     open_run,
     superseded_inputs,
 )
-from ..stops import Discovered
+from ..stops import BACKUP_CATEGORIES, Discovered
 from ..text import slug
 from ..validate import ValidationReport, validate_plan
 from .support import (
@@ -393,10 +394,10 @@ def _write_not_delegated(
     written = []
     for topic in empty:
         result = not_delegated_result(topic, plan, categories, document.get("water"))
-        document = _write_worker_result(
+        saved = _write_worker_result(
             run, result, [plan_relative, *_inside_the_run(run, [str(places_path)])]
         )
-        written.append({"worker": result.worker, "topic": topic.name, "path": str(document.path)})
+        written.append({"worker": result.worker, "topic": topic.name, "path": str(saved.path)})
     return written
 
 
@@ -1392,21 +1393,24 @@ def _judged(
     return days, variant.variant_id, adjustment
 
 
-def _plan_answers(args: argparse.Namespace) -> tuple[Any, list[dict[str, str]] | None]:
-    """The candidates and the superseded inputs of a plan the run saved.
+def _plan_answers(
+    args: argparse.Namespace,
+) -> tuple[Any, list[dict[str, str]] | None, list[str] | None]:
+    """The candidates, the superseded inputs and the failed categories of a plan the run saved.
 
-    Both are None where there is no run or the plan is not one of its
+    All are None where there is no run or the plan is not one of its
     documents -- nobody can say what it answered. A saved plan that names no
-    candidates version answered none, which is an empty list, not None.
+    candidates version answered none, which is an empty list, not None; one
+    with no discovery pass behind it leaves what failed None.
     """
     if not args.run:
-        return None, None
+        return None, None, None
     run = open_run(args.run)
     relative = _inside_the_run(run, [args.plan])
     rows = {row.get("path"): row for row in run.documents()}
     row = rows.get(relative[0]) if relative else None
     if row is None:
-        return None, None
+        return None, None, None
     answered = list(row.get("derived_from") or [])
     named = [path for path in answered if (rows.get(path) or {}).get("kind") == "stop-candidates"]
     candidates: list = []
@@ -1423,8 +1427,11 @@ def _plan_answers(args: argparse.Namespace) -> tuple[Any, list[dict[str, str]] |
                     f"Could not read the stop candidates {path} the plan names: {exc}",
                 ),
                 None,
+                None,
             )
-    return candidates, superseded_inputs(run, relative[0])
+    document = _plan_pass(run, answered)
+    failed = None if document is None else [name for name, _ in failed_searches(document)]
+    return candidates, superseded_inputs(run, relative[0]), failed
 
 
 def _inside_the_run(run: Run, given: Sequence[str | None]) -> list[str]:
@@ -1534,7 +1541,7 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
     # What the plan answered, read off its own row rather than the run's newest
     # (D-56): a plan is checked against the request version and candidates it
     # names, and a revision of either since is reported as one.
-    stop_candidates, superseded = _plan_answers(args)
+    stop_candidates, superseded, failed_categories = _plan_answers(args)
     if isinstance(stop_candidates, Result):
         return stop_candidates
 
@@ -1549,6 +1556,7 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
         worker_results=worker_results,
         stop_candidates=stop_candidates,
         superseded=superseded,
+        failed_categories=failed_categories,
     )
 
     passed = sum(1 for check in report.checks if check.status == "pass")
@@ -1668,6 +1676,10 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
 
     issues = report_issues(str(run.path), plan_relative, plan_version, validation)
 
+    discovery = _plan_pass(run, built_from)
+    unsearched = None if discovery is None else not_searched(discovery)
+    failed = [] if discovery is None else failed_searches(discovery)
+
     stops = None
     backups = None
     claims = None
@@ -1675,14 +1687,14 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         try:
             plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
             stops = StopCounts.of(plan_document)
-            backups = backup_lines(plan_document)
+            backups = backup_lines(
+                plan_document, [name for name, _ in failed if name in BACKUP_CATEGORIES]
+            )
         except (OSError, ValueError):
             # The header then states no granularity rather than a wrong one.
             stops = backups = None
         else:
             claims = claim_lines(Plan.model_validate(plan_document))
-
-    unsearched = _plan_pass_unsearched(run, built_from)
 
     version = len(run.documents("report")) + 1
     document = run.write_revision(
@@ -1697,6 +1709,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             unsearched,
             backups,
             claims,
+            failed,
         ),
         directory="",
         suffix=".md",
@@ -1713,6 +1726,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "validation": validation,
         "plan_derived_from": built_from,
         "not_searched": None if unsearched is None else [name for name, _ in unsearched],
+        "failed_searches": None if discovery is None else [name for name, _ in failed],
         "sections": sections,
         "markers": markers,
         "stops": None
@@ -1742,15 +1756,31 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     return Result.from_issues("save-report", message, data, issues)
 
 
-def _plan_pass_unsearched(run: Run, built_from: Sequence[str]) -> list[tuple[str, str]] | None:
-    """What the discovery pass behind the plan did not search, or None where none is found.
+def _plan_pass(run: Run, built_from: Sequence[str]) -> dict[str, Any] | None:
+    """The discovery pass behind the plan, or None where none is found.
 
-    The pass is the one the plan's documents were derived from, followed back
-    through the manifest's ``derived_from`` -- the plan from the selection, the
-    selection from the stages, the stages from the pass -- never the run's
-    newest, which a later fetch may have written after the plan.
+    Followed back through the manifest's ``derived_from``: to the stage
+    proposal the plan's days come from and on to the pass it read -- the stop
+    candidates may name an earlier one -- and straight to a pass where the plan
+    has no proposal. Never the run's newest, which a later fetch may have
+    written after the plan.
     """
-    rows = {row.get("path"): row for row in run.documents()}
+    rows = {str(row.get("path")): row for row in run.documents()}
+    stages = _nearest(rows, built_from, "stages")
+    start = built_from if stages is None else stages.get("derived_from") or []
+    found = _nearest(rows, start, "places")
+    if found is None:
+        return None
+    try:
+        return json.loads((run.path / str(found["path"])).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _nearest(
+    rows: Mapping[str, dict[str, Any]], built_from: Sequence[str], kind: str
+) -> dict[str, Any] | None:
+    """The nearest document of ``kind`` behind ``built_from``, by ``derived_from``."""
     queue, seen = list(built_from), set()
     while queue:
         path = queue.pop(0)
@@ -1760,11 +1790,8 @@ def _plan_pass_unsearched(run: Run, built_from: Sequence[str]) -> list[tuple[str
         row = rows.get(path)
         if row is None:
             continue
-        if row.get("kind") == "places":
-            try:
-                return not_searched(json.loads((run.path / path).read_text(encoding="utf-8")))
-            except (OSError, ValueError):
-                return None
+        if row.get("kind") == kind:
+            return row
         queue.extend(row.get("derived_from") or [])
     return None
 

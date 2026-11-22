@@ -32,6 +32,7 @@ from ..variants import (
     proposal_pacing,
     propose,
     research_not_merged,
+    track_unreadable,
     unapplied,
     variant_readings,
     variant_summary,
@@ -169,13 +170,14 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
     if isinstance(candidates, Result):
         return candidates
 
+    locate = track_locator(request)
     proposed = propose(
         request,
         table.get("bins") or [],
         discovered,
         candidates,
         buffer_h=args.buffer_h,
-        locate=track_locator(request),
+        locate=locate,
         bins_path=str(bins_read.path),
     )
     pacing, minimum, counts, variants = (
@@ -185,6 +187,8 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         proposed.variants,
     )
     issues = [*proposed.issues, *notes, *containment]
+    if locate is None:
+        issues.append(track_unreadable(request.track))
 
     proposal = StageProposal(
         request_record=_relative(request_read) or str(request_read.path),

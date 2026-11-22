@@ -242,9 +242,9 @@ Partly settled, recorded here because the remainder is still open:
 - *How should unknown or unreliable elevation affect stage selection?* The
   profile reports coverage per bin and reports an unmeasured bin's ascent as
   unknown rather than zero (D-04, D-09), so a boundary can no longer be chosen
-  across unknown terrain while appearing to respect an ascent limit. What a
-  proposal should *do* about a route that is only partly measured — refuse,
-  warn, or plan conservatively — is not decided.
+  across unknown terrain while appearing to respect an ascent limit. Its time
+  is decided: unknown climbing adds none (D-04). Whether a proposal should
+  refuse or warn about a route that is only partly measured is not.
 
 Do not treat unanswered questions as settled decisions.
 

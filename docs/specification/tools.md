@@ -107,6 +107,11 @@ Reason: R-02. Collapsing the two would make a hard limit silently relaxable.
 Absent elevation yields no ascent figure and a finding, not a flat route. A
 hard ascent limit that cannot be checked yields `max_ascent_unverifiable`.
 
+**Unknown ascent adds no time** (owner, 2026-11-22): the riding penalty and
+the surcharge are left out, the ascent stays null, and only an ascent limit is
+unverifiable. Rejected: an unverifiable time limit and "optimistic" labels,
+noise beside the buffer (5–20 min in the recorded plans measured).
+
 Reason: R-05. A zero that means "unknown" becomes fabricated certainty once it
 reaches a report.
 

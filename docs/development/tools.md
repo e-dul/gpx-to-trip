@@ -400,7 +400,7 @@ options:
 
 - **Reads:** the request, the route bins (`--bins`), their pass (`--places`), the stop candidates (`--candidates`)
 - **Writes:** `stages/stages-v<N>.json`
-- **Decisions:** D-57, D-58, D-65, D-68, D-74, D-75, D-85, D-86, D-88–D-90
+- **Decisions:** D-39, D-57, D-58, D-65, D-68, D-74, D-75, D-84–D-86, D-88–D-90
 
 <!-- help:propose-stages -->
 ```text
@@ -460,7 +460,7 @@ options:
 
 - **Reads:** the agent's `stage-adjustment`, the selection, the newest merged research
 - **Writes:** `stages/adjustment-v<N>.json`
-- **Decisions:** D-60, D-68, D-89
+- **Decisions:** D-39, D-60, D-68, D-75, D-89
 
 <!-- help:adjust-variant -->
 ```text
@@ -761,9 +761,9 @@ options:
 
 ### validate-plan
 
-- **Reads:** the plan; with `--run`, its request, stop candidates and worker results
+- **Reads:** the plan; with `--run`, its request, stop candidates, discovery pass and worker results
 - **Writes:** `validation/validation-<NNN>.json` with `--run`
-- **Decisions:** D-14, D-15, D-28, D-29, D-56, D-66
+- **Decisions:** D-14, D-15, D-28, D-29, D-56, D-66, D-74, D-84
 
 <!-- help:validate-plan -->
 ```text
@@ -802,9 +802,9 @@ options:
 
 ### save-report
 
-- **Reads:** the newest plan and its verdict
+- **Reads:** the newest plan, its verdict and its discovery pass
 - **Writes:** `report-v<N>.md`
-- **Decisions:** D-16, D-35, D-66
+- **Decisions:** D-16, D-35, D-66, D-84
 
 <!-- help:save-report -->
 ```text

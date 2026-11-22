@@ -10,7 +10,7 @@ not be searched is None, as in ``survey``.
 nearest overnight offset, for stage proposal. A bin's riding time is unknown
 only where the model reads the climbing and the bin's is unmeasured
 (``SpeedModel.reads_ascent``), and nothing accumulates from the route start, so
-one gap leaves only the days spanning it unknown. No stop time is carried: a
+one gap leaves only its own bin unknown. No stop time is carried: a
 day's budget depends on its final hour (A-12) and is computed over the day.
 
 ``density_scan`` returns everything it computed -- the background, the core
@@ -503,8 +503,8 @@ def route_view(
     ``rows`` are a route-bins document's ``bins`` as written. A bin's riding
     time is unknown only where the speed model reads the climbing and the bin's
     is unmeasured: a stated average times it regardless (A-05a), and nothing
-    accumulates from the route start, so one unmeasured bin leaves only the
-    days that span it unknown (D-04). ``overnight_offset_m`` is the straight-line
+    accumulates from the route start, so one unmeasured bin leaves only itself
+    unknown. ``overnight_offset_m`` is the straight-line
     offset of the bin's nearest ``overnight`` candidate, None where the bin has
     none; what reaching it costs is the stage's to derive (D-49).
     """

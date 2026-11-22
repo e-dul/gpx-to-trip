@@ -155,9 +155,8 @@ def derive_stop_plan(
     last meal. The budget is computed before the merge, so a merge cannot
     hide a shortfall against it.
 
-    Where the climbing inside the counted stretch is unmeasured, the surcharge
-    cannot be computed. It is reported as unknown and the budget holds only the
-    hourly component, which understates the day (D-04).
+    Where the climbing inside the counted stretch is unmeasured, it adds no
+    surcharge and ``counted_ascent_m`` stays None (D-04).
     """
     pacing = pacing or TripPacing()
     speed = pacing.speed
@@ -167,25 +166,11 @@ def derive_stop_plan(
     activity_h = sum(leg_times)
     counted_h = max(0.0, activity_h - rest.unbroken_tail_h)
 
-    counted_ascent_m, ascent_measured = _ascent_within(legs, leg_times, counted_h)
+    counted_ascent_m = _ascent_within(legs, leg_times, counted_h)
 
     findings: list[Issue] = []
-    if not ascent_measured:
-        findings.append(
-            Issue(
-                code="rest_time_ascent_unverifiable",
-                severity="warning",
-                message=(
-                    "The climbing in this day's stretch is partly or wholly unmeasured, so "
-                    "the rest budget holds only its hourly component and understates the "
-                    "day. It is not treated as flat."
-                ),
-                detail={"counted_time_h": counted_h, "counted_ascent_m": None},
-            )
-        )
-
     budget_minutes = rest.rest_minutes_per_hour * counted_h
-    if ascent_measured and counted_ascent_m is not None:
+    if counted_ascent_m is not None:
         budget_minutes += rest.rest_minutes_per_ascent_step * (
             counted_ascent_m / rest.ascent_step_m
         )
@@ -389,7 +374,7 @@ def derive_stop_plan(
         stops=stops,
         activity_h=activity_h,
         counted_h=counted_h,
-        counted_ascent_m=counted_ascent_m if ascent_measured else None,
+        counted_ascent_m=counted_ascent_m,
         assumptions=rest.assumptions(),
         findings=findings,
         additions=merged,
@@ -744,8 +729,8 @@ def _rule_stop(
 
 def _ascent_within(
     legs: Sequence[Leg], leg_times: Sequence[float], counted_h: float
-) -> tuple[float | None, bool]:
-    """Climbing inside the first ``counted_h`` of riding, and whether it is known.
+) -> float | None:
+    """Climbing inside the first ``counted_h`` of riding, None where any is unmeasured.
 
     A leg only partly inside the counted stretch contributes that fraction of
     its climbing, which assumes the climb is spread evenly within the leg. The
@@ -758,10 +743,10 @@ def _ascent_within(
             break
         share = 1.0 if leg_time <= remaining else remaining / leg_time
         if leg.ascent_m is None:
-            return None, False
+            return None
         total += leg.ascent_m * share
         remaining -= leg_time
-    return total, True
+    return total
 
 
 def _stop_at(
@@ -1064,7 +1049,6 @@ class DaySchedule:
     # without saying so published a finish 45 minutes late (D-86).
     end_arrival: str
     end_arrival_date_offset_days: int
-    ascent_known: bool
     assumptions: dict[str, Any]
     stops: list[dict[str, Any]] = field(default_factory=list)
     stop_additions: list[dict[str, Any]] = field(default_factory=list)
@@ -1098,7 +1082,7 @@ def evaluate_day(
     """Build the time budget for one riding day and check it against ``limits``.
 
     The day budget covers riding time, stops, and buffer. ``ascent_m`` of None
-    means the ascent is unknown, which is recorded rather than treated as zero.
+    means the ascent is unknown: it stays None and adds no time (D-04).
 
     The day's stop time is one budget plus the additions named beside it
     (D-38). The budget is ``stop_plan.total_minutes`` where a plan is given and
@@ -1136,7 +1120,6 @@ def evaluate_day(
         detour_minutes=detour_minutes,
     )
     pacing = load.pacing
-    model = pacing.speed
     additions = list(stop_additions)
     placed = load.placed
     riding_h, stop_h, buffer_h = load.riding_h, load.stop_h, load.buffer_h
@@ -1214,15 +1197,6 @@ def evaluate_day(
                 "after it back by its own length."
             ),
         }
-    if ascent_m is None:
-        assumptions["ascent"] = (
-            "Unknown for this day, and the riding time does not depend on it: the rider's "
-            "stated average already contains whatever their climbing costs them."
-            if model.avg_speed_kmh is not None
-            else "Unknown for this day. Riding time excludes any climbing penalty and is "
-            "therefore optimistic."
-        )
-
     return DaySchedule(
         day=day,
         start_time=clock["start_time"],
@@ -1243,7 +1217,6 @@ def evaluate_day(
         day_end_date_offset_days=clock["day_end_date_offset_days"],
         end_arrival=clock["end_arrival"],
         end_arrival_date_offset_days=clock["end_arrival_date_offset_days"],
-        ascent_known=ascent_m is not None,
         assumptions=assumptions,
         stops=list(stop_plan.stops) if stop_plan else [],
         stop_additions=[

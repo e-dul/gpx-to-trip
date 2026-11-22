@@ -63,9 +63,7 @@ exist and before research spends anything:
   — so the figure is asked in the same question. A yes is recorded in
   the request — the day, the minutes, the rider's words — and its lines follow
   from §5's proposal (D-68). A day whose room is under one buffer is not asked
-  about: the report says what its room could go to. A day whose room is
-  unknown is not asked about either, and its unmeasured climbing is the
-  reason.
+  about: the report says what its room could go to.
 
 ## 5. Research selected stops and services
 

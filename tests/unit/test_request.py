@@ -750,3 +750,25 @@ def test_a_refused_save_names_the_checks_that_refused_it_once_each():
     )
     codes = {i.code for i in save_issues(_record(), None, None, track_found=False)}
     assert "request_track_not_found" in codes
+
+
+def test_a_self_quoting_field_amends_with_no_stated_key():
+    """``spare_time_taken``'s entries quote the rider themselves (D-68)."""
+    record = RequestRecord(
+        request=TripRequest(title="T", track="t.gpx", default_start_time="09:00"),
+        stated={"default_start_time": "nine"},
+    )
+    entry = {"day": 1, "minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Nysa"]}
+
+    amended, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={"mandatory_stops": ["20 min in Nysa"], "spare_time_taken": [entry]},
+            stated={"mandatory_stops": "Nysa then"},
+        ),
+    )
+
+    assert not issues and amended is not None
+    assert amended.request.spare_time_taken[0].stated == "Yes, 20 min."
+    assert "spare_time_taken" not in amended.stated
+    assert "request_field_without_provenance" not in _codes(review_request(amended))
