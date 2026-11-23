@@ -36,7 +36,8 @@ or what a check returns.
 | 1 | 1, 3, 5, 18, 17, 16, then 14 | Correctness, and what the later replays read. 18 needs 5: its warning is invisible without it. 14 reads the status 16 gives, and 15's way out of a *fail* needs 17. |
 | 2 | 4, 9 | One amendment to D-85, D-90 and A-12. |
 | 3 | 8, 12, 11 | What a proposal says. 8 needs 5: an info is invisible without it. |
-| 4 | 19, then 2, then 15, then 6, then 7 | Results and the harness. 19 first: 2 and 6 rest on a closed run refusing writes. 15 reads saved results alone, as 2 leaves them. 7 reads what 6 writes. |
+| 4a | 19, then 2, then 15 | What a run holds. 19 first: 2 confines workers to a run that is open, and 6 writes into the run before its close. 15 reads saved results alone, as 2 leaves them. |
+| 4b | 6, then 7 | The rider's turn, after 4a. 7 reads what 6 writes, from the same close hook. Split from 4a (owner, 2026-11-23): no task of either reads the other's. |
 | 5 | 10, then 13 | The stored shape last, since tasks 4, 11 and 12 replay recorded runs and 13 needs their inputs converted. 13's `replaces` is fixed before 10 is built: both define what editing a line is. 10 keeps the line order 18 reads. |
 
 A replay here stops at the proposal it names. Tasks 4, 11 and 12 change
@@ -286,7 +287,7 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     | In plan v1 | At 20 km/h |
     |---|---|
     | Shelter, km 19.5 | can be re-applied, window km 16.6–26.6 |
-    | Picnic, km 31.9 | moved to km 40.0, no food mapped at km 35–45 |
+    | Picnic, km 31.9 | told: no stop within its window now; the meal falls at km 40.0 |
     | Bus stop, km 48.0 | out of reach |
     | Dwór w Siedlcu, km 82.7 | out of reach |
     | Dino Zawonia, 20 min | 15 min |
@@ -623,13 +624,8 @@ Decided while building:
 Not verified: a driven run, a multi-day replay, the fourth run the first
 build replayed, and the 38 recorded proposals that load on neither version.
 
-Seen, not built:
-
-- The placement half of decision 1: a 1-min stop removes the break it holds,
-  and a 0 fewer (63 against 82), warned but bad advice on spacing.
-- Tasks 11 and 12 were re-measured on 0.27.0 (2026-11-23), their figures in
-  their tasks; 11 compares and re-applies what this merge places, and 10
-  reads the lock case.
+Seen, not built: the placement half of decision 1, left out of this slice
+(§ What it deliberately leaves out).
 
 ## Group 3 as built
 
@@ -672,14 +668,13 @@ Decided while building:
 - The comparison is a module of its own, `replan`, rather than more of
   `stages`, already over its budget; it adds no type.
 
-Open, for the owner:
-
-- **Task 11's picnic row.** Plan v1's meal at km 31.9 has no stop within its
-  window at 20 km/h, where the meal falls at km 40 and its window is km 35–45.
-  By the approved pairing it is told as "has no stop within its window now",
-  where the task's table says "moved to km 40.0". Pairing a rule stop by its
-  kind and order as well (the day's first meal) would say "moved", and is a
-  second pairing rule.
+Decided after the build (owner, 2026-11-23): **task 11's picnic row keeps one
+pairing rule.** Plan v1's meal at km 31.9 has no stop within its window at 20
+km/h, where the meal falls at km 40 and its window is km 35–45, so it is told
+as "has no stop within its window now" and the table follows. Pairing by kind
+and order would mis-pair breaks whose count changes with the speed, and the
+nearest stop of the kind could pair two old breaks with one new; the response
+shows the meal at km 40 either way.
 
 Not verified: a driven run (whether a planner tells dusk as the hint, asks
 before `select-variant` and ends the turn), a multi-day comparison, and the
@@ -688,8 +683,22 @@ settles of recorded adjustments other than N-4's against the new window.
 ## What it deliberately leaves out
 
 - Research quality (9b), the other tool gaps and the cost (9c).
-- Whether a mark folds into a rider's stop just beyond A-18's window (X-28's
-  second half): D-85's, not decided.
+- **Where the day's breaks fall** (owner, 2026-11-23: out of this slice).
+  Group 2's totals settle the time and not the spacing: a stop of any length
+  holds a mark within A-18's window, and one placed before a mark is due
+  resets the clock. On the sweep's 80 km day a stated stop removes a rule stop
+  at 63 positions at 0 min and 82 at 1–30 min, 39 of them by the reset alone,
+  every loss now warned. And a mark just beyond the window does not fold (X-28's
+  second half): run 3's v1 settled the km 15.0 rest on Fort Ostróg at km 17.8,
+  1.7 km before the rider's fortress stop, and held three of four stops in km
+  17.8–22.8. Rejected for now: a stop holding a mark only where its minutes
+  cover it (against the owner's Fort Ostróg at 10), a settle near a rider's
+  stop folding into it (couples settle and merge, unswept), a minimum gap (a
+  constant fitted to one run). Slice 9's input sweeps are the method, its
+  candidate relation stop spacing against the longest gap. Tracked in
+  engineering.md § *Where the day's breaks fall*; the owner's simpler rule for
+  what a re-plan asks, by origin, in § *A stop the model placed may shift with
+  the model*.
 - A close gate on the last plan's verdict (N-5; owner, 2026-11-22: "complete
   as work is done, result is result"), and counting a failed validation as
   the call `complete` needs (owner, the same day).

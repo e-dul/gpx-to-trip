@@ -277,16 +277,18 @@ passes a fold on both versions, since each reports it.
   a reading's minutes or position edited in a scratch copy's stop candidates
   replayed for run 1. A few cases there, the whole range at L0.
 - Next candidates: start time against opening hours, speed against a settle's
-  window, a total against each limit, a category failed against the verdict.
+  window, a total against each limit, a category failed against the verdict,
+  and stop spacing against the longest gap between stops, slice 8e's group 2
+  sweep its first case (engineering.md § *Where the day's breaks fall*).
 
 **Limits.** It finds only what a relation names, and whether a relation should
 hold is the owner's. One thing varies at a time, so interactions are only
 those put in as axes. Tried on one synthetic day and one function. The
 scripts were scratch and are not kept: the steps above are the specification.
 
-Until 8e's decisions are made, § *The worked example*'s L0 row, its note that
-«keep fort» no longer arises, and task 3's "reverting task 4 fails a test"
-rest on a rule that is open.
+8e's decisions were made on 2026-11-23 (slice 8e § Group 2 as built): § *The
+worked example*'s L0 row, its note that «keep fort» no longer arises, and task
+3's "reverting task 4 fails a test" rest on decided rules.
 
 ## Measured before design (2026-11-22, package 0.24.0)
 

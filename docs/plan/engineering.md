@@ -259,19 +259,72 @@ Slice 8d (docs/plan/history.md) built the rider's rhythm, one merge of marks
 and the detour as time, and left these out. Each needs a run that shows it
 matters before it is designed.
 
-- [V1?] **A gap check between breaks** against the effort model: totals only for now
-  (D-85).
-  *V1?: only as the answer to slice 8e § To decide, question 2 (each stop the
-  model placed, or a total), with no work of its own.*
-- [V1?] **A rule break put to the rider as a question** rather than placed (P14): the
-  merge folds it, and the floor's shortfall is the one proposition (D-85).
-  *V1?: only as the answer to slice 8e § To decide, question 2 (when a fold
-  asks), with no work of its own.*
 - [V1?] **The overnight area's detour** stays `0.2 × along + 2 × offset` (D-49).
   *V1?: the recheck only, in slice 10 (R-02); the formula is V2. Replayed on
   0.27.0, `validate-plan` finds no hard-limit fault in a day that
   `propose-stages` fails by this detour. `select-variant` refuses that
   variant, so §8 alone misses it, and no slice holds the fix.*
+
+### Where the day's breaks fall [V1?]
+
+Slice 8e decided the day promises totals (D-14): its breaks together meet the
+effort budget, or the rider is told. That settled the time and not the
+spacing, which stays positional (D-85): a stop of any length holds a mark
+within A-18's window, and one placed before a mark is due resets the break
+clock. Left out of that slice (owner, 2026-11-23); a gap check between breaks
+is this note's question.
+
+- **A short stop takes a break's place.** One stated stop at each half km of
+  a flat 80 km day at 20 km/h removes a rule stop at 63 positions at 0 min
+  and at 82 at 1–30 min, 39 of them by the reset alone. Every loss of time is
+  warned now; the plan's spacing is the poor advice, a 1-min photo stop at
+  the hour mark leaving no rest near it.
+- **A mark just beyond the window does not fold** (X-28's second half). Run
+  `20261121T192906Z`'s v1 settled the km 15.0 rest on Fort Ostróg at km 17.8,
+  1.7 km before the rider's fortress stop, and held three of four stops in km
+  17.8–22.8: «most stops are planned in first ~22km, this is not right».
+- **Rejected for now**: a stop holding a mark only where its minutes cover it
+  (against the owner's decision that Fort Ostróg at 10 holds an 18-minute
+  break); a settle near a rider's stop folding into it (couples settle and
+  merge, unswept); a minimum gap (a constant fitted to one run).
+- **The method**: slice 9's input sweeps, the candidate relation stop spacing
+  against the longest gap between stops, with the figures above as the first
+  case.
+
+*V1?: the owner's call after slice 9's sweep exists; no row of PLAN.md § V1
+scope holds it.*
+
+### A stop the model placed may shift with the model [V1?]
+
+The owner's proposal (2026-11-23), to analyse as a simpler rule: **a stop the
+model placed may move, change or go when the model is re-run, with no
+warning, unless the rider locked it or its origin is no longer the model's.**
+Slice 8e's task 11 was built instead on what the rider last saw (D-89): a
+place the saved plan held is asked about where no break reaches it any more,
+and named with the break's options where one does.
+
+What the rule would change, read against that build:
+
+- `planned_place_reapplicable` and `planned_place_out_of_reach` become lines
+  of `planned_day_changed`, told and no warning: a rule break's place came
+  from the model, by the placement step or the agent's settle. The two codes
+  and the options in their message go.
+- Only the rider's own stops are asked about: a request line, a locked one
+  among them (a lock on a stop line is read as that line), keeps
+  `planned_stop_minutes_changed`. A line with no figure, its minutes the
+  model's (`effort`), is told.
+- A place the rider picks for a break is kept only as their line or a lock;
+  an agent's settle stays the model's. §6 and §10 say so.
+- Run 2's v6 against plan v1 would ask about Dino alone, and tell Shelter, the
+  bus stop and Dwór w Siedlcu.
+
+What to analyse first: whether a rider who saw a place in a plan, and said
+nothing, owns it (X-16 is that run: three settled places went unannounced);
+whether every rule that asks today reads an origin, so the asks follow from
+one field; and the same rule for task 10's lock and task 13's quotes.
+
+*V1?: one rule by origin, two codes fewer, and group 2's "placement is the
+model's" carried through; the owner's call after analysis.*
 
 ## Code structure
 
