@@ -48,7 +48,20 @@ not necessarily implemented.
   simplicity: list the cases it adds and removes, write the expected
   differences, then try it on recorded runs and on inputs they lack. An added
   case, or a difference not expected, reopens the decision: look for the rule,
-  or the source of the value, that makes the case unnecessary.
+  or the source of the value, that makes the case unnecessary. The depth
+  follows the change (owner, 2026-11-23):
+
+  | Kind of change | Before building | After building |
+  |---|---|---|
+  | A rule with interacting inputs (the merge, the floor, a pairing, what is asked) | the rule in a sentence, a sweep over its inputs, a replay; the owner decides what the rider sees or is promised | a replay; the as-built record |
+  | A local fix (a severity, a deadline, a crash, a missing check) | one sentence in the task, its *Done when* an outcome | a test, a replay as verification, a few lines in the record |
+  | The wording or detail of output that is told, never asked | none: the stated recommendation within the go | a line under *decided while building* |
+
+  A *Done when* names outcomes and relations, never a figure a package
+  version moves: those are measured once, in the as-built record. Slice 8e's
+  merge passed its unit tests, 16 replays and 40,000 random days and was
+  wrong until a sweep; its deadline task, a one-line change, carried figures
+  re-measured three times.
 - Inspect existing code and configuration before introducing conventions.
 - Do not assume a library, function, or capability exists. Dependencies are
   in pyproject.toml; what is built is in PLAN.md. Read a file before relying

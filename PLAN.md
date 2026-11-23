@@ -175,7 +175,7 @@ to another level on the owner's word.
 | Level | Decides | Leaves | Ends with |
 |---|---|---|---|
 | Triage | scope, owner slice, priority, by topic | design questions: noted in the building slice, not asked | a table the owner marks |
-| Design | the slice's open questions and tasks | code; other slices, synced through this slice's appendix | each rule in a sentence, its premise tested, its *Done when* |
+| Design | the slice's open questions and tasks | code; other slices, synced through this slice's appendix | each rule in a sentence, its premise tested at its change's depth (AGENTS.md § Working approach), its *Done when* |
 | Build | what the approved task leaves open, by the stated recommendation | scope, a stored shape, what a rider sees: the owner's; a rule found wrong: back to design | the task's as-built record |
 
 - Triage decisions stay in the document being triaged until the owner ends
