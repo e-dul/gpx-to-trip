@@ -650,7 +650,9 @@ def test_a_decision_that_cannot_be_kept_is_said_and_the_line_resolved_afresh():
     gone = _request(mandatory=["somewhere scenic"])
     resolution = resolve_stops([readings[1]], gone, places, previous=previous)
     (issue,) = [i for i in resolution.issues if i.code == "stop_decision_not_carried"]
-    assert issue.detail["reason"] == "its line is not in this request version"
+    assert issue.detail["reason"] == (
+        "its line is not in this request version, and no replaces names its edit"
+    )
 
 
 def test_a_revision_refuses_what_it_is_not_for():
@@ -847,12 +849,19 @@ def _edited_lines(*lines_and_readings):
     return _request(mandatory=[r.line for r in readings]), readings
 
 
+_EDIT = {("mandatory_stops", "Biedronka"): "Biedronka, 10 min"}
+
+
 def test_a_line_edited_only_in_its_minutes_keeps_its_settled_place():
-    """A recorded run: "…; merge total 40min" dropped the lunch's place, and the stop fell back."""
+    """A recorded run: "…; merge total 40min" dropped the lunch's place, and the stop fell back.
+
+    The request's replaces names the edit (D-55); without it the old line is
+    gone, and the decision with it, said.
+    """
     _, places, previous = _decided_biedronka()
     request, readings = _edited_lines(_reading("Biedronka, 10 min", name="Biedronka", minutes=10))
 
-    resolution = resolve_stops(readings, request, places, previous=previous)
+    resolution = resolve_stops(readings, request, places, previous=previous, successors=_EDIT)
 
     edited = resolution.candidates[0]
     assert edited.decided and edited.outcome.osm_id == 2
@@ -861,6 +870,39 @@ def test_a_line_edited_only_in_its_minutes_keeps_its_settled_place():
     assert issue.severity == "info"
     assert issue.detail["to"] == edited.candidate_id
     assert "stop_decision_not_carried" not in _codes(resolution)
+
+    unnamed = resolve_stops(readings, request, places, previous=previous)
+    assert unnamed.carried == []
+    (issue,) = [i for i in unnamed.issues if i.code == "stop_decision_not_carried"]
+    assert issue.detail["reason"].startswith("its line is not in this request version")
+
+
+def test_an_edit_goes_to_the_line_replaces_names_beside_one_sharing_its_place():
+    """Two lines reading one place no longer drop the decision: replaces says which is the edit."""
+    _, places, previous = _decided_biedronka()
+    request, readings = _edited_lines(
+        _reading("Biedronka, 10 min", name="Biedronka", minutes=10),
+        _reading("Biedronka again on the way", name="Biedronka"),
+    )
+
+    resolution = resolve_stops(readings, request, places, previous=previous, successors=_EDIT)
+
+    assert resolution.carried == [resolution.candidates[0].candidate_id]
+    assert not resolution.candidates[1].decided
+
+
+def test_an_edit_that_moves_the_place_drops_the_decision():
+    """Runs 1 and 3: each decided line later edited also named another place."""
+    _, places, previous = _decided_biedronka()
+    request, readings = _edited_lines(
+        _reading("Biedronka, 10 min", name="Biedronka", at_km=64.2, minutes=10)
+    )
+
+    resolution = resolve_stops(readings, request, places, previous=previous, successors=_EDIT)
+
+    assert resolution.carried == []
+    (issue,) = [i for i in resolution.issues if i.code == "stop_decision_not_carried"]
+    assert issue.detail["reason"] == "its line was read differently this time"
 
 
 def test_the_same_line_read_with_new_minutes_keeps_its_place_too():
@@ -884,20 +926,6 @@ def test_a_line_whose_settlement_changed_drops_its_decision():
     assert resolution.carried == []
     (issue,) = [i for i in resolution.issues if i.code == "stop_decision_not_carried"]
     assert "settle-stop" in issue.message and "save-stop-candidates" not in issue.message
-
-
-def test_two_new_lines_sharing_the_place_fields_drop_the_decision():
-    _, places, previous = _decided_biedronka()
-    request, readings = _edited_lines(
-        _reading("Biedronka, 10 min", name="Biedronka", minutes=10),
-        _reading("Biedronka again on the way", name="Biedronka"),
-    )
-
-    resolution = resolve_stops(readings, request, places, previous=previous)
-
-    assert resolution.carried == []
-    (issue,) = [i for i in resolution.issues if i.code == "stop_decision_not_carried"]
-    assert issue.detail["reason"].startswith("2 lines of this version read its place fields")
 
 
 def test_sourced_minutes_must_cite_a_source_the_run_holds():
@@ -953,3 +981,22 @@ def test_a_settled_version_changes_one_outcome_and_reports_it():
     with pytest.raises(Refusal) as missing:
         settled(previous, "nope", PositionResolution(at_km=13.0), "v1")
     assert missing.value.code == "stop_candidate_not_found"
+
+
+def test_a_lock_on_a_stop_line_is_one_stop_read_once():
+    """D-72: "exactly lock that" of a proposed stop is a lock identical to its line."""
+    line = "Fort Ostróg, 10 min"
+    request = _request(mandatory=[line], locked=[line])
+    places = [_place("Fort Ostróg", 17.8, osm_id=5, category="attraction")]
+    stop = _reading(line, name="Fort Ostróg")
+
+    resolution = resolve_stops([stop], request, places)
+
+    assert not resolution.refused
+    assert [c.reading.field for c in resolution.candidates] == ["mandatory_stops"]
+
+    twice = resolve_stops(
+        [stop, _reading(line, field="locked_decisions", name="Fort Ostróg")], request, places
+    )
+    assert twice.refused and twice.candidates == []
+    assert _codes(twice) == {"stop_lock_read_twice"}

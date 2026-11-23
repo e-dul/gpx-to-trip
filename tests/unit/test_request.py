@@ -279,9 +279,13 @@ def test_a_stated_stop_preference_is_recorded_as_given():
                 "default_start_time": "09:00",
                 "preferences": {"stop_preferences": ["Rather ride than stand in a museum."]},
             },
-            stated={
-                "default_start_time": "nine",
-                "preferences.stop_preferences": "I'd rather ride than stand in a museum",
+            stated={"default_start_time": "nine"},
+            quotes={
+                "preferences.stop_preferences": {
+                    "Rather ride than stand in a museum.": [
+                        "I'd rather ride than stand in a museum"
+                    ]
+                }
             },
         )
     )
@@ -354,10 +358,10 @@ def test_each_preference_keeps_its_own_quote():
     }
     quoted = {
         "default_start_time": "nine",
-        "preferences.interests": "castles would be nice",
         "preferences.resupply_every": "a shop at least every 25 km",
     }
-    partial = review_request(_record(request=request, stated=quoted))
+    interests = {"preferences.interests": {"castles": ["castles would be nice"]}}
+    partial = review_request(_record(request=request, stated=quoted, quotes=interests))
     assert partial.refused
     assert "request_field_without_provenance" in _codes(partial)
 
@@ -365,9 +369,18 @@ def test_each_preference_keeps_its_own_quote():
         _record(
             request=request,
             stated={**quoted, "preferences.declined_places": "skip the sugar factory"},
+            quotes=interests,
         )
     )
     assert not whole.refused
+    unquoted = review_request(
+        _record(
+            request=request,
+            stated={**quoted, "preferences.declined_places": "skip the sugar factory"},
+        )
+    )
+    assert unquoted.refused
+    assert unquoted.issues[0].detail["unquoted_items"] == {"preferences.interests": ["castles"]}
 
 
 def test_a_dotted_quote_naming_no_value_is_a_warning():
@@ -376,13 +389,19 @@ def test_a_dotted_quote_naming_no_value_is_a_warning():
             stated={
                 "limits": "no more than 80 km",
                 "default_start_time": "nine",
-                "preferences.interests": "castles",
-            }
+                "preferences.resupply_every": "a shop every 25 km",
+            },
+            quotes={"preferences.interests": {"castles": ["castles"]}},
         )
     )
 
     assert not review.refused
     assert "request_provenance_names_no_value" in _codes(review)
+    named = next(i for i in review.issues if i.code == "request_provenance_names_no_value")
+    assert named.detail["fields"] == [
+        "preferences.interests 'castles'",
+        "preferences.resupply_every",
+    ]
 
 
 def test_a_provenance_key_into_no_nested_field_is_refused():
@@ -452,9 +471,9 @@ def test_an_amended_preference_drops_its_old_quote_and_keeps_the_others():
         ),
         stated={
             "default_start_time": "nine",
-            "preferences.interests": "castles",
             "preferences.resupply_every": "a shop every 25 km",
         },
+        quotes={"preferences.interests": {"castles": ["castles"]}},
     )
     unquoted, issues = amend_record(
         record, RequestAmendment(request={"preferences": {"resupply_every": {"every": {"km": 20}}}})
@@ -471,7 +490,7 @@ def test_an_amended_preference_drops_its_old_quote_and_keeps_the_others():
     )
     assert not issues and amended is not None
     assert amended.request.preferences.interests == ["castles"]
-    assert amended.stated["preferences.interests"] == "castles"
+    assert amended.quotes["preferences.interests"] == {"castles": ["castles"]}
     assert amended.stated["preferences.resupply_every"] == "make it every 20 km"
 
 
@@ -624,10 +643,9 @@ def _locked(*locks: str, released: list[dict] | None = None) -> RequestRecord:
         "locked_decisions": list(locks),
     }
     stated = {"limits": "I don't want more than 80 km", "default_start_time": "nine"}
-    if locks:
-        stated["locked_decisions"] = " / ".join(locks)
+    quotes = {"locked_decisions": {lock: [lock] for lock in locks}} if locks else {}
     return RequestRecord.model_validate(
-        {"request": request, "stated": stated, "released": released or []}
+        {"request": request, "stated": stated, "quotes": quotes, "released": released or []}
     )
 
 
@@ -701,10 +719,10 @@ def test_agreed_spare_time_quotes_the_rider_itself_and_needs_no_stated_key():
     stated = {
         "limits": "I don't want more than 80 km",
         "default_start_time": "nine in the morning",
-        "mandatory_stops": "Yes, 20 min — in Świdnica.",
     }
+    quotes = {"mandatory_stops": {"20 min in Świdnica": ["Yes, 20 min — in Świdnica."]}}
 
-    review = review_request(_record(request=request, stated=stated))
+    review = review_request(_record(request=request, stated=stated, quotes=quotes))
 
     assert "request_field_without_provenance" not in _codes(review)
     assert "request_provenance_names_no_value" not in _codes(review)
@@ -764,7 +782,7 @@ def test_a_self_quoting_field_amends_with_no_stated_key():
         record,
         RequestAmendment(
             request={"mandatory_stops": ["20 min in Nysa"], "spare_time_taken": [entry]},
-            stated={"mandatory_stops": "Nysa then"},
+            quotes={"mandatory_stops": {"20 min in Nysa": ["Nysa then"]}},
         ),
     )
 
@@ -772,3 +790,254 @@ def test_a_self_quoting_field_amends_with_no_stated_key():
     assert amended.request.spare_time_taken[0].stated == "Yes, 20 min."
     assert "spare_time_taken" not in amended.stated
     assert "request_field_without_provenance" not in _codes(review_request(amended))
+
+
+# --- each list item keeps its quotes across an amendment (D-42) ---------------
+
+
+def _stops_record(lines: dict[str, list[str]], **request) -> RequestRecord:
+    return RequestRecord.model_validate(
+        {
+            "request": {
+                "title": "T",
+                "track": "example/single-day.gpx",
+                "default_start_time": "09:00",
+                "mandatory_stops": list(lines),
+                **request,
+            },
+            "stated": {"default_start_time": "nine"},
+            "quotes": {"mandatory_stops": lines} if lines else {},
+        }
+    )
+
+
+def _replace(line: str, replaces: str, field: str = "mandatory_stops") -> dict:
+    return {"field": field, "line": line, "replaces": replaces}
+
+
+def test_an_amendment_carries_each_items_quotes_and_appends_the_new_words():
+    """D-42: an edit to one line kept no line's quotes, the joined string retyped."""
+    record = _stops_record({"Fort, 10 min": ["Q: «Fort?» A: «10 min»"], "meal": ["a meal halfway"]})
+
+    amended, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={"mandatory_stops": ["Fort, 10 min", "meal in Bielawa", "Żabka, 5 min"]},
+            quotes={
+                "mandatory_stops": {
+                    "meal in Bielawa": ["«1. b»"],
+                    "Żabka, 5 min": ["a snack at the end"],
+                }
+            },
+            replaces=[_replace("meal in Bielawa", "meal")],
+        ),
+    )
+
+    assert not issues and amended is not None
+    assert amended.quotes["mandatory_stops"] == {
+        "Fort, 10 min": ["Q: «Fort?» A: «10 min»"],
+        "meal in Bielawa": ["a meal halfway", "«1. b»"],
+        "Żabka, 5 min": ["a snack at the end"],
+    }
+    assert [r.replaces for r in amended.replaces] == ["meal"]
+    assert not review_request(amended).refused
+
+
+def test_a_new_or_edited_item_without_words_is_refused():
+    """An old quote never covers a new value (D-42), a carried list of them included."""
+    record = _stops_record({"meal": ["a meal halfway"]})
+
+    amended, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={"mandatory_stops": ["meal in Bielawa"]},
+            replaces=[_replace("meal in Bielawa", "meal")],
+        ),
+    )
+
+    assert amended is None
+    assert issues[0].code == "amend_change_unaccounted"
+    assert issues[0].detail["unquoted_items"] == {"mandatory_stops": ["meal in Bielawa"]}
+
+
+def test_an_edit_replaces_does_not_name_starts_its_quotes_afresh():
+    record = _stops_record({"meal": ["a meal halfway"]})
+
+    amended, _ = amend_record(
+        record,
+        RequestAmendment(
+            request={"mandatory_stops": ["meal in Bielawa"]},
+            quotes={"mandatory_stops": {"meal in Bielawa": ["«1. b»"]}},
+        ),
+    )
+
+    assert amended is not None
+    assert amended.quotes["mandatory_stops"] == {"meal in Bielawa": ["«1. b»"]}
+
+
+def test_a_day_and_a_lock_added_keep_the_quotes_already_held():
+    """Replayed on 0.27.0: 'start Day 2 at 10:00' dropped Day 1's, a second lock the first's."""
+    record = RequestRecord.model_validate(
+        {
+            "request": {
+                "title": "T",
+                "track": "example/single-day.gpx",
+                "default_start_time": "09:00",
+                "start_time_overrides": {"1": "11:00"},
+                "locked_decisions": ["night 1 in Nysa"],
+            },
+            "stated": {"default_start_time": "nine"},
+            "quotes": {
+                "start_time_overrides": {"1": ["day 1 at 11"]},
+                "locked_decisions": {"night 1 in Nysa": ["lock Nysa"]},
+            },
+        }
+    )
+
+    amended, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={
+                "start_time_overrides": {"1": "11:00", "2": "10:00"},
+                "locked_decisions": ["night 1 in Nysa", "night 2 in Opole"],
+            },
+            quotes={
+                "start_time_overrides": {"2": ["start Day 2 at 10:00"]},
+                "locked_decisions": {"night 2 in Opole": ["and Opole too"]},
+            },
+        ),
+    )
+
+    assert not issues and amended is not None
+    assert amended.quotes["start_time_overrides"] == {
+        "1": ["day 1 at 11"],
+        "2": ["start Day 2 at 10:00"],
+    }
+    assert amended.quotes["locked_decisions"]["night 1 in Nysa"] == ["lock Nysa"]
+
+    moved, issues = amend_record(
+        amended, RequestAmendment(request={"start_time_overrides": {"1": "10:30", "2": "10:00"}})
+    )
+    assert moved is None and issues[0].detail["unquoted_items"] == {"start_time_overrides": ["1"]}
+
+
+def test_a_list_field_quoted_whole_is_refused():
+    review = review_request(
+        _record(
+            request={**_record().request.model_dump(mode="json"), "mandatory_stops": ["Fort"]},
+            stated={**_record().stated, "mandatory_stops": "the fort"},
+        )
+    )
+
+    assert review.refused
+    assert {"request_list_quoted_whole", "request_field_without_provenance"} <= set(_codes(review))
+
+
+def test_a_replacement_names_an_edit_between_two_versions_or_is_refused():
+    from gpx_to_trip.request import replacement_issues
+
+    previous = _stops_record({"meal": ["m"], "Fort": ["f"]})
+
+    def reason(lines: dict[str, list[str]], *replaces: dict, before=previous) -> list[str]:
+        record = _stops_record(lines).model_copy(
+            update={"replaces": RequestAmendment(request={}, replaces=list(replaces)).replaces}
+        )
+        return [issue.detail["reason"] for issue in replacement_issues(before, record)]
+
+    edited = {"meal in Bielawa": ["b"], "Fort": ["f"]}
+    assert reason(edited, _replace("meal in Bielawa", "meal")) == []
+    assert reason(edited, _replace("meal in Bielawa", "meal"), before=None) == [
+        "the run holds no earlier version for it to edit"
+    ]
+    assert reason(edited, _replace("lunch", "meal")) == ["the line is not in this version"]
+    assert reason(edited, _replace("Fort", "meal"))[0].startswith("the line is already in")
+    assert reason(edited, _replace("meal in Bielawa", "dinner"))[0].startswith(
+        "the replaced line is not in"
+    )
+    kept = {"meal in Bielawa": ["b"], "meal": ["m"], "Fort": ["f"]}
+    assert reason(kept, _replace("meal in Bielawa", "meal")) == [
+        "the replaced line is still in this version"
+    ]
+    split = {"meal in Bielawa": ["b"], "meal by the lake": ["l"], "Fort": ["f"]}
+    assert reason(
+        split, _replace("meal in Bielawa", "meal"), _replace("meal by the lake", "meal")
+    ) == ["the replaced line is named by another replacement too"]
+
+
+def test_an_edit_of_an_edit_is_followed_to_its_last_line():
+    from gpx_to_trip.request import line_successors
+
+    v2 = _stops_record({"meal in Bielawa": ["b"]}).model_copy(
+        update={
+            "replaces": RequestAmendment(
+                request={}, replaces=[_replace("meal in Bielawa", "meal")]
+            ).replaces
+        }
+    )
+    v3 = _stops_record({"meal at the lake": ["l"]}).model_copy(
+        update={
+            "replaces": RequestAmendment(
+                request={}, replaces=[_replace("meal at the lake", "meal in Bielawa")]
+            ).replaces
+        }
+    )
+
+    assert line_successors([v2, v3]) == {("mandatory_stops", "meal"): "meal at the lake"}
+    assert line_successors([v3]) == {("mandatory_stops", "meal in Bielawa"): "meal at the lake"}
+
+
+def test_an_edited_locked_stop_line_is_refused_until_released():
+    """D-72: a lock identical to a stop line locks it; changing the line needs the release."""
+    line = "Fort Ostróg, 10 min"
+    locked = _stops_record({line: ["exactly lock that"]}, locked_decisions=[line])
+    locked = locked.model_copy(
+        update={"quotes": {**locked.quotes, "locked_decisions": {line: ["exactly lock that"]}}}
+    )
+    edited = _stops_record({"Fort Ostróg, 20 min": ["20 then"]}, locked_decisions=[line])
+
+    assert "request_locked_stop_edited" in _lock_codes(locked, edited)
+    assert _lock_codes(locked, locked) == []
+
+    released = RequestRecord.model_validate(
+        {
+            **_stops_record({"Fort Ostróg, 20 min": ["20 then"]}).model_dump(mode="json"),
+            "released": [{"line": line, "words": "make it 20"}],
+        }
+    )
+    assert _lock_codes(locked, released) == []
+
+
+def test_run_3s_amendments_keep_every_earlier_quote_of_the_meal_line():
+    """D-42, replayed: run 3 lost the meal's «(project default 30 min)» at v3 and its options at v4.
+
+    The fixture is the run's v1-v5 converted once to a v1 record and four
+    amendments; replayed, they rebuild the run's v5 request, and the meal line
+    holds the words of v1, v3 and v4 in order, byte for byte.
+    """
+    import json
+    from pathlib import Path
+
+    from gpx_to_trip.request import lock_issues, replacement_issues
+
+    fixture = json.loads(
+        (
+            Path(__file__).parents[1] / "fixtures" / "requests" / "20261121T192906Z-single-day.json"
+        ).read_text(encoding="utf-8")
+    )
+    record = RequestRecord.model_validate(fixture["record"])
+    assert not review_request(record).refused
+    meal = record.request.mandatory_stops[1]
+    said = list(record.quotes["mandatory_stops"][meal])
+    for raw in fixture["amendments"]:
+        amendment = RequestAmendment.model_validate(raw)
+        amended, issues = amend_record(record, amendment)
+        assert not issues and amended is not None
+        assert not review_request(amended).refused
+        assert replacement_issues(record, amended) == [] == lock_issues(record, amended)
+        meal = next((r.line for r in amendment.replaces if r.replaces == meal), meal)
+        said += amendment.quotes.get("mandatory_stops", {}).get(meal, [])
+        record = amended
+
+    assert record.request.model_dump(mode="json") == fixture["expected_request"]
+    assert record.quotes["mandatory_stops"][meal] == said
+    assert len(said) == 3 and "(project default 30 min)" in said[0]

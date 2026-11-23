@@ -325,7 +325,9 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
     accounted = set_fields(record.request)
     message = (
         f"Saved the request for {record.request.title!r}: "
-        f"{len(record.stated)} field(s) in the rider's own words, "
+        f"{len(record.stated)} field(s) and "
+        f"{sum(len(items) for items in record.quotes.values())} list item(s) in the rider's "
+        "own words, "
         f"{len(record.derived)} worked out from their words, "
         f"{len(record.assumed)} assumed and labelled, "
         f"{len(record.open_questions)} question(s) still open. Written to {relative}."
@@ -340,6 +342,8 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         "track": {"given": record.request.track, "resolved": str(resolved.resolve())},
         "fields_with_a_value": accounted,
         "stated": sorted(record.stated),
+        "quoted_items": {key: len(items) for key, items in sorted(record.quotes.items())},
+        "replaces": [entry.model_dump(mode="json") for entry in record.replaces],
         "derived": sorted(record.derived),
         "assumed": sorted(record.assumed),
         "open_questions": list(record.open_questions),

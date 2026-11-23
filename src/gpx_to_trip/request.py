@@ -30,6 +30,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .models import (
+    LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
     DailyLimits,
     DayPlan,
@@ -39,6 +40,7 @@ from .models import (
     RiderPreferences,
     TripRequest,
     candidate_id,
+    list_items,
 )
 from .result import Issue, Refusal
 
@@ -48,13 +50,16 @@ __all__ = [
     "amend_record",
     "drafted_record",
     "example_record",
+    "line_successors",
     "lock_issues",
     "plan_input_issues",
     "refusal_reason",
+    "replacement_issues",
     "review_request",
     "save_issues",
     "set_fields",
     "spare_time_issues",
+    "unquoted_items",
 ]
 
 # Fields a rider decides and the agent may not. A mandatory stop or a locked
@@ -139,9 +144,16 @@ def accounted_fields(record: RequestRecord) -> set[str]:
     fields of its own -- when the accounts name every one of those that
     carries a value by its dotted key, so a limit worked out from the rider's
     words beside one they stated needs no quote standing in for both, and each
-    preference keeps its own quote.
+    preference keeps its own quote. A list field is quoted item by item in
+    ``quotes``: it is accounted for when every item is, or an assumption or a
+    derivation names it whole, and a whole-field quote never stands in.
     """
-    named = {*record.stated, *record.assumed, *record.derived}
+    named = {key for key in record.stated if key not in LIST_QUOTE_FIELDS}
+    named |= {*record.assumed, *record.derived}
+    unquoted = unquoted_items(record)
+    named |= {
+        key for key in LIST_QUOTE_FIELDS if list_items(record.request, key) and key not in unquoted
+    }
     accounted = {key for key in named if "." not in key}
     accounted |= {field for field in SELF_QUOTING_FIELDS if getattr(record.request, field)}
     for field in NESTED_REQUEST_FIELDS:
@@ -150,7 +162,24 @@ def accounted_fields(record: RequestRecord) -> set[str]:
         carrying = _carrying(record.request, field)
         if carrying and all(f"{field}.{name}" in named for name in carrying):
             accounted.add(field)
-    return accounted
+    return accounted - {key.split(".")[0] for key in unquoted}
+
+
+def unquoted_items(record: RequestRecord) -> dict[str, list[str]]:
+    """Each list field's items no quote accounts for, by field (D-42).
+
+    An assumption or a derivation naming the list field accounts for all its
+    items; nothing else does but each item's own quotes.
+    """
+    found: dict[str, list[str]] = {}
+    for key in LIST_QUOTE_FIELDS:
+        if key in record.assumed or key in record.derived:
+            continue
+        quoted = record.quotes.get(key, {})
+        missing = [item for item in list_items(record.request, key) if not quoted.get(item)]
+        if missing:
+            found[key] = missing
+    return found
 
 
 def _carrying(request: TripRequest, field: str) -> list[str]:
@@ -234,7 +263,23 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
             )
         )
 
+    quoted_whole = sorted(key for key in record.stated if key in LIST_QUOTE_FIELDS)
+    if quoted_whole:
+        issues.append(
+            Issue(
+                code="request_list_quoted_whole",
+                severity="error",
+                message=(
+                    f"{', '.join(quoted_whole)} {'is' if len(quoted_whole) == 1 else 'are'} "
+                    "quoted whole in stated. A list field's items are quoted one by one, in "
+                    "quotes, so an edit to one item keeps the others' words (D-42)."
+                ),
+                detail={"fields": quoted_whole},
+            )
+        )
+
     unaccounted = [field for field in set_fields(request) if field not in accounted]
+    unquoted = unquoted_items(record)
     if unaccounted:
         issues.append(
             Issue(
@@ -247,8 +292,19 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
                     "'assumed' why the value was supplied. A limit the planner "
                     "invented and one the rider stated are the same field otherwise, which "
                     "is the silence §1 forbids planning around."
+                    + (
+                        " A list field's items are quoted in quotes, each on its own; "
+                        "unquoted: "
+                        + "; ".join(
+                            f"{key} {', '.join(repr(item) for item in items)}"
+                            for key, items in sorted(unquoted.items())
+                        )
+                        + "."
+                        if unquoted
+                        else ""
+                    )
                 ),
-                detail={"fields": unaccounted},
+                detail={"fields": unaccounted, "unquoted_items": unquoted},
             )
         )
 
@@ -279,6 +335,12 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
         for field in accounted
         if field not in set_fields(request) and field not in HANDED_OVER_FIELDS
     ] + unset_quoted
+    empty += [
+        f"{key} {item!r}"
+        for key, items in record.quotes.items()
+        for item in items
+        if item not in list_items(request, key)
+    ]
     if empty:
         issues.append(
             Issue(
@@ -588,6 +650,25 @@ def lock_issues(
                 detail={"line": line},
             )
         )
+    stops_before = set(previous.request.mandatory_stops) if previous is not None else set()
+    stops_now = set(record.request.mandatory_stops)
+    edited = [line for line in previous_locks if line in kept and line in stops_before - stops_now]
+    if edited:
+        issues.append(
+            Issue(
+                code="request_locked_stop_edited",
+                severity="error",
+                message=(
+                    f"{len(edited)} locked stop line(s) of {where} are edited or gone from "
+                    f"mandatory_stops while their lock stays: "
+                    f"{'; '.join(repr(line) for line in edited)}. A lock identical to a stop "
+                    "line locks that stop (D-72), so changing the line needs the rider's "
+                    "release: name the lock in released with their words, and lock the new "
+                    "line again only if they keep it."
+                ),
+                detail={"previous": previous_path, "lines": edited},
+            )
+        )
     stale = sorted(released - set(previous_locks) - kept)
     if stale:
         issues.append(
@@ -603,6 +684,131 @@ def lock_issues(
             )
         )
     return issues
+
+
+def _amended_quotes(
+    previous: RequestRecord,
+    request: TripRequest,
+    amendment: RequestAmendment,
+    assumed: dict[str, str],
+    derived: dict[str, Any],
+) -> tuple[dict[str, dict[str, list[str]]], dict[str, list[str]]]:
+    """Each list item's quotes after ``amendment``, and the new or changed items it gives no words.
+
+    An item still held keeps its quotes, and so does a line ``replaces`` names
+    as the edit of one; the amendment's words for an item are appended to
+    them, a quote already held not twice. A line new to the field, a line
+    edited, or a day whose start time changed needs words of its own, unless an
+    assumption or a derivation names the field. A quote for an item the request
+    does not hold is kept, for the review to report.
+    """
+    quotes: dict[str, dict[str, list[str]]] = {}
+    unquoted: dict[str, list[str]] = {}
+    for key in LIST_QUOTE_FIELDS:
+        before = previous.quotes.get(key, {})
+        held = list_items(previous.request, key)
+        values = _item_values(previous.request, key)
+        new_values = _item_values(request, key)
+        edits = {entry.line: entry.replaces for entry in amendment.replaces if entry.field == key}
+        words = amendment.quotes.get(key, {})
+        merged: dict[str, list[str]] = {}
+        missing: list[str] = []
+        for item in list_items(request, key):
+            base = list(before.get(item if item in held else edits.get(item, ""), []))
+            added = [text for text in words.get(item, []) if text not in base]
+            if base or added:
+                merged[item] = base + added
+            changed = item not in held or values.get(item) != new_values.get(item)
+            if changed and not words.get(item) and key not in assumed and key not in derived:
+                missing.append(item)
+        for item, texts in words.items():
+            merged.setdefault(item, list(texts))
+        if merged:
+            quotes[key] = merged
+        if missing:
+            unquoted[key] = missing
+    return quotes, unquoted
+
+
+def _item_values(request: TripRequest, key: str) -> dict[str, Any]:
+    """A list field's items to their values: a day to its start time, a line to itself."""
+    head, _, sub = key.partition(".")
+    value = getattr(getattr(request, head), sub) if sub else getattr(request, head)
+    if isinstance(value, dict):
+        return {str(day): time for day, time in value.items()}
+    return {line: line for line in value}
+
+
+def replacement_issues(
+    previous: RequestRecord | None,
+    record: RequestRecord,
+    previous_path: str | None = None,
+) -> list[Issue]:
+    """Whether each of ``record.replaces`` names an edit between the two versions (D-42).
+
+    The line is new in this version and the line it replaces is gone from it,
+    each named once: anything else would carry one line's quotes, or a stop
+    decided for it, to a line that is not its edit.
+    """
+    where = previous_path or "the previous request version"
+    problems: list[tuple[str, str]] = []
+    lines_seen: set[tuple[str, str]] = set()
+    replaced_seen: set[tuple[str, str]] = set()
+    for entry in record.replaces:
+        now = list_items(record.request, entry.field)
+        before = list_items(previous.request, entry.field) if previous is not None else []
+        name = f"{entry.field} {entry.line!r} replacing {entry.replaces!r}"
+        if previous is None:
+            problems.append((name, "the run holds no earlier version for it to edit"))
+        elif entry.line not in now:
+            problems.append((name, "the line is not in this version"))
+        elif entry.line in before:
+            problems.append((name, f"the line is already in {where}, so it is no edit"))
+        elif entry.replaces not in before:
+            problems.append((name, f"the replaced line is not in {where}"))
+        elif entry.replaces in now:
+            problems.append((name, "the replaced line is still in this version"))
+        elif (entry.field, entry.line) in lines_seen:
+            problems.append((name, "the line is named by another replacement too"))
+        elif (entry.field, entry.replaces) in replaced_seen:
+            problems.append((name, "the replaced line is named by another replacement too"))
+        lines_seen.add((entry.field, entry.line))
+        replaced_seen.add((entry.field, entry.replaces))
+    return [
+        Issue(
+            code="request_replacement_invalid",
+            severity="error",
+            message=(
+                f"replaces names {name}, and {reason}. An edit is a line new in this version "
+                f"in place of one of {where} that it no longer holds, each named once."
+            ),
+            detail={"replacement": name, "reason": reason, "previous": previous_path},
+        )
+        for name, reason in problems
+    ]
+
+
+def line_successors(records: Sequence[RequestRecord]) -> dict[tuple[str, str], str]:
+    """Where each edited line went: (field, line) to its line in the last of ``records``.
+
+    ``records`` are the request versions after the one a line was read in,
+    oldest first; each one's ``replaces`` edits a line of the version before
+    it, so an edit of an edit is followed to its end. A line no entry names is
+    absent: it is its own successor where it is still held (D-55).
+    """
+    successors: dict[tuple[str, str], str] = {}
+    for record in records:
+        for entry in record.replaces:
+            hits = [
+                key
+                for key, line in successors.items()
+                if key[0] == entry.field and line == entry.replaces
+            ]
+            for key in hits:
+                successors[key] = entry.line
+            if not hits:
+                successors[(entry.field, entry.replaces)] = entry.line
+    return successors
 
 
 def _cleared(value: Any) -> bool:
@@ -623,6 +829,9 @@ def amend_record(
     accounted for by the amendment itself, which is the one rule that keeps a
     stale quote from covering a new figure; a cleared value needs nothing, and
     a field in ``SELF_QUOTING_FIELDS`` brings its words in its own entries.
+    A list field is quoted per item: an item kept, or a line edited and named
+    in ``replaces``, carries its quotes, and the amendment's words are appended
+    (``_amended_quotes``).
     Whether the result is a request fit to save is ``review_request``'s and
     ``lock_issues``', as for any record.
     """
@@ -667,46 +876,8 @@ def amend_record(
     stated.update(amendment.stated)
     assumed.update(amendment.assumed)
     derived.update(amendment.derived)
-    unaccounted = [
-        key
-        for key in changed
-        if not _cleared(_value_at(request, key))
-        and key not in SELF_QUOTING_FIELDS
-        and key not in amendment.derived
-        and key not in amendment.stated
-        and key not in amendment.assumed
-        and key.split(".")[0] not in amendment.stated
-        and key.split(".")[0] not in amendment.assumed
-        and key.split(".")[0] not in amendment.derived
-    ]
-    if unaccounted:
-        return None, [
-            Issue(
-                code="amend_change_unaccounted",
-                severity="error",
-                message=(
-                    f"The amendment changes {', '.join(unaccounted)} without the words it "
-                    "came from. Give each changed value its quote in stated, its derivation "
-                    "in derived, or its reason in assumed: the previous version's provenance "
-                    "for it was about the old value."
-                ),
-                detail={"fields": unaccounted},
-            )
-        ]
     try:
-        record = RequestRecord(
-            request=TripRequest.model_validate(request),
-            stated=stated,
-            assumed=assumed,
-            derived=derived,
-            open_questions=(
-                list(amendment.open_questions)
-                if amendment.open_questions is not None
-                else list(previous.open_questions)
-            ),
-            source=amendment.source if amendment.source is not None else previous.source,
-            released=list(amendment.released),
-        )
+        trip = TripRequest.model_validate(request)
     except ValidationError as exc:
         return None, [
             Issue(
@@ -716,6 +887,51 @@ def amend_record(
                 detail={"errors": [error["msg"] for error in exc.errors()]},
             )
         ]
+    quotes, unquoted = _amended_quotes(previous, trip, amendment, assumed, derived)
+    unaccounted = [
+        key
+        for key in changed
+        if key not in LIST_QUOTE_FIELDS
+        and not _cleared(_value_at(request, key))
+        and key not in SELF_QUOTING_FIELDS
+        and key not in amendment.derived
+        and key not in amendment.stated
+        and key not in amendment.assumed
+        and key.split(".")[0] not in amendment.stated
+        and key.split(".")[0] not in amendment.assumed
+        and key.split(".")[0] not in amendment.derived
+    ]
+    unaccounted += [f"{key} {item!r}" for key, items in unquoted.items() for item in items]
+    if unaccounted:
+        return None, [
+            Issue(
+                code="amend_change_unaccounted",
+                severity="error",
+                message=(
+                    f"The amendment changes {', '.join(unaccounted)} without the words it "
+                    "came from. Give each changed value its quote in stated, its derivation "
+                    "in derived, or its reason in assumed -- a new or edited list item its "
+                    "words in quotes: the previous version's provenance for it was about the "
+                    "old value."
+                ),
+                detail={"fields": unaccounted, "unquoted_items": unquoted},
+            )
+        ]
+    record = RequestRecord(
+        request=trip,
+        stated=stated,
+        assumed=assumed,
+        derived=derived,
+        open_questions=(
+            list(amendment.open_questions)
+            if amendment.open_questions is not None
+            else list(previous.open_questions)
+        ),
+        source=amendment.source if amendment.source is not None else previous.source,
+        released=list(amendment.released),
+        quotes=quotes,
+        replaces=list(amendment.replaces),
+    )
     return record, []
 
 
@@ -750,14 +966,20 @@ def example_record() -> dict[str, Any]:
             ),
             mandatory_stops=["lunch in Example Village, about 40 min"],
         ),
+        quotes={
+            "mandatory_stops": {
+                "lunch in Example Village, about 40 min": [
+                    "lunch in Example Village, 40 minutes or so"
+                ]
+            },
+            "preferences.interests": {"castles would be nice": ["castles would be nice"]},
+        },
         stated={
             "start_date": "Saturday 6 June",
             "days": "a day ride",
             "default_start_time": "starting around 9:00",
             "limits.preferred_distance_km": "about 80 km",
-            "preferences.interests": "castles would be nice",
             "preferences.interest_categories": "castles would be nice",
-            "mandatory_stops": "lunch in Example Village, 40 minutes or so",
         },
         assumed={"time_zone": "The route is in Poland; the rider named no zone."},
         derived={
@@ -800,10 +1022,11 @@ def save_issues(
     previous_path: str | None,
     track_found: bool,
 ) -> list[Issue]:
-    """What saving ``record`` finds: the review, and every lock of the version before it (D-72)."""
+    """What saving ``record`` finds: the review, every lock of the version before it (D-72), its edits (D-42)."""
     return [
         *review_request(record, track_found=track_found).issues,
         *lock_issues(previous, record, previous_path),
+        *replacement_issues(previous, record, previous_path),
     ]
 
 
@@ -816,6 +1039,9 @@ REFUSAL_REASONS = {
     "request_track_not_found": "its track does not resolve to a readable file",
     "request_lock_dropped": "it drops a locked decision the rider did not release",
     "request_lock_released_and_kept": "a locked decision is both released and kept",
+    "request_locked_stop_edited": "it edits a locked stop line the rider did not release",
+    "request_list_quoted_whole": "a list field is quoted whole rather than item by item",
+    "request_replacement_invalid": "a line it says it replaces is not an edit of the last version",
 }
 
 

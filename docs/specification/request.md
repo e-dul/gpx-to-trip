@@ -104,7 +104,9 @@ version and carries everything else verbatim. The previous provenance for a
 changed value is dropped, and a changed value with no words of its own in the
 amendment is refused (`amend_change_unaccounted`): an old quote never covers a
 new value. A field whose entries each quote the rider, `spare_time_taken`
-(D-68), brings its words in them and takes no key of its own. Reason: a recorded run made each correction by editing the previous
+(D-68), brings its words in them and takes no key of its own. A list
+field's items are quoted one by one, and an edited line names the line it
+replaces (D-99). Reason: a recorded run made each correction by editing the previous
 record, and a sentence the correction made false had to be scrubbed by hand.
 
 ### D-53 — The categories a rider prioritises are a request field of discovery's own names
@@ -229,6 +231,9 @@ rider's own figure, as an assumption as the agent's guess, and D-42 had no
 third place. A derived hard limit is the one a rider is most likely to want
 read back, because it is the agent's reading of a constraint.
 
+A list field is quoted per item (D-99); a derivation or an assumption naming
+one accounts for all its items.
+
 Rejected: dotted keys in `stated` and `assumed` too (no case yet, and a quote
 covering a whole field is what both already hold); deeper nesting (no request
 field has it). Not built: nothing downstream reads `derived` yet — a report
@@ -255,9 +260,16 @@ version and cannot see the one before it. A warning, because it exits 0, so a
 dropped lock would still reach a plan. A lock matched by meaning, which would
 be a paraphrase passing for the rider's decision.
 
-Not settled here: a lock on a stop that is already placed. A locked line naming
-a place is read as a stop, and a stop line with no minutes takes the
-length D-90 gives it; D-85's lock case keeps a folded mark's minutes instead.
+**A lock on a stop line is that line** (owner, 2026-11-22): the rider's
+"exactly lock that" of a proposed stop is a `locked_decisions` line identical
+to its `mandatory_stops` line. It locks that stop, which `resolve-stops` reads
+once, from `mandatory_stops`; a reading of the lock beside it is refused
+(`stop_lock_read_twice`). A version that edits or drops the stop line while the
+lock stays is refused (`request_locked_stop_edited`): changing it needs the
+release, and the new line is locked again only on the rider's word. A locked
+line naming a place no stop line holds is read as a stop, as before; a stop
+line with no minutes takes the length D-90 gives it, and D-85's lock case keeps
+a folded mark's minutes instead.
 
 ### D-74 — A finish the rider gives is a clock time, not a duration
 
@@ -387,3 +399,33 @@ was spent afterwards on a tour length research had not found, and «keep fort,
 otherise plan is ok» was taken as 18 minutes where the request said 10. Only
 the first is checkable: no tool can read whether a message accepts a plan.
 
+### D-99 — Each list item keeps its own quotes, and an edit names the line it replaces
+
+Amends D-42 and D-69 (owner, 2026-11-22; widened 2026-11-23). A list field —
+`mandatory_stops`, `locked_decisions`, `start_time_overrides` (keyed by the
+day), `preferences.stop_preferences`, `preferences.interests` — is quoted item
+by item in the record's `quotes`: field to item, verbatim, to the rider's words
+for it in the order they were said, a question and its reply included. A
+whole-field quote in `stated` is refused (`request_list_quoted_whole`), and an
+item no quote accounts for is `request_field_without_provenance`, naming it.
+
+`--amend` carries each item still held with its quotes, and appends the
+amendment's `quotes` for it. **An edited line names the line it `replaces`**,
+as a release names its lock (D-72), and takes that line's quotes before its
+own; a new line, an edited one or a day whose time changed needs words of its
+own (`amend_change_unaccounted`). The record keeps `replaces`, so a later
+reader follows the edit: D-55's decided stop does. Each entry is a line new
+in this version in place of one the previous version held and this one does
+not, each named once, or it is refused (`request_replacement_invalid`). A lock
+is never edited: a reworded lock is a release and a new lock.
+
+Reason: one string per list field could not be read back per line, and every
+amendment to any line dropped the whole quote. In three recorded runs the
+amendments edited an existing stop line 10 times; run 3's meal lost
+«(project default 30 min)» at v3 and two of its three options at v4. Replayed
+on 0.27.0, "start Day 2 at 10:00" dropped Day 1's quote and a second lock the
+first lock's. A line matched by its text alone loses every edit.
+
+Rejected: a line keyed by its index (an insertion moves every key); stop lines
+as objects carrying their quotes (every reader of the lines changes); a
+replacement inferred from similar text (a paraphrase passing for the line).

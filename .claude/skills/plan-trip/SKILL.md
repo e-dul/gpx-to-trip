@@ -107,15 +107,24 @@ the changed fields and their words, so the run holds the
 version they corrected and the one it replaced. A `locked_decisions` line is
 carried verbatim into every later version, unless the rider gives it up: then
 it goes into `released` with their words. A version that drops a lock any
-other way is refused (`request_lock_dropped`, D-72).
+other way is refused (`request_lock_dropped`, D-72). A stop they lock is a
+`locked_decisions` line identical to its stop line, read once as the stop; an
+edit of that line needs the release (`request_locked_stop_edited`).
 
-- **Quote, do not paraphrase.** `stated` carries their own words for each
-  field. §1 records a constraint as given; a paraphrase is your reading of it.
+- **Quote, do not paraphrase.** `stated` and `quotes` carry their own words
+  for each field. §1 records a constraint as given; a paraphrase is your reading of it.
   A pick among options you offered is quoted as their reply, the labels they
   chose included. Judgement; nothing checks it.
+- **A list item has its own quotes** (D-99): `mandatory_stops`,
+  `locked_decisions`, `start_time_overrides` (keyed by the day) and the
+  `preferences.stop_preferences` and `preferences.interests` lists go in
+  `quotes`, field to item verbatim to a list of the rider's words — never in
+  `stated`. An amendment's `quotes` are the new words only, appended; an
+  edited line names what it was, `replaces: [{field, line, replaces}]`, so
+  its earlier words and its settled place carry over.
 - **A stop line from an answer** takes procedure § Reading user input's form:
   `<line>; <rider's words>`, or `<proposal> (accepted: «<reply>»)`, with the
-  question and the reply in `stated` under `mandatory_stops`.
+  question and the reply in that line's `quotes`.
 - **A finish is a clock time** (D-74). "Finish 15:00 at latest" is
   `limits.max_finish_time` under `stated`; a soft one is
   `limits.preferred_finish_time`. Never turn a finish into
@@ -130,7 +139,7 @@ other way is refused (`request_lock_dropped`, D-72).
   `rider`, `mandatory_stops`, `locked_decisions` and `notes`: ask, or leave the
   field empty and record the question (`save-request` refuses one assumed).
 - **Each preference keeps its own quote**: `stated` takes a dotted key,
-  `"preferences.interests": "castles would be nice"`, as `derived` does.
+  `"preferences.resupply_every": "a shop every 25 km"`, as `derived` does.
 - **A value the rider states that a tool computes with goes in its typed
   field, mapped by you; their words stay in `stated`.** The `request` part of
   `request-record`'s schema lists the fields and the values each accepts. *"Lakes and old
@@ -539,7 +548,7 @@ uv run gpx-to-trip append-note --run <run> --phase research --text "..."
 found, a contradiction of their interests first, and for a day they agreed to
 fill, each stop by name and kilometre with its minutes, adding up to theirs.
 Phrase it so "ok" is an answer. Their reply is a new request version
-with each line in `mandatory_stops`, the reply in `stated`, and the lines named
+with each line in `mandatory_stops`, the reply in its `quotes`, and the lines named
 in that day's `spare_time_taken.lines`, then
 `resolve-stops`, `propose-stages` and `select-variant` again, before step 6's
 adjustment (D-60, D-85). `save-plan` refuses a plan whose stops on those lines

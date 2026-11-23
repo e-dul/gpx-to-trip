@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     Field,
@@ -436,6 +436,70 @@ NESTED_REQUEST_FIELDS: dict[str, type[StrictModel]] = {
 }
 
 
+# The request's list fields, each item quoted on its own in
+# ``RequestRecord.quotes`` (D-42): a line, or for ``start_time_overrides`` the
+# day as text. A preference list is keyed one level into ``preferences``.
+LIST_QUOTE_FIELDS: tuple[str, ...] = (
+    "mandatory_stops",
+    "locked_decisions",
+    "start_time_overrides",
+    "preferences.stop_preferences",
+    "preferences.interests",
+)
+
+# The list fields whose line may be edited, its quotes carried by ``replaces``.
+# A lock is never edited: a reworded lock is a release and a new lock (D-72).
+ReplaceableField = Literal[
+    "mandatory_stops", "preferences.stop_preferences", "preferences.interests"
+]
+
+
+def list_items(request: TripRequest, key: str) -> list[str]:
+    """The items of a list field a quote is keyed by: its lines, or its days as text."""
+    head, _, sub = key.partition(".")
+    value = getattr(getattr(request, head), sub) if sub else getattr(request, head)
+    return [str(day) for day in value] if isinstance(value, dict) else list(value)
+
+
+QuoteMap = dict[str, dict[str, list[str]]]
+
+
+def _check_quotes(value: QuoteMap, account: str) -> QuoteMap:
+    """A quote map names a list field, and each item carries quotes, none blank."""
+    for key, items in value.items():
+        if key not in LIST_QUOTE_FIELDS:
+            raise ValueError(
+                f"{account} names {key!r}, which is not a list field. Known: "
+                f"{', '.join(LIST_QUOTE_FIELDS)}; any other field is quoted in stated."
+            )
+        for item, quotes in items.items():
+            if not quotes:
+                raise ValueError(f"{account}[{key!r}][{item!r}] holds no quote")
+            for text in quotes:
+                if not text.strip():
+                    raise ValueError(f"{account}[{key!r}][{item!r}] holds an empty quote")
+                _bounded_text(text, f"{account}[{key}]")
+    return value
+
+
+class LineReplacement(StrictModel):
+    """A list line this version edits, naming the line of the previous version it replaces.
+
+    The closest existing type is :class:`LockRelease`, a previous line named
+    with the rider's words, and it cannot hold the invariant this exists for:
+    **two lines of two versions that are one request**. Compared by text, an
+    edited line is a line dropped and one added, and its earlier quotes and a
+    stop decided for it go with the old text (a recorded run's meal line lost its
+    quotes at v3 and v4). The words for the edit are the new line's quotes.
+    """
+
+    field: ReplaceableField = Field(description="The list field both lines are in.")
+    line: OneLine = Field(description="The line as this version holds it, verbatim.")
+    replaces: OneLine = Field(
+        description="The previous version's line it edits, verbatim as that version held it."
+    )
+
+
 class Derivation(StrictModel):
     """A request value the agent worked out from the rider's words (D-69).
 
@@ -539,10 +603,26 @@ class RequestAmendment(StrictModel):
     released: list[LockRelease] = Field(
         default_factory=list, description="As RequestRecord.released (D-72)."
     )
+    quotes: QuoteMap = Field(
+        default_factory=dict,
+        description=(
+            "As RequestRecord.quotes, the new words only: each is appended to its item's "
+            "quotes, which an unchanged item and an edited one named in replaces carry over. "
+            "A new or edited item needs words here."
+        ),
+    )
+    replaces: list[LineReplacement] = Field(
+        default_factory=list, description="As RequestRecord.replaces (D-42)."
+    )
     source: str | None = Field(
         default=None,
         description="Where the correction's words arrived; null keeps the previous source.",
     )
+
+    @field_validator("quotes")
+    @classmethod
+    def _check_quote_map(cls, value: QuoteMap) -> QuoteMap:
+        return _check_quotes(value, "quotes")
 
 
 def _check_request_key(key: str, account: str) -> None:
@@ -631,6 +711,23 @@ class RequestRecord(StrictModel):
             "version that drops a lock without naming it here (D-72)."
         ),
     )
+    quotes: QuoteMap = Field(
+        default_factory=dict,
+        description=(
+            "Each list field -- mandatory_stops, locked_decisions, start_time_overrides "
+            "(keyed by the day), preferences.stop_preferences, preferences.interests -- to "
+            "each of its items, verbatim, to the rider's words for that item in the order "
+            "they were said: the question asked and the reply included. A list field is "
+            "quoted here, item by item, never in stated (D-42)."
+        ),
+    )
+    replaces: list[LineReplacement] = Field(
+        default_factory=list,
+        description=(
+            "Each line this version edits, with the previous version's line it replaces: "
+            "its quotes and a stop decided for it follow the edit (D-42, D-55)."
+        ),
+    )
 
     @field_validator("stated", "assumed")
     @classmethod
@@ -644,6 +741,11 @@ class RequestRecord(StrictModel):
                 )
             _bounded_text(text, f"{info.field_name}[{field}]")
         return value
+
+    @field_validator("quotes")
+    @classmethod
+    def _check_quote_map(cls, value: QuoteMap) -> QuoteMap:
+        return _check_quotes(value, "quotes")
 
     @field_validator("derived")
     @classmethod

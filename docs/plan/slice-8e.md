@@ -1,7 +1,8 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: groups 1–4b built** (package 0.30.0; § Group 1, 2, 3, 4a and 4b
-as built); 4b's driven run is still to do.
+**Status: every group built** (package 0.31.0; § Group 1 to 5 as built);
+the closing driven run is still to do, 4b's folded into it (owner,
+2026-11-23).
 Group 2 was reopened on 2026-11-22 and its design decided and built on
 2026-11-23 (owner); group 3 was built the same day. Opened 2026-11-22
 (owner). Its scope and designs were decided (owner, 2026-11-22, after each
@@ -330,8 +331,13 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     amendments), once, shared with slice 9's scripts. No run is migrated
     (D-48, Y-2).
     D-42 and D-69 are amended.
+    **Widened to every list field** (owner, 2026-11-23, § Group 5 decided):
+    `locked_decisions`, `start_time_overrides` (keyed by day),
+    `stop_preferences` and `interests` share the fault. Moved from
+    engineering.md's tool gaps, where it was marked V1?.
     *Done when* a replay of run 3's amendments, converted, keeps every earlier
-    quote of the meal line byte for byte.
+    quote of the meal line byte for byte, and an amendment to one item of each
+    other list field keeps the other items' quotes.
 14. **A failed category stays failed** (T-6).
     - The report names it, as it names one not searched, and a `validate-plan`
       check warns (owner, 2026-11-22): the run may have no way to mend it.
@@ -757,6 +763,79 @@ script finding the live session's transcript and a closed run listing
 `dialogue.jsonl` in `artifacts`; whether the transcript holds the rider's
 last message when the export reads it (written asynchronously); a headless
 session.
+
+## Group 5 decided
+
+Owner, 2026-11-23, each by the recommendation put with it.
+
+1. **Quotes are a record field of their own**, request field to item to
+   its list of quotes; `stated` keeps one text per scalar field. No request
+   field changes shape: the lines stay strings for every reader.
+2. **Task 13 covers every list field** (above), one quote shape for all.
+3. **`replaces` is stored in the record**, as `released` is, so a later
+   reader sees which line became which.
+5. **Run 3's converted amendments are a committed fixture**, scrubbed as
+   testing.md §8 has it (place names, figures, the rider's stop wording; no
+   contact data), shared with slice 9's scripts. Rebuilt from v1–v5's
+   differences, since the run kept no amendment input.
+6. **4b's driven run is the slice's closing run**, after every task.
+
+4. **`replaces` says which line it is, the place fields whether the choice
+   still holds** (D-55): a decision moves to the line that replaces its own,
+   followed across request versions, where that line reads the same place
+   fields. The search for exactly one line sharing them goes, and with it
+   its two cases (two lines sharing the fields, a line another decision
+   claims). A full save that edits a line naming no `replaces` drops the
+   decision with `stop_decision_not_carried`. In runs 1–3 every decided line
+   later edited also moved its place, so each drop stands.
+
+## Group 5 as built
+
+Built on 2026-11-23, package 0.31.0, task 13 then 10. D-99 is new; D-42, D-55,
+D-69 and D-72 are amended. Tests: 1498 pass (13 new, one rewritten and one replaced, in
+`tests/unit/test_request.py`, `tests/unit/test_resolve.py` and
+`tests/cli/test_cli_places.py`); ruff clean.
+
+| Task | Case | Before | After |
+|---|---|---|---|
+| 13 | run 3's v1–v5, converted (`tests/fixtures/requests/20261121T192906Z-single-day.json`) and replayed | the meal line's quote rewritten at v3 and v4, «(project default 30 min)» and two options lost | the replay rebuilds v5's request; the meal holds its v1, v3 and v4 words in order, byte for byte |
+| 13 | a day added to `start_time_overrides`, a second lock | the other day's and the first lock's quotes dropped | kept; a day whose time changed needs words |
+| 13 | a new or edited item with no words | an edited line passed on the old whole-field quote | `amend_change_unaccounted`, naming the item |
+| 13 | a list field quoted whole in `stated` | accepted | `request_list_quoted_whole` (error) |
+| 13 | `replaces` naming no edit (7 rules, 6 under test) | — | `request_replacement_invalid`, each with its reason |
+| 4 | runs 1–3, every recorded `resolve-stops` after a decision, replayed on scratch copies with 0.30.0 and 0.31.0 | run 2's Dino carried at v5–v9, run 3's meal at v3; 3 dropped (run 1 v3, run 3 v4 and v7) | the same, the drop's reason reworded |
+| 4 | an edit named by `replaces`, through two request versions | carried by the place-field search | carried along `replaces` (CLI test) |
+| 4 | two lines sharing the decided place's fields | dropped as ambiguous | carried to the one `replaces` names |
+| 4 | an edit `replaces` does not name, a moved place | carried where the fields matched / dropped | dropped, `stop_decision_not_carried` / dropped |
+| 10 | a lock identical to a stop line | read as a second stop (X-10's workaround kept the lock as a quote) | one stop; reading the lock too is `stop_lock_read_twice` |
+| 10 | the locked stop line edited, its lock kept | accepted | `request_locked_stop_edited` until released |
+
+Decided while building:
+
+- The quotes are `RequestRecord.quotes`, field to item to quotes, and the
+  amendment's `quotes` holds only the new words. A quote already held is not
+  appended twice.
+- `replaces` applies to `mandatory_stops` and the two preference lists, not to
+  `locked_decisions` (a reworded lock is a release and a new lock, D-72) nor to
+  `start_time_overrides`, keyed by its day.
+- `declined_places`, `interest_categories` and `extra_categories` stay quoted
+  in `stated`: their items are values mapped from the rider's words, not lines
+  of them.
+- The whole-field refusal is in the review, not the model, so a recorded run's
+  record still loads for a replay; it cannot be amended (no run is migrated).
+- `save-request`'s response adds `quoted_items` and `replaces`, and its
+  message counts the quoted items.
+- An edit's edit is followed to its last line; an intermediate line is not a
+  key of its own, since a decision read at that version follows only the
+  versions after it.
+
+Seen and not built: `src/gpx_to_trip/request.py` is past its 1000-line
+budget at 1053 (a warning), as are the skill (827, budget 817), D-55 (95
+lines) and request.md. A split of the provenance checks from the amendment is
+the obvious cut.
+
+Not verified: the closing driven run, which alone shows a planning agent
+writing `quotes`, `replaces` and a lock on a stop line from the skill's text.
 
 ## What it deliberately leaves out
 

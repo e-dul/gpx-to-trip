@@ -1129,11 +1129,15 @@ def _save_request(capsys, tmp_path, run: str, mandatory: list[str], name: str = 
         "mandatory_stops": mandatory,
     }
     stated = {"default_start_time": "eight in the morning"}
-    if mandatory:
-        stated["mandatory_stops"] = "I want to see " + " and ".join(mandatory)
+    quotes = {"mandatory_stops": {line: [f"I want to see {line}"] for line in mandatory}}
     path = _write(
         tmp_path / f"{name}.json",
-        {"request": request, "stated": stated, "source": "conversation with the rider"},
+        {
+            "request": request,
+            "stated": stated,
+            "quotes": quotes if mandatory else {},
+            "source": "conversation with the rider",
+        },
     )
     code, envelope = _run(capsys, "save-request", path, "--run", run)
     assert code == EXIT_OK, envelope
@@ -1331,6 +1335,48 @@ def test_resolve_stops_keeps_what_save_stop_candidates_decided(capsys, tmp_path,
     assert Path(data["path"]).name == "stop-candidates-v3.json"
     row = open_run(run).latest_document("stop-candidates")
     assert row["derived_from"][-1] == "stops/stop-candidates-v2.json"
+
+
+def test_a_decision_follows_its_line_through_two_edits(capsys, tmp_path, single_day_gpx):
+    """D-55: each request version's replaces names the edit, and resolve-stops follows both."""
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _, resolved = _resolve(capsys, tmp_path, run)
+    draft, chosen_id = _edited_draft(tmp_path, resolved, 3)
+    _run(capsys, "save-stop-candidates", draft, "--run", run)
+    line = "Biedronka"
+    for index, edit in enumerate(("Biedronka, 10 min", "Biedronka, 15 min")):
+        amendment = {
+            "request": {"mandatory_stops": ["Zamek Grodno", edit]},
+            "quotes": {"mandatory_stops": {edit: [f"make it {edit[-6:]}"]}},
+            "replaces": [{"field": "mandatory_stops", "line": edit, "replaces": line}],
+        }
+        path = _write(tmp_path / f"amend-{index}.json", amendment)
+        code, saved = _run(capsys, "save-request", path, "--amend", "--run", run)
+        assert code == EXIT_OK, saved
+        assert saved["data"]["replaces"] == amendment["replaces"]
+        assert saved["data"]["quoted_items"] == {"mandatory_stops": 2}
+        line = edit
+    readings = _readings(
+        tmp_path,
+        [
+            {
+                "field": "mandatory_stops",
+                "line": "Zamek Grodno",
+                "name": "Zamek Grodno",
+                "kind": "attraction",
+            },
+            {"field": "mandatory_stops", "line": line, "name": "Biedronka", "kind": "resupply"},
+        ],
+    )
+
+    code, envelope = _run(capsys, "resolve-stops", readings, "--run", run)
+
+    assert code == EXIT_OK, envelope
+    data = envelope["data"]
+    edited = next(c for c in data["candidates"] if c["reading"]["line"] == line)
+    assert data["carried"] == [edited["candidate_id"]] != [chosen_id]
+    assert edited["outcome"]["osm_id"] == 3
+    assert _issue_codes(envelope) == {"stop_decision_carried_across_edit"}
 
 
 def test_save_stop_candidates_refuses_a_place_the_pass_does_not_hold(

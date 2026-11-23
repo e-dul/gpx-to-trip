@@ -417,15 +417,17 @@ agent's or the rider's choice afterwards.
   refilled from the pass; the response lists them as `carried`. A decided
   outcome is marked `decided` by `save-stop-candidates` when it changes one,
   never by the agent's draft, and the tool's own outcomes are made afresh. **A
-  line edited without moving its place keeps it too**: where exactly one line of the new version reads the same place
-  fields — name, settlement, category, `at_km`, kind — whatever its words or
-  minutes, and no decision of its own claims it, the decision moves to that
-  line, `stop_decision_carried_across_edit` (info). A recorded run's correction
-  "…; merge total 40min" changed only the minutes and dropped the lunch's
-  place, which an agent missing the warning would have planned at Bielawa's
-  node. A decision that cannot be kept — its line gone, read differently, two
-  lines sharing its place fields, or its place not in the pass — is
-  `stop_decision_not_carried`, a warning naming `settle-stop` to decide it
+  decision follows its line through an edit** (owner, 2026-11-23): the line
+  the request versions' `replaces` names as its edit (D-99), followed from
+  the version the decision read to the one this call reads, keeps it where it
+  reads the same place fields — name, settlement, category, `at_km`, kind —
+  whatever its words or minutes, `stop_decision_carried_across_edit` (info).
+  A recorded run's correction "…; merge total 40min" changed only the minutes
+  and dropped the lunch's place, which an agent missing the warning would have
+  planned at Bielawa's node. A decision that cannot be kept — its line gone
+  with no edit naming it, a place field read differently, or its place not in
+  the pass — is `stop_decision_not_carried`, a warning naming `settle-stop` to
+  decide it
   again.
 - **The rider's minutes travel in the reading** (`StopReading.minutes`), read
   from that line's own words. They outrank every other origin of a visit's

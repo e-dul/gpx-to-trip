@@ -528,6 +528,18 @@ def _line_issues(readings: Sequence[StopReading], request: TripRequest) -> list[
                     {"field": reading.field, "line": reading.line, "lines": lines},
                 )
             )
+    for reading in readings:
+        if reading.field == "locked_decisions" and reading.line in request.mandatory_stops:
+            issues.append(
+                Issue(
+                    "stop_lock_read_twice",
+                    "error",
+                    f"locked_decisions line {reading.line!r} is also a mandatory_stops line: "
+                    "a lock identical to a stop line locks that stop, which is read once, "
+                    "from mandatory_stops (D-72).",
+                    {"field": reading.field, "line": reading.line},
+                )
+            )
     read = {reading.line for reading in readings if reading.field == "mandatory_stops"}
     for line in request.mandatory_stops:
         if line not in read:
@@ -625,6 +637,7 @@ def resolve_stops(
     *,
     newer_request: str | None = None,
     previous: StopCandidates | None = None,
+    successors: Mapping[tuple[str, str], str] | None = None,
     windows: Sequence[StopSpan] = (),
 ) -> Resolution:
     """Resolve each reading against the pass, or refuse the batch.
@@ -637,11 +650,13 @@ def resolve_stops(
     candidate for a line the rider never wrote, beside the real line reported
     unresolved, is the confusion the id exists to prevent.
 
-    ``previous`` is the run's newest version. A line read the same way keeps the
-    outcome ``save-stop-candidates`` decided for it there (``decided``), a place
-    refilled from this pass; a decision that cannot be kept -- its line gone,
-    read differently, or its place not in this pass -- is said, never dropped
-    in silence. The tool's own outcomes are made afresh.
+    ``previous`` is the run's newest version. A line, or the line that edits it
+    (``successors``, from the request versions' ``replaces``), read with the
+    same place fields keeps the outcome ``save-stop-candidates`` decided for it
+    there (``decided``), a place refilled from this pass; a decision that
+    cannot be kept -- its line gone, read differently, or its place not in this
+    pass -- is said, never dropped in silence. The tool's own outcomes are made
+    afresh.
     """
     refused = [i for i in _line_issues(readings, request) if i.severity == "error"]
     if refused:
@@ -668,7 +683,7 @@ def resolve_stops(
     carried: list[str] = []
     kept: list[Issue] = []
     if previous is not None:
-        candidates, carried, kept = _carry_decisions(candidates, previous, places)
+        candidates, carried, kept = _carry_decisions(candidates, previous, places, successors or {})
     declined = _declined_lines(candidates, request)
     if declined:
         return Resolution([], declined)
@@ -722,48 +737,40 @@ def _place_fields(reading: StopReading) -> tuple[Any, ...]:
 
 
 def _carry_decisions(
-    candidates: list[StopCandidate], previous: StopCandidates, places: Sequence[Place]
+    candidates: list[StopCandidate],
+    previous: StopCandidates,
+    places: Sequence[Place],
+    successors: Mapping[tuple[str, str], str],
 ) -> tuple[list[StopCandidate], list[str], list[Issue]]:
-    """Each decided outcome of ``previous`` kept on the line it was decided for.
+    """Each decided outcome of ``previous`` kept on its line, or on the line that edits it.
 
-    The same line read the same way keeps its decision. A line edited without
-    moving its place -- the minutes corrected, the words reworded -- keeps it
-    too, where exactly one line of this version reads the same place fields
-    (name, settlement, category, ``at_km``, kind) and no decision of its own
-    claims it (D-55), reported as carried across an edited
-    line. A changed place field, or two lines sharing the fields, drops it.
+    A decision belongs to its line, followed through the request versions'
+    ``replaces`` (``successors``): it is kept where that line is read with the
+    same place fields -- name, settlement, category, ``at_km``, kind --
+    whatever its words or minutes, reported as carried across an edited line
+    when the line is not its own (D-55). A line gone with no edit naming it, or
+    a place field read differently, drops it.
     """
     fresh = {c.candidate_id: c for c in candidates}
-    decided_ids = {c.candidate_id for c in previous.candidates if c.decided}
     kept: dict[str, StopResolution] = {}
     issues: list[Issue] = []
     for before in previous.candidates:
         if not before.decided:
             continue  # the tool's own outcome, which this call makes afresh
-        now = fresh.get(before.candidate_id)
+        field_name = before.reading.field
+        line = successors.get((field_name, before.reading.line), before.reading.line)
+        target = candidate_id(field_name, line)
+        now = fresh.get(target)
+        edited = target != before.candidate_id
         reason = None
-        target = before.candidate_id
-        edited = False
-        if now is None or now.reading != before.reading:
-            same_place = [
-                c
-                for c in candidates
-                if _place_fields(c.reading) == _place_fields(before.reading)
-                and c.candidate_id not in kept
-                # A line whose own id is another decision's is that decision's.
-                and (c.candidate_id == before.candidate_id or c.candidate_id not in decided_ids)
-            ]
-            if len(same_place) == 1:
-                target, edited = same_place[0].candidate_id, True
-            elif len(same_place) > 1:
-                reason = (
-                    f"{len(same_place)} lines of this version read its place fields, so which "
-                    "one it was decided for is not known"
-                )
-            elif now is None:
-                reason = "its line is not in this request version"
-            else:
-                reason = "its line was read differently this time"
+        if now is None:
+            reason = (
+                "its line is not in this request version, and no replaces names its edit"
+                if not edited
+                else "the line that replaces it is not read in this request version"
+            )
+        elif _place_fields(now.reading) != _place_fields(before.reading):
+            reason = "its line was read differently this time"
         outcome: StopResolution | Issue = before.outcome
         if reason is None and isinstance(outcome, PlaceResolution):
             outcome = _refilled(outcome, places, target)
@@ -788,9 +795,9 @@ def _carry_decisions(
                     "stop_decision_carried_across_edit",
                     "info",
                     f"{before.candidate_id}'s decision ({before.outcome.resolution}) is carried "
-                    f"across an edited line to {target}: its place fields -- name, settlement, "
-                    "category, at_km, kind -- are unchanged, and only its words or minutes "
-                    "differ.",
+                    f"across an edited line to {target}: the request's replaces names the "
+                    "edit, and its place fields -- name, settlement, category, at_km, kind -- "
+                    "are unchanged.",
                     {"from": before.candidate_id, "to": target, "line": fresh[target].reading.line},
                 )
             )

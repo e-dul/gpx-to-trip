@@ -1,0 +1,261 @@
+{
+  "run": "20261121T192906Z-single-day",
+  "converted": "Request versions v1-v5 of the run as a v1 record and four amendments (D-42). The run kept no amendment input: each is the difference between two versions, and each line's quotes are the words new at that version, split by hand from the joined stated.mandatory_stops.",
+  "record": {
+    "request": {
+      "title": "Bardo to Świdnica via Twierdza Srebrna Góra, one day",
+      "track": "example/single-day.gpx",
+      "start_date": "2026-11-22",
+      "days": 1,
+      "default_start_time": "09:00:00",
+      "start_time_overrides": {},
+      "time_zone": "Europe/Warsaw",
+      "limits": {
+        "preferred_distance_km": null,
+        "max_distance_km": null,
+        "max_ascent_m": null,
+        "max_day_duration_h": null,
+        "preferred_finish_time": null,
+        "max_finish_time": null
+      },
+      "rider": {
+        "avg_speed_kmh": 15.0,
+        "rest_minutes_per_hour": 5.0,
+        "rest_minutes_per_climb_step": null,
+        "meal_minutes": null
+      },
+      "preferences": {
+        "interests": [
+          "I prefer time outside and activity",
+          "exploring towns along path Śrebran Góra, Bielawa and Świdnica would be nice(I'm looking for your recomendations)"
+        ],
+        "interest_categories": [
+          "attraction",
+          "settlement",
+          "natural"
+        ],
+        "extra_categories": [],
+        "stop_preferences": [
+          "I prefer time outside and activity",
+          "With relaxing 15km/h avg speed there is no need for long breaks"
+        ],
+        "declined_places": [],
+        "resupply_every": null,
+        "break_every": null
+      },
+      "mandatory_stops": [
+        "guided tour in Twierdza Srebrna gora is a must",
+        "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply"
+      ],
+      "locked_decisions": [],
+      "spare_time_taken": [],
+      "notes": null
+    },
+    "stated": {
+      "start_date": "Tomorrow at 9:00",
+      "days": "@example/single-day.gpx (one track, one ride)",
+      "default_start_time": "Tomorrow at 9:00",
+      "rider.avg_speed_kmh": "With relaxing 15km/h avg speed",
+      "rider.rest_minutes_per_hour": "5min per hour of riding will be ok",
+      "preferences.interest_categories": "I prefer time outside and activity ... exploring towns along path Śrebran Góra, Bielawa and Świdnica would be nice"
+    },
+    "assumed": {
+      "time_zone": "The route is in Poland (Bardo to Świdnica); the rider named no zone."
+    },
+    "derived": {},
+    "open_questions": [],
+    "source": "conversation",
+    "released": [],
+    "quotes": {
+      "mandatory_stops": {
+        "guided tour in Twierdza Srebrna gora is a must": [
+          "guided tour in Twierdza Srebrna gora is a must."
+        ],
+        "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply": [
+          "Close to half point quick 20min stop for supplies will be required. Asked: 'Is the 20-min halfway supply stop your meal, or do you want a separate meal (project default 30 min)?' Reply: «ok make stop meal 30min, still a resupply»"
+        ]
+      },
+      "preferences.interests": {
+        "I prefer time outside and activity": [
+          "I prefer time outside and activity"
+        ],
+        "exploring towns along path Śrebran Góra, Bielawa and Świdnica would be nice(I'm looking for your recomendations)": [
+          "So exploring towns along path Śrebran Góra, Bielawa and Świdnica would be nice(I'm looking for your recomendations)"
+        ]
+      },
+      "preferences.stop_preferences": {
+        "I prefer time outside and activity": [
+          "I prefer time outside and activity"
+        ],
+        "With relaxing 15km/h avg speed there is no need for long breaks": [
+          "With relaxing 15km/h avg speed there is no need for long breaks"
+        ]
+      }
+    },
+    "replaces": []
+  },
+  "amendments": [
+    {
+      "request": {
+        "limits": {
+          "preferred_finish_time": "16:36:00"
+        }
+      },
+      "derived": {
+        "limits.preferred_finish_time": {
+          "from_words": [
+            "Before dusk, but not a hard requirement"
+          ],
+          "reasoning": "Civil dusk on 2026-11-22 on this route is 16:36, as propose-stages computed it (stages-v1 daylight, NOAA algorithm, open ground); 'not a hard requirement' makes it the preferred, not the max, finish."
+        }
+      }
+    },
+    {
+      "request": {
+        "mandatory_stops": [
+          "guided tour in Twierdza Srebrna gora is a must",
+          "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»)"
+        ]
+      },
+      "quotes": {
+        "mandatory_stops": {
+          "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»)": [
+            "Asked: 'Halfway meal: where? a) shop meal near half (abc km 29.6, Rabat km 31.2, Dino km 34.1); b) Bielawa, km 38 (59 %): Siesta, or Przystań. Tu by Jezioro Bielawskie km 39.9 - my recommendation; c) early in Srebrna Góra' Reply: «1. b»"
+          ]
+        }
+      },
+      "replaces": [
+        {
+          "field": "mandatory_stops",
+          "line": "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»)",
+          "replaces": "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply"
+        }
+      ]
+    },
+    {
+      "request": {
+        "mandatory_stops": [
+          "guided tour in Twierdza Srebrna gora is a must; 30 min",
+          "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»); Meal at Przystań. Tu by Jezioro Bielawskie (km 39.9), 30 min (accepted: «2. ok»)",
+          "+20 for something interesting close; Srebrna Góra village, km 22.8, 20 min (planner's pick for the rider's open choice)"
+        ]
+      },
+      "quotes": {
+        "mandatory_stops": {
+          "guided tour in Twierdza Srebrna gora is a must; 30 min": [
+            "Asked: 'Fortress tour: plan 90 min, your figure?' Reply: «30 min +20 for something interesting close»."
+          ],
+          "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»); Meal at Przystań. Tu by Jezioro Bielawskie (km 39.9), 30 min (accepted: «2. ok»)": [
+            "Asked: 'Meal at Przystań. Tu by Jezioro Bielawskie (km 39.9), 30 min, on the route; carry food as backup?' Reply: «2. ok»"
+          ],
+          "+20 for something interesting close; Srebrna Góra village, km 22.8, 20 min (planner's pick for the rider's open choice)": [
+            "«+20 for something interesting close»: the rider left the place open ('I'm looking for your recomendations'); the planner picked Srebrna Góra village, one of the towns the rider named, and told the rider it can be swapped."
+          ]
+        }
+      },
+      "replaces": [
+        {
+          "field": "mandatory_stops",
+          "line": "guided tour in Twierdza Srebrna gora is a must; 30 min",
+          "replaces": "guided tour in Twierdza Srebrna gora is a must"
+        },
+        {
+          "field": "mandatory_stops",
+          "line": "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»); Meal at Przystań. Tu by Jezioro Bielawskie (km 39.9), 30 min (accepted: «2. ok»)",
+          "replaces": "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»)"
+        }
+      ]
+    },
+    {
+      "request": {
+        "mandatory_stops": [
+          "guided tour in Twierdza Srebrna gora is a must; 30 min; Allocate 10min for Twierdza and Fort each",
+          "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»); Meal at Przystań. Tu by Jezioro Bielawskie (km 39.9), 30 min (accepted: «2. ok»)",
+          "+20 for something interesting close; Pałac w Krzyżowej, km 56.5, 20 min (planner's pick for «Find something between Bielawa and Świdnica»)",
+          "Fort Ostróg, 10 min; Allocate 10min for Twierdza and Fort each",
+          "for świdnica just plan walk around UNESCO church and City main square 60min, should be ok even after dusk"
+        ]
+      },
+      "quotes": {
+        "mandatory_stops": {
+          "guided tour in Twierdza Srebrna gora is a must; 30 min; Allocate 10min for Twierdza and Fort each": [
+            "Correction after plan v1: «most stops are planned in first ~22km, this is not right. Allocate 10min for Twierdza and Fort each. Find something between Bielawa and Świdnica.»"
+          ],
+          "+20 for something interesting close; Pałac w Krzyżowej, km 56.5, 20 min (planner's pick for «Find something between Bielawa and Świdnica»)": [
+            "Correction after plan v1: «most stops are planned in first ~22km, this is not right. Allocate 10min for Twierdza and Fort each. Find something between Bielawa and Świdnica.» -> Twierdza 10 min, Fort Ostróg 10 min as a rider stop, the +20 moved from Srebrna Góra village (planner's earlier pick, dropped) to Pałac w Krzyżowej (planner's pick between Bielawa and Świdnica)."
+          ],
+          "Fort Ostróg, 10 min; Allocate 10min for Twierdza and Fort each": [
+            "Correction after plan v1: «most stops are planned in first ~22km, this is not right. Allocate 10min for Twierdza and Fort each. Find something between Bielawa and Świdnica.»"
+          ],
+          "for świdnica just plan walk around UNESCO church and City main square 60min, should be ok even after dusk": [
+            "«for świdnica just plan walk around UNESCO church and City main square 60min, should be ok even after dusk»"
+          ]
+        }
+      },
+      "replaces": [
+        {
+          "field": "mandatory_stops",
+          "line": "guided tour in Twierdza Srebrna gora is a must; 30 min; Allocate 10min for Twierdza and Fort each",
+          "replaces": "guided tour in Twierdza Srebrna gora is a must; 30 min"
+        },
+        {
+          "field": "mandatory_stops",
+          "line": "+20 for something interesting close; Pałac w Krzyżowej, km 56.5, 20 min (planner's pick for «Find something between Bielawa and Świdnica»)",
+          "replaces": "+20 for something interesting close; Srebrna Góra village, km 22.8, 20 min (planner's pick for the rider's open choice)"
+        }
+      ]
+    }
+  ],
+  "expected_request": {
+    "title": "Bardo to Świdnica via Twierdza Srebrna Góra, one day",
+    "track": "example/single-day.gpx",
+    "start_date": "2026-11-22",
+    "days": 1,
+    "default_start_time": "09:00:00",
+    "start_time_overrides": {},
+    "time_zone": "Europe/Warsaw",
+    "limits": {
+      "preferred_distance_km": null,
+      "max_distance_km": null,
+      "max_ascent_m": null,
+      "max_day_duration_h": null,
+      "preferred_finish_time": "16:36:00",
+      "max_finish_time": null
+    },
+    "rider": {
+      "avg_speed_kmh": 15.0,
+      "rest_minutes_per_hour": 5.0,
+      "rest_minutes_per_climb_step": null,
+      "meal_minutes": null
+    },
+    "preferences": {
+      "interests": [
+        "I prefer time outside and activity",
+        "exploring towns along path Śrebran Góra, Bielawa and Świdnica would be nice(I'm looking for your recomendations)"
+      ],
+      "interest_categories": [
+        "attraction",
+        "settlement",
+        "natural"
+      ],
+      "extra_categories": [],
+      "stop_preferences": [
+        "I prefer time outside and activity",
+        "With relaxing 15km/h avg speed there is no need for long breaks"
+      ],
+      "declined_places": [],
+      "resupply_every": null,
+      "break_every": null
+    },
+    "mandatory_stops": [
+      "guided tour in Twierdza Srebrna gora is a must; 30 min; Allocate 10min for Twierdza and Fort each",
+      "Close to half point quick 20min stop for supplies will be required; ok make stop meal 30min, still a resupply; meal in Bielawa, km 38, at Siesta or by Jezioro Bielawskie (accepted: «1. b»); Meal at Przystań. Tu by Jezioro Bielawskie (km 39.9), 30 min (accepted: «2. ok»)",
+      "+20 for something interesting close; Pałac w Krzyżowej, km 56.5, 20 min (planner's pick for «Find something between Bielawa and Świdnica»)",
+      "Fort Ostróg, 10 min; Allocate 10min for Twierdza and Fort each",
+      "for świdnica just plan walk around UNESCO church and City main square 60min, should be ok even after dusk"
+    ],
+    "locked_decisions": [],
+    "spare_time_taken": [],
+    "notes": null
+  }
+}

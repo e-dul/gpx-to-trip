@@ -189,17 +189,6 @@ evidence and stay where they are:
       changes needing a quote. Compare the validated values instead.
       *V2?: it costs a refused call, seen once in the recorded runs, and no
       row of slice 9c holds it.*
-- [ ] [V1?] **A list field has one quote.** `stated` is a string per field, so each
-      amendment to `stop_preferences` or `interests` re-quoted the previous
-      version's words joined with " / ", built by script. Which quote stands
-      for which item is lost. Options: a quote per item, or `--amend`
-      appending to a list field's quote. `mandatory_stops` is slice 8e task
-      13's.
-      *V1?: widen slice 8e task 13 before it is built. Replayed on 0.27.0, the
-      V1 correction "start Day 2 at 10:00" dropped the quote for Day 1's
-      11:00, and a second lock the first lock's quote: `start_time_overrides`
-      and `locked_decisions` share the fault.*
-
 Not a tool gap, recorded so it is not re-found: `find-places-along-route`
 prints progress on stderr, and the run's one unreadable response was the
 coordinator merging the two streams.

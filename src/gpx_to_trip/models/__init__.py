@@ -93,9 +93,11 @@ from .ranking import (
     TopicRanking,
 )
 from .request import (
+    LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
     DailyLimits,
     Derivation,
+    LineReplacement,
     LockRelease,
     RequestAmendment,
     RequestRecord,
@@ -105,6 +107,7 @@ from .request import (
     SpareTimeTaken,
     StopRhythm,
     TripRequest,
+    list_items,
 )
 from .research import (
     CLAIMS,
@@ -185,6 +188,7 @@ __all__ = [
     "DEFAULT_BUDGET_NAME",
     "DEFAULT_RETRIEVAL_CAP",
     "DEFAULT_WORKER_QUOTAS",
+    "LIST_QUOTE_FIELDS",
     "MAX_LINE_CHARS",
     "MAX_LIST_ITEMS",
     "MAX_TEXT_CHARS",
@@ -221,6 +225,7 @@ __all__ = [
     "DayPlan",
     "Derivation",
     "FailedResearch",
+    "LineReplacement",
     "LockRelease",
     "ManifestDocument",
     "MergedCandidate",
@@ -288,6 +293,7 @@ __all__ = [
     "WorkerBrief",
     "WorkerResult",
     "candidate_id",
+    "list_items",
 ]
 
 

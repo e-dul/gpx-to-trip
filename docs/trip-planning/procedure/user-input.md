@@ -59,6 +59,11 @@ a semicolon, in the rider's words: "lunch in Bielawa; at the market square".
 A proposal the rider accepts is the proposal followed by their reply:
 "Przełęcz Wilcza 5 min (accepted: «ok for all smaller stops»)". The line stays
 text, and the words kept as given hold both the question asked and the reply.
+They are that line's own, beside its earlier ones: a line answered again is an
+edit of the line it was, its earlier words kept (D-99).
+
+A stop the rider locks ("exactly lock that") is locked by a lock line identical
+to its stop line; changing that stop afterwards needs their release (D-72).
 
 ## The rider's turn
 

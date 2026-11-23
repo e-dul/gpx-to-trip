@@ -62,6 +62,7 @@ from ..overpass import (
 from ..overpass_cache import FileCache, cache_key
 from ..places import CATEGORIES, CategoryResult, TagGroup, searched_categories
 from ..ranking import FUNNELS
+from ..request import line_successors
 from ..resolve import (
     Resolution,
     check_candidate,
@@ -909,6 +910,38 @@ def _previous_candidates(
     return read, previous
 
 
+def _line_successors(
+    command: str, run: Run, previous: StopCandidates | None, request_read: DocumentRead
+) -> dict[tuple[str, str], str] | Result:
+    """Where each line the previous stop candidates read went, by the request versions' edits.
+
+    The versions after the one ``previous`` read, up to the one this call
+    reads, each name the lines they edit (``replaces``, D-55). None between
+    them, or a version read that is not newer, follows nothing.
+    """
+    if previous is None or request_read.row is None:
+        return {}
+    rows = sorted(run.documents("request-record"), key=lambda row: row.get("number") or 0)
+    paths = [str(row.get("path")) for row in rows]
+    if previous.request_record not in paths or str(request_read.row.get("path")) not in paths:
+        return {}
+    start = paths.index(previous.request_record)
+    end = paths.index(str(request_read.row.get("path")))
+    records = []
+    for path in paths[start + 1 : end + 1]:
+        try:
+            text = (run.path / path).read_text(encoding="utf-8")
+            records.append(RequestRecord.model_validate_json(text))
+        except (OSError, ValueError) as exc:
+            return Result.input_error(
+                command,
+                "request_unreadable",
+                f"Could not read the request record {path}, whose edits say which line a "
+                f"decided stop is now: {exc}",
+            )
+    return line_successors(records)
+
+
 def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     command = "resolve-stops"
     run = open_run(args.run)
@@ -938,12 +971,17 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         return found_previous
     previous_read, previous = found_previous
 
+    successors = _line_successors(command, run, previous, request_read)
+    if isinstance(successors, Result):
+        return successors
+
     resolution = resolve_stops(
         readings.readings,
         trip,
         places,
         newer_request=_newer_request(run, request_read),
         previous=previous,
+        successors=successors,
         windows=_pass_windows(run, places_read),
     )
     return _write_candidates(

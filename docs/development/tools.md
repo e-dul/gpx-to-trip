@@ -307,7 +307,7 @@ options:
 
 - **Reads:** the agent's `stop-readings`, the request (`--request`), a pass (`--places`), the newest stop candidates
 - **Writes:** `stops/stop-candidates-v<N>.json`
-- **Decisions:** D-55, D-90
+- **Decisions:** D-55, D-72, D-90, D-99
 
 <!-- help:resolve-stops -->
 ```text
@@ -884,7 +884,7 @@ options:
 
 - **Reads:** a `request-record`, or a `request-amendment` with `--amend`; the run's newest version
 - **Writes:** `input/request-record-v<N>.json`
-- **Decisions:** D-42, D-53, D-54, D-69, D-72, D-81
+- **Decisions:** D-42, D-53, D-54, D-69, D-72, D-81, D-99
 
 <!-- help:save-request -->
 ```text

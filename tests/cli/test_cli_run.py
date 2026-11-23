@@ -522,7 +522,7 @@ def test_a_version_that_drops_a_lock_is_refused_and_writes_nothing(capsys, tmp_p
     lock = "lunch stays in the km 48 village"
     first = _record_document()
     first["request"] = {**first["request"], "locked_decisions": [lock]}
-    first["stated"] = {**first["stated"], "locked_decisions": lock}
+    first["quotes"] = {"locked_decisions": {lock: [lock]}}
     _run(capsys, "save-request", _write(tmp_path / "v1.json", first), "--run", run)
 
     code, envelope = _run(
@@ -556,7 +556,8 @@ def test_an_amendment_changes_only_what_it_names_and_each_change_carries_its_wor
         "limits": {"max_distance_km": 80.0, "max_day_duration_h": 8.0},
         "locked_decisions": [lock],
     }
-    first["stated"] = {**first["stated"], "locked_decisions": lock, "notes": "quiet roads"}
+    first["stated"] = {**first["stated"], "notes": "quiet roads"}
+    first["quotes"] = {"locked_decisions": {lock: [lock]}}
     code, saved = _run(capsys, "save-request", _write(tmp_path / "v1.json", first), "--run", run)
     assert code == EXIT_OK, saved
 
