@@ -719,6 +719,19 @@ Owner, 2026-11-18.
   the stretch and the change; it is put to the rider and undoes nothing. A
   settle onto another place of the same category takes nothing away, and a
   decline is a no to that place, not a removal.
+- **What a re-plan changed** (owner, 2026-11-22). `propose-stages` compares
+  each variant with every stop of the run's last saved plan, in each day's
+  issues. A stop is paired by what it is, never by `break_id`, which carries
+  the riding time: a rider's stop by its request line, a rule's by the A-18
+  window holding its old position. A place the plan held and the variant does
+  not is `planned_place_reapplicable` (info) inside a break's window, naming
+  the break, what it holds and its options, and `planned_place_out_of_reach`
+  (warning) outside every window; a rider's stop whose unchanged line holds
+  other minutes is `planned_stop_minutes_changed` (warning). These three are
+  asked before a selection. The rest — a rule break's minutes or position, a
+  stop with none in its window now, the day's end — is one `planned_day_changed` (info)
+  a day, told and never asked, since the day promises totals (D-14). A line
+  the rider changed has a new id and pairs with nothing.
 - **`settle_not_carried`**. `save-plan` reads each settle of an adjustment made
   against an earlier selection, which a plan built from the current selection
   never applies: `info` where a rider's stop now holds the place, `warning`
@@ -730,7 +743,11 @@ only shop before the meal, to a pond shore, and another let the
 rider's Platforma stop (km 24.0) absorb the rule rest at Rabat, the only shop
 between km 2 and 47; nothing said either. The same run's `adjustment-v1`
 settled `d1-rest-3.00h` on Dino; the rider's later Dino line absorbed that
-break, and plan v2 was built without the adjustment and without a word.
+break, and plan v2 was built without the adjustment and without a word. Its
+v1 with only the speed changed, 16 to 20 km/h, kept one settled place within
+reach, put two out of it and shortened the rider's Dino from 20 to 15 minutes;
+only `save-plan` would have said so, after the rider's choice. Comparing
+settles alone missed the minutes, and `break_id` changes with the speed.
 
 Rejected: refusing the change (the rider may want the pond); counting food and
 supplies as one service (a café is not the shop a rider needed); reading the

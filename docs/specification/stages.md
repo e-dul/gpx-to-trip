@@ -247,9 +247,14 @@ re-placed never lands on another:
 
 - **decline** a place: it leaves that day's candidates and the break is placed
   again without it, at its own minutes.
-- **settle** a break — a place or an area — to a chosen discovered place: the
-  break takes it at its own minutes, and its placement is a decision (D-40),
-  the cost and weight reported, nothing ranked.
+- **settle** a break — a place or an area — to a chosen discovered place
+  within A-18's reach of its mark, as a move: the break takes it at its own
+  minutes, and its placement is a decision (D-40), the cost and weight
+  reported, nothing ranked. A place further off is refused
+  (`settle_beyond_stretch`, `settle_outside_the_day`), a meal's, an area's and
+  a researched place's alike: it is the rider's line with its minutes, after
+  their yes. A recorded run settled a km 21.6 rest onto km 82.7 with no word,
+  the longest gap between stops going from 24.7 to 38.4 km.
 - **move** a break to a kilometre within A-18's reach of its mark, placed again
   from there at its own minutes (D-65).
 
@@ -309,8 +314,9 @@ fact (D-54); migrating old runs (D-48); and a duplicate-stop check in
 `propose-stages` and `adjust-variant` return `spare_time` per variant: for each
 day, the deadline, `day_end_time`, the buffer, the room and an outcome.
 
-- **The deadline is the whole day's**: the rider's `max_finish_time` (D-74),
-  or the day's start plus `max_day_duration_h`, the nearer where both are set,
+- **The deadline is the whole day's**: the nearest of the rider's
+  `preferred_finish_time`, `max_finish_time` (D-74) and the day's start plus
+  `max_day_duration_h`, each stated or worked out from their words (D-69),
   against `day_end_time`, which holds the buffer and time off the bike at
   either end (D-39) — an activity after the ride is still the rider's time.
   Neither set, no deadline and no entry.
@@ -352,7 +358,9 @@ candidates). The buffer is a figure the plan already carries, so the threshold
 fits no constant to a route.
 
 Rejected: a margin threshold of its own (a constant fitted to one route); the
-agent filling the room by itself (*how much a day holds is the rider's*); a
+agent filling the room by itself (*how much a day holds is the rider's*); the
+hard limits alone (owner, 2026-11-22: a recorded run ended 106 and 78 minutes
+before the rider's soft 17:00, and its `spare_time` was empty); a
 `validate-plan` check (a lesson is not a check by default); a separate
 question per day (one exchange, §4.1).
 
@@ -371,10 +379,17 @@ minutes between the polar circles.
   that day's issues (D-02c), and a request track that cannot be read is
   `request_track_unreadable`, a warning: a recorded run's proposal was `ok`
   with the reason in the stage document alone.
-- **`finish_after_dusk`, a warning**, where the riding day's `finish_time`,
-  buffer included, is after civil dusk. Whether a day has to end in daylight is
-  not decided (docs/plan/engineering.md § *Daylight*), and an unstated rule is
-  not a hard limit.
+- **`finish_after_dusk`, an info**, where the riding day's `finish_time`,
+  buffer included, is after civil dusk, carrying the finish, civil dusk and
+  sunset.
+- **Daylight is a hint, not a limit** (owner, 2026-11-22): a day need not end
+  in daylight, and no check re-reads it. The agent gives it from those figures
+  as a hint the rider may adjust the plan by — never from memory, never as a
+  question or a choice of finish: "Your riding ends at 16:45 with the buffer,
+  after dusk at 16:36 (sunset 15:59). An earlier start or lights, if you'd
+  rather finish in daylight." What the rider says about daylight stays in their
+  words, in the request's `notes`, and the agent weighs it; no finish time or
+  other typed value is derived from it.
 - **`TripRequest.time_zone`** is an IANA name, refused where the system knows no
   such zone. The agent assumes it from the route's country, labelled, unless
   the rider names it.
@@ -383,9 +398,14 @@ Reason: three recorded runs printed a sunset from
 model knowledge ("about 15:50", "dark around 16:00"), the one kind of figure the
 skill forbids, because nothing in a run held one. Sun times follow from a
 position and a date, so they are code's (owner, 2026-11-16), and a weather
-service is not needed for them.
+service is not needed for them. The hint: in two recorded runs the planner
+raised the sun at §1 from memory and offered dusk as a finish, and the reply
+became a worked-out `preferred_finish_time` the rider then disowned ("I said
+soft 17:00 nothing about dusk").
 
-Rejected: a time zone derived from the track by a dependency (timezonefinder),
+Rejected: daylight as a typed limit (`finish_before_dusk`), which turns a
+preference given in prose into a figure the rider never stated; a time zone
+derived from the track by a dependency (timezonefinder),
 which the owner declined for a request field; a fixed UTC offset, wrong across
 a daylight-saving change; sun times from a weather service, which would vanish
 whenever the service is absent.

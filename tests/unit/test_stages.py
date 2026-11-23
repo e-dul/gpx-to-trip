@@ -313,6 +313,46 @@ def test_a_finish_time_is_the_deadline_the_room_is_measured_to():
     assert entry["outcome"] == "ask"
 
 
+def test_a_preferred_finish_alone_is_a_deadline():
+    """Run 2: a soft 17:00 with the day ending 15:14 gave an empty spare_time (D-68)."""
+    variant, _ = _one_day()
+    end = time.fromisoformat(variant.days[0].schedule["day_end_time"])
+    finish = time(end.hour + 2, end.minute)
+
+    (entry,) = spare_time(variant, DailyLimits(preferred_finish_time=finish))
+
+    assert entry["deadline"] == finish.isoformat(timespec="minutes")
+    assert (entry["room_minutes"], entry["outcome"]) == (120, "ask")
+
+
+def test_the_nearest_of_the_three_deadlines_is_read():
+    """Preferred, maximum and the duration limit, the nearest whichever it is (D-68)."""
+    variant, _ = _one_day()
+    schedule = variant.days[0].schedule
+    end = time.fromisoformat(schedule["day_end_time"])
+    start = time.fromisoformat(schedule["start_time"])
+    hours = (end.hour - start.hour) + (end.minute - start.minute) / 60.0
+
+    nearest = {
+        "preferred": DailyLimits(
+            preferred_finish_time=time(end.hour + 1, end.minute),
+            max_finish_time=time(end.hour + 3, end.minute),
+            max_day_duration_h=hours + 2.0,
+        ),
+        "max": DailyLimits(
+            preferred_finish_time=time(end.hour + 3, end.minute),
+            max_finish_time=time(end.hour + 1, end.minute),
+        ),
+        "duration": DailyLimits(
+            preferred_finish_time=time(end.hour + 3, end.minute),
+            max_day_duration_h=hours + 1.0,
+        ),
+    }
+    for limits in nearest.values():
+        (entry,) = spare_time(variant, limits)
+        assert entry["room_minutes"] == 60, limits
+
+
 def test_no_duration_limit_is_no_deadline():
     variant, request = _one_day()
 
@@ -700,7 +740,8 @@ def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
 def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
     """Route 2: Dino settled 705 m off the track raised nothing (D-86)."""
     context = StopContext(
-        _discovered(_food(40.3, 1, name="Bar"), _food(46.0, 3, name="Far", offset_m=5500.0))
+        # Inside the meal's window (km 40, 15 riding minutes either side), far off the track.
+        _discovered(_food(40.3, 1, name="Bar"), _food(44.0, 3, name="Far", offset_m=5500.0))
     )
     named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
 
@@ -722,8 +763,9 @@ def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
 
 def test_a_stop_after_a_detour_arrives_later_by_that_detour():
     """A recorded run: Pałac Kornów read 13:11, 13:14 with the earlier detours."""
-    near = StopContext(_discovered(_food(46.0, 3, name="Near", offset_m=50.0)))
-    far = StopContext(_discovered(_food(46.0, 3, name="Far", offset_m=5500.0)))
+    # Inside the meal's window (km 40, 15 riding minutes either side).
+    near = StopContext(_discovered(_food(44.0, 3, name="Near", offset_m=50.0)))
+    far = StopContext(_discovered(_food(44.0, 3, name="Far", offset_m=5500.0)))
     clock = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
     arrivals = {}
     for label, context in (("near", near), ("far", far)):
@@ -1058,14 +1100,17 @@ def test_a_day_carries_the_suns_times_on_its_date():
     assert "finish_after_dusk" not in {v["code"] for v in schedule["violations"]}
 
 
-def test_riding_past_civil_dusk_is_a_warning():
-    """Route 2: the report could only say "dark around 16:00" from memory."""
+def test_riding_past_civil_dusk_is_a_hint_with_the_three_times():
+    """Daylight is a hint, never a limit (D-75): the info carries what the agent words."""
     schedule = _daylight_day(140, date(2026, 11, 16))
 
     (issue,) = [v for v in schedule["violations"] if v["code"] == "finish_after_dusk"]
-    assert issue["severity"] == "warning"
+    assert issue["severity"] == "info"
     assert issue["detail"]["finish_time"] == schedule["finish_time"]
     assert issue["detail"]["civil_dusk"] < schedule["finish_time"]
+    assert issue["detail"]["civil_dusk"] == schedule["daylight"]["civil_dusk"]
+    assert issue["detail"]["sunset"] == schedule["daylight"]["sunset"]
+    assert "lights" not in issue["message"] and "?" not in issue["message"]
 
 
 def test_the_suns_times_are_unknown_without_a_zone_a_date_or_a_track():

@@ -1,4 +1,4 @@
-# Procedure — The request and its corrections
+# Procedure — The request
 
 A topic of the trip-planning procedure; [index.md](index.md) holds what every step
 needs and the table of steps.
@@ -21,8 +21,10 @@ needs and the table of steps.
   recorded with the words that implied them; what is missing, and whether a gap
   is critical enough to ask about or small enough to carry a labelled
   assumption; whether the request is coherent enough to proceed at all.
-- **Not settled here:** where a named stop or a locked decision sits on the
-  route (§3.1), and the day count — whether it is derived here or whether a count
+- **Not settled here:** the sun's times, which are computed with the days
+  (§4): daylight is not raised here or asked about, and what the rider says of
+  it is kept in their words, never made a finish time (D-75); where a named
+  stop or a locked decision sits on the route (§3.1), and the day count — whether it is derived here or whether a count
   the request fixed can be satisfied at all (§4).
 - **Done when:** every limit is marked preference or hard, every riding day
   has a start time and a date, every mandatory stop and locked decision is
@@ -56,26 +58,3 @@ start date shifts every day's date and nothing else (A-11).
 
 Whether the request is satisfiable at all is not decided here; it falls out of
 §4's variants (D-57).
-
-## 10. Handle corrections
-
-- **Takes:** the user's requested change and the current plan version.
-- **Gives:** a new plan version; what changed and why; what was preserved; the
-  conflicts the change exposed; and revalidation of everything it affected.
-- **Code owns:** versioning rather than overwriting, and revalidating affected
-  results.
-- **Agent owns:** what the change means, which parts of the plan it touches,
-  how far back to re-enter the procedure, what can be preserved as it was, and
-  saying what differs from the previous version (D-95); putting a day the
-  change leaves under the effort floor to the rider, as §4.1 does (D-14).
-- **Not settled here:** a lock or hard constraint is never overridden to make a
-  requested change fit; the conflict is exposed instead, and the user decides.
-- **Done when:** a new plan version exists and the previous one is retained.
-  What changed, what was preserved as it was, and what the change exposed
-  are stated, and everything the change affected has been revalidated. No
-  lock or hard constraint was overridden to make the change fit, and every
-  lock the amended request no longer carries was released in the rider's
-  words (D-72).
-
-Re-enter the procedure at the earliest step the change affects, with the
-amended request, and carry forward what the change does not touch (R-06).

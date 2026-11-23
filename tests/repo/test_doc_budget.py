@@ -56,7 +56,8 @@ KEY_DOCUMENT_LINES = {
     # (2026-11-21, 1,198 lines before).
     "docs/trip-planning/procedure/index.md": 226,
     "docs/trip-planning/procedure/places.md": 87,
-    "docs/trip-planning/procedure/request.md": 100,
+    "docs/trip-planning/procedure/request.md": 63,  # §10 moved out (2026-11-23)
+    "docs/trip-planning/procedure/corrections.md": 37,
     "docs/trip-planning/procedure/research.md": 178,
     "docs/trip-planning/procedure/route.md": 44,
     "docs/trip-planning/procedure/stages.md": 133,

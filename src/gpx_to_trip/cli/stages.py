@@ -10,6 +10,7 @@ from typing import Any
 from .. import research
 from ..models import (
     MergedCandidates,
+    Plan,
     RequestRecord,
     StageAdjustment,
     StageProposal,
@@ -17,6 +18,7 @@ from ..models import (
     StopCandidates,
     TripRequest,
 )
+from ..replan import changes_from_plan
 from ..result import Issue, Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import DocumentRead, Run, document_read, inputs_outside, open_run
@@ -189,6 +191,27 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
     issues = [*proposed.issues, *notes, *containment]
     if locate is None:
         issues.append(track_unreadable(request.track))
+    # Against the plan the rider last saw, where there is one: what each variant
+    # moved, shrank or took away is in its days' issues before a selection (D-89).
+    plan_read = document_read(run, "plan")
+    if plan_read.path is not None:
+        try:
+            saved = Plan.model_validate_json(plan_read.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            issues.append(
+                Issue(
+                    code="plan_unreadable",
+                    severity="warning",
+                    message=(
+                        f"The last saved plan {_relative(plan_read)} could not be read, so no "
+                        f"variant is compared with it: {str(exc).splitlines()[0]}"
+                    ),
+                    detail={"plan": _relative(plan_read)},
+                )
+            )
+        else:
+            lines = {c.candidate_id for c in candidates}
+            variants = [changes_from_plan(saved, v, proposed.view, pacing, lines) for v in variants]
 
     proposal = StageProposal(
         request_record=_relative(request_read) or str(request_read.path),

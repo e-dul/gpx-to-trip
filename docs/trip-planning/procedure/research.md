@@ -24,7 +24,8 @@ needs and the table of steps.
   (D-14), which places nothing.
 - **Agent owns:** proposing the selection from the ranking, said in the
   rider's terms; putting each day below the effort floor to the rider in the
-  words D-14 gives; reading the answer into the request. The rider narrows it
+  words D-14 gives; telling a day that ends after dusk as D-75's hint, never a
+  question; reading the answer into the request. The rider narrows it
   and adds to it.
 - **Not settled here:** no research is spent, and no time is filled — where
   spare time goes is §6's.

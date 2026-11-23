@@ -1104,7 +1104,7 @@ def adjust_variant(
     the variant and the pass do not hold: the set is applied whole or not at all.
     """
     issues: list[Issue] = []
-    places = {(p.osm_type, p.osm_id) for p in context.discovered.places}
+    places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
     # A day's end_km is the bin's own end, rounded as DayPlan records it.
     index_at = {round(b.to_km, 3): i for i, b in enumerate(view)}
     split = tuple(index_at[round(day.end_km, 3)] for day in variant.days[:-1])
@@ -1139,7 +1139,9 @@ def adjust_variant(
         number, rule_stop = located[adjustment.break_id]
         by_day.setdefault(number, []).append(adjustment)
         if adjustment.action == "move":
-            issue = _move_issue(adjustment, number, rule_stop, spans, pacing)
+            issue = _window_issue(
+                adjustment, float(adjustment.at_km or 0.0), number, rule_stop, spans, pacing
+            )
             if issue is not None:
                 issues.append(issue)
             continue
@@ -1156,6 +1158,12 @@ def adjust_variant(
                 )
             )
             continue
+        if adjustment.action == "settle":
+            place = places[(adjustment.osm_type, adjustment.osm_id)]
+            issue = _window_issue(adjustment, place.at_km, number, rule_stop, spans, pacing)
+            if issue is not None:
+                issues.append(issue)
+                continue
         minutes = float(rule_stop.get("duration_min") or 0.0)
         if (
             adjustment.action == "settle"
@@ -1258,37 +1266,41 @@ def _adjustment_words(adjustment: BreakAdjustment) -> str:
     return f"break {adjustment.break_id} was settled on {adjustment.osm_type}/{adjustment.osm_id}"
 
 
-def _move_issue(
+def _window_issue(
     adjustment: BreakAdjustment,
+    to_km: float,
     number: int,
     rule_stop: Mapping[str, Any],
     spans: Mapping[int, Span],
     pacing: TripPacing,
 ) -> Issue | None:
-    """Why a ``move`` cannot be applied, or None where it can (D-65).
+    """Why a ``move`` or a ``settle`` cannot be applied, or None where it can (D-60, D-65).
 
-    A move stays inside the day and within A-18's riding minutes either side of
-    the break's mark: further than that changes where the day's time goes,
-    which is a request change, not an adjustment (D-60).
+    The break goes to ``to_km`` -- the move's kilometre, the settled place's --
+    which stays inside the day and within A-18's riding minutes either side of
+    the break's mark, a meal's, an area's and a researched place's alike:
+    further than that changes where the day's time goes, which is a request
+    change, not an adjustment. A place further off is the rider's line with
+    its minutes, after their yes.
     """
+    action = adjustment.action
     where = {"break_id": adjustment.break_id}
     span = spans.get(number)
     mark = rule_stop.get("after_h")
-    to_km = float(adjustment.at_km or 0.0)
     if span is None or not isinstance(mark, int | float):
         return Issue(
-            code="move_unplaceable",
+            code=f"{action}_unplaceable",
             severity="error",
             message="The break has no riding-time mark to move it from.",
             detail=where,
         )
     if not span.from_km <= to_km <= span.to_km:
         return Issue(
-            code="move_outside_the_day",
+            code=f"{action}_outside_the_day",
             severity="error",
             message=(
                 f"km {to_km:g} is outside day {number} (km {span.from_km:g}-"
-                f"{span.to_km:g}); a break moves inside its day."
+                f"{span.to_km:g}); a break stays inside its day."
             ),
             detail={**where, "at_km": to_km},
         )
@@ -1298,12 +1310,13 @@ def _move_issue(
     if reached is None or abs(reached - float(mark)) > AREA_STRETCH_H + 1e-6:
         minutes = None if reached is None else round(abs(reached - float(mark)) * 60.0, 1)
         return Issue(
-            code="move_beyond_stretch",
+            code=f"{action}_beyond_stretch",
             severity="error",
             message=(
-                f"km {to_km:g} is {minutes} riding minutes from the break's mark; a move "
+                f"km {to_km:g} is {minutes} riding minutes from the break's mark; a {action} "
                 f"stays within {AREA_STRETCH_H * 60:.0f} (A-18). Further than that changes "
-                "where the day's time goes, which is the rider's, as a request change."
+                "where the day's time goes, which is the rider's: a request line with its "
+                "minutes, after their yes."
             ),
             detail={**where, "at_km": to_km, "minutes": minutes},
         )
@@ -1313,9 +1326,10 @@ def _move_issue(
 def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any]]:
     """Each day's room before its deadline, and whether the rider is asked about it.
 
-    The deadline is the whole day's: the rider's ``max_finish_time``, or the
-    day's start plus ``max_day_duration_h``, the nearer where both are set,
-    against the time the rider is free -- ``day_end_time``, which holds time off
+    The deadline is the whole day's, the nearest of the rider's
+    ``preferred_finish_time``, ``max_finish_time`` and the day's start plus
+    ``max_day_duration_h``, whether stated or worked out from their words
+    (D-69), against the time the rider is free -- ``day_end_time``, which holds time off
     the bike at either end (D-39) and the buffer -- because an activity after
     the ride is still the rider's time. The room is what is left with the
     buffer included, and the buffer is also the threshold (D-68): room of at
@@ -1324,14 +1338,15 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
     and the report may suggest a use for it. No constant is fitted to a route.
 
     Nothing is returned without a finish time or a duration limit -- a deadline nobody stated
-    is not invented -- nor for a day with no room, whose verdict is the limit
-    check's.
+    is not invented -- nor for a day with no room, whose verdict is the
+    limit checks'.
 
     Each entry lists the day's labelled windows (D-83), the one the day ends in
     first, so the agent proposes where the minutes go -- "20 min in Świdnica" --
     against the room it lists (D-68).
     """
-    if limits.max_day_duration_h is None and limits.max_finish_time is None:
+    finishes = (limits.preferred_finish_time, limits.max_finish_time)
+    if limits.max_day_duration_h is None and all(finish is None for finish in finishes):
         return []
     found = []
     for day in variant.days:
@@ -1339,16 +1354,16 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
         total, buffer = schedule.get("total_time_h"), schedule.get("buffer_h")
         if total is None or buffer is None:
             continue
-        # The hours from the day's start to its deadline: the finish time the
-        # rider gave where there is one (D-74), else the start plus the
-        # duration limit, and the nearer of the two where both are set.
+        # The hours from the day's start to its deadline: each finish time the
+        # rider gave (D-74) and the duration limit, the nearest of them.
         windows = [
             hours
             for hours in (
                 limits.max_day_duration_h,
-                None
-                if day.start_time is None
-                else finish_window_h(limits.max_finish_time, day.start_time),
+                *(
+                    None if day.start_time is None else finish_window_h(finish, day.start_time)
+                    for finish in finishes
+                ),
             )
             if hours is not None
         ]
@@ -1396,16 +1411,15 @@ Locate = Callable[[float], "tuple[float, float] | None"]
 def with_daylight(
     variant: StageVariant, request: TripRequest, locate: Locate | None
 ) -> StageVariant:
-    """Each day with the sun's times on its date, and a warning where it ends after dusk.
+    """Each day with the sun's times on its date, and an info where it ends after dusk.
 
     ``schedule.daylight`` holds sunrise at the day's start and sunset and the
     end of civil twilight at its end, in the request's ``time_zone`` (A-03,
     computed by :func:`clock.sun_times`). Riding that ends after civil dusk is
-    ``finish_after_dusk``, a warning: whether a day has to end in daylight is
-    not decided (D-75), and an unstated rule
-    is not a hard limit. ``finish_time`` is read, the riding day's end with its
-    buffer, so the warning is the cautious reading; a walk after the ride is
-    off the bike and not counted.
+    ``finish_after_dusk``, an info carrying the finish, civil dusk and sunset:
+    a hint the rider may adjust the plan by, worded by the agent, and no limit
+    (D-75). ``finish_time`` is read, the riding day's end with its buffer, the
+    cautious reading; a walk after the ride is off the bike and not counted.
 
     Unknown, never guessed, where a figure it rests on is missing: no
     ``time_zone``, no date, no track position, or a sun that does not set.
@@ -1467,12 +1481,11 @@ def _day_daylight(
     return reading, [
         Issue(
             code="finish_after_dusk",
-            severity="warning",
+            severity="info",
             message=(
                 f"Day {day.day}'s riding ends at {finish}, buffer included, after civil dusk "
                 f"at {clock(dusk)} (sunset {clock(evening.sunset)}) at km {day.end_km:.1f} on "
-                f"{on.isoformat()}. The last stretch is ridden in the dark unless the buffer "
-                "goes unused: lights, or an earlier start."
+                f"{on.isoformat()}."
             ),
             detail={
                 "day": day.day,

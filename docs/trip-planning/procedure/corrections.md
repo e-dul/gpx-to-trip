@@ -1,0 +1,37 @@
+# Procedure — Corrections
+
+A topic of the trip-planning procedure; [index.md](index.md) holds what every step
+needs and the table of steps. A correction can reach every other step, so it is
+a topic of its own rather than the request's.
+
+## 10. Handle corrections
+
+- **Takes:** the user's requested change and the current plan version.
+- **Gives:** a new plan version; what changed and why; what was preserved; the
+  conflicts the change exposed; and revalidation of everything it affected.
+- **Code owns:** versioning rather than overwriting, revalidating affected
+  results, and comparing a new proposal with the last saved plan stop by
+  stop: which places it no longer holds and whether a break still reaches
+  each, which of the rider's stops hold other minutes, and the rest (D-89).
+- **Agent owns:** what the change means, which parts of the plan it touches,
+  how far back to re-enter the procedure, what can be preserved as it was, and
+  saying what differs from the previous version (D-95); putting a day the
+  change leaves under the effort floor to the rider, as §4.1 does (D-14).
+  Before a selection, asking which planned stops the rider keeps where a place
+  the plan held is lost or out of reach, or a stop of theirs changed its
+  minutes, with the alternatives — a stop of their own with minutes among
+  them — and telling the rest. A change the rider has just stated is not
+  asked back, and the question ends the turn.
+- **Not settled here:** a lock or hard constraint is never overridden to make a
+  requested change fit; the conflict is exposed instead, and the user decides.
+- **Done when:** a new plan version exists and the previous one is retained.
+  What changed, what was preserved as it was, and what the change exposed
+  are stated; every place the last plan held that the new proposal does not,
+  and every stop of the rider's whose minutes it changed, was put to the rider
+  before a selection; and everything the change affected has been revalidated. No
+  lock or hard constraint was overridden to make the change fit, and every
+  lock the amended request no longer carries was released in the rider's
+  words (D-72).
+
+Re-enter the procedure at the earliest step the change affects, with the
+amended request, and carry forward what the change does not touch (R-06).

@@ -244,16 +244,6 @@ does not say is how far that sharpens: only as far as the mapped hours go,
 *two of three mapped as open at 12:40, one unmapped*, and never further.
 *V1: a bound already in force, which slices 10 and 11 answer to.*
 
-### Daylight
-
-Each day carries sunrise, sunset and civil dusk at its ends on its date, and
-riding that ends after civil dusk is `finish_after_dusk`, a warning (D-75,
-`clock.sun_times`). What is left:
-
-- [ ] [V1] **Decided, not built: slice 8e task 8.** A day need not end in daylight,
-      the warning becomes a hint and `validate-plan` does not re-check it.
-      That task amends D-75, which cites this section, and deletes it.
-
 ## What a day's stop time may contain
 
 What a day's stop time is for, and what may be counted inside it. D-38, D-39

@@ -374,6 +374,9 @@ without a word). Judgement; nothing checks it.
   where is your proposal at step 5c, from the entry's labelled `windows`, the
   one the day ends in first. `suggest` is not asked about; the report
   says what that room could go to.
+- **Each day whose `issues` carry `finish_after_dusk`** (info): tell it as
+  D-75's hint from its figures, asking nothing. What the rider says about
+  daylight goes to `notes` in their words, never a `limits` field.
 - **Each day whose `issues` carry `stop_time_below_effort_floor`**: tell the
   rider as D-14 says, from its `detail` (breaks when `shortfall_minutes` is
   above 0, each of `meals`). More time is a stop line, `break_every.minutes`
@@ -574,7 +577,9 @@ than the stop: put it to the rider; their yes keeps it with the time counted.
 
   `only_service_removed` (warning, D-89) is a move or settle that took a break
   off a stretch's only shop or food place: put it to the rider before
-  `save-plan`, or undo it.
+  `save-plan`, or undo it. A settle, like a move, reaches only A-18's window
+  around the break's mark (`settle_beyond_stretch`): a place further off is a
+  request line with its minutes, after the rider's yes (D-60).
 
 - **Where a day's time is spent is yours; how much a day holds is the
   rider's** (D-60). A visit settled at a break takes the break's minutes. Give
@@ -706,7 +711,7 @@ The buffer's meaning is said only on a day whose `spare_time` outcome is
 
 **Sun times come from the plan, weather from nowhere yet.** Each day's
 `schedule.daylight` holds sunrise, sunset and civil dusk (D-75): quote those,
-with their method, and `finish_after_dusk` where a day has it. Where it is
+with their method, and a day's `finish_after_dusk` as D-75's hint. Where it is
 `known: false`, say why and name no time. Weather is not checked (procedure
 § V1 boundaries): one verification task, "check the forecast for <date>".
 
@@ -717,7 +722,13 @@ for is §10 inside this run: a request change is a new `save-request`, then
 whatever it reaches — `resolve-stops`, `propose-stages`, `select-variant`,
 `adjust-variant` — and a new plan version, validated and reported again; the
 previous version stays. A new `stop_time_below_effort_floor` is put to the
-rider as at step 4.1. Close only on their acceptance, or as `abandoned`
+rider as at step 4.1. Before `select-variant`, read each variant's days for
+the last saved plan's stops (D-89): `planned_place_reapplicable`,
+`planned_place_out_of_reach` and `planned_stop_minutes_changed` are asked —
+which planned stops they keep, with the break's options and a stop of their
+own with minutes among them, and the question ends the turn; a
+`planned_day_changed` is told. A change the rider has just stated is not
+asked back. A kept re-applicable place is a `settle` on the break it names. Close only on their acceptance, or as `abandoned`
 saying where it stopped (procedure § Working notes).
 
 ```bash

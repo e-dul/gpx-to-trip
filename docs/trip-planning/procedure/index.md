@@ -120,7 +120,8 @@ route is still open — see docs/specification/index.md §6.
 ## Procedure
 
 Each step is in the file of its topic, the same topics as
-docs/specification/. Read the file of the step at hand.
+docs/specification/, and corrections, which can reach every other step. Read
+the file of the step at hand.
 
 | Step | File |
 |---|---|
@@ -135,7 +136,7 @@ docs/specification/. Read the file of the step at hand.
 | §7 Review the trip as a whole | [validation.md](validation.md) |
 | §8 Validate | [validation.md](validation.md) |
 | §9 Save and report | [validation.md](validation.md) |
-| §10 Handle corrections | [request.md](request.md) |
+| §10 Handle corrections | [corrections.md](corrections.md) |
 
 ## Working notes
 

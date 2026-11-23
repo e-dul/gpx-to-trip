@@ -548,7 +548,7 @@ What a review has to settle, together rather than one rule at a time:
   budget behind it would take time from earlier breaks or exceed the budget.
 - **What else bears on it**: a final climb (the excluded hour's climbing is
   exactly what a late break would rest), the day's finish against daylight
-  (docs/plan/engineering.md § *Daylight*), and D-85 — the budget is a floor, so a late break the rider
+  (a hint, never a limit: D-75), and D-85 — the budget is a floor, so a late break the rider
   wants is already allowed above it.
 - **What it changes**: every day's budget and finish time, and so every limit
   verdict in `propose-stages` and `validate-plan`; D-14, D-39, A-12 and the

@@ -281,8 +281,8 @@ a start and a finish.
   a limit respected. Six recorded plans were rechecked
   1.7–14.4 min short of their own day, and a day ending 16:47 passed a 16:15
   maximum with its buffer removed.
-- **The deadline `spare_time` reads** (D-68 amended): the finish time where one
-  is set, the nearer of it and the duration limit where both are.
+- **The deadline `spare_time` reads** (D-68): the nearest of the preferred
+  finish, the maximum finish and the duration limit.
 - **The split and the fewest days** read day 1's start against
   `max_finish_time`, as an estimate; each day's own start is what its schedule
   checks.

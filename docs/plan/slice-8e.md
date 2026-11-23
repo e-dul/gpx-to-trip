@@ -1,13 +1,13 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: groups 1–2 built** (package 0.27.0; § Group 1 as built, § Group 2
-as built). Group 2 was reopened on 2026-11-22 and its design decided and
-built on 2026-11-23 (owner). Opened 2026-11-22 (owner). Its scope and designs
-were decided (owner, 2026-11-22, after each task was checked against the code
-and replayed; task 18 added the same day). Task 19 was added later that day
-as critical (owner), its design open. It runs before slice 9, so the
-benchmark does not record these faults as expected behaviour. Its place in
-the sequence is PLAN.md § Slice order.
+**Status: groups 1–3 built** (package 0.28.0; § Group 1, 2 and 3 as built).
+Group 2 was reopened on 2026-11-22 and its design decided and built on
+2026-11-23 (owner); group 3 was built the same day. Opened 2026-11-22
+(owner). Its scope and designs were decided (owner, 2026-11-22, after each
+task was checked against the code and replayed; task 18 added the same day).
+Task 19 was added later that day as critical (owner), its design open. It
+runs before slice 9, so the benchmark does not record these faults as
+expected behaviour. Its place in the sequence is PLAN.md § Slice order.
 
 ## Why it is a slice
 
@@ -128,8 +128,9 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
 
    *Done when*, under test or replay: run 3's proposal after request v5 holds
    Fort Ostróg and Twierdza both at 10 min, the day ending 16:39, with no
-   floor finding; run 2's at stages v3 keeps the Zawonia meal at 20; a stated
-   0 stands through a fold and under a rhythm; a snack does not take the meal;
+   floor finding; run 2's at stages v3 holds Dino in Zawonia at its own
+   reading's 15 over `meal_minutes` 20; a stated 0 stands through a fold and
+   under a rhythm; a snack does not take the meal;
    and a shortfall's message names no stop.
 5. **The compact day carries its issues and daylight** (G-2, T-1). `day_rows`
    serves `propose-stages` and `adjust-variant`.
@@ -228,12 +229,16 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
    - What the rider says about daylight stays prose, in their words
      (`notes`), and the agent weighs it. No finish time or other typed value
      is derived from it, and no check reads it.
-   - `finish_after_dusk` drops from warning to info, worded as the hint.
+   - `finish_after_dusk` drops from warning to info, carrying the finish, civil
+     dusk and sunset. The hint's words are D-75's, and the procedure's step
+     binds the agent to them, as D-14 does for the floor (owner, 2026-11-23:
+     code gives facts, the agent words them).
    - This answers engineering.md § *Daylight*'s open question: a day need not
      end in daylight, and `validate-plan` does not re-check it. D-75 is
      amended, the skill follows, and that section is deleted.
 
-   *Done when* D-75 holds the rule, the severity is under test, and a driven
+   *Done when* D-75 holds the rule, the severity and the three times are under
+   test, and a driven
    run in which the rider mentions dusk records their words, no finish time
    from them and no question about daylight.
 9. **A meal line without minutes takes the meal's length** (X-09; owner,
@@ -249,18 +254,22 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     (X-16, N-4).
     - `propose-stages` compares each variant with every stop of the last saved
       plan: place, position and minutes. Before a first plan there is nothing
-      to compare, and `save-plan`'s `settle_not_carried` stays. How two stops
-      with no place are paired is the build's, under the picnic case below.
+      to compare, and `save-plan`'s `settle_not_carried` stays. A rider's stop
+      is paired by its request line; a rule stop by the A-18 window that holds
+      its old position, the test re-applying uses, and one with no such window
+      is lost (owner, 2026-11-23).
     - A place a variant no longer holds is read by the window (A-18), never by
       `break_id`, which carries the riding time and changes with the speed:
       inside a break's window it can be re-applied (info, naming the break and
       what it holds now), outside every window it is out of reach (warning).
     - An affected break's options, A-18's best three, are in the response:
       `query-break` needs a selection and the question comes before one.
-    - **The rider is asked before `select-variant`**, only where something
-      moved, shrank or was lost: which planned stops are kept, with the
-      alternatives, a stop of their own with minutes among them. The rest is
-      told. A change the rider has just stated is not asked back. The question
+    - **The rider is asked before `select-variant`**, only where a place the
+      saved plan held is lost or out of reach, or a rider's stop changed its
+      minutes: which planned stops are kept, with the alternatives, a stop of
+      their own with minutes among them. The rest is told: a rule break's
+      minutes are never asked, since the day promises totals and placement
+      promises no minutes (D-14, D-85; owner, 2026-11-23). A change the rider has just stated is not asked back. The question
       ends the turn (task 7).
     - **A settle outside its break's window is refused**, by the check `move`
       has: from the mark, inside the day, with no exception for a meal, an
@@ -281,15 +290,19 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     | Bus stop, km 48.0 | out of reach |
     | Dwór w Siedlcu, km 82.7 | out of reach |
     | Dino Zawonia, 20 min | 15 min |
-    | Day ends 16:52 | 15:00 |
+    | Day ends 16:52 | 15:15 |
+
+    Replayed on 0.27.0 (2026-11-23): request v5 with only the speed changed,
+    stop candidates v6. Before group 2 the day ended 15:00.
 12. **Spare time reads the preferred finish** (X-17; owner, 2026-11-22). The
     deadline is the nearest of `preferred_finish_time`, `max_finish_time` and
     the start plus `max_day_duration_h`, whether stated or derived (D-69).
     D-68 and D-74 are amended.
-    *Done when* a replay of run 2 gives `ask` with 106 and 78 min at stages v6
-    and v7 (the room is taken before rounding, so not 17:00 less the displayed
-    15:41), and run 1 still gives `suggest`. The 106 and 78 predate task 4:
-    on 0.27.0 they are 113 and 85, run 2's v6 and v7 ending 7 min earlier.
+    *Done when* a replay of run 2 gives `ask` at stages v6 and v7 and run 1
+    still gives `suggest`, each with its room as measured on the version built
+    (taken before rounding, so not the deadline less the displayed day end).
+    On 0.27.0 (2026-11-23): 98 and 70 min in the preferred variant, 99 and 71
+    in the area-based one, and 24 min for run 1.
 13. **Quotes per stop line** (X-31; owner, 2026-11-22). Each `mandatory_stops`
     line has a list of quotes, and code carries it across an amendment: an
     amended line names the line it `replaces`, as a release names its lock,
@@ -566,18 +579,25 @@ The last row is decision 3. Under the 5-min rhythm the base day already
 warns, so the unwarned relation sees nothing there.
 
 **Replay** of every proposal of runs 1–3, 14, each with its own request and
-the newest stop candidates written before it (a stage document does not
-record which), 0.26.0 against the final code. 7 are unchanged: run 1 v2,
-run 2 v1–v5, run 3 v3.
+the newest stop candidates written before it (a stage document records its
+request as a path and not its candidates), 0.26.0 against the final code. 4
+are unchanged: run 1 v2, run 2 v1 and v2, run 3 v3. Corrected 2026-11-23: the
+first replay read the request only where it was an object, so every proposal
+took the newest, and run 2 v3–v5 read as unchanged.
 
 | Proposal | 0.26.0 | Final |
 |---|---|---|
 | run 1 v1 | meal 14 and a floor warning, 15:50 | 30, no warning, 16:06 |
+| run 2 v3, v4 | Dino in Zawonia 20, four breaks of 12, 17:17 | 15, breaks of 15, 17:24 |
+| run 2 v5 | Dino 20, three breaks of 15, 17:21 | 15, breaks of 19, 17:28 |
 | run 2 v6, v7 | Zawonia 22 (`effort`), 15:29 and 15:56 | 15 (`rider`), 15:22 and 15:49 |
 | run 3 v1, v2 | Fort and the third break 12 each, at Krzyż pokutny (0.4 min out), 14:58 | 18 each, at Grodzisko (17.3 min out), 15:27 |
 | run 3 v4 | Fort 18, 15:43 | 35, 16:00 |
 | run 3 v5 | Fort Ostróg 18 (`effort`), 16:47 | 10 (`rider`), Twierdza 10, 16:39, no floor finding |
 
+Run 2's v3–v5 follow decisions 2 and 4: Dino holds the meal mark, its own
+reading's 15 stands over `meal_minutes` 20, and the break it holds is the
+meal's, so its share goes to the other breaks; each day ends 7 min later.
 Run 3's v1, v2 and v4 are new in the final, by decision 4: the rider's meal
 line holds a break mark, whose share now goes to the rule's breaks rather than
 out of the meal's 30, as a break the rule's meal holds already did. A longer
@@ -607,9 +627,63 @@ Seen, not built:
 
 - The placement half of decision 1: a 1-min stop removes the break it holds,
   and a 0 fewer (63 against 82), warned but bad advice on spacing.
-- Task 11's example (Zawonia 20 → 15, the day ending 15:00) and task 12's 113
-  and 85 min are to re-check when those tasks are built: 11 compares and
-  re-applies what this merge places, and 10 reads the lock case.
+- Tasks 11 and 12 were re-measured on 0.27.0 (2026-11-23), their figures in
+  their tasks; 11 compares and re-applies what this merge places, and 10
+  reads the lock case.
+
+## Group 3 as built
+
+Built on 2026-11-23, package 0.28.0. Replayed offline on scratch copies: every
+proposal of runs 1–3, 14, each with its own request, the newest stop
+candidates before it and, for the comparison, the plan newest before it.
+
+| Task | Case | Before | After |
+|---|---|---|---|
+| 8 | `finish_after_dusk` | a warning, its message advising lights | an info carrying the finish, civil dusk and sunset; D-75 holds the hint's words |
+| 12 | run 2 v6, v7 (soft 17:00) | no entry | `ask`, 98 and 70 min (preferred), 99 and 71 (area-based) |
+| 12 | run 1 v1, v2 (hard 17:00) | `ask` 54, `suggest` 24 | the same |
+| 12 | run 3 v2–v4 (soft 16:36, derived) | no entry | `ask` 69–86, then `suggest` 36 at v4 |
+| 12 | run 2 v3, v4 | no entry | `suggest`, 8 min |
+| 11 | run 2's km 21.6 break settled onto km 82.7 | applied, `ok` (N-4) | refused, `settle_beyond_stretch`: 183 riding minutes from its mark |
+| 11 | run 2 v6 against plan v1 | nothing before `save-plan` | Shelter re-applicable (window km 16.6–26.6, with the break's options), the bus stop and Dwór w Siedlcu out of reach, Dino 20 → 15 asked; the day's end told |
+| 11 | run 2 v7 against plan v2 | nothing | Dino 22 → 15 asked; Platforma re-applicable in the area variant |
+| 11 | run 3 v5 against plan v1 | nothing | told: Fort Ostróg 18 → 10, now the rider's line, and the day's end |
+
+No recorded day ends after civil dusk, so no replay shows task 8's info. Its
+unit test holds the severity and the three times. Tests: 1463 pass, 12 added
+(8 for the comparison and the settle, 2 for the deadline, the dusk test
+rewritten). Two settle tests had placed their café 18 riding minutes from the
+meal's mark and now place it inside the window.
+
+Decided while building:
+
+- The comparison goes into each day's issues, as the floor does: a day row
+  carries the code, severity and message, so a message names the break, what
+  it holds now and its options, and the detail stays in the document.
+- A stop holding the plan's place is that stop's counterpart, whatever placed
+  it: run 3's rule break at Fort Ostróg became the rider's line there, which
+  is told and not reported as a lost place. The window pairs a stop that had
+  no place.
+- A last saved plan that cannot be read is `plan_unreadable`, a warning, and
+  nothing is compared.
+- A settle's reach is the place's position along the route against the
+  break's mark, as a move's kilometre is: `settle_beyond_stretch`,
+  `settle_outside_the_day`.
+- The comparison is a module of its own, `replan`, rather than more of
+  `stages`, already over its budget; it adds no type.
+
+Open, for the owner:
+
+- **Task 11's picnic row.** Plan v1's meal at km 31.9 has no stop within its
+  window at 20 km/h, where the meal falls at km 40 and its window is km 35–45.
+  By the approved pairing it is told as "has no stop within its window now",
+  where the task's table says "moved to km 40.0". Pairing a rule stop by its
+  kind and order as well (the day's first meal) would say "moved", and is a
+  second pairing rule.
+
+Not verified: a driven run (whether a planner tells dusk as the hint, asks
+before `select-variant` and ends the turn), a multi-day comparison, and the
+settles of recorded adjustments other than N-4's against the new window.
 
 ## What it deliberately leaves out
 
