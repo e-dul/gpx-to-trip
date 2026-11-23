@@ -38,6 +38,7 @@ from gpx_to_trip.research import (
     researched,
     spend_report,
     topic_for,
+    unanswered_topics,
     unknown_references,
     worker_result_issues,
 )
@@ -308,6 +309,48 @@ def _pass(version: int, *osm_ids: int) -> ResearchPlan:
         candidates=[ResearchCandidate(osm_type="node", osm_id=i) for i in osm_ids],
     )
     return ResearchPlan(version=version, day=1, from_km=0.0, to_km=64.7, topics=[topic])
+
+
+def test_each_days_newest_plan_is_owed_an_answer_and_a_superseded_one_is_not():
+    """D-71 per day: a multi-day run's day 1 unanswered is refused, whatever day 2 holds."""
+    day_2 = _pass(3, 4).model_copy(update={"day": 2})
+    answered_day_2 = WorkerResult(worker="research-sights", task="Sights", research_plan_version=3)
+
+    unanswered = unanswered_topics([answered_day_2], [_pass(1, 1), _pass(2, 2), day_2])
+
+    # Plan 1 was superseded by plan 2 of its day, unanswered, and is owed nothing.
+    assert [issue.detail for issue in unanswered] == [
+        {"topic": "sights", "worker": "research-sights", "research_plan": 2, "day": 1}
+    ]
+
+
+def test_a_result_that_found_nothing_answers_its_topic():
+    """Unanswered is no saved result, never a fact not found."""
+    not_found = WorkerResult(
+        worker="research-sights",
+        task="Sights",
+        research_plan_version=1,
+        candidates=[
+            Candidate(
+                name="Zamek",
+                osm_type="node",
+                osm_id=1,
+                claims={"hours": ClaimFinding(status="not_found")},
+            )
+        ],
+    )
+    empty = WorkerResult(
+        worker="research-sights",
+        task="Sights",
+        research_plan_version=1,
+        uncertainties=["No page for the castle answered; nothing to cite."],
+    )
+
+    assert unanswered_topics([not_found], [_pass(1, 1)]) == []
+    assert unanswered_topics([empty], [_pass(1, 1)]) == []
+    assert [issue.code for issue in unanswered_topics([], [_pass(1, 1)])] == [
+        "research_topic_unanswered"
+    ]
 
 
 def test_a_stamped_result_joins_the_topic_of_its_own_plan():

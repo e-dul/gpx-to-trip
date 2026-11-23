@@ -16,7 +16,8 @@ track is edited. `runs/` is excluded from version control.
 ### D-06a — A run records what happened, not only what it produced
 
 Each run keeps two chronological records beside its artifacts.
-`events.jsonl` is machine-written: the CLI appends one event per call, with the
+`events.jsonl` is machine-written: the CLI appends one event per call into an
+open run (D-47), with the
 arguments, duration, response size, status, and issue codes. The manifest names
 the code that produced the run: `tool_version`, and `source_commit` with
 `source_dirty` when the run came from a checkout, both `null` when it did not. `notes.md` is
@@ -34,7 +35,10 @@ usable result into an error.
 ### D-06b — A run is open until it is deliberately closed
 
 `manifest.json` carries `status`: `in_progress` from creation until `close-run`
-sets `complete` or `abandoned`. One trip is planned at a time (A-08), so the
+sets `complete` or `abandoned`. `complete` needs one `validate-plan` at exit 0
+in the run, beside the other required calls, so a run whose every validation
+failed is mended or closed `abandoned`. `abandoned` is always open: no check
+or hook refuses it, and a failed check is a verdict, never a gate on the close. One trip is planned at a time (A-08), so the
 run directory needs no grouping above it, and the timestamp in the run id
 supplies the chronology. `new-run` names the run after the track by default.
 
@@ -165,14 +169,28 @@ every command that reads a run document (D-30), and `close-run` refuses
 
 ### D-47 — A closed run is immutable at the write
 
-`Run.write_json` and `write_text` refuse every write into a run whose manifest
-status is not `in_progress`, raising `RunClosedError`, reported as `run_closed`.
-One guard on the two methods every document goes through, so a writer inherits
-the rule rather than restating it.
+A call whose `--run` names a run with a manifest status other than
+`in_progress` is refused as `run_closed` before its command runs, and nothing
+is written or logged: no document, event, note or exported track. One check
+for every command, reads included, so no command has a case of its own; a
+closed run is inspected or validated on a copy reopened. Beneath it,
+`Run.write_json` and `write_text` raise `RunClosedError` on a closed run, for a
+caller of `Run` outside the command line. The close itself is the last write a
+run takes: its `run_closed` event and its own `tool_call` are recorded.
+
+What the check does not cover: `inspect-route --profile-out` pointed into a
+closed run without `--run` names no run and still writes, and a manifest that
+cannot be read passes, for the command to report.
 
 Reason: a closed run's artifacts are the record a report was built from, and a
 file that changed after the run closed cannot be told from one that did not.
-Enforced at the write rather than re-verified by an audit.
+Enforced before the call rather than re-verified by an audit. A guard on the
+two document writers alone let 7 of 38 closed runs take events or notes after
+their close (checked 2026-11-23).
+
+Rejected: answering a read on a closed run and logging nothing (a case at
+each unguarded writer, at both logging callers and for the closing call's own
+record, where one check before the command has none).
 
 So a run closes only once the rider has accepted the plan (procedure § Working
 notes). A correction after the close would land in a new run, which D-06d bars

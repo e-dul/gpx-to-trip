@@ -10,8 +10,10 @@ and the manifest, copies the inputs in and refuses an existing directory; the
 write methods create their parent directories, so a run's directories say which
 steps ran. ``open_run`` refuses a directory without a manifest. ``close_run``
 refuses ``complete`` while ``missing_required_commands`` finds a command of
-``REQUIRED_FOR_COMPLETE`` with no successful call, and every write into a run
-that is not ``in_progress`` raises ``RunClosedError`` (D-06b, D-47).
+``REQUIRED_FOR_COMPLETE`` with no successful call, and a document written into
+a run that is not ``in_progress`` raises ``RunClosedError`` (D-06b, D-47). The
+event log and the notes are not guarded here: the command line refuses a call
+naming a closed run before it runs, through ``Run.refuse_if_closed``.
 
 A document's number is counted off the files on disk, so a document the
 manifest never recorded still cannot be overwritten. ``Run.documents`` and
@@ -136,13 +138,24 @@ class Run:
     def _refuse_if_closed(self, relative_path: str) -> None:
         """Refuse a write into a run whose status is not ``in_progress``.
 
-        One guard on the two methods every document goes through, so a writer
+        The guard on the two methods every document goes through, so a writer
         inherits the rule rather than restating it -- including the manifest
         itself, which is why ``close_run`` records the status in the same write
-        that is still permitted.
+        that is still permitted. The command line refuses a call naming a
+        closed run before any of this (``refuse_if_closed``), which also covers
+        the event log, the notes and the exported tracks (D-47).
 
         A run with no manifest yet is being created: ``create_run`` writes the
         manifest through this method, and there is nothing to be closed.
+        """
+        self.refuse_if_closed(f"{relative_path} was not written")
+
+    def refuse_if_closed(self, refused: str) -> None:
+        """Raise ``RunClosedError`` where the run is not ``in_progress``.
+
+        ``refused`` says what did not happen, as the message's second clause.
+        An unreadable manifest passes: whatever reads it next reports it, and a
+        status that cannot be read is not a closed one.
         """
         try:
             status = json.loads(self.manifest_path.read_text(encoding="utf-8")).get("status")
@@ -151,8 +164,8 @@ class Run:
         if status in (None, "in_progress"):
             return
         raise RunClosedError(
-            f"This run is {status}, so {relative_path} was not written. A closed run's "
-            "artifacts are what a report was built from; a new answer belongs in a new run."
+            f"This run is {status}, so {refused}. A closed run's artifacts are what a "
+            "report was built from; a new answer belongs in a new run."
         )
 
     def write_document(

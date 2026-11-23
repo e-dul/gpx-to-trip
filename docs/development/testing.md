@@ -156,9 +156,9 @@ The method:
 
 1. **Copy the run to the scratchpad** (`cp -r runs/<id> <scratch>/replay/run`).
    The original is never written to.
-2. **Reopen the copy.** A closed run refuses every write, and so does any
-   status other than `in_progress` (`Run._refuse_if_closed`,
-   src/gpx_to_trip/runs.py), so `open` is refused too. Set the copy's
+2. **Reopen the copy.** A call naming a run whose status is not
+   `in_progress` is refused before it runs, a read as a write (D-47,
+   `Run.refuse_if_closed` in src/gpx_to_trip/runs.py). Set the copy's
    `manifest.json` `status` to `in_progress`.
 3. **Re-run the deterministic commands on the copy** from the scratch
    directory, with `uv --project <repo> run gpx-to-trip <command> --run run`.

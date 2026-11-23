@@ -150,6 +150,7 @@ def validate_plan(
     plan: Plan,
     pacing: TripPacing | None = None,
     worker_results: list[WorkerResult] | None = None,
+    unanswered_topics: list[Issue] | None = None,
     stop_candidates: list[StopCandidate] | None = None,
     superseded: list[dict[str, str]] | None = None,
     failed_categories: list[str] | None = None,
@@ -161,7 +162,9 @@ def validate_plan(
     that compares a plan against what a worker recorded is given them rather
     than going looking. Passing none is not the same as there being none --
     the check then reports itself unverifiable rather than passing (D-04's rule
-    applied to a check).
+    applied to a check). ``unanswered_topics`` are the caller's
+    ``research.unanswered_topics`` over the run's research plans (D-71), and
+    None is no run read.
 
     ``stop_candidates`` and ``superseded`` follow the same rule (D-56): the
     candidates version the plan's row names -- an empty list where it names
@@ -194,6 +197,7 @@ def validate_plan(
         _check_stop_hours_allow_the_arrival(plan),
         _check_stops_avoid_declined_places(plan),
         _check_worker_findings_reach_the_plan(plan, worker_results),
+        _check_research_answered(unanswered_topics),
         _check_request_reaches_the_plan(plan, stop_candidates),
         _check_plan_inputs_are_current(superseded),
         _check_searched_categories_answered(failed_categories),
@@ -1264,4 +1268,43 @@ def _check_searched_categories_answered(failed: list[str] | None) -> CheckResult
         )
     return CheckResult(
         code, "pass", "No category searched for this plan failed in its discovery pass."
+    )
+
+
+def _check_research_answered(unanswered: list[Issue] | None) -> CheckResult:
+    """Each day's newest research plan has a saved result for every topic (D-71).
+
+    A fail, and no gate: the run can always mend it, since a worker that found
+    nothing answers with an empty result, and ``abandoned`` is always open
+    (D-06b). Less evidence must not give a cleaner verdict.
+    """
+    code = "research_answered"
+    if unanswered is None:
+        return CheckResult(
+            code,
+            "warn",
+            (
+                "No run was read, so whether its research plans were answered is "
+                "unverifiable. Validate a plan the run saved, with --run."
+            ),
+            {"unanswered": None},
+        )
+    if unanswered:
+        topics = [issue.detail for issue in unanswered]
+        named = ", ".join(
+            f"{topic['topic']} ({topic['worker']}, research plan {topic['research_plan']}, "
+            f"day {topic['day']})"
+            for topic in topics
+        )
+        return CheckResult(
+            code,
+            "fail",
+            (
+                f"No saved result answers {named}. Save each with save-worker-result; a "
+                "worker that found nothing saves an empty result naming why."
+            ),
+            {"unanswered": topics},
+        )
+    return CheckResult(
+        code, "pass", "Every topic of each day's newest research plan has a saved result."
     )

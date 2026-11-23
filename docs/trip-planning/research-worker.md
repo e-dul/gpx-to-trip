@@ -68,12 +68,10 @@ nothing to research*.
 
 ## What you return
 
-One `WorkerResult` as JSON, at the path the brief gives you — **unless that
-path is inside a run directory**, which you refuse. A run holds results that
-have been through the coordinator's validation boundary (D-17), and a file you
-wrote there yourself would be indistinguishable from one that was checked. If
-the brief gives you such a path, write beside the run instead and say in your
-report that you did, and why.
+One `WorkerResult` as JSON, at the brief's `output_path`, in the run. Nothing
+reads a file there as checked research until the coordinator takes it through
+the validation boundary (D-17). Any other path is refused (D-91): if your
+write is refused, say so in your report and write nowhere else.
 
 Get the result's shape from the code rather than from this file. The brief's
 `example` names `workers/contract/worker-result.example.json` in the run: a

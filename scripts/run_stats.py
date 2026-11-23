@@ -11,7 +11,8 @@ it. It reads only what a run records -- its files, `manifest.json` and
   calls, its bytes and bytes / 4 as a rough token count. A file is the
   agent's where its name says so (a draft, a judgement, the stop readings, a
   request amendment, a worker's own result); every other file is a tool's or
-  the run's own record, named in the manifest or not. A worker's result written beside the run, in
+  the run's own record, named in the manifest or not. A worker's own result,
+  in the run's `workers/inbox/` or, before 0.29.0, beside the run in
   `<run>-results/`, is counted with the worker results.
 - **Read by tools.** How many documents name each layer's documents in their
   `derived_from`: what the tools read. What the coordinator or a worker read
@@ -55,7 +56,7 @@ LAYERS: tuple[tuple[str, str], ...] = (
     (r"^workers/brief-", "briefs"),
     (r"^workers/contract/", "worker contract"),
     (r"^workers/worker-result", "worker results"),
-    (r"^results/", "worker results"),
+    (r"^(results|workers/inbox)/", "worker results"),
     (r"^workers/merged-candidates", "merged candidates"),
     (r"^plans/", "plan"),
     (r"^validation/", "validation"),
@@ -66,7 +67,9 @@ LAYERS: tuple[tuple[str, str], ...] = (
 
 
 # Files the agent or a worker wrote by hand; everything else a tool wrote.
-AGENT_WRITTEN = re.compile(r"draft|judgement|readings\.json$|request-amend|^results/")
+AGENT_WRITTEN = re.compile(
+    r"draft|judgement|readings\.json$|request-amend|^results/|^workers/inbox/"
+)
 
 
 def layer_of(relative: str) -> str:

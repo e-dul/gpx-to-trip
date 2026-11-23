@@ -60,7 +60,48 @@ def main(argv: Sequence[str] | None = None) -> int:
         emit(result.to_dict())
         raise SystemExit(EXIT_INPUT_ERROR)
 
-    started = time_module.perf_counter()
+    refusal = _closed_run_refusal(args)
+    if refusal is not None:
+        # Refused before the handler and left unlogged: the log is a write too,
+        # and a closed run takes none, whatever the command (D-47).
+        result = refusal
+    else:
+        started = time_module.perf_counter()
+        result = _dispatch(args)
+        duration_ms = (time_module.perf_counter() - started) * 1000.0
+        result = _record_call(args, result, duration_ms)
+    # Every response that named a run says which one, read from the manifest
+    # rather than from the path the caller typed (D-46). Applied after the
+    # recording, because a log failure rebuilds the result.
+    result = result.in_run(_named_run_id(args, result))
+
+    response, exit_code = _projected(args, result)
+    emit(response)
+    return exit_code
+
+
+def _closed_run_refusal(args: argparse.Namespace) -> Result | None:
+    """The ``run_closed`` refusal of a call whose ``--run`` is closed, or None.
+
+    One check before any handler, so no command has a case of its own: a read
+    is refused as a write is, and a finished run is inspected on a copy
+    (D-47). A ``--run`` that is not a run passes, for the handler to report.
+    """
+    run = getattr(args, "run", None)
+    if not run:
+        return None
+    try:
+        open_run(run).refuse_if_closed("this call was refused and nothing was recorded")
+    except RunClosedError as exc:
+        return Result.input_error(args.command, "run_closed", str(exc))
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def _dispatch(args: argparse.Namespace) -> Result:
+    """Run the subcommand's handler, turning what it raises into a refusal."""
+    command = args.command
     try:
         result = args.handler(args)
     except GpxError as exc:
@@ -87,17 +128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = Result.input_error(command, "io_error", str(exc))
     except ValueError as exc:
         result = Result.input_error(command, "invalid_input", str(exc))
-
-    duration_ms = (time_module.perf_counter() - started) * 1000.0
-    result = _record_call(args, result, duration_ms)
-    # Every response that named a run says which one, read from the manifest
-    # rather than from the path the caller typed (D-46). Applied after the
-    # recording, because a log failure rebuilds the result.
-    result = result.in_run(_named_run_id(args, result))
-
-    response, exit_code = _projected(args, result)
-    emit(response)
-    return exit_code
+    return result
 
 
 def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any], int]:

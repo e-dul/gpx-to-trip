@@ -834,7 +834,12 @@ class WorkerBrief(StrictModel):
             "not show."
         )
     )
-    output_path: str = Field(description="Where to write the result: outside the run.")
+    output_path: str = Field(
+        description=(
+            "Where to write the result: the run's inbox, read as a result only once "
+            "save-worker-result has checked it."
+        )
+    )
     prefetch: Literal["used", "off", "not_run", "other_ranking"] = Field(
         description=(
             "Whether the prefetch's summaries are in the candidates (used), were "

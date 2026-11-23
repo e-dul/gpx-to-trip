@@ -181,7 +181,11 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
         brief.candidates[0].model_dump(exclude_unset=False)
     )
     assert brief.candidates[0].claims == ["identity", "access"]
-    assert not Path(brief.output_path).resolve().is_relative_to(Path(run).resolve())
+    # The run's inbox, absolute: nothing reads it as a result (D-17).
+    assert (
+        Path(brief.output_path)
+        == (Path(run) / "workers/inbox/research-sights-plan-1.json").resolve()
+    )
     # No brief schema: no worker opened one in six (D-79).
     assert not (Path(run) / "workers/contract/worker-brief.schema.json").exists()
     assert (Path(run) / "workers/contract/worker-result.example.json").exists()

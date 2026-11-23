@@ -81,6 +81,7 @@ __all__ = [
     "merge_claims",
     "merge_counts",
     "merge_worker_results",
+    "newest_plans",
     "not_delegated_result",
     "place_reference",
     "prefetch_state",
@@ -818,31 +819,58 @@ PREFETCH = "prefetch"
 BRIEF = "brief"
 
 
-def unanswered_topics(results: Sequence[WorkerResult], plan: ResearchPlan) -> list[Issue]:
-    """The topics of ``plan`` no saved result answers, as refusals (D-71).
+def newest_plans(plans: Sequence[ResearchPlan]) -> list[ResearchPlan]:
+    """The newest research plan of each day, in day order.
+
+    Not every plan: one superseded unanswered by a later plan of its day is
+    not owed an answer, since the later one redistributed its research.
+    """
+    newest: dict[int, ResearchPlan] = {}
+    for plan in plans:
+        held = newest.get(plan.day)
+        if held is None or (plan.version or 0) >= (held.version or 0):
+            newest[plan.day] = plan
+    return [newest[day] for day in sorted(newest)]
+
+
+def unanswered_topics(
+    results: Sequence[WorkerResult], plans: Sequence[ResearchPlan]
+) -> list[Issue]:
+    """The topics of each day's newest plan no saved result answers (D-71).
 
     A result answers a topic when it carries the topic's worker and the plan's
     version, which ``save-worker-result`` stamps. A result from an earlier plan
     by the same worker does not answer it, however its places overlap: that is
     how a refused pass-2 result went unnoticed in a recorded run, the merge
     joining pass 1's result in its place. Research across plans is still merged
-    whole (D-64); only the newest plan has to be answered in full.
+    whole (D-64); only the newest plan of each day has to be answered in full.
+
+    Unanswered is no saved result, never a fact not found: a result whose
+    every claim is ``not_found``, an empty one and a topic not delegated (D-70)
+    each answer it, so what is unavailable never fails and the run can always
+    mend a refusal. No claim's status is read here.
     """
-    answered = {result.worker for result in results if result.research_plan_version == plan.version}
+    answered = {(result.worker, result.research_plan_version) for result in results}
     return [
         Issue(
             code="research_topic_unanswered",
             severity="error",
             message=(
-                f"The {topic.name} topic of research plan {plan.version} has no saved result "
-                f"from {topic.worker}. Save its result with save-worker-result first; a "
-                "refused result is repaired and saved again, a worker that found nothing "
-                "saves an empty result naming why."
+                f"The {topic.name} topic of research plan {plan.version} (day {plan.day}) has "
+                f"no saved result from {topic.worker}. Save its result with "
+                "save-worker-result; a refused result is repaired and saved again, a worker "
+                "that found nothing saves an empty result naming why."
             ),
-            detail={"topic": topic.name, "worker": topic.worker, "research_plan": plan.version},
+            detail={
+                "topic": topic.name,
+                "worker": topic.worker,
+                "research_plan": plan.version,
+                "day": plan.day,
+            },
         )
+        for plan in newest_plans(plans)
         for topic in plan.topics
-        if topic.worker not in answered
+        if (topic.worker, plan.version) not in answered
     ]
 
 

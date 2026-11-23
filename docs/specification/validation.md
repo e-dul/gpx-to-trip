@@ -79,6 +79,11 @@ failure and no coverage, so it is not the rejected check on which categories
 were discovered: a run whose `rest` query failed five ways closed `complete`
 with nothing naming it.
 
+A third is `research_answered` (D-71): a topic of each day's newest research
+plan with no saved result fails, naming it, and the check is unverifiable
+without `--run`. A fail, unlike the two warnings, because the run can always
+mend it: a worker that found nothing answers with an empty result.
+
 Rejected with it, and recorded so they are not re-proposed: a check that the
 plan states which categories were discovered, a check that a researched
 candidate declares its misses, a check that a requested constraint was
@@ -234,8 +239,8 @@ whether a revision changes the plan.
 verdict as `validation/validation-<NNN>.json`: the plan's path, the overall
 status and every check. Its row's `derived_from` names that plan version, which
 is the binding. A verdict that cannot be bound — `--run` names a plan the run
-did not save, or the run is closed — is `validation_not_recorded` (warning),
-and the verdict stays in the response. Without `--run` the call is exploratory
+did not save — is `validation_not_recorded` (warning), and the verdict stays in
+the response. A closed run refuses the call (D-47). Without `--run` the call is exploratory
 and records nothing, as any calculation tool's does.
 
 `save-report` reads the newest verdict bound to the plan version it names. None,

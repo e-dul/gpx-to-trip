@@ -136,7 +136,7 @@ bytes, with about 4 bytes to a token.
 | | the research question to the rider | LLM | the ranking's and prefetch's responses | a request amendment | 0.2 KB | — |
 | §5 | selecting what to research | LLM | the responses above | `workers/research-plan-draft.json` | 2.0 KB | — |
 | | `save-research-plan` (`research`, `brief`) | tool | the draft, the ranking, the pass, the prefetch, the merged research | `workers/research-plan-<NNN>.json`, a brief per topic, the worker contract | 5.7 KB; briefs 3.0 and 10.5 KB; contract 33 KB | 8.7 KB, 2 calls |
-| | researching a topic | LLM, a worker | its brief, the contract, the page text it names; research-worker.md 16 KB and its definition 3–5 KB | `<run>-results/<worker>-plan-<v>.json` | 3.3 and 13.3 KB | — |
+| | researching a topic | LLM, a worker | its brief, the contract, the page text it names; research-worker.md 16 KB and its definition 3–5 KB | `workers/inbox/<worker>-plan-<v>.json` | 3.3 and 13.3 KB | — |
 | | `save-worker-result` (`research`) | tool | a result, the plan, its brief | `workers/worker-result-<worker>-<NNN>.json` | 3.3 and 15.5 KB | 6.8 KB, 3 calls |
 | | `merge-research` (`research`) | tool | every result, the plan | `workers/merged-candidates-v<N>.json` | 13.2 KB | 3.2 KB |
 | §6 | the adjustments | LLM | the selection's `days`, `query-break` | `stages/adjustment-draft.json` | 0.6 KB | — |

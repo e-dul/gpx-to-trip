@@ -294,6 +294,84 @@ def test_a_tool_writing_into_a_closed_run_is_refused_by_name(capsys, tmp_path, s
     assert "abandoned" in envelope["issues"][0]["message"]
 
 
+def _snapshot(directory: Path) -> dict[str, bytes]:
+    return {
+        str(path.relative_to(directory)): path.read_bytes()
+        for path in sorted(directory.rglob("*"))
+        if path.is_file()
+    }
+
+
+def _argv_with_closed_run(name: str, parser, run_path: str, scratch: Path) -> list[str]:
+    """``name``'s call with every required argument filled and ``--run`` set.
+
+    The values only have to parse: the refusal comes before the handler reads
+    any of them. A path-like value points outside the run, so a call the gate
+    let through would show as a changed file nowhere but in the run itself.
+    """
+    argv = [name]
+    # A required group of alternatives is satisfied by its first option.
+    chosen = {
+        group._group_actions[0] for group in parser._mutually_exclusive_groups if group.required
+    }
+    for action in parser._actions:
+        needed = action.required or not action.option_strings or action in chosen
+        if action.dest in ("help", "run") or not needed:
+            continue
+        value = str(action.choices[0]) if action.choices else "1"
+        if action.type is None and not action.choices:
+            value = str(scratch / "input.json")
+        if action.option_strings:
+            argv += [action.option_strings[0], value]
+        else:
+            argv += [value] * (action.nargs if isinstance(action.nargs, int) else 1)
+    return [*argv, "--run", run_path]
+
+
+def test_every_command_naming_a_closed_run_is_refused_and_writes_nothing(capsys, tmp_path):
+    """D-47: one refusal before any handler -- no event, note, track or document.
+
+    Every subcommand that takes ``--run``, reads included: a closed run is
+    inspected on a copy reopened, never through the tools.
+    """
+    from gpx_to_trip.cli.app import _build_parser
+
+    run_path = _new_run(capsys, tmp_path / "runs")
+    _run(capsys, "close-run", "--run", run_path, "--status", "abandoned")
+    before = _snapshot(Path(run_path))
+    profile = Path(run_path) / "profile.json"
+
+    subparsers = next(
+        action for action in _build_parser()._actions if action.dest == "command"
+    ).choices
+    commands = {
+        name: parser
+        for name, parser in subparsers.items()
+        if any(action.dest == "run" for action in parser._actions)
+    }
+    assert {"close-run", "append-note", "export-days", "query-ranking", "inspect-route"} <= set(
+        commands
+    )
+    for name, parser in commands.items():
+        argv = _argv_with_closed_run(name, parser, run_path, tmp_path)
+        if name == "inspect-route":
+            argv += ["--profile-out", str(profile)]
+        code, envelope = _run(capsys, *argv)
+        assert (code, _issue_codes(envelope)) == (EXIT_INPUT_ERROR, {"run_closed"}), name
+        assert _snapshot(Path(run_path)) == before, name
+
+
+def test_closing_a_run_still_records_the_close_and_its_own_call(capsys, tmp_path):
+    """The close is the last write the run takes, and its own call is in the log."""
+    run_path = _new_run(capsys, tmp_path)
+
+    code, _ = _run(capsys, "close-run", "--run", run_path, "--status", "abandoned")
+
+    assert code == EXIT_OK
+    tail = [(event["kind"], event.get("command")) for event in _events(run_path)[-2:]]
+    assert tail == [("run_closed", None), ("tool_call", "close-run")]
+
+
 # --- save-request: a request drafted from the rider's words (D-42) -----------
 
 

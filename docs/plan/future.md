@@ -635,6 +635,21 @@ Neither is chosen. The bar is §4.6's: name the concrete limitation first —
 the share of new-step work spent on plumbing is the measurable one — then try
 the smallest of these against it.
 
+#### A worker bound to its own run
+
+Owner, 2026-11-23, from slice 8e's N-2. The workers' path hook confines a
+worker to the open runs of the project, not to the run that started it: the
+hook is given the tool call, the working directory and the session's
+transcript path, never the brief the worker was launched with. So while two
+runs are open, a worker of one can write its result into the other. Nothing
+reads that file as a result, since only `save-worker-result` takes one in, but
+the other run's manifest lists it. Two bindings were set aside for V1:
+refusing while more than one run is open (two runs are `in_progress` today,
+and an interrupted run would block every later run's workers), and finding
+the run in the worker's transcript (a harness-internal format the project
+does not own). The candidate is the run named to the worker by the harness
+itself, when one passes it to a subagent's hooks.
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections

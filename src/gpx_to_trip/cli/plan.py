@@ -89,7 +89,6 @@ from ..runs import (
     Document,
     DocumentRead,
     Run,
-    RunClosedError,
     document_read,
     inputs_outside,
     open_run,
@@ -420,9 +419,19 @@ def _ride_date(run: Run, day: int) -> Any:
     return record.request.date_of(day) if record is not None else None
 
 
+# Where a worker writes its raw result. Nothing reads a file here as a result:
+# only save-worker-result takes one in, and the commands read what it saved
+# (D-17). The worker's hook allows a write only at a path a brief names (D-91).
+INBOX = "workers/inbox"
+
+
 def brief_output_path(run: Run, worker: str, plan_version: int) -> str:
-    """Where a worker writes its result: beside the run, never inside it (D-17)."""
-    return str(run.path.parent / f"{run.path.name}-results" / f"{worker}-plan-{plan_version}.json")
+    """Where a worker writes its result: the run's inbox, as an absolute path.
+
+    Absolute, so the worker and its hook read one path whatever directory the
+    run was named from.
+    """
+    return str((run.path / INBOX / f"{worker}-plan-{plan_version}.json").resolve())
 
 
 def _write_briefs(
@@ -465,6 +474,8 @@ def _write_briefs(
         example=WORKER_EXAMPLE,
         contract=WORKER_CONTRACT,
     )
+    # The worker's Write needs the directory; it holds nothing until one writes.
+    (run.path / INBOX).mkdir(parents=True, exist_ok=True)
     written = []
     for topic in topics:
         worker = _slug(topic.worker)
@@ -735,16 +746,6 @@ def _add_merge_research(subparsers: Any) -> None:
         "Join every worker result in a run into one candidate list, keyed by OSM reference.",
     )
     parser.add_argument(
-        "--result",
-        action="append",
-        default=None,
-        metavar="FILE",
-        help=(
-            "A worker result to merge, repeatable. Without any, every result "
-            "save-worker-result wrote into the run is merged."
-        ),
-    )
-    parser.add_argument(
         "--research-plan",
         default=None,
         help=(
@@ -781,13 +782,14 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     """
     run = open_run(args.run)
 
-    paths = [Path(name) for name in args.result] if args.result else worker_result_paths(run)
+    # Only what save-worker-result saved: a result passed by path would be a
+    # copy from anywhere, past the boundary that checked it (D-17).
+    paths = worker_result_paths(run)
     if not paths:
         return Result.input_error(
             "merge-research",
             "no_worker_results",
-            f"No worker result was given and none is saved in {run.path / 'workers'}. "
-            "There is nothing to merge.",
+            f"No worker result is saved in {run.path / 'workers'}. There is nothing to merge.",
         )
 
     results = []
@@ -801,7 +803,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
 
     outside = inputs_outside(
         run,
-        [("places", args.places), *(("result", str(path)) for path in paths)],
+        [("places", args.places)],
     )
     merge_containment = outside_run_issues("merge-research", outside, str(run.path))
     if any(row["severity"] == "error" for row in outside):
@@ -839,15 +841,16 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             f"Could not read the research plan from {plan_path}: {exc}",
         )
 
-    # The newest plan must be answered in full before anything is merged: a
-    # refused result left on disk otherwise merges as whatever an earlier pass
-    # saved (D-71). Checked on results passed by hand as well.
-    unanswered = unanswered_topics(results, plans[-1]) if plans else []
+    # Each day's newest plan must be answered in full before anything is
+    # merged: a refused result left on disk otherwise merges as whatever an
+    # earlier pass saved (D-71). validate-plan applies the same rule.
+    unanswered = unanswered_topics(results, plans)
     if unanswered:
+        versions = sorted({issue.detail["research_plan"] for issue in unanswered})
         return Result.from_issues(
             "merge-research",
-            f"Refused to merge: research plan {plans[-1].version} has a topic no saved "
-            "result answers. Nothing was written.",
+            f"Refused to merge: research plan {', '.join(map(str, versions))} has a topic no "
+            "saved result answers. Nothing was written.",
             {"results": [str(path) for path in paths], "research_plan": str(plan_path)},
             unanswered,
         )
@@ -885,7 +888,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         MERGED_CANDIDATES,
         merged.model_dump(mode="json"),
         directory="workers",
-        parameters=call_parameters(args, "result", "research_plan", "places"),
+        parameters=call_parameters(args, "research_plan", "places"),
         derived_from=_inside_the_run(
             run,
             [
@@ -1492,18 +1495,15 @@ def _add_validate_plan(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
-        "--worker-result",
-        action="append",
+        "--run",
         default=None,
-        metavar="FILE",
         help=(
-            "A saved worker result to check the plan against, repeatable. With --run and "
-            "without this, the run's own results are read. The check that nothing research "
-            "recorded went missing needs them; with none it reports itself unverifiable "
-            "rather than passing."
+            "Path to a run directory created by new-run. The call is recorded in the run's "
+            "event log, the verdict is saved there, and the plan is checked against the "
+            "research the run saved; without it nothing research recorded can be checked, "
+            "and those checks report themselves unverifiable rather than passing."
         ),
     )
-    add_run_option(parser)
     parser.set_defaults(handler=_handle_validate_plan)
 
 
@@ -1517,11 +1517,9 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
     """
     plan = Plan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
 
-    paths: list[Path] | None = None
-    if args.worker_result:
-        paths = [Path(name) for name in args.worker_result]
-    elif args.run:
-        paths = worker_result_paths(open_run(args.run))
+    # The run's saved results alone: a result passed by path would be a copy
+    # from anywhere, past the boundary that checked it (D-17).
+    paths = worker_result_paths(open_run(args.run)) if args.run else None
 
     worker_results = None
     if paths is not None:
@@ -1537,6 +1535,14 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
                     "worker_result_unreadable",
                     f"Could not read the worker result from {path}: {exc}",
                 )
+
+    # Each day's newest research plan answered by a saved result, as the merge
+    # requires (D-71); None without a run, where nobody looked.
+    unanswered = (
+        unanswered_topics(worker_results or [], _research_plans(open_run(args.run)))
+        if args.run
+        else None
+    )
 
     # What the plan answered, read off its own row rather than the run's newest
     # (D-56): a plan is checked against the request version and candidates it
@@ -1554,6 +1560,7 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
             ascent_penalty_h_per_1000m=args.ascent_penalty_h_per_1000m,
         ),
         worker_results=worker_results,
+        unanswered_topics=unanswered,
         stop_candidates=stop_candidates,
         superseded=superseded,
         failed_categories=failed_categories,
@@ -1586,9 +1593,10 @@ def _record_validation(
 
     A call without ``--run`` is exploratory and goes unrecorded, as every
     calculation tool's does. With ``--run``, a verdict that cannot be
-    recorded -- the plan is not one of the run's documents, or the run is
-    closed -- is reported rather than lost: a report saved later would
-    otherwise read the plan as never validated with no word of why.
+    recorded -- the plan is not one of the run's documents -- is reported
+    rather than lost: a report saved later would otherwise read the plan as
+    never validated with no word of why. A closed run never gets here: the
+    command line refuses the call first (D-47).
     """
     if not args.run:
         return None, None
@@ -1596,28 +1604,23 @@ def _record_validation(
     relative = _inside_the_run(run, [args.plan])
     plan_relative = relative[0] if relative else None
     is_document = any(row.get("path") == plan_relative for row in run.documents("plan"))
-    reason = None
-    if not is_document:
-        reason = (
-            f"{args.plan} is not a plan version this run saved, so there is no version to "
-            "bind the verdict to. Validate the run's own plans/plan-v<N>.json."
+    if is_document:
+        document = run.write_document(
+            "validation",
+            # The overall status is in the document, unlike in ``data``: here
+            # there is no envelope to carry it.
+            {"plan": plan_relative, "status": report.status, **data},
+            directory="validation",
+            parameters=call_parameters(
+                args, "avg_speed_kmh", "flat_speed_kmh", "ascent_penalty_h_per_1000m"
+            ),
+            derived_from=[plan_relative],
         )
-    else:
-        try:
-            document = run.write_document(
-                "validation",
-                # The overall status is in the document, unlike in ``data``: here
-                # there is no envelope to carry it.
-                {"plan": plan_relative, "status": report.status, **data},
-                directory="validation",
-                parameters=call_parameters(
-                    args, "avg_speed_kmh", "flat_speed_kmh", "ascent_penalty_h_per_1000m"
-                ),
-                derived_from=[plan_relative],
-            )
-            return document.relative, None
-        except RunClosedError as exc:
-            reason = str(exc)
+        return document.relative, None
+    reason = (
+        f"{args.plan} is not a plan version this run saved, so there is no version to "
+        "bind the verdict to. Validate the run's own plans/plan-v<N>.json."
+    )
     return None, Issue(
         code="validation_not_recorded",
         severity="warning",

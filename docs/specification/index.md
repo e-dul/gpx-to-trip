@@ -358,7 +358,7 @@ by its bare id; the table below says which file holds it, and
 | D-68 | A day with room before its deadline is put to the rider, with the buffer as the threshold | [stages.md](stages.md) |
 | D-69 | A value worked out from the rider's words is derived, not stated | [request.md](request.md) |
 | D-70 | A topic with no candidates is recorded, not delegated | [research.md](research.md) |
-| D-71 | The newest research plan is answered in full before research is used | [research.md](research.md) |
+| D-71 | Each day's newest research plan is answered in full before research is used | [research.md](research.md) |
 | D-72 | A new request version keeps every lock, or names the rider's release | [request.md](request.md) |
 | D-73 | Discovery does not query a bare bench | [places.md](places.md) |
 | D-74 | A finish the rider gives is a clock time, not a duration | [request.md](request.md) |
@@ -382,6 +382,7 @@ by its bare id; the table below says which file holds it, and
 | D-93 | A day's GPX is exported into the run, at the plan's boundaries | [stages.md](stages.md) |
 | D-94 | A run stores the decisions and what they read; a view is computed when asked | [runs.md](runs.md) |
 | D-95 | What a correction changed is the agent's to state | [request.md](request.md) |
+| D-96 | A worker's raw result is never edited; a repair is a new file beside it | [research.md](research.md) |
 
 ## 10. Retired ids
 

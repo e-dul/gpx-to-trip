@@ -40,14 +40,21 @@ the one thing the source register exists to keep apart.
 ### D-17 — A worker's output enters a run only through `save-worker-result`
 
 It validates against the `WorkerResult` model and writes
-`workers/worker-result-<worker>-<NNN>.json`. A result citing a source id that resolves neither
+`workers/worker-result-<worker>-<NNN>.json`. It is the one command that takes
+a result by path: `merge-research` and `validate-plan` read the results the run
+saved, and take none. The worker writes its raw result into the run, at its
+brief's `output_path`, `workers/inbox/<worker>-plan-<v>.json` (D-91). The raw
+file is kept and listed in the manifest's `artifacts`, with no document row,
+so no reader takes it for a result. A result citing a source id that resolves neither
 in the result nor in the run's own discovery register is refused and nothing is
 written (D-41). A candidate with no source is stored with a
 warning. An empty result is `info`; the warning is reserved for an empty result
 recording neither `failed_research` nor `uncertainties`.
 
-Reason: §4.5 keeps worker output behind the model boundary, and a worker
-writing raw JSON into a run would bypass it. The severities follow R-05: a
+Reason: §4.5 keeps worker output behind the model boundary, and a result read
+from wherever a caller names would bypass it. Results beside the run, in
+`<run>-results/` until 0.29.0, outlived `close-run`, and neither the manifest
+nor a copy of the run carried them. The severities follow R-05: a
 dangling citation is evidence resolving to nothing, so it must not be stored,
 while finding nothing is a legitimate outcome and only becomes a defect when
 the result cannot be told from research that never ran.
@@ -57,6 +64,10 @@ described in words rather than passed as an empty field. A worker left to infer
 why a field is empty is the one most likely to fill it, and an invented place
 at a plausible kilometre is undetectable downstream. This is a procedure
 obligation, not a check: nothing in the plan's own data can establish it.
+
+Rejected: refusing the inbox path at `merge-research --result` and
+`validate-plan --worker-result` and keeping the flags (a copy of the result
+from anywhere else would pass).
 
 ### D-19 — Research searches OSM-derived names only, for now
 
@@ -415,26 +426,41 @@ Rejected: the coordinator writing the result through `save-worker-result`
 topic with no result (a topic with nothing on record reads as one never
 considered).
 
-### D-71 — The newest research plan is answered in full before research is used
+### D-71 — Each day's newest research plan is answered in full before research is used
 
 `save-worker-result` stamps each result with the version of the research plan
 it was saved against (`research_plan_version`, left out of the worker's
 contract; `save-research-plan` stamps its not-delegated results, D-70).
-`merge-research` refuses, writing nothing, where a topic of the run's newest
-research plan has no result stamped with that plan's version
-(`research_topic_unanswered`), wherever the results are read from. Results of every plan are still merged together
+`merge-research` refuses, writing nothing, where a topic of the newest
+research plan of any day has no saved result stamped with that plan's version
+(`research_topic_unanswered`). A plan superseded by a later plan of its day is
+owed nothing. `validate-plan --run` fails its `research_answered` check by the
+same rule, naming each such topic; without `--run` the check is unverifiable.
+The fail is a verdict and no new gate: `complete` still needs one
+`validate-plan` at exit 0 (D-06b). Results of every plan are still merged together
 (D-64): a later pass extends what earlier passes established. `adjust-variant`
 refuses where the run holds a research plan and its newest merge was made for
 an earlier one, or none was made (`research_not_merged`). A topic a worker
 found nothing for is answered by an empty result naming why, so the refusal
-never traps a run.
+never traps a run. **Unanswered is no saved result, never a fact not found:**
+a result whose every claim is `not_found`, an empty result and a topic not
+delegated (D-70) each answer a topic, and no claim's status is read for it.
 
 Reason: in a recorded run's second pass `save-worker-result` refused the sights result,
 and `merge-research` and `adjust-variant`, chained on the same shell line, ran
 on pass 1's sights result instead; nothing reported the gap. A rule in the
-skill alone is not a check.
+skill alone is not a check. And less evidence gave a cleaner verdict: a run's
+inputs without its worker results passed 19 of 20 checks, against 18 with
+the research, so `validate-plan` reads the same rule. One newest plan per day
+serves a multi-day run, where each day has its own research plan; the newest
+of the run alone would leave every earlier day unchecked.
 
-Rejected: a warning (it exits 0, so a chained line continues); matching a
+Rejected: a warning (it exits 0, so a chained line continues); failing a
+topic whose claims are all `not_found` (in the 14 recorded results that hold
+claim statuses, 119 of 206 claims are `not_found`, and 13 of the results hold
+one: what is unavailable would fail, and the run could not mend it); every
+plan rather than each day's newest (a plan superseded unanswered would fail);
+matching a
 result to the newest plan by its worker and places (a pass-1 result whose
 places overlap pass 2's candidates would pass for its answer); requiring every
 candidate to be researched or named in `failed_research` (a worker may stop at
@@ -729,10 +755,21 @@ A hook on each research worker's definition (`.claude/hooks/worker-paths.py`)
 narrows the Read and Write the definition grants to paths. A worker reads
 its own brief, the contract the brief names and its example, the prefetched
 pages' text (D-80), `research-worker.md`, `source-records.md` and the agent
-definitions. It writes only its own result beside the run, at the brief's
-`output_path`, which `save-worker-result` brings in (D-17). Anything else is
-refused, with a reason addressed to the worker: another worker's brief or
-result, and every run document the brief does not name.
+definitions. It writes only at the `output_path` of one of its own briefs that
+the run's manifest lists, in the run's inbox, which `save-worker-result`
+brings in (D-17); it reads its result there too. Every path is anchored to the
+project, after symlinks are resolved, and a run's file to a run that is
+`in_progress`: the run is the nearest directory above the path holding a
+manifest. Anything else is refused, with a reason addressed to the worker:
+another worker's brief or result, an inbox path no brief names, a closed run,
+and every run document the brief does not name. A fault of the hook's own
+refuses the call (exit 2), since an exit 1 would let it through.
+
+What it does not bind: the hook is given the tool call and the working
+directory, never the brief the worker was launched with, so with two runs
+open a worker of one may write at the path the other's brief names for the
+same worker and plan version. Binding a worker to its run is V2's
+(docs/plan/future.md).
 
 Reason: a worker that opened `places/places-*.json` (411 KB on route 2) or
 another topic's result spent its context on what the brief had already cut,
@@ -741,4 +778,19 @@ refusal shows. Enforced in the harness rather than in the package, because it
 governs an agent's tools (AGENTS.md § Code boundaries).
 
 Rejected: a deny-list of heavy documents (every new document would be readable
-until named); trusting the worker definition's prose (nothing would fail).
+until named); trusting the worker definition's prose (nothing would fail); a
+path pattern for the inbox (any file there would pass, where the brief names
+the one asked for); refusing workers while more than one run is open (an
+interrupted run would block every later run's workers).
+
+### D-96 — A worker's raw result is never edited; a repair is a new file beside it
+
+A refused result is repaired by the coordinator writing a new file beside the
+raw one in the run's inbox, `<worker>-plan-<v>-repair-<k>.json`, and saving
+that through `save-worker-result`. The raw file stays as the worker wrote it.
+The repair is the coordinator's judgement: no check can tell an edited raw
+file from an untouched one, so this is a procedure obligation, not a check.
+
+Reason: in a recorded run the coordinator ran `sed -i` on the services
+result before saving it, and nothing in the run said what the worker had
+returned. With both files kept, what the coordinator changed is a diff.

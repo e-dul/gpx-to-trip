@@ -474,20 +474,82 @@ def test_validate_plan_reports_a_dropped_worker_finding(capsys, tmp_path):
     assert issue["detail"]["conflicting_sources_absent"][0]["source_id"] == "s9"
 
 
-def test_validate_plan_reports_an_unreadable_worker_result_as_an_input_error(capsys, tmp_path):
+def _research_check(capsys, tmp_path, run: str) -> dict:
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+    _, envelope = _run(capsys, "validate-plan", str(path), "--run", run)
+    return next(c for c in envelope["data"]["checks"] if c["check"] == "research_answered")
+
+
+def test_a_research_plan_no_result_answers_fails_naming_each_topic(capsys, tmp_path):
+    """D-71: less evidence must not give a cleaner verdict."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+
+    check = _research_check(capsys, tmp_path, run)
+
+    assert check["outcome"] == "fail"
+    assert [topic["worker"] for topic in check["detail"]["unanswered"]] == [
+        "research-sights",
+        "research-services",
+    ]
+
+
+def test_every_kind_of_answer_passes_the_research_check(capsys, tmp_path):
+    """A result, an empty result saying why, and a topic not delegated (D-70)."""
+    run = _researched_run(capsys, tmp_path)
+    assert _research_check(capsys, tmp_path, run)["outcome"] == "pass"
+
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+    assert _research_check(capsys, tmp_path, run)["outcome"] == "fail"
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(uncertainties=["Nothing on the castle could be confirmed."]),
+        name="empty.json",
+    )
+    assert _research_check(capsys, tmp_path, run)["outcome"] == "pass"
+
+
+def test_without_a_run_the_research_check_is_unverifiable(capsys, tmp_path):
     path = tmp_path / "plan.json"
     path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
 
-    code, envelope = _run(
-        capsys,
-        "validate-plan",
-        str(path),
-        "--worker-result",
-        str(tmp_path / "absent.json"),
-    )
+    _, envelope = _run(capsys, "validate-plan", str(path))
+
+    check = next(c for c in envelope["data"]["checks"] if c["check"] == "research_answered")
+    assert (check["outcome"], check["detail"]) == ("warn", {"unanswered": None})
+
+
+def test_validate_plan_reports_an_unreadable_worker_result_as_an_input_error(capsys, tmp_path):
+    run = _researched_run(capsys, tmp_path)
+    saved = open_run(run).documents("worker-result")[0]["path"]
+    (Path(run) / saved).unlink()
+    path = tmp_path / "plan.json"
+    path.write_text(_sound_plan().model_dump_json(indent=2), encoding="utf-8")
+
+    code, envelope = _run(capsys, "validate-plan", str(path), "--run", run)
 
     assert code == EXIT_INPUT_ERROR
     assert envelope["issues"][0]["code"] == "worker_result_unreadable"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ("merge-research", "--result", "worker.json"),
+        ("validate-plan", "plan.json", "--worker-result", "worker.json"),
+    ],
+)
+def test_no_command_but_save_worker_result_takes_a_result_by_path(capsys, tmp_path, argv):
+    """D-17: a result passed by path would be a copy from anywhere, past the boundary."""
+    run = _new_run(capsys, tmp_path)
+
+    code, envelope = _run_exiting(capsys, *argv, "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_arguments"}
 
 
 def test_validate_plan_reports_a_malformed_plan_as_an_input_error(capsys, tmp_path):
@@ -2497,21 +2559,9 @@ def test_a_refused_result_left_out_of_a_second_pass_stops_the_merge(capsys, tmp_
         "topic": "sights",
         "worker": "research-sights",
         "research_plan": 2,
+        "day": 1,
     }
     assert len(list((Path(run) / "workers").glob("merged-candidates-*.json"))) == 1
-
-
-def test_results_named_by_hand_are_checked_against_the_newest_plan_too(capsys, tmp_path):
-    run = _researched_run(capsys, tmp_path)
-    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
-    earlier = sorted((Path(run) / "workers").glob("research-sights-*.json"))
-
-    code, envelope = _run(
-        capsys, "merge-research", "--run", run, *(f"--result={p}" for p in earlier)
-    )
-
-    assert code == EXIT_CHECKS_FAILED
-    assert "research_topic_unanswered" in [i["code"] for i in envelope["issues"]]
 
 
 def test_a_second_pass_answered_in_full_merges_with_the_first(capsys, tmp_path):

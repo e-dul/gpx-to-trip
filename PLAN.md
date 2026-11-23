@@ -516,8 +516,8 @@ own credentials, and recognise its limitations.
 its three closing runs found two faults fixed before the close, and moved the
 unexercised run checks to slice 9 (docs/plan/slice-9.md § *Run checks carried
 from slice 8c*). Their findings were triaged on 2026-11-22. **Next: slice 8e**
-(docs/plan/slice-8e.md), stabilization, its groups 1–3 built (package 0.28.0)
-and group 4a next (task 19's choice first), then 4b, then design slice 9. The closed slices, last 9a, and the triaged register are docs/plan/history.md.
+(docs/plan/slice-8e.md), stabilization, its groups 1–3 and 4a built (package
+0.29.0) and group 4b next, then 5, then design slice 9. The closed slices, last 9a, and the triaged register are docs/plan/history.md.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

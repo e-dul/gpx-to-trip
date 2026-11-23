@@ -1,11 +1,13 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: groups 1–3 built** (package 0.28.0; § Group 1, 2 and 3 as built).
+**Status: groups 1–3 and 4a built** (package 0.29.0; § Group 1, 2, 3 and 4a
+as built).
 Group 2 was reopened on 2026-11-22 and its design decided and built on
 2026-11-23 (owner); group 3 was built the same day. Opened 2026-11-22
 (owner). Its scope and designs were decided (owner, 2026-11-22, after each
 task was checked against the code and replayed; task 18 added the same day).
-Task 19 was added later that day as critical (owner), its design open. It
+Task 19 was added later that day as critical (owner); its choice was decided
+and group 4a built on 2026-11-23. It
 runs before slice 9, so the benchmark does not record these faults as
 expected behaviour. Its place in the sequence is PLAN.md § Slice order.
 
@@ -394,51 +396,12 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
       close no `run_closed` event.
     - The closing call still records itself: today its `tool_call` is appended
       after the status is set, so a guard on `append_event` alone would lose it.
-    - **To decide: what a read command does on a closed run.** `query-ranking`
-      is the example: it only reads, and logs the call. (a) It answers and
-      logs nothing, so a finished run can still be inspected with the tools.
-      (b) It is refused as `run_closed`, one rule for every command, and
-      inspecting takes a scratch copy reopened. D-06a's one event per call is
-      amended to open runs under either.
-    - **Recommended: (b), as the simpler model.** By a reading of the code,
-      (a) adds a case at each unguarded writer, at both logging callers and
-      for the closing call's own record. (b) is one check before any handler,
-      with no case per command. Its price is that inspecting or validating a
-      finished run takes a copy, slice 9's state grader included.
-      - *Prototyped in scratch* (2026-11-22, 0.27.0, 11 lines in `main`
-        before `args.handler`, not kept): the five commands of N-8 refused
-        with the run byte for byte as it was, a normal close still logging
-        both its records, 1450 tests passed.
-      - *What (b) leaves:* a `--profile-out` pointed into a closed run with
-        no `--run` still writes, since the call names no run; a caller of
-        `Run` outside the CLI meets only today's guard; an unreadable
-        manifest passes, as in `_refuse_if_closed`. The first was run, the
-        other two read in the code.
-    - D-47 is amended: its "two methods every document goes through" are not
-      every write.
-    - **Picking it up** (notes of 2026-11-22; parked by the owner, who returns
-      to it; nothing built, the choice above open):
-      - *Reproduce:* `new-run --track <example track> --runs-dir <scratch>`,
-        `close-run --status abandoned`, then each command N-8 names, comparing
-        the directory before and after.
-      - *The unguarded writers:* `Run.append_event` (called by
-        `cli/app.py` `_record_call`, `cli/places.py`'s `overpass_query` and
-        `close_run`), `Run.append_note`, `gpx_io.write_gpx` from
-        `_handle_export_days`, which runs before the guarded `write_document`,
-        and the `--profile-out` branch of `cli/route.py` `_write_profile`.
-        `close_run` appends its event before the manifest write that refuses.
-      - *A trap under (a), read in the code and not run:* `_record_call` is outside
-        `main`'s `try` and catches `OSError` alone, as the `overpass_query`
-        append does. `RunClosedError` is a `RuntimeError`, so a guard in
-        `append_event` would end every call on a closed run in a traceback
-        with no envelope.
-      - *Not checked:* whether other recorded runs were altered after their
-        close. Events after a run's `run_closed` and its closing `tool_call`
-        would show the logged ones. Worth a read-only look before slice 9
-        takes fixtures from those runs.
-      - *Until it is built:* work on a scratch copy (AGENTS.md § Verification).
-        The skill's "every write into the run is refused" and testing.md §6's
-        "a closed run refuses every write" are not yet true.
+    - **Decided (owner, 2026-11-23): (b), a read command is refused as
+      `run_closed`, one rule for every command;** inspecting or validating a
+      finished run takes a copy reopened. Rejected: (a), answering and logging
+      nothing, which adds a case at each unguarded writer, at both logging
+      callers and for the closing call's own record. D-06a's one event per
+      call is amended to open runs, and D-47 to the check before the command.
 
     *Done when* a test runs every subcommand that takes `--run` on a closed
     run and finds each file byte for byte as it was, and a normal close still
@@ -680,6 +643,67 @@ Not verified: a driven run (whether a planner tells dusk as the hint, asks
 before `select-variant` and ends the turn), a multi-day comparison, and the
 settles of recorded adjustments other than N-4's against the new window.
 
+## Group 4a as built
+
+Built on 2026-11-23, package 0.29.0, after the owner's go ("implement group
+4a, follow recommendations"). Tests: 1477 pass, 14 added or rewritten (two
+for the gate, three CLI and two unit for the research check, two for the
+removed flags, the hook's file rewritten on a real project and run). Replayed
+offline on scratch copies of run 1.
+
+| Task | Case | Before | After |
+|---|---|---|---|
+| 19 | every subcommand taking `--run`, on a closed run | `query-ranking` logged, `append-note` wrote, `export-days` wrote tracks, a second close logged `run_closed` (N-8) | each refused `run_closed`, the run byte for byte as it was (test over the parser's commands; replayed on run 1's copy) |
+| 19 | a normal close | `run_closed`, then its `tool_call` | the same |
+| 2 | a worker's write | anywhere matching `*-results/<worker>-*.json` (N-2) | only at the `output_path` of one of its own briefs in an open run of the project, symlinks resolved |
+| 2 | a hook error | exit 1 lets the call through | exit 2 |
+| 2 | `merge-research --result`, `validate-plan --worker-result` | a path from anywhere | removed: both read the run's saved results |
+| 15 | run 1, plan v1, with its saved results | no check | `research_answered` passes |
+| 15 | run 1, plan v1, worker-result rows removed | 19 of 20 pass | `research_answered` fails naming research-sights and research-services |
+| 15 | the 7 recorded runs whose research plans have manifest rows | — | none names an unanswered topic, runs 1–3 among them |
+
+The 12 other runs holding a research plan predate manifest rows (0.1.0–0.5.0)
+and read as holding none, as the merge reads them.
+
+Decided while building:
+
+- The gate is in `main`, before the handler, through
+  `Run.refuse_if_closed`, which the write guard now calls; `validate-plan`'s
+  branch reporting a closed run as `validation_not_recorded` became
+  unreachable and went, D-66 with it.
+- A brief's `output_path` is absolute, so the worker and the hook read one
+  path whatever directory the run was named from. `save-research-plan`
+  creates the empty inbox.
+- The hook reads the run's own brief and result by the same rule: a read of a
+  run file needs an open run, so a closed run refuses a worker's read too.
+- The research check is `research_answered`: fail with topics, pass, or
+  unverifiable (warn) without `--run`, the shape of the other two run checks.
+  `research_topic_unanswered`'s detail gains `day`. The merge's row drops its
+  always-null `result` parameter.
+- A repair file is named `<worker>-plan-<v>-repair-<k>.json` (D-96).
+- `run_stats.py` counts `workers/inbox/` with the worker results, as it does
+  `<run>-results/`.
+
+Seen and not built:
+
+- `--field` on a refused call replaces `run_closed` with `field_unknown`, as
+  on any error carrying no data: the caller never reads why it was refused.
+  It predates this group.
+- A run created with `--runs-dir` outside the project refuses every worker
+  call: the hook anchors to the project.
+- 7 of the 38 closed runs took events after their close: lesson notes in
+  `20261103T090811Z-rest-probe` and `20261103T091829Z-bins-check`; notes and
+  `propose-areas` in `20261103T173718Z-single-day`; a second close with
+  `assemble-day`, `save-plan` and `validate-plan` in
+  `20261104T165920Z-single-day`; one query each in `20261116T161840Z`,
+  `20261116T191702Z` and `20261120T075846Z` (`-single-day-alt`). For slice
+  9: § Appendix.
+
+Not verified: a driven run, the only evidence that the harness passes
+`CLAUDE_PROJECT_DIR` to a worker's hook and that a worker's Write lands in
+the inbox; a multi-day research merge through the commands (its rule is unit
+tested).
+
 ## What it deliberately leaves out
 
 - Research quality (9b), the other tool gaps and the cost (9c).
@@ -770,3 +794,11 @@ Each reproduced again on 2026-11-22, package 0.24.0, on scratch copies.
 | Gap | Calls, KB (run 1) | Run 2 | Run 3 | Why kept |
 |---|---|---|---|---|
 | G-2 Per-day issues (`stop_time_below_effort_floor`, `break_absorbed_by_rider_stop`) are only in `stages-v*.json`, not in `propose-stages`' response | 2, 4.9 | 1, 4.1. `stages-v1.json` was opened for `schedule.daylight` (the response's days carry `sunset` only, not sunrise or civil dusk), for `spare_time` and for the issues | 1, grep of `stages-v1.json` for `daylight`, to derive the «before dusk» finish (X-19) | Correctness: a §4.1 question is missed unless the coordinator goes looking for it. |
+
+## Appendix — to sync into slice 9
+
+- **A fixture taken from a recorded run is cut at its first `run_closed`.**
+  7 of 38 closed runs took events after their close, before task 19 (§ Group
+  4a as built). Their manifests may also list files written after the close.
+- **Inspecting or grading a closed run takes a copy reopened** (D-47): the
+  state grader cannot call a tool on a recorded run.

@@ -492,7 +492,8 @@ candidates first and a `first_round` the worker spends in order: the delegation
 names the worker and its brief's path, and nothing else. **Do not compose a
 brief**, add to one or quote the rider in the prompt — a wrong brief is fixed
 in the plan and saved again. The worker writes its result to the brief's
-`output_path`, outside the run.
+`output_path`, the run's inbox (`workers/inbox/`), which nothing reads as a
+result until it is saved (D-17).
 
 #### 5c. Take each result through the boundary, then merge
 
@@ -501,9 +502,12 @@ uv run gpx-to-trip save-worker-result <result.json> --run <run>
 uv run gpx-to-trip merge-research --run <run>
 ```
 
-- **One call per result**. On a citation refusal fix the id or the brief —
-  never have a worker write a source it did not consult, or restate a record it
-  was handed (D-41).
+- **One call per result**, from the inbox. On a citation refusal fix the id or
+  the brief — never have a worker write a source it did not consult, or
+  restate a record it was handed (D-41).
+- **Never edit a worker's file.** A repair is a new file beside it,
+  `<worker>-plan-<v>-repair-<k>.json`, saved in its place; the worker's file
+  stays as it wrote it (D-96).
 - It reports `retrievals_spent` against the topic's quota (D-36).
 - `merge-research` writes `workers/merged-candidates-v<N>.json`, one candidate
   per place, from every pass's results (D-64). **Take a stop's name from
@@ -664,6 +668,9 @@ check to get to `0` (R-02).
 
 - **`worker_findings_reach_the_plan`** unverifiable in a run that did research
   means the results were not where it looked (D-28).
+- **`research_answered`** fails: a topic of a day's newest research plan has
+  no saved result. Save it, or an empty result naming why the worker found
+  nothing; never a placeholder claim (D-71).
 - **`searched_categories_answered`**: a category's query failed in the plan's
   pass. It is unknown along the route: ask it again with
   `find-places-along-route` and plan from that pass, or name the unknown in
@@ -739,8 +746,8 @@ uv run gpx-to-trip close-run --run <run> --status complete
 no successful call in the event log. Use `abandoned` otherwise, and say in a
 note where it stopped.
 
-After closing, every write into the run is refused (`run_closed`), so make the
-last note before this call rather than after it.
+After closing, every call naming the run is refused (`run_closed`), reads
+included, so make the last note before this call rather than after it.
 
 ## Done when
 

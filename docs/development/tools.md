@@ -637,9 +637,9 @@ options:
 
 ### save-worker-result
 
-- **Reads:** a worker's result, the research plan and its brief, the pass's sources
+- **Reads:** a worker's raw result, from the run's inbox (`workers/inbox/`), the research plan and its brief, the pass's sources
 - **Writes:** `workers/worker-result-<worker>-<NNN>.json`
-- **Decisions:** D-17, D-41, D-71, D-76, D-77, D-79
+- **Decisions:** D-17, D-41, D-71, D-76, D-77, D-79, D-96
 
 <!-- help:save-worker-result -->
 ```text
@@ -664,19 +664,17 @@ options:
 
 ### merge-research
 
-- **Reads:** every worker result (`--result`), the research plan
+- **Reads:** every worker result the run saved, the research plans
 - **Writes:** `workers/merged-candidates-v<N>.json`
 - **Decisions:** D-29, D-37, D-64, D-76
 
 <!-- help:merge-research -->
 ```text
-usage: gpx-to-trip merge-research [-h] [--result FILE] [--research-plan RESEARCH_PLAN]
-                                  [--places PLACES] --run RUN [--field PATH]
+usage: gpx-to-trip merge-research [-h] [--research-plan RESEARCH_PLAN] [--places PLACES] --run RUN
+                                  [--field PATH]
 
 options:
   -h, --help            show this help message and exit
-  --result FILE         A worker result to merge, repeatable. Without any, every result save-
-                        worker-result wrote into the run is merged.
   --research-plan RESEARCH_PLAN
                         The research plan the claims are attributed from (default: the latest in
                         the run). Without one, a finding says who answered it and not what it
@@ -761,16 +759,16 @@ options:
 
 ### validate-plan
 
-- **Reads:** the plan; with `--run`, its request, stop candidates, discovery pass and worker results
+- **Reads:** the plan; with `--run`, its request, stop candidates, discovery pass, the worker results it saved and its research plans
 - **Writes:** `validation/validation-<NNN>.json` with `--run`
-- **Decisions:** D-14, D-15, D-28, D-29, D-56, D-66, D-74, D-84
+- **Decisions:** D-14, D-15, D-28, D-29, D-56, D-66, D-71, D-74, D-84
 
 <!-- help:validate-plan -->
 ```text
 usage: gpx-to-trip validate-plan [-h] [--avg-speed-kmh AVG_SPEED_KMH]
                                  [--flat-speed-kmh FLAT_SPEED_KMH]
                                  [--ascent-penalty-h-per-1000m ASCENT_PENALTY_H_PER_1000M]
-                                 [--worker-result FILE] [--run RUN] [--field PATH]
+                                 [--run RUN] [--field PATH]
                                  plan
 
 positional arguments:
@@ -786,12 +784,11 @@ options:
                         As --avg-speed-kmh, for the default model (default: 16.0).
   --ascent-penalty-h-per-1000m ASCENT_PENALTY_H_PER_1000M
                         As --avg-speed-kmh, for the default model (default: 1.0).
-  --worker-result FILE  A saved worker result to check the plan against, repeatable. With --run
-                        and without this, the run's own results are read. The check that nothing
-                        research recorded went missing needs them; with none it reports itself
-                        unverifiable rather than passing.
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
-                        run's event log, and goes unrecorded when omitted.
+                        run's event log, the verdict is saved there, and the plan is checked
+                        against the research the run saved; without it nothing research recorded
+                        can be checked, and those checks report themselves unverifiable rather
+                        than passing.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
                         relative to data, with list indexes, as in stops.0.at_km. The envelope is
                         unchanged -- status, command, message and issues are all still there --
