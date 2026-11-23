@@ -437,6 +437,36 @@ needs code, it leaves for the slice that builds it.
 | --- | --- | --- | --- |
 | T-2 | D-48's compatibility line is held by document shape, not by version: no reader compares `tool_version`. | A 0.14.0 run was accepted by `propose-stages`, `validate-plan` and `save-report` on 0.24.0. | a check on the line, or D-48 amended to say shape |
 
+## From slice 8e's closing runs (2026-11-23)
+
+The runs are slice 8e's two closing runs on package 0.31.0:
+`20261123T200022Z-single-day-alt` (route 2) and
+`20261123T204155Z-single-day` (route 1). Moved from the open-findings file,
+now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
+
+### Over their size budgets
+
+- **What happens.** Warnings from `tests/repo/test_doc_budget.py`
+  (2026-11-23): `src/gpx_to_trip/request.py` 1053 lines (budget 1000),
+  `.claude/skills/plan-trip/SKILL.md` 827 (817), D-55 95 lines (70),
+  `docs/specification/request.md` 431 (360).
+- **Cost.** Each is read whole by the sessions that load it; the module mixes
+  the provenance review with the amendment.
+- **Fix.** Moving the amendment (`amend_record`, the quote carry,
+  `replaces`, the line successors) to a module of its own, the review staying.
+  The skill and the documents need a cut each.
+
+### The skill does not name the readings' kinds
+
+- **What happens.** `.claude/skills/plan-trip/SKILL.md` step 3.1 names `meal`
+  and `food` and no other `kind`; the enum is `attraction, food, water,
+  resupply, rest, meal, other`.
+- **Case.** The coordinator wrote `supplies` and `visit`; `resolve-stops`
+  refused.
+- **Cost.** One refused call per run that reads a shop or a visit line.
+- **Fix.** Local: the enum in the skill's step, or `schema --model
+  stop-readings --example`.
+
 ## What it deliberately leaves out
 
 - New tools, checks or planning rules: a finding that needs code goes to the

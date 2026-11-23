@@ -217,6 +217,74 @@ Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
   is recorded before an item here changes a worker. X-14 is that benchmark's
   seed label S-7, *the fortress's hours page is found*.
 
+## From slice 8e's closing runs (2026-11-23)
+
+The runs are slice 8e's two closing runs on package 0.31.0:
+`20261123T200022Z-single-day-alt` (route 2) and
+`20261123T204155Z-single-day` (route 1). Moved from the open-findings file,
+now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
+
+### A grave or a stone cross weighs as a palace
+
+- **What happens.** `weights.place_class` (`src/gpx_to_trip/weights.py`)
+  makes every attraction with a `historic` tag a `sight` at 1.0, whatever its
+  value; `MINOR_KINDS` (`src/gpx_to_trip/places.py`) cuts only
+  `wayside_cross`, `wayside_shrine`, `memorial` and `artwork`. The ranking
+  takes one candidate per span first, so the only place in a sparse span
+  ranks ahead of the palaces of a dense one.
+- **Case.** With `break_every.prefer: [attraction]` the 1-h rest went to Grób
+  Powstańca Wielkopolskiego (`historic=tomb`, km 19.3) in stages v1 and to
+  Krzyż Pokutny (`historic=stone`, km 85.4) in v2; the rider declined both.
+  In the research ranking Grób is rank 3 of 77, ahead of every palace but the
+  Żmigród ruins; in the 2026-11-18 runs on the same tags it was unranked, so
+  a ranking change between then and 2026-11-20 moved it, not the data.
+- **Cost.** The rider's first sight of the plan is its dullest stops, and a
+  §4.1 round goes to declining them. The owner: "grób and Krzyż used to be
+  much lower on list".
+- **Fix.** A rule change: which `historic` values are a sight and which a
+  glance, and whether a span's lone candidate outranks a denser span's best.
+  A sweep over the recorded passes' `historic` values first.
+
+### A worker writes a kind outside the vocabulary
+
+- **What happens.** A worker's result is validated only by
+  `save-worker-result`, after the worker has finished; the contract's schema
+  in `workers/contract/` is not applied when the worker writes.
+- **Case.** research-services wrote `kind: "shop"` for three candidates;
+  `save-worker-result` refused, and the coordinator saved a repair
+  (`research-services-plan-1-repair-1.json`, `shop` → `resupply`) beside it.
+- **Cost.** One refused call and a repair each time, and the coordinator
+  editing a worker's claim set by its own reading of the vocabulary.
+- **Fix.** Local: the worker definition names the enum, or the contract's
+  example carries one of each kind.
+
+### The sights worker deepened before it went wide
+
+- **What happens.** `worker_not_breadth_first` (warning): way/101874509 had a
+  second retrieval while seven candidates had none.
+- **Case.** Pałac Kornów got two searches; the viewpoints at km 2.1 and
+  km 34.6, Sucha Wielka, Haukohl and Skarszyn one or none, and all five came
+  back with nothing found.
+- **Cost.** The quota goes to the rider's own stop first, and the candidates
+  the rider was to choose from come back empty.
+- **Fix.** None in code: the warning works. Whether a rider's stop may take
+  its second retrieval first is the worker contract's.
+- **Seen again** in the second closing run: the fortress (the rider's stop)
+  took a second retrieval while four candidates had none.
+
+### A stop keeps its bare OSM name
+
+- **What happens.** A stop takes its name from the pass or the merged
+  candidate, which is the OSM `name`.
+- **Case.** The Krzyżowa stop is "Pałac" (way/256692653) in the plan and in the
+  report's *Verified and leads*, while its merged identity holds «Historic
+  palace in Krzyżowa village» from the Wikipedia article «Pałac w Krzyżowej».
+  `resolve-stops` also needed `settlement: Krzyżowa` and a settle, since two
+  places in Krzyżowa are called «Pałac».
+- **Cost.** The rider reads a stop that names nothing.
+- **Fix.** A rule question: whether a confirmed identity's title may name a
+  stop (D-41 keeps names from the merge, not a worker's string).
+
 ## Not decided
 
 Its design, its order against 9, and its *Done when* — a request-level

@@ -456,16 +456,8 @@ Decided while building, open to the owner:
   the stop candidates', so a mended failure would still have warned.
 - The report's backups say where `food` or `supplies` failed.
 
-Seen, not built:
-
-- The recheck reads a day without its overnight detour (D-49), which the
-  proposal times and limits: task 1's gap, on multi-day plans.
-- A soft finish over an unknown buffer still reads as respected: task 1
-  names hard limits.
-- A zero cached unconfirmed before 0.25.0 is served up to seven days.
-  `--refresh` clears one; a cache-format bump would empty the replays' cache.
-- `query-places`' stretch view counts a failed category as unserved beside
-  its `unknown`.
+Seen, not built: the multi-day item moved to slice-10.md, the other three to
+slice-9d.md (owner, 2026-11-23).
 
 ## Group 2 as built
 
@@ -603,8 +595,8 @@ Decided while building:
   line at km 20.5 against a 10.5-min budget. It follows from 3 and 4; the
   effort model's own-day test now says when.
 
-Not verified: a driven run, a multi-day replay, the fourth run the first
-build replayed, and the 38 recorded proposals that load on neither version.
+Not verified: a driven run. The multi-day replay moved to slice-10.md, the
+other replays to slice-9d.md (owner, 2026-11-23).
 
 Seen, not built: the placement half of decision 1, left out of this slice
 (§ What it deliberately leaves out).
@@ -659,8 +651,8 @@ nearest stop of the kind could pair two old breaks with one new; the response
 shows the meal at km 40 either way.
 
 Not verified: a driven run (whether a planner tells dusk as the hint, asks
-before `select-variant` and ends the turn), a multi-day comparison, and the
-settles of recorded adjustments other than N-4's against the new window.
+before `select-variant` and ends the turn). The multi-day comparison moved to
+slice-10.md, the recorded settles to slice-9d.md (owner, 2026-11-23).
 
 ## Group 4a as built
 
@@ -703,25 +695,11 @@ Decided while building:
 - `run_stats.py` counts `workers/inbox/` with the worker results, as it does
   `<run>-results/`.
 
-Seen and not built:
-
-- `--field` on a refused call replaces `run_closed` with `field_unknown`, as
-  on any error carrying no data: the caller never reads why it was refused.
-  It predates this group.
-- A run created with `--runs-dir` outside the project refuses every worker
-  call: the hook anchors to the project.
-- 7 of the 38 closed runs took events after their close: lesson notes in
-  `20261103T090811Z-rest-probe` and `20261103T091829Z-bins-check`; notes and
-  `propose-areas` in `20261103T173718Z-single-day`; a second close with
-  `assemble-day`, `save-plan` and `validate-plan` in
-  `20261104T165920Z-single-day`; one query each in `20261116T161840Z`,
-  `20261116T191702Z` and `20261120T075846Z` (`-single-day-alt`). For slice
-  9: § Appendix.
+Seen and not built: moved to slice-9d.md (owner, 2026-11-23).
 
 Not verified: a driven run, the only evidence that the harness passes
 `CLAUDE_PROJECT_DIR` to a worker's hook and that a worker's Write lands in
-the inbox; a multi-day research merge through the commands (its rule is unit
-tested).
+the inbox. The multi-day research merge moved to slice-10.md.
 
 ## Group 4b as built
 
@@ -829,10 +807,7 @@ Decided while building:
   key of its own, since a decision read at that version follows only the
   versions after it.
 
-Seen and not built: `src/gpx_to_trip/request.py` is past its 1000-line
-budget at 1053 (a warning), as are the skill (827, budget 817), D-55 (95
-lines) and request.md. A split of the provenance checks from the amendment is
-the obvious cut.
+Seen and not built: moved to slice-9d.md (owner, 2026-11-23).
 
 Not verified: the closing driven run, which alone shows a planning agent
 writing `quotes`, `replaces` and a lock on a stop line from the skill's text.
@@ -859,9 +834,6 @@ writing `quotes`, `replaces` and a lock on a stop line from the skill's text.
 - A close gate on the last plan's verdict (N-5; owner, 2026-11-22: "complete
   as work is done, result is result"), and counting a failed validation as
   the call `complete` needs (owner, the same day).
-- Hours read before the detours of the earlier stops are added (D-86's "a
-  few minutes earlier"): 11 min in run 2, its Żabka read at 14:47 for an
-  arrival of 14:58. Seen while checking N-7, not decided.
 - A check that a reading's minutes are in that line's own words (X-20's
   Zawonia 15): D-55's rule, the agent's judgement.
 
@@ -928,13 +900,6 @@ Each reproduced again on 2026-11-22, package 0.24.0, on scratch copies.
 |---|---|---|---|---|
 | G-2 Per-day issues (`stop_time_below_effort_floor`, `break_absorbed_by_rider_stop`) are only in `stages-v*.json`, not in `propose-stages`' response | 2, 4.9 | 1, 4.1. `stages-v1.json` was opened for `schedule.daylight` (the response's days carry `sunset` only, not sunrise or civil dusk), for `spare_time` and for the issues | 1, grep of `stages-v1.json` for `daylight`, to derive the «before dusk» finish (X-19) | Correctness: a §4.1 question is missed unless the coordinator goes looking for it. |
 
-## Appendix — to sync into slice 9
+## Appendix — synced into slice 9
 
-- **A fixture taken from a recorded run is cut at its first `run_closed`.**
-  7 of 38 closed runs took events after their close, before task 19 (§ Group
-  4a as built). Their manifests may also list files written after the close.
-- **Inspecting or grading a closed run takes a copy reopened** (D-47): the
-  state grader cannot call a tool on a recorded run.
-- **A closed run without `dialogue.jsonl`, or whose last saved plan has no
-  rider row after it, is a run check's finding** (D-97, D-98): the skill's
-  step is not enforced, so only a check after the close sees it skipped.
+Moved to slice-9.md § *Carried from slice 8e* (owner, 2026-11-23).

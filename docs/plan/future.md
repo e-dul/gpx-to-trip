@@ -650,6 +650,14 @@ the run in the worker's transcript (a harness-internal format the project
 does not own). The candidate is the run named to the worker by the harness
 itself, when one passes it to a subagent's hooks.
 
+A related limit (owner, 2026-11-23, from slice 8e's leftovers): the hook
+anchors to the project directory (`CLAUDE_PROJECT_DIR`, else the working
+directory), so a run created with `new-run --runs-dir` outside the project
+refuses every worker write. Nothing hits it today: `/plan-trip` always uses
+the project's `runs/`, and only a developer replaying into a scratch
+directory with workers would. Binding a worker to its run, above, removes it
+too: the run's own path, not the project's, is the bound.
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections

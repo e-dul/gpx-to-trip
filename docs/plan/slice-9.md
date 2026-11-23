@@ -564,3 +564,57 @@ what to observe; a scenario that proves one belongs in the regression set
 Also from slice 8d's first run, for whoever reads the report: whether it notes
 that the ascent depends on the filter, and that the track has straight-line
 gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
+
+## Carried from slice 8e (2026-11-23)
+
+Moved from slice 8e's appendix (owner, 2026-11-23). Proposed, not decided.
+
+- **A fixture taken from a recorded run is cut at its first `run_closed`.**
+  7 of 38 closed runs took events after their close, before a closed run
+  refused every command (D-47's count). Their manifests may also
+  list files written after the close.
+- **Inspecting or grading a closed run takes a copy reopened** (D-47): the
+  state grader cannot call a tool on a recorded run.
+- **A closed run without `dialogue.jsonl`, or whose last saved plan has no
+  rider row after it, is a run check's finding** (D-97, D-98): the skill's
+  step is not enforced, so only a check after the close sees it skipped.
+
+## From slice 8e's closing runs (2026-11-23)
+
+The runs are slice 8e's two closing runs on package 0.31.0:
+`20261123T200022Z-single-day-alt` (route 2) and
+`20261123T204155Z-single-day` (route 1). Moved from the open-findings file,
+now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
+
+### Replays not run
+
+- **What happens.** Two verifications slice 8e's builds did not make, on
+  single days:
+  - the 38 recorded proposals that load on neither version, and the fourth
+    run the stated-minutes build first replayed (D-85, D-90): only runs 1–3
+    were replayed;
+  - the settles of recorded adjustments other than one, against a settle's
+    window (D-89).
+- **Cost.** A fault those inputs hold and runs 1–3 do not stays unseen.
+- **Fix.** None until a replay finds one. Slice 9's regression scripts
+  extract every recorded run's inputs, which is where they would run.
+
+### `plan_inputs_are_current` warns on the normal flow
+
+- **What happens.** The check lists every document in the plan's chain that
+  has a newer version, through the research chain too (research plan →
+  ranking → selection → stages → request).
+- **Case.** Both plans warned of 6 and 7 revised documents: request v1–v4,
+  selection v2, stages v2, stop candidates v5. The plans' own inputs were the
+  newest; the stale ones came in through research plan v1, built on request
+  v2. Any request version after research — which §5's message produces —
+  trips it. What did matter went unflagged: two palaces added at v3
+  (Blizocin, Głuchów Górny) had never been researched.
+- **Cost.** A warning on every run that corrects after research, which the
+  agent learns to pass over, and silence on the one case it could name.
+- **Fix.** A rule change: say which of the plan's stops rest on an outdated
+  input (a stop with no research beside a newer request), not which documents
+  were revised.
+- **Seen again** in the second closing run: 7 documents, all through research
+  plan v1 (request v3); every stop added later had been a research candidate,
+  so the warning had nothing to name. On the speed replay, 8 documents.

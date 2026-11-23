@@ -48,7 +48,8 @@ order is not build order. *Not in V1* means V2.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Stabilization | 8e | tasks 1–19 (19, a closed run takes no write: added as critical) | | task 19's read commands on a closed run |
+| Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
+| 8e's open findings | 9d | its local fixes, and the rules it holds to design first | | position in the order |
 | Testing | 9 | tasks 1–10 and 3a, at the depth each states: delivered or draft | refinement, more cases, larger labelled set | slice 9's Q-rows |
 | Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |
@@ -132,7 +133,7 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-8e  stabilization: checks, worker paths, rider's turn    groups 1-3 built
+9d  8e's open findings: local fixes, rules to design    placeholder
 9   testing at every level: regression, benchmarks, drafts   design draft
     └── 9b  research spends on what the day turns on     placeholder
         └── 9c  the third consolidation                  placeholder
@@ -486,11 +487,12 @@ own credentials, and recognise its limitations.
 - [ ] One GPX and explicit preferences produce a saved proposed itinerary.
 - [x] A coordinator delegates to at least two focused research workers.
       `20261121T184954Z-single-day-alt`: both delegated, both returned.
-- [ ] Route and schedule calculations use deterministic tools.
-      Built; to be ticked with slice 8e's closing run.
+- [x] Route and schedule calculations use deterministic tools.
+      `20261123T204155Z-single-day`: every figure from a tool, plan v1 at exit 0.
 - [ ] Daily start times and overnight areas appear in the result.
-- [ ] Material researched claims retain source references.
-      Built; to be ticked with slice 8e's closing run.
+- [x] Material researched claims retain source references.
+      `20261123T204155Z-single-day`: `claims_verified_or_leads` and
+      `source_ids_resolve` pass on plan v1.
 - [ ] The report includes the experimental notice and verification tasks.
 - [ ] One correction preserves a locked decision or exposes a conflict.
 - [ ] Incomplete research does not become fabricated certainty.
@@ -512,12 +514,14 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8c closed on 2026-11-21** (package 0.24.0), the second consolidation:
-its three closing runs found two faults fixed before the close, and moved the
-unexercised run checks to slice 9 (docs/plan/slice-9.md § *Run checks carried
-from slice 8c*). Their findings were triaged on 2026-11-22. **Next: slice 8e**
-(docs/plan/slice-8e.md), stabilization, every group built (package
-0.31.0); its closing driven run is next, 4b's folded into it, then design slice 9. The closed slices, last 9a, and the triaged register are docs/plan/history.md.
+**Slice 8e closed on 2026-11-23** (package 0.31.0), stabilization: the
+checks read the whole day, worker results live inside the run, the rider's
+minutes stand, the run keeps its dialogue and the rider's turn, and a closed
+run takes no write. Two closing runs driven by the owner
+(`20261123T200022Z-single-day-alt`, `20261123T204155Z-single-day`) and an
+offline speed replay covered its *Done when*; their findings are slice 9d,
+slice 9, 9b and 9c (docs/plan/history.md). **Next: design slice 9**
+(docs/plan/slice-9.md); 9d's place in the order is the owner's to set.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

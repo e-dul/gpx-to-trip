@@ -121,6 +121,22 @@ Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
   again. Multi-day is outside slice 9's scope, so this slice adds the
   scenario, in the format of slice 9 task 1.
 
+## Carried from slice 8e (2026-11-23)
+
+Moved from slice 8e's records (owner, 2026-11-23): built and checked on single
+days only.
+
+- **The limit recheck reads a day without its overnight detour** (D-49), which
+  the proposal times and limits. 8e made the recheck count the stops'
+  detours (the gap 0.0 min on runs 1–3's six plans); the overnight detour is
+  the same gap on a multi-day plan.
+- **Not verified on multi-day:**
+  - the stated-minutes rule (D-85, D-90 as amended): no multi-day replay;
+  - a re-plan compared with the last saved plan (D-89): no multi-day
+    comparison;
+  - the research merge per day through the commands (D-71, the unanswered
+    topic's `day`): its rule is unit tested only.
+
 ## Not decided
 
 Its order against slices 8a and 8b — the settlement work in 8b is the
