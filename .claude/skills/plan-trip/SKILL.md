@@ -248,8 +248,9 @@ one**, or where the line names the route's start or end ("starting in
 Bardo", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would
 not say whose — a `category` from discovery's names where the words name a kind of
-place, the `kind` of stop, and `minutes` where the line states a length —
-with `minutes_source_ids` only where the figure is a source's the rider took
+place, the `kind` of stop (`meal` only for a meal, which with no minutes
+takes a meal's length; a snack is `food`, D-90), and `minutes` where the line
+states a length — with `minutes_source_ids` only where the figure is a source's the rider took
 (step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
 A town the line names is its own field, `settlement`, never part of `name`:
 *"snack in Żabka in Świdnica"* is `name: "Żabka", settlement: "Świdnica"`,
@@ -373,14 +374,13 @@ without a word). Judgement; nothing checks it.
   where is your proposal at step 5c, from the entry's labelled `windows`, the
   one the day ends in first. `suggest` is not asked about; the report
   says what that room could go to.
-- **Each day whose `issues` carry `stop_time_below_effort_floor`** (D-85, A-12): its
-  breaks and the rider's stops take fewer minutes than the effort model's
-  budget for its riding and climbing, or a rider's meal is under the meal
-  floor. Put its message as a proposal — "this day's climbing suggests about
-  18 more minutes; lengthen the breaks at km 28 and 68?" — with the figures
-  from its `detail`. It places nothing: a yes is the rider's minutes in a new
-  request version (`break_every.minutes`, or a stop line), a no is their
-  words in `stop_preferences`.
+- **Each day whose `issues` carry `stop_time_below_effort_floor`**: tell the
+  rider as D-14 says, from its `detail` (breaks when `shortfall_minutes` is
+  above 0, each of `meals`). More time is a stop line, `break_every.minutes`
+  or `rider.meal_minutes`; other assumptions are `rider.rest_minutes_per_hour`,
+  `rider.rest_minutes_per_climb_step` or `rider.meal_minutes`. Leaving it is
+  their words in `stop_preferences`. `break_absorbed_by_rider_stop` alone asks
+  nothing.
 
 Where the answers go:
 
@@ -716,7 +716,8 @@ with their method, and `finish_after_dusk` where a day has it. Where it is
 for is §10 inside this run: a request change is a new `save-request`, then
 whatever it reaches — `resolve-stops`, `propose-stages`, `select-variant`,
 `adjust-variant` — and a new plan version, validated and reported again; the
-previous version stays. Close only on their acceptance, or as `abandoned`
+previous version stays. A new `stop_time_below_effort_floor` is put to the
+rider as at step 4.1. Close only on their acceptance, or as `abandoned`
 saying where it stopped (procedure § Working notes).
 
 ```bash

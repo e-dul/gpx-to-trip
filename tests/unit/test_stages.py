@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, time
 
 import pytest
@@ -23,7 +24,7 @@ from gpx_to_trip.models import (
     UnresolvedResolution,
     candidate_id,
 )
-from gpx_to_trip.pacing import SpeedModel, TripPacing
+from gpx_to_trip.pacing import RestModel, SpeedModel, TripPacing
 from gpx_to_trip.places import CATEGORIES, Place
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.schedule import Leg, day_load, derive_stop_plan
@@ -1362,6 +1363,58 @@ def test_a_fold_gives_a_stop_the_longer_lengths_origin():
     lake = next(s for s in variant.days[0].stops if s.name == "Jezioro")
     assert "meal" in lake.purposes
     assert (lake.minutes_origin, lake.duration_min) == ("effort", 30.0)
+
+
+@pytest.mark.parametrize("minutes", [0, 10])
+def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
+    """Through the proposal: the stop, its note and the day's load (D-85)."""
+    context = StopContext(_discovered(_place(40.0, "attraction", 4, name="Jezioro")))
+    line = _line("Jezioro", 40.0, 4, minutes=minutes)
+    (variant,) = [
+        v
+        for v in propose_variants(_view(80), _request(), PACING, [1], [line], context)
+        if not v.area_based
+    ]
+
+    day = variant.days[0]
+    lake = next(s for s in day.stops if s.name == "Jezioro")
+    assert "meal" in lake.purposes
+    assert (lake.minutes_origin, lake.duration_min) == ("rider", float(minutes))
+    assert "it keeps" not in lake.notes
+    assert day.schedule["stop_addition_minutes"] == minutes
+
+
+@pytest.mark.parametrize(
+    ("kind", "stated_meal", "expected"),
+    [
+        ("meal", None, ("effort", 30.0)),
+        ("meal", 45.0, ("rider", 45.0)),
+        ("food", None, ("none", 0.0)),
+        ("food", 45.0, ("none", 0.0)),
+    ],
+)
+@pytest.mark.parametrize("at_km", [0.0, 30.0])
+def test_a_meal_line_without_minutes_takes_the_meals_length(kind, stated_meal, expected, at_km):
+    """On the ride or off it; a food line stays a line with no figure (D-90)."""
+    pacing = PACING
+    if stated_meal:
+        pacing = replace(
+            PACING, rest=RestModel(meal_minutes=stated_meal), sources={"meal_minutes": "request"}
+        )
+    line = _line("Bar", at_km, 4)
+    line = line.model_copy(update={"reading": line.reading.model_copy(update={"kind": kind})})
+    context = StopContext(_discovered(_place(at_km, "attraction", 4, name="Bar")))
+    (variant,) = [
+        v
+        for v in propose_variants(_view(80), _request(), pacing, [1], [line], context)
+        if not v.area_based
+    ]
+
+    day = variant.days[0]
+    bar = next(s for s in day.stops if s.name == "Bar")
+    assert (bar.minutes_origin, bar.duration_min) == expected
+    assert day.schedule["stop_addition_minutes"] == expected[1]
+    assert ("takes a meal's" if kind == "meal" else "counts as 0") in bar.notes
 
 
 def test_a_rhythm_with_minutes_is_the_riders_and_one_without_is_the_efforts():

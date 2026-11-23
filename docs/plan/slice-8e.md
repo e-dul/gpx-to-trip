@@ -1,11 +1,13 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: group 1 built** (2026-11-22, package 0.26.0; § Group 1 as built),
-group 2 next. Opened 2026-11-22 (owner). Its scope and designs are
-decided (owner, 2026-11-22, after each task was checked against the code and
-replayed; task 18 added the same day), with no question open in them. It runs
-before slice 9, so the benchmark does not record these faults as expected
-behaviour. Its place in the sequence is PLAN.md § Slice order.
+**Status: groups 1–2 built** (package 0.27.0; § Group 1 as built, § Group 2
+as built). Group 2 was reopened on 2026-11-22 and its design decided and
+built on 2026-11-23 (owner). Opened 2026-11-22 (owner). Its scope and designs
+were decided (owner, 2026-11-22, after each task was checked against the code
+and replayed; task 18 added the same day). Task 19 was added later that day
+as critical (owner), its design open. It runs before slice 9, so the
+benchmark does not record these faults as expected behaviour. Its place in
+the sequence is PLAN.md § Slice order.
 
 ## Why it is a slice
 
@@ -84,28 +86,32 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
    neither command takes a result path.
 3. **An amendment accepts a self-quoting field** (X-02).
    *Done when* `spare_time_taken` amends with no `stated` key, under test.
-4. **The rider's stated minutes stand** (X-20).
-   - A length the rider stated, or a source's that they agreed to (D-90),
-     stands over an effort mark folded into it. A share of the break budget is
-     an effort mark even where the rider gave the rate.
-   - Between two figures of the rider's the longer stands, as D-85 has it: a
-     stop's minutes against `rider.meal_minutes` or a rhythm's minutes. An
-     effort mark in the same fold does not compete.
-   - **A stated 0 is a figure like any other**, with no case of its own
-     (owner: "not creating exceptions and edge cases"). It is never made 1,
-     which would reset the break clock: in run 1 that removed a 20-min break.
-     A line with no figure still keeps the mark's minutes (the lock case).
+4. **The rider's stated minutes stand** (X-20; owner, 2026-11-23, its first
+   build reopened: § Group 2 as built).
+   - **A stop's own figure stands** over every rule's: an effort mark, a
+     rhythm's minutes and `meal_minutes`. It is the rider's, or a source's
+     they agreed to (D-90). A stated 0 is a figure like any other, never made
+     1 (owner: "not creating exceptions and edge cases"). A line with no
+     figure takes what the marks it holds are owed: the lock case, and task
+     9's meal.
+   - **The day promises totals, not each mark.** A fold costs nothing the
+     day's other stops pay for. The breaks are read against the budget after
+     the merge, each minute counted once and the meal's share first; a stop
+     holding the meal mark is read against the meal's length. A meal line is a
+     meal of its own figure, so the 20-min meal floor goes.
+   - **A meal** is a `meal` line or the rule's meal mark, and `food` is a stop
+     like any other. A break a meal holds is the meal's, the rider's as the
+     rule's.
    - A fold is reported (`break_absorbed_by_rider_stop`) with both lengths and
-     asks nothing. The rider is asked only where the day falls under the
-     effort floor, which counts their own stops (A-12), at §4.1 or at §10.
-   - **Under the floor the rider gets an explanation** (owner): the minutes
-     held, the model's figure and the assumptions it comes from, then three
-     choices: consider a break, review those assumptions, or leave it, with
-     the day recomputed. No stop is named and no minutes are promised: an
-     added 6-min break left a 5.9-min shortfall as it was or made it 19.9. The
-     "lengthen the breaks at km …" message, its `breaks_at_km` and the skill's
-     instruction are deleted. The wording approved, on run 1 with Twierdza
-     ridden past:
+     asks nothing. A shortfall is put to the rider at §4.1 or §10.
+   - **Code gives facts and the agent words them** (owner, 2026-11-23). The
+     issue's `detail` holds the minutes held, the model's figure and its
+     assumptions. D-14 holds what the words must hold, the three choices (more
+     time, reviewing those assumptions, or leaving it, with the day
+     recomputed) and the approved wording as its example; procedure §4.1 binds
+     the agent to it, and the skill maps the `detail` fields alone. No stop is named and
+     no minutes are promised: an added 6-min break left a 5.9-min shortfall as
+     it was or made it 19.9. The wording, on run 1 with Twierdza ridden past:
 
      > Your breaks total 35 min. The model suggests about 41 for this day:
      > 10 min for each of the 2 h 14 min of riding it counts (22), plus 5 min
@@ -113,18 +119,18 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
      > of riding.
      >
      > You could add a break, change those assumptions if they don't fit you,
-     > or leave it. Either change moves or resizes the other breaks, so I'll
-     > show you the recomputed day.
+     > or leave it. If anything changes, I'll show you the recomputed day.
 
-   - A short meal takes the same form: the 20-min meal floor and its
-     assumption, in place of "is that enough to eat?".
-   - D-55 already says nothing adjusts the minutes. D-85, D-90 and A-12 are
-     amended.
+     It was approved with "Either change moves or resizes the other breaks",
+     which is false under a timed rhythm and is gone.
+   - D-55 already says nothing adjusts the minutes. D-14, D-85, D-90 and A-12
+     are amended.
 
    *Done when*, under test or replay: run 3's proposal after request v5 holds
    Fort Ostróg and Twierdza both at 10 min, the day ending 16:39, with no
    floor finding; run 2's at stages v3 keeps the Zawonia meal at 20; a stated
-   0 stands through a fold; and a shortfall's message names no stop.
+   0 stands through a fold and under a rhythm; a snack does not take the meal;
+   and a shortfall's message names no stop.
 5. **The compact day carries its issues and daylight** (G-2, T-1). `day_rows`
    serves `propose-stages` and `adjust-variant`.
    - A request track that cannot be read is a warning with its own code in
@@ -282,7 +288,8 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     D-68 and D-74 are amended.
     *Done when* a replay of run 2 gives `ask` with 106 and 78 min at stages v6
     and v7 (the room is taken before rounding, so not 17:00 less the displayed
-    15:41), and run 1 still gives `suggest`.
+    15:41), and run 1 still gives `suggest`. The 106 and 78 predate task 4:
+    on 0.27.0 they are 113 and 85, run 2's v6 and v7 ending 7 min earlier.
 13. **Quotes per stop line** (X-31; owner, 2026-11-22). Each `mandatory_stops`
     line has a list of quotes, and code carries it across an amendment: an
     amended line names the line it `replaces`, as a release names its lock,
@@ -463,6 +470,146 @@ Seen, not built:
   `--refresh` clears one; a cache-format bump would empty the replays' cache.
 - `query-places`' stretch view counts a failed category as unserved beside
   its `unknown`.
+
+## Group 2 as built
+
+Built on 2026-11-22 and reopened the same day (owner: "it needs more
+attention to take higher level decisions" rather than adding edge cases).
+Decided on 2026-11-23 from the proposal below, and finished the same day,
+package 0.27.0 still.
+
+### What the first build got wrong
+
+**The merge decides by position what only minutes can justify.** A stop of the
+rider's removes a rule stop by standing near it (the fold) or ahead of it (the
+clock's reset), however short it is. Until 0.26.0 the fold hid most of this by
+lengthening the rider's stop to the mark's minutes, which was X-20's fault.
+The first build removed the lengthening and left the removal.
+
+Measured on both versions: one stated stop at each half km (158 positions) of
+a flat 80 km day at 20 km/h, default pacing, against that day without it.
+*Covered* adds a 40-min visit at km 70, which meets the floor.
+
+| Stated min | A rule stop removed, both versions | of them by reset alone | Less time off, 0.26.0 | Less time off, first build | Worst, first build | Less and unwarned, first build | the same, covered |
+|---|---|---|---|---|---|---|---|
+| 0 | 63 | 0 | 21 | 63 | −45 min | 0 | 42 |
+| 1 | 82 | 39 | 11 | 43 | −44 min | 0 | 22 |
+| 10 | 82 | 39 | 11 | 43 | −35 min | 0 | 22 |
+| 20 | 82 | 39 | 11 | 21 | −25 min | 21 | 21 |
+| 30 | 82 | 39 | 11 | 11 | −15 min | 11 | 11 |
+
+How it got through, for lessons.md at the close:
+
+- "A stated 0 is a figure like any other" was designed on a 0 that nothing
+  folds into, and contradicted "between two figures of the rider's the longer
+  stands", under which a place ridden past became a 5- or 20-min stop.
+- Task 4 reasoned about breaks; the same rule let a short visit take the
+  30-min meal, which was patched with a warning.
+- The unit tests restated the rules, the 16 replayed proposals lacked the
+  inputs, and 40,000 random days took 0.26.0 as the oracle, which held the
+  same fault. A sweep over the whole input range found it (slice 9 §
+  *Input sweeps*).
+
+### Decided (owner, 2026-11-23)
+
+Each answer is one rule for every stop, length and mark; the method was
+engineering.md § *Logic review under regression tests*, each rule written in a
+sentence, then swept and replayed in scratch before any text changed.
+
+1. **The day promises totals, not each mark.** The owner's X-20 decision
+   already answered it: in run 3 at stages v5 Fort Ostróg holds a break mark
+   owed 18 min and gives 10, and the decision was 10, no floor finding and a
+   16:39 end, the day's other stops (58 min against about 35) paying for it.
+   Under "each stop" that day would need 8 more minutes or a warning. A lost
+   break is not the fault; time lost unwarned is. Where stops go stays
+   positional: placement is the agent's and promises no minutes.
+2. **A stop's own figure stands** over every rule's, a rhythm's minutes and
+   `meal_minutes` included. A line with no figure takes what the marks it
+   holds are owed.
+3. **A meal has no floor of its own**: a meal line is a meal of its own
+   figure, as a stated rest rate is the breaks'. A stop holding the meal mark
+   is read against the meal's length; each minute counts once, the meal's
+   share first.
+4. **A meal** is a `meal` line or the rule's meal mark; `food` is a stop like
+   any other. A break a meal holds is the meal's, the rider's as the rule's.
+5. **Code gives facts and the agent words them.** The floor's rule and the
+   approved wording, without its false clause, are D-14's; A-12 keeps its
+   figures; procedure §4.1 cites D-14; the skill maps the `detail` fields
+   (owner, 2026-11-23, by docs/documentation.md's layers: a fill-in template
+   naming response keys fits no layer whole).
+6. The first build is kept, amended by 1–4 in `schedule.py`, with
+   `min_meal_minutes` removed from the rest model.
+7. D-14, D-85, D-90 and A-12 are rewritten in one pass with the answers.
+
+Withdrawn on 2026-11-22 as patches on one case each, and not taken: "a stated
+0 takes no part in the merge", "only `kind: meal` replaces the meal mark" (4
+is one definition used everywhere, and the meal mark still folds into any
+stop by position) and "can move or resize".
+
+### As built
+
+**Sweep**, as above, over attraction, food and meal kinds × no figure, 0, 1,
+5, 10, 20, 30, 60 min × default pacing, a 5-min rhythm every hour and
+`meal_minutes` 20. The prototype and the final code give the same result in
+every case.
+
+| Relation, cases of 158 | First build | Final |
+|---|---|---|
+| a stated figure changed (0 → 5 under the rhythm, 0 → 20 under `meal_minutes` 20) | up to 67 | 0 |
+| less time off, unwarned, attraction or food | up to 118 (food, 20 min) | 0 in every pacing |
+| less time off, warned (0 min 63, 1–10 min 43) | the same | the same: a total accepts it |
+| warned with no time lost ("Your meal is 0 min" for a snack) | up to 59 | 0 |
+| rule stops removed by a `food` stop of 1–60 min | 130 | 82, an attraction's |
+| a `meal` line stated under the meal's length, unwarned | 0 (warned under 20) | 118 (1–20 min), 99 (0) |
+
+The last row is decision 3. Under the 5-min rhythm the base day already
+warns, so the unwarned relation sees nothing there.
+
+**Replay** of every proposal of runs 1–3, 14, each with its own request and
+the newest stop candidates written before it (a stage document does not
+record which), 0.26.0 against the final code. 7 are unchanged: run 1 v2,
+run 2 v1–v5, run 3 v3.
+
+| Proposal | 0.26.0 | Final |
+|---|---|---|
+| run 1 v1 | meal 14 and a floor warning, 15:50 | 30, no warning, 16:06 |
+| run 2 v6, v7 | Zawonia 22 (`effort`), 15:29 and 15:56 | 15 (`rider`), 15:22 and 15:49 |
+| run 3 v1, v2 | Fort and the third break 12 each, at Krzyż pokutny (0.4 min out), 14:58 | 18 each, at Grodzisko (17.3 min out), 15:27 |
+| run 3 v4 | Fort 18, 15:43 | 35, 16:00 |
+| run 3 v5 | Fort Ostróg 18 (`effort`), 16:47 | 10 (`rider`), Twierdza 10, 16:39, no floor finding |
+
+Run 3's v1, v2 and v4 are new in the final, by decision 4: the rider's meal
+line holds a break mark, whose share now goes to the rule's breaks rather than
+out of the meal's 30, as a break the rule's meal holds already did. A longer
+break then reaches a farther place: Grodzisko weighs 3.25 against Krzyż's
+3.0, and a break takes only a place whose detour fits its own length.
+
+**Tests:** 1453 pass. Rewritten for the decisions: the meal's length and no
+floor (3 tests), a stop's own figure over a rhythm and `meal_minutes`, the
+shortfall's facts in place of its wording, a short meal against 30. Added: a
+line with no figure takes what its marks are owed, a snack is not the meal, a
+minute counts once.
+
+Decided while building:
+
+- The rounding tolerance counts every stop holding a rounded share of the
+  budget: the rule's breaks, and a line with no figure that took a break's. A
+  stated length holds none. A test found the second.
+- A meal line holding the day's only break mark leaves no rule break to take
+  its share, so the day is short and warns: on a 41 km day, a 15-min meal
+  line at km 20.5 against a 10.5-min budget. It follows from 3 and 4; the
+  effort model's own-day test now says when.
+
+Not verified: a driven run, a multi-day replay, the fourth run the first
+build replayed, and the 38 recorded proposals that load on neither version.
+
+Seen, not built:
+
+- The placement half of decision 1: a 1-min stop removes the break it holds,
+  and a 0 fewer (63 against 82), warned but bad advice on spacing.
+- Task 11's example (Zawonia 20 → 15, the day ending 15:00) and task 12's 113
+  and 85 min are to re-check when those tasks are built: 11 compares and
+  re-applies what this merge places, and 10 reads the lock case.
 
 ## What it deliberately leaves out
 

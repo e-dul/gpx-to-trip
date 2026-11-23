@@ -4,7 +4,8 @@ Times in this project are the route's local time (A-03), so a time is a
 ``datetime.time`` with no zone, and the request names the zone it is in
 (``TripRequest.time_zone``). What lives here is what more than one module needs
 and none of them owns: adding hours to a clock time, the hours to a clock-time
-deadline, and the sun's times at a position on a date.
+deadline, a duration as it is quoted, and the sun's times at a position on a
+date.
 
 Nothing here reads a file, a run or the network.
 """
@@ -20,6 +21,7 @@ __all__ = [
     "SUN_TIMES_METHOD",
     "SunTimes",
     "add_hours",
+    "duration_text",
     "finish_window_h",
     "sun_times",
     "zone",
@@ -44,6 +46,15 @@ def add_hours(start: time, hours: float) -> tuple[time, int]:
     base = datetime.combine(date(2000, 1, 1), start)
     finished = base + timedelta(hours=hours)
     return finished.time(), (finished.date() - base.date()).days
+
+
+def duration_text(minutes: int) -> str:
+    """Whole minutes as they are quoted to a rider: ``4 h 22 min`` (D-34)."""
+    whole, rest = divmod(minutes, 60)
+    text = " ".join(
+        part for part in (f"{whole} h" if whole else "", f"{rest} min" if rest else "") if part
+    )
+    return text or "0 min"
 
 
 def finish_window_h(finish: time | None, start: time) -> float | None:

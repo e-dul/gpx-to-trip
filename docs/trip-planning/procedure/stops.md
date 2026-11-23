@@ -52,8 +52,9 @@ Three outcomes, and they are not interchangeable:
   better for trying.
 
 A reading's minutes are the line's own figure; a line taking a figure a source
-gave, after the rider's yes, names that source, and a line with no figure is
-ridden past at zero (D-90).
+gave, after the rider's yes, names that source. With no figure a meal takes a
+meal's length, and any other line, a snack included, takes the length of a
+rule's stop it holds or is ridden past at zero (D-85, D-90).
 
 A name nothing matches stays unresolved: ask the rider where it is, or carry it
 as an unresolved constraint and report it. Never estimate a position for a place

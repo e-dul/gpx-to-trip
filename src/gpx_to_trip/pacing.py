@@ -58,16 +58,10 @@ DEFAULT_REST_ASCENT_STEP_M = 200.0
 # is why this is applied along the track rather than to the day's totals.
 DEFAULT_UNBROKEN_TAIL_H = 1.0
 
-# A meal stop at every second hour of riding. Eating is resting, so a meal is
-# not extra time: it is the share of the rest budget reserved for the stop where
-# the rider eats, and the rest of the budget spreads over the other breaks.
-#
-# The meal has a floor as well as a ceiling. Below the floor it is not a meal,
-# and a day that cannot afford one is better planned with fewer meal stops than
-# with a stop too short to eat at.
+# A meal stop at every second hour of riding, of its own length beside the
+# breaks' budget rather than a share of it (A-12).
 DEFAULT_MEAL_INTERVAL_H = 2.0
 DEFAULT_MEAL_MINUTES = 30.0
-DEFAULT_MIN_MEAL_MINUTES = 20.0
 
 
 @dataclass(frozen=True)
@@ -160,13 +154,10 @@ class RestModel:
     unbroken_tail_h: float = DEFAULT_UNBROKEN_TAIL_H
     meal_interval_h: float = DEFAULT_MEAL_INTERVAL_H
     meal_minutes: float = DEFAULT_MEAL_MINUTES
-    min_meal_minutes: float = DEFAULT_MIN_MEAL_MINUTES
     name: str = "hourly-rest-with-ascent-surcharge"
     """The budget is the breaks'. A meal takes ``meal_minutes`` beside it, never
-    out of it (A-12, D-14); ``min_meal_minutes`` is the floor a
-    stated meal is checked against, not a share the budget can shrink to. A
-    rider's ``meal_minutes`` under it stands and is reported, so the floor may
-    exceed the meal."""
+    out of it (A-12, D-14), and that length is also what a stop holding the
+    meal is checked against: a meal has no floor of its own."""
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -174,7 +165,6 @@ class RestModel:
             "rest_minutes_per_ascent_step",
             "unbroken_tail_h",
             "meal_minutes",
-            "min_meal_minutes",
         ):
             if getattr(self, field_name) < 0:
                 raise ValueError(f"{field_name} must not be negative")
@@ -193,7 +183,6 @@ class RestModel:
             "unbroken_tail_h": self.unbroken_tail_h,
             "meal_interval_h": self.meal_interval_h,
             "meal_minutes": self.meal_minutes,
-            "min_meal_minutes": self.min_meal_minutes,
             "basis": (
                 "Derived from riding time and climbing, both themselves estimated. The "
                 "budget is the breaks': a meal takes its own minutes beside it rather than "
@@ -269,6 +258,11 @@ class TripPacing:
         """Where ``parameter`` came from; unrecorded means the project's default."""
         return self.sources.get(parameter, "default")
 
+    def meal_length(self) -> tuple[float, Literal["rider", "effort"]]:
+        """A meal's minutes to the minute and whose they are: the rider's or A-12's (D-90)."""
+        origin = "rider" if self.source("meal_minutes") == "request" else "effort"
+        return float(round(self.rest.meal_minutes)), origin
+
     def assumptions(self) -> dict[str, Any]:
         """The record a day carries in place of the two model records."""
         record: dict[str, Any] = {
@@ -321,7 +315,6 @@ class TripPacing:
                         "unbroken_tail_h",
                         "meal_interval_h",
                         "meal_minutes",
-                        "min_meal_minutes",
                     )
                 }
             )

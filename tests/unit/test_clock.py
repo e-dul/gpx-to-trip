@@ -61,3 +61,9 @@ def test_a_sun_that_never_sets_is_unknown_not_a_time():
 def test_a_zone_the_system_does_not_know_is_refused():
     with pytest.raises(ValueError, match="IANA"):
         zone("Poland/Lower Silesia")
+
+
+def test_a_duration_is_written_out_as_it_is_quoted():
+    from gpx_to_trip.clock import duration_text
+
+    assert [duration_text(m) for m in (0, 45, 120, 134)] == ["0 min", "45 min", "2 h", "2 h 14 min"]

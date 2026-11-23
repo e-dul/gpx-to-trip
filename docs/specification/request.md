@@ -147,7 +147,8 @@ which replaces A-12's hourly figure; the third `rest_minutes_per_climb_step`,
 which replaces its climbing figure. Either is the breaks' alone: the meal sits
 beside them (A-12). The fourth is `meal_minutes`, a meal's length stated with
 no place ("a major meal ~30min"), which replaces A-12's 30 for the effort
-model's meal; a meal at a named place stays a stop line. Every field is
+model's meal; a meal at a named place stays a stop line, which takes this
+length where it states none (D-90). Every field is
 the rider's: `save-request` refuses one recorded as assumed, because an assumed
 rider fact is a figure nobody gave and the project's own model is already the
 default. Provenance is keyed by the group, as it is for `limits`.
@@ -256,7 +257,7 @@ be a paraphrase passing for the rider's decision.
 
 Not settled here: a lock on a stop that is already placed. A locked line naming
 a place is read as a stop, and a stop line with no minutes takes the
-zero floor; D-85's lock case keeps a folded mark's minutes instead.
+length D-90 gives it; D-85's lock case keeps a folded mark's minutes instead.
 
 ### D-74 — A finish the rider gives is a clock time, not a duration
 

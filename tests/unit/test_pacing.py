@@ -137,7 +137,6 @@ def test_a_stated_meal_length_replaces_a12s_thirty_and_survives_a_reload():
     pacing = trip_pacing(request)
 
     assert pacing.rest.meal_minutes == 45.0
-    assert pacing.rest.min_meal_minutes == RestModel().min_meal_minutes
     assert pacing.source("meal_minutes") == "request"
     assert trip_pacing(None).source("meal_minutes") == "default"
     restored = TripPacing.from_assumptions(pacing.assumptions())

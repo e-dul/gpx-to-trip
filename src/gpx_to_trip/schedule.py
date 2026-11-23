@@ -32,9 +32,9 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import time
 from typing import Any
 
-from .clock import add_hours, finish_window_h
+from .clock import add_hours, duration_text, finish_window_h
 from .models import DailyLimits, RouteInterval
-from .pacing import TripPacing
+from .pacing import RestModel, TripPacing
 from .result import Issue
 
 # How close to the ride's own end a stop may sit and still break up riding.
@@ -112,14 +112,14 @@ class StopPlan:
     break_budget_minutes: float
     assumptions: dict[str, Any]
     findings: list[Issue] = field(default_factory=list)
-    # Minutes of the rule's marks that folded into a rider's own stop, which
-    # holds them (D-85). The rule's stops take the rest, so
+    # Minutes of the rule's marks that folded into a rider's own stop, whether
+    # or not that stop is as long (D-85). The rule's stops take the rest, so
     # total = derived + rounding - absorbed.
     absorbed_minutes: float = 0.0
     resupply_minutes: float = 0.0
     # The day's rider stops after the merge: a rule mark folded into one adds
-    # its purpose and, where longer, its length -- a line with no minutes that
-    # names where a meal fell keeps the meal's minutes, not the zero floor.
+    # its purpose, and its length where D-85 has it win -- a line with no
+    # minutes that names where a meal fell keeps the meal's, not the zero floor.
     additions: list[StopAddition] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -149,10 +149,12 @@ def derive_stop_plan(
     own minutes or at the budget's share; a resupply rhythm with minutes places
     resupply stops; the rider's own stops (``additions``) are fixed. All of
     them go through one merge (D-85): a lower mark within
-    ``AREA_STRETCH_H`` of riding of a higher one folds into it, keeping the
-    longer length and adding its purpose, and the next break counts from the
-    last stop placed, whatever it was, while the next meal counts from the
-    last meal. The budget is computed before the merge, so a merge cannot
+    ``AREA_STRETCH_H`` of riding of a higher one folds into it, adding its
+    purpose. A rule mark keeps the longer length; a rider's stop keeps its own
+    figure, and a line with no figure takes what the marks it holds are owed
+    (D-90). The next break
+    counts from the last stop placed, whatever it was, while the next meal
+    counts from the last meal. The budget is computed before the merge, so a merge cannot
     hide a shortfall against it.
     """
     pacing = pacing or TripPacing()
@@ -181,14 +183,15 @@ def derive_stop_plan(
         _fold_or_place(marks, _Mark(counted_h / 2.0, "rest", "effort", ["rest"]))
 
     # The budget splits over the rest marks the merge left: a break standing as
-    # its own stop, or one a rider's stop holds. A break folded into the meal
-    # is the meal's, which takes its own minutes beside the budget -- counting
-    # it would lose its share inside the meal, the "5 min per hour became
-    # 3-minute breaks" fault again.
+    # its own stop, or one a rider's stop holds. A break folded into a meal,
+    # the rule's or a stop holding the meal, is the meal's, which takes its own
+    # minutes beside the budget -- counting it would lose its share inside the
+    # meal, the "5 min per hour became 3-minute breaks" fault again.
     rest_count = sum(
         1
         for mark in marks
-        if mark.kind == "rest" or (mark.kind == "rider" and "rest" in mark.purposes)
+        if mark.kind == "rest"
+        or (mark.kind == "rider" and "rest" in mark.purposes and "meal" not in mark.purposes)
     )
     stated_rest = pacing.break_every.minutes if pacing.break_every is not None else None
     unrounded = {
@@ -243,7 +246,7 @@ def derive_stop_plan(
     # meal are the model's.
     origins = {
         "rest": "rider" if stated_rest is not None else "effort",
-        "meal": "rider" if pacing.source("meal_minutes") == "request" else "effort",
+        "meal": pacing.meal_length()[1],
         "resupply": "rider",
     }
 
@@ -288,21 +291,25 @@ def derive_stop_plan(
             continue
         absorbed += held
         derived_total += rule_minutes(folded, unrounded)
-        minutes = max(addition.minutes, held)
+        # A stop's own figure stands over every rule's, a rhythm's minutes and
+        # the rider's meal length included; a line with no figure takes what
+        # the marks it holds are owed (D-85, D-90).
+        stated = addition.minutes_origin in ("rider", "source")
+        competing = [] if stated else folded
+        longest = rule_minutes(competing, rounded)
+        mark_wins = longest > addition.minutes
+        minutes = max(addition.minutes, longest)
         merged[mark.addition] = replace(
             addition,
             minutes=minutes,
-            # The longer length's origin: the folded mark's where it won (D-90).
-            minutes_origin=(
-                origin_of(folded) if held > addition.minutes else addition.minutes_origin
-            ),
+            minutes_origin=origin_of(competing) if mark_wins else addition.minutes_origin,
             purposes=_distinct(mark.purposes),
             placed_by=(
                 f"{addition.placed_by}; it also serves the {' and '.join(folded)} mark that "
                 f"fell within {AREA_STRETCH_H * 60:.0f} riding minutes of it"
                 + (
-                    f", and keeps that mark's {held:.0f} minutes, the longer"
-                    if held > addition.minutes
+                    f", and keeps that mark's {longest:.0f} minutes, the longer"
+                    if mark_wins
                     else ""
                 )
             ),
@@ -312,8 +319,9 @@ def derive_stop_plan(
                 code="break_absorbed_by_rider_stop",
                 severity="info",
                 message=(
-                    f"The {' and '.join(folded)} mark at {mark.h:.2f} h riding folds into the "
-                    f"rider's {addition.name} (km {addition.at_km:.2f}), which takes "
+                    f"The {' and '.join(folded)} mark at {mark.h:.2f} h riding "
+                    f"({held:.0f} min) folds into the rider's {addition.name} "
+                    f"(km {addition.at_km:.2f}, {addition.minutes:.0f} min), which takes "
                     f"{minutes:.0f} minutes, so the day holds one stop rather than two."
                 ),
                 detail={
@@ -339,10 +347,19 @@ def derive_stop_plan(
             merged[index] = replace(addition, purposes=[addition.kind or "other"])
 
     on_ride = [merged[mark.addition] for mark in marks if mark.addition is not None]
-    shared = 0 if stated_rest is not None else rest_count  # each holds a rounded share
-    floor = _effort_floor(
-        budget_minutes, stops, on_ride, rest.min_meal_minutes, shared, rounded["rest"]
+    # The stops holding a rounded share of the budget: the rule's breaks, and a
+    # line with no figure that took a break's. A stated length holds none.
+    shared = (
+        0
+        if stated_rest is not None
+        else sum(1 for s in stops if s["kind"] == "rest")
+        + sum(
+            1
+            for a in on_ride
+            if a.minutes_origin == "effort" and "rest" in a.purposes and "meal" not in a.purposes
+        )
     )
+    floor = _effort_floor(budget_minutes, counted_h, counted_ascent_m, rest, stops, on_ride, shared)
     if floor is not None:
         findings.append(floor)
 
@@ -377,89 +394,86 @@ def derive_stop_plan(
 
 def _effort_floor(
     budget_minutes: float,
+    counted_h: float,
+    counted_ascent_m: float,
+    rest: RestModel,
     stops: Sequence[dict[str, Any]],
     rider_stops: Sequence[StopAddition],
-    min_meal_minutes: float,
     shared: int,
-    rest_minutes: float,
 ) -> Issue | None:
-    """The day's breaks against the effort model's budget, which is their floor.
+    """The day's breaks and meals against what the effort model owes them.
 
-    D-14, D-85. The budget is computed from riding and climbing
-    alone, before the merge; the breaks are the rule's rest and resupply stops
-    and the rider's own on the ride, a visit included -- a 40-minute fortress
-    stop is rest. The meal is not a break: a rider's meal is checked against
-    the meal floor instead, and the rule's always holds its own minutes. Totals
-    only; a gap between breaks is not checked. ``shared`` is how many breaks
-    took a share of the budget, each rounded to the minute, so a shortfall
-    within half a minute each is the rounding and not a shortfall. A rider's
-    meal that a break folded into holds that break, ``rest_minutes`` of it.
+    D-14, D-85. Totals, read after the merge, so a fold costs nothing
+    the day's other stops pay for. The breaks are the rule's rest and resupply
+    stops and the rider's own on the ride, a visit included -- a 40-minute
+    fortress stop is rest -- against the budget. A minute counts once, the
+    meal's share first: a rider's meal line is a meal of its own figure, and
+    any other stop that holds the meal mark gives it up to the meal's length
+    and the rest of its minutes to the breaks. That stop is the one meal that
+    can be short; a meal line's minutes are the rider's meal. ``shared`` is
+    how many of the rule's breaks hold a rounded share, so a shortfall within
+    half a minute each is the rounding and not a shortfall.
 
-    It proposes and never places: the shortfall is put to the rider at §4.1,
-    and the day's stops stay as the merge left them.
+    The issue carries facts, not sentences to the rider: the minutes held,
+    the model's figure and the assumptions it comes from, which the planner
+    puts to the rider (D-14). It names no stop and promises no minutes, and
+    the day's stops stay as the merge left them.
     """
+    meal_minutes = float(round(rest.meal_minutes))
+
+    def meal_part(stop: StopAddition) -> float:
+        if stop.kind == "meal":
+            return stop.minutes
+        return min(stop.minutes, meal_minutes) if "meal" in stop.purposes else 0.0
+
     breaks = [s for s in stops if s["kind"] in ("rest", "resupply")]
-    riders = [a for a in rider_stops if (a.kind or "other") not in MEAL_STOP_KINDS]
-    held = sum(
-        min(a.minutes, rest_minutes)
-        for a in rider_stops
-        if (a.kind or "other") in MEAL_STOP_KINDS and "rest" in a.purposes
+    break_minutes = sum(s["duration_min"] for s in breaks) + sum(
+        stop.minutes - meal_part(stop) for stop in rider_stops
     )
-    break_minutes = sum(s["duration_min"] for s in breaks) + sum(a.minutes for a in riders) + held
     shortfall = budget_minutes - break_minutes
-    # A rider's meal under the floor: a stop line's minutes, or their stated
-    # meal length on the effort model's own meal (RiderFacts.meal_minutes).
     short_meals = [
-        {"name": a.name, "at_km": a.at_km, "minutes": a.minutes}
-        for a in rider_stops
-        if (a.kind or "other") in MEAL_STOP_KINDS and a.minutes < min_meal_minutes
-    ] + [
-        {"name": s.get("name"), "at_km": s.get("at_km"), "minutes": s["duration_min"]}
-        for s in stops
-        if s["kind"] == "meal" and s["duration_min"] < min_meal_minutes
+        {"at_km": stop.at_km, "minutes": stop.minutes, "meal_minutes": meal_minutes}
+        for stop in rider_stops
+        if stop.kind != "meal" and "meal" in stop.purposes and stop.minutes < meal_minutes
     ]
-    if shortfall <= 0.5 * shared + _MARK_TOLERANCE_H and not short_meals:
-        return None
-    at_km = sorted(
-        [s["at_km"] for s in breaks if s.get("at_km") is not None]
-        + [a.at_km for a in riders if a.at_km is not None]
-    )
     short = shortfall > 0.5 * shared + _MARK_TOLERANCE_H
+    if not short and not short_meals:
+        return None
+    total = round(budget_minutes)
+    riding_part = round(rest.rest_minutes_per_hour * counted_h)
     parts = []
     if short:
-        where = (
-            "lengthen the breaks at km " + ", ".join(f"{km:.1f}" for km in at_km)
-            if at_km
-            else "add a break"
-        )
         parts.append(
-            f"This day's riding and climbing suggest about {shortfall:.0f} more minutes of "
-            f"breaks than it holds ({break_minutes:.0f} against the effort model's "
-            f"{budget_minutes:.0f}); {where}?"
+            f"The breaks total {break_minutes:.0f} min against the effort model's {total} for "
+            f"this day: {riding_part} for {duration_text(round(counted_h * 60))} of riding "
+            f"counted, {total - riding_part} for {counted_ascent_m:.0f} m of climbing."
         )
     for meal in short_meals:
         parts.append(
-            f"The rider's meal at {meal['name']} takes {meal['minutes']:.0f} minutes, under "
-            f"the {min_meal_minutes:.0f}-minute meal floor; is that enough to eat?"
+            f"A stop holding the meal is {meal['minutes']:.0f} min against a meal's "
+            f"{meal_minutes:.0f}."
         )
     return Issue(
         code="stop_time_below_effort_floor",
         severity="warning",
-        message=" ".join(parts)
-        + " A proposal for the rider at §4.1, not a change: the day's stops are as placed.",
+        message=" ".join(parts),
         detail={
             "floor_minutes": round(budget_minutes, 1),
             "break_minutes": round(break_minutes, 1),
             "shortfall_minutes": round(shortfall, 1) if short else 0.0,
-            "breaks_at_km": [round(km, 3) for km in at_km],
-            "meals": [{**meal, "floor_minutes": min_meal_minutes} for meal in short_meals],
+            # What the floor comes from, for the rider: its two parts add up
+            # to the rounded floor, the climbing's being the remainder.
+            "counted_riding_minutes": round(counted_h * 60),
+            "counted_ascent_m": round(counted_ascent_m),
+            "riding_part_minutes": riding_part,
+            "climbing_part_minutes": total - riding_part,
+            "rest_minutes_per_hour": rest.rest_minutes_per_hour,
+            "rest_minutes_per_climb_step": rest.rest_minutes_per_ascent_step,
+            "ascent_step_m": rest.ascent_step_m,
+            "unbroken_tail_h": rest.unbroken_tail_h,
+            "meals": short_meals,
         },
     )
-
-
-# The kinds of stop a rider can name that are a meal: a stated meal is the
-# day's meal (D-14), and a visit is not one.
-MEAL_STOP_KINDS = frozenset({"meal", "food"})
 
 
 @dataclass
@@ -523,7 +537,7 @@ def _merge_marks(
     higher one folds into it, as does one due just after a stop of at least
     its precedence that its own interval did not reset (a resupply after a
     meal); a stop placed before a mark is due resets its clock instead, unless
-    it is a rider's line with no minutes that nothing folded into. The rider's stops off the ride
+    it is a rider's stop of no minutes that nothing folded into. The rider's stops off the ride
     -- before it starts or after it ends (D-39) -- take part in none of this.
     """
     rhythm, resupply = pacing.break_every, pacing.resupply_every
@@ -565,9 +579,9 @@ def _merge_marks(
 
     def place(mark: _Mark) -> None:
         marks.append(mark)
-        # A rider's line with no minutes that nothing folded into is a stop of
-        # none: nobody rests there, so it resets no clock -- a mark due just
-        # after it folds back into it instead (the lock case).
+        # A rider's stop of no minutes, a stated 0 or no figure, that nothing
+        # folded into is one nobody rests at, so it resets no clock -- a mark
+        # due just after it folds back into it instead (the lock case).
         idle = (
             mark.addition is not None
             and additions[mark.addition].minutes <= 0
@@ -576,7 +590,7 @@ def _merge_marks(
         if idle:
             return
         clock["any"] = mark.h
-        if mark.kind == "meal" or any(p in MEAL_STOP_KINDS for p in mark.purposes):
+        if "meal" in mark.purposes:
             clock["meal"] = mark.h
         if "resupply" in mark.purposes:
             clock["resupply"] = mark.h
@@ -594,9 +608,7 @@ def _merge_marks(
                 due.append((at, "rest"))
         if "meal" not in waiting:
             at = clock["meal"] + meal_interval
-            rider_meal = next(
-                (m for m in riders[next_rider:] if m.purposes[0] in MEAL_STOP_KINDS), None
-            )
+            rider_meal = next((m for m in riders[next_rider:] if m.purposes[0] == "meal"), None)
             stated = rider_meal is not None and rider_meal.h < at + meal_interval
             if at <= counted_h + _MARK_TOLERANCE_H and not stated:
                 due.append((at, "meal"))
@@ -962,8 +974,9 @@ class StopAddition:
     # so the placement step finds its merged minutes without matching names.
     ref: str | None = None
     # Where ``minutes`` came from (D-90): rider, source, effort or none. A
-    # merge that gives the stop a folded mark's longer length gives it that
-    # mark's origin. None for a caller that does not say.
+    # merge that gives the stop a folded mark's length gives it that mark's
+    # origin. rider and source are stated: no effort mark competes with one
+    # (D-85). None for a caller that does not say, so it is not stated.
     minutes_origin: str | None = None
 
     def __post_init__(self) -> None:

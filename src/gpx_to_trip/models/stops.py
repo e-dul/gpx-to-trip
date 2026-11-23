@@ -446,8 +446,9 @@ class PlannedStop(StrictModel):
             "Where duration_min came from (D-90): rider -- the rider's figure, a rhythm's "
             "included; source -- a source's figure the rider agreed to, its ids in "
             "source_ids; effort -- the effort model's share or A-12's meal; none -- no "
-            "figure, so zero and the stop is ridden past. After a merge, the longer "
-            "length's. placement.placed_by says where the stop is; this, how long."
+            "figure on a line that is not a meal's, so zero and the stop is ridden past. "
+            "After a merge, the length's that stood: an effort mark never wins over "
+            "rider or source. placement.placed_by says where the stop is; this, how long."
         ),
     )
     purposes: list[StopKind] = Field(
@@ -601,8 +602,10 @@ class StopReading(StrictModel):
             "('two hours at the fortress' is 120). The rider's figure outranks every other "
             "and nothing adjusts it: a revision cannot change it, and a corrected figure is "
             "a new request version. None where the line gives none, never 0 -- 0 is a "
-            "rider saying they ride past. A range ('an hour or two') is not read: ask the "
-            "rider for one figure; any tolerance they add stays in the line's words."
+            "rider saying they ride past. A line of kind meal with none takes "
+            "rider.meal_minutes, else 30; any other, food included, is zero (D-90). A range "
+            "('an hour or two') is not read: ask the rider for one figure; any tolerance "
+            "they add stays in the line's words."
         ),
     )
     minutes_source_ids: list[str] = Field(

@@ -66,7 +66,8 @@ Whether the request is satisfiable at all is not decided here; it falls out of
   results.
 - **Agent owns:** what the change means, which parts of the plan it touches,
   how far back to re-enter the procedure, what can be preserved as it was, and
-  saying what differs from the previous version (D-95).
+  saying what differs from the previous version (D-95); putting a day the
+  change leaves under the effort floor to the rider, as §4.1 does (D-14).
 - **Not settled here:** a lock or hard constraint is never overridden to make a
   requested change fit; the conflict is exposed instead, and the user decides.
 - **Done when:** a new plan version exists and the previous one is retained.

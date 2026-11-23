@@ -30,6 +30,33 @@ minutes, and the budget spreads over the rest marks. A mark the budget cannot
 pay for is not a stop at all — a break of no length would read as a break. Time the rule does not derive is
 not folded into that budget either: it is named beside it (D-38).
 
+**The budget is the floor, and the day promises totals** (owner, 2026-11-23).
+After the merge (D-85) the day's breaks, the rider's own on the ride included,
+are read against the budget, and a stop holding the meal mark against the
+meal's length; each minute counts once, the meal's share first. A meal line is
+a meal of its own figure, with no floor of its own, as a stated rate is the
+breaks' (D-54). A shortfall beyond the rounding, or a short meal, is put to
+the rider before research and after a change (procedure §4.1, §10), and
+nothing else asks about a fold. The code reports the figures; the words are
+the agent's. They hold the minutes held, the model's figure and the
+assumptions it comes from, then three choices — more time, reviewing those
+assumptions, or leaving it — with a changed day recomputed, and name no stop
+and promise no minutes: an added 6-minute break left a 5.9-minute shortfall as
+it was or made it 19.9. Approved on a recorded run with Twierdza ridden past
+(owner, 2026-11-22):
+
+> Your breaks total 35 min. The model suggests about 41 for this day: 10 min
+> for each of the 2 h 14 min of riding it counts (22), plus 5 min per 200 m
+> over 742 m of climbing (19). It doesn't count the last hour of riding.
+>
+> You could add a break, change those assumptions if they don't fit you, or
+> leave it. If anything changes, I'll show you the recomputed day.
+
+A short meal takes the same form. Rejected: "lengthen the breaks at km 28 and
+68?", minutes a change does not keep; "either change moves or resizes the other
+breaks", false under a timed rhythm; a 20-minute meal floor, a second figure
+for one need.
+
 A derived stop is a position, not a place. Before anything is searched, nothing
 has been looked up there and the stop says so. Once a run has searched, it
 either takes a place in reach of that position or records what was searched for
@@ -487,22 +514,26 @@ time, from four kinds of mark:
 - **rest marks**, from the rider's `preferences.break_every` (D-81) where
   stated, otherwise the effort model's hours (A-12);
 - **the meal mark**, from the effort model's meal interval; a rider stop of
-  kind `meal` or `food` is the day's meal instead, replacing the mark it falls
-  before the next one of;
+  kind `meal` is the day's meal instead, replacing the mark it falls before
+  the next one of. A meal is that line or the rule's meal mark: a `food` stop
+  is a stop like any other;
 - **resupply marks**, from `preferences.resupply_every` with `minutes` only;
 - **the rider's own stops**, fixed where they resolved.
 
 **Precedence: rider stop > meal > break > resupply.** A mark due at or up to
-A-18's quarter hour of riding before a higher one folds into it, keeps the
-longer length and adds its purpose to the stop's `purposes` — a meal that is
-also the resupply, a rider's stop that is also the break. A rider line with no
-minutes that a meal or break folds into keeps that mark's minutes rather than
-the zero floor (the lock case). A break folded into the rule's meal is the
-meal's, which keeps its own minutes. **Reset:** the next break is due one
+A-18's quarter hour of riding before a higher one folds into it and adds its
+purpose to the stop's `purposes` — a meal that is also the resupply, a rider's
+stop that is also the break. A rule mark keeps the longer length. **A rider's
+stop keeps its own figure** (owner, 2026-11-23), the rider's or a source's
+they agreed to (D-90), over every rule's, a rhythm's minutes and
+`meal_minutes` included: 0 like any other figure, never made 1. A line with no
+figure takes what the marks it holds are owed (the lock case). A break folded
+into a meal, the rule's or a stop holding the meal mark, is the meal's, which
+keeps its own minutes. **Reset:** the next break is due one
 interval after the last stop placed, whatever its kind; the next meal one meal
 interval after the last meal, so frequent breaks never push it back. A stop
 placed before a mark is due resets that clock instead of folding the mark —
-unless it is a rider's line with no minutes that nothing folded into, a stop
+unless it is a rider's stop of no minutes that nothing folded into, a stop
 nobody rests at. **The clocks run on marks, not places** (owner, 2026-11-20):
 a place moves a stop in its window, never the rhythm, which drifts by a window.
 The effort model's marks stay out of the final riding hour; a rider's rhythm
@@ -510,12 +541,13 @@ places into it. The rider's stops off the ride (D-39) take part in none of it.
 
 **Lengths:** a rhythm's are the rider's; under the effort model, or a rhythm
 with no minutes, A-12's budget is split over the rest marks the merge left —
-a break standing as its own stop, or one a rider's stop holds — and computed
-before the merge, so a merge cannot hide a shortfall against it (A-12's
-floor). Each rule stop says which rule placed it, `placement.placed_by:
+a break standing as its own stop, or one a rider's stop holds that holds no
+meal — and computed before the merge, so a merge cannot hide a shortfall
+against it. **The day promises totals, not each mark** (D-14): a fold costs
+nothing the day's other stops pay for. Each rule stop says which rule placed it, `placement.placed_by:
 rhythm | effort` (D-40). A fold into a rider's stop is reported as
-`break_absorbed_by_rider_stop` (info), with where each folded mark was due
-(`folded_at_km`), and as `only_service_removed` where it leaves the stretch's
+`break_absorbed_by_rider_stop` (info, asking nothing), with both lengths and
+where each folded mark was due (`folded_at_km`), and as `only_service_removed` where it leaves the stretch's
 only shop or food place to no stop (D-89), and `stop_budget.absorbed_minutes`
 keeps `total = derived + rounding − absorbed` checkable.
 
@@ -533,8 +565,13 @@ answered: resetting the riding clock at a rider stop, because it moves the
 meal with it — the meal now keeps its own clock; absorbing a meal into a
 visit — a fold now adds the meal as a purpose of the stop, and whether that
 stretch holds food is `meal_in_food_gap`'s reading (D-88); and
-absorbing a break into a shorter stop — the stop now keeps the longer length,
-so nothing is lost.
+absorbing a break into a shorter stop — the day promises totals (D-14): in a
+recorded run the rider's 10 minutes at Fort Ostróg stood with the break the
+fort held, their other stops paying for it (owner, 2026-11-22). The first rules
+kept the longer length whoever gave it, which made those 10 minutes 18; then
+the longer of two rider figures, which made a place ridden past a 5- or
+20-minute stop; and `food` as the meal, under which a snack took the day's
+meal.
 
 ### D-86 — A stop's detour is time, and the reach budget goes
 
@@ -707,16 +744,20 @@ Owner, 2026-11-19. Every stop says where its length came from, `PlannedStop.minu
 | --- | --- | --- |
 | `rider` | the rider's figure (D-55), a rhythm's `minutes` included, 0 a stop ridden past | a request line or rhythm |
 | `source` | a source's figure the rider agreed to, its ids in the stop's `source_ids` | a request line whose reading carries `minutes_source_ids` (§5's proposal, the rider's yes) |
-| `effort` | the effort model's share of the break budget, or A-12's meal | the merge of marks (D-85) |
-| `none` | zero: no figure, so the stop is ridden past | a rider's line with no minutes |
+| `effort` | the effort model's share of the break budget, or A-12's meal | the merge of marks (D-85), or a `meal` line with no minutes |
+| `none` | zero: no figure, so the stop is ridden past | any other line with no minutes, `food` included |
 
-After a merge the stop takes the longer length's origin. A visit never falls
+A `meal` line with no minutes takes `rider.meal_minutes`, else A-12's 30, with
+that figure's origin (owner, 2026-11-22: such a line had taken 14 minutes of
+break share). `rider` and `source` are stated lengths, which no rule figure
+replaces in a merge, a rhythm's minutes and `meal_minutes` included; a line
+with no figure takes the length and origin of what its marks are owed (D-85). A visit never falls
 back to `effort`: a line with no figure is zero, not a share of the break
 budget, since a researched visit is an addition beside that budget (D-38);
 a rule mark folding into it is the merge, and gives its own origin with its
 minutes. `placement.placed_by` says where a stop is, this how long: they
-differ for a rhythm without minutes, the lock case and a merge whose longer
-length was the folded mark's. A source's figure reaches the day only through
+differ for a rhythm without minutes, the lock case, a meal line without
+minutes and a merge where the folded mark's length stood. A source's figure reaches the day only through
 the request (D-60): `resolve-stops` refuses a reading citing an id the run's
 register does not hold (`minutes_source_not_recorded`), so `source` never rests
 on a retrieval nobody made (D-17). `stop_preferences` is a stance, never a

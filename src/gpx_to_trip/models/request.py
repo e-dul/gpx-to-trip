@@ -103,7 +103,8 @@ class RiderFacts(StrictModel):
         description=(
             "How long the rider says a meal takes, where they state a length and no place "
             "('a major meal ~30min'), replacing A-12's 30; a meal at a named place is a "
-            "stop line. None means A-12's 30."
+            "stop line, which takes this length where it gives none (D-90). None means "
+            "A-12's 30."
         ),
     )
 

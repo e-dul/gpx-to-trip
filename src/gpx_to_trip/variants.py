@@ -41,6 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .clock import duration_text
 from .models import (
     DayPlan,
     PlannedStop,
@@ -481,11 +482,7 @@ def _duration(hours: Any) -> dict[str, Any] | None:
     if not isinstance(hours, int | float):
         return None
     minutes = round(hours * 60)
-    whole, rest = divmod(minutes, 60)
-    text = " ".join(
-        part for part in (f"{whole} h" if whole else "", f"{rest} min" if rest else "") if part
-    )
-    return {"minutes": minutes, "text": text or "0 min"}
+    return {"minutes": minutes, "text": duration_text(minutes)}
 
 
 # --- Choosing and adjusting ---------------------------------------------------

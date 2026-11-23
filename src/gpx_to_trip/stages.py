@@ -8,7 +8,7 @@ it, and a hard limit is not relaxed to make one fit.
 
 What the arithmetic can say is stated rather than implied. An even split gives
 true lower bounds for distance and ascent; for duration it is an estimate,
-because A-12 excludes each day's final hour and a meal has a floor; and meeting
+because A-12 excludes each day's final hour and a meal sits beside the budget; and meeting
 each limit apart is necessary, not sufficient -- a concentrated climb can break
 them together, which only a real split shows.
 
@@ -539,12 +539,13 @@ def merge_window_km(pacing: TripPacing) -> float:
     return AREA_STRETCH_H * detour_speed_kmh(pacing)
 
 
-def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> list[StopAddition]:
-    """The rider's resolved stops inside the day, with the minutes they gave.
+def _additions(
+    span: Span, candidates: Sequence[StopCandidate], last: bool, pacing: TripPacing
+) -> list[StopAddition]:
+    """The rider's resolved stops inside the day, each with its line's length (D-90).
 
-    A stop the rider named without a length is counted at zero -- nobody gave a
-    figure, so none is invented -- and says so; the merge of marks then gives it
-    the minutes of a rule mark that folds into it (D-85).
+    The merge of marks then decides what a rule mark folded into one does to
+    that length (D-85).
     """
     additions = []
     for candidate in candidates:
@@ -552,36 +553,37 @@ def _additions(span: Span, candidates: Sequence[StopCandidate], last: bool) -> l
         if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
             continue
         reading = candidate.reading
-        minutes = reading.minutes
+        minutes, origin, basis = _line_length(reading, pacing)
         additions.append(
             StopAddition(
                 name=_stop_name(candidate),
-                minutes=minutes or 0.0,
-                placed_by=(
-                    f"the rider's line, resolved as {candidate.candidate_id}"
-                    + ("" if minutes is not None else "; no length was given, so it counts as 0")
-                ),
+                minutes=minutes,
+                placed_by=f"the rider's line, resolved as {candidate.candidate_id}{basis}",
                 at_km=at_km,
                 source_ids=list(reading.minutes_source_ids),
                 kind=reading.kind,
                 ref=candidate.candidate_id,
-                minutes_origin=_minutes_origin(reading),
+                minutes_origin=origin,
             )
         )
     return additions
 
 
-def _minutes_origin(reading: StopReading) -> str:
-    """Where a rider's line's minutes come from (D-90): theirs, a source's, or none.
+def _line_length(reading: StopReading, pacing: TripPacing) -> tuple[float, str, str]:
+    """A rider's line's minutes, their origin, and the words for a figure not given (D-90).
 
     A figure with the sources it was read from is the source's, put in the
     request by the rider's yes (D-60, D-68); a figure alone is the
-    rider's, 0 included -- the rider riding past. No figure is none: zero, and
-    never the effort model's share (D-90).
+    rider's, 0 included -- the rider riding past. Without one a ``meal`` line
+    takes the meal's length, and any other, ``food`` included, is none: zero,
+    and never the effort model's share.
     """
-    if reading.minutes is None:
-        return "none"
-    return "source" if reading.minutes_source_ids else "rider"
+    if reading.minutes is not None:
+        return reading.minutes, "source" if reading.minutes_source_ids else "rider", ""
+    if reading.kind == "meal":
+        minutes, origin = pacing.meal_length()
+        return minutes, origin, f"; no length was given, so it takes a meal's {minutes:.0f} minutes"
+    return 0.0, "none", "; no length was given, so it counts as 0"
 
 
 def _assess(
@@ -610,7 +612,7 @@ def _assess(
         else 0.0
     )
     legs = span.legs()
-    plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last))
+    plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last, pacing))
     additions = plan.additions
     day = evaluate_day(
         number,
@@ -658,6 +660,7 @@ def _decided(
     candidates: Sequence[StopCandidate],
     last: bool,
     discovered: Discovered,
+    pacing: TripPacing,
     merged: Sequence[Mapping[str, Any]] = (),
 ) -> list[dict[str, Any]]:
     """The rider's resolved stops inside the day, as the stop documents placement takes.
@@ -667,8 +670,8 @@ def _decided(
     rider's kilometre, its figures unknown. A position in a town cites the
     discovery source its node came from, which is what established the town is
     there (D-83). The minutes and purposes are the day's load's own, after the
-    merge of marks (``merged``, the schedule's additions): the rider's, zero
-    where none was given, or a folded mark's where that is longer.
+    merge of marks (``merged``, the schedule's additions): the line's length
+    (``_line_length``), or a folded mark's where D-85 has it win.
     """
     by_ref = {str(a.get("ref")): a for a in merged if a.get("ref") is not None}
     stops = []
@@ -677,32 +680,28 @@ def _decided(
         if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
             continue
         reading, outcome = candidate.reading, candidate.outcome
-        minutes = reading.minutes
+        minutes, origin, basis = _line_length(reading, pacing)
         load = by_ref.get(candidate.candidate_id) or {}
-        duration = float(load.get("minutes", minutes or 0.0))
+        duration = float(load.get("minutes", minutes))
         purposes = list(load.get("purposes") or [reading.kind])
+        mark_kept = duration > minutes
         stop: dict[str, Any] = {
             "name": _stop_name(candidate),
             "kind": reading.kind,
             "duration_min": duration,
-            "minutes_origin": load.get("minutes_origin") or _minutes_origin(reading),
+            "minutes_origin": load.get("minutes_origin") or origin,
             "at_km": at_km,
             "candidate_id": candidate.candidate_id,
             "resolution": outcome.resolution,
             "purposes": purposes,
             "notes": f"The rider's line {reading.line!r}"
+            + ("" if mark_kept else basis)
             + (
                 f"; it also serves the {' and '.join(purposes[1:])} mark that folded into it"
-                + (
-                    f", whose {duration:.0f} minutes it keeps."
-                    if duration > (minutes or 0.0)
-                    else "."
-                )
                 if len(purposes) > 1
-                else "."
-                if minutes is not None
-                else "; no length was given, so it counts as 0."
-            ),
+                else ""
+            )
+            + (f", whose {duration:.0f} minutes it keeps." if mark_kept else "."),
         }
         # The sources a sourced figure was read from are the stop's (D-90).
         stop["source_ids"] = list(reading.minutes_source_ids)
@@ -745,7 +744,7 @@ def _place(
         "stop_additions": schedule["stop_additions"],
     }
     decided = _decided(
-        span, candidates, last, context.discovered, schedule.get("stop_additions") or ()
+        span, candidates, last, context.discovered, pacing, schedule.get("stop_additions") or ()
     )
     places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
     # A place the rider declined is never placed, as §6's decline is not: the
