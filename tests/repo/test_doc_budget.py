@@ -70,6 +70,11 @@ KEY_DOCUMENT_LINES = {
     "docs/development/tools.md": 1061,  # generated help included; schema --example (11-21)
     "PLAN.md": 812,
 }
+# Lines a key document may grow past its measured figure before it warns, the
+# same for each (owner, 2026-11-23: a rule moved whole into its decision, as
+# A-12's floor into D-14, outgrew its file's figure). The figures stay as
+# measured, so a cut is still read against them.
+KEY_DOCUMENT_ALLOWANCE = 100
 
 
 class BudgetWarning(UserWarning):
@@ -139,7 +144,9 @@ def slice_citations(text: str, own: str) -> set[str]:
 
 def overruns() -> list[str]:
     """Every item over its budget, as one message each."""
-    messages = key_document_overruns(ROOT, KEY_DOCUMENT_LINES)
+    messages = key_document_overruns(
+        ROOT, {path: lines + KEY_DOCUMENT_ALLOWANCE for path, lines in KEY_DOCUMENT_LINES.items()}
+    )
     for path in sorted((ROOT / "docs" / "specification").glob("*.md")):
         name = path.relative_to(ROOT).as_posix()
         for entry, size in decision_overruns(path.read_text(encoding="utf-8")):
