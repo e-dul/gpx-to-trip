@@ -20,7 +20,8 @@ against the code on 2026-11-22 found four more (N-1 to N-4). Slice 9's
 analysis found five others, moved here the same day (owner): T-1, T-4 and T-6
 to T-8, with this slice's side of what that slice asked to sync (Y-1 to Y-5,
 Y-8). Answering this slice's open questions found two more (N-5, N-6), and
-designing the report's timeline one more (N-7).
+designing the report's timeline one more (N-7), and placing development
+rules one more (N-8).
 
 ## Order of work
 
@@ -33,7 +34,7 @@ or what a check returns.
 | 1 | 1, 3, 5, 18, 17, 16, then 14 | Correctness, and what the later replays read. 18 needs 5: its warning is invisible without it. 14 reads the status 16 gives, and 15's way out of a *fail* needs 17. |
 | 2 | 4, 9 | One amendment to D-85, D-90 and A-12. |
 | 3 | 8, 12, 11 | What a proposal says. 8 needs 5: an info is invisible without it. |
-| 4 | 2, then 15, then 6, then 7 | Results and the harness. 15 reads saved results alone, as 2 leaves them. 7 reads what 6 writes. |
+| 4 | 19, then 2, then 15, then 6, then 7 | Results and the harness. 19 first: 2 and 6 rest on a closed run refusing writes. 15 reads saved results alone, as 2 leaves them. 7 reads what 6 writes. |
 | 5 | 10, then 13 | The stored shape last, since tasks 4, 11 and 12 replay recorded runs and 13 needs their inputs converted. 13's `replaces` is fixed before 10 is built: both define what editing a line is. 10 keeps the line order 18 reads. |
 
 A replay here stops at the proposal it names. Tasks 4, 11 and 12 change
@@ -364,6 +365,63 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
     position mid-ride follow each other; and where a break is settled or
     matched onto a rider's stop at km 10, 20, 30 and 40, at 15 km/h, the
     rider's stop arrives the break's minutes after it in all four.
+19. **A closed run takes no write** (N-8; owner, 2026-11-22: critical, in
+    this slice).
+    - It covers every path N-8 lists: the event log, the notes, the exported
+      tracks and a `--profile-out` inside the run. A refusal comes before the
+      first byte, so a refused `export-days` leaves no track and a refused
+      close no `run_closed` event.
+    - The closing call still records itself: today its `tool_call` is appended
+      after the status is set, so a guard on `append_event` alone would lose it.
+    - **To decide: what a read command does on a closed run.** `query-ranking`
+      is the example: it only reads, and logs the call. (a) It answers and
+      logs nothing, so a finished run can still be inspected with the tools.
+      (b) It is refused as `run_closed`, one rule for every command, and
+      inspecting takes a scratch copy reopened. D-06a's one event per call is
+      amended to open runs under either.
+    - **Recommended: (b), as the simpler model.** By a reading of the code,
+      (a) adds a case at each unguarded writer, at both logging callers and
+      for the closing call's own record. (b) is one check before any handler,
+      with no case per command. Its price is that inspecting or validating a
+      finished run takes a copy, slice 9's state grader included.
+      - *Prototyped in scratch* (2026-11-22, 0.27.0, 11 lines in `main`
+        before `args.handler`, not kept): the five commands of N-8 refused
+        with the run byte for byte as it was, a normal close still logging
+        both its records, 1450 tests passed.
+      - *What (b) leaves:* a `--profile-out` pointed into a closed run with
+        no `--run` still writes, since the call names no run; a caller of
+        `Run` outside the CLI meets only today's guard; an unreadable
+        manifest passes, as in `_refuse_if_closed`. The first was run, the
+        other two read in the code.
+    - D-47 is amended: its "two methods every document goes through" are not
+      every write.
+    - **Picking it up** (notes of 2026-11-22; parked by the owner, who returns
+      to it; nothing built, the choice above open):
+      - *Reproduce:* `new-run --track <example track> --runs-dir <scratch>`,
+        `close-run --status abandoned`, then each command N-8 names, comparing
+        the directory before and after.
+      - *The unguarded writers:* `Run.append_event` (called by
+        `cli/app.py` `_record_call`, `cli/places.py`'s `overpass_query` and
+        `close_run`), `Run.append_note`, `gpx_io.write_gpx` from
+        `_handle_export_days`, which runs before the guarded `write_document`,
+        and the `--profile-out` branch of `cli/route.py` `_write_profile`.
+        `close_run` appends its event before the manifest write that refuses.
+      - *A trap under (a), read in the code and not run:* `_record_call` is outside
+        `main`'s `try` and catches `OSError` alone, as the `overpass_query`
+        append does. `RunClosedError` is a `RuntimeError`, so a guard in
+        `append_event` would end every call on a closed run in a traceback
+        with no envelope.
+      - *Not checked:* whether other recorded runs were altered after their
+        close. Events after a run's `run_closed` and its closing `tool_call`
+        would show the logged ones. Worth a read-only look before slice 9
+        takes fixtures from those runs.
+      - *Until it is built:* work on a scratch copy (AGENTS.md § Verification).
+        The skill's "every write into the run is refused" and testing.md §6's
+        "a closed run refuses every write" are not yet true.
+
+    *Done when* a test runs every subcommand that takes `--run` on a closed
+    run and finds each file byte for byte as it was, and a normal close still
+    logs `run_closed` and its own `tool_call`.
 
 ## Group 1 as built
 
@@ -463,6 +521,7 @@ dialogue inside and no worker file beside the run.
 | N-5 | `close-run` takes any earlier successful `validate-plan`, so a last plan that fails, or was never validated, closes `complete`. | check of 2026-11-22 | Reproduced on run 3. No recorded close did it: all 22 planning closes followed a successful validation of the last saved plan. Not a fault (owner): `complete` says the work is done and not what the verdict was. |
 | N-6 | `save-research-plan` crashes where two topics have no candidates (`AttributeError` in `_write_not_delegated`). | check of 2026-11-22 | Reproduced on run 1's draft: the plan is saved with one result of two and no briefs, and the merge then refuses. The test holds one such topic. Renaming the loop's variable fixed it in scratch. |
 | N-7 | Stops taken one after another share an arrival or run backwards. `place_day_stops` keeps a running total for the visits before the ride alone, and elsewhere an addition counts only at a strictly earlier mark. | 1, check of 2026-11-22 | Replayed at 0.24.0: run 1's 90-min walk and its Żabka both arrive 14:09, and with the shop closing at 15:00 it still reads `open`. At their last plan 15 recorded runs hold arrivals, 3 of them two after-ride stops, and all 3 collide (`20261113T203317Z-single-day` 14:20, `20261114T110140Z-single-day` 15:18). Removing `_addition_marks`' after-ride filter changes nothing. A running total after the ride gave 15:39 in scratch, read `shut`, the warning only in the stage document. On synthetic days: stops at km 64.58 and 64.65 share an arrival, as do two at km 30; visits listed at km 0.08 then 0.0 print 09:30 above 09:00; a break placed on a rider's stop shares its arrival at km 10 and 40 and precedes it at km 20 and 30, by how `apply_match` rounds `after_h` to four decimals. |
+| N-8 | A closed run still takes writes, against D-47 and the skill. Only `Run.write_json` and `write_text` check the status. | check of 2026-11-22 | Reproduced at 0.27.0 on throwaway closed runs: `query-ranking` appended to `events.jsonl`; `append-note` returned `ok` and created `notes.md`; `export-days` wrote two GPX files and then answered refused; `inspect-route --profile-out` wrote inside the run; a second `close-run --status abandoned` was refused and still appended a `run_closed` event. A slice 8c experiment altered a real recorded run's log this way. |
 
 ### Moved from slice 9's appendix
 

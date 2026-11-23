@@ -134,6 +134,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("run", type=Path, help="The closed run's directory.")
     args = parser.parse_args(argv)
     run = args.run.resolve()
+    # D-47 — A closed run is immutable at the write - dialogue is written next to run.
     out = run.parent / f"{run.name}-dialogue.jsonl"
     try:
         rows = dialogue(args.transcript, run)

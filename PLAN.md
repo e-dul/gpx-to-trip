@@ -48,7 +48,7 @@ order is not build order. *Not in V1* means V2.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Stabilization | 8e | tasks 1–18 | | |
+| Stabilization | 8e | tasks 1–19 (19, a closed run takes no write: added as critical) | | task 19's read commands on a closed run |
 | Testing | 9 | tasks 1–10 and 3a, at the depth each states: delivered or draft | refinement, more cases, larger labelled set | slice 9's Q-rows |
 | Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |

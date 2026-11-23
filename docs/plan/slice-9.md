@@ -121,6 +121,16 @@ In order; *testing* is docs/development/testing.md.
      caught 9 of the 10 seeded faults.
    - `example/single-day-tests/` is deleted: it names `evaluate-day`, removed
      in 0.2.0, and no test reads it.
+   - **Note: generated variants** (owner, 2026-11-22; to refine). The recorded
+     scenarios cannot show a fault their inputs lack, as D-09's: none has a
+     gap in elevation. A script derives variants from each, the same every
+     time: elevation missing in part and whole, sparse points, limits either
+     side of the day, stops at one position and at both ends. They are read by
+     the properties and the difference from their baseline. Removing elevation
+     or changing the request's limits and stops keeps task 2's recordings;
+     thinning points changes every query, so it needs authored ones.
+   - **Note: input sweeps** (owner, 2026-11-22; to consider, Q-13): a variant's
+     input taken over its whole range. § *Input sweeps*.
 
    *Done when* the chains run in `uv run pytest` offline and without `runs/`,
    through plan, validation, export and report; every difference from the
@@ -215,6 +225,69 @@ decision. These are two faults, the code's and then the model's.
 Run 3's «keep fort» is no case: after slice 8e task 4 the question it answers
 no longer arises.
 
+## Input sweeps: a method to consider
+
+Noted 2026-11-22 (owner: to consider for the testing tools), from slice 8e's
+group 2 (that slice's § *To decide*). Its task 4 passed its unit
+tests, the replay of 16 recorded proposals and 40,000 random days against
+0.26.0, and was wrong: the tests restated the rules, the recordings lacked the
+input, and the old version as oracle held the same fault. A sweep found it,
+written only after the owner asked whether anything was left.
+
+**The method** (a metamorphic test: no expected output, only relations between
+runs of the same code).
+
+1. A base day, and the same day with one thing added or changed.
+2. That thing over its whole range, not sampled: a stop at every half km, so
+   that marks, windows and both ends are hit exactly, times each class of its
+   value (no figure, 0, 1, below, at and above each figure it meets).
+3. Times each rule it meets (default, a rhythm, a stated meal) and each thing
+   that can hide the effect (a visit that covers the floor hid the warning).
+4. Every relation counted on every case, for both versions side by side. The
+   old version is a column and never the oracle.
+5. The result grouped by outcome, each group with its count and first input,
+   so a person reads a handful of rows and not thousands.
+
+**What it showed.** One stated stop at 158 positions and 7 lengths (0, 1, 5,
+10, 15, 20, 30 min) on a flat 80 km day at 20 km/h: 1,106 cases a pacing,
+3,318 in about 0.3 s with no run, file or network. Cases breaking each
+candidate relation, 0.26.0 → 0.27.0:
+
+| Candidate relation | Default | 5-min rhythm | 20-min meal | Can fail a test once |
+|---|---|---|---|---|
+| a stated figure is the stop's | 234 → 0 | 190 → 96 | 213 → 105 | 8e's decision 3 |
+| adding a stop never gives less time off | 87 → 245 | 20 → 136 | 86 → 194 | decisions 1, 2 |
+| less time off is never unwarned | 87 → 32 | 10 → 21 | 86 → 86 | decision 2 |
+| a longer stop never gives less time off | 0 → 0 | 10 → 10 | 0 → 0 | accepted as a property |
+
+The first row alone reads as a fix. The second shows what paid for it, so the
+relations are read together. Task 1's "stated minutes stand or are reported"
+passes a fold on both versions, since each reports it.
+
+**As a tool, proposed.**
+
+- At L0, a script over the pure functions (`derive_stop_plan` first), run by
+  hand at a rule's design and again before its build is accepted. A result
+  the design does not answer goes to the owner as a question about the rule,
+  not as a case to patch.
+- An undecided relation is reported and fails nothing, as task 3's difference
+  is. An accepted one joins task 1's properties and fails, its first failing
+  input kept as a named case.
+- Task 3's variants take the same axes on recorded days, through the commands:
+  a reading's minutes or position edited in a scratch copy's stop candidates
+  replayed for run 1. A few cases there, the whole range at L0.
+- Next candidates: start time against opening hours, speed against a settle's
+  window, a total against each limit, a category failed against the verdict.
+
+**Limits.** It finds only what a relation names, and whether a relation should
+hold is the owner's. One thing varies at a time, so interactions are only
+those put in as axes. Tried on one synthetic day and one function. The
+scripts were scratch and are not kept: the steps above are the specification.
+
+Until 8e's decisions are made, § *The worked example*'s L0 row, its note that
+«keep fort» no longer arises, and task 3's "reverting task 4 fails a test"
+rest on a rule that is open.
+
 ## Measured before design (2026-11-22, package 0.24.0)
 
 By scratch scripts, not maintained; a copy is untracked in
@@ -277,6 +350,8 @@ this table goes. The slice is designed when the trial's first part has also run.
 | Q-10 | **Trials are not pinned**: run 3 says "tomorrow", and no model or brief is named. | Absolute dates in every case; model, instruction revision and package version recorded, a model change starting a new baseline; run 3's briefs for L2b, which serve S-7 and S-8. | tasks 7, 8 | |
 | Q-11 | **Fixtures and baselines have no home.** `tests/fixtures/runs/` would be ignored without a word (`.gitignore`'s unanchored `runs/`). | `tests/fixtures/scenarios/`; baselines as tracked JSON holding figures only. What reads a transcript stays outside pytest. | tasks 3, 5, 6 | |
 | Q-12 | **Stale text.** The replay was measured again (2026-11-22, `prototype/script3.py`): through the real `save-request --amend`, 122 of 122 executed steps and every request version matched, and on 0.23.7's code the three final plans are identical but for run ids and times. Plans differ on 0.24.0 by D-64's citation change, and earlier plan versions by the judgement file overwritten in place, whose texts are in the kept transcripts. | Replace "cause not isolated" with this. Merge task 3's three authored failures into 3a. Remove the old evaluation checklist and the 30-window text, fix the dead references (`procedure.md`, § *Found by…*). | § *Measured before design*; the inherited sections | |
+| | **Added after the review** (2026-11-22) | | | |
+| Q-13 | **No level tries a rule over its inputs**: unit tests restate it, replays lack the input, a difference trusts the old version (§ *Input sweeps*). | A sweep script at L0, delivered as a report with slice 8e's merge as its first case; accepted relations join task 1, and task 3's variants take its axes. | tasks 1, 3, 4; testing § 2, § 4 | |
 
 **Open without blocking**: continuous integration (none, so "every change" is
 `uv run pytest` by hand), the 12-window labelled set, and when an L2 rate
