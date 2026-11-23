@@ -219,6 +219,79 @@ development session.
 If it can be arranged, run once with the development instructions out of the
 session for comparison.
 
+### C-1's plan: a lean default session (owner, 2026-11-23)
+
+The owner chose to make the default session lean and load development on
+demand, instead of the separate planner environment proposed in C-1's note.
+There are two steps. Planning keeps plain `/plan-trip` as its only entry point.
+
+1. **Development instructions on demand (built 2026-11-23).** CLAUDE.md is now
+   a three-line pointer. The commands and the reading order moved into a `dev`
+   skill (`.claude/skills/dev/SKILL.md`). `communication-style.md` and
+   `self-review.md` moved beside it from `.claude/rules/`, which Claude Code
+   auto-loads. Auto-memory is off for the project (`.claude/settings.json`,
+   `autoMemoryEnabled: false`), and the dev skill carries the memory's
+   location, format and rules in its place. A planning run therefore drops
+   CLAUDE.md's imports (AGENTS.md, both rules files) and the memory index,
+   about 7–8k of the 59k. It still carries the pointer and the dev skill's
+   one-line listing, about 0.2k. Expected saving: 7–8k × 68–87 calls, about
+   0.5–0.7M tokens per run (5–6%). Not yet verified:
+   - that a development session invokes `dev` without being told, from its
+     description and CLAUDE.md's pointer;
+   - that the skill's text survives compaction in a long development session;
+   - that `autoMemoryEnabled: false` still lets the Write tool write to the
+     memory directory;
+   - that a planning run starts at about 48–49k instead of 59k: the new
+     default plus the planning skill (`transcript_stats` on the next run).
+
+   **Measured 2026-11-23** on two development sessions with the same CLI
+   (2.1.311), each at its first call. With the old setup the context was
+   45.2k, and the instructions attachment was 18.7 KB (CLAUDE.md, its
+   imports and the memory index). With the new setup it was 38.9k, of which
+   the `dev` skill's text is about 1k and CLAUDE.md is 0.6 KB. The default
+   load fell by about 7.3k, to about 37.9k. AGENTS.md was not loaded on its
+   own: the CLI falls back to it only where a project has no CLAUDE.md.
+   That session also read self-review.md late or not at all, so the skill
+   now has it read before a change is reported, not at the start. What is
+   left of the default, by bytes ÷ 4: tool definitions about 26–27k, the
+   skills list 4.6k, the system prompt 2.6k (0.9k of it VS Code context),
+   the agent list 1.3k, and the rest about 2.5k. Step 2's target.
+
+   **A planning session, 2026-11-23** (run `20261123T080032Z-single-day`,
+   abandoned by the owner at step 1 after 7 calls): first call **53.0k**,
+   against 58.8–58.9k for runs 1–3, so 5.9k less. The planning skill's
+   message is 43.3 KB (SKILL.md 41.8 KB). Subtracting the new default
+   (37.5–37.9k) from 53.0k gives about 15k tokens for the skill, not the
+   10k (bytes ÷ 4) that C-1 and the trimming estimate assume. Its text is
+   about 2.9 bytes a token. On that figure the skill is 1.0–1.3M per run
+   (10–12%), and the harness's remainder is closer to 25k than 30–35k. The
+   run was too short to measure growth or a close.
+2. **The harness (open).** About 30–35k of the 59k: the Artifact and Docs tool
+   texts, the claude.ai connectors and their instructions, the plugin skills
+   list, the IDE context. Step 1 cannot reach it. Two candidates: project
+   settings (tool deny rules, `enabledPlugins` off), which also trims
+   development sessions; or a launcher running `claude` with `--tools`,
+   `--strict-mcp-config` and `--setting-sources project` from the repository
+   root, which leaves `$CLAUDE_PROJECT_DIR`, SKILL.md's relative paths and
+   `worker-paths.py`'s patterns unchanged. A probe decides between them: one
+   `-p` call per flag set, the first call's context read from its `.jsonl`,
+   and a check that `/plan-trip`, both workers and their hooks still load.
+   `--bare` would also drop CLAUDE.md, but it refuses OAuth and needs an API
+   key. That is a billing change and the owner's to make.
+
+**Trimming the skill itself**, for comparison. SKILL.md is 42 KB, about 15k
+tokens (measured by subtraction, 2026-11-23). Each 1k tokens cut from it saves 68–87k per run, and the whole skill
+is 1.0–1.3M per run (10–12%). Splitting it into step files read on demand saves
+less than it looks: every step is walked, and §10's rounds go back over the
+late ones, so most sections end up in context anyway. Each read that is a call
+of its own re-reads a context of 100–200k, so a handful of extra reads cancels
+the saving (C-2). What counts is text deleted, or a step file read in the same
+call as that step's command.
+
+**The worker question in future.md** (*Whether development instructions reach
+a planning worker*) is answered: both worker definitions set
+`omitClaudeMd: true`. It goes at item 1's triage of future.md.
+
 ### Tool gaps (filters the coordinator wrote)
 
 Run 1 measured from the transcript: 29 scripted calls returned 76 KB of the

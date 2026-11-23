@@ -28,7 +28,7 @@ built and the active slice; [specification/index.md](../specification/index.md)
 ## Repository layout
 
 ```text
-.claude/rules/       Rules loaded by CLAUDE.md for agents developing the repo
+.claude/skills/dev/  Development instructions and rules, loaded on demand, never by a planning run
 .claude/skills/      The planning workflow's entry point, loaded at runtime
 .claude/agents/      Worker definitions, one topic each
 src/gpx_to_trip/     The package: all calculation, validation, and export logic

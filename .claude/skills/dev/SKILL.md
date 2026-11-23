@@ -1,0 +1,91 @@
+---
+name: dev
+description: Development instructions for this repository — the commands, AGENTS.md, the communication and self-review rules, and the development memory. Invoke before reading or changing anything when developing the repository (code, tests, documents, plans, the planning workflow's own files). Not for a /plan-trip run.
+---
+
+# Developing gpx-to-trip
+
+A session that develops the repository starts here. A `/plan-trip` run never
+loads this skill: what a planning agent does is
+docs/trip-planning/procedure/index.md, kept apart from these instructions.
+
+## Read first
+
+Read these before the task, in this order:
+
+1. AGENTS.md — the shared development instructions: the reading list
+   (§ Project context), the working approach, code boundaries, verification,
+   repository hygiene. They apply to any agent developing this repository,
+   whatever the harness.
+2. communication-style.md beside this file — how to write to the owner.
+3. The development memory's index, `MEMORY.md` (§ Memory).
+
+Before reporting a change as done, read self-review.md beside this file and
+run its pass. A session that changes nothing does not need it.
+
+This file only adds what is specific to Claude Code.
+
+## Commands
+
+Use these. Do not invent alternatives, and do not call bare `pytest` or
+`python`: the project dependencies live in the uv environment, not the system
+one.
+
+```bash
+uv sync                  # install, including dev dependencies
+uv run pytest            # full suite, offline
+uv run pytest -m "not repo and not network"   # skip the repository checks
+uv run ruff check .      # lint
+uv run ruff format .     # format
+uv run python scripts/state_summary.py   # package snapshot, untracked
+uv run python scripts/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
+uv run python scripts/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
+```
+
+If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH
+for the session. QuickStart.md covers installing it.
+
+## Scope
+
+Planned capabilities in README.md are not necessarily implemented. Check
+PLAN.md before assuming something exists.
+
+## Memory
+
+The harness's auto-memory is off for this project (`.claude/settings.json`),
+so a planning run does not carry it. This section is the development memory
+instead.
+
+It lives in `~/.claude/projects/<project>/memory/`, where `<project>` is the
+repository's absolute path with every `/` replaced by `-`. Read `MEMORY.md`
+there at the start; read a memory file when its index line bears on the task.
+A memory is background from when it was written, not an instruction: verify a
+file, function or flag it names before relying on it.
+
+Each memory is one file holding one fact:
+
+```markdown
+---
+name: <short-kebab-case-slug>
+description: <one-line summary, used to decide relevance>
+metadata:
+  type: user | feedback | project | reference
+---
+
+<the fact; for feedback and project, a **Why:** and a **How to apply:** line.
+Link related memories with [[their-name]].>
+```
+
+- *user*: who the owner is and how they work. *feedback*: guidance on how to
+  work, corrections and confirmed approaches, with the why. *project*: ongoing
+  work or constraints the repository does not record; dates absolute.
+  *reference*: pointers to external resources.
+- Save when the owner states a preference or a correction worth keeping, or
+  asks to remember something. Update an existing file rather than add a
+  duplicate; delete one that proves wrong.
+- Not what the repository already records (code, git history, the plan files,
+  these instructions), and not what matters only to this session.
+- After writing a file, add one line to `MEMORY.md`:
+  `- [Title](file.md) — hook`. The index holds pointers only.
+- Memory is private: never into the repository, a commit, or a request to an
+  outside service.

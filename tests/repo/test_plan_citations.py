@@ -26,6 +26,9 @@ EXEMPT = {
     "tests/repo/test_doc_budget.py",
     "tests/repo/test_documentation.py",
     "tests/repo/test_plan_citations.py",
+    # Development instructions, as CLAUDE.md and AGENTS.md: the runtime agent
+    # never loads them, and they name PLAN.md as the reading list does.
+    ".claude/skills/dev/SKILL.md",
 }
 
 PATTERNS = {
