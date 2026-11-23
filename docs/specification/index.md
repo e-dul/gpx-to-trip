@@ -383,6 +383,8 @@ by its bare id; the table below says which file holds it, and
 | D-94 | A run stores the decisions and what they read; a view is computed when asked | [runs.md](runs.md) |
 | D-95 | What a correction changed is the agent's to state | [request.md](request.md) |
 | D-96 | A worker's raw result is never edited; a repair is a new file beside it | [research.md](research.md) |
+| D-97 | A run keeps its dialogue | [runs.md](runs.md) |
+| D-98 | The rider's turn comes before what it decides | [request.md](request.md) |
 
 ## 10. Retired ids
 

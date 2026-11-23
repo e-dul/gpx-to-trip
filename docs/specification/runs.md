@@ -261,3 +261,38 @@ Rejected: a survey of every data layer before any change. The large layers
 are not read by a model, so the survey would decide disk size only. Each day
 naming the windows it passes was rejected too, because the overlap with its
 kilometres already says which they are.
+
+### D-97 — A run keeps its dialogue
+
+- **What:** `dialogue.jsonl` in the run holds the session's rider and planner
+  text, one row per text block, `{ts, role, text}`, verbatim, in transcript
+  order.
+- **Roles:** `rider` is the rider's message, a message queued mid-turn, or the
+  reason given with a rejected tool call. `planner` is the main chain's text.
+  `note` is one first row, present where the session began after the run was
+  created, marking the dialogue partial.
+- **Span:** from the last rider message at or before the session's first
+  record naming the run, to the transcript's end.
+- **Left out:** tool calls and results, thinking, workers, task notifications,
+  worker hand-backs and harness blocks. The event log holds the calls (D-06a).
+- **When:** written before `close-run --status complete`, by a logging tool
+  the skill runs (`scripts/export_dialogue.py`), and replaced where it runs
+  again. For a session that ended without a close, the same tool run by hand:
+  into the run while it is open, beside it as `<run>-dialogue.jsonl` once
+  closed (D-47), never replacing that file.
+- **Not enforced:** no hook runs it, so a run closed without it holds no
+  dialogue; a check on the closed run finds that.
+- **Privacy:** the file holds the rider's words whole and what research found,
+  contacts included. `runs/` stays untracked, and a dialogue is scrubbed before
+  it becomes a fixture.
+
+Reason: a run held tool calls and no conversation. In three recorded runs 0 of
+the 17 planner messages the rider answered and 6 of the rider's 18 multi-word
+messages were stored whole, and a question and a challenge the plan turned on
+were in no file of their runs.
+
+Rejected: a hook on the close (owner: it runs on every shell call of every
+session in the project, to act on one command of a planning run);
+the skill's own hooks (they end with its session); copying the transcript
+(harness-internal, and most of it tool output the run holds).
+

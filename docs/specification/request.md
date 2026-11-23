@@ -357,3 +357,33 @@ change the rider asked for.
 
 Rejected for this version: a list of changed stops in the report from code,
 and a full comparison of two plans.
+
+### D-98 — The rider's turn comes before what it decides
+
+Five rules, each the planner's judgement, with one check beneath them:
+
+- **The last saved plan is accepted before the close.** The dialogue export
+  the skill runs before `close-run --status complete` (D-97) exits 3 where no
+  rider message follows the run's last successful `save-plan`, and the run
+  then does not close `complete`; a save in the same call as the close is
+  caught by the same test. It is necessary and not sufficient: any turn
+  passes it, and whether the turn accepts the plan is judgement. `abandoned`
+  needs no turn, and the rider's word to close is itself the turn.
+- **A rider's question about a proposal ends the turn.** It is answered, and
+  nothing is saved, chosen or built on it until they reply.
+- **An open choice is offered, not taken.** A pick the rider left open, or one
+  the rider will see, is put to them with the options before it is saved.
+- **What does not depend on research is asked while the workers run:** a
+  fallback length for a visit no source may state, how the stops are spread
+  over the day, the choices the rider left open.
+- **An answer that changes a stop is a request version before the close**, and
+  an unclear one is asked about rather than read one way.
+
+Reason: in three recorded runs a run was closed on a version the rider had
+not seen («why run was closed with changes I didn't approve?»), a challenge
+was answered and built past in one turn, an open «something interesting
+close» was filled by the planner and clustered the stops, a research round
+was spent afterwards on a tour length research had not found, and «keep fort,
+otherise plan is ok» was taken as 18 minutes where the request said 10. Only
+the first is checkable: no tool can read whether a message accepts a plan.
+

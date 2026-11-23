@@ -122,6 +122,11 @@ researches is its brief. This step states the coordinator's side.
 Each worker's spend is checked against its topic's quota (D-36): a spend not
 reported is unknown, not zero, and an overrun is recorded, not hidden.
 
+**While the workers run, ask the rider what does not depend on research**
+(D-98): a fallback length for a visit no source may state, how the stops are
+spread over the day, the choices they left open. A round spent on these after
+research is one the rider waits through twice.
+
 **Both briefs are issued in one step**, and the workers therefore run at once.
 Nothing schedules them: the briefs share no input and neither reads the other's
 output. **A topic the research plan gives no candidates gets no brief**: saving the

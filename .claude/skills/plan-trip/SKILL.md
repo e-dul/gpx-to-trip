@@ -495,6 +495,12 @@ in the plan and saved again. The worker writes its result to the brief's
 `output_path`, the run's inbox (`workers/inbox/`), which nothing reads as a
 result until it is saved (D-17).
 
+**While the workers run, ask the rider what does not depend on research**
+(D-98): a fallback length for a visit no source may state, how the stops are
+spread over the day, the choices they left open. Ask in the message that
+delegates and end the turn there; the results arrive while the rider answers,
+and an answer that changes the request is a `save-request` before the plan.
+
 #### 5c. Take each result through the boundary, then merge
 
 ```bash
@@ -738,9 +744,18 @@ own with minutes among them, and the question ends the turn; a
 asked back. A kept re-applicable place is a `settle` on the break it names. Close only on their acceptance, or as `abandoned`
 saying where it stopped (procedure § Working notes).
 
+First keep the session's dialogue in the run, then close, in two calls:
+
 ```bash
+uv run python scripts/export_dialogue.py <run>
 uv run gpx-to-trip close-run --run <run> --status complete
 ```
+
+The export writes `dialogue.jsonl` into the run (D-97). Exit `3` means no
+rider message follows the last saved plan: the rider has not had their turn on
+it, so show it and ask, and do not close `complete` (D-98). Exit `1` means it
+could not export; say so in a note. Before an `abandoned` close run the export
+too, and close whatever it returns.
 
 `complete` is refused (`required_calls_missing`) while a required command has
 no successful call in the event log. Use `abandoned` otherwise, and say in a

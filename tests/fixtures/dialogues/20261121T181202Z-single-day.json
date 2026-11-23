@@ -1,0 +1,98 @@
+{
+ "_note": "Scrubbed from a recorded run: each dialogue row's time and role, the text dropped; the run's new-run and save-plan calls; its close.",
+ "run_id": "20261121T181202Z-single-day",
+ "created_at": "2026-11-21T18:12:02.964541+00:00",
+ "closed_at": "2026-11-21T18:37:06.553356+00:00",
+ "rows": [
+  {
+   "ts": "2026-11-21T18:11:58.124Z",
+   "role": "rider"
+  },
+  {
+   "ts": "2026-11-21T18:12:23.898Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:13:28.645Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:16:01.324Z",
+   "role": "rider"
+  },
+  {
+   "ts": "2026-11-21T18:16:55.438Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:17:39.535Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:18:47.040Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:19:09.019Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:25:10.316Z",
+   "role": "rider"
+  },
+  {
+   "ts": "2026-11-21T18:26:03.887Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:27:29.598Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:27:40.480Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:29:11.368Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:31:26.965Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:33:09.777Z",
+   "role": "rider"
+  },
+  {
+   "ts": "2026-11-21T18:33:49.337Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:34:26.681Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:35:33.021Z",
+   "role": "planner"
+  },
+  {
+   "ts": "2026-11-21T18:37:01.682Z",
+   "role": "rider"
+  }
+ ],
+ "events": [
+  {
+   "kind": "tool_call",
+   "command": "new-run",
+   "exit_code": 0,
+   "ts": "2026-11-21T18:12:02.965618+00:00"
+  },
+  {
+   "kind": "tool_call",
+   "command": "save-plan",
+   "exit_code": 0,
+   "ts": "2026-11-21T18:33:30.279230+00:00"
+  }
+ ]
+}

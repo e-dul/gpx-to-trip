@@ -1,7 +1,7 @@
 # Slice 8e — stabilization: what the checks let through, and what went on without the rider
 
-**Status: groups 1–3 and 4a built** (package 0.29.0; § Group 1, 2, 3 and 4a
-as built).
+**Status: groups 1–4b built** (package 0.30.0; § Group 1, 2, 3, 4a and 4b
+as built); 4b's driven run is still to do.
 Group 2 was reopened on 2026-11-22 and its design decided and built on
 2026-11-23 (owner); group 3 was built the same day. Opened 2026-11-22
 (owner). Its scope and designs were decided (owner, 2026-11-22, after each
@@ -142,7 +142,10 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
    *Done when* both responses hold both, and an unresolvable track warns,
    under test.
 6. **The run keeps its dialogue** (owner, 2026-11-22: option a, a hook on
-   `close-run`). A run holds tool calls and no conversation: in runs 1–3, 0 of
+   `close-run`; **reversed after the build, 2026-11-23: no hook, a logging
+   script the skill runs, in `scripts/`**, "otherwise it will get triggered
+   all the time". The bullets on the hook below are the design it replaced;
+   § Group 4b as built is what stands). A run holds tool calls and no conversation: in runs 1–3, 0 of
    the 17 planner messages the rider answered and 6 of the rider's 18
    multi-word messages were stored whole. The question behind X-19 and the
    challenge behind X-27 were in no file of their runs.
@@ -152,19 +155,28 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
    - **It covers the run the command names, whatever started the session**
      (owner, 2026-11-22): a `close-run --status complete` of an open run under
      the project's `runs/`. The run is found by its id in the command's text,
-     which all 30 recorded closes hold (`R=runs/<id>; … --run $R`). A command
-     naming no run, or two open ones, is refused and told to name one. A run
-     elsewhere, such as a replay's scratch copy, is untouched, and a closed
-     one is `close-run`'s own refusal. `/plan-trip` is no trigger: 7 of 22
+     which all 31 recorded planning closes hold (`R=runs/<id>; … --run $R`).
+     A command naming two open runs is refused and told to name one. **A
+     command naming no open run under `runs/` passes untouched** (owner,
+     2026-11-23): the 12 of 43 recorded `complete` closes naming none were
+     all development sessions, 6 only holding the words (heredocs, a grep,
+     survey scripts) and 6 closing a scratch run whose id was read from a
+     file. Refusing them blocked development and caught no planning close.
+     A run elsewhere, such as a replay's scratch copy, is untouched, and a
+     closed one is `close-run`'s own refusal. `/plan-trip` is no trigger: 7 of 22
      recorded planning closes had none.
    - It reads the session's `transcript_path` and writes `dialogue.jsonl` into
      the run before it closes, replacing its own file where a refused close is
      tried again. An abandoned session runs the same script by hand.
    - It starts from `scripts/export_dialogue.py` (experimental, owner,
      2026-11-22), which reproduces the backfill: it takes a closed run and writes
-     beside it. Still to build: the write inside an open run, the abandoned
-     session, finding the run, a start without `/plan-trip`, and the record
-     types below.
+     beside it. **It becomes one standard-library file,
+     `.claude/hooks/close-run.py`** (owner, 2026-11-23), so a copy of
+     `.claude/` carries it (Y-3), as the workers' hook does; run by hand, it is
+     the abandoned session's export. `scripts/export_dialogue.py` goes and its
+     test moves to `tests/repo/`. Still to build: the write inside an open
+     run, the abandoned session, finding the run, a start without
+     `/plan-trip`, and the record types below.
    - One row per text block, `{ts, role, text}`, `role` being `rider` or
      `planner`, verbatim, to the close from the last rider message at or
      before the session's first record naming the run (in runs 1–3 the
@@ -177,14 +189,17 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
      `queued_command`, `commandMode` `prompt`, human origin, no `isMeta`. This
      project's transcripts hold 34, none also stored as a user record, and the
      script drops them all. Task 7's questions during research produce them.
-   - To check when building: a tool rejection's feedback, another record type.
-     Runs 1–3 had none.
+   - **A rejected tool call's feedback is a rider row**, its text the reason
+     alone, without the harness's wording around it. Checked 2026-11-23: 5
+     user records with `toolUseResult` "User rejected tool use", the rider's
+     words inside the `tool_result` text, all in development sessions; runs
+     1–3 had none.
    - The transcript is written asynchronously, so the closing turn's last
      planner text can be missing. The script's docstring says so.
    - **It works from a copy of `.claude/`** outside this project (Y-3): no
      absolute path, the project taken from `CLAUDE_PROJECT_DIR`. A headless
-     session's rider record is to check: every human record seen so far is
-     from the VS Code entrypoint.
+     session's rider record stays unverified: every record in this project's
+     transcripts is from the VS Code entrypoint (checked 2026-11-23).
    - A new `D-` entry, since a run then holds the rider's words whole.
      `runs/` stays untracked; a dialogue is scrubbed before it becomes a
      fixture (run 3's holds a contact address research found).
@@ -192,37 +207,35 @@ extracts its scripts after this slice and reviews each divergence (Y-4).
      beside the closed runs, from transcripts that may expire about
      2026-12-21.
 
-   *Done when* `tests/scripts/test_export_dialogue.py` also covers what is
-   still to build (a queued message, a copied `.claude/`, a session started
-   without `/plan-trip` and one that did not create the run among it), a
-   driven run closes with its dialogue in `artifacts`, and the script is no
-   longer marked experimental.
+   *Done when* `tests/scripts/test_export_dialogue.py` covers the backfill's
+   cases and what is still to build (a queued message, a rejection's
+   feedback, a session started without `/plan-trip` and one that did not
+   create the run among it, the transcript found), a driven run closes with
+   its dialogue in `artifacts`, and the export is no longer marked
+   experimental.
 7. **The rider's turn** (X-15, X-27, X-28, X-29, T-4). The last saved plan is
    accepted before the close, a question about a proposal ends the turn, an
    open choice is offered before it is saved, and what does not depend on
    research is asked while the workers run.
-   - Task 6's hook refuses `close-run --status complete` where no rider turn
-     follows the last successful `save-plan`, or where the same Bash call also
-     runs `save-plan`. A test with one message and no rider therefore closes
-     `abandoned`, or is given a second message.
+   - Task 6's export exits 3 where no rider turn follows the last successful
+     `save-plan`, and the skill then does not close `complete`; a save in the
+     same call as the close fails the same test. A test with one message and
+     no rider therefore closes `abandoned`, or is given a second message.
    - **The rider can always end a run** (owner, 2026-11-22: "should be able
      to close/abandon run if I want to"). `abandoned` is never refused, by a
-     check, by a missing call or by the hook: the hook lets every command that
-     is not a `complete` close through before anything in it can fail. Their
-     word to close is itself the turn `complete` needs from the hook.
+     check or by a missing call, and needs no turn. Their word to close is
+     itself the turn `complete` needs.
    - **An answer that changes a stop is a request version before the close,
      and an unclear one is asked about** (T-4). Its measure is slice 9's
      planner case of a rider changing a 10 to 18: after task 4 run 3's «keep
      fort» question no longer arises (Y-1).
-   - The hook's check is necessary and not sufficient, since any turn passes
-     it. Whether the turn accepts the plan, and the other four rules, are
+   - The export's check is necessary and not sufficient, since any turn
+     passes it, and it is the skill's step, not enforced. Whether the turn accepts the plan, and the other four rules, are
      judgement, under a `D-` entry.
 
-   *Done when* the hook's test, over scrubbed fixtures of the three backfilled
-   dialogues and their events, refuses run 2's close alone and refuses a
-   chained save and close, lets `abandoned` through with no rider turn, no
-   run named and an unreadable transcript, and each rule left to judgement
-   names its `D-` entry.
+   *Done when* the export's test, over scrubbed fixtures of the three
+   backfilled dialogues and their events, exits 3 for run 2's close alone,
+   and each rule left to judgement names its `D-` entry.
 8. **Daylight is a hint** (X-19; owner, 2026-11-22: "daylight should be a
    hint for user to potentially adjust, as very specific preference only
    considered in prose").
@@ -704,6 +717,47 @@ Not verified: a driven run, the only evidence that the harness passes
 the inbox; a multi-day research merge through the commands (its rule is unit
 tested).
 
+## Group 4b as built
+
+Built on 2026-11-23, package 0.30.0. First built as a PreToolUse hook on every
+Bash call; the owner reversed that the same day ("otherwise it will get
+triggered all the time"): `scripts/export_dialogue.py` is a logging tool the
+skill runs before the close, and `.claude/settings.json` holds no hook. Tests:
+1486 pass, 16 in `tests/scripts/test_export_dialogue.py`.
+
+| Task | Case | Before | After |
+|---|---|---|---|
+| 6 | runs 1–3, exported again from their transcripts | the backfills, 19, 29 and 35 rows | the same rows, byte for byte, with the new start rule |
+| 6 | a queued message, a rejection's reason | dropped | rider rows |
+| 6 | a session without `/plan-trip`; one begun after the run | refused | starts at the rider's message before the run is named; a `note` row marks it partial |
+| 6 | an open run | refused | `dialogue.jsonl` written into it, replaced on a rerun; the session found as the project's newest transcript naming the run |
+| 7 | runs 1–3, on reopened copies with each transcript cut at its close | all three closed `complete` | run 2 exits 3 (no rider message in the 29 s after plan v3); runs 1 and 3 exit 0 |
+| 7 | the same from the scrubbed fixtures | — | the same, in the test |
+
+Decided while building:
+
+- Exit 3 for no rider turn after the last saved plan, as `validate-plan`'s
+  "the checks ran and did not pass"; 1 where nothing could be exported. The
+  file is written either way.
+- One `note` role marks a partial dialogue, as its first row, rather than a
+  field on every row: the session began after the run's `created_at`.
+- The fixtures hold each row's time and role, and the run's `new-run` and
+  `save-plan` calls: the rider's words and what research found stay out of the
+  repository. The test builds a transcript from them.
+- D-97 sits in runs.md, now over its line budget (a warning), as is the skill
+  by one line.
+
+What the reversal leaves: nothing enforces the export or its check, so a
+close the skill's step was skipped for keeps no dialogue and is not stopped.
+The hook's cases for a command naming no run or two, and for a save chained
+with the close, went with it; the last is caught by the turn test.
+
+Not verified: the driven run of task 6's *Done when*, which alone shows the
+script finding the live session's transcript and a closed run listing
+`dialogue.jsonl` in `artifacts`; whether the transcript holds the rider's
+last message when the export reads it (written asynchronously); a headless
+session.
+
 ## What it deliberately leaves out
 
 - Research quality (9b), the other tool gaps and the cost (9c).
@@ -802,3 +856,6 @@ Each reproduced again on 2026-11-22, package 0.24.0, on scratch copies.
   4a as built). Their manifests may also list files written after the close.
 - **Inspecting or grading a closed run takes a copy reopened** (D-47): the
   state grader cannot call a tool on a recorded run.
+- **A closed run without `dialogue.jsonl`, or whose last saved plan has no
+  rider row after it, is a run check's finding** (D-97, D-98): the skill's
+  step is not enforced, so only a check after the close sees it skipped.

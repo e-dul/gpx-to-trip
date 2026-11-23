@@ -63,60 +63,6 @@ contract; the prose around them explains why it is drawn that way.
 A run wraps all ten steps. See *Working notes* for when it is created, what is
 recorded as it proceeds, and when it closes.
 
-## Reading user input
-
-User words arrive at three points: in the request (§1), as answers to questions
-asked while planning (§1, §3.1, §4.1, §8), and as corrections after a plan exists
-(§10). None of them is parsed in isolation. The agent reads each one against
-what is already known about this trip — the route, what has been placed, what
-has been decided, which day is in question — because the same phrase means
-different things in different contexts: "the castle" is one object once the
-route is known, "keep that overnight area" refers to a specific day's
-suggestion, "earlier" means a start time for one day and not for the trip.
-
-So the interpretation is the agent's work, and two things follow. The reading
-is stated back in terms the user can correct — which stop, which day, which
-boundary it changes — rather than applied silently. And the words are kept as
-given alongside the reading, so a misreading can be traced to the
-interpretation rather than disappearing into it.
-
-Input that arrives after §1 does one of three things, and they are not
-interchangeable:
-
-- It **completes** the request. Where the old mill bridge is, which of two
-  places of the same name was meant. The user wanted this all along; it merely
-  could not be established. The request record is extended with it, and the
-  addition is marked as user-provided; the version it first appears in is the
-  mark of having arrived later.
-- It **confirms** a labelled assumption. The item stops being an assumption and
-  becomes user-provided, which is a change of provenance, not of plan: a report
-  must no longer present it as something the agent supposed.
-- It **changes** what the user wants: a different limit, a new mandatory stop,
-  another start time. This is a correction (§10). It creates a new plan version
-  against an amended request, and the previous version is retained (R-06).
-
-Only the third creates a version. The first two leave the plan's decisions
-standing and make the record of them more complete.
-
-A stop line made from an answer has one form, so that the line shows which
-words are the rider's. An answer that completes a line is appended to it after
-a semicolon, in the rider's words: "lunch in Bielawa; at the market square".
-A proposal the rider accepts is the proposal followed by their reply:
-"Przełęcz Wilcza 5 min (accepted: «ok for all smaller stops»)". The line stays
-text, and the words kept as given hold both the question asked and the reply.
-
-None of the three overwrites what it revises. A refined request keeps its
-earlier version, and so does every tool output a plan or a report was built
-from; which of those outputs a given version used is recorded rather than
-inferred from what happens to be on disk. See *Working notes*.
-
-Whichever it is, a constraint the plan has to respect reaches the request
-record, not only the conversation. The deterministic checks read the request
-the plan was built from; a hard limit or a locked decision that exists only in
-the chat is honoured by the agent and verified by nobody. It reaches it as
-another version of the record (D-42); where a constraint applies along the
-route is still open — see docs/specification/index.md §6.
-
 ## Procedure
 
 Each step is in the file of its topic, the same topics as
@@ -137,6 +83,10 @@ the file of the step at hand.
 | §8 Validate | [validation.md](validation.md) |
 | §9 Save and report | [validation.md](validation.md) |
 | §10 Handle corrections | [corrections.md](corrections.md) |
+
+How the rider's words are read, whichever step asks — what an answer does to
+the request, the form of a stop line made from one, and the rider's turn — is
+[user-input.md](user-input.md), applied by every step that asks.
 
 ## Working notes
 
@@ -168,8 +118,11 @@ docs/trip-planning/lessons.md, because a person put it there. Reusing a
 previous run's research is a thing this version does not do rather than a
 thing it does quietly.
 
-Close the run when the rider has accepted the plan, or when planning is
-abandoned, stating which. A correction is applied inside the run (§10): a
+Close the run when the rider has accepted the last saved plan, or when
+planning is abandoned, stating which (D-98). Whether a reply accepts the plan
+is judgement; that the rider had a turn after it was saved is checked before
+the close, and abandoning needs no turn. The run keeps the session's dialogue
+(D-97). A correction is applied inside the run (§10): a
 closed run takes no further writes, and a new run cannot read its plan, so a
 correction after the close would keep no accepted decision (D-47).
 
