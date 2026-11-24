@@ -21,6 +21,8 @@ is built now, and in what order the rest gets built, is in PLAN.md and
 | §8 | Fixtures and their maintenance | [fixtures.md](fixtures.md) |
 | §9 | Assumptions | [assumptions.md](assumptions.md) |
 | §10 | The suite's layout | [layout.md](layout.md) |
+| §11 | A session started headless | [headless.md](headless.md) |
+| §12 | Isolating a trial | [isolation.md](isolation.md) |
 
 **Status (2026-11-22).** L0 (§ 2) and L1's manual form (§ 6) exist. The rest
 is direction: a level marked *no* is not built.

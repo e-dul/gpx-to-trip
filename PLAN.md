@@ -134,7 +134,7 @@ deleted are in docs/plan/history.md.
 
 ```
 9d  8e's open findings: local fixes, rules to design    placeholder
-9   testing at every level: regression, benchmarks, drafts   design draft
+9   testing at every level: regression, benchmarks, drafts   designed
     └── 9b  research spends on what the day turns on     placeholder
         └── 9c  the third consolidation                  placeholder
     └── 10  multi-day, the overnight area                placeholder
@@ -520,8 +520,9 @@ minutes stand, the run keeps its dialogue and the rider's turn, and a closed
 run takes no write. Two closing runs driven by the owner
 (`20261123T200022Z-single-day-alt`, `20261123T204155Z-single-day`) and an
 offline speed replay covered its *Done when*; their findings are slice 9d,
-slice 9, 9b and 9c (docs/plan/history.md). **Next: design slice 9**
-(docs/plan/slice-9.md); 9d's place in the order is the owner's to set.
+slice 9, 9b and 9c (docs/plan/history.md). **Next: build slice 9**
+(docs/plan/slice-9.md), designed 2026-11-24; 9d's place in the order is the
+owner's to set.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

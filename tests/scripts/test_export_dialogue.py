@@ -269,6 +269,87 @@ def test_no_rider_turn_after_the_last_saved_plan_exits_3_written_all_the_same(tm
     assert (run / "dialogue.jsonl").is_file()
 
 
+def _headless(records, entrypoint="sdk-py"):
+    """The same records as a headless session writes them: no ``origin``, an entrypoint."""
+    out = []
+    for record in records:
+        record = {key: value for key, value in record.items() if key != "origin"}
+        out.append({**record, "entrypoint": entrypoint})
+    return out
+
+
+@pytest.mark.parametrize("entrypoint", ["sdk-py", "sdk-cli"])
+def test_a_headless_sessions_rider_has_no_origin_and_is_still_the_rider(tmp_path, run, entrypoint):
+    """D-97: `claude -p` and the Agent SDK record the rider's message with no origin."""
+    records = _headless(
+        [
+            _invoked(1, "a trip"),
+            _user(1, "Base directory for this skill", origin=None, isMeta=True),
+            _planner(3, _text(f"working in runs/{RUN}")),
+            _user(4, "make the middle part a bit shorter"),
+            _planner(5, _text("Which middle part?")),
+            _user(6, "accept, close the run"),
+        ],
+        entrypoint,
+    )
+
+    rows = export.dialogue(_transcript(tmp_path, records), run)
+
+    assert [(row["role"], row["text"]) for row in rows] == [
+        ("rider", "a trip"),
+        ("planner", f"working in runs/{RUN}"),
+        ("rider", "make the middle part a bit shorter"),
+        ("planner", "Which middle part?"),
+        ("rider", "accept, close the run"),
+    ]
+
+
+def test_a_headless_riders_reply_after_the_last_saved_plan_exits_ok(tmp_path, run):
+    _saved(run, 4)
+    records = _headless(
+        [
+            _invoked(1, "a trip"),
+            _planner(3, _text(f"working in runs/{RUN}")),
+            _planner(5, _text("Here is the plan.")),
+            _user(6, "accept, close the run"),
+        ]
+    )
+    assert _main(run, _transcript(tmp_path, records)) == export.EXIT_OK
+
+
+def test_a_tool_result_quoting_the_rejection_phrase_is_not_a_rejection(tmp_path, run):
+    """D-97: a planner printed this script's source, phrase and all."""
+    output = f'source of the exporter: REJECTED = "{export.REJECTED}" and more'
+    records = [
+        _invoked(1, "a trip"),
+        _planner(3, _text(f"working in runs/{RUN}")),
+        {
+            "type": "user",
+            "timestamp": _at(4),
+            "message": {"content": [{"type": "tool_result", "content": output}]},
+            "toolUseResult": {"stdout": output},
+        },
+    ]
+
+    rows = export.dialogue(_transcript(tmp_path, records), run)
+
+    assert [row["role"] for row in rows] == ["rider", "planner"]
+
+
+def test_an_interactive_record_without_origin_is_not_the_rider(tmp_path, run):
+    """The headless rule reads the entrypoint; an interactive record keeps the origin rule."""
+    records = [
+        _invoked(1, "a trip"),
+        _planner(3, _text(f"working in runs/{RUN}")),
+        _user(4, "harness text", origin=None, entrypoint="claude-vscode"),
+        _user(5, "no entrypoint at all", origin=None),
+    ]
+
+    rows = export.dialogue(_transcript(tmp_path, records), run)
+
+    assert [row["role"] for row in rows] == ["rider", "planner"]
+
+
 def test_nothing_to_export_exits_1_and_writes_nothing(tmp_path, run):
     assert _main(run, tmp_path / "absent.jsonl") == export.EXIT_FAILED
     assert _main(tmp_path / "not-a-run", _transcript(tmp_path, _session())) == export.EXIT_FAILED

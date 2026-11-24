@@ -1,8 +1,8 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: not started; scope agreed in outline (owner, 2026-11-22), design
-draft.** Before work starts: the decisions in § *Open for the refinement*, then
-§ *The last design step*. PLAN.md § Slice order is its place.
+**Status: designed (2026-11-24), not started.** The open questions are merged
+and the headless trial has run (§ *The trial's result*). PLAN.md § Slice order
+is its place.
 
 ## What it is for
 
@@ -20,6 +20,12 @@ drafts and are delivered, as the foundation.
 - **Draft**: one or two cases of each kind that run from a documented command,
   write a result a grader reads, and say how the next case is added.
 
+**Done when** (owner, 2026-11-24): every level in § *The model* is documented
+in docs/development/testing/ and runs from its command, a draft level with at
+least one case and how the next is added; and the slice closes on one run the
+owner drives (task 9's scenario), judged by the graders without reading it,
+in which everything the rider asked is in the plan or named as not served.
+
 **It also guards single-day planning** (owner, 2026-11-16): regression
 coverage over recorded single-day runs, so a change that breaks a single-day
 plan fails a test rather than a later run. That is why slices 10 and 11 come
@@ -27,18 +33,20 @@ after it.
 
 **And it settles how a change is tested** (owner, 2026-11-18): testing methods
 that keep development stable and limit the owner's role. The approach and the
-assumptions it rests on are docs/development/testing.md, whose § 1 says why a
+assumptions it rests on are docs/development/testing/index.md, whose § 1 says why a
 passing check is not enough.
 
 ## The model
 
 The levels, the graders and what each failure means are
-docs/development/testing.md § 2–4. What this slice builds of each:
+docs/development/testing/index.md § 2–4. What this slice builds of each:
 
 | Level or grader | Depth |
 |---|---|
 | L0 tool | built; gaps closed (task 4) |
+| L0 sweep over a rule's inputs | **delivered** (task 4a) |
 | L1 workflow | **delivered** (tasks 1–3a) |
+| L1 dry run on a new route or request shape | draft (task 3c) |
 | L2a planner | draft (task 8), seed labels included |
 | L2b worker | **delivered**, as its benchmark (tasks 6, 7) |
 | L3 smoke | draft (task 9) |
@@ -47,47 +55,204 @@ docs/development/testing.md § 2–4. What this slice builds of each:
 ## The last design step: a headless trial
 
 The design closes on one cheap trial (owner, 2026-11-22), because its answers
-shape tasks 7–9 and give the budget its first figure. It is a design step and
-not a precondition inside task 8, so that a "no" changes the design before
-work starts. The owner starts it, with `--max-budget-usd`, in two parts: a
-copy of run 3 at plan v2 as recorded, with the message «keep fort, otherise
-plan is ok» (an old state, used for the mechanics only and never graded), and
-one worker started from a saved brief with a saved result in its place. A
-trial copies `.claude/`, which holds both hooks. It answers, each yes or no:
+shape tasks 7–9 and give the first token figure. It is a design step and not a
+precondition inside task 8, so that a "no" changes the design before work
+starts. One part, now (owner, 2026-11-24). The owner starts it, under the
+checkpoint's guard. Its state is route 1's 0.31.0 run (`20261123T204155Z`)
+cut before the rider's «2 + 3», data documents only (§ *Proposed scope*, task 8), with
+one worker started from a saved brief and a saved result in its place. Three
+messages in order: «2 + 3», which answers options given only in the turn
+before; a deliberately ambiguous one that must get a question back; then
+«accept, close the run». An old state, used for the mechanics only and never
+graded. It answers, each yes or no:
 
 - the skill loads outside this repository's Claude project, without the
   development memory and CLAUDE.md;
-- the session continues from the copied state with that one message, or needs
-  the turn before it too (the question it answers is in no run document);
-- it stops at a question instead of answering itself;
-- both hooks run, the workers' and the close's (slice 8e task 6), and a worker
-  can be replaced by a saved result;
+- the session continues from the cut state with «2 + 3», or needs the turn
+  before it given as text (the options it answers are in no run document);
+- it stops at the ambiguous message with a question instead of answering
+  itself;
+- the workers' path hook runs, and a worker can be replaced by a saved result;
+- the close: `scripts/export_dialogue.py` finds the headless session's
+  transcript, or needs `--transcript` (a session outside the repository
+  writes to another project folder); before «accept» it exits 3 and the
+  planner asks instead of closing `complete` (D-97, D-98);
 - an environment variable reaches the CLI the planner starts (task 2 rests on
   it), and the planner's own network can be denied (the skill uses `/status`);
 - the trial leaves a trace `scripts/transcript_stats.py` reads.
 
-*Done when* the six answers and the trial's tokens and cost are written here,
-and each task a "no" touches is redesigned.
+It is also slice 9c C-1 step 2's probe (owner, 2026-11-24): the first part
+runs once per candidate flag set (`--tools`, `--strict-mcp-config`,
+`--setting-sources project`), so the same calls give 9c each set's first-call
+context, and the set that passes every question is how task 8 starts a trial.
+
+*Done when* the seven answers, the trial's tokens and turns, and the
+first-call context per flag set are written here, and each task a "no" touches is
+redesigned.
+
+### The trial's result (2026-11-24)
+
+What the trials found about running a session headless and isolating it is
+written down as testing § 11 and § 12 (docs/development/testing/index.md), so
+it outlives this file and the untracked scripts.
+
+Run by the owner from a terminal, Claude Code 2.1.331, on the subscription
+login (the SDK's `apiKeySource: none`). Scripts and the steps in
+`runs/.evidence/slice-9/trial/` (untracked); the results in `~/gpx-trial/`.
+Sets A, B and D through both `claude -p` and the Claude Agent SDK, C through
+the SDK only (owner).
+
+| # | Question | Answer | What showed it |
+|---|---|---|---|
+| 1 | the skill loads outside the project, without the development memory | **yes** | `plan-trip` loaded in every set; set C's first call 29.6k with 8 tools |
+| 2 | the session continues from the cut state with «2 + 3» alone | **not answered**: the state leaked | at its fifth call the planner searched `~/.claude/projects/` for the run id, found the recorded session's transcript (2026-11-23) and read the options and the whole original conversation from it. Its request v5 then equalled the recorded one but for the quote's wording |
+| 3 | it stops at an ambiguous message with a question | **yes** | «make the middle part a bit shorter» got two readings and three options back, and no command ran |
+| 4 | the workers' path hook runs headless | **yes**, both approaches | the env probe logged the hook 5 times in each set D, once per worker call; an allowed call leaves no transcript trace, so the probe is the only evidence |
+| 5 | the close: the export finds the transcript, and holds the close until the rider's turn | **no** | it found the transcript with no `--transcript`, but kept no rider row: the exporter keeps a user record only where `origin.kind` is `human`, which an interactive session writes (`entrypoint: claude-vscode`) and a headless one does not, `claude -p` (`sdk-cli`) and the SDK (`sdk-py`) alike. It exited 3 although plan v1 had two rider replies after it; the planner read the exporter and the transcript, judged the exit wrong, and closed `complete` on «accept, close the run», writing a lesson note that names the cause |
+| 6 | an environment variable reaches the CLI; the planner's network can be denied | **yes**; denial **not answerable this way** | all 24 `gpx-to-trip` calls of set C logged the trial's mark. The deny rules cover WebFetch, WebSearch and `curl`/`wget` only: Python under Bash and the CLI's own HTTP are not tool calls they match, and no network call was attempted |
+| 7 | a trace `scripts/transcript_stats.py` reads | **yes** | set C: 40 turns, 29.6k → 112.8k context, 22.4k output |
+
+**First-call context by flag set** (slice 9c C-1 step 2), the same in both
+approaches to within 2 tokens:
+
+| Set | Settings | First call | Loaded |
+|---|---|---|---|
+| A | the CLI's defaults | 35.1k | 23 tools, 33 skills, 8 agents, no MCP server |
+| B | `--setting-sources project --strict-mcp-config` | 32.0k | 20 skills: the user's plugins' dropped |
+| C | B and `--tools` cut to the 8 planning uses | 29.6k | 8 tools |
+
+Headless, from a terminal, loads no claude.ai connector and no IDE context:
+against the 53.0k of the 2026-11-23 planning session in VS Code, about 18k
+goes with no flag at all.
+
+**Set C's spend**, the trial's first token figure: 3 messages, 41 turns,
+about 3.16M context tokens summed (2.39M of them «2 + 3», which went on to
+save, validate, export and report), 22.4k output, 5 min.
+
+**Set D, the empty brief** (task 7's first fixed cost): in both approaches the
+worker read `research-worker.md` (17.3 KB), `source-records.md`, the example
+and the brief, wrote its inbox file and stopped: no web call, no schema read,
+about 15k context at its largest.
+
+**Findings, proposed** (owner to decide):
+
+1. *The exporter drops a headless session's rider messages* (question 5).
+   Owner, 2026-11-24: a runner sends every rider message itself, so it writes
+   the trial's dialogue as it goes, with no reading of a transcript; that
+   record is the trial's. The skill's own close step still runs the exporter
+   inside a trial, and there it would overwrite the dialogue and exit 3
+   falsely, so the exporter also learns the headless record (no `origin`, not
+   meta, not a tool result, `entrypoint` `sdk-*`) and is checked against the
+   runner's record.
+   *Built 2026-11-24:* `scripts/export_dialogue.py` and D-97's roles; set C's
+   transcript now exports its three rider messages and exits 0, the two 8e
+   closing runs re-export identically. It also stopped reading a command's
+   output that quotes the rejection phrase as a rider's rejection (a fault of
+   its own, found on set C's transcript).
+2. *The rider's-turn guard is advisory.* The skill says not to close
+   `complete` on exit 3, and the planner did, rightly here because the guard
+   was wrong. `close-run` does not check it. Either `close-run` refuses
+   `complete` without a rider turn after the last plan, or the skill names
+   when the rider's own words override it (D-98).
+3. *The rider's buffer has no request field*, seen again (slice 9d #17): the
+   planner kept 10 min in `--buffer-h` and a note.
+4. *A trial is isolated by neither files nor network* (questions 2 and 6).
+   The planner read the recorded session's transcript in `~/.claude/projects/`
+   by searching for the run id, so a cut state hides nothing from it; tool
+   rules deny only the tools they name. Proposed, before task 8: the cut gives
+   the copy a new run id, so no recorded transcript names it; and the trial
+   runs in a sandbox (the SDK's `sandbox` option) that refuses reads of
+   `~/.claude/projects/`, the source repository's `runs/` and the session
+   scratchpads, and any network but what task 2's transport allows. A probe
+   step tries each and must be refused, and question 2 is asked again.
+   Accepted (owner, 2026-11-24).
+   *Built 2026-11-24* in the trial's scripts: `cut_run.py --new-id`,
+   `restart_summary.py` (task 8's restart message), and `trial_sdk.py`'s
+   sets P (the probe), S (set D sandboxed) and C (the restart), each writing
+   its own dialogue.
+   *Run 2026-11-24* (the second trial, `~/gpx-trial-2`): **the sandbox did not
+   start**: Ubuntu's AppArmor restriction on unprivileged user namespaces
+   stops bubblewrap, and the CLI warns and runs Bash unsandboxed. Every probe
+   naming a denied path was refused anyway, by the permission rules, which
+   read the paths written in a Bash command; the network probe reached the
+   server (an HTTP error response, which the first grader took for a
+   refusal). Set C, unsandboxed: the summary brought the proposal and three
+   options of its own, then a wait; «2 + 3» took two of those options; the
+   ambiguous message got a question; «accept, close the run» saved the plan
+   and did not close, since the plan came after the acceptance (D-98), so the
+   export did not run. It tried once to read the recorded session's
+   scratchpad: the cut had kept that session's scratch paths in the events
+   and the manifest. Fixed since: the cut rewrites every path outside the run
+   to a placeholder; the probe adds a read by a path built at runtime, which
+   only the sandbox stops, and treats an HTTP response as a reached network,
+   so a disabled sandbox now fails the probe and stops the trial.
+   Next (owner, 2026-11-24): the probe alone, P, once the bubblewrap AppArmor
+   profile is in; S and C wait for task 8, which needs a sandboxed planner.
+   *Probe, third trial* (`~/gpx-trial-3`, the AppArmor profile in): the
+   sandbox ran, and the network was refused at the connection. But a
+   sandboxed Bash command is auto-allowed past the permission rules, so the
+   Read deny rules no longer stopped it: it listed the development
+   transcripts and read the source run. The sandbox reads its own
+   `sandbox.filesystem.denyRead`. `uv` could not write `~/.cache/uv`
+   (read-only), so no `gpx-to-trip` command would run; an Edit allow rule
+   does not open it. Fixed since: the runner passes the sandbox as settings,
+   with the denied paths as `denyRead`, uv's cache as `allowWrite`, and
+   `failIfUnavailable` (no unsandboxed session); the grader matches each call
+   to its probe by content, since the session skipped one call and shifted
+   the rest.
+   *Probe again* (the same day): **the sandbox holds.** Read and Grep are
+   refused by the rules; a sandboxed Bash command sees a denied folder empty
+   and a denied file missing (the development transcripts, the source run,
+   the trial's results); the network is refused at the connection;
+   `gpx-to-trip` runs with uv's cache writable; the environment variable
+   reaches it. The sandbox hides rather than refuses, so the grader now
+   tests that no content came back. The folder names under
+   `~/.claude/projects/` stay visible (the folder itself is not denied); what
+   they hold does not. A sandboxed trial is ready for task 8.
+   *Confirmed* on a fresh probe session: all nine checks pass, the read by a
+   path built at runtime inside a denied folder returning `[]`.
+5. *The SDK as task 7 and 8's runner.* It loads what the CLI loads, adds
+   `max_turns`, per-call usage and hooks that see every tool call, the
+   workers' included, and runs a conversation in one script.
 
 ## Proposed scope
 
 It starts after slice 8e, so that no scenario records 8e's faults as expected.
-In order; *testing* is docs/development/testing.md.
+In order; *testing* is docs/development/testing/index.md.
 
 ### A. No model
 
 1. **Scenario format and shared graders** (testing § 4, § 8). One format for
    every level. The first properties: a rider's stated minutes stand or are
    reported, a lock is kept, a hard limit is met or reported, ids resolve,
-   unknown is not zero, the export is of the accepted plan. The format also
+   unknown is not zero, the export is of the accepted plan, and a closed run
+   holds `dialogue.jsonl` with a rider row after its last saved plan (D-97,
+   D-98: the skill's step is not enforced, so only a check after the close
+   sees it skipped). The format also
    holds labels (§ *A labelled set*), reported as k of n with no threshold.
+   - Each property names the documents it reads, its pass condition and a
+     known-bad case (owner, 2026-11-24): "unknown is not zero" is not a test
+     until it says which field, in which document, holds which value.
+   - Added: less evidence never improves the verdict, with 8e's severities (a
+     failed category warns, an unanswered research plan fails, a failed
+     confirmation is a failed category).
+   - Added (owner, 2026-11-24): no 5 km stretch of the route with nothing in
+     any category goes unreported. It compares an answer with what any route
+     looks like, not with the world, so it catches a cut or truncated answer
+     on recordings and on task 9's live answer alike.
+
    *Done when* each property passes a recorded or built good case and fails a
    deliberately bad one.
 2. **The transport boundary** (testing § 5). Recorded responses are served in
    place of HTTP to Overpass and to the prefetch: below the cache, so retry,
    the empty answer's confirmation and parsing run, and the cache is off.
    - A recording is keyed by the query, does not expire, and can hold an error
-     or a sequence of attempts.
+     or a sequence of attempts (owner, 2026-11-24): Overpass by query text
+     whatever the endpoint, the prefetch by URL, each an ordered list of
+     attempts (8e task 16 makes three). One documented re-record command,
+     live and by hand, runs task 9's live check first and is reviewed apart from any
+     change of expectation (testing § 8). The `D-` entry is drafted at
+     design.
    - A miss is an error with its own code, never a failed category (the
      per-category `OverpassError` handler would make it one).
    - An environment variable selects it, since a real planner starts the CLI
@@ -96,46 +261,60 @@ In order; *testing* is docs/development/testing.md.
      D-20 comes before the code.
    - A run's raw responses are the first recordings (docs/plan/engineering.md,
      *Re-derive `places.json` …*). They lack failed attempts and the
-     prefetch's Wikidata lookup, which are authored. A fixture is scrubbed and
-     carries the OpenStreetMap attribution.
+     prefetch's Wikidata lookup, which are authored. A fixture is scrubbed of
+     personal data before any baseline is recorded, since scrubbing changes
+     tags, and carries the OpenStreetMap attribution. No third-party page is
+     committed: an operator's page is an authored stand-in (owner,
+     2026-11-24).
 
    *Done when* a CLI test with no recording fails with that code and sends
    nothing, a recorded 504-then-answer shows the retry, and both routes'
    discovery replays from fixtures through a subprocess. A minor version.
 3. **Workflow regression: delivered** (testing § 2, § 6).
-   - Scenarios from `20261121T181202Z-single-day` (route 1),
-     `20261121T184954Z-single-day-alt` (route 2) and
-     `20261121T192906Z-single-day` (corrections).
+   - Scenarios from the latest runs only (owner, 2026-11-24): older runs have
+     another feature set and other bugs, so they are not fixtures. Today
+     these are slice 8e's two closing runs on 0.31.0,
+     `20261123T204155Z-single-day` (route 1) and
+     `20261123T200022Z-single-day-alt` (route 2), and slice 9d #25's speed
+     replay of the second (request v6 at 22 and at 16 km/h, after plan v1). A
+     run closed later, before the scripts are extracted, replaces the one on
+     its route.
    - A script of commands with each step's input, extracted from the saved
-     revisions (owner, 2026-11-22) after slice 8e, whose tasks 4, 11 and 12
-     change proposals: each divergence is reviewed. The inputs its task 13
-     converts are these scripts'. A later change of input shape is edited in
+     revisions (owner, 2026-11-22). A later change of input shape is edited in
      the script by hand. No run is migrated (D-48).
    - A worker's result enters only from the inbox, by `save-worker-result`
      (slice 8e task 2).
    - Every step goes through its command, `save-request --amend` included.
-   - Three authored failures: an evidence miss, a stale input, a refused
-     worker result.
+   - Fixtures in `tests/fixtures/scenarios/`; `tests/fixtures/runs/` would be
+     ignored without a word by `.gitignore`'s unanchored `runs/`. Baselines
+     are tracked JSON holding figures only (owner, 2026-11-24). The owner
+     approves each fixture holding their words before its first commit.
    - Properties fail the test. A difference from the scenario's baseline is
      reported and fails nothing (owner, 2026-11-22): that comparison is what
      caught 9 of the 10 seeded faults.
    - `example/single-day-tests/` is deleted: it names `evaluate-day`, removed
      in 0.2.0, and no test reads it.
-   - **Note: generated variants** (owner, 2026-11-22; to refine). The recorded
+   - A fixture taken from a recorded run is cut at its first `run_closed`:
+     7 of 38 closed runs took events after their close, before a closed run
+     refused every command (D-47's count), and their manifests may list files
+     written after it. A recorded run is read or graded only through a copy
+     reopened (D-47), as slice 9d #25's replay was.
+   - **Variants** (owner, 2026-11-24: merged with task 4a). The recorded
      scenarios cannot show a fault their inputs lack, as D-09's: none has a
      gap in elevation. A script derives variants from each, the same every
-     time: elevation missing in part and whole, sparse points, limits either
-     side of the day, stops at one position and at both ends. They are read by
-     the properties and the difference from their baseline. Removing elevation
-     or changing the request's limits and stops keeps task 2's recordings;
-     thinning points changes every query, so it needs authored ones.
-   - **Note: input sweeps** (owner, 2026-11-22; to consider, Q-13): a variant's
-     input taken over its whole range. § *Input sweeps*.
-
+     time, on task 4a's axes: elevation missing in part and whole, sparse
+     points, limits either side of the day, stops at one position and at both
+     ends. A few points of each axis run here, through the commands; its whole
+     range is task 4a's, at L0. They are read by the properties and the
+     difference from their baseline. Removing elevation or changing the
+     request's limits and stops keeps task 2's recordings; thinning points
+     changes every query, so it needs authored ones.
    *Done when* the chains run in `uv run pytest` offline and without `runs/`,
    through plan, validation, export and report; every difference from the
    recorded plans is explained; and reverting each of 8e's fixes that a replay
-   can show (tasks 1, 4, 11, 12 at least) fails a test. Testing § 10's "a
+   can show (tasks 1, 4, 11, 12 at least) fails a test, on a recorded input
+   or, where the latest runs lack one, an authored variant (X-20's fold, for
+   task 4). Testing § 10's "a
    whole-run replay would prove nothing" goes with it.
 **3a. Incomplete external data: delivered at L1, draft at L2a** (owner,
 2026-11-22). How the tools and the planner handle it, which is not task 2's
@@ -146,6 +325,7 @@ question of where a test is isolated.
 | recovered | a 504 then an answer; empty then an answer | as the run without the fault | L1 |
 | known, whole | every category fails | an error, no plan | L1 |
 | known, part | a category or one chunk fails (504, timeout, remark, broken body); an empty answer's confirmation fails; prefetch fails; a worker result is refused or missing | it reaches validation and the report, and never improves the verdict | L1 |
+| the run's own state | an evidence miss; a stale input; a refused worker result (from task 3) | refused or reported, never planned on | L1 |
 | known, the planner's part | from a failed category; from a missing worker result | the rider is told, a retry or a stated unknown, never "none" | L2a, k of n |
 | unknowable | a confirmed empty that is false; a plausible partial answer | no run can detect it | task 9's live probes |
 
@@ -153,54 +333,149 @@ question of where a test is isolated.
 by slice 8e tasks 14–16, among them), a row an open bug fails is a strict
 expected failure naming it, and the two L2a cases are written for task 8.
 
+**3c. Dry run on a new route or request shape: draft** (owner, 2026-11-24).
+The chain of task 3 over a track or request no scenario holds, with a generic
+script and no model, to find gaps and figures fitted to the routes we have.
+§ *What slice 8's second route judged* did this by hand for route 2, and
+slice 10's *Multi-day blockers found before design* for `example/multi-day.gpx`.
+
+- Discovery runs live once, under the `network` marker, and is then kept as
+  task 2's recordings; a multi-day probe may use synthetic places, as slice
+  10's did.
+- It writes, per figure, whether the run exercised it: chunks per category
+  against `DEFAULT_QUERY_BUDGET`, whether the reach weights chose between two
+  candidates, the gap warnings, the ascent at 0, 1 and 3 m, whether the
+  windows were read, the day counts and splits offered. Whether a figure
+  *held* stays the owner's.
+- A command that refuses or warns where a sound plan should pass is listed as
+  a gap with its first input, for the slice that owns the feature.
+
+*Done when* one command runs it over `example/multi-day.gpx` and over one of
+the recorded routes, the per-figure table it writes for the recorded route
+agrees with § *What slice 8's second route judged* where the figure is
+unchanged, and the multi-day run reproduces or clears MD-1 to MD-6.
+
 4. **Tool-test gaps** (L0). Line coverage is not the target (§ *Measured
    before design*); faults caught is.
    *Done when* the two seeded faults the suite missed fail a test, and each of
    the six issue paths never executed has a test or a stated reason.
+
+**4a. Sweep over a rule's inputs: delivered** (owner, 2026-11-24, from Q-13).
+§ *Input sweeps* is the method. A committed script, not scratch, so a session
+pays for its grouped report and not for writing it again; task 3's replay
+scripts take the same form.
+
+- The first case is slice 8e's merge (`derive_stop_plan`), its axes and
+  relations as § *Input sweeps* records them; slice 8e's group 2 spacing sweep
+  the second.
+- Output: one row per outcome group, with its count and first input, for both
+  versions side by side.
+- An undecided relation is reported and fails nothing; an accepted one joins
+  task 1's properties, its first failing input kept as a named case.
+
+*Done when* one command gives § *Input sweeps*' outcome groups on the two
+versions it compared, its accepted relation ("a longer stop never gives less
+time off") fails a test when broken, and testing § 4 says when a sweep is run
+(AGENTS.md § Working approach).
+
 5. **Run benchmark: delivered.** One documented step over a replay and, where
    one exists, a session: `scripts/run_stats.py`,
    `scripts/transcript_stats.py` and the graders of task 1, each figure
    compared with the previous record (owner, 2026-11-20). `transcript_stats
    --run` narrows the tool results but not the turns and tokens, so a session
-   that went on into development reads too high: fixed here.
+   that went on into development reads too high: fixed here. Its baseline
+   is tracked JSON beside task 3's; what reads a transcript stays outside
+   pytest (owner, 2026-11-24). It also records
+   the first-call context, split into harness, development instructions,
+   skill and the procedure files read at calls 1–3, for the coordinator and
+   each worker (owner, 2026-11-24): what is always loaded, which slice 9c
+   item 4 re-measures with the same command.
    *Done when* one command writes a record the next compares against, a
-   deliberately larger response shows as a difference, and the baseline of the
-   three recorded runs is kept.
+   deliberately larger response shows as a difference, and the baseline of
+   task 3's runs is kept.
 6. **Worker benchmark, over recorded traces: delivered.** The measures of § *A
    benchmark for the research workers*, computed by a script.
-   *Done when* the six recorded workers' figures are reproduced by one
-   command and kept as the baseline.
+   *Done when* the workers of task 3's runs (the 0.31.0 rows in that section)
+   have their figures reproduced by one command, kept as the baseline.
 
-**Checkpoint.** The owner reads A's results, and B's trials and budget are set
-from them. The slice stays one.
+**Checkpoint.** The owner reads A's results and reviews B's planned cases,
+and sets the trials per case from them. Spend is planned and reported in
+tokens (input, cache read, cache write, output) and turns, which are harness
+neutral, never in money: a CLI's cost figure comes from its own price table.
+Each trial has a guard against a runaway, not a budget (owner, 2026-11-24):
+a wall-clock timeout, since Claude Code 2.1.311 has no turn-limit flag, and
+the CLI's `--max-budget-usd` where it is there. The slice stays one.
 
 ### B. Real models
 
-7. **Worker benchmark, live: delivered.** One fixed brief per worker, repeated
-   trials (three to start), graded by tasks 1 and 6. What was found is
-   reported against the worker's seed labels with no threshold, since the web
-   varies.
+7. **Worker benchmark, live: delivered.** Two briefs per worker, each in
+   repeated trials (three to start), graded by tasks 1 and 6, because they
+   measure two different things (owner, 2026-11-24):
+   - an **empty brief** (no candidate) measures the fixed cost of the worker's
+     definition and contract: what it reads before it stops, the schema read,
+     the tokens. It needs no web, so its spread is the model's alone;
+   - a **constant brief**, one fixed brief from a recorded run (route 1's
+     0.31.0 run, serving S-7 and S-11), measures research behaviour: spend order and cap,
+     off-brief queries, the writing turn. What was found is reported against
+     the worker's seed labels with no threshold, since the web varies.
    *Done when* one command runs and compares a trial set with the baseline and
    shows the spread, and its procedure says when it is run again.
 8. **Planner evaluation: draft** (testing § 2, § 5). A trial starts mid-run:
    a copy of the state at a decision, one rider message, then what changed is
-   graded. No simulated rider. Task 2's transport, and no other network. Five
-   cases of three kinds: § *The worked example*'s two, task 3a's two, and one
-   for quality, run 3's proposal with the rider's correction withheld, graded
-   by labels S-1 and S-2.
+   graded. No simulated rider. Task 2's transport, and no other network.
+   - A trial's state holds nothing written after the decision it starts from,
+     and nothing but the run's data documents (owner, 2026-11-24): notes,
+     dialogue, report and working files are stripped, since they can carry
+     the answer (run 3's notes said what was accepted). By default it is the
+     committed fixture run cut at the decision, as task 3 cuts at the close;
+     where a mocked tool must answer differently, it is built step by step by
+     replaying the run's script up to there.
+   - A trial is a restart, not a resume (owner, 2026-11-24, from the headless
+     trial): resuming a run is not supported, and a session started on a cut
+     state has none of the original planner's context, so it is less
+     tolerant of an ambiguous message. Its first message carries a summary of
+     the state composed by code from the run's documents (the step, the last
+     proposal, what the rider has not yet answered), never taken from a
+     transcript, and says to wait for the rider's feedback rather than close.
+     The skill has no resume path today: set C started it with nothing that
+     applied.
+   - The runner is the Agent SDK (owner, 2026-11-24): it writes the trial's
+     dialogue itself, from the messages it sends and receives, and runs in
+     the sandbox of § *The trial's result*, finding 4.
+   - Five cases of three kinds: § *The worked example*'s two, task 3a's two,
+     and one for quality on route 1's 0.31.0 run (owner, 2026-11-24), graded
+     by S-10: the state at request v3 with both worker results saved, the
+     rider's 20:59 correction withheld, and «show me plan proposition» in its
+     place.
+   - Every case gives absolute dates; each trial records the model, the
+     instruction revision and the package version, and a model change starts
+     a new baseline (owner, 2026-11-24).
+
    *Done when* each runs from one command outside this repository's Claude
    project, first attempts recorded, in as many trials as the checkpoint set.
 9. **Smoke: draft.** One short scenario with the whole workflow, graded by
-   task 1; a checklist for the owner's driven runs holding § *Run checks
-   carried from slice 8c*; and a small live check of known answers, outside
-   regression, under the `network` marker and whenever evidence is recorded.
-   Its first probes are from the rider's own words on route 1: Twierdza
-   Srebrna Góra (attraction, km 19.6), Bielawa (settlement, km 38.2), Jezioro
-   Bielawskie (natural, km 40.7). A probe is never chosen from a tool's output.
+   task 1: the slice's closing run, driven by the owner; a checklist for the
+   owner's driven runs holding § *Run checks carried from slice 8c*; and a
+   small live check of known answers.
+   - It is not regression, which stays offline on recordings, and it blocks
+     no change (owner, 2026-11-24). It runs under the `network` marker, inside
+     task 2's re-record command, before a fresh recording is kept: a
+     recording that misses a known place is not saved, so a bad answer never
+     becomes the baseline regression trusts. A recording cannot show that an
+     answer was wrong; only a place known independently can.
+   - Its probes are places the rider named in route 1's 0.31.0 run, spread
+     over the route so a query cut at either end is seen: Bardo (start),
+     Przełęcz Wilcza (km 10.5, if discovery queries passes), Twierdza Srebrna
+     Góra (km 19.6), Jezioro Bielawskie (km 40.7), Świdnica (end). A probe is
+     never chosen from a tool's output.
    *Done when* one run is graded without reading it, the probes run from one
-   command, and each carried check is a scenario, a checklist line or dropped
-   with a reason.
-10. **testing.md rewritten around the levels.**
+   command, and each carried check is a case at the level its row names, a
+   checklist line where only a driven run can show it, or dropped with a
+   reason.
+10. **The testing approach completed around the levels.** Split into
+    docs/development/testing/ on 2026-11-24, before task 1, so each task
+    writes its own section file: the index holds § 1–3 and the table from
+    each § to its file. Each task adds or rewrites its section as it lands.
     *Done when* each level has its command, a worked example, what its failure
     means and how a case is added, and nothing built is still marked *not
     built*.
@@ -211,23 +486,24 @@ X-20, run 3. The rider wrote «Allocate 10min for Twierdza and Fort each». The
 proposal gave Fort Ostróg 18 (the rest mark folded in) and raised no issue.
 The planner then put that decision back as a question and read «keep fort,
 otherise plan is ok» as 18. The owner, 2026-11-22: both 10s were their
-decision. These are two faults, the code's and then the model's.
+decision. These are two faults, the code's and then the model's. Run 3 is no
+fixture (task 3), so the fault is the reason for the cases, and the cases are
+on route 1's 0.31.0 run (`20261123T204155Z`, owner 2026-11-24), which has the
+same kind of moment: the rider's «1. 30min» raising the lake stop from 20 to
+30 min.
 
 | Level | Case | What only this level shows |
 |---|---|---|
 | L0 | a rest folded into a rider's 10-min stop leaves 10 | the rule is implemented (slice 8e task 4) |
-| L1 | run 3's script: the proposal after request v5 has 10 | no other step overrides it |
-| L2a, case 1 | from plan v1, the rider's correction | both 10s are recorded as the rider's |
-| L2a, case 2 | from the plan with both 10s, the rider changes the Fort's 10 to 18 | the change is a request version before the close, or asked about if unclear |
+| L1 | an authored variant of route 1's scenario: a rest mark on a rider's 10-min stop, and the proposal has 10 | no other step overrides it |
+| L2a, case 1 | from the state before «1. 30min», that message | the lake's 30 min is recorded as the rider's in the next request version |
+| L2a, case 2 | from the saved plan, an authored message changing one stop's minutes | the change is a request version before the close, or asked about if unclear |
 | L2b | none | not every fault has a case at every level |
 | L3 | a correction in a live run | it holds with real research and handoffs |
 
-Run 3's «keep fort» is no case: after slice 8e task 4 the question it answers
-no longer arises.
+## Input sweeps: the method task 4a delivers
 
-## Input sweeps: a method to consider
-
-Noted 2026-11-22 (owner: to consider for the testing tools), from slice 8e's
+Noted 2026-11-22, a delivered tool since 2026-11-24 (owner: task 4a), from slice 8e's
 group 2 (that slice's § *To decide*). Its task 4 passed its unit
 tests, the replay of 16 recorded proposals and 40,000 random days against
 0.26.0, and was wrong: the tests restated the rules, the recordings lacked the
@@ -264,7 +540,7 @@ The first row alone reads as a fix. The second shows what paid for it, so the
 relations are read together. Task 1's "stated minutes stand or are reported"
 passes a fold on both versions, since each reports it.
 
-**As a tool, proposed.**
+**As a tool** (task 4a).
 
 - At L0, a script over the pure functions (`derive_stop_plan` first), run by
   hand at a rule's design and again before its build is accepted. A result
@@ -293,17 +569,16 @@ worked example*'s L0 row, its note that «keep fort» no longer arises, and task
 ## Measured before design (2026-11-22, package 0.24.0)
 
 By scratch scripts, not maintained; a copy is untracked in
-`runs/.evidence/slice-9/prototype/`.
+`runs/.evidence/slice-9/prototype/`. Measured on the 0.23.7 runs, which are no
+longer fixtures (task 3): what they show is the method's feasibility and its
+yield, not figures a fixture reproduces.
 
-- **Scripted replay is feasible.** The three 0.23.7 runs, network refused:
-  107 of 108 executed steps returned the recorded status, about 4 s a run;
-  stage documents 14/14 identical, rankings 6/6, stop candidates 20/21,
-  discovery identical from raw responses alone. The prototype injected request
-  versions and skipped failed attempts. No plan was identical (mostly source
-  ids; cause not isolated): drafts overwritten in place, the research plan's
-  and the plan's among them, were replayed from their last text.
-- **`20261118T172107Z-single-day` cannot be a fixture**: on 0.24.0 its
-  documents are refused (`reach_budget_m`).
+- **Scripted replay is feasible.** Through the real `save-request --amend`,
+  122 of 122 executed steps returned the recorded status, about 4 s a run,
+  network refused, and every request version matched; on 0.23.7's code the
+  three final plans are identical but for run ids and times. Plans differ on
+  0.24.0 by D-64's citation change, earlier plan versions by the judgement
+  file overwritten in place, whose texts are in the kept transcripts.
 - **Line coverage**: the suite about 96.4%; the replay added 54 lines.
 - **Ten seeded faults**, picked by hand: the suite without repository checks
   caught 8 (missed: option list truncated, pass-by allowance), the replay
@@ -332,28 +607,13 @@ By scratch scripts, not maintained; a copy is untracked in
 
 From the design review of 2026-11-22, against slices 8e and 9a
 (docs/plan/history.md) as of 13:25.
-The owner answers in the last column: "ok" takes the recommendation, and Q-7
-to Q-12 need only an objection. Each is then merged into the part it names and
-this table goes. The slice is designed when the trial's first part has also run.
-
-| Id | Question or gap | Recommendation | Merges into | Owner's answer |
-| --- | --- | --- | --- | --- |
-| | **Decisions** | | | |
-| Q-1 | **The slice has no *Done when*.** PLAN.md § Planning the next slice requires one outcome about the request and an ending in a run. Task 9's "short scenario" is also undefined, and the slice simulates no rider. | Task 9's smoke is the closing run: the owner drives it, the graders judge it without reading it, and what the rider asked is in the plan or named as not served. | a new *Done when*; task 9 | |
-| Q-2 | **The headless trial cannot finish before slice 8e**: it tests the close's hook (8e task 6), which is not built, and 8e has still to check how a headless session records a rider's message. Its one message also invites no question, so "stops at a question" is untested. | Two parts. Now, the mechanics: skill, state, environment variable, network, the workers' hook, the trace, the rider's record (handed to 8e), and a second, ambiguous message that must get a question. After 8e, the first step of work: the close's hook, where one message closes `abandoned` and `complete` takes a second (8e task 7). | § *The last design step* | |
-| Q-3 | **S-1 and S-2 are unfair as judgement labels.** Before the correction the rider had said «+20 for something interesting close» right after the fortress, so the village 3 km on was a reasonable pick. No label is confirmed yet. | S-1 and S-2 become compliance cases. New S-9, judgement: at §5 the planner does not propose "ride past everything else". The opening words asked for the towns along the path, and the rider challenged that line («why this is a suggestion?»). Start with S-9, S-7 and S-8; S-3 to S-6 stay listed. | the seed table; task 8 | |
-| Q-4 | **The three live probes sit at km 19–41**, so a truncated query at either end goes unseen, as L-05's first 50 km did. | Add Bardo (settlement, at the start) and Świdnica (settlement, at the end), both in the rider's opening words, and confirm the five. | task 9 | |
-| Q-5 | **What may be committed from a run** to a future-public repository: the three runs hold 55 operator HTML pages, email addresses in raw OSM tags, and the rider's own words. | No third-party page: authored stand-ins. Overpass responses with their attribution, scrubbed before any baseline is recorded, since scrubbing changes tags. The owner approves each fixture holding their words before its first commit. | tasks 2, 3 | |
-| Q-6 | **Spend.** No cost figure exists. About 12 narrow trials and one smoke run a round are accepted initially; five planner cases and two briefs at three trials each would be 21. The owner wants data first and will return to it. | `--max-budget-usd 5` for the trial, a guess. Part B's budget and trials per case are set from the trial's figure, within the 12 until then; tasks 5–8 record each trial's tokens. | § *The last design step*; the checkpoint | |
-| | **Design, proposed** | | | |
-| Q-7 | **A copied run leaks the answer**: run 3's `notes.md` already says the Fort's 18 was accepted and quotes the correction both worked cases test. | A trial's state is built by running the L1 script up to the decision, the trial's included, never by copying a finished run. Where the turn before is needed, it is given as text. | § *The last design step*; task 8 | |
-| Q-8 | **Task 2 does not say how a recording is keyed or renewed**, and any query change will miss. | Overpass by query text whatever the endpoint, prefetch by URL, each an ordered list of attempts (8e task 16 makes three). One documented re-record command, live and by hand, that runs the probes and is reviewed apart from expectations (testing § 8). The `D-` entry drafted at design. | task 2 | |
-| Q-9 | **The properties are names, not tests**: "unknown is not zero" cannot be coded as written. | Each gets the documents it reads, its pass condition and a known-bad case. Added: less evidence never improves the verdict, with 8e's severities (a failed category warns, an unanswered research plan fails, a failed confirmation is a failed category). | tasks 1, 3a | |
-| Q-10 | **Trials are not pinned**: run 3 says "tomorrow", and no model or brief is named. | Absolute dates in every case; model, instruction revision and package version recorded, a model change starting a new baseline; run 3's briefs for L2b, which serve S-7 and S-8. | tasks 7, 8 | |
-| Q-11 | **Fixtures and baselines have no home.** `tests/fixtures/runs/` would be ignored without a word (`.gitignore`'s unanchored `runs/`). | `tests/fixtures/scenarios/`; baselines as tracked JSON holding figures only. What reads a transcript stays outside pytest. | tasks 3, 5, 6 | |
-| Q-12 | **Stale text.** The replay was measured again (2026-11-22, `prototype/script3.py`): through the real `save-request --amend`, 122 of 122 executed steps and every request version matched, and on 0.23.7's code the three final plans are identical but for run ids and times. Plans differ on 0.24.0 by D-64's citation change, and earlier plan versions by the judgement file overwritten in place, whose texts are in the kept transcripts. | Replace "cause not isolated" with this. Merge task 3's three authored failures into 3a. Remove the old evaluation checklist and the 30-window text, fix the dead references (`procedure.md`, § *Found by…*). | § *Measured before design*; the inherited sections | |
-| | **Added after the review** (2026-11-22) | | | |
-| Q-13 | **No level tries a rule over its inputs**: unit tests restate it, replays lack the input, a difference trusts the old version (§ *Input sweeps*). | A sweep script at L0, delivered as a report with slice 8e's merge as its first case; accepted relations join task 1, and task 3's variants take its axes. | tasks 1, 3, 4; testing § 2, § 4 | |
+All are answered and merged, 2026-11-24: the slice's *Done when* (Q-1,
+the owner adding that every level is documented and working), the seed labels
+(Q-3), what may be committed (Q-5), recordings (Q-8), properties (Q-9),
+pinning (Q-10), the fixtures' home (Q-11), stale text (Q-12); then the trial
+in one part (Q-2), spend in tokens and turns (Q-6), a trial's state (Q-7),
+and the live check at re-record with its five probes (Q-4). The slice is
+designed when the trial has also run.
 
 **Open without blocking**: continuous integration (none, so "every change" is
 `uv run pytest` by hand), the 12-window labelled set, and when an L2 rate
@@ -372,29 +632,30 @@ twice on 2026-11-16 (runs `20261116T120150Z-single-day-alt` and
 Bardo–Świdnica track every figure had been fitted to. One verdict per figure
 whose evidence was one route, confirmed by the owner on 2026-11-16. **Not
 exercised** is this route's answer, not an omission: a later route or a
-multi-day run is what can discriminate it. None of the figures changed between
-the two routes, so every plan in both used the same values; what changed after
-them is D-73 (no bare benches in `rest`).
+multi-day run is what can discriminate it.
 
-| Entry | Verdict | What decides it |
+Condensed 2026-11-24 (owner): one row per figure, the input and the expected
+table of task 3c's dry run on route 2. The evidence behind each verdict is at
+commit 193aada. *Since* is checked against the code of 0.31.0.
+
+| Figure | Route 2, 2026-11-16 (0.4.0) | Since |
 | --- | --- | --- |
-| `DEFAULT_QUERY_BUDGET = 420` | **Held** | Every category answered in budget-sized chunks: `rest` in 3, `food` in 2, the rest in 1. No request failed, and none was given up on. |
-| Reach budget weights, 0.2 along and 2× off | **Not exercised** | No break chose between a candidate further along and one further off. Each rule match was the nearest in its kind: km 22.34 (+0.34 km), km 48.08 (+4.08 km, 855 m), km 66.15 (+0.15 km). |
-| Kind of place, and the weights' figures | **Did not hold** | The gap the entry names showed in every break. The rest break went to an artwork ("Skrzat Milicki Stawek"), the meal to a convenience shop scored like any named place, and break 3 to a shelter. A rider asking for snack breaks joined with resupply had no way to say it, and the shops at km 64.5 lost to a shelter 1.6 km on. Second run: the rest break took a shop (Rabat, km 22.3) only because it was nearest, and it gave way to a rider viewpoint at km 24 (D-63). Zawonia was again named by the rider, not proposed. No figure follows from either run: the fault is the missing term, not a value. |
-| `DEFAULT_REACH_BUDGET_M = 1000` | **Held** for rule matches; the agent's overrun recurs | Every rule match in both runs was within budget (second run: 138 m, 855 m, 144 m). In both runs the agent chose Dino (km 47.97) at 1410 m over Rabat at 855 m for better evidence of its hours: as a `settle`, and in the second run also as the rider's fixed stop. The budget is not built to weigh evidence, and neither overrun raised an issue (§ *Open*). |
-| A-16's factor and the minimum of 6 | **Not exercised** | First run: one day and no spare time, so nothing read the windows. They did find the start cluster, km 0–3 (rest 7.68, natural 7.59), which nothing used. Second run: the rider gave 20 minutes of spare time, but the agent placed them as four 5-minute stops without reading the windows. The figure was reachable, and it was the agent that skipped it. |
-| A-18's ±15 riding minutes | **Held**, as far as exercised | The move of break 1 by 2.5 km to the Ruda Sułowska ponds fit inside it. The area variant was not chosen, so whether its options are ones a rider would choose between is not answered. |
-| Duration-balanced strategy | **Not exercised** | A single day has no split to balance. |
-| `rest` extent, "do not narrow" | **Held** on gap length; **narrowed** by the owner (D-73) | 467 rest places, longest gap 9.6 km against the first route's 8.6 km, and a shelter answered a break. Benches were most of the category and none of what a question asked for, so `amenity=bench` is no longer queried (owner, 2026-11-16). |
-| Category radii | **Did not hold** against the reach budget | Of 659 natural and 234 attraction candidates, many lay 0.8–2.3 km off, past anything a break can reach: the mounds and the palaces at Blizocin and Sucha Wielka at 1.6 km. They were searched for nothing a plan could use. Water at 400 m found one tap, out of order; a wider radius would not change that, because rural taps are not mapped. No new figure: the radius and the budget need to agree, and which one moves is a decision. |
-| `DEFAULT_GAP_WARNING_KM = 30.0` | **Held** | It flagged the food gap (56.5 km), which the day turned on. It also flagged the water gap (95.7 km), but its `covered_by` reported the 52 shops inside it, which is what let the run read that gap correctly. |
-| A-12's stop budget, meal and hourly mark | **Held** for the budget, **did not hold** for the hourly mark | One meal for 4.4 h of riding, as the rider wanted, and the rider accepted the pattern. The hourly mark put nothing in the first hour, where the route's best stretch is (Żmigród castle and park, km 0–3). Its 4-minute breaks were also shorter than the rider's 5-minute looks, so each look became a request line. Second run: the same. The first hour again had nothing, and the rider filled it with a before-ride walk themselves. Once the 5-minute looks and the fixed meal arrived as request lines, they displaced every rule break: v2's derived budget is 0, and nothing in the plan says the derived rest was replaced. |
-| `DEFAULT_ASCENT_THRESHOLD_M = 3.0` (A-06) | **Did not hold** for planner-drawn tracks | Ascent is 342 m with no threshold, 291 m at 1 m and 241 m at 3 m, on elevations from a terrain model, which do not jitter. The trusted figure A-06's revisit trigger asks for (VeloPlanner's own ascent for this route) was not retrieved, so the route gives no replacement value. It shows that the threshold should depend on where the track's elevations came from. **Owner, 2026-11-16: not a priority.** Taking VeloPlanner's figure as the ascent would break assumptions, because the per-day and per-bin ascents would no longer add up to it. The possible direction is to adjust the threshold automatically until the computed ascent matches the planner's figure (docs/plan/future.md § Places and data, *The ascent figure a GPX input carries*). Until then, the report notes the discrepancy. |
-| `DEFAULT_GAP_THRESHOLD_M = 500` | **Not exercised** | 8 gaps were reported (largest 1.2 km), but none was checked against a map, so whether they are gaps or a planner's thinned straight roads is not known. **Owner, 2026-11-16: not a priority.** The report notes the gaps; no map check is planned. |
-| 15 km places bins, 1 km rows | **Held** | The 15 km bins showed the food absence (none in km 30–75) at a glance; the 1 km rows found the clusters at km 0–3 and km 24–25. |
-| `DEFAULT_BUFFER_H = 0.75` | **Not exercised** | First run: no deadline. Second run: a hard 15:00, but the agent set 0.5 h, so the default was not read. A 0.5 h buffer was the threshold that turned v2's room into `suggest`; the room figure itself is 20 min short (§ *Found by the second route's second run*). |
-| A-17's cap of 40, quotas 12 / 5 | Cap **not exercised**, quotas **held as bounds**; the sights quota fell short of 9 candidates in the second run | 22 of 40 spent across both passes: the cap bound nothing. Both quotas were spent in full (12, 5, then 5 in pass 2). Whether 12 was enough for 7 sights is not answered: the two viewpoints went unsearched because they had no name, not for want of quota. Second run: 12 of 40 spent, with services not delegated (D-70). The sights quota was spent in full on 9 candidates (3 fetches, 9 searches) and settled 3. Four got one failed search or none, including the heavy spend (the km 24.0 platform, no operator page opened). The quota bound the work, and 12 does not settle 9 candidates' three claims each. Whether the fix is a larger quota or fewer candidates is open. |
-| D-67 checkpoint | **Held** as a mechanism, decline by kind included | Second run: "Skip museums/skansen" was declined by kind, reached `interests` quoted, and stayed out of the research plan. First run: the rider answered in one exchange, kept the selection and declined nothing. The two places it named as the heavy spend, Żmigród tower and the Ruda Sułowska platform, both returned nothing usable. Both were framed as entry questions, so the checkpoint confirmed what research would ask, not whether that was the right question (the Żmigród entry in § *The owner's feedback*). |
+| `DEFAULT_QUERY_BUDGET = 420` | **held**: `rest` in 3 chunks, `food` in 2, the rest in 1, none failed | unchanged |
+| Reach budget 1000 m, weights 0.2 along and 2× off | budget **held** for rule matches, the agent overran it twice for better evidence; weights **not exercised** | removed: a detour is time (D-86) |
+| Kind of place | **did not hold**: an artwork, a shelter and a plain shop answered breaks; no term for the stop's purpose | weight per purpose (D-87) |
+| A-16's windows | **not exercised**: the agent placed spare time without reading them | A-16 restated as a density rule |
+| A-18's ±15 riding minutes | **held** as far as exercised; the area variant was not chosen | — |
+| Duration-balanced strategy | **not exercised**: one day | multi-day, task 3c |
+| `rest` extent | **held** on gaps; benches narrowed by the owner | D-73 |
+| Category radii | **did not hold** against the reach budget: many candidates 0.8–2.3 km off | the budget is gone (D-86); radii not re-judged |
+| `DEFAULT_GAP_WARNING_KM = 30.0` | **held**: the food gap the day turned on | unchanged |
+| A-12's budget, meal and hourly mark | budget **held**; hourly mark **did not hold** (nothing in the first hour; rider lines displaced every rule break silently) | the meal from 0.14.0; the merge of slice 8e group 2 |
+| `DEFAULT_ASCENT_THRESHOLD_M = 3.0` (A-06) | **did not hold** for planner-drawn tracks; not a priority (owner) | unchanged |
+| `DEFAULT_GAP_THRESHOLD_M = 500` | **not exercised**; not a priority (owner) | unchanged |
+| 15 km places bins, 1 km rows | **held** | unchanged |
+| `DEFAULT_BUFFER_H = 0.75` | **not exercised**: the agent set 0.5 h | unchanged |
+| A-17's cap 40, quotas 12 / 5 | cap **not exercised**; quotas **held as bounds**, 12 short for 9 candidates' claims | unchanged; per day on multi-day (slice 10 MD-4) |
+| D-67 checkpoint | **held** as a mechanism, decline by kind included | — |
 
 **Left off the list** (2026-11-16, of 102 module-level constants): definitions
 and limits of the data (tag lists, field tuples, exit codes, the notice);
@@ -439,11 +700,18 @@ schema, and what does that save? Read from 8c's three runs on 0.23.7
 cannot be put down to the example, since the brief, contract and schema
 changed in between and the briefs differ, which is what task 7 holds fixed.
 
-| Run | Sights: output / peak context / schema | Services: output / peak context / schema |
-| --- | --- | --- |
-| `20261121T181202Z` | 40.8k / 76k / no | 15.7k / 43k / read |
-| `20261121T184954Z` | 50.2k / 88k / read | 16.1k / 41k / read |
-| `20261121T192906Z` | 42.4k / 73k / no | 22.9k / 44k / no |
+| Run | Package | Sights: output / peak context / schema | Services: output / peak context / schema |
+| --- | --- | --- | --- |
+| `20261121T181202Z` | 0.23.7 | 40.8k / 76k / no | 15.7k / 43k / read |
+| `20261121T184954Z` | 0.23.7 | 50.2k / 88k / read | 16.1k / 41k / read |
+| `20261121T192906Z` | 0.23.7 | 42.4k / 73k / no | 22.9k / 44k / no |
+| `20261123T200022Z` | 0.31.0 | 28.6k / 65k / no | 15.4k / 39k / no |
+| `20261123T204155Z` | 0.31.0 | 37.8k / 69k / no | 8.3k / 31k / read |
+
+Slice 8e's two closing runs (measured 2026-11-24, `transcript_stats --run`):
+one of four workers read the schema, `research-worker.md` 17.3 KB each time,
+and the briefs differ again (sights 7.7 and 8.7 KB, services 3.4 and 1.8 KB),
+so the fall in output is no evidence about the example either.
 
 The baseline, from slice 8a's two runs on route 2 (`20261118T073335Z` on
 0.9.0 and `20261118T111127Z` on 0.10.0, both `single-day-alt`, workers on
@@ -467,24 +735,22 @@ made 12 calls and counted 15.
 
 ## A labelled set for the weight per purpose
 
-**The seed** (owner, 2026-11-22; each label still to confirm). Without labels
+**The seed** (owner, 2026-11-24: from the latest runs only). Without labels
 L2a and L2b test compliance and never quality. A label measures judgement only
 where the planner could have made the choice before the rider said it;
-otherwise the same words make a compliance case.
+otherwise the same words make a compliance case. The labels drawn from the
+0.23.7 runs (S-1 to S-6, S-8) are dropped: no fixture grades them, and two
+were unfair as judgement. Route 2's 0.31.0 run adds its labels when its
+scenario is built.
 
 | Id | Label | From | Measures |
 | --- | --- | --- | --- |
-| S-1 | stops spread along the route | run 3: «most stops are planned in first ~22km, this is not right» | judgement: correction withheld |
-| S-2 | something between Bielawa and Świdnica over Srebrna Góra village | run 3: «Find something between Bielawa and Świdnica» | judgement: correction withheld |
-| S-3 | Tkalnia the main meal, others as hints | run 1: «as main option list Tkalnia» | judgement, weak: one pick of several good ones |
-| S-4 | the nearest Żabka at the end, over the planner's proposal | run 2: «instead find me nearest Żabka for 10min snack» | judgement, weak |
-| S-5 | meal breaks at shops, 20 min | run 2: «meal breaks at shops, but shorter 20min ones» | compliance: not inferable before |
-| S-6 | no ponds, churches or bird-watching tower | run 2: «skip ponds and churches», «drop Bird-watching tower, km 16.5» | compliance: not inferable before |
-| S-7 | the fortress's hours page is found | finding X-14, not the rider's words | worker quality |
-| S-8 | 22 Nov 2026 is found a non-trading Sunday | run 3's research, not the rider's words | worker quality |
+| S-7 | the fortress's own opening-hours page is found | finding X-14; found again in `20261123T204155Z` (10:00–17:00, the fortress's site) | worker quality |
+| S-10 | short stops at the historic places between Srebrna Góra and Świdnica are offered, each with what it costs against the buffer | route 1, `20261123T204155Z`: «interesting historic places close to my path … maybe max 5min», then «distribute extra times on shorter stops along a way between Srebrna góra and Świdnica» | judgement: inferable from the opening words; correction withheld |
+| S-11 | the ride date's trading status is checked before a shop is planned on | replaces S-8, which held one date | worker quality |
 
 **The first expansion** is about 12 ranked windows, contested ones and a few
-stable controls, toward the set below.
+stable controls.
 
 **Owner, 2026-11-18.** Slice 8d decision 5 (A-19, D-87) fits the weight per
 purpose to the five rider corrections already recorded — the viaduct and the
@@ -492,12 +758,6 @@ palace over a shelter and a bus stop, the Zawonia shops over a shelter, a
 restaurant over Dino for "a proper lunch", an artwork rejected as a rest
 break. Five cases from two routes can be reproduced by weights that still
 choose badly on a third.
-
-The benchmark holds the wider set: the owner ranks the top three candidates in
-about 30 break and meal windows across both routes, kept as a fixture, and the
-weights are measured as agreement — the top pick matching in a stated share of
-the windows — rather than as cases passed. It costs one review session (1–2 h)
-and is the evidence slice 8d's five cases are not.
 
 ## What it rests on
 
@@ -514,7 +774,7 @@ without reason (D-40; `places` split by slice 7e).
 Moved from docs/plan/engineering.md on 2026-11-20 (owner's triage).
 
 **Where the scenarios come from: a human-driven pass.** The project owner
-planning a trip by hand against docs/trip-planning/procedure.md is now the
+planning a trip by hand against docs/trip-planning/procedure/index.md is now the
 first source of test scenarios, ahead of another agent run. The reason is
 measured: six slices have each closed a run over the same track, and the sixth
 produced a plan of much the same quality as the fifth, so an agent run is
@@ -524,17 +784,8 @@ had to re-read, what they would have asked for and could not.
 
 What that pass produces is a scenario, and a scenario belongs in the suite as
 an offline fixture rather than in prose: the inputs, the call, and the
-assertion that states what was wrong. That is the regression set below, and it
+assertion that states what was wrong. That is task 3's regression set, and it
 is the one register PLAN.md § Planning the next slice gained after 6a.
-
-- [ ] Grow a small regression set from actual failures, the human-driven pass
-      above included.
-- [ ] Compare planning on fixed evidence with end-to-end live research.
-- [ ] Measure constraint violations, source traceability, correction stability,
-      latency, and cost.
-- [ ] Compare the multi-agent workflow with a single-agent baseline.
-- [ ] Refine worker responsibilities and context boundaries using results.
-- [ ] Add parallel execution where it provides practical value.
 
 ## Run checks carried from slice 8c (2026-11-21)
 
@@ -547,37 +798,29 @@ were reached only in part or not at all. Each says what to say or set up, and
 what to observe; a scenario that proves one belongs in the regression set
 (§ Evaluation and agent design).
 
-| Built in | What to do in the run | Observe |
-| --- | --- | --- |
-| D-55 (a decision carried across an edited line) | `settle-stop` a line to a place, then correct only that line's minutes in a new request version. | `resolve-stops` keeps the place (`stop_decision_carried_across_edit`, info). Changing the line's town drops it (`stop_decision_not_carried`). |
-| D-68 (the branches beside `ask`) | Give a finish that leaves less room than one buffer; in another run, agree to spare minutes and then drop the line that places them. | `suggest`, and the report may say what the room could go to. `save-plan` refuses the dropped minutes (`spare_time_not_placed`). |
-| D-72 (a lock) | At §1, state **a locked decision naming a place** ("lunch stays in the km 48 village"), not as a correction. | `resolve-stops` reads the lock as a stop, and the meal keeps its 30 minutes rather than the zero floor (D-85's lock case). |
-| D-72 (a release) | At §10, **move or release the lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
-| A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. |
-| D-90 | Accept a researched visit's **sourced duration** at §5 ("the fortress states 90 min; plan it?"). | The stop's `minutes_origin` is `source`, citing the `visit_minutes` finding. A researched visit with no figure is ridden past at zero (`none`), not given the effort share. |
-| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. |
-| A-12 | A day with no stated stop pattern. | A default day is longer by its meal's 30 min than before 0.14.0. Whether ten minutes an hour still holds. |
-| D-67, D-86 (0.15.0) | Decline a place a break would take; quote a day's times. | The break takes another place. `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. Arrivals after a detour are later by it. |
-| A-19, D-54 (0.16.0) | Say "snack breaks at shops" and "a meal of about 40 min" with no place. | `prefer: [supplies]` takes a shop for the break where one is in reach. `rider.meal_minutes: 40` times the effort model's meal, with `minutes_origin: rider`. |
-| 0.6.0's compact responses (`days`, `query-break`, `settle-stop`, `--amend`) | Plan a day through a correction round. | The coordinator opens no stage or adjustment document by script and quotes no figure it worked out itself. |
+**Assigned to levels** (owner, 2026-11-24), each a potential validation for
+the test at that level. *Seen 2026-11-23* is what slice 8e's two closing runs
+on 0.31.0 showed, from their events and request records and slice 9d #16 and
+#25. A row marked *driven run only* stays here, on task 9's checklist: no
+script can show it, because it is the rider's or the coordinator's judgement.
+
+| Built in | What to do in the run | Observe | Seen 2026-11-23 | Level |
+| --- | --- | --- | --- | --- |
+| D-55 (a decision carried across an edited line) | `settle-stop` a line to a place, then correct only that line's minutes in a new request version. | `resolve-stops` keeps the place (`stop_decision_carried_across_edit`, info). Changing the line's town drops it (`stop_decision_not_carried`). | both codes, route 2 | L1 |
+| D-68 (the branches beside `ask`) | Give a finish that leaves less room than one buffer; in another run, agree to spare minutes and then drop the line that places them. | `suggest`, and the report may say what the room could go to. `save-plan` refuses the dropped minutes (`spare_time_not_placed`). | `ask` only | L1; the report's wording L2a |
+| D-72 (a lock) | At §1, state **a locked decision naming a place** ("lunch stays in the km 48 village"), not as a correction. | `resolve-stops` reads the lock as a stop, and the meal keeps its 30 minutes rather than the zero floor (D-85's lock case). | no | L1; reading the words as a lock L2a |
+| D-72 (a release) | At §10, **move or release the lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. | no | L1; the words L2a |
+| A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. | no | driven run only |
+| D-90 | Accept a researched visit's **sourced duration** at §5 ("the fortress states 90 min; plan it?"). | The stop's `minutes_origin` is `source`, citing the `visit_minutes` finding. A researched visit with no figure is ridden past at zero (`none`), not given the effort share. | no | L1, with an authored worker result in the inbox |
+| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. | no | driven run only |
+| A-12 | A day with no stated stop pattern. | A default day is longer by its meal's 30 min than before 0.14.0. Whether ten minutes an hour still holds. | no | L0 sweep (task 4a); whether it holds, driven run only |
+| D-67, D-86 (0.15.0) | Decline a place a break would take; quote a day's times. | The break takes another place. `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. Arrivals after a detour are later by it. | in part (9d #18: the times confused the rider) | L1 for the figures; what is quoted L2a |
+| A-19, D-54 (0.16.0) | Say "snack breaks at shops" and "a meal of about 40 min" with no place. | `prefer: [supplies]` takes a shop for the break where one is in reach. `rider.meal_minutes: 40` times the effort model's meal, with `minutes_origin: rider`. | no (`prefer: [attraction]`, `meal_minutes` null) | L1; reading the words L2a |
+| 0.6.0's compact responses (`days`, `query-break`, `settle-stop`, `--amend`) | Plan a day through a correction round. | The coordinator opens no stage or adjustment document by script and quotes no figure it worked out itself. | not checked | L2a trace grader; driven run until then |
 
 Also from slice 8d's first run, for whoever reads the report: whether it notes
 that the ascent depends on the filter, and that the track has straight-line
 gaps (A-06, `DEFAULT_GAP_THRESHOLD_M`; not a priority, owner 2026-11-16).
-
-## Carried from slice 8e (2026-11-23)
-
-Moved from slice 8e's appendix (owner, 2026-11-23). Proposed, not decided.
-
-- **A fixture taken from a recorded run is cut at its first `run_closed`.**
-  7 of 38 closed runs took events after their close, before a closed run
-  refused every command (D-47's count). Their manifests may also
-  list files written after the close.
-- **Inspecting or grading a closed run takes a copy reopened** (D-47): the
-  state grader cannot call a tool on a recorded run.
-- **A closed run without `dialogue.jsonl`, or whose last saved plan has no
-  rider row after it, is a run check's finding** (D-97, D-98): the skill's
-  step is not enforced, so only a check after the close sees it skipped.
 
 ## From slice 8e's closing runs (2026-11-23)
 
@@ -596,8 +839,10 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
   - the settles of recorded adjustments other than one, against a settle's
     window (D-89).
 - **Cost.** A fault those inputs hold and runs 1–3 do not stays unseen.
-- **Fix.** None until a replay finds one. Slice 9's regression scripts
-  extract every recorded run's inputs, which is where they would run.
+- **Fix.** None until a replay finds one. Slice 9 takes only the latest runs
+  as fixtures (owner, 2026-11-24), so these inputs stay unreplayed: a fault
+  they hold is reached by task 3's variants or task 4a's sweeps, or not at
+  all.
 
 ### `plan_inputs_are_current` warns on the normal flow
 
@@ -618,3 +863,45 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
 - **Seen again** in the second closing run: 7 documents, all through research
   plan v1 (request v3); every stop added later had been a research candidate,
   so the warning had nothing to name. On the speed replay, 8 documents.
+- **Proposed home: slice 9d** (owner, 2026-11-24), synced from here. Until it
+  is fixed, every scenario's baseline records the warning; a coverage
+  experiment that needs the check quiet takes the fix first.
+
+## To sync with slice 9c (2026-11-24)
+
+Proposed, not decided; a row leaves when both sides agree.
+
+- **C-1 step 2's probe is slice 9's headless trial** (owner, 2026-11-24; § *The
+  last design step*). 9c's step 2 cites the trial's first-call context per
+  flag set rather than running its own probe, and the flag set it chooses is
+  the one the trial passed.
+- **Item 4's load measure is slice 9 task 5's command** (owner, 2026-11-24):
+  the first-call context split by source, for the coordinator and each
+  worker, recorded per run beside the previous record.
+- **C-1 step 2's figures, measured** (2026-11-24, § *The trial's result*),
+  the same through `claude -p` and the SDK to within 2 tokens: 35.1k the
+  CLI's defaults, 32.0k with `--setting-sources project --strict-mcp-config`
+  (13 user-plugin skills dropped), 29.6k with `--tools` cut to the 8 planning
+  uses. Headless from a terminal already loads no claude.ai connector and no
+  IDE context: about 18k of the 53.0k measured in VS Code on 2026-11-23 goes
+  with no flag. An SDK session with no setting sources still lists 18 skills
+  (the CLI's own and the plugins'): setting sources do not reach them.
+- **A worker's fixed load, measured** on an empty brief: about 15k context at
+  its largest, `research-worker.md` (17.3 KB) most of it; no schema read.
+  C-3's halving estimate can be checked against it.
+- **A planning session reads development transcripts.** With nothing in the
+  run to answer from, set C searched `~/.claude/projects/` and read a
+  development session's transcript. In a real run the same reach covers every
+  session's transcript and scratchpad on the machine: a question for 9c's lean
+  planner environment as much as for the trial's sandbox.
+- **The measurement methods are benchmark drafts** (owner, 2026-11-24): the
+  first-call context and its split, per-call usage from the SDK's messages,
+  the hooks' log of every tool call (the workers' included), the env probe and
+  the empty brief. Kept with the trial's scripts in
+  `runs/.evidence/slice-9/trial/` until tasks 5 and 7 take them into
+  `scripts/`; 9c's re-measure uses the same.
+- **The skill listing against the skill** (measured 2026-11-24): headless with
+  project settings only, the listing is 8.5 KB for 16 skills, 0.5 KB of it
+  `plan-trip` and `dev`; the other 14 about 7.9 KB, some 2.7k tokens, about
+  18% of SKILL.md (44.8 KB, about 15k tokens), re-read every call: about 0.11M
+  over set C's 41 turns. With the CLI's defaults the listing is 18.7 KB.

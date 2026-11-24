@@ -24,7 +24,9 @@ record naming the run (a `/plan-trip` call's arguments are its row) to the
 close, or to the transcript's end for an open run:
 
 - **rider**: a user record whose `origin.kind` is `human` and that is not meta;
-  a message queued mid-turn (an attachment of type `queued_command`, mode
+  in a headless session (`claude -p`, the Agent SDK: an `entrypoint` starting
+  `sdk-`), which records the rider's message with no `origin`, a user record
+  with no `origin` that is not meta; a message queued mid-turn (an attachment of type `queued_command`, mode
   `prompt`, human origin); and the reason given with a rejected tool call,
   without the harness's wording around it. Blocks that are wholly IDE context
   or a system reminder are left out.
@@ -37,8 +39,7 @@ close, or to the transcript's end for an open run:
 
 Known gaps: the transcript is written asynchronously, so the turn's last
 planner text can be missing; a rewound message is kept beside the one that
-replaced it; a headless session's rider record is unverified (every record
-seen is from one entrypoint). It reads an undocumented transcript format of
+replaced it. It reads an undocumented transcript format of
 this harness (Claude Code), which may change under it.
 
 The file holds the rider's words whole and whatever contacts research found.
@@ -63,6 +64,9 @@ HARNESS_BLOCK = re.compile(r"\s*<(ide_\w+|system-reminder)>(?:(?!</\1>).)*</\1>\
 INVOKED = "<command-name>/plan-trip</command-name>"
 ARGUMENTS = re.compile(r"<command-args>(.*)</command-args>", re.DOTALL)
 REJECTED = "The user provided the following reason for the rejection:"
+# A headless session records the rider's message with no ``origin``; an
+# interactive one marks it ``human`` (D-97).
+HEADLESS = "sdk-"
 
 EXIT_OK, EXIT_FAILED, EXIT_NO_TURN = 0, 1, 3
 
@@ -82,6 +86,14 @@ def _blocks(content: object) -> list[str]:
     if not isinstance(content, list):
         return []
     return [block["text"] for block in content if block.get("type") == "text"]
+
+
+def _from_rider(record: dict) -> bool:
+    """Whether a user record that is not a tool result is the rider's message."""
+    origin = record.get("origin")
+    if origin is None:
+        return str(record.get("entrypoint") or "").startswith(HEADLESS)
+    return isinstance(origin, dict) and origin.get("kind") == "human"
 
 
 def _rider_texts(record: dict) -> list[str]:
@@ -105,10 +117,11 @@ def _rider_texts(record: dict) -> list[str]:
             reasons = []
             for result in results:
                 text = "\n".join(_blocks(result.get("content")))
-                if REJECTED in text:
+                # A rejection is an error result; a command's output can print the phrase.
+                if result.get("is_error") and REJECTED in text:
                     reasons.append(text.split(REJECTED, 1)[1].strip())
             return [reason for reason in reasons if reason]
-        if record.get("isMeta") or (record.get("origin") or {}).get("kind") != "human":
+        if record.get("isMeta") or not _from_rider(record):
             return []
         texts = _blocks(content)
     else:

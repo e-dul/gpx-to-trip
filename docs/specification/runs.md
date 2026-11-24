@@ -268,7 +268,10 @@ kilometres already says which they are.
   text, one row per text block, `{ts, role, text}`, verbatim, in transcript
   order.
 - **Roles:** `rider` is the rider's message, a message queued mid-turn, or the
-  reason given with a rejected tool call. `planner` is the main chain's text.
+  reason given with a rejected tool call, in an interactive session and a
+  headless one alike (`claude -p`, the Agent SDK), whose transcripts mark the
+  rider's message differently. A command's output is never the rider's, even
+  where it quotes a rejection. `planner` is the main chain's text.
   `note` is one first row, present where the session began after the run was
   created, marking the dialogue partial.
 - **Span:** from the last rider message at or before the session's first

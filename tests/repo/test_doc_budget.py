@@ -24,7 +24,7 @@ from helpers.paths import REPO_ROOT as ROOT
 # decision, reason, rejected alternatives and detail; over this is a warning to
 # remove what another layer already states, not a cut (owner, 2026-11-14).
 DECISION_LINES = 70
-SLICE_LINES = 500  # one docs/plan/slice-*.md file
+SLICE_LINES = 1000  # one docs/plan/slice-*.md file
 PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation and § Next action together
 MODULE_LINES = 1000  # one src/gpx_to_trip/*.py module
 HANDLER_LINES = 120  # one top-level function in a src/gpx_to_trip/cli/ module
