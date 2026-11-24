@@ -67,7 +67,16 @@ KEY_DOCUMENT_LINES = {
     "docs/plan/engineering.md": 1839,
     "docs/development/index.md": 110,
     "docs/development/architecture.md": 153,
-    "docs/development/testing.md": 361,
+    # The testing approach by section, each file at its size when it was split
+    # (2026-11-24, 369 lines before).
+    "docs/development/testing/index.md": 79,
+    "docs/development/testing/assertions.md": 53,
+    "docs/development/testing/trial-state.md": 40,
+    "docs/development/testing/replay.md": 62,
+    "docs/development/testing/research.md": 40,
+    "docs/development/testing/fixtures.md": 37,
+    "docs/development/testing/assumptions.md": 26,
+    "docs/development/testing/layout.md": 76,
     "docs/development/tools.md": 1061,  # generated help included; schema --example (11-21)
     "PLAN.md": 812,
 }

@@ -1,0 +1,76 @@
+# Testing: the suite's layout
+
+The suite's folders, markers and commands, and the tests worth knowing. A
+section of the [testing approach](index.md), cited by its number.
+
+## 10. The suite's layout
+
+The suite is offline and runs against the committed tracks in `example/`.
+Fixtures are in `tests/conftest.py`, and recorded Overpass responses are in
+`tests/fixtures/overpass/`.
+
+The tests sit in folders by kind:
+
+| Folder | Holds |
+|---|---|
+| `tests/unit/` | One `test_<module>.py` per package module |
+| `tests/cli/` | One `test_cli_<group>.py` per `cli/<group>.py`, and `test_traceability.py` |
+| `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
+| `tests/scripts/` | Tests of `scripts/` |
+| `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
+
+`pythonpath = ["tests"]` in `pyproject.toml` is what makes `helpers.*`
+importable from every folder. `tests/repo/test_suite_layout.py` fails when a
+package module has no test file of its own.
+
+The repository checks run by default. To leave them out, run
+`uv run pytest -m "not repo and not network"`: a command-line `-m` replaces the
+`not network` in `addopts`, so both have to be named.
+
+One test module per package module, and one `test_cli_<group>.py` per
+`cli/<group>.py`. `tests/helpers/cli_helpers.py` holds what every one of those needs:
+the call through `main`, the issue codes off the envelope, and a run to record
+into. A subcommand is tested through `main` against the envelope, and the logic
+it calls is tested directly in that module's own test file — asserting a figure
+only through argparse is how a tested figure stays untested.
+
+`tests/cli/test_traceability.py` is the exception to one-module-per-module: it is a
+property of the documents rather than of any one tool. It builds a fixture run
+through the helper as far as a report, then walks the chain a reader walks —
+report header, plan row, day row, the schedule and the match behind it — and
+re-derives a published distance and a published arrival from the artifacts those
+rows name. A whole-run replay would prove nothing the chain does not already
+hold, and no existing run is read, because readers accept only the layout the
+helper writes.
+
+`addopts = "-m 'not network'"` in `pyproject.toml` deselects the one test that
+reaches a real endpoint, so a routine run sends nothing. Run it deliberately
+with `uv run pytest -m network`. Anything calling an external service takes its
+transport as a parameter, so the offline path is the default rather than a mock
+bolted on in tests.
+
+Tests worth knowing about, because they encode requirements rather than
+implementation:
+
+| Test | What it protects |
+|---|---|
+| `test_multi_day_distance_matches_the_files_own_description` | The GPX states 181 km; the calculation must agree. The figure comes from Locus Map, not this codebase. |
+| `test_distance_agrees_with_gpxpy` | Cross-checks the haversine sum against an independent implementation. |
+| `test_example_tracks_have_no_point_timestamps` | If this ever fails, the speed model is no longer the only option. |
+| `test_consecutive_slices_join_without_gap` | Day exports must not lose route at boundaries. |
+| `test_preference_breach_is_a_warning_not_an_error` | R-02. |
+| `test_missing_elevation_is_the_last_known_level_held_flat` | D-09. One continuous profile; a gap is never a case downstream. |
+| `test_overnight_area_has_no_field_for_a_specific_property` | R-04, enforced at the model level. |
+| `test_duration_limit_is_rechecked_from_the_plans_own_numbers` | Validation must not trust a stored schedule. |
+| `test_dangling_source_reference_fails` | A citation pointing at nothing is worse than no citation. |
+| `test_per_day_checks_alone_do_not_catch_a_broken_trip` | R-01. Sound days can still be an unsound trip. |
+| `test_an_unwritable_log_warns_but_keeps_the_result` | Logging is a side record and must not discard a result. |
+| `test_notes_say_they_are_not_the_source_of_truth` | D-06c. Notes must not become state the checks cannot see. |
+| `test_profile_bins_sum_to_the_route_total` | D-09. The profile and the headline ascent must describe one track. |
+| `test_measuring_bins_independently_would_undercount` | Guards the single-pass profile by showing what the naive version loses. |
+| `test_a_failed_category_is_unknown_not_empty` | D-04 at the discovery boundary. A lost query must not read as empty road. |
+| `test_nothing_found_is_reported_as_a_negative_search_result` | "Nothing suitable was found" is not "nothing exists". |
+| `test_the_longest_gap_is_measured_across_bin_edges` | The figure a stage boundary turns on must not be cut at a bin edge. |
+
+When changing behaviour, add or update a test. Do not weaken an assertion to
+make a check pass: these encode product constraints from the specification.

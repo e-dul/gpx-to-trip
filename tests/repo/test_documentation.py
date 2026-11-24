@@ -112,7 +112,10 @@ LAYERS = (
     "docs/development/index.md",
     "docs/development/architecture.md",
     "docs/development/adding-a-tool.md",
-    "docs/development/testing.md",
+    *(
+        path.relative_to(ROOT).as_posix()
+        for path in sorted((ROOT / "docs" / "development" / "testing").glob("*.md"))
+    ),
     "QuickStart.md",
     "docs/development/tools.md",
     ".claude/skills/plan-trip/SKILL.md",

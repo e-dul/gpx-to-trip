@@ -9,7 +9,7 @@ needs, not the directory:
 | [../trip-planning/run-layout.md](../trip-planning/run-layout.md) | what each file of a run directory holds and what writes it |
 | [tools.md](tools.md) | the response envelope, each command's reads, writes and decisions with its help, and how a command is built |
 | [adding-a-tool.md](adding-a-tool.md) | the steps for a new tool |
-| [testing.md](testing.md) | the testing approach and the suite's layout |
+| [testing/](testing/index.md) | the testing approach by section, and the suite's layout (§ 10) |
 | this file | the repository layout, the documentation layers, the conventions, the commands |
 
 A module's design is in its docstring. For installation, see
@@ -32,7 +32,7 @@ built and the active slice; [specification/index.md](../specification/index.md)
 .claude/skills/      The planning workflow's entry point, loaded at runtime
 .claude/agents/      Worker definitions, one topic each
 src/gpx_to_trip/     The package: all calculation, validation, and export logic
-tests/               Pytest suite, offline, against example/; folders by kind (testing.md §10)
+tests/               Pytest suite, offline, against example/; folders by kind (testing § 10)
 tests/fixtures/      Recorded third-party responses, so the suite needs no network
 example/             Public-safe GPX tracks and example requests
 docs/                Specification, developer guide (development/), doc layers

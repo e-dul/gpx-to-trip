@@ -114,7 +114,7 @@ the mechanism and the layout, not that the content is covered.
 - **Tests:** properties on the core (every stop once, figures equal to the
   plan's, no internal content), completeness and escaping per renderer. A
   difference from a baseline report is shown and fails nothing
-  (docs/development/testing.md § 4).
+  (docs/development/testing/index.md § 4).
 
 ## What it deliberately leaves out
 

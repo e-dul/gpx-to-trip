@@ -1,0 +1,79 @@
+# Testing approach
+
+How this project tests a system that is part deterministic code and part
+model judgement, and which assumptions those tests rest on. This index holds
+what every test reads: why a passing check is not enough, the levels, and
+which level a case belongs to. Each later section is a file of its own, read
+when the task reaches it. A section is cited as `testing § n` or by this
+index, never by its file, so a section moves without breaking a citation. What
+is built now, and in what order the rest gets built, is in PLAN.md and
+[plan/slice-9.md](../../plan/slice-9.md).
+
+| § | Section | File |
+|---|---|---|
+| §1 | Why a check that passes is not enough | here |
+| §2 | The levels | here |
+| §3 | Matching the case to the level | here |
+| §4 | What a test asserts | [assertions.md](assertions.md) |
+| §5 | A trial starts from declared state | [trial-state.md](trial-state.md) |
+| §6 | Replaying a recorded run, offline | [replay.md](replay.md) |
+| §7 | Research: workers apart from the planner | [research.md](research.md) |
+| §8 | Fixtures and their maintenance | [fixtures.md](fixtures.md) |
+| §9 | Assumptions | [assumptions.md](assumptions.md) |
+| §10 | The suite's layout | [layout.md](layout.md) |
+
+**Status (2026-11-22).** L0 (§ 2) and L1's manual form (§ 6) exist. The rest
+is direction: a level marked *no* is not built.
+
+## 1. Why a check that passes is not enough
+
+Every check the project has asks whether a plan agrees with itself. Procedure
+§8 says outright that the checks "do not confirm that it agrees with the
+world". Three query faults in slice 3 passed every one of them and were caught
+by a rider who knew the area. The 54.6 km "gap" that was really a broken query
+was measured, binned, warned about and reported: consistent at every step, and
+wrong. In practice that is [vision.md](../../vision.md) § The riskiest unknown.
+
+The second reason is the owner's time. Today a slice closes on a run the owner
+drives and reviews, so the owner is the test for every change a unit test
+cannot show. Six slices each closed a run over the same track, and the sixth
+plan was about as good as the fifth ([plan/slice-9.md](../../plan/slice-9.md)
+§ Evaluation and agent design). An agent run mostly tests the machinery, and a
+person reading it is an expensive way to find that a figure moved.
+
+**The objective** is not identical plans from run to run. It is consistent
+compliance with the requirements, planning decisions a rider would accept, and
+correct handling of unknowns and failures. A human review develops the
+criteria and investigates new problems. Approving routine runs is not its job
+(owner, 2026-11-18).
+
+## 2. The levels
+
+A runner runs a scenario and graders judge it (§ 4). A level is what is real.
+
+| Level | Real | Controlled | A failure means | Runs at | Built |
+|---|---|---|---|---|---|
+| L0 tool | one tool | its inputs | the code is wrong | every change (`uv run pytest`) | yes |
+| L1 workflow | every tool, the run's state | the model's and the rider's decisions, read from a script; the evidence | the tools do not compose | every change | no; § 6 is its manual form |
+| L2a planner | the planner on a real model, the tools | the rider's message, discovery, saved worker results for research | the skill, a contract or the model is wrong | a change to one of those; a slice's close | no |
+| L2b worker | one worker on a real model | the brief | the worker's contract or model is wrong | a change to the worker, the contract, the brief or the model | no |
+| L3 smoke | the whole workflow, live | the request, the track | a handoff or a service broke, or something is wrong that no check names | an integration change; a release; exploration | as owner-driven runs |
+
+- **A script is the commands and the JSON written for them.** The model acts
+  on a run in no other way, so L1 needs no model mock.
+- **A schema checks shape, not meaning.** A result that validates can still
+  cite the wrong place or ignore a decision the rider locked.
+- **Live is not the same as expensive.** What makes a test *live* is that its
+  external dependencies are not controlled. A short smoke run can cost less
+  than a repeated frozen evaluation.
+
+## 3. Matching the case to the level
+
+A fault's test belongs at the lowest level that reproduces it. L0 takes small
+inputs and thorough boundaries; L1 the complicated failure and recovery
+sequences; L2 narrow cases, each started from a copy of the state at one
+decision; L3 short representative routes, not the hardest trip available.
+
+Cases start from specific unacceptable behaviour that has been observed, not
+from an attempt to define a good plan in full.
+
