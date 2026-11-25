@@ -35,3 +35,22 @@ and scrubbed of personal data, contact addresses included, before a commit.
 A routine test never rewrites a fixture or an expected result. A fixture kept
 to test an old format stays unchanged. Refreshing evidence, migrating a fixture
 and updating an expectation are separate reviewed changes, never one commit.
+
+### The scenario format
+
+One format for every level, `scenario.json`, read by `load_scenario` in
+`scripts/grade_run.py`, which refuses an unknown key or a wrong type:
+
+| Key | Holds |
+|---|---|
+| `format`, `id`, `level`, `record` | required: format 1; `L1`, `L2a`, `L2b` or `L3`; whose dialogue the run holds, `driven` or `trial` |
+| `description`, `track`, `source` | what it is, the track, the recorded run it came from (`run_id`, `tool_version`) |
+| `state`, `script`, `messages` | where it starts (§ 5) and what drives it: L1's command script, L2a's rider messages |
+| `expect` | `{property: {"fails": "<the open bug>"}}`: a strict expected failure, *xfail* while it fails and a *fail* once it passes |
+| `labels` | `[{id, label, measures}]`, reported as k of n trials with no threshold (`labels_k_of_n`) |
+| `baseline` | the tracked figures a run's difference is reported against, never failed |
+
+`state`, `script`, `messages` and `baseline` take their shape from the tasks
+that first run them (slice 9 tasks 3 and 8); the loader checks only that each
+is the type above.
+

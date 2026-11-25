@@ -2,8 +2,8 @@
 
     uv run python scripts/export_dialogue.py runs/RUN [--transcript SESSION.jsonl]
 
-D-97 and D-98. A logging tool the skill runs before `close-run --status
-complete`, and by hand for a session that ended without a close. It writes
+D-97. A logging tool the skill runs before `close-run`, and by hand for a
+session that ended without a close. It writes
 the session's dialogue into an open run as `dialogue.jsonl`, replacing an
 earlier export, or beside a closed one, `<run>-dialogue.jsonl`, since a closed
 run takes no write (D-47), never replacing that. The session is the newest
@@ -12,11 +12,9 @@ transcript of the run's project naming the run, in
 being the run's `runs/` parent with each `/` written as `-`; `--transcript`
 names another.
 
-Exit codes: 0 written; 3 written into an open run where no rider row follows
-its last successful `save-plan`, so the rider has had no turn on that plan
-and the run does not close `complete`; 1 nothing written, the reason on
-stderr. The turn is necessary and not sufficient: whether it accepts the plan
-is the planner's judgement (D-98).
+Exit codes: 0 written; 1 nothing written, the reason on stderr. The file is a
+record and gates nothing: whether the rider had a turn on the last saved plan
+is a grader's test on it afterwards (`scripts/grade_run.py`, D-98).
 
 **The dialogue** is one row per text block, `{ts, role, text}`, verbatim and in
 transcript order, from the last rider message at or before the session's first
@@ -68,7 +66,7 @@ REJECTED = "The user provided the following reason for the rejection:"
 # interactive one marks it ``human`` (D-97).
 HEADLESS = "sdk-"
 
-EXIT_OK, EXIT_FAILED, EXIT_NO_TURN = 0, 1, 3
+EXIT_OK, EXIT_FAILED = 0, 1
 
 
 def _instant(value: str) -> datetime:
@@ -222,14 +220,6 @@ def write_beside(run: Path, rows: list[dict[str, str]]) -> Path:
     return out
 
 
-def _events(run: Path) -> list[dict]:
-    path = run / "events.jsonl"
-    if not path.is_file():
-        return []
-    with path.open(encoding="utf-8") as stream:
-        return [json.loads(line) for line in stream if line.strip()]
-
-
 def _status(run: Path) -> str | None:
     try:
         return json.loads((run / "manifest.json").read_text(encoding="utf-8")).get("status")
@@ -253,29 +243,22 @@ def find_transcript(run: Path, environ: dict[str, str]) -> Path:
     raise ValueError(f"no transcript in {directory} names {run.name}")
 
 
-def rider_turn_after_last_save(run: Path, rows: list[dict[str, str]]) -> bool:
-    """Whether a rider row follows the run's last successful ``save-plan``; True with none."""
-    saves = [
-        _instant(event["ts"])
-        for event in _events(run)
-        if event.get("kind") == "tool_call"
-        and event.get("command") == "save-plan"
-        and event.get("exit_code") == 0
-    ]
-    return not saves or any(
-        row["role"] == "rider" and _instant(row["ts"]) > saves[-1] for row in rows
-    )
+def _events(run: Path) -> list[dict]:
+    path = run / "events.jsonl"
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8") as stream:
+        return [json.loads(line) for line in stream if line.strip()]
 
 
-def export(run: Path, transcript: Path) -> tuple[Path, bool]:
-    """The file written, and whether the rider had a turn on the last saved plan."""
+def export(run: Path, transcript: Path) -> Path:
+    """The file written: inside an open run, beside a closed one up to its close."""
     if _status(run) in (None, "in_progress"):
-        rows = dialogue(transcript, run)
-        return write_inside(run, rows), rider_turn_after_last_save(run, rows)
+        return write_inside(run, dialogue(transcript, run))
     closed = [event["ts"] for event in _events(run) if event.get("kind") == "run_closed"]
     if not closed:
         raise ValueError(f"{run.name} is {_status(run)} with no close in its log")
-    return write_beside(run, dialogue(transcript, run, _instant(closed[0]))), True
+    return write_beside(run, dialogue(transcript, run, _instant(closed[0])))
 
 
 def main(argv: list[str], environ: dict[str, str] | None = None) -> int:
@@ -291,19 +274,11 @@ def main(argv: list[str], environ: dict[str, str] | None = None) -> int:
         transcript = args.transcript or find_transcript(
             args.run, dict(os.environ) if environ is None else environ
         )
-        out, turn = export(args.run, transcript)
+        out = export(args.run, transcript)
     except (OSError, ValueError) as error:
         print(f"export_dialogue: {error}", file=sys.stderr)
         return EXIT_FAILED
     print(f"wrote {out}")
-    if not turn:
-        print(
-            "No rider message follows the last saved plan, so the rider has not had a turn on "
-            "it: show them the plan and ask whether they accept it. Do not close the run "
-            "complete; abandoned is always open.",
-            file=sys.stderr,
-        )
-        return EXIT_NO_TURN
     return EXIT_OK
 
 

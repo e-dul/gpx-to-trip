@@ -283,8 +283,9 @@ kilometres already says which they are.
   again. For a session that ended without a close, the same tool run by hand:
   into the run while it is open, beside it as `<run>-dialogue.jsonl` once
   closed (D-47), never replacing that file.
-- **Not enforced:** no hook runs it, so a run closed without it holds no
-  dialogue; a check on the closed run finds that.
+- **A record, not run data:** no command reads it and no hook runs it. A
+  grader reads it (D-98's first rule), failing on a trial runner's record and
+  warning on a driven run's, which may be partial or missing.
 - **Privacy:** the file holds the rider's words whole and what research found,
   contacts included. `runs/` stays untracked, and a dialogue is scrubbed before
   it becomes a fixture.

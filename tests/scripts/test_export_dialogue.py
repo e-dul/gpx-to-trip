@@ -1,8 +1,8 @@
-"""D-97, D-98: the dialogue export the skill runs before a close (scripts/export_dialogue.py).
+"""D-97: the dialogue export the skill runs before a close (scripts/export_dialogue.py).
 
-Read as a module, on small transcripts built in a temporary directory. Runs
-1-3's closes are replayed from scrubbed fixtures: each dialogue row's time and
-role, and the run's saves.
+Read as a module, on small transcripts built in a temporary directory. The
+export is a record and gates nothing: whether the rider had a turn on the last
+saved plan is a grader's test, tests/scripts/test_grade_run.py.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from helpers.paths import FIXTURES, REPO_ROOT
+from helpers.paths import REPO_ROOT
 
 SCRIPT = REPO_ROOT / "scripts" / "export_dialogue.py"
 _spec = importlib.util.spec_from_file_location("export_dialogue", SCRIPT)
@@ -255,17 +255,12 @@ def test_a_closed_run_gets_it_beside_never_inside_never_replaced(tmp_path, run):
     assert len(beside.read_text(encoding="utf-8").splitlines()) == 5
 
 
-def test_a_rider_turn_after_the_last_saved_plan_exits_ok(tmp_path, run):
-    _saved(run, 4)
-    assert _main(run, _transcript(tmp_path, _session())) == export.EXIT_OK
-
-
-def test_no_rider_turn_after_the_last_saved_plan_exits_3_written_all_the_same(tmp_path, run):
+def test_no_rider_row_after_the_last_saved_plan_exits_0_all_the_same(tmp_path, run):
+    """D-98: the dialogue is a record; the turn is the grader's to test afterwards."""
     _saved(run, 4)
     _saved(run, 9)
-    _saved(run, 10, exit_code=1)  # a refused save is no plan the rider was to see
 
-    assert _main(run, _transcript(tmp_path, _session()[:-3])) == export.EXIT_NO_TURN
+    assert _main(run, _transcript(tmp_path, _session()[:-3])) == export.EXIT_OK
     assert (run / "dialogue.jsonl").is_file()
 
 
@@ -302,19 +297,6 @@ def test_a_headless_sessions_rider_has_no_origin_and_is_still_the_rider(tmp_path
         ("planner", "Which middle part?"),
         ("rider", "accept, close the run"),
     ]
-
-
-def test_a_headless_riders_reply_after_the_last_saved_plan_exits_ok(tmp_path, run):
-    _saved(run, 4)
-    records = _headless(
-        [
-            _invoked(1, "a trip"),
-            _planner(3, _text(f"working in runs/{RUN}")),
-            _planner(5, _text("Here is the plan.")),
-            _user(6, "accept, close the run"),
-        ]
-    )
-    assert _main(run, _transcript(tmp_path, records)) == export.EXIT_OK
 
 
 def test_a_tool_result_quoting_the_rejection_phrase_is_not_a_rejection(tmp_path, run):
@@ -370,33 +352,3 @@ def test_the_session_is_the_newest_transcript_of_the_project_naming_the_run(tmp_
     environ = {"CLAUDE_CONFIG_DIR": str(tmp_path / "config")}
     assert export.find_transcript(run, environ) == newer
     assert _main(run, environ=environ) == export.EXIT_OK
-
-
-# --- runs 1-3, replayed ----------------------------------------------------------
-
-RECORDED = sorted((FIXTURES / "dialogues").glob("*.json"))
-
-
-def _replayed(tmp_path: Path, fixture: Path) -> tuple[Path, Path]:
-    """The run and a transcript of its rows, rebuilt from a scrubbed fixture."""
-    data = json.loads(fixture.read_text(encoding="utf-8"))
-    run = _make_run(tmp_path / "runs" / data["run_id"], created=data["created_at"])
-    _log(run, *data["events"])
-    records = []
-    for index, row in enumerate(data["rows"]):
-        text = f"row {index}"
-        if index == 1:  # the run is first named in the planner's reply to the call
-            text += f" runs/{data['run_id']}"
-        if row["role"] == "rider":
-            records.append({**_user(0, text), "timestamp": row["ts"]})
-        else:
-            records.append({**_planner(0, _text(text)), "timestamp": row["ts"]})
-    return run, _transcript(tmp_path, records)
-
-
-@pytest.mark.parametrize("fixture", RECORDED, ids=[path.stem for path in RECORDED])
-def test_of_the_three_recorded_closes_only_run_2_has_no_rider_turn(tmp_path, fixture):
-    run, transcript = _replayed(tmp_path, fixture)
-
-    refused = fixture.stem == "20261121T184954Z-single-day-alt"
-    assert _main(run, transcript) == (export.EXIT_NO_TURN if refused else export.EXIT_OK)

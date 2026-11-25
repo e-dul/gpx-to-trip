@@ -120,8 +120,7 @@ thing it does quietly.
 
 Close the run when the rider has accepted the last saved plan, or when
 planning is abandoned, stating which (D-98). Whether a reply accepts the plan
-is judgement; that the rider had a turn after it was saved is checked before
-the close, and abandoning needs no turn. The run keeps the session's dialogue
+is judgement, and abandoning needs no turn. The run keeps the session's dialogue
 (D-97). A correction is applied inside the run (§10): a
 closed run takes no further writes, and a new run cannot read its plan, so a
 correction after the close would keep no accepted decision (D-47).

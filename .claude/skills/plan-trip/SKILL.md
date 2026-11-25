@@ -760,11 +760,9 @@ uv run python scripts/export_dialogue.py <run>
 uv run gpx-to-trip close-run --run <run> --status complete
 ```
 
-The export writes `dialogue.jsonl` into the run (D-97). Exit `3` means no
-rider message follows the last saved plan: the rider has not had their turn on
-it, so show it and ask, and do not close `complete` (D-98). Exit `1` means it
-could not export; say so in a note. Before an `abandoned` close run the export
-too, and close whatever it returns.
+The export writes `dialogue.jsonl` into the run (D-97). Exit `1` means it
+could not export: say so in a note, and close all the same. Before an
+`abandoned` close run the export too.
 
 `complete` is refused (`required_calls_missing`) while a required command has
 no successful call in the event log. Use `abandoned` otherwise, and say in a

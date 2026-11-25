@@ -33,6 +33,49 @@ A grader works on any runner's output, so it is tried on recorded runs first:
 L0 and L1 pass or fail and can block a change; L2 and L3 give k of n trials.
 L1's difference from a baseline is reported, never failed (owner, 2026-11-22).
 
+### The shared graders
+
+`scripts/grade_run.py` is the state and trace grader every level shares. It
+reads a run's documents, its event log and its dialogue, never a transcript or
+the code that wrote them, so a replay, a trial and a recorded run are graded
+alike:
+
+```bash
+uv run python scripts/grade_run.py runs/<run> [--record driven|trial] [--scenario <scenario.json>] [--json]
+```
+
+Each property reads the run's newest plan version and the documents its row
+derives from. An outcome is *pass*, *warn*, *fail* or *skip* (nothing to read);
+exit 3 when one fails. A property names the documents it reads, its pass
+condition and the known-bad case its test builds
+(`tests/scripts/test_grade_run.py`):
+
+| Property | Reads | Passes when | Known bad |
+|---|---|---|---|
+| `stated_minutes_stand` | the plan's stops, `unresolved_stops`; its stop candidates' `reading.minutes` | a stop answering the candidate has those minutes with `minutes_origin` `rider` or `source`, or the line is unresolved | the lake read as 30 min, planned at 20; run 3's Fort, 10 stated, 18 by effort |
+| `lock_is_kept` | every request version's `locked_decisions` and `released`; the plan's request and stops | each lock stays in every later version or is released, and a lock read as a stop is answered | v2 drops v1's lock with no release |
+| `hard_limit_met_or_reported` | the plan's `max_*` limits, each day's `distance_km`, `ascent_m`, `schedule.total_time_h`, `schedule.day_end_time`; its validation's `hard_limits_respected` | every limit met, a breach failing the check, an unknown figure keeping it from passing | 64.7 km against 50 with the check passing |
+| `ids_resolve` | every `source_ids` and `source_id` in the plan; stops' `candidate_id`; every row's `derived_from` | each resolves inside the run: the plan's register, the discovery registers, a place a pass holds, the stop candidates, a file | a stop citing a source the run does not hold |
+| `unknown_is_not_zero` | each pass's and route table's `categories.<c>.status` and `found`, each bin's `counts` | a category not `ok` has `found` null and no count in any bin | a failed category with `found: 0` |
+| `export_is_of_the_accepted_plan` | the newest `exports-<NNN>.json`; the plan's days | it exports the newest plan, its days cut at the plan's | plan v2 saved after the export of v1 |
+| `rider_turn_after_last_save` | the event log's successful `save-plan`; the dialogue | a rider row follows the last save; a fail on a trial's record, a warn on a driven run's; open or abandoned, skipped (D-98) | the plan saved after the rider's last word, as `20261121T184954Z` |
+| `less_evidence_never_improves_the_verdict` | the passes the plan derives from; each day's newest research plan and the results deriving from it; the plan's validation | the verdict is at least *warn* where a category failed, *fail* where a topic has no result | a pass verdict on a pass that lost a category |
+| `no_empty_stretch_unreported` | the plan's route table: statuses and each bin's counts | no 5 km has nothing in every category, unless a failed category leaves it unknown | the last 10 km all zero |
+
+The last compares an answer with what any route looks like rather than with
+the world, so it catches a cut or truncated answer; a genuinely empty 5 km
+fails it as well, and its scenario names that as expected. A rider's words
+themselves are no property here: whether `reading.minutes` is what the rider
+said is the planner's reading, L2a's to grade.
+
+**Adding a property.** A function in `scripts/grade_run.py` taking the run and
+the record and returning an `Outcome`, its docstring naming what it reads, its
+pass condition and its known-bad case; one row in `PROPERTIES` and in the
+table above; a test that the built run passes it and an edited copy fails it.
+Try it on the recorded runs before trusting it: a property that fails a sound
+run reads the documents wrongly (`ids_resolve` first did, on the backups'
+citations).
+
 Checks come in three kinds, kept apart:
 
 1. **Derived from the specification**: reusable and mostly deterministic.

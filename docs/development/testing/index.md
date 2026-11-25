@@ -24,8 +24,8 @@ is built now, and in what order the rest gets built, is in PLAN.md and
 | §11 | A session started headless | [headless.md](headless.md) |
 | §12 | Isolating a trial | [isolation.md](isolation.md) |
 
-**Status (2026-11-22).** L0 (§ 2) and L1's manual form (§ 6) exist. The rest
-is direction: a level marked *no* is not built.
+**Status (2026-11-25).** L0 (§ 2), L1's manual form (§ 6) and the shared
+graders (§ 4) exist. The rest is direction: a level marked *no* is not built.
 
 ## 1. Why a check that passes is not enough
 

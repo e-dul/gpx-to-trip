@@ -76,6 +76,7 @@ uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run python scripts/run_stats.py runs/<run> ...   # what a run holds, per data layer
 uv run python scripts/transcript_stats.py <session>.jsonl --run <run-id>   # what a session read and spent
+uv run python scripts/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
 ```
 
 Line length is 100. Both are configured in `pyproject.toml`; there is no

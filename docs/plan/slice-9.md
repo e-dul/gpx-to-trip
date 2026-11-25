@@ -1,8 +1,8 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24), not started.** The open questions are merged
-and the headless trial has run (§ *The trial's result*). PLAN.md § Slice order
-is its place.
+**Status: designed (2026-11-24); task 1 built (2026-11-25).** The open
+questions are merged and the headless trial has run (§ *The trial's result*).
+PLAN.md § Slice order is its place.
 
 ## What it is for
 
@@ -274,6 +274,41 @@ In order; *testing* is docs/development/testing/index.md.
 
    *Done when* each property passes a recorded or built good case and fails a
    deliberately bad one.
+
+   *Built 2026-11-25* (0.31.1, a patch; the skill's revision starts a new
+   trial baseline):
+   - `scripts/grade_run.py`, nine properties, each naming what it reads, its
+     pass condition and its known-bad case (testing § 4's table); the
+     scenario format and `load_scenario` (testing § 8), with strict expected
+     failures and labels as k of n.
+   - The good case: a run built offline through the tools to an export; each
+     property fails an edited copy (`tests/scripts/test_grade_run.py`).
+   - On the recorded runs: both 0.31.0 closing runs pass all nine. Of 0.23.7's,
+     `20261121T184954Z` fails `stated_minutes_stand` («then also Dino in
+     Zawonia», 15 stated, 22 by effort) and warns on the rider's turn;
+     `20261121T192906Z` fails it on X-20 (Fort Ostróg, 10 stated, 18 by
+     effort): the faults 8e's decision 3 fixed, which a property now catches.
+   - The record, not a gate: D-97, D-98, the skill's close step and the
+     procedure as listed above; the exporter exits 0 or 1; the turn's four
+     tests moved to the grader's, and one written that an export with no rider
+     row after the plan exits 0.
+
+   *Decided while building* (overrule any):
+   1. A grader is a script reading the documents as JSON, standard library
+      only, and not the package's models, so it shares no code with what it
+      grades.
+   2. The plan graded is the newest saved; the accepted one is the rider's
+      turn's question.
+   3. A stated minute is *reported* when its line is in `unresolved_stops`:
+      no other structured report of it exists.
+   4. A 5 km stretch empty in every category fails unless a category failed;
+      a genuinely empty one is named in its scenario's `expect`. The recorded
+      routes' longest is 4 km (route 2, km 28–32).
+   5. An id resolves inside the run, not only inside the plan (the finding
+      below).
+
+   *Found while building*: a plan cites ids its own register does not hold
+   (§ *To sync with slice 9d*).
 2. **The transport boundary** (testing § 5). Recorded responses are served in
    place of HTTP to Overpass and to the prefetch: below the cache, so retry,
    the empty answer's confirmation and parsing run, and the cache is off.
@@ -951,3 +986,15 @@ Proposed, not decided; a row leaves when both sides agree. Move to 9c before thi
   `plan-trip` and `dev`; the other 14 about 7.9 KB, some 2.7k tokens, about
   18% of SKILL.md (44.8 KB, about 15k tokens), re-read every call: about 0.11M
   over set C's 41 turns. With the CLI's defaults the listing is 18.7 KB.
+
+## To sync with slice 9d (2026-11-25)
+
+Proposed, not decided; a row leaves when both sides agree.
+
+- **A plan cites ids its own register does not hold** (task 1): a stop's
+  `alternatives` cite the discovery register (`osm-food-1`), a backup's
+  `source_id` is an OSM element (`osm-node-1792412995`) no source record
+  holds, and `source_ids_resolve` reads neither: 28 and 27 such ids in the
+  two 0.31.0 plans. Each resolves inside the run, not by the plan's sources.
+  Either the plan copies what it cites, or the check names the run's
+  registers as what a citation resolves against.
