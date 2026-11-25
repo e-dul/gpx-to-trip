@@ -6,7 +6,15 @@ import json
 from pathlib import Path
 
 import pytest
-from helpers.cli_helpers import _found, _issue_codes, _run, _searched_run, _selected, _write
+from helpers.cli_helpers import (
+    _events,
+    _found,
+    _issue_codes,
+    _run,
+    _searched_run,
+    _selected,
+    _write,
+)
 
 from gpx_to_trip import prefetch as prefetch_module
 from gpx_to_trip.models import (
@@ -19,7 +27,8 @@ from gpx_to_trip.models import (
     WorkerBrief,
     WorkerResult,
 )
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_OK
+from gpx_to_trip.recorded import recording, recording_name
+from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
 
 SUMMARY = json.dumps(
@@ -604,3 +613,60 @@ def test_query_research_without_a_merge_is_refused(capsys, tmp_path, offline_fet
     _, envelope = _run(capsys, "query-research", "--run", run)
 
     assert "research_missing" in _issue_codes(envelope)
+
+
+# --- D-100: the prefetch answered from recordings -----------------------------------
+
+SUMMARY_URL = "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
+
+
+@pytest.fixture
+def no_network(monkeypatch):
+    def refused(*args, **kwargs):
+        raise AssertionError("a request was sent")
+
+    monkeypatch.setattr(prefetch_module.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(prefetch_module, "MIN_INTERVAL_S", 0.0)
+
+
+def test_a_prefetch_with_no_recording_is_recording_missing_and_sends_nothing(
+    capsys, tmp_path, monkeypatch, no_network
+):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(tmp_path / "empty"))
+
+    code, envelope = _run(capsys, "prefetch-references", "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"recording_missing"}  # not a failed fetch
+    assert open_run(run).latest_document("prefetch") is None
+
+
+def test_a_recorded_summary_is_served_with_the_time_it_was_fetched(
+    capsys, tmp_path, monkeypatch, no_network
+):
+    """An authored stand-in: no third party's page is kept as a fixture."""
+    recordings = tmp_path / "recordings"
+    recordings.mkdir()
+    attempt = {
+        "status": 200,
+        "content_type": "application/json",
+        "body": SUMMARY,
+        "fetched_at": "2026-11-20T10:00:00+00:00",
+    }
+    (recordings / recording_name("prefetch", SUMMARY_URL)).write_text(
+        json.dumps(recording("prefetch", SUMMARY_URL, [attempt], attempt["fetched_at"], "a test"))
+    )
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(recordings))
+
+    code, envelope = _run(capsys, "prefetch-references", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert envelope["data"]["fetched"][0]["first_line"] == "Zamek is a ruined castle."
+    document = json.loads(Path(envelope["data"]["path"]).read_text("utf-8"))
+    assert document["sources"][0]["retrieved_at"].startswith("2026-11-20T10:00:00")
+    call = [e for e in _events(run) if e.get("command") == "prefetch-references"][-1]
+    assert call["replayed"] == str(recordings)

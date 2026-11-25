@@ -62,6 +62,7 @@ from ..overpass import (
 from ..overpass_cache import FileCache, cache_key
 from ..places import CATEGORIES, CategoryResult, TagGroup, searched_categories
 from ..ranking import FUNNELS
+from ..recorded import from_environment
 from ..request import line_successors
 from ..resolve import (
     Resolution,
@@ -222,7 +223,14 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     categories = select_categories(wanted, args.radius)
     carried, carried_from = _carried(run, args)
 
-    cache = _places_cache(args, run)
+    # A replay answers below the cache, which is off for it (D-100).
+    replay = from_environment()
+    replayed = (
+        {"transport": replay.overpass, "sleep": replay.sleep, "clock": replay.clock}
+        if replay is not None
+        else {}
+    )
+    cache = None if replay is not None else _places_cache(args, run)
     route_distances_m = cumulative_distances_m(track.points)
 
     results: list[CategoryResult] = []
@@ -310,6 +318,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
                         "gpx": args.gpx,
                     },
                     attempts=attempts,
+                    **replayed,
                 )
             except OverpassError as exc:
                 # The whole category is given up on: a category answered for

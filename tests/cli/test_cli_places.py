@@ -6,7 +6,10 @@ The Overpass responses are recorded fixtures, so the suite stays offline.
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
+import sys
 import urllib.error
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -1681,3 +1684,163 @@ def test_an_empty_then_504_is_retried_then_believed_or_failed(
     assert (stored is None) == (status == "failed")
     if status == "failed":
         assert envelope["data"]["categories"]["food"]["status"] == "failed"
+
+
+# --- D-100: discovery answered from recordings -----------------------------------
+
+RECORDINGS = FIXTURES / "recordings"
+
+
+def _one_day_run(capsys, tmp_path, track: str) -> str:
+    """A run whose request searches what a one-day closing run searched, no rider words."""
+    run = _new_run(capsys, tmp_path)
+    request = TripRequest(
+        title="Replay", track=f"example/{track}.gpx", days=1, default_start_time="09:00"
+    )
+    open_run(run).write_revision(
+        "request-record",
+        RequestRecord(request=request, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+    return run
+
+
+@pytest.fixture
+def no_network(monkeypatch):
+    """Any request that reaches the HTTP call fails the test."""
+
+    def refused(*args, **kwargs):
+        raise AssertionError("a request was sent")
+
+    monkeypatch.setattr(overpass.urllib.request, "urlopen", refused)
+
+
+def test_a_query_with_no_recording_is_recording_missing_and_sends_nothing(
+    capsys, tmp_path, monkeypatch, no_network
+):
+    run = _one_day_run(capsys, tmp_path, "single-day")
+    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(tmp_path / "empty"))
+
+    code, envelope = _run(
+        capsys, "find-places-along-route", str(REPO_ROOT / "example/single-day.gpx"), "--run", run
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"recording_missing"}  # not places_query_failed
+    assert "The request was not sent" in envelope["message"]
+    assert open_run(run).latest_document("places") is None
+
+
+def _recordings_copy(tmp_path, route: str) -> Path:
+    copy = tmp_path / "recordings"
+    copy.mkdir()
+    for path in (RECORDINGS / route).glob("*.json"):
+        (copy / path.name).write_bytes(path.read_bytes())
+    return copy
+
+
+def _recording_of(directory: Path, category: str) -> Path:
+    """The recording of a category's first chunk, by the tag its query names."""
+    tags = {"food": '"amenity"="restaurant"'}
+    return next(
+        path
+        for path in sorted(directory.glob("*.json"))
+        if tags[category] in json.loads(path.read_text())["key"]
+    )
+
+
+def test_a_recorded_504_then_an_answer_is_retried_and_the_category_answers(
+    capsys, tmp_path, monkeypatch, no_network
+):
+    recordings = _recordings_copy(tmp_path, "single-day")
+    path = _recording_of(recordings, "food")
+    recorded = json.loads(path.read_text())
+    recorded["attempts"] = [{"status": 504}, *recorded["attempts"]]
+    path.write_text(json.dumps(recorded))
+    run = _one_day_run(capsys, tmp_path, "single-day")
+    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(recordings))
+
+    code, envelope = _run(
+        capsys, "find-places-along-route", str(REPO_ROOT / "example/single-day.gpx"), "--run", run
+    )
+
+    assert code == EXIT_OK, envelope
+    queries = {e["category"]: e for e in _events(run) if e["kind"] == "overpass_query"}
+    assert queries["food"]["attempts"] == [
+        {"outcome": "failed", "error": "HTTP 504"},
+        {"outcome": "ok"},
+    ]
+    assert queries["food"]["status"] == "ok" and not queries["food"]["cached"]
+    assert envelope["data"]["categories"]["food"]["status"] == "ok"
+
+
+def test_an_unconfirmable_empty_recording_is_a_miss_not_a_confirmed_zero(
+    capsys, tmp_path, monkeypatch, no_network
+):
+    recordings = _recordings_copy(tmp_path, "single-day")
+    path = _recording_of(recordings, "food")  # the first queried
+    recorded = json.loads(path.read_text())
+    body = json.loads(recorded["attempts"][0]["body"])
+    body["elements"] = []
+    recorded["attempts"] = [{**recorded["attempts"][0], "body": json.dumps(body)}]
+    path.write_text(json.dumps(recorded))
+    run = _one_day_run(capsys, tmp_path, "single-day")
+    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(recordings))
+
+    code, envelope = _run(
+        capsys, "find-places-along-route", str(REPO_ROOT / "example/single-day.gpx"), "--run", run
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"recording_missing"}
+
+
+@pytest.mark.parametrize("route", ["single-day", "single-day-alt"])
+def test_each_routes_discovery_replays_from_its_recordings_through_a_subprocess(
+    capsys, tmp_path, route
+):
+    """The way a planner runs the CLI: a child process, the recordings named by the environment."""
+    run = _one_day_run(capsys, tmp_path, route)
+    recordings = RECORDINGS / route
+    # Nothing may leave: a request that escaped the replay would meet no proxy.
+    env = {
+        **os.environ,
+        "GPX_TO_TRIP_RECORDINGS": str(recordings),
+        "http_proxy": "http://127.0.0.1:9",
+        "https_proxy": "http://127.0.0.1:9",
+    }
+    cli = Path(sys.executable).parent / "gpx-to-trip"
+
+    done = subprocess.run(
+        [str(cli), "find-places-along-route", f"example/{route}.gpx", "--run", run],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=REPO_ROOT,
+        check=False,
+    )
+
+    envelope = json.loads(done.stdout)
+    assert done.returncode == EXIT_OK, envelope
+    searched = {
+        name: entry
+        for name, entry in envelope["data"]["categories"].items()
+        if entry["status"] != "not_searched"
+    }
+    assert searched and all(
+        entry["status"] == "ok" and entry["found"] for entry in searched.values()
+    )
+    events = _events(run)
+    queries = [e for e in events if e["kind"] == "overpass_query"]
+    assert len(queries) == len(list(recordings.glob("*.json")))
+    assert all(e["attempts"] == [{"outcome": "ok"}] and not e["cached"] for e in queries)
+    (call,) = [e for e in events if e.get("command") == "find-places-along-route"]
+    assert call["replayed"] == str(recordings)
+    # Each source keeps the time its answer was fetched, never the replay's (R-05).
+    fetched = {
+        datetime.fromisoformat(attempt["fetched_at"])
+        for path in recordings.glob("*.json")
+        for attempt in json.loads(path.read_text())["attempts"]
+    }
+    sources = json.loads(Path(envelope["data"]["detail"]["sources"]).read_text())
+    assert {datetime.fromisoformat(source["retrieved_at"]) for source in sources} == fetched

@@ -61,7 +61,7 @@ Exit codes:
 Both failures report `status: "error"`; the exit code and the issue's `code`
 say which kind. Codes are stable identifiers — `invalid_gpx`, `invalid_plan`,
 `not_found`, `target_exists`, `io_error`, `invalid_input`,
-`invalid_arguments` — so you never branch on an exception name.
+`invalid_arguments`, `recording_missing` — so you never branch on an exception name.
 
 Bad arguments come back in this same envelope, not as argparse's usual plain
 text. The exceptions are `--help` and `--version`, which are argparse's own
@@ -1034,6 +1034,7 @@ which makes an unknown name an argparse failure and so already an
 | pydantic `ValidationError` | `invalid_plan` |
 | `FileNotFoundError` | `not_found` |
 | `FileExistsError` | `target_exists` |
+| `recorded.RecordingMissing` | `recording_missing`: a test's recordings hold no answer, and nothing was sent (D-100) |
 | other `OSError` | `io_error` |
 | other `ValueError` | `invalid_input` |
 | argparse failure | `invalid_arguments` |

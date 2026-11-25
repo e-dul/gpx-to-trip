@@ -22,6 +22,7 @@ own plain-text output, since they describe the tool rather than answer a call.
 from __future__ import annotations
 
 import argparse
+import os
 import time as time_module
 from collections.abc import Sequence
 from pathlib import Path
@@ -32,6 +33,8 @@ from pydantic import ValidationError
 from .. import __version__
 from ..gpx_io import GpxError
 from ..output import dumps
+from ..recorded import ENVIRONMENT as RECORDINGS
+from ..recorded import RecordingMissing
 from ..result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
 from ..runs import RunClosedError, open_run
 from . import places as cli_places
@@ -122,6 +125,14 @@ def _dispatch(args: argparse.Namespace) -> Result:
         # Refused at the write (D-47), so the envelope says which rule stopped
         # it rather than reporting a generic bad input.
         result = Result.input_error(command, "run_closed", str(exc))
+    except RecordingMissing as exc:
+        # A hole in a test's recordings, never a failed category or fetch (D-100).
+        result = Result.input_error(
+            command,
+            "recording_missing",
+            str(exc),
+            detail={"service": exc.service, "recordings": str(exc.directory)},
+        )
     except OSError as exc:
         # Unwritable directories, full disks, read-only filesystems. Without
         # this the process would exit on a traceback and print no JSON at all.
@@ -232,6 +243,8 @@ def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -
             message=result.message,
             issue_codes=[issue.code for issue in result.issues],
             args=_logged_arguments(args),
+            # A call answered from recordings says so, and which (D-100).
+            **({"replayed": os.environ[RECORDINGS]} if os.environ.get(RECORDINGS) else {}),
         )
     except OSError as exc:
         if result.exit_code != EXIT_OK:

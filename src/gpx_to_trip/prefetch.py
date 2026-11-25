@@ -283,7 +283,14 @@ def _read(kind: str, body: str) -> tuple[str | None, str | None, str | None]:
     return head.title, head.description, head.description
 
 
-def _one(ref: str, kind: str, url: str, transport: Transport, timeout_s: float) -> Fetched:
+def _one(
+    ref: str,
+    kind: str,
+    url: str,
+    transport: Transport,
+    timeout_s: float,
+    clock: Callable[[], datetime],
+) -> Fetched:
     started = time.perf_counter()
     retrieved = datetime.now(UTC)
     try:
@@ -296,11 +303,14 @@ def _one(ref: str, kind: str, url: str, transport: Transport, timeout_s: float) 
                 raise LookupError(f"the Wikidata entity has no {lang} Wikipedia article")
             url = _summary_url(lang, link["title"])
         status, content_type, body = transport(url, timeout_s)
+        retrieved = clock()
         if status >= 400:
             raise LookupError(f"HTTP {status}")
         title, first, extract = _read(kind, body)
         text = page_text(body, url) if kind == "website" else None
     except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError) as exc:
+        # A failure's time is the clock's too, so a replayed one is the recording's.
+        retrieved = clock()
         return Fetched(
             [ref],
             kind,
@@ -339,11 +349,14 @@ def prefetch(
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
     timeout_s: float = FETCH_TIMEOUT_S,
+    clock: Callable[[], datetime] | None = None,
 ) -> list[Fetched]:
     """Fetch every reference of ``places``, in their order, one pause between each.
 
     A URL is fetched once per call: a second candidate naming it is added to
-    the first fetch's ``candidate_refs``.
+    the first fetch's ``candidate_refs``. ``clock`` says when an answer
+    arrived, now by default; a replayed one takes its recording's fetch time
+    (D-100).
     """
     get = transport or http_get
     pause = sleep or time.sleep
@@ -357,10 +370,14 @@ def prefetch(
                 continue
             if fetched:
                 pause(MIN_INTERVAL_S)
-            one = _one(place.ref, kind, url, get, timeout_s)
+            one = _one(place.ref, kind, url, get, timeout_s, clock or _now)
             by_url[url] = one
             fetched.append(one)
     return fetched
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
 
 
 # --- What a call fetches, and what it records ----------------------------------

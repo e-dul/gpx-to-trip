@@ -386,6 +386,7 @@ by its bare id; the table below says which file holds it, and
 | D-97 | A run keeps its dialogue | [runs.md](runs.md) |
 | D-98 | The rider's turn comes before what it decides | [request.md](request.md) |
 | D-99 | Each list item keeps its own quotes, and an edit names the line it replaces | [request.md](request.md) |
+| D-100 | A test answers the network from recordings, below the cache | [places.md](places.md) |
 
 ## 10. Retired ids
 

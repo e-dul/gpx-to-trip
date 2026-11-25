@@ -34,6 +34,7 @@ from ..prefetch import (
     ranking_lang,
 )
 from ..ranking import query_checks, query_ranking, rank_candidates, ranked_day, ranking_issues
+from ..recorded import from_environment
 from ..research import PREFETCH, RANKING
 from ..result import Result
 from ..route import MAX_REPORTED_ITEMS
@@ -297,7 +298,15 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
     picked, skipped = chosen(ranking, lang, args.limit)
 
     started = time.perf_counter()
-    fetched = prefetch(picked, lang=lang)
+    # A replay answers in place of the HTTP call (D-100).
+    replay = from_environment()
+    fetched = (
+        prefetch(
+            picked, lang=lang, transport=replay.prefetch, sleep=replay.sleep, clock=replay.clock
+        )
+        if replay is not None
+        else prefetch(picked, lang=lang)
+    )
     elapsed = round(time.perf_counter() - started, 3)
 
     number = run.next_number(PREFETCH, directory="workers")

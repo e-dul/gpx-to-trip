@@ -1,0 +1,179 @@
+"""D-100: a run's discovery answers as recordings (scripts/record_responses.py).
+
+Read as a module, on a small run built by hand: its queries, its raw answers,
+each query's logged attempts (D-21) and the pass's source register. A
+recording made from it replays through ``overpass.fetch`` as the run took it.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from helpers.paths import REPO_ROOT
+
+from gpx_to_trip import overpass
+from gpx_to_trip.overpass_cache import cache_key
+from gpx_to_trip.recorded import Replay, recording_name
+
+SCRIPT = REPO_ROOT / "scripts" / "record_responses.py"
+_spec = importlib.util.spec_from_file_location("record_responses", SCRIPT)
+record = importlib.util.module_from_spec(_spec)
+sys.modules["record_responses"] = record
+_spec.loader.exec_module(record)
+
+ENDPOINT = "https://overpass.example/api/interpreter"
+AT = "2026-11-13T18:49:58.000000Z"
+CAFE = {
+    "type": "node",
+    "id": 1,
+    "lat": 50.0,
+    "lon": 16.0,
+    "tags": {"amenity": "cafe", "name": "Kawa", "contact:email": "a@b.pl", "phone": "+48 1"},
+}
+
+
+def _run(tmp_path: Path, queries: dict[str, tuple[list[dict], dict | None]]) -> Path:
+    """A run whose pass sent each query, logging its attempts, keeping its answer where given."""
+    run = tmp_path / "run"
+    (run / "places").mkdir(parents=True)
+    rows, events, sources = [], [], []
+    events.append(
+        {"kind": "tool_call", "command": "find-places-along-route", "args": {"endpoint": ENDPOINT}}
+    )
+    for index, (name, (attempts, answer)) in enumerate(queries.items(), start=1):
+        query = f'[out:json];nwr["amenity"="{name}"](around:100,50.0,16.0);out center;'
+        discriminator = f"{name}-1"
+        (run / f"places/query-{discriminator}-001.overpassql").write_text(query)
+        rows.append(
+            {
+                "path": f"places/query-{discriminator}-001.overpassql",
+                "kind": "query",
+                "discriminator": discriminator,
+                "number": 1,
+            }
+        )
+        if answer is not None:
+            (run / f"places/raw-{discriminator}-001.json").write_text(json.dumps(answer))
+            rows.append(
+                {
+                    "path": f"places/raw-{discriminator}-001.json",
+                    "kind": "raw",
+                    "discriminator": discriminator,
+                    "number": 1,
+                }
+            )
+            sources.append({"id": f"osm-{discriminator}", "retrieved_at": AT})
+        events.append(
+            {
+                "kind": "overpass_query",
+                "digest": cache_key(ENDPOINT, query)[:12],
+                "attempts": attempts,
+                "ts": f"2026-11-13T18:5{index}:00+00:00",
+            }
+        )
+    (run / "places/sources-001.json").write_text(json.dumps(sources))
+    rows.append(
+        {"path": "places/sources-001.json", "kind": "sources", "discriminator": None, "number": 1}
+    )
+    (run / "manifest.json").write_text(json.dumps({"documents": rows}))
+    (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    return run
+
+
+def _attempts(made: list[dict], name: str) -> list[dict]:
+    (found,) = [r for r in made if f'"{name}"' in r["key"]]
+    return found["attempts"]
+
+
+def test_each_logged_attempt_becomes_a_recorded_one(tmp_path):
+    answer = {"elements": [CAFE]}
+    empty = {"elements": []}
+    run = _run(
+        tmp_path,
+        {
+            "hit": ([], answer),
+            "retried": ([{"outcome": "failed", "error": "HTTP 504"}, {"outcome": "ok"}], answer),
+            "lost": (
+                [
+                    {"outcome": "failed", "error": "timed out"},
+                    {"outcome": "empty"},
+                    {"outcome": "empty"},
+                ],
+                empty,
+            ),
+            "confirmed": ([{"outcome": "empty"}, {"outcome": "ok"}], answer),
+            "failed": (
+                [
+                    {"outcome": "failed", "error": "HTTP 504"},
+                    {"outcome": "failed", "error": "HTTP 429"},
+                ],
+                None,
+            ),
+        },
+    )
+
+    made, scrubbed = record.recordings(run, "A test.")
+
+    assert [a.get("status") for a in _attempts(made, "hit")] == [200]
+    assert _attempts(made, "hit")[0]["fetched_at"] == AT
+    assert [a.get("status") for a in _attempts(made, "retried")] == [504, 200]
+    lost = _attempts(made, "lost")
+    assert lost[0] == {"error": "timed out"} and [a["status"] for a in lost[1:]] == [200, 200]
+    confirmed = _attempts(made, "confirmed")
+    # A run keeps only the last body: the empty answer before it is authored from it.
+    assert json.loads(confirmed[0]["body"])["elements"] == []
+    assert len(json.loads(confirmed[1]["body"])["elements"]) == 1
+    assert _attempts(made, "failed") == [{"status": 504}, {"status": 429}]
+    assert scrubbed == 6  # three answers holding the cafe, two contact tags each
+
+
+def test_an_answer_keeps_its_place_and_loses_its_contacts(tmp_path):
+    body, removed = record.scrub(json.dumps({"osm3s": {"copyright": "ODbL"}, "elements": [CAFE]}))
+
+    document = json.loads(body)
+    assert removed == 2
+    assert document["elements"][0]["tags"] == {"amenity": "cafe", "name": "Kawa"}
+    assert document["osm3s"] == {"copyright": "ODbL"}  # the attribution stays
+
+
+def test_a_recording_replays_through_fetch_as_the_run_took_it(tmp_path):
+    logged = [{"outcome": "failed", "error": "HTTP 504"}, {"outcome": "ok"}]
+    run = _run(tmp_path, {"retried": (logged, {"elements": [CAFE]})})
+    out = tmp_path / "recordings"
+
+    assert record.main([str(run), "--out", str(out), "--note", "A test."]) == 0
+
+    (written,) = out.glob("*.json")
+    key = json.loads(written.read_text())["key"]
+    assert written.name == recording_name("overpass", key)
+    replay = Replay(out)
+    attempts: list[dict] = []
+    parsed, _ = overpass.fetch(
+        ENDPOINT, key, transport=replay.overpass, sleep=replay.sleep, attempts=attempts
+    )
+    assert attempts == logged
+    assert parsed["elements"][0]["tags"]["name"] == "Kawa"
+
+
+def test_a_run_with_no_discovery_writes_nothing(tmp_path, capsys):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "manifest.json").write_text(json.dumps({"documents": []}))
+    (run / "events.jsonl").write_text("")
+
+    assert record.main([str(run), "--out", str(tmp_path / "out")]) == 1
+    assert not (tmp_path / "out").exists()
+    assert "no find-places-along-route call" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("route", ["single-day", "single-day-alt"])
+def test_the_committed_recordings_hold_no_contact_tag(route):
+    """testing § 8: a fixture is scrubbed of personal data before it is kept."""
+    for path in (REPO_ROOT / "tests/fixtures/recordings" / route).glob("*.json"):
+        for attempt in json.loads(path.read_text())["attempts"]:
+            for element in json.loads(attempt.get("body") or '{"elements": []}')["elements"]:
+                assert not [k for k in element.get("tags", {}) if record.SCRUBBED.search(k)], path

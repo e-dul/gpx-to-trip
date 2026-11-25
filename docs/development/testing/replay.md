@@ -25,10 +25,10 @@ The method:
 4. **Read a library function's outcome without writing it** where a command
    would also record: a scratch script loads the run's documents, calls the
    function and prints each outcome.
-5. **Run discovery with the network refused.** A wrapper script replaces
-   `gpx_to_trip.overpass.fetch` with one that raises, then calls
-   `gpx_to_trip.cli.main`. `find-places-along-route` then answers from
-   `--cache-dir runs/.cache/overpass` or fails. It runs in a fresh
+5. **Run discovery from recordings** (D-100): make them from the run
+   (`uv run python scripts/record_responses.py runs/<id> --out <scratch>/rec`)
+   and set `GPX_TO_TRIP_RECORDINGS=<scratch>/rec` for the call; a query they
+   do not hold is `recording_missing` and nothing is sent. It runs in a fresh
    `new-run --runs-dir <scratch>/replay/runs`, with the recorded request record
    written in through `open_run(...).write_revision("request-record", ...,
    directory="input")`.
@@ -40,10 +40,9 @@ The method:
 
 - anything that reads the web: the research workers and the agent's own
   lookups;
-- discovery once the cache entries expire: 30 days with elements, 7 days empty
-  (`overpass_cache.TTL_WITH_ELEMENTS` and `TTL_EMPTY`). Re-deriving
-  `places.json` from the run's raw responses
-  ([plan/engineering.md](../../plan/engineering.md)) removes that limit;
+- discovery that sends a query the run did not: a changed track, radius or
+  chunking builds other query text, which its recordings do not hold
+  (`recording_missing`), and recordings for it are authored or re-recorded;
 - a run from another compatibility line (D-48): from 0.23.0, any run recorded
   before it, the request record's predecessors included;
 - a command whose inputs the change itself altered upstream, until the

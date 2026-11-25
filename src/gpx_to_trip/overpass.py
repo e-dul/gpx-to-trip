@@ -496,6 +496,7 @@ def fetch_cached(
     refresh: bool = False,
     meta: Mapping[str, Any] | None = None,
     attempts: list[dict[str, str]] | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> FetchResult:
     """``fetch``, served from ``cache`` when it already holds this query.
 
@@ -512,6 +513,8 @@ def fetch_cached(
     ``refresh`` forces a miss and rewrites the entry. A failed query raises and
     nothing is written, so an outage never becomes a cached "nothing here".
     ``attempts`` is ``fetch``'s; a hit sends nothing and adds none.
+    ``clock`` says when the answer arrived, now by default; a replayed answer
+    takes its recording's fetch time (D-100).
     """
     if cache is not None and not refresh:
         hit = _from_cache(cache, endpoint, query)
@@ -519,7 +522,7 @@ def fetch_cached(
             return hit
 
     parsed, body = fetch(endpoint, query, transport=transport, sleep=sleep, attempts=attempts)
-    retrieved_at = datetime.now(UTC)
+    retrieved_at = clock() if clock is not None else datetime.now(UTC)
     if cache is not None:
         cache.put(
             endpoint,

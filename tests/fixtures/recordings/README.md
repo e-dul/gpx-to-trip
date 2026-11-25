@@ -1,0 +1,22 @@
+# Recorded responses
+
+What a test serves in place of HTTP (D-100): one file per request key, read by
+`gpx_to_trip.recorded` when `GPX_TO_TRIP_RECORDINGS` names a folder here.
+
+| Folder | Holds |
+|---|---|
+| `single-day/` | Discovery's Overpass answers over `example/single-day.gpx`, from a closing run on 0.31.0 (2026-11-23) |
+| `single-day-alt/` | The same over `example/single-day-alt.gpx` |
+
+Each answer is OpenStreetMap data, © OpenStreetMap contributors, under the
+Open Database License (https://www.openstreetmap.org/copyright); the body
+keeps Overpass's own attribution. Contact tags (email, phone, fax, mobile) are
+scrubbed, so a pass replayed here keeps fewer tags than the run it came from.
+No third party's page is kept here: a prefetch recording is an authored
+stand-in, written by the test that uses it.
+
+**Re-recording** is by hand and live, and reviewed apart from any change of
+what a test expects (docs/development/testing § 8): a fresh run over the track
+with the cache off (`find-places-along-route --no-cache`), then
+`uv run python scripts/record_responses.py runs/<run> --out <scratch>`, then
+the diff against the folder here.

@@ -428,3 +428,45 @@ fact lives, and a flag is a second path to the same choice); a pass that
 re-queries what the previous one answered (the cache serves it, but an expired
 or disabled cache would send it again for nothing); a no-op without a new pass
 when nothing is missing (one path, and every pass names what it holds).
+
+### D-100 — A test answers the network from recordings, below the cache
+
+- **What:** with `GPX_TO_TRIP_RECORDINGS` naming a directory, every request
+  discovery and the prefetch send is answered from the recordings there and
+  never sent: Overpass's by the query text whatever the endpoint, the
+  prefetch's by the URL. The cache is off for that call.
+- **Where:** in place of the HTTP call, below the cache, so the retry, an
+  empty answer's confirmation, the remark's refusal (D-50) and parsing run as
+  against the server, and a recorded 504 reaches the retry as a 504 does.
+- **A recording:** one per key, an ordered list of attempts, each an answer
+  with its status, its body and when it was fetched, an HTTP error, or a lost
+  connection, served one per request in that order. It never expires.
+- **A miss** — a key with no recording, or a request past its last attempt —
+  stops the call with `recording_missing` naming the key. Never a request to
+  the service, a failed category or a failed fetch, and never "nothing found":
+  it is a hole in the fixture, not evidence about the route.
+- **The run records it:** a replayed call's `tool_call` event names the
+  recordings, and a source record's `retrieved_at` is the recording's fetch
+  time, so replayed evidence never reads as a live retrieval (R-05), as a
+  cache hit does not (D-20).
+- **One module reads them** (`recorded`): it reads files and raises the
+  standard library's HTTP errors, and opens no connection, so the network stays
+  `overpass`'s and `prefetch`'s, and each still takes its HTTP call as a
+  parameter.
+- **Made from a run:** a run's raw answers, its queries and each query's
+  attempts (D-21) are its recordings, contact tags scrubbed and the
+  OpenStreetMap attribution kept. A third party's page is never one: an
+  authored stand-in takes its place. Re-recorded by hand, live, and reviewed
+  apart from any change of what a test expects.
+
+Reason: the cache is no fixture. It expires (route 1 hit 7 of 7 queries on
+the day, 0 in 31 days), holds no failure by design, and holds no prefetch; a
+replay that refused the network answered only from what the cache still held.
+An environment variable, because a planner starts the CLI as a subprocess and
+writes its own calls.
+
+Rejected: an HTTP-recording library (a dependency recording at the socket, for
+two calls already parameters); the cache with its expiry off (the
+confirmation would be answered by the entry the first attempt wrote, D-20); a
+live request on a miss (a test would pass on today's web and fail on
+tomorrow's).

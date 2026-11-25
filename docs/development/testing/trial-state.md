@@ -26,7 +26,7 @@ served in place of HTTP, below the cache, so retry, confirmation and parsing
 run; it does not expire and can hold a failure, which the cache by design
 cannot (D-20). A miss is an error: never a fallback to the live service, never
 "nothing found", since it is a hole in the fixture and not evidence about the
-route. Until that exists a replay refuses `overpass.fetch` itself (§ 6).
+route. It is `GPX_TO_TRIP_RECORDINGS` (D-100): a miss is `recording_missing`.
 
 A test never writes into a shared fixture. A fresh temporary directory (pytest's
 `tmp_path`) is enough isolation for the file system; containers are not needed.

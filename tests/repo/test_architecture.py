@@ -142,11 +142,30 @@ def test_only_overpass_and_prefetch_touch_the_network():
     each imported by one command group and neither through the other.
     """
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
-    assert users == {"overpass", "prefetch"}
+    assert users == {"overpass", "prefetch", "recorded"}
+    # The replay of recorded responses raises a server's errors and opens no
+    # connection (D-100): ``urllib.error`` is the one network name it imports.
+    assert _network_imports(PATHS["recorded"]) == {"urllib.error"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
     assert importers <= {"cli.places", "overpass_cache"}
     importers = {module for module, deps in GRAPH.items() if "prefetch" in deps}
     assert importers <= {"cli.research"}
+
+
+def _network_imports(path: Path) -> set[str]:
+    """The dotted names of the network modules ``path`` imports."""
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names |= {a.name for a in node.names if a.name.partition(".")[0] in NETWORK}
+        elif (
+            isinstance(node, ast.ImportFrom)
+            and not node.level
+            and node.module
+            and node.module.partition(".")[0] in NETWORK
+        ):
+            names.add(node.module)
+    return names
 
 
 def test_geo_stands_alone():
@@ -205,7 +224,7 @@ FILE_IO = {
     "copytree",
     "move",
 }
-FILE_MODULES = {"runs", "gpx_io", "overpass_cache"}
+FILE_MODULES = {"runs", "gpx_io", "overpass_cache", "recorded"}
 
 
 def _file_calls(path: Path) -> set[str]:
@@ -224,7 +243,8 @@ def test_only_runs_gpx_io_and_the_cache_read_or_write_files():
     """The core computes on what it is handed; the command line reads the documents.
 
     ``runs`` names, writes and records a run's documents, ``gpx_io`` reads and
-    writes a track, and ``overpass_cache`` keeps the cache. A core module that
+    writes a track, ``overpass_cache`` keeps the cache, and ``recorded`` reads a
+    test's recordings (D-100). A core module that
     opened a document itself would also decide which one it reads, which is the
     run's to resolve (D-43).
     """

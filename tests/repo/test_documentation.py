@@ -57,13 +57,21 @@ def _retired() -> dict[str, str]:
     return {retired: replaced.strip() for retired, replaced in rows}
 
 
+# Recorded answers of an outside service (D-100): what they hold is that
+# service's data, where a road's `ref` reads as an id.
+EXTERNAL_DATA = ROOT / "tests" / "fixtures" / "recordings"
+
+
 def _citations() -> dict[str, set[str]]:
     files = [path for path in ROOT.glob("*.md")]
     for directory in SEARCHED:
         files += [
             path
             for path in (ROOT / directory).rglob("*")
-            if path.is_file() and path.suffix in SUFFIXES and "__pycache__" not in path.parts
+            if path.is_file()
+            and path.suffix in SUFFIXES
+            and "__pycache__" not in path.parts
+            and not (path.suffix == ".json" and path.is_relative_to(EXTERNAL_DATA))
         ]
     cited: dict[str, set[str]] = {}
     for path in files:

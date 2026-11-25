@@ -7,7 +7,9 @@ section of the [testing approach](index.md), cited by its number.
 
 The suite is offline and runs against the committed tracks in `example/`.
 Fixtures are in `tests/conftest.py`, and recorded Overpass responses are in
-`tests/fixtures/overpass/`.
+`tests/fixtures/overpass/`, parsed by unit tests, and `tests/fixtures/recordings/`,
+served in place of HTTP to a whole command (D-100; its README says where they
+came from and how they are re-recorded).
 
 The tests sit in folders by kind:
 

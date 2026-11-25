@@ -9,8 +9,9 @@ it rather than restating it. What each file of a run holds is
 
 Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
-imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` touch the network,
-only `runs`, `gpx_io` and `overpass_cache` read or write files, `geo` stands
+imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` touch the network
+(`recorded` imports `urllib.error` alone, D-100),
+only `runs`, `gpx_io`, `overpass_cache` and `recorded` read or write files, `geo` stands
 alone, nothing calls a model, and this table lists every module below what it
 imports — are asserted by
 `tests/repo/test_architecture.py`.
@@ -38,6 +39,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `request` | What §1 establishes: a drafted request checked against where its values came from |
 | `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
 | `overpass_cache` | Local cache of Overpass responses |
+| `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
 | `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it |
 | `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through |
