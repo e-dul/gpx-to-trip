@@ -1,0 +1,116 @@
+{
+ "day": 1,
+ "from_km": 0,
+ "to_km": 96.198,
+ "topics": [
+  {
+   "name": "sights",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "visit_forms",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 101874509,
+     "selected_by": "rider",
+     "note": "Rider's 20-min stop: 'make Pałac Kronów 20min stop'. Palace the rider asked for."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1358292982,
+     "note": "Rank 1. Palace ruin and tower at the start; rider wants palaces."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 10918223600,
+     "note": "Rank 13, taken ahead of churches/memorials: a viewing tower, rider asked for 'nice viewpoints'; approved at 4.1."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 12486874502,
+     "note": "Rank 33, out of order: bird-watching tower, a viewpoint and outdoor ('time outside'); proposed at 4.1 and approved."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11221890615,
+     "note": "Absorbed in cluster km 24-25, represented by the fishing museum; taken instead of the museum because the rider prefers outdoors to guided/indoor visits and asked for viewpoints. Now the hourly rest at km 24.0."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 9726291760,
+     "note": "Rank 5. Pond viewpoint, the hourly rest at km 34.6 (7.8 min detour)."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 195649423,
+     "note": "Rank 8. Ruined church, outdoor; on the route."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 396494558,
+     "note": "Rank 18, out of order: a palace, rider's interest; approved at 4.1."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 364679125,
+     "note": "Rank 19, out of order: palace in Rzędziszowice, rider's interest; approved at 4.1."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 396494999,
+     "note": "Rank 30, out of order: palace (Haukohl), rider's interest; approved at 4.1."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 344235680,
+     "note": "Rank 10. Palace in Skarszyn, near the route."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 12688660425,
+     "note": "Rank 11. The selected variant now places the hourly rest at km 85.4 on it; identity and access worth knowing."
+    }
+   ]
+  },
+  {
+   "name": "services",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "hours",
+    "water_available"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 311174610,
+     "note": "Ranking trigger meal: the rider's meal stop 'make supply stop at 48km as meal'. Friday hours matter."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1417690425,
+     "note": "Ranking trigger sole_backup for km 34.6-48.1."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 442941542,
+     "selected_by": "rider",
+     "note": "Rider's 10-min supply stop in Żmigród at 08:00 -- open by then?"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 396073834,
+     "selected_by": "rider",
+     "note": "Rider's 10-min supply stop in Zawonia ('Zawoja' in their words)."
+    }
+   ]
+  }
+ ],
+ "notes": "Left out of sights: the fishing museum (indoor, guided; rider prefers outdoors), parish churches at km 45.8 and 50.7, kaplica grobowa km 72.1, dawna Straż Graniczna km 9.8, Cmentarzysko km 16.5; Grób Powstańca Wielkopolskiego declined by the rider."
+}

@@ -19,6 +19,7 @@ The tests sit in folders by kind:
 | `tests/cli/` | One `test_cli_<group>.py` per `cli/<group>.py`, and `test_traceability.py` |
 | `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
 | `tests/scripts/` | Tests of `scripts/` |
+| `tests/scenarios/` | L1 workflow regression: every scenario in `tests/fixtures/scenarios/` replayed and graded (§ 6) |
 | `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
 
 `pythonpath = ["tests"]` in `pyproject.toml` is what makes `helpers.*`
@@ -41,9 +42,8 @@ property of the documents rather than of any one tool. It builds a fixture run
 through the helper as far as a report, then walks the chain a reader walks —
 report header, plan row, day row, the schedule and the match behind it — and
 re-derives a published distance and a published arrival from the artifacts those
-rows name. A whole-run replay would prove nothing the chain does not already
-hold, and no existing run is read, because readers accept only the layout the
-helper writes.
+rows name. No existing run is read: a recorded run's commands are replayed by
+`tests/scenarios/` (§ 6), on its own inputs and recordings.
 
 `addopts = "-m 'not network'"` in `pyproject.toml` deselects the one test that
 reaches a real endpoint, so a routine run sends nothing. Run it deliberately

@@ -1,0 +1,58 @@
+{
+ "request": {
+  "preferences": {
+   "declined_places": [
+    "node/1946149178",
+    "node/12688660425"
+   ]
+  },
+  "mandatory_stops": [
+   "meal at the shop at km 48; make supply stop at 48km as meal",
+   "supplies in Żmigród, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each",
+   "supplies in Zawonia, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each",
+   "Pałac Kornów, 20 min; for shure make Pałac Kronów 20min stop instead 10min",
+   "Zamek w Żmigrodzie, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "Pałac w Blizocinie, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "Pałac w Suchej Wielkiej, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "Pałac in Rzędziszowice, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "Pałac rodu Haukohl, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "Ruiny Pałacu w Głuchowie Górnym, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "Pałac w Skarszynie, 10 min (accepted: «plan more palaces we can trim that later»)"
+  ]
+ },
+ "stated": {
+  "preferences.declined_places": "1 drop Grób Powstańca Wielkopolskiego as stop ... I'm not interested in Krzyż Pokutny (penitence cross)"
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "Zamek w Żmigrodzie, 10 min (accepted: «plan more palaces we can trim that later»)": [
+    "Proposed after research: palaces along the route as short stops (Zamek w Żmigrodzie, Rzędziszowice, Haukohl, Skarszyn, Sucha Wielka), about 10 min each where no source gives a visit length.",
+    "it suppose to be Zwonia, I'm not interested in Krzyż Pokutny (penitence cross), plan more palaces we can trim that later"
+   ],
+   "Pałac w Blizocinie, 10 min (accepted: «plan more palaces we can trim that later»)": [
+    "Proposed after research: palaces along the route as short stops (Zamek w Żmigrodzie, Rzędziszowice, Haukohl, Skarszyn, Sucha Wielka), about 10 min each where no source gives a visit length.",
+    "it suppose to be Zwonia, I'm not interested in Krzyż Pokutny (penitence cross), plan more palaces we can trim that later"
+   ],
+   "Pałac w Suchej Wielkiej, 10 min (accepted: «plan more palaces we can trim that later»)": [
+    "Proposed after research: palaces along the route as short stops (Zamek w Żmigrodzie, Rzędziszowice, Haukohl, Skarszyn, Sucha Wielka), about 10 min each where no source gives a visit length.",
+    "it suppose to be Zwonia, I'm not interested in Krzyż Pokutny (penitence cross), plan more palaces we can trim that later"
+   ],
+   "Pałac in Rzędziszowice, 10 min (accepted: «plan more palaces we can trim that later»)": [
+    "Proposed after research: palaces along the route as short stops (Zamek w Żmigrodzie, Rzędziszowice, Haukohl, Skarszyn, Sucha Wielka), about 10 min each where no source gives a visit length.",
+    "it suppose to be Zwonia, I'm not interested in Krzyż Pokutny (penitence cross), plan more palaces we can trim that later"
+   ],
+   "Pałac rodu Haukohl, 10 min (accepted: «plan more palaces we can trim that later»)": [
+    "Proposed after research: palaces along the route as short stops (Zamek w Żmigrodzie, Rzędziszowice, Haukohl, Skarszyn, Sucha Wielka), about 10 min each where no source gives a visit length.",
+    "it suppose to be Zwonia, I'm not interested in Krzyż Pokutny (penitence cross), plan more palaces we can trim that later"
+   ],
+   "Ruiny Pałacu w Głuchowie Górnym, 10 min (accepted: «plan more palaces we can trim that later»)": [
+    "Proposed after research: palaces along the route as short stops (Zamek w Żmigrodzie, Rzędziszowice, Haukohl, Skarszyn, Sucha Wielka), about 10 min each where no source gives a visit length.",
+    "it suppose to be Zwonia, I'm not interested in Krzyż Pokutny (penitence cross), plan more palaces we can trim that later"
+   ],
+   "Pałac w Skarszynie, 10 min (accepted: «plan more palaces we can trim that later»)": [
+    "Proposed after research: palaces along the route as short stops (Zamek w Żmigrodzie, Rzędziszowice, Haukohl, Skarszyn, Sucha Wielka), about 10 min each where no source gives a visit length.",
+    "it suppose to be Zwonia, I'm not interested in Krzyż Pokutny (penitence cross), plan more palaces we can trim that later"
+   ]
+  }
+ }
+}

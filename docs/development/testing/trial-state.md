@@ -34,7 +34,9 @@ Isolation removes the environment's variation. It does not make a model
 deterministic, but it does tell the model's own variance apart from effects of
 shared state.
 
-The date matters as much as the files. `example/single-day-tests/scenario-1.json`
-carries a hand-written instruction to reset a stale `start_date` before replay,
-and it names `evaluate-day`, a command removed in 0.2.0. A scenario kept as
-prose and not run goes stale this way, and nothing fails when it does.
+The date matters as much as the files. `example/single-day-tests/scenario-1.json`,
+deleted on 2026-11-25, carried a hand-written instruction to reset a stale
+`start_date` before replay, and named `evaluate-day`, a command removed in
+0.2.0. A scenario kept as prose and not run goes stale this way, and nothing
+fails when it does; a scenario in `tests/fixtures/scenarios/` runs on every
+change, and every request in it gives its date absolutely.

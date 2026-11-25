@@ -1,0 +1,75 @@
+{
+ "request": {
+  "title": "Żmigród to Cieletnik, Friday day ride",
+  "track": "example/single-day-alt.gpx",
+  "start_date": "2026-11-27",
+  "days": 1,
+  "default_start_time": "08:00:00",
+  "time_zone": "Europe/Warsaw",
+  "limits": {
+   "max_finish_time": "17:00:00"
+  },
+  "rider": {
+   "avg_speed_kmh": 19
+  },
+  "preferences": {
+   "interests": [
+    "palaces and nice viewpoints would be welcome"
+   ],
+   "interest_categories": [
+    "attraction"
+   ],
+   "stop_preferences": [
+    "I prefer time outside and activity instead of guided tours",
+    "I hope we can squeeze in many small stops for attractions"
+   ],
+   "break_every": {
+    "every": {
+     "minutes": 60
+    },
+    "minutes": 10,
+    "prefer": [
+     "attraction"
+    ]
+   }
+  }
+ },
+ "stated": {
+  "days": "plan full day trip",
+  "default_start_time": "between 8:00 and 17:00",
+  "limits.max_finish_time": "between 8:00 and 17:00 ... 17:00 is firm",
+  "rider.avg_speed_kmh": "~19 km/h",
+  "preferences.interest_categories": "Also palaces and nice viewpoints would be welcome",
+  "preferences.break_every": "Stop for rest about every 1h. ... 10 min rests at attractions"
+ },
+ "assumed": {
+  "time_zone": "The route is in Poland (Lower Silesia); the rider named no zone."
+ },
+ "open_questions": [
+  "Whether the rider wants a sit-down meal, and how long; asked at the request read-back and not answered."
+ ],
+ "source": "conversation",
+ "quotes": {
+  "preferences.interests": {
+   "palaces and nice viewpoints would be welcome": [
+    "Also palaces and nice viewpoints would be welcome."
+   ]
+  },
+  "preferences.stop_preferences": {
+   "I prefer time outside and activity instead of guided tours": [
+    "I prefer time outside and activity instead of guided tours."
+   ],
+   "I hope we can squeeze in many small stops for attractions": [
+    "I hope we can squeeze in many small stops for attractions."
+   ]
+  }
+ },
+ "derived": {
+  "start_date": {
+   "from_words": [
+    "on Friday"
+   ],
+   "reasoning": "Planned on Monday 23 November 2026; the coming Friday is 27 November 2026. A different Friday shifts the date and nothing else."
+  }
+ }
+}

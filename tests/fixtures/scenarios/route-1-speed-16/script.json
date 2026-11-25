@@ -1,0 +1,51 @@
+{
+ "format": 1,
+ "base": "../route-1/script.json",
+ "steps": [
+  {
+   "seq": 1001,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/amend-v6.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 1002,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "../route-1/inputs/064-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 1003,
+   "command": "propose-stages",
+   "status": "error",
+   "argv": [
+    "propose-stages",
+    "--buffer-h",
+    "0.1667",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "planned_day_changed"
+    ],
+    "why": "D-89: a re-plan after a saved plan says what it changed"
+   }
+  }
+ ],
+ "left_out": []
+}

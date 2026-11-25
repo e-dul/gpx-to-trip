@@ -1,13 +1,49 @@
 # Testing: replaying a recorded run, offline
 
-Replaying a recorded run's commands on a copy, offline: L1's manual form. A
-section of the [testing approach](index.md), cited by its number.
+Replaying a recorded run's commands, offline: L1, as a regression and in its
+manual form. A section of the [testing approach](index.md), cited by its
+number.
 
 ## 6. Replaying a recorded run, offline
 
-A recorded run's commands are run again on a copy, with no skill, worker or
-network: the cheapest evidence between a unit test and a rider run, and L1's
-manual form. Use it at every slice's close whose change a recorded run shows.
+A recorded run's commands are run again, with no skill, worker or network: the
+cheapest evidence between a unit test and a rider run.
+
+### The workflow regression (L1)
+
+A scenario in `tests/fixtures/scenarios/` is a recorded run's commands, each
+step's input beside it, and the recordings its requests are answered from
+(D-100). `uv run pytest` replays every one (`tests/scenarios/`), and one runs
+alone with its report:
+
+```bash
+uv run python scripts/replay_scenario.py tests/fixtures/scenarios/<id> [--baseline] [--against runs/<run>]
+```
+
+- **What fails.** A step whose status is not the recorded one, a step that
+  breaks its authored expectation (`must`: codes it returns or not, a value its
+  data holds, the decision it cites), and any property of § 4. A failure means
+  the tools no longer compose as the run had them: read the step's message
+  first.
+- **What is reported.** The difference from the scenario's `baseline.json`,
+  figures only: what a change moved, never failed (owner, 2026-11-22).
+  `--write-baseline` replaces it, a reviewed change (§ 8).
+- **Worked example.** Undoing the rule that a rider's stated minutes stand
+  makes route 1's request v2 propose no variant within the 16:40 finish: steps
+  41, 42 and 49 fail on route 1's own recorded input.
+- **Adding a case.** From a run: `uv run python scripts/extract_scenario.py
+  runs/<run> --out tests/fixtures/scenarios/<id> --recordings
+  tests/fixtures/recordings/<route>`, the recordings first made by
+  `scripts/record_responses.py` (D-100), then `--against runs/<run>` until every
+  difference is explained, then `--write-baseline`. An authored case is a
+  `script.json` whose `base` names another's: its steps run after the base's,
+  each with the status and `must` its rule gives, and its own inputs beside it.
+  The owner approves a fixture holding their words before its first commit.
+
+### The manual form
+
+On a copy of a run, for what no scenario holds. Use it at a slice's close
+whose change a recorded run shows and no scenario does.
 
 The method:
 

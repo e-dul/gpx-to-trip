@@ -1,0 +1,128 @@
+{
+ "worker": "research-services",
+ "task": "Hours on 2026-11-27 and water_available for the brief's 4 shop candidates (3 Dino, 1 Rabat), quota 5, cap 4.",
+ "candidates": [
+  {
+   "name": "Dino",
+   "kind": "resupply",
+   "osm_type": "way",
+   "osm_id": 442941542,
+   "at_km": 0.289,
+   "source_ids": [
+    "osm-supplies-1",
+    "prefetch-2-2"
+   ],
+   "claims": {
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "prefetch-2-2"
+     ],
+     "value": "Chain standard Mon-Sat 06:00-22:30 (Sunday trading 08:30-20:00) on the operator's page, undated; this store's own hours not found"
+    },
+    "water_available": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Rider's 10-min supply stop in Zurmigrod at 08:00. Ride date 2026-11-27 is a Friday, so the Sunday-trading calendar does not apply. The operator's page states Mon-Sat 06:00-22:30 and adds that selected markets open shorter hours, so the 08:00 opening of this store is a lead, not settled. Two store searches returned nothing store-specific. Water was not searched separately; the quota went to hours."
+  },
+  {
+   "name": "Dino",
+   "kind": "resupply",
+   "osm_type": "way",
+   "osm_id": 396073834,
+   "at_km": 64.697,
+   "source_ids": [
+    "osm-supplies-1",
+    "prefetch-2-2"
+   ],
+   "claims": {
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "prefetch-2-2"
+     ],
+     "value": "Chain standard Mon-Sat 06:00-22:30 (Sunday trading 08:30-20:00) on the operator's page, undated; this store's own hours not found"
+    },
+    "water_available": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Rider's 10-min supply stop in Zawonia (Zawoja). The chain's standard Friday hours cover the stop, but this store's hours were not found and the operator says selected markets open shorter hours. Water was not searched separately."
+  },
+  {
+   "name": "Dino",
+   "kind": "resupply",
+   "osm_type": "way",
+   "osm_id": 1417690425,
+   "at_km": 47.969,
+   "source_ids": [
+    "osm-supplies-1",
+    "prefetch-2-2"
+   ],
+   "claims": {
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "prefetch-2-2"
+     ],
+     "value": "Chain standard Mon-Sat 06:00-22:30 (Sunday trading 08:30-20:00) on the operator's page, undated; this store's own hours not found"
+    },
+    "water_available": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Planner's sole backup for km 34.6-48.1. The brief gives no town for this store, so no store-specific search was made (see not_researched). Only the chain's standard hours apply, as a lead. Water was not searched."
+  }
+ ],
+ "sources": [],
+ "uncertainties": [
+  "Friday 27 Nov 2026 hours at the Dino stop in Zurmigrod (rider's 08:00 stop, km 0.3): only the chain's undated standard (Mon-Sat 06:00-22:30) is found, and the operator says selected markets open shorter hours, so opening by 08:00 is a lead, not settled.",
+  "Dino at km 64.7 (Zawonia, rider's stop): same position as above; the store's own hours are not found.",
+  "Dino at km 48.0 (the planner's sole backup for km 34.6-48.1): only the chain's standard hours are found; the store's own hours are unsettled and could not be searched without a town name.",
+  "Rabat convenience at km 48.1, the planner's meal stop that the ranking depends on: no opening hours were found for any Rabat shop. The chain's site publishes none and states its stores are run by franchisees, so the Friday hours are unestablished and this meal-stop dependency has no answer.",
+  "Water at the stops is not established: no source found that any of the four shop candidates sells water, and water_available was not searched separately.",
+  "The chain page (prefetch-2-2) carries no period, so it cannot confirm hours for 27 Nov; its retrieved_at is not in the brief, so it was treated as undated and not re-fetched."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Rabat sklep convenience godziny otwarcia': no opening hours for any Rabat convenience shop; results were chain-level background only.",
+   "candidate_refs": [
+    "way/311174610"
+   ]
+  },
+  {
+   "what": "Fetch https://www.rabat-detal.pl/ (chain home page, not a starting point in the brief): publishes no opening hours; links to a store locator whose store hours do not render.",
+   "candidate_refs": [
+    "way/311174610"
+   ]
+  },
+  {
+   "what": "Search 'Dino Żmigród godziny otwarcia marketu': no store-specific hours; returned chain-wide press articles, not used as the store's hours.",
+   "candidate_refs": [
+    "way/442941542"
+   ]
+  },
+  {
+   "what": "Search 'Dino Zawoja godziny otwarcia marketu': no store-specific hours; returned a New Year press article and unrelated results, not used.",
+   "candidate_refs": [
+    "way/396073834"
+   ]
+  }
+ ],
+ "not_researched": [
+  {
+   "candidate_ref": "way/1417690425",
+   "reason": "nothing_searchable"
+  }
+ ],
+ "retrievals_spent": 4,
+ "brief": "/home/emil/gpx-to-trip/runs/20261123T200022Z-single-day-alt/workers/brief-research-services-v1.json",
+ "budget_note": null
+}

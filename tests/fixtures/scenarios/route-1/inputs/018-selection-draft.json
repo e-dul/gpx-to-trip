@@ -1,0 +1,7 @@
+{
+ "variant_id": "1d-preferred",
+ "reason": "A single-day route of 64.7 km under the rider's 80 km cap: the only split is none, and every stop is the rider's own. Buffer left at the default (45 min): the profile has full elevation coverage and no stop is provisional, but the 29 km/h is the rider's flat-out average applied to 838 m of climbing with no surcharge, and the train at 17:00 is a hard deadline, so I keep the default margin rather than trimming it.",
+ "alternatives": {
+  "1d-area-based": "Same single-day split and the same rider stops; it only presents the breaks as stretches, and with every stop named by the rider there is nothing for an area to add."
+ }
+}

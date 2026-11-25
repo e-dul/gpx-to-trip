@@ -1,0 +1,7 @@
+{
+ "variant_id": "1d-preferred",
+ "reason": "Request v4: the rider's stops (two shops, meal at Rabat km 48, five palaces at 10 min and Pałac Kornów at 20, a supply stop at the end) with the long-detour palaces dropped. 1d-preferred meets the firm 17:00 (day ends 16:28 with buffer) and puts the two remaining hourly rests on viewpoints (Platforma widokowa km 24.0, an unnamed viewpoint km 42.2), as '10 min rests at attractions' asks. Buffer kept at the default 45 min: flat, fully measured route, and the finish already falls after sunset.",
+ "alternatives": {
+  "1d-area-based": "Same rider stops and times within two minutes, but the two hourly rests are stretches rather than viewpoints."
+ }
+}

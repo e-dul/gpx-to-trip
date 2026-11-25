@@ -1,0 +1,479 @@
+{
+ "format": 1,
+ "steps": [
+  {
+   "seq": 1,
+   "command": "new-run",
+   "status": "ok",
+   "argv": [
+    "new-run",
+    "--track",
+    "example/single-day.gpx",
+    "--runs-dir",
+    "{runs}"
+   ]
+  },
+  {
+   "seq": 3,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/single-day.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 10,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "example/single-day.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 13,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/005-request-v1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 23,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/014-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 24,
+   "command": "settle-stop",
+   "status": "ok",
+   "argv": [
+    "settle-stop",
+    "stop-next-stop-lake-in-bielaw-d4008a",
+    "--place",
+    "relation/1726222",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 27,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 28,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/018-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 29,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 38,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 39,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/029-amend-v2.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 40,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/030-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 41,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 42,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/032-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 43,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 46,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 47,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/036-amend-v3.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 48,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/037-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 49,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 50,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/039-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 51,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 52,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 53,
+   "command": "save-research-plan",
+   "status": "ok",
+   "place": {
+    "workers/research-plan-draft.json": "inputs/042-research-plan-draft.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/workers/research-plan-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 56,
+   "command": "save-worker-result",
+   "status": "ok",
+   "place": {
+    "workers/inbox/research-services-plan-1.json": "inputs/044-research-services-plan-1.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-services-plan-1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 61,
+   "command": "save-worker-result",
+   "status": "warning",
+   "place": {
+    "workers/inbox/research-sights-plan-1.json": "inputs/047-research-sights-plan-1.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-sights-plan-1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 62,
+   "command": "merge-research",
+   "status": "warning",
+   "argv": [
+    "merge-research",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 74,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/059-amend-v4.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 75,
+   "command": "resolve-stops",
+   "status": "warning",
+   "place": {
+    "stops/readings.json": "inputs/060-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 76,
+   "command": "settle-stop",
+   "status": "ok",
+   "argv": [
+    "settle-stop",
+    "stop-krzyzowa-km-56-5-the-pal-4ab368",
+    "--place",
+    "way/256692653",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 77,
+   "command": "propose-stages",
+   "status": "error",
+   "argv": [
+    "propose-stages",
+    "--buffer-h",
+    "0.25",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 78,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/063-amend-v5.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 79,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/064-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 80,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--buffer-h",
+    "0.1667",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 81,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/066-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 84,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft.json": "inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 85,
+   "command": "validate-plan",
+   "status": "warning",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 88,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "example/single-day.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 89,
+   "command": "save-report",
+   "status": "ok",
+   "argv": [
+    "save-report",
+    "--run",
+    "{run}"
+   ]
+  }
+ ],
+ "left_out": [
+  {
+   "seq": 72,
+   "command": "save-request",
+   "status": "error",
+   "why": "its record was not kept and cannot be rebuilt"
+  },
+  {
+   "seq": 73,
+   "command": "resolve-stops",
+   "status": "error",
+   "why": "its readings was not kept and cannot be rebuilt"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.instagram.com/cudna.kawiarnia/",
+ "recorded_at": "2026-11-23T20:56:21.574570Z",
+ "note": "An authored stand-in for 20261123T204155Z-single-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Cudna kawiarnia (@cudna.kawiarnia) • Instagram photos and videos</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-11-23T20:56:21.574570Z"
+  }
+ ]
+}

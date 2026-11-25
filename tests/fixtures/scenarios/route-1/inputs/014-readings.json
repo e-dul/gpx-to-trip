@@ -1,0 +1,44 @@
+{
+ "readings": [
+  {
+   "field": "mandatory_stops",
+   "line": "30min in Bardo to see the Town",
+   "at_km": 0.0,
+   "settlement": "Bardo",
+   "kind": "attraction",
+   "minutes": 30.0
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit",
+   "name": "Przełęcz Wilcza",
+   "category": "natural",
+   "kind": "rest",
+   "minutes": 15.0
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min",
+   "name": "Twierdza Srebrna Góra",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 30.0
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "next stop lake in Bielawa ~20min",
+   "category": "natural",
+   "settlement": "Bielawa",
+   "kind": "attraction",
+   "minutes": 20.0
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "in Świdnica when route finish ~1h to walk around before train",
+   "at_km": 64.651,
+   "settlement": "Świdnica",
+   "kind": "attraction",
+   "minutes": 60.0
+  }
+ ]
+}

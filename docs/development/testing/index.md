@@ -24,8 +24,8 @@ is built now, and in what order the rest gets built, is in PLAN.md and
 | §11 | A session started headless | [headless.md](headless.md) |
 | §12 | Isolating a trial | [isolation.md](isolation.md) |
 
-**Status (2026-11-25).** L0 (§ 2), L1's manual form (§ 6) and the shared
-graders (§ 4) exist. The rest is direction: a level marked *no* is not built.
+**Status (2026-11-25).** L0 (§ 2), L1 (§ 6) and the shared graders (§ 4)
+exist. The rest is direction: a level marked *no* is not built.
 
 ## 1. Why a check that passes is not enough
 
@@ -56,7 +56,7 @@ A runner runs a scenario and graders judge it (§ 4). A level is what is real.
 | Level | Real | Controlled | A failure means | Runs at | Built |
 |---|---|---|---|---|---|
 | L0 tool | one tool | its inputs | the code is wrong | every change (`uv run pytest`) | yes |
-| L1 workflow | every tool, the run's state | the model's and the rider's decisions, read from a script; the evidence | the tools do not compose | every change | no; § 6 is its manual form |
+| L1 workflow | every tool, the run's state | the model's and the rider's decisions, read from a script; the evidence | the tools do not compose | every change | yes (§ 6) |
 | L2a planner | the planner on a real model, the tools | the rider's message, discovery, saved worker results for research | the skill, a contract or the model is wrong | a change to one of those; a slice's close | no |
 | L2b worker | one worker on a real model | the brief | the worker's contract or model is wrong | a change to the worker, the contract, the brief or the model | no |
 | L3 smoke | the whole workflow, live | the request, the track | a handoff or a service broke, or something is wrong that no check names | an integration change; a release; exploration | as owner-driven runs |

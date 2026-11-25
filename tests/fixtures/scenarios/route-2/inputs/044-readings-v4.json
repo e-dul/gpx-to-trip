@@ -1,0 +1,75 @@
+{
+ "readings": [
+  {
+   "field": "mandatory_stops",
+   "line": "meal at the shop at km 48; make supply stop at 48km as meal",
+   "at_km": 48,
+   "category": "supplies",
+   "kind": "meal"
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "supplies in Żmigród, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each",
+   "settlement": "Żmigród",
+   "category": "supplies",
+   "kind": "resupply",
+   "minutes": 10
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "supplies in Zawonia, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each",
+   "settlement": "Zawonia",
+   "category": "supplies",
+   "kind": "resupply",
+   "minutes": 10
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "Pałac Kornów, 20 min; for shure make Pałac Kronów 20min stop instead 10min",
+   "name": "Pałac Kornów",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 20
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "Zamek w Żmigrodzie, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "name": "Zamek w Żmigrodzie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "Pałac in Rzędziszowice, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "name": "Pałac",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "Pałac rodu Haukohl, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "name": "Pałac rodu  Haukohl",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "Pałac w Skarszynie, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "name": "Pałac w Skarszynie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "supplies at the end of the route, 10 min; you can plan supplies stop at end of route ~10min is ok",
+   "at_km": 96.198,
+   "category": "supplies",
+   "kind": "resupply",
+   "minutes": 10
+  }
+ ]
+}

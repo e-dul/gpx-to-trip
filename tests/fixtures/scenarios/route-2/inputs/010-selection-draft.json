@@ -1,0 +1,7 @@
+{
+ "variant_id": "1d-preferred",
+ "reason": "A single-day route, so the variants differ only in how the breaks are placed. 1d-preferred places three of the rider's hourly 10-minute rests on attractions (Grób Powstańca Wielkopolskiego km 19.3, Ruiny Kościoła Ewangelickiego km 56.9, Pałac Kornów km 90.5), which is what '10 min rests at attractions' asks for, and ends at 15:24 with buffer, inside the firm 17:00. Buffer left at the default 45 min: the route is flat (241 m over 96 km), elevation coverage is full, nothing is provisional; the November finish close to sunset argues against trimming it.",
+ "alternatives": {
+  "1d-area-based": "Same split and clock times within minutes, but every break is a stretch rather than a place, so the rider's ask for rests at attractions is left unanswered until adjustment."
+ }
+}

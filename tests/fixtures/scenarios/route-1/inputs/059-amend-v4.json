@@ -1,0 +1,68 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "30min in Bardo to see the Town",
+   "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit",
+   "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min",
+   "next stop lake in Bielawa ~20min; 30min",
+   "Pawilon parkowy z wieżą widokową km 31.6, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Pałac w Ostroszowicach km 34.4, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Pałac Pieszyce km 44.9, outside only, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Krzyżowa km 56.5, the palace and the Berlin Wall fragment, 10 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "in Świdnica when route finish ~1h to walk around before train",
+   "In Świdnica plan 40min for a meal in town center"
+  ],
+  "spare_time_taken": [
+   {
+    "day": 1,
+    "minutes": 70.0,
+    "stated": "«In Świdnica plan 40min for a meal in town center» and «use 30min of buffers to allocate to stops along way»",
+    "lines": [
+     "In Świdnica plan 40min for a meal in town center",
+     "Pawilon parkowy z wieżą widokową km 31.6, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+     "Pałac w Ostroszowicach km 34.4, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+     "Pałac Pieszyce km 44.9, outside only, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+     "Krzyżowa km 56.5, the palace and the Berlin Wall fragment, 10 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+     "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)"
+    ],
+    "released": null
+   }
+  ]
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "Pawilon parkowy z wieżą widokową km 31.6, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)": [
+    "lets distribute extra times on shorter stops along a way between Srebrna góra and Świdnica. it will help to make plan more interesting as addition to stop you already proposed.",
+    "use 30min of buffers to allocate to stops along way",
+    "Proposed short stops, 30 min, km 20-65: km 31.6 Pawilon parkowy z wieżą widokową 5; km 34.4 Pałac w Ostroszowicach 5; km 44.9 Pałac Pieszyce (outside only) 5; km 56.5 Krzyżowa, palace + Berlin Wall fragment 10; km 63.7 Ruiny Fortu Witoszowskiego 5. Reply 'ok' to take these.",
+    "I'll take all of shorter stops, show me plan proposition"
+   ],
+   "Pałac w Ostroszowicach km 34.4, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)": [
+    "lets distribute extra times on shorter stops along a way between Srebrna góra and Świdnica. it will help to make plan more interesting as addition to stop you already proposed.",
+    "use 30min of buffers to allocate to stops along way",
+    "Proposed short stops, 30 min, km 20-65: km 31.6 Pawilon parkowy z wieżą widokową 5; km 34.4 Pałac w Ostroszowicach 5; km 44.9 Pałac Pieszyce (outside only) 5; km 56.5 Krzyżowa, palace + Berlin Wall fragment 10; km 63.7 Ruiny Fortu Witoszowskiego 5. Reply 'ok' to take these.",
+    "I'll take all of shorter stops, show me plan proposition"
+   ],
+   "Pałac Pieszyce km 44.9, outside only, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)": [
+    "lets distribute extra times on shorter stops along a way between Srebrna góra and Świdnica. it will help to make plan more interesting as addition to stop you already proposed.",
+    "use 30min of buffers to allocate to stops along way",
+    "Proposed short stops, 30 min, km 20-65: km 31.6 Pawilon parkowy z wieżą widokową 5; km 34.4 Pałac w Ostroszowicach 5; km 44.9 Pałac Pieszyce (outside only) 5; km 56.5 Krzyżowa, palace + Berlin Wall fragment 10; km 63.7 Ruiny Fortu Witoszowskiego 5. Reply 'ok' to take these.",
+    "I'll take all of shorter stops, show me plan proposition"
+   ],
+   "Krzyżowa km 56.5, the palace and the Berlin Wall fragment, 10 min (accepted: «I'll take all of shorter stops, show me plan proposition»)": [
+    "lets distribute extra times on shorter stops along a way between Srebrna góra and Świdnica. it will help to make plan more interesting as addition to stop you already proposed.",
+    "use 30min of buffers to allocate to stops along way",
+    "Proposed short stops, 30 min, km 20-65: km 31.6 Pawilon parkowy z wieżą widokową 5; km 34.4 Pałac w Ostroszowicach 5; km 44.9 Pałac Pieszyce (outside only) 5; km 56.5 Krzyżowa, palace + Berlin Wall fragment 10; km 63.7 Ruiny Fortu Witoszowskiego 5. Reply 'ok' to take these.",
+    "I'll take all of shorter stops, show me plan proposition"
+   ],
+   "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)": [
+    "lets distribute extra times on shorter stops along a way between Srebrna góra and Świdnica. it will help to make plan more interesting as addition to stop you already proposed.",
+    "use 30min of buffers to allocate to stops along way",
+    "Proposed short stops, 30 min, km 20-65: km 31.6 Pawilon parkowy z wieżą widokową 5; km 34.4 Pałac w Ostroszowicach 5; km 44.9 Pałac Pieszyce (outside only) 5; km 56.5 Krzyżowa, palace + Berlin Wall fragment 10; km 63.7 Ruiny Fortu Witoszowskiego 5. Reply 'ok' to take these.",
+    "I'll take all of shorter stops, show me plan proposition"
+   ]
+  }
+ },
+ "source": "conversation"
+}

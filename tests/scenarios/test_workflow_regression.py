@@ -1,0 +1,100 @@
+"""L1 workflow regression (testing § 2, § 6): every scenario replayed offline, then graded.
+
+Each folder in tests/fixtures/scenarios/ is a recorded run's commands, or one
+with authored steps after them, replayed through ``gpx_to_trip.cli.main``
+from its own inputs and recordings (D-100), with no network and no ``runs/``.
+A step whose status is not the recorded one, or that breaks its authored
+expectation, fails; so does any of the shared graders' properties (testing
+§ 4). A difference from the scenario's ``baseline.json`` is reported as a
+warning and fails nothing.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import warnings
+
+import pytest
+from helpers.paths import FIXTURES, REPO_ROOT
+
+from gpx_to_trip import overpass, prefetch
+
+_spec = importlib.util.spec_from_file_location(
+    "replay_scenario", REPO_ROOT / "scripts" / "replay_scenario.py"
+)
+replay_scenario = importlib.util.module_from_spec(_spec)
+sys.modules["replay_scenario"] = replay_scenario
+_spec.loader.exec_module(replay_scenario)
+grade_run = replay_scenario.grade_run
+
+SCENARIOS = sorted(path.parent for path in (FIXTURES / "scenarios").glob("*/scenario.json"))
+
+
+class BaselineDifference(UserWarning):
+    """A scenario's figures differ from its tracked baseline: reported, never failed."""
+
+
+@pytest.fixture
+def no_network(monkeypatch):
+    def refused(*args, **kwargs):
+        raise AssertionError("a request was sent")
+
+    monkeypatch.setattr(overpass.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(prefetch.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+
+
+@pytest.mark.parametrize("scenario", SCENARIOS, ids=[path.name for path in SCENARIOS])
+def test_the_scenario_replays_as_recorded_and_its_properties_hold(scenario, tmp_path, no_network):
+    replayed = replay_scenario.replay(scenario, tmp_path)
+
+    mismatched = [
+        f"{s['seq']} {s['command']}: recorded {s['recorded']}, now {s['status']}"
+        + (f"; {', '.join(s['broken'])} ({s['why']})" if s["broken"] else "")
+        + f": {s['message'][:200]}"
+        for s in replayed.mismatched
+    ]
+    assert not mismatched, "\n".join(mismatched)
+    definition = grade_run.load_scenario(scenario / "scenario.json")
+    failed = [
+        f"{o.property}: {o.message}"
+        for o in grade_run.grade(replayed.run, definition["record"], scenario=definition)
+        if o.outcome == "fail"
+    ]
+    assert not failed, "\n".join(failed)
+    baseline = scenario / "baseline.json"
+    if baseline.is_file():
+        found = replay_scenario.differences(
+            json.loads(baseline.read_text(encoding="utf-8")), replay_scenario.figures(replayed)
+        )
+        if found:
+            warnings.warn(
+                f"{scenario.name} differs from its baseline: " + "; ".join(found[:10]),
+                BaselineDifference,
+                stacklevel=1,
+            )
+
+
+@pytest.mark.parametrize("scenario", SCENARIOS, ids=[path.name for path in SCENARIOS])
+def test_a_scenario_names_no_recorded_run_and_holds_no_contact(scenario):
+    """It reads its own folder and the recordings, never runs/, and keeps no contact (testing § 8)."""
+    for path in scenario.rglob("*.json"):
+        text = path.read_text(encoding="utf-8")
+        if path.name == "script.json":
+            for step in json.loads(text)["steps"]:
+                assert not [a for a in step["argv"] if a.startswith("runs/")], (path, step["seq"])
+        assert not replay_scenario_contacts(text), path
+
+
+def replay_scenario_contacts(text: str) -> list[str]:
+    extract = sys.modules.get("extract_scenario")
+    if extract is None:
+        spec = importlib.util.spec_from_file_location(
+            "extract_scenario", REPO_ROOT / "scripts" / "extract_scenario.py"
+        )
+        extract = importlib.util.module_from_spec(spec)
+        sys.modules["extract_scenario"] = extract
+        spec.loader.exec_module(extract)
+    return extract.EMAIL.findall(text) + extract.PHONE.findall(text)

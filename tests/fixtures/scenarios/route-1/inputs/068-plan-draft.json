@@ -1,0 +1,21 @@
+{
+ "title": "Bardo to Świdnica, Saturday 28 November 2026",
+ "route_summary_path": "runs/20261123T204155Z-single-day/route/profile-single-day.json",
+ "assumptions": [
+  "Time zone Europe/Warsaw: the route is in Poland and the rider named no zone.",
+  "Riding time is the rider's stated 19 km/h average over the whole route, with no extra time for the 838 m of climbing: the rider's own average is taken to include their hills.",
+  "Rest beyond the rider's own stops follows the project's effort model; its midday meal mark is held by the rider's 30-min lake stop.",
+  "Buffer 10 min, on the rider's word: 30 min of the default 45 went to short stops and 5 more were trimmed to keep the day inside 16:40; the 20 min to the station is the rider's own margin.",
+  "The fortress stop is a walk around the outside and a snack: the inside is by guided tour only, and no tour fits the 30 min.",
+  "The 20 min from the end of the route to the train is the rider's own figure; the station's distance was not measured."
+ ],
+ "open_questions": [],
+ "verification_tasks": [
+  "Check the weather forecast for Saturday 28 November 2026 (not checked by this plan).",
+  "Twierdza Srebrna Góra: confirm the season hours (1 Nov-31 Mar 10:00-17:00, operator page with no year) and, if a tour is wanted, its length and the 11:00 start.",
+  "Kościół Pokoju, Świdnica: confirm the November Saturday hours (09:00-16:30 is a 2024 article, the operator's page gives none) - <email>, <phone>.",
+  "Przystań. Tu at Jezioro Bielawskie: whether it is open on 28 November; carry food regardless.",
+  "Choose a place for the 40-min meal in Świdnica town centre; no candidate was confirmed.",
+  "Check the train time from Świdnica and the station's distance from the town centre."
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Pa%C5%82ac_w_Ostroszowicach",
+ "recorded_at": "2026-11-23T20:56:07.816043Z",
+ "note": "An authored stand-in for 20261123T204155Z-single-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Pałac w Ostroszowicach\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-11-23T20:56:07.816043Z"
+  }
+ ]
+}

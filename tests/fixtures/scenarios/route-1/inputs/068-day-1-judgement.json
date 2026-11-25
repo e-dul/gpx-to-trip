@@ -1,0 +1,16 @@
+{
+ "date": "2026-11-28",
+ "assumptions": [
+  "Riding at the rider's 19 km/h average with no climbing surcharge; the climbs at km 8-12 and km 17-20 are where a slower pace would eat the 10-min buffer first.",
+  "Short historic stops are looks from outside, at the minutes the rider accepted; none is a visit inside."
+ ],
+ "uncertainties": [
+  "Whether the lakeside café Przystań. Tu is open on 28 November: no source states its hours.",
+  "Kościół Pokoju's November opening hours are a lead from a 2024 article, not confirmed by the operator.",
+  "Twierdza Srebrna Góra's season table carries no year; the length of a guided tour is not stated by any source.",
+  "Pałac Pieszyce: one 2020 user review says it is private, exterior only; Ostroszowice and Krzyżowa palaces' access is unknown.",
+  "No source found for the viewing pavilion (km 31.6) or the Witoszów fort ruins (km 63.7); they are known only from the map."
+ ],
+ "boundary_reason": "Single-day route: the day ends at the route's end in Świdnica, where the rider walks and eats before the 17:00 train.",
+ "provisional": false
+}

@@ -1,0 +1,480 @@
+"""A recorded run as an L1 scenario: its commands, each step's input, and stand-ins.
+
+    uv run python scripts/extract_scenario.py runs/RUN --out tests/fixtures/scenarios/ID
+        --recordings tests/fixtures/recordings/ROUTE [--id ID]
+
+Testing § 6 made a script. Reads a run's event log up to its first
+`run_closed` (D-47) and writes, into OUT:
+
+- `script.json`: one step per call, its argv with placeholders (`{repo}`,
+  `{runs}`, `{run}`, `{inputs}`) and the status the run recorded; the calls
+  left out, each with why. Notes, reads (`query-*`) and the close are left out:
+  they change nothing a later step reads.
+- `inputs/`: each step's file inputs. A file the call read is used as it is
+  where it was not written after the call; otherwise it is rebuilt from the
+  document the call wrote: a request amendment from the difference between two
+  request versions, readings from the stop candidates, a selection, an
+  adjustment, a plan draft and its judgements from the plan version. A worker's
+  result is its inbox file, never edited (D-96). A call whose input was neither
+  kept nor rebuildable -- a refused attempt -- is left out.
+- `recordings/`: the prefetch's answers as authored stand-ins (D-100): a page's
+  title and no text, a Wikipedia summary's title, a Wikidata entity's sitelink,
+  and each failure as it failed. No third party's page is kept, and every
+  input has its email addresses and phone numbers replaced (`scrubbed`).
+- `scenario.json` (testing § 8), naming the run, the package and the
+  recordings it reads.
+
+The fixture holds the rider's words (requests, readings, drafts) and what
+research found: the owner approves it before its first commit (testing § 8).
+Exit codes: 0 written; 1 nothing written, the reason on stderr.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+import urllib.parse
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from gpx_to_trip.cli import app
+from gpx_to_trip.models import CandidateRanking
+from gpx_to_trip.prefetch import chosen, ranking_lang, references
+from gpx_to_trip.recorded import recording, recording_name
+
+LEFT_OUT = {"append-note", "close-run", "schema"}
+SELECTION_KEYS = ("variant_id", "reason", "alternatives")
+ADJUSTMENT_KEYS = ("adjustments",)
+PLAN_DRAFT_KEYS = (
+    "title",
+    "assumptions",
+    "open_questions",
+    "verification_tasks",
+    "route_summary_path",
+    "unresolved_stops",
+)
+JUDGEMENT_KEYS = (
+    "date",
+    "assumptions",
+    "uncertainties",
+    "overnight",
+    "boundary_reason",
+    "provisional",
+)
+RECORD_MAPS = ("stated", "assumed", "derived")
+HTTP_STATUS = re.compile(r"HTTP Error (\d{3}):? ?(.*)$")
+# Contact details a fixture does not keep (testing § 8), whoever they belong to.
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+PHONE = re.compile(r"\+\d{2}[\d \-]{7,}\d|\b\d{3}[ -]\d{3}[ -]\d{3}\b")
+
+
+def scrubbed(value: Any) -> Any:
+    """``value`` with every email address and phone number replaced by a placeholder."""
+    if isinstance(value, dict):
+        return {k: scrubbed(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [scrubbed(v) for v in value]
+    if isinstance(value, str):
+        return PHONE.sub("<phone>", EMAIL.sub("<email>", value))
+    return value
+
+
+# A document a call wrote is written within its duration; the log's clock and
+# the manifest's are the same machine's.
+SLACK = timedelta(milliseconds=50)
+
+
+def _instant(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+class Recorded:
+    """The run read once: its rows, its calls up to the close, and its files."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+        self.rows = self.manifest.get("documents") or []
+        self.calls: list[dict] = []
+        for line in (path / "events.jsonl").read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            event = json.loads(line)
+            if event.get("kind") == "run_closed":
+                break
+            if event.get("kind") == "tool_call":
+                self.calls.append(event)
+
+    def json(self, relative: str) -> Any:
+        return json.loads((self.path / relative).read_text(encoding="utf-8"))
+
+    def written(self, call: dict) -> list[dict]:
+        """The rows the call wrote, by the time each was written."""
+        end = _instant(call["ts"])
+        start = end - timedelta(milliseconds=call.get("duration_ms") or 0)
+        return [r for r in self.rows if start - SLACK <= _instant(r["written_at"]) <= end + SLACK]
+
+    def wrote(self, call: dict, kind: str) -> dict | None:
+        return next((r for r in self.written(call) if r["kind"] == kind), None)
+
+    def previous(self, row: dict) -> dict | None:
+        """The version before ``row`` of the same kind."""
+        older = [r for r in self.rows if r["kind"] == row["kind"] and r["number"] < row["number"]]
+        return max(older, key=lambda r: r["number"]) if older else None
+
+    def as_read(self, relative: str, call: dict) -> bool:
+        """Whether the file is as the call read it: not written after the call ended."""
+        path = self.path / relative
+        if not path.is_file():
+            return False
+        modified = datetime.fromtimestamp(path.stat().st_mtime).astimezone()
+        return modified <= _instant(call["ts"]) + SLACK
+
+
+def _keep(document: dict, keys: tuple[str, ...]) -> dict:
+    return {key: document[key] for key in keys if key in document and document[key] is not None}
+
+
+def amendment(old: dict, new: dict) -> dict:
+    """What ``save-request --amend`` takes to turn ``old`` into ``new``: the fields that changed."""
+    out: dict[str, Any] = {
+        "request": {k: v for k, v in new["request"].items() if old["request"].get(k) != v}
+    }
+    for name in RECORD_MAPS:
+        changed = {
+            k: v for k, v in (new.get(name) or {}).items() if (old.get(name) or {}).get(k) != v
+        }
+        if changed:
+            out[name] = changed
+    quotes = {}
+    for field, lines in (new.get("quotes") or {}).items():
+        before = (old.get("quotes") or {}).get(field) or {}
+        changed = {line: q for line, q in lines.items() if before.get(line) != q}
+        if changed:
+            quotes[field] = changed
+    if quotes:
+        out["quotes"] = quotes
+    for name in ("released", "replaces"):
+        if new.get(name):
+            out[name] = new[name]
+    if new.get("open_questions") != old.get("open_questions"):
+        out["open_questions"] = new.get("open_questions") or []
+    if new.get("source"):
+        out["source"] = new["source"]
+    return out
+
+
+def _rebuilt(run: Recorded, call: dict, dest: str, index: int) -> dict | None:
+    """A call's file input rebuilt from what the call wrote, or None where it cannot be."""
+    command = call["command"]
+    if command == "save-request":
+        row = run.wrote(call, "request-record")
+        if row is None:
+            return None
+        record = run.json(row["path"])
+        if not call["args"].get("amend"):
+            return record
+        older = run.previous(row)
+        return None if older is None else amendment(run.json(older["path"]), record)
+    if command == "resolve-stops":
+        row = run.wrote(call, "stop-candidates")
+        if row is None:
+            return None
+        readings = [
+            {k: v for k, v in c["reading"].items() if v not in (None, [])}
+            for c in run.json(row["path"])["candidates"]
+        ]
+        return {"readings": readings}
+    if command in ("select-variant", "adjust-variant"):
+        kind, keys = (
+            ("selection", SELECTION_KEYS)
+            if command == "select-variant"
+            else ("adjustment", ADJUSTMENT_KEYS)
+        )
+        row = run.wrote(call, kind)
+        return None if row is None else _keep(run.json(row["path"]), keys)
+    if command == "save-plan":
+        row = run.wrote(call, "plan")
+        if row is None:
+            return None
+        plan = run.json(row["path"])
+        if dest == "plan":
+            return _keep(plan, PLAN_DRAFT_KEYS)
+        return _keep(plan["days"][index], JUDGEMENT_KEYS)
+    return None
+
+
+def _file_arguments(parser: argparse.ArgumentParser, command: str) -> set[str]:
+    """The arguments of a command that name a file it reads."""
+    return {
+        "save-request": {"record"},
+        "resolve-stops": {"readings"},
+        "save-stop-candidates": {"candidates"},
+        "select-variant": {"selection"},
+        "adjust-variant": {"adjustment"},
+        "save-research-plan": {"plan"},
+        "save-worker-result": {"result"},
+        "save-plan": {"plan", "judgement"},
+    }.get(command, set())
+
+
+def _subparsers() -> dict[str, argparse.ArgumentParser]:
+    parser = app._build_parser()
+    action = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    return action.choices
+
+
+class Extraction:
+    def __init__(self, run: Recorded, out: Path):
+        self.run = run
+        self.out = out
+        self.inputs = out / "inputs"
+        self.subparsers = _subparsers()
+        self.prefix = f"runs/{run.path.name}/"
+
+    def _input(self, number: int, name: str, document: Any) -> str:
+        self.inputs.mkdir(parents=True, exist_ok=True)
+        target = self.inputs / f"{number:03d}-{name}"
+        target.write_text(
+            json.dumps(scrubbed(document), ensure_ascii=False, indent=1) + "\n", "utf-8"
+        )
+        return f"inputs/{target.name}"
+
+    def _file(self, call: dict, number: int, dest: str, value: str, index: int, step: dict) -> str:
+        """The placeholder argv value for a file input, its content placed for the runner."""
+        inside = value.startswith(self.prefix)
+        relative = value[len(self.prefix) :] if inside else None
+        if call["command"] == "save-worker-result" and relative is not None:
+            # A worker's own result, never edited (D-96): kept as it is.
+            content = self.run.json(relative)
+        elif relative is not None and self.run.as_read(relative, call):
+            content = self.run.json(relative)
+        else:
+            content = _rebuilt(self.run, call, dest, index)
+            if content is None:
+                raise LookupError(f"its {dest} was not kept and cannot be rebuilt")
+        source = self._input(number, Path(value).name, content)
+        if relative is not None:
+            step.setdefault("place", {})[relative] = source
+            return "{run}/" + relative
+        return "{scenario}/" + source
+
+    def step(self, number: int, call: dict) -> dict:
+        command = call["command"]
+        args = dict(call.get("args") or {})
+        parser = self.subparsers[command]
+        files = _file_arguments(parser, command)
+        step: dict[str, Any] = {"seq": call["seq"], "command": command, "status": call["status"]}
+        positional: list[str] = []
+        options: list[str] = []
+        for action in parser._actions:
+            dest = action.dest
+            if dest in ("help", "field"):
+                continue
+            if dest == "run" and command != "new-run":
+                (options if action.option_strings else positional).extend(
+                    ["--run", "{run}"] if action.option_strings else ["{run}"]
+                )
+                continue
+            if command == "new-run" and dest == "runs_dir":
+                options += ["--runs-dir", "{runs}"]
+                continue
+            value = args.get(dest)
+            if value is None:
+                continue
+            values = value if isinstance(value, list) else [value]
+            rendered = []
+            for index, item in enumerate(values):
+                if dest in files:
+                    rendered.append(self._file(call, number, dest, str(item), index, step))
+                elif isinstance(item, str) and item.startswith(self.prefix):
+                    rendered.append("{run}/" + item[len(self.prefix) :])
+                else:
+                    rendered.append(item if isinstance(item, str) else json.dumps(item))
+            if action.option_strings:
+                flag = action.option_strings[-1]
+                if action.nargs == 0:
+                    if value != action.default:
+                        negative = [o for o in action.option_strings if o.startswith("--no-")]
+                        options.append(negative[0] if value is False and negative else flag)
+                elif value != action.default or action.required:
+                    for item in rendered:
+                        options += [flag, item]
+            else:
+                positional += rendered
+        step["argv"] = [command, *positional, *options]
+        return step
+
+    def stand_ins(self) -> int:
+        """The prefetch's answers as authored stand-ins, keyed as each call requested them."""
+        made: dict[str, dict] = {}
+        for row in self.run.rows:
+            if row["kind"] != "prefetch":
+                continue
+            document = self.run.json(row["path"])
+            ranking = CandidateRanking.model_validate(self.run.json(document["ranking"]))
+            lang = ranking_lang(ranking)
+            picked, _ = chosen(ranking, lang, document["limit"])
+            requests: list[tuple[str, str]] = []
+            for place in picked:
+                for kind, url in references(place, lang):
+                    if url not in [u for _, u in requests]:
+                        requests.append((kind, url))
+            fetches: list[dict] = []
+            for entry in document["fetched"]:
+                if not fetches or fetches[-1]["source_id_or_url"] != (
+                    entry["source_id"] or entry["url"]
+                ):
+                    fetches.append(
+                        {**entry, "source_id_or_url": entry["source_id"] or entry["url"]}
+                    )
+            if len(fetches) != len(requests):
+                raise ValueError(
+                    f"{row['path']}: {len(fetches)} fetches recorded, {len(requests)} references "
+                    "in its ranking"
+                )
+            fetched_at = {s["id"]: s.get("retrieved_at") for s in document["sources"]}
+            for (kind, url), fetch in zip(requests, fetches, strict=True):
+                when = fetched_at.get(fetch["source_id"]) or document["created_at"]
+                for key, attempt in _stand_in(kind, url, fetch, when):
+                    made[key] = recording(
+                        "prefetch",
+                        key,
+                        [attempt],
+                        recorded_at=when,
+                        note=f"An authored stand-in for {self.run.path.name} {row['path']}.",
+                    )
+        directory = self.out / "recordings"
+        directory.mkdir(parents=True, exist_ok=True)
+        for key, item in made.items():
+            path = directory / recording_name("prefetch", key)
+            path.write_text(json.dumps(item, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        return len(made)
+
+
+def _stand_in(kind: str, url: str, fetch: dict, when: str) -> list[tuple[str, dict]]:
+    """The requests one fetch made, each with an authored answer of the same outcome."""
+    out: list[tuple[str, dict]] = []
+    if url.startswith("wikidata:"):
+        _, lang, entity_url = url.split(":", 2)
+        error = fetch.get("error") or ""
+        if "no " in error and "Wikipedia article" in error:
+            entity = {"entities": {"Q0": {"sitelinks": {}}}}
+        else:
+            title = urllib.parse.unquote(fetch["url"].rsplit("/", 1)[-1]).replace("_", " ")
+            entity = {"entities": {"Q0": {"sitelinks": {f"{lang}wiki": {"title": title}}}}}
+        out.append(
+            (
+                entity_url,
+                {
+                    "status": 200,
+                    "content_type": "application/json",
+                    "body": json.dumps(entity, ensure_ascii=False),
+                    "fetched_at": when,
+                },
+            )
+        )
+        if not entity["entities"]["Q0"]["sitelinks"]:
+            return out
+        url = fetch["url"]
+    if not fetch["ok"]:
+        status = HTTP_STATUS.search(fetch.get("error") or "")
+        failed = (
+            {"status": int(status[1]), "reason": status[2]}
+            if status
+            else {"error": fetch.get("error") or "lost"}
+        )
+        out.append((url, failed))
+        return out
+    title = fetch.get("title") or ""
+    if kind == "wikipedia":
+        body = json.dumps(
+            {"title": title, "extract": "An authored stand-in: the summary is not kept."},
+            ensure_ascii=False,
+        )
+        out.append(
+            (
+                url,
+                {
+                    "status": 200,
+                    "content_type": "application/json",
+                    "body": body,
+                    "fetched_at": when,
+                },
+            )
+        )
+    else:
+        body = (
+            f"<html><head><title>{title}</title></head><body><p>An authored stand-in: "
+            "the page is not kept.</p></body></html>"
+        )
+        out.append(
+            (url, {"status": 200, "content_type": "text/html", "body": body, "fetched_at": when})
+        )
+    return out
+
+
+def extract(run_path: Path, out: Path, recordings: str, scenario_id: str) -> dict:
+    run = Recorded(run_path)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    extraction = Extraction(run, out)
+    steps, left_out = [], []
+    for number, call in enumerate(run.calls, start=1):
+        command = call["command"]
+        if command in LEFT_OUT or command.startswith("query-"):
+            continue
+        try:
+            steps.append(extraction.step(number, call))
+        except LookupError as reason:
+            left_out.append(
+                {
+                    "seq": call["seq"],
+                    "command": command,
+                    "status": call["status"],
+                    "why": str(reason),
+                }
+            )
+    stand_ins = extraction.stand_ins()
+    script = {"format": 1, "steps": steps, "left_out": left_out}
+    (out / "script.json").write_text(
+        json.dumps(script, ensure_ascii=False, indent=1) + "\n", "utf-8"
+    )
+    scenario = {
+        "format": 1,
+        "id": scenario_id,
+        "level": "L1",
+        "record": "driven",
+        "description": f"The commands of {run.path.name}, replayed offline.",
+        "track": run.manifest["inputs"]["track"],
+        "source": {"run_id": run.manifest["run_id"], "tool_version": run.manifest["tool_version"]},
+        "state": {"cut": "run_closed", "recordings": [recordings, "{scenario}/recordings"]},
+        "script": "script.json",
+    }
+    (out / "scenario.json").write_text(json.dumps(scenario, indent=1) + "\n", "utf-8")
+    return {"steps": len(steps), "left_out": left_out, "stand_ins": stand_ins}
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("run", type=Path)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--recordings", required=True, help="The route's Overpass recordings.")
+    parser.add_argument("--id", default=None)
+    args = parser.parse_args(argv)
+    try:
+        made = extract(args.run, args.out, args.recordings, args.id or args.out.name)
+    except (OSError, ValueError, KeyError) as error:
+        print(f"extract_scenario: {error!r}", file=sys.stderr)
+        return 1
+    print(json.dumps(made, ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

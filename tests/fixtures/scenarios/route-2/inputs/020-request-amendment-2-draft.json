@@ -1,0 +1,50 @@
+{
+ "request": {
+  "preferences": {
+   "declined_places": [
+    "node/1946149178"
+   ],
+   "stop_preferences": [
+    "I prefer time outside and activity instead of guided tours",
+    "I hope we can squeeze in many small stops for attractions",
+    "propose more short stops or pass by between other stops"
+   ]
+  },
+  "mandatory_stops": [
+   "meal at the shop at km 48; make supply stop at 48km as meal",
+   "supplies in Żmigród, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each",
+   "supplies in Zawonia, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each",
+   "Pałac Kornów, 20 min; for shure make Pałac Kronów 20min stop instead 10min"
+  ]
+ },
+ "stated": {
+  "preferences.declined_places": "1 drop Grób Powstańca Wielkopolskiego as stop"
+ },
+ "open_questions": [],
+ "quotes": {
+  "preferences.stop_preferences": {
+   "propose more short stops or pass by between other stops": [
+    "Q: Your 10-min rests come to 30 min of breaks against the effort model's ~46 min; is that fine, or longer rests?",
+    "5. Ithanks, lets check that again after my corrections - propose more short stops or pass by between other stops"
+   ]
+  },
+  "mandatory_stops": {
+   "meal at the shop at km 48; make supply stop at 48km as meal": [
+    "Q: No café or restaurant from km 24.6 to km 81.1: early lunch at km 24.5, late lunch at Bar pod lipą km 81.1, shop snacks at Węgrów km 72.5, or snacks you carry? / No shop km 22.3-48.0: carry enough or a stop before?",
+    "2. make supply stop at 48km as meal"
+   ],
+   "supplies in Żmigród, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each": [
+    "Q: No shop between km 22.3 and km 48.0: will you carry enough, or want a stop before it?",
+    "3 get supplies in Zawoja and Żmigród - assume 10min stop for each"
+   ],
+   "supplies in Zawonia, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each": [
+    "Q: No shop between km 22.3 and km 48.0: will you carry enough, or want a stop before it?",
+    "3 get supplies in Zawoja and Żmigród - assume 10min stop for each"
+   ],
+   "Pałac Kornów, 20 min; for shure make Pałac Kronów 20min stop instead 10min": [
+    "Q: About 95 min of room before 17:00 - fill it with attraction stops, and how many minutes?",
+    "4. yes, I think we can pick something from list after research, for shure make Pałac Kronów 20min stop instead 10min"
+   ]
+  }
+ }
+}

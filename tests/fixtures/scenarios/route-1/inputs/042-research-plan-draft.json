@@ -1,0 +1,98 @@
+{
+ "day": 1,
+ "from_km": 0,
+ "to_km": 64.651,
+ "topics": [
+  {
+   "name": "Historic places and the rider's fortress",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 183552969,
+     "selected_by": "rider",
+     "note": "The rider's own 30-min stop (walk around, snack). Is the fortress grounds/Donżon open on Saturday 28 Nov around 10:46-11:16, and what does a visit or tour take? Below the ranking's top: taken because it is the rider's stop."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 169602541,
+     "note": "Bardo basilica, inside the rider's 30-min town walk at the start (09:00)."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 125010208,
+     "note": "Hanging railway viaduct by the route at km 16; a pass-by sight for the rider (max 5 min)."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 975471689,
+     "note": "WWI memorial in Srebrna Góra, pass-by."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 633711531,
+     "note": "Park pavilion with viewing tower, pass-by."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1107414121,
+     "note": "Historic palace, pass-by."
+    },
+    {
+     "osm_type": "relation",
+     "osm_id": 6234891,
+     "note": "Fortified manor in Bielawa near the lake stop; rider accepted it in place of Esplanada Fortu Rogowego (rank 4), which is part of the fortress the rider already visits."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 127477979,
+     "note": "Historic palace, pass-by."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 256692653,
+     "note": "Krzyżowa palace/estate, historic; pass-by."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 13275356762,
+     "note": "Ruins of a fort just before Świdnica, pass-by."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 257204676,
+     "note": "Kościół Pokoju (UNESCO) in Świdnica, 630 m off the end, for the rider's 1-h town walk; taken over the cluster's representative (Stara synagoga) because it is the town's best-known historic site. Hours on Saturday afternoon and visit length matter."
+    }
+   ]
+  },
+  {
+   "name": "Food at the lake and in Świdnica",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 7651466474,
+     "note": "Lakeside café at Jezioro Bielawskie; the 30-min lake stop holds the day's meal mark (12:23)."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 2878277964,
+     "note": "Meal candidate for the rider's 40-min meal in Świdnica town centre (~15:11)."
+    }
+   ]
+  }
+ ],
+ "notes": "Left out of sights: Sitarz (rank 2, a peak, not historic), Esplanada Fortu Rogowego (rank 4, part of the fortress the rider already stops at), Interaktywne Centrum Poszanowania Energii (rank 8, not historic), Krzyż pokutny (rank 10, declined by the rider). The rider wants historic places mentioned as pass-bys, at most 5 min, not planned as stops."
+}

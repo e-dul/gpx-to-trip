@@ -1,0 +1,426 @@
+{
+ "worker": "research-sights",
+ "task": "Identity, access, hours and visit minutes on 2026-11-28 for the brief's 11 candidates, quota 12, cap 4.",
+ "candidates": [
+  {
+   "name": "Twierdza Srebrna Góra",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 183552969,
+   "at_km": 19.576,
+   "source_ids": [
+    "research-sights-1-fortress-wiki",
+    "research-sights-1-fortress-operator-bilety"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-fortress-wiki"
+     ],
+     "value": "Former Prussian fortress (1765–1777) near Srebrna Góra; listed historic monument"
+    },
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-fortress-operator-bilety"
+     ],
+     "value": "Open daily all year except Easter Sunday, 1 Nov and 24–25 Dec; visits by guided tour at listed times"
+    },
+    "hours": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-fortress-operator-bilety"
+     ],
+     "value": "1 Nov–31 Mar 10:00–17:00; guided tour starts 10:20, 11:00, 12:00, 13:00, 14:00, 15:00, 15:50"
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Rider's 30-min stop 10:46–11:16 contains one guided tour start (11:00); the next is 12:00. The operator gives no tour or visit length. Visit forms: the operator's page lists only guided tours; no unguided form, and no grounds walk, is stated. Wikipedia mentions a viewpoint from the Donżon top, but whether it is reachable without a tour is not established. Prices 1 Nov–31 Mar: normal 58 zł, reduced 48 zł, family 2+2 200 zł; children under 4 free; groups of 20+ need advance booking (58/48 zł). Hours tables carry no year; the 28 Nov date falls in the 1 Nov–31 Mar season.",
+   "uncertainty": "Visit length unknown from any operator or authority page. A search summary quoted 1.5–2 h for a guided visit, but no page carrying that figure was opened, so it is not recorded as a finding."
+  },
+  {
+   "name": "Kościół Pokoju w Świdnicy",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 257204676,
+   "at_km": 64.651,
+   "source_ids": [
+    "research-sights-1-pokoju-site",
+    "research-sights-1-pokoju-se",
+    "osm-attraction-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-pokoju-site"
+     ],
+     "value": "Church of Peace, Świdnica (UNESCO), Protestant; operator calls it the largest wooden Baroque church, built 1656–1657"
+    },
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-pokoju-site",
+      "research-sights-1-pokoju-se"
+     ],
+     "value": "Operator site has a visit (zwiedzanie) section with email and phone for visit questions; no public entry terms on that page; a 2024 article says open to visitors in November"
+    },
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "osm-attraction-1",
+      "research-sights-1-pokoju-se"
+     ],
+     "value": "Mapped Apr–Oct Mo–Sa 09:00–18:00, Su 11:30–18:00; a 2024 article gives November Mo–Sa 09:00–16:30, Su and holidays 12:00–16:30; operator page gives no hours"
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Saturday 28 Nov would fall in the article's November Mon–Sat window if it holds; the mapped Apr–Oct tag would put the church closed. These conflict and the operator's own page is silent, so the hours are a lead to close by phone. Operator contacts from its page: <email> and tel. <phone>. Visit forms: an interior visit under zwiedzanie; whether it is self-guided or a tour is not stated on the operator page. Cluster centre: the walkable core of Świdnica was not researched; quota went to this representative.",
+   "uncertainty": "Hours conflict (OSM Apr–Oct against the 2024 article's November hours). A search summary also reported winter hours on an English operator page (Mo–Sa 10–15, Su 12–15) that was not opened and is not relied on. Visit length not stated by any source."
+  },
+  {
+   "name": "Bazylika Nawiedzenia NMP w Bardzie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 169602541,
+   "at_km": 0.426,
+   "source_ids": [
+    "prefetch-3-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-3-1"
+     ],
+     "value": "Cistercian-era church over the Nysa Kłodzka, built 1686–1704; Metropolitan Marian Sanctuary and minor basilica"
+    },
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "A working church and sanctuary, so access presumably follows services; no operator or parish hours were found. The parish site was named in a search summary but not opened; contacting the parish is the way to settle hours. Visit length not priced by any source.",
+   "uncertainty": "Searched once for hours with no result; not_found means searched and nothing said, not that the church is closed."
+  },
+  {
+   "name": "Pałac w Pieszycach",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 127477979,
+   "at_km": 44.943,
+   "source_ids": [
+    "research-sights-1-pieszyce-komoot"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-pieszyce-komoot"
+     ],
+     "value": "Three-winged late Renaissance palace built 1615–1617 by Friedrich von Gellhorn; walled and moated in 1643"
+    },
+    "access": {
+     "status": "contradicted",
+     "source_ids": [
+      "research-sights-1-pieszyce-komoot"
+     ],
+     "value": "Private ownership, no entry; seen only from outside, per a 2020 user review"
+    },
+    "hours": {
+     "status": "not_applicable",
+     "source_ids": [
+      "research-sights-1-pieszyce-komoot"
+     ],
+     "value": "Exterior only from the road; no visit to hold hours for"
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Visit forms: exterior only, per the review. No official source found on the ownership or any open day. Ostroszowice palace is a nearby alternative in the brief but is a separate candidate.",
+   "uncertainty": "The access contradiction rests on one crowd-sourced review seen in a search summary; it is a lead until an official source settles it. The review page itself was not opened."
+  },
+  {
+   "name": "Pałac w Ostroszowicach",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 1107414121,
+   "at_km": 34.359,
+   "source_ids": [
+    "prefetch-3-4"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-3-4"
+     ],
+     "value": "Historic palace in Ostroszowice village, Dzierżoniów commune, Lower Silesia"
+    },
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Not searched: quota spent on the first round and on higher-ranked candidates. Here not_found on access, hours and visit_minutes means unsearched, not searched and empty. Visit forms not established.",
+   "uncertainty": "Access, hours and visit length unknown."
+  },
+  {
+   "name": "Dwór w Bielawie (Pałac Sandreczkich)",
+   "kind": "attraction",
+   "osm_type": "relation",
+   "osm_id": 6234891,
+   "at_km": 41.427,
+   "source_ids": [
+    "prefetch-3-20"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-3-20"
+     ],
+     "value": "Historic manor in Bielawa, originally a fortified manor of 1592; also named Pałac Sandreczkich in OSM"
+    },
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Not searched: quota spent. Here not_found on access, hours and visit_minutes means unsearched, not searched and empty. Visit forms not established.",
+   "uncertainty": "Access, hours and visit length unknown."
+  },
+  {
+   "name": "Pałac w Krzyżowej",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 256692653,
+   "at_km": 56.491,
+   "source_ids": [
+    "prefetch-3-5"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-3-5"
+     ],
+     "value": "Historic palace in Krzyżowa village, Świdnica commune, on the Piława river"
+    },
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Not searched: quota spent. Here not_found on access, hours and visit_minutes means unsearched, not searched and empty. Visit forms not established. Cluster centre (km 56–57) walkable core not researched.",
+   "uncertainty": "Access, hours and visit length unknown; a booking condition, if any, is not established."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-fortress-wiki",
+   "title": "Twierdza Srebrna Góra",
+   "publisher": "Wikipedia (pl)",
+   "url": "https://pl.wikipedia.org/wiki/Twierdza_Srebrna_Góra",
+   "retrieved_at": "2026-11-23T21:01:00Z",
+   "applies_to": null,
+   "claim": "identity of Twierdza Srebrna Góra",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Gives no opening hours, tour or visit forms; crowd-edited encyclopedia.",
+   "candidate_refs": [
+    "way/183552969"
+   ]
+  },
+  {
+   "id": "research-sights-1-fortress-operator-bilety",
+   "title": "Bilety i godziny otwarcia (tickets and opening hours)",
+   "publisher": "Twierdza Srebrna Góra (forty.pl)",
+   "url": "https://forty.pl/odwiedz-nas/bilety-godziny/",
+   "retrieved_at": "2026-11-23T21:14:00Z",
+   "applies_to": "1 Nov–31 Mar season table (no year stated); 28 Nov 2026 falls in it",
+   "claim": "access and hours of the fortress, guided tour times, ticket prices",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Tables are dated by season, not year. No tour or visit duration stated. Page footer shows ©2026.",
+   "candidate_refs": [
+    "way/183552969"
+   ]
+  },
+  {
+   "id": "research-sights-1-pieszyce-komoot",
+   "title": "Pałac Pieszyce (komoot highlight)",
+   "publisher": "komoot (user review)",
+   "url": "https://www.komoot.com/highlight/2598159",
+   "retrieved_at": "2026-11-23T21:05:00Z",
+   "applies_to": null,
+   "claim": "identity and access of Pałac Pieszyce",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Known only from the search summary for the review; the page itself was not opened. A 2020 user review describing the palace as privately owned and visible only from outside. No official source.",
+   "candidate_refs": [
+    "way/127477979"
+   ]
+  },
+  {
+   "id": "research-sights-1-pokoju-site",
+   "title": "Kościół Pokoju (operator site)",
+   "publisher": "Kościół Pokoju, Świdnica (operator)",
+   "url": "https://kosciolpokoju.pl/",
+   "retrieved_at": "2026-11-23T21:07:00Z",
+   "applies_to": null,
+   "claim": "identity of the church and its visit contact",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Gives no opening hours and no tour details; the ticket widget shows a placeholder date only.",
+   "candidate_refs": [
+    "way/257204676"
+   ]
+  },
+  {
+   "id": "research-sights-1-pokoju-se",
+   "title": "Kościół Pokoju w Świdnicy (article, 2024)",
+   "publisher": "se.pl",
+   "url": "https://www.se.pl/redakcja/kosciol-pokoju-w-swidnicy-2024-zdjecia-historia-i-ciekawostki-o-bezcennym-zabytku-z-listy-unesco-aa-LggQ-PMRZ-8GQm.html",
+   "retrieved_at": "2026-11-23T21:16:00Z",
+   "applies_to": null,
+   "claim": "opening hours of the church in November",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "A 2024 article; its hours were read through a search summary and the article was not opened. Conflicts with the mapped Apr–Oct hours and is not an official source, so it confirms nothing.",
+   "candidate_refs": [
+    "way/257204676"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Twierdza Srebrna Góra: no tour duration from the operator; the only tour start in the rider's 10:46–11:16 window is 11:00.",
+  "Kościół Pokoju: hours conflict between the mapped Apr–Oct tag and a 2024 article's November hours; the operator page is silent. Phone <phone> or email <email> (from the operator page) can settle it. A search summary also cited a different winter table on an English operator page that was not opened.",
+  "Pałac w Pieszycach: the private/no-entry status rests on one 2020 crowd-sourced review; a lead until an official source settles it.",
+  "Wiszący wiadukt (way/125010208), Pomnik poległych w I Wojnie Światowej (way/975471689), Pawilon parkowy z wieżą widokową (way/633711531) and Ruiny Fortu Witoszowskiego (node/13275356762): no source found; they remain unestablished and are not returned as candidates. One search hit named a suspension viaduct at Żdanów, unmatched to the viaduct candidate.",
+  "Bazylika Bardo: no hours or access found; the parish is the contact to settle it. The Ostroszowice, Bielawa and Krzyżowa palaces have identity only, from prefetch; their other claims were not searched.",
+  "Cluster centres (Świdnica for the church, Krzyżowa at km 56–57) were not researched beyond their representatives."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Wiszący wiadukt Srebrna Góra': no page on a hanging viaduct at Srebrna Góra; one hiking listing names a suspension viaduct at Żdanów, not matched to this candidate.",
+   "candidate_refs": [
+    "way/125010208"
+   ]
+  },
+  {
+   "what": "Search 'Pomnik poległych w I wojnie światowej Srebrna Góra': no WWI memorial found in Srebrna Góra (Lower Silesia); results concerned other places of that name.",
+   "candidate_refs": [
+    "way/975471689"
+   ]
+  },
+  {
+   "what": "Search 'Pawilon parkowy z wieżą widokową Ostroszowice park': no park pavilion with an observation tower found at Ostroszowice.",
+   "candidate_refs": [
+    "way/633711531"
+   ]
+  },
+  {
+   "what": "Search 'Ruiny Fortu Witoszowskiego Świdnica': no source on these ruins; results covered nearby villages only.",
+   "candidate_refs": [
+    "node/13275356762"
+   ]
+  },
+  {
+   "what": "Search 'Twierdza Srebrna Góra godziny otwarcia zwiedzanie': sources disagreed on hours and a summary gave a 1.5–2 h guided visit, but no page carrying those figures was opened, so none is recorded as a source; superseded by the operator's page.",
+   "candidate_refs": [
+    "way/183552969"
+   ]
+  },
+  {
+   "what": "Operator home page forty.pl: no hours stated; points to the ticket and hours page.",
+   "candidate_refs": [
+    "way/183552969"
+   ]
+  },
+  {
+   "what": "Search 'Bazylika Bardo Nawiedzenia NMP godziny zwiedzania': no opening hours found; results gave the church's history and a parish address only.",
+   "candidate_refs": [
+    "way/169602541"
+   ]
+  }
+ ],
+ "not_researched": [
+  {
+   "candidate_ref": "way/1107414121",
+   "reason": "quota_spent"
+  },
+  {
+   "candidate_ref": "relation/6234891",
+   "reason": "quota_spent"
+  },
+  {
+   "candidate_ref": "way/256692653",
+   "reason": "quota_spent"
+  }
+ ],
+ "retrievals_spent": 12,
+ "brief": "/home/emil/gpx-to-trip/runs/20261123T204155Z-single-day/workers/brief-research-sights-v1.json",
+ "budget_note": "12 of 12 retrievals spent. Per candidate: fortress 4 (cap), Kościół Pokoju 2, Bardo 1, viaduct 1, WWI memorial 1, pavilion 1, Pieszyce 1, Witoszów fort 1; Ostroszowice, Bielawa and Krzyżowa 0 (identity from prefetch only). The first round (seven retrievals) was spent before any second. retrieved_at values are approximate run-order times, not logged clock readings. Visit forms were not in the brief's claims for any candidate, so they appear in notes only."
+}

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.cet.stawymilickie.pl/pl,muzeum,tradycji,rybactwa,68.html",
+ "recorded_at": "2026-11-23T20:14:59.569316Z",
+ "note": "An authored stand-in for 20261123T200022Z-single-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Muzeum Tradycji Rybackiej</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-11-23T20:14:59.569316Z"
+  }
+ ]
+}

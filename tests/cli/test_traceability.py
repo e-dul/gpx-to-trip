@@ -5,9 +5,9 @@ documents rather than of a planning run: the report header names a plan
 version, that plan's manifest row names the documents it was built from, each
 of those names the documents behind it, and every row carries the parameters of
 the call that wrote it. So a published figure can be re-derived from the
-artifact its row names, and a whole-run replay would prove nothing the chain
-does not already hold (D-48: no run is migrated, and this is why the fixture
-run is built through the helper rather than taken from `runs/`).
+artifact its row names. The fixture run is built through the helper rather than
+taken from `runs/` (D-48: no run is migrated); a recorded run's commands are
+replayed from their own fixture in tests/scenarios/.
 """
 
 from __future__ import annotations

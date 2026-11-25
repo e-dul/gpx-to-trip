@@ -1,0 +1,16 @@
+{
+ "request": {
+  "limits": {
+   "preferred_distance_km": null,
+   "max_distance_km": null,
+   "max_ascent_m": null,
+   "max_day_duration_h": null,
+   "preferred_finish_time": null,
+   "max_finish_time": "16:30:00"
+  }
+ },
+ "stated": {
+  "limits.max_finish_time": "I must be done by 16:30 (authored)"
+ },
+ "source": "authored for a replay: one hard finish moved"
+}

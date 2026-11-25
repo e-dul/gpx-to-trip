@@ -1,0 +1,108 @@
+{
+ "format": 1,
+ "base": "../route-2/script.json",
+ "steps": [
+  {
+   "seq": 2001,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/amend.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2002,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings-v5.json": "../route-2/inputs/056-readings-v5.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings-v5.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2003,
+   "command": "propose-stages",
+   "status": "error",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2004,
+   "command": "select-variant",
+   "status": "error",
+   "place": {
+    "stages/selection-draft-5.json": "../route-2/inputs/059-selection-draft-5.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft-5.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "variant_breaks_hard_limits"
+    ],
+    "why": "D-59: a plan is built on a variant breaking a hard limit only on the rider's decision"
+   }
+  },
+  {
+   "seq": 2005,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft-2.json": "../route-2/inputs/060-plan-draft-2.json",
+    "plans/day-1-judgement.json": "../route-2/inputs/060-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft-2.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2006,
+   "command": "validate-plan",
+   "status": "error",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v3.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "hard_limits_respected"
+    ],
+    "why": "D-74, D-86: a stop's detour is riding, and the hard finish it breaks fails"
+   }
+  },
+  {
+   "seq": 2007,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "example/single-day-alt.gpx",
+    "--run",
+    "{run}"
+   ]
+  }
+ ],
+ "left_out": []
+}

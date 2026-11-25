@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–2 built (2026-11-25).** The open
+**Status: designed (2026-11-24); tasks 1–3 built (2026-11-25).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -381,6 +381,27 @@ In order; *testing* is docs/development/testing/index.md.
    or, where the latest runs lack one, an authored variant (X-20's fold, for
    task 4). Testing § 10's "a
    whole-run replay would prove nothing" goes with it.
+
+   *Built 2026-11-25* (no package version; testing § 6): `extract_scenario.py`,
+   `replay_scenario.py`, `tests/scenarios/`; six scenarios in
+   `tests/fixtures/scenarios/` (0.5 MB), 25 s of the suite. Routes 1 and 2
+   replay 38 and 44 steps each at their recorded status; every plan,
+   request version (amendments rebuilt from version pairs), stop-candidate
+   version, selection, proposal and validation equals the recorded one but
+   for the scrubbed contact lines (one verification task, two worker notes,
+   route 1); the briefs differ only by the prefetch stand-ins. Left out: the
+   four refused attempts whose input was overwritten. 9d #25's two speed
+   replays reproduce (22 km/h: day end 16:01, 21 of 22 checks).
+   Reverting each fix fails a test: task 4 on route 1's recorded steps 41, 42
+   and 49; task 11 on both speed scenarios; task 1 and task 12 on an authored
+   case each (route 2 with a 16:30 finish its detours break; route 1 at 22
+   km/h with a preferred 16:05).
+   *Decided*: an authored step states its `must`, the decision cited; every
+   input's emails and phones are scrubbed. *Left*: the variant axes beyond
+   limits (elevation, sparse points, one position), whose track or recordings
+   are authored. *Your approval* before the first commit: the fixtures hold
+   your words. *Seen*: `save-plan` built plan v3 from a selection made under
+   the request before, warned only by `plan_inputs_are_current` (9d).
 **3a. Incomplete external data: delivered at L1, draft at L2a** (owner,
 2026-11-22). How the tools and the planner handle it, which is not task 2's
 question of where a test is isolated.
