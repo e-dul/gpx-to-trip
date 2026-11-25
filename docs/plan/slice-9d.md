@@ -4,8 +4,7 @@
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
-the fix's size and its home. Its place in the sequence is not decided
-(PLAN.md § Slice order does not list it yet).
+the fix's size and its home. Its place in the sequence is not decided.
 
 Entries keep their numbers, since they are cited. Moved out the same day
 (owner), each under its slice's § *From slice 8e's closing runs*, by its

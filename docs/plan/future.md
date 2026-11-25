@@ -716,6 +716,22 @@ notes no slice before V1 needs. Each waits for a run or a need that names it.
       `runs.superseded_inputs`): a plan names which of its inputs have been
       revised.
 
+### Continuous integration
+
+There is none (owner, 2026-11-25). Until it is added, "every change is
+tested" means `uv run pytest` run by hand during development. Slice 9's
+regression and benchmarks are built to run from a command, so CI can call
+them unchanged.
+
+### Mutation testing
+
+To consider (owner, 2026-11-25). A tool (`mutmut`, `cosmic-ray`) makes small
+changes to the code (`>=` to `>`, a constant changed, a line dropped), runs
+the suite on each and lists those no test fails. Slice 9 seeds faults by hand
+instead, chosen for what a rider would see. A framework would find edges the
+hand-picked faults miss, at the cost of a full suite per change and many
+changes no rider could see.
+
 ### Runs compared and grouped
 
 - [ ] **Compare two versions of a day or a plan, and say what differs.** Slice

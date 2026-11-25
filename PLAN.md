@@ -49,7 +49,7 @@ order is not build order. *Not in V1* means V2.
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
 | Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
-| 8e's open findings | 9d | its local fixes, and the rules it holds to design first | | position in the order |
+| 8e's open findings | 9d | its local fixes, and the rules it holds to design first | | |
 | Testing | 9 | tasks 1–10 and 3a, at the depth each states: delivered or draft | refinement, more cases, larger labelled set | slice 9's Q-rows |
 | Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |
@@ -133,8 +133,8 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9d  8e's open findings: local fixes, rules to design    placeholder
 9   testing at every level: regression, benchmarks, drafts   designed
+    └── 9d  8e's open findings: local fixes, rules to design   placeholder
     └── 9b  research spends on what the day turns on     placeholder
         └── 9c  the third consolidation                  placeholder
     └── 10  multi-day, the overnight area                placeholder
@@ -521,8 +521,8 @@ run takes no write. Two closing runs driven by the owner
 (`20261123T200022Z-single-day-alt`, `20261123T204155Z-single-day`) and an
 offline speed replay covered its *Done when*; their findings are slice 9d,
 slice 9, 9b and 9c (docs/plan/history.md). **Next: build slice 9**
-(docs/plan/slice-9.md), designed 2026-11-24; 9d's place in the order is the
-owner's to set.
+(docs/plan/slice-9.md), designed 2026-11-24; 9d follows it, so that its
+changes land under slice 9's regression (owner, 2026-11-25).
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

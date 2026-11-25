@@ -48,6 +48,7 @@ docs/development/testing/index.md § 2–4. What this slice builds of each:
 | L1 workflow | **delivered** (tasks 1–3a) |
 | L1 dry run on a new route or request shape | draft (task 3c) |
 | L2a planner | draft (task 8), seed labels included |
+| model grader | draft (task 8), trusted only so far |
 | L2b worker | **delivered**, as its benchmark (tasks 6, 7) |
 | L3 smoke | draft (task 9) |
 | measure: the run benchmark | **delivered** (task 5) |
@@ -140,8 +141,8 @@ about 15k context at its largest.
    Owner, 2026-11-24: a runner sends every rider message itself, so it writes
    the trial's dialogue as it goes, with no reading of a transcript; that
    record is the trial's. The skill's own close step still runs the exporter
-   inside a trial, and there it would overwrite the dialogue and exit 3
-   falsely, so the exporter also learns the headless record (no `origin`, not
+   inside a trial, and there it would overwrite the dialogue with an
+   incomplete one, so the exporter also learns the headless record (no `origin`, not
    meta, not a tool result, `entrypoint` `sdk-*`) and is checked against the
    runner's record.
    *Built 2026-11-24:* `scripts/export_dialogue.py` and D-97's roles; set C's
@@ -154,8 +155,14 @@ about 15k context at its largest.
    was wrong. `close-run` does not check it. Either `close-run` refuses
    `complete` without a rider turn after the last plan, or the skill names
    when the rider's own words override it (D-98).
+   *Decided 2026-11-25* (owner): neither. The close is the planner's
+   judgement, the export only logs, and task 1's property reads the record,
+   failing on a trial and warning on a driven run (task 1, *The dialogue is a
+   record, not a gate*).
 3. *The rider's buffer has no request field*, seen again (slice 9d #17): the
    planner kept 10 min in `--buffer-h` and a note.
+   *Decided 2026-11-25* (owner): slice 9d #17's, not this slice's. Until it
+   is built, a scenario's baseline records the rider's buffer as the flag.
 4. *A trial is isolated by neither files nor network* (questions 2 and 6).
    The planner read the recorded session's transcript in `~/.claude/projects/`
    by searching for the run id, so a cut state hides nothing from it; tool
@@ -214,6 +221,7 @@ about 15k context at its largest.
 5. *The SDK as task 7 and 8's runner.* It loads what the CLI loads, adds
    `max_turns`, per-call usage and hooks that see every tool call, the
    workers' included, and runs a conversation in one script.
+   *Decided* for task 8 (owner, 2026-11-24) and task 7 (2026-11-25).
 
 ## Proposed scope
 
@@ -227,8 +235,8 @@ In order; *testing* is docs/development/testing/index.md.
    reported, a lock is kept, a hard limit is met or reported, ids resolve,
    unknown is not zero, the export is of the accepted plan, and a closed run
    holds `dialogue.jsonl` with a rider row after its last saved plan (D-97,
-   D-98: the skill's step is not enforced, so only a check after the close
-   sees it skipped). The format also
+   D-98), failing on a trial's runner record and warning on a driven run's,
+   whose record may be partial or missing. The format also
    holds labels (§ *A labelled set*), reported as k of n with no threshold.
    - Each property names the documents it reads, its pass condition and a
      known-bad case (owner, 2026-11-24): "unknown is not zero" is not a test
@@ -240,6 +248,29 @@ In order; *testing* is docs/development/testing/index.md.
      any category goes unreported. It compares an answer with what any route
      looks like, not with the world, so it catches a cut or truncated answer
      on recordings and on task 9's live answer alike.
+   - **The dialogue is a record, not a gate** (owner, 2026-11-25, § *The
+     trial's result*, finding 2). The run closes on the rider's acceptance,
+     the planner's judgement; the dialogue is a logging and test record, not
+     run data, and a missing row is no proof of a fault. Of the five closed
+     runs with a dialogue, one has no rider row after its last plan
+     (`20261121T184954Z`, 0.23.7, before D-98: saved and closed in the turn
+     after «instead find me nearest Żabka»); both since D-98 pass. The changes:
+     - D-98: the first rule's check becomes a test on the record afterwards
+       that gates nothing; the heading's "one check beneath them" and the
+       reason's last line follow.
+     - D-97: *Not enforced* becomes *A record, not run data*: no command reads
+       it; the test fails on a trial's runner record and warns on a driven
+       run's.
+     - The skill's close step loses the exit-3 paragraph: exit 1 is noted and
+       the close goes ahead. The procedure (index.md § Working notes) loses
+       "checked before the close".
+     - `scripts/export_dialogue.py` exits 0 or 1 only; its
+       `rider_turn_after_last_save` moves to this task's graders, and the three
+       tests of it in `tests/scripts/test_export_dialogue.py` move with it,
+       asserting the check rather than an exit code. A test that an export with
+       no rider row after the plan exits 0, written.
+     - No package version: no command or artifact changes. The skill's
+       revision does, so a trial after it starts a new baseline.
 
    *Done when* each property passes a recorded or built good case and fails a
    deliberately bad one.
@@ -251,8 +282,8 @@ In order; *testing* is docs/development/testing/index.md.
      whatever the endpoint, the prefetch by URL, each an ordered list of
      attempts (8e task 16 makes three). One documented re-record command,
      live and by hand, runs task 9's live check first and is reviewed apart from any
-     change of expectation (testing § 8). The `D-` entry is drafted at
-     design.
+     change of expectation (testing § 8). The `D-` entry is drafted as
+     this task's first step.
    - A miss is an error with its own code, never a failed category (the
      per-category `OverpassError` handler would make it one).
    - An environment variable selects it, since a real planner starts the CLI
@@ -410,7 +441,10 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
 
 7. **Worker benchmark, live: delivered.** Two briefs per worker, each in
    repeated trials (three to start), graded by tasks 1 and 6, because they
-   measure two different things (owner, 2026-11-24):
+   measure two different things (owner, 2026-11-24). The runner is the Agent
+   SDK, as task 8's (owner, 2026-11-25): its per-call usage and its hooks on
+   every tool call, the workers' included, are what this task measures
+   (§ *The trial's result*, finding 5):
    - an **empty brief** (no candidate) measures the fixed cost of the worker's
      definition and contract: what it reads before it stops, the schema read,
      the tokens. It needs no web, so its spread is the model's alone;
@@ -450,6 +484,13 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
    - Every case gives absolute dates; each trial records the model, the
      instruction revision and the package version, and a model change starts
      a new baseline (owner, 2026-11-24).
+   - **A model grader: draft, trusted only so far** (owner, 2026-11-25). One
+     simple example of grading by a model's judgement where no code assertion
+     can: whether the rider's stated interests are considered in the
+     candidates selected, and the quality case's S-10. It is reported beside
+     task 1's properties and fails nothing. It is not trusted until it has been
+     run against plans the owner ranked, known-good and deliberately bad
+     (testing § 4).
 
    *Done when* each runs from one command outside this repository's Claude
    project, first attempts recorded, in as many trials as the checkpoint set.
@@ -616,12 +657,17 @@ and the live check at re-record with its five probes (Q-4). The slice is
 designed when the trial has also run.
 
 **Open without blocking**: continuous integration (none, so "every change" is
-`uv run pytest` by hand), the 12-window labelled set, and when an L2 rate
-counts as a regression (two baseline rounds first).
+`uv run pytest` by hand during development; docs/plan/future.md
+§ *Continuous integration*), the 12-window labelled set (until it exists, L2
+tests compliance and not quality: accepted for the drafts, owner 2026-11-25),
+and when an L2 rate counts as a regression (two baseline rounds first).
 
 **Out of scope**: an HTTP-recording library, a migration framework, a mutation
-testing framework, model graders (testing § 4), the research fake (testing
-§ 7), multi-day scenarios, and cases beyond each draft's.
+testing framework (docs/plan/future.md § *Mutation testing*), the fake that
+answers a worker's web queries from a frozen dataset (testing § 7: a worker's
+web calls do not replay well; a saved or authored worker result in a worker's
+place is in tasks 3, 3a and 8), multi-day scenarios, and cases beyond each
+draft's.
 
 ## What slice 8's second route judged
 
@@ -869,7 +915,7 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
 
 ## To sync with slice 9c (2026-11-24)
 
-Proposed, not decided; a row leaves when both sides agree.
+Proposed, not decided; a row leaves when both sides agree. Move to 9c before this slice is closed.
 
 - **C-1 step 2's probe is slice 9's headless trial** (owner, 2026-11-24; § *The
   last design step*). 9c's step 2 cites the trial's first-call context per

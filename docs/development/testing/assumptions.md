@@ -22,5 +22,8 @@ Working assumptions, each revisable when a run or a test shows it wrong:
 - **The owner stays the source of new criteria.** Owner-driven runs find what
   no check names. Each finding becomes a failure-derived check (§ 4), so the
   same finding never needs a person a second time.
-- **Model graders wait** until there is a rubric and a calibration set to test
-  them against.
+- **A model grader starts as a draft.** It judges what no code assertion can,
+  such as whether the rider's stated interests shaped the candidates selected.
+  Its verdict is reported beside the code checks and fails nothing until it
+  has a rubric and has been tested against a calibration set: plans the owner
+  ranked, known-good and deliberately bad (§ 4).
