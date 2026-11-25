@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a and 3c built (2026-11-25).** The open
+**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -507,6 +507,17 @@ track segments, no limits stated, the food gap).
    before design*); faults caught is.
    *Done when* the two seeded faults the suite missed fail a test, and each of
    the six issue paths never executed has a test or a stated reason.
+
+   *Built 2026-11-25* (0.32.3, a patch: tests only):
+   - The seeded faults, re-run on 0.32.2, were both still missed: their tests
+     took the expected figure from the constant. The tests now state it: 10
+     options (the owner's, 2026-11-14), 5 with no km, 5 pass-bys a day (D-78).
+     Each fault, and 5 → 4 with no km, fails its test; the control passes.
+   - The issue paths: a test each for `amend_field_unknown`, `amend_invalid`
+     (test_request), `meal_stops_rounded_away` (test_schedule),
+     `merged_candidate_not_discovered` (test_research) and
+     `stop_candidate_unknown` (test_resolve); each fails when its code is
+     renamed where it is raised. `move_unplaceable`: no longer in the code.
 
 **4a. Sweep over a rule's inputs: delivered** (owner, 2026-11-24, from Q-13).
 § *Input sweeps* is the method. A committed script, not scratch, so a session

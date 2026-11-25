@@ -457,6 +457,30 @@ def test_the_merge_shows_the_newest_plans_finding_first():
     assert candidate.status("hours") == "contradicted"
 
 
+def test_the_merge_refuses_a_candidate_the_run_never_discovered():
+    """A result written past save-worker-result: the merge cannot say what place it means."""
+    from gpx_to_trip.research import merge_worker_results
+
+    fort = _place(1.0, "attraction", osm_id=5)
+    hours = ClaimFinding(status="lead", source_ids=["s1"], value="10-16")
+    result = WorkerResult(
+        worker="research-sights",
+        task="sights",
+        research_plan_version=1,
+        candidates=[
+            Candidate(name="Fort", osm_type="node", osm_id=5, claims={"hours": hours}),
+            Candidate(name="Elsewhere", osm_type="node", osm_id=99, claims={"hours": hours}),
+        ],
+    )
+
+    merge = merge_worker_results([result], [], [fort])
+
+    issue = next(i for i in merge.issues if i.code == "merged_candidate_not_discovered")
+    assert issue.severity == "error"
+    assert issue.detail == {"candidates": ["research-sights: node/99"], "total": 1}
+    assert [c.osm_id for c in merge.candidates] == [5]
+
+
 def _topic_of(*osm_ids: int) -> ResearchTopic:
     return ResearchTopic(
         name="sights",

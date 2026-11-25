@@ -470,6 +470,17 @@ def test_a_break_that_rounds_away_is_reported_rather_than_vanishing():
     assert 0 < finding.detail["minutes_each"] < 0.5
 
 
+def test_a_meal_that_rounds_away_is_reported_rather_than_vanishing():
+    """The meal's own minutes, under half of one, would leave a meal of none unsaid."""
+    thin = RestModel(meal_minutes=0.4)
+    plan = derive_stop_plan(_flat_legs(120), _pacing(_flat_model(), rest=thin))
+
+    assert "meal_stops_rounded_away" in _codes(plan.findings)
+    finding = next(f for f in plan.findings if f.code == "meal_stops_rounded_away")
+    assert finding.detail["marks"] >= 1
+    assert finding.detail["minutes_each"] == pytest.approx(0.4)
+
+
 def test_a_derived_position_is_stated_to_the_metre():
     """A kilometre to the micrometre asserts a precision GPS does not have."""
     plan = derive_stop_plan(_flat_legs(80, ascent_m=20.0), _pacing(_flat_model()))

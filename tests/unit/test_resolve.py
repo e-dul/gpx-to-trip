@@ -17,8 +17,6 @@ from gpx_to_trip.models import (
 )
 from gpx_to_trip.places import Place
 from gpx_to_trip.resolve import (
-    MAX_ALTERNATIVES,
-    MAX_ALTERNATIVES_WITHOUT_KM,
     minutes_source_issues,
     parse_place_ref,
     resolve_stops,
@@ -399,7 +397,8 @@ def test_the_options_are_capped_and_the_total_reported():
     places = [_place(f"Zamek {n}", float(n), osm_id=n) for n in range(1, 15)]
     reading = _reading("Zamek at km 7", name="Zamek Nowy", at_km=7.0)
     outcome = _one([reading], places).candidates[0].outcome
-    assert len(outcome.considered) == MAX_ALTERNATIVES
+    # Ten, the owner's figure (2026-11-14): stated, so a changed cap fails here.
+    assert len(outcome.considered) == 10
     assert outcome.considered_total == 14
 
 
@@ -419,7 +418,7 @@ def test_a_line_with_no_km_lists_fewer_and_counts_the_rest_by_stretch():
 
     outcome = _one([reading], early + late).candidates[0].outcome
 
-    assert len(outcome.considered) == MAX_ALTERNATIVES_WITHOUT_KM
+    assert len(outcome.considered) == 5
     assert outcome.considered_total == 26
     assert "21 more are not listed" in outcome.reason
     assert "km 60-70: 20" in outcome.reason
@@ -676,6 +675,12 @@ def test_a_revision_refuses_what_it_is_not_for():
     # A candidate left out.
     dropped = {**data, "candidates": data["candidates"][:1]}
     assert _codes_of(StopCandidates.model_validate(dropped)) == {"stop_candidate_missing"}
+    # A candidate the version revised does not hold: a line it never read.
+    extra = dict(data["candidates"][0])
+    extra["reading"] = {**extra["reading"], "line": "a line resolve-stops never read"}
+    extra["candidate_id"] = candidate_id(extra["reading"]["field"], extra["reading"]["line"])
+    invented = {**data, "candidates": [*data["candidates"], extra]}
+    assert _codes_of(StopCandidates.model_validate(invented)) == {"stop_candidate_unknown"}
     # Another request version or pass named in the draft.
     other = _edited(previous, 0, data["candidates"][0]["outcome"], places="places/places-002.json")
     assert _codes_of(other) == {"stop_candidates_draft_mismatch"}

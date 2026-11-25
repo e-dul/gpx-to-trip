@@ -17,7 +17,6 @@ from gpx_to_trip.models import (
     StretchBackups,
 )
 from gpx_to_trip.ranking import (
-    PASS_BY_PER_DAY,
     apply_ranking,
     interval_km,
     query_ranking,
@@ -123,8 +122,10 @@ def test_the_pass_by_list_is_a_handful_of_unnamed_views_spread_over_the_day():
     ]
     ranking = _rank(views)
 
-    assert len(ranking.pass_by) == PASS_BY_PER_DAY
-    assert ranking.pass_by_omitted == len(views) - PASS_BY_PER_DAY
+    # At most five per day (D-78): stated, so a changed allowance fails here.
+    assert len(views) == 20
+    assert len(ranking.pass_by) == 5
+    assert ranking.pass_by_omitted == 15
 
 
 def _plan(*candidates, worker="research-sights") -> ResearchPlan:

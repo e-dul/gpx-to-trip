@@ -1041,3 +1041,21 @@ def test_run_3s_amendments_keep_every_earlier_quote_of_the_meal_line():
     assert record.request.model_dump(mode="json") == fixture["expected_request"]
     assert record.quotes["mandatory_stops"][meal] == said
     assert len(said) == 3 and "(project default 30 min)" in said[0]
+
+
+def test_an_amendment_naming_no_request_field_is_refused_and_names_it():
+    amended, issues = amend_record(_record(), RequestAmendment(request={"dayz": 2}))
+
+    assert amended is None
+    assert [i.code for i in issues] == ["amend_field_unknown"]
+    assert issues[0].detail == {"fields": ["dayz"]}
+
+
+def test_an_amendment_leaving_an_invalid_request_is_refused_with_the_models_reason():
+    amended, issues = amend_record(
+        _record(), RequestAmendment(request={"days": 0}, stated={"days": "zero days"})
+    )
+
+    assert amended is None
+    assert [i.code for i in issues] == ["amend_invalid"]
+    assert issues[0].detail["errors"]
