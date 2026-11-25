@@ -658,6 +658,67 @@ the project's `runs/`, and only a developer replaying into a scratch
 directory with workers would. Binding a worker to its run, above, removes it
 too: the run's own path, not the project's, is the bound.
 
+#### A chat viewer on the Agent SDK
+
+Owner, 2026-11-25, after slice 9's headless trial (testing § 11): a local
+page that holds the conversation with the planner and a view of the run that
+updates as the planner writes, started through the Claude Agent SDK instead
+of the CLI in an editor. V2, not V1: PLAN.md § 6.1 keeps the views a file
+with no server and no second interface to the tools, and § V1 scope defers a
+polished UI.
+
+**What it would be.** A thin layer over slice 9 task 8's runner, which
+already starts a session with the trial's flag set, the sandbox and the
+dialogue record. A local server holds one SDK client per run and streams its
+messages to the page, the workers' nested under the call that started them. A
+`PostToolUse` hook on the `gpx-to-trip` commands that write re-renders slice
+12's rider and dev pages from the run documents (D-94). It lives outside
+`src/`: the package keeps the file renderer and stays usable with no agent
+framework (AGENTS.md § Code boundaries).
+
+**What it would gain, measured 2026-11-24.**
+
+- *Context:* the first call drops from 53.0k (a VS Code session) to 29.6k
+  (set C). The flag set gives that saving, not the SDK: `claude -p` and the
+  SDK matched to within 2 tokens, so a terminal session with set C's flags
+  gets it without a viewer. Most of a session's spend is its turns (set C:
+  3.16M summed over 41 turns), which a viewer does not change.
+- *Recording:* the runner writes the dialogue itself (no transcript parsing),
+  the tool set is fixed, the sandbox is on, and no editor or account shows on
+  screen.
+
+**What it has to settle first.**
+
+- *Clicks do not write.* A click on a candidate or a day composes a rider
+  message, so every input still reaches the planner as a rider message
+  (D-97, D-98) and one tool still proposes. A click that writes a plan is a
+  second interface to the tools.
+- *What the CLI gives for free:* permission prompts (`can_use_tool` routed
+  to the page), stop and interrupt, resuming a session after a reload or a
+  server restart, the display of tool calls.
+- *The login:* the SDK runs on the installed CLI's subscription login
+  (`apiKeySource: none`), which covers one person on their own machine. A
+  hosted or multi-user viewer needs an API key and billing, and that changes
+  cost and privacy (AGENTS.md: ask first). The consumer terms are checked
+  before anything is offered to others.
+- *The sandbox depends on the machine:* it ran only once the bubblewrap
+  AppArmor profile was in (slice 9, finding 4), and `failIfUnavailable`
+  stops the viewer on stock Ubuntu. macOS's sandbox is untested.
+- *Version drift:* SDK 0.2.x is pre-1.0 and was measured against CLI
+  2.1.331. An update can move the options, the message shapes and the
+  first-call context, so a run records both versions.
+- *Atomic writes:* `runs.Run.write_json` and `write_text` write in
+  place, and a view re-rendered mid-write reads a partial file. Writing to a
+  temporary file and renaming it, as `overpass_cache` does, closes that.
+- *Driven-run baselines:* the owner's driven runs are VS Code sessions. Moved
+  to the viewer, their figures are measured again.
+- *Evidence of delegation:* the page shows the workers' calls from the hook
+  data, or it proves less than a terminal does (PLAN.md § 6.2).
+
+The bar is the one above, docs/specification/index.md §4.6: name the
+limitation it removes, then build the smallest version. Slices 11 and 12's
+static renderer comes first, since there is nothing to re-render without it.
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections
