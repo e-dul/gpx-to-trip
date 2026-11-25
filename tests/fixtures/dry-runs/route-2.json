@@ -1,0 +1,94 @@
+{
+ "format": 1,
+ "id": "route-2",
+ "description": "Route 2 (Żmigród – Cieletnik, 96.2 km) from the example request, discovery from its recordings: each figure the judgement of 2026-11-16 (0.4.0) recorded, where the figure is unchanged since.",
+ "track": "example/single-day-alt.gpx",
+ "request": "example/request.single-day-alt.json",
+ "discovery": {
+  "recordings": [
+   "tests/fixtures/recordings/single-day-alt"
+  ]
+ },
+ "cases": [
+  {
+   "id": "base",
+   "observe": "The chain from the example request, every decision the script's first option."
+  }
+ ],
+ "judged": [
+  {
+   "case": "base",
+   "figure": "ascent_threshold_m",
+   "value": {
+    "0": 342,
+    "1": 291,
+    "3": 241
+   },
+   "within": 1,
+   "why": "342 m with no threshold, 291 m at 1 m, 241 m at 3 m, whole metres (2026-11-16)"
+  },
+  {
+   "case": "base",
+   "figure": "gap_threshold_m",
+   "value": {
+    "count": 8,
+    "largest_km": 1.2
+   },
+   "why": "8 gaps, largest 1.2 km (2026-11-16)"
+  },
+  {
+   "case": "base",
+   "figure": "query_budget",
+   "path": "failed",
+   "value": [],
+   "why": "no request failed, none given up on (2026-11-16)"
+  },
+  {
+   "case": "base",
+   "figure": "query_budget",
+   "path": "chunks.food",
+   "value": 2,
+   "why": "food in 2 (2026-11-16)"
+  },
+  {
+   "case": "base",
+   "figure": "query_budget",
+   "path": "chunks.supplies",
+   "value": 1,
+   "why": "the rest in 1 (2026-11-16); rest itself is left out: D-73 dropped benches from its filters, so its chunks (3 then) are not the same figure's"
+  },
+  {
+   "case": "base",
+   "figure": "query_budget",
+   "path": "chunks.attraction",
+   "value": 1,
+   "why": "the rest in 1 (2026-11-16)"
+  },
+  {
+   "case": "base",
+   "figure": "query_budget",
+   "path": "chunks.natural",
+   "value": 1,
+   "why": "the rest in 1 (2026-11-16)"
+  },
+  {
+   "case": "base",
+   "figure": "gap_warning_km",
+   "path": "warned_categories",
+   "value": [
+    "food"
+   ],
+   "why": "the food gap the day turned on, 56.5 km (2026-11-16); water is no longer searched on a first pass"
+  },
+  {
+   "case": "base",
+   "figure": "windows",
+   "path": "starts_km",
+   "contains": [
+    0,
+    24
+   ],
+   "why": "the 1 km rows found the clusters at km 0-3 and km 24-25 (2026-11-16)"
+  }
+ ]
+}

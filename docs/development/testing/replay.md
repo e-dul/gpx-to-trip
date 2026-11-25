@@ -46,6 +46,61 @@ uv run python scripts/replay_scenario.py tests/fixtures/scenarios/<id> [--baseli
   `route-1-nothing-retrieved` hold one case per kind of incomplete data.
   The owner approves a fixture holding their words before its first commit.
 
+### The dry run (L1, draft)
+
+A scenario replays what a run did; a dry run makes up the decisions a run
+would take, the same way each time, so a track or a shape of request no
+scenario holds goes through every command before a rider does, and the figures
+fitted to the recorded routes are read on one they were not fitted to. A file
+in `tests/fixtures/dry-runs/` names a track, a request, where discovery is
+answered from and its cases: each case is the request with a patch, the
+readings of its stop lines and a research order. `uv run pytest` runs every one
+(`tests/scenarios/test_dry_runs.py`), and one runs alone with its report:
+
+```bash
+uv run python scripts/dry_run.py tests/fixtures/dry-runs/<id>.json [--case ID] [--json]
+```
+
+- **What it decides for the run.** The request file is the rider's words, every
+  field stated; the first variant that meets every hard limit; nothing
+  adjusted; each research topic the ranking's first three candidates, each
+  worker an empty result naming its brief; one assumption in the plan saying
+  all this. A refusal stops the case, except in research, which the plan goes
+  on without.
+- **What is reported.** Per case, each figure's value and whether the run
+  exercised it: the chunks per category against `DEFAULT_QUERY_BUDGET`, the
+  gap warnings, the ascent at 0, 1 and 3 m, the point gaps, the bins, the day
+  counts and splits offered, every split that meets the hard limits against
+  the variants that do, the windows, the buffer read, whether a weight chose a
+  break's place over a nearer one, the breaks and meals, the research
+  allocations. Whether a figure *held* is the owner's. Over every case, the
+  *gaps*: each warning or refusal by command and code, with the first case and
+  input that drew it; a gap the script's own inputs cause is listed in the
+  file's `by_the_script` and reported apart. The shared graders (§ 4) run on
+  each plan.
+- **What fails.** A figure the file's `judged` names that no longer agrees with
+  the value a route's earlier judgement recorded (exit 3), and in the suite a
+  case that does not reach its report or a property that fails. A fault the
+  dry run found and no slice has fixed is a strict expected failure naming its
+  id: it passes the day the fix lands, and then fails until the marker goes.
+- **Discovery.** From `recordings` (D-100); from `synthetic` places, one per
+  tag group every so many km, served as recordings of the queries the command
+  itself sends, so its retry and parsing run; or `--live --keep DIR` for a new
+  route: the first case queries the endpoint with the cache off and its
+  answers are kept as recordings (`scripts/record_responses.py`), which the
+  other cases read, and the file then names them. Live once, under the
+  `network` marker.
+- **Worked example.** `multi-day.json` drives `example/multi-day.gpx` over
+  synthetic places: two 90-minute stops and 6.5 h days leave 3 splits that meet
+  every limit (one ends days at km 42 and 106), and `propose-stages` offers no
+  variant that does (slice 10's MD-1).
+- **Adding a case.** A case in an existing file: its `id`, a `request` patch (a
+  null removes a key), `readings` for any stop line, `research` if it is the
+  order under test, and `observe` saying what it looks for; then a test in
+  `tests/scenarios/test_dry_runs.py` asserting the sound behaviour. A new route:
+  a file whose discovery is first `--live --keep tests/fixtures/recordings/<route>`,
+  the recordings scrubbed and reviewed as § 8 says, then named in `recordings`.
+
 ### The manual form
 
 On a copy of a run, for what no scenario holds. Use it at a slice's close

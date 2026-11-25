@@ -1,0 +1,136 @@
+{
+ "format": 1,
+ "id": "multi-day",
+ "description": "example/multi-day.gpx (180.9 km) over synthetic places, as the multi-day probe of 2026-11-22 drove it on 0.24.0: 3 days, 18 km/h, 09:00, preferred 70 and at most 90 km. One case per fault that probe found. The counts show faults, not figures about this route.",
+ "track": "example/multi-day.gpx",
+ "request": "example/request.json",
+ "discovery": {
+  "synthetic": 7.0
+ },
+ "by_the_script": {
+  "worker_candidate_below_floor": "every worker result is empty: no worker ran",
+  "research_candidates_over_quota": "the script takes three candidates a topic whatever quota is left; drawn only beside research_cap_exhausted"
+ },
+ "cases": [
+  {
+   "id": "base",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "start_time_overrides": null,
+    "limits": {
+     "max_day_duration_h": null
+    }
+   },
+   "observe": "on a sound plan, validate-plan warns of no overnight area on the last day and of areas with no source."
+  },
+  {
+   "id": "stops-before-the-split",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "start_time_overrides": null,
+    "limits": {
+     "max_day_duration_h": 6.5
+    },
+    "mandatory_stops": [
+     "90 min stop at km 20",
+     "90 min stop at km 40"
+    ]
+   },
+   "readings": [
+    {
+     "field": "mandatory_stops",
+     "line": "90 min stop at km 20",
+     "at_km": 20.0,
+     "kind": "attraction",
+     "minutes": 90.0
+    },
+    {
+     "field": "mandatory_stops",
+     "line": "90 min stop at km 40",
+     "at_km": 40.0,
+     "kind": "attraction",
+     "minutes": 90.0
+    }
+   ],
+   "observe": "two 90-min stops and 6.5 h days; a split that fits exists, and no variant offered meets the limits."
+  },
+  {
+   "id": "day-1-finish-window",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "start_time_overrides": {
+     "1": "11:00"
+    },
+    "limits": {
+     "max_day_duration_h": null,
+     "max_finish_time": "15:00"
+    }
+   },
+   "observe": "day 1 starts at 11:00 and every day finishes by 15:00; day 1's window is read for every day."
+  },
+  {
+   "id": "research-staged",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "start_time_overrides": null,
+    "limits": {
+     "max_day_duration_h": null
+    }
+   },
+   "research": "staged",
+   "observe": "every day planned, then delegated; day 1's results are refused."
+  },
+  {
+   "id": "research-last-day-only",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "start_time_overrides": null,
+    "limits": {
+     "max_day_duration_h": null
+    }
+   },
+   "research": "last-day",
+   "observe": "only day 3 researched; whether anything says days 1 and 2 were not."
+  },
+  {
+   "id": "research-day-by-day",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "start_time_overrides": null,
+    "limits": {
+     "max_day_duration_h": null
+    }
+   },
+   "research": "day-by-day",
+   "observe": "both topics every day; the cap runs out on day 3."
+  },
+  {
+   "id": "locked-day-end",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "start_time_overrides": null,
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "locked_decisions": [
+     "Day 2 ends at km 100"
+    ]
+   },
+   "observe": "a locked day end; whether any boundary moves to it, or an issue names it."
+  }
+ ]
+}

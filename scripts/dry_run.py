@@ -1,0 +1,893 @@
+"""A dry run: task 3's chain over a track or request no scenario holds, no model.
+
+    uv run python scripts/dry_run.py tests/fixtures/dry-runs/ID.json [--work DIR]
+        [--live --keep DIR] [--case ID ...] [--json]
+
+Testing § 6. Where a scenario replays what a run did, a dry run makes up the
+decisions a run would take, the same way every time, so a new route or a new
+shape of request goes through every command before any rider does, and the
+figures fitted to the routes we have are read on one they were not fitted to.
+
+A dry-run file names a track, a request, where discovery is answered from and
+the cases; each case is the base request with a patch, the readings of its
+stop lines and a research order. Per case, in a fresh run in WORK:
+
+- the chain: `inspect-route`, `save-request` (every set field stated as the
+  request file writes it, each list item quoted by itself), discovery,
+  `resolve-stops`, `propose-stages`, `select-variant` (the first variant that
+  meets every hard limit, else the first), `query-break` for each break,
+  research where the case asks, `rank-candidates`, `save-plan`,
+  `validate-plan`, `export-days`, `save-report`. A refusal stops the case,
+  but one in research, which the plan goes on without; with research, the
+  days are ranked by it and not again;
+- research, by `research`: `day-by-day` (plan a day, answer it, next day),
+  `staged` (plan every day, then answer) or `last-day` (only the last day);
+  each topic takes the ranking's first candidates and every worker returns an
+  empty result naming its brief: the order of the calls is what is tried,
+  never what research finds;
+- the figures (`figures`): per figure, its value on this run and whether the
+  run exercised it. Whether it *held* is the owner's;
+- the shared graders (`scripts/grade_run.py`), reported.
+
+Then, over every case, the gaps: each warning or refusal a command returned,
+by command and code, with the first case and input that drew it. A gap the
+script's own inputs cause is listed in the file's `by_the_script` with why,
+and reported apart, never dropped. With `judged`, each figure the file names
+is compared with the value a route's earlier judgement recorded.
+
+Discovery (`discovery`) is answered from `recordings`, folders of them
+(D-100), or from `synthetic` places: one per tag group every that many km, served as
+recordings of the very queries the command sends, so the command, its retry
+and its parsing run. `--live` queries the endpoint for the first case
+(`--no-cache`) and keeps its answers as recordings in `--keep`
+(`scripts/record_responses.py`), which the other cases and every later dry
+run read: live once.
+
+Exit codes: 0 every case ran to its report or to a refusal, and every judged
+figure agrees; 3 a judged figure differs; 1 not run, the reason on stderr.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import importlib.util
+import io
+import itertools
+import json
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from gpx_to_trip.cli import main as cli_main
+from gpx_to_trip.cli.support import read_discovered
+from gpx_to_trip.discovery import category_geometry, select_categories
+from gpx_to_trip.geo import cumulative_distances_m, elevation_stats
+from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.models import RequestRecord, StopCandidates, TripRequest
+from gpx_to_trip.models.request import LIST_QUOTE_FIELDS, list_items
+from gpx_to_trip.overpass import DEFAULT_QUERY_BUDGET, group_queries
+from gpx_to_trip.pacing import trip_pacing
+from gpx_to_trip.places import searched_categories
+from gpx_to_trip.recorded import ENVIRONMENT, recording, recording_name
+from gpx_to_trip.request import set_fields
+from gpx_to_trip.route_table import route_view
+from gpx_to_trip.runs import open_run
+from gpx_to_trip.stages import MAX_DAY_COUNTS, _ends, _variant, overnight_areas
+
+REPO = Path(__file__).resolve().parents[1]
+FORMAT = 1
+RESEARCH_ORDERS = ("day-by-day", "staged", "last-day")
+# The research topics a plan delegates, as the procedure's §5 names them.
+TOPICS = {
+    "research-sights": ("sights", "deep", ["identity", "access", "visit_forms", "hours"]),
+    "research-services": ("services", "shallow", ["hours", "water_available"]),
+}
+CANDIDATES_PER_TOPIC = 3
+ASCENT_THRESHOLDS_M = (0.0, 1.0, 3.0)
+# The plan's one assumption: what every decision in it is.
+ASSUMPTION = (
+    "Dry run: every decision is the script's first option and no rider was asked; "
+    "research returned nothing."
+)
+SYNTHETIC_AT = "2026-11-25T00:00:00+00:00"
+
+
+def _sibling(name: str):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault(name, module)
+    spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+grade_run = _sibling("grade_run")
+
+
+# --- the file ------------------------------------------------------------------------
+
+
+def load(path: Path) -> dict:
+    """A dry-run file, checked; a ValueError naming each problem."""
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    problems = []
+    if spec.get("format") != FORMAT:
+        problems.append(f"format {spec.get('format')} is not {FORMAT}")
+    for key in ("id", "track", "request", "discovery", "cases"):
+        if key not in spec:
+            problems.append(f"no {key}")
+    discovery = spec.get("discovery") or {}
+    if len(set(discovery) & {"recordings", "synthetic", "live"}) != 1:
+        problems.append("discovery names one of recordings, synthetic, live")
+    ids = [case.get("id") for case in spec.get("cases") or []]
+    if len(ids) != len(set(ids)) or None in ids:
+        problems.append("every case has an id of its own")
+    for case in spec.get("cases") or []:
+        if case.get("research") not in (None, *RESEARCH_ORDERS):
+            problems.append(f"case {case.get('id')}: research is one of {RESEARCH_ORDERS}")
+    if problems:
+        raise ValueError(f"{path}: " + "; ".join(problems))
+    return spec
+
+
+def patched(base: Any, patch: Any) -> Any:
+    """``base`` with ``patch`` merged in: a dict key by key, a null removing the key."""
+    if patch is None:
+        return base
+    if not isinstance(base, dict) or not isinstance(patch, dict):
+        return patch
+    out = dict(base)
+    for key, value in patch.items():
+        if value is None:
+            out.pop(key, None)
+        else:
+            out[key] = patched(base.get(key), value)
+    return out
+
+
+def request_record(request: dict) -> dict:
+    """The request as the rider's own words: every set field stated, every list item quoted."""
+    parsed = TripRequest.model_validate(request)
+    quoted = {key: list_items(parsed, key) for key in LIST_QUOTE_FIELDS}
+    quoted = {key: items for key, items in quoted.items() if items}
+    whole = {key.partition(".")[0] for key in LIST_QUOTE_FIELDS if "." not in key}
+    stated = {
+        field: "as the request file writes it"
+        for field in set_fields(parsed)
+        if field not in whole and field not in LIST_QUOTE_FIELDS
+    }
+    return {
+        "request": request,
+        "stated": stated,
+        "quotes": {key: {item: [item] for item in items} for key, items in quoted.items()},
+        "source": "file",
+    }
+
+
+# --- discovery -----------------------------------------------------------------------
+
+
+def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float) -> int:
+    """Recordings of every query discovery sends, each answered with made-up places.
+
+    One place per tag group every ``every_km`` km of the route, on the track,
+    named by its category and number; each category starts at its own offset so
+    categories do not share a kilometre. An answer with no place is recorded
+    twice, since the command confirms an empty answer by asking again.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    points = load_track(track).points
+    distances = cumulative_distances_m(points)
+    length_km = distances[-1] / 1000.0
+    parsed = TripRequest.model_validate(request)
+    wanted = searched_categories(parsed.days, parsed.preferences.extra_categories, has_request=True)
+    written, ident = 0, 0
+    for offset, (name, category) in enumerate(select_categories(wanted, []).items()):
+        _, radius_m, line, line_km = category_geometry(
+            category, points, distances, vertex_spacing_m=None
+        )
+        for query in group_queries(
+            category, line, line_km, radius_m=radius_m, query_budget=DEFAULT_QUERY_BUDGET
+        ):
+            key, values = query.group.tags[0]
+            last = query.chunk.to_km >= length_km - 1e-6
+            elements, km = [], (offset * 0.9) % every_km
+            while km < length_km:
+                if query.chunk.from_km <= km and (km < query.chunk.to_km or last):
+                    ident += 1
+                    index = min(range(len(distances)), key=lambda i: abs(distances[i] - km * 1000))
+                    elements.append(
+                        {
+                            "type": "node",
+                            "id": ident,
+                            "lat": points[index].lat,
+                            "lon": points[index].lon,
+                            "tags": {
+                                key: values[0] if values else "yes",
+                                "name": f"{name} {ident}",
+                            },
+                        }
+                    )
+                km += every_km
+            body = json.dumps(
+                {
+                    "version": 0.6,
+                    "generator": "scripts/dry_run.py, synthetic",
+                    "osm3s": {"timestamp_osm_base": SYNTHETIC_AT},
+                    "elements": elements,
+                }
+            )
+            attempt = {
+                "status": 200,
+                "body": body,
+                "fetched_at": SYNTHETIC_AT,
+                "content_type": "application/json",
+            }
+            document = recording(
+                "overpass",
+                query.query,
+                [attempt] * (1 if elements else 2),
+                SYNTHETIC_AT,
+                f"synthetic: one place per group every {every_km:g} km (scripts/dry_run.py)",
+            )
+            path = out / recording_name("overpass", query.query)
+            path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+            written += 1
+    return written
+
+
+# --- the chain -----------------------------------------------------------------------
+
+
+class Chain:
+    """One case's calls into a fresh run, each step's envelope kept."""
+
+    def __init__(self, case: str, work: Path):
+        self.case = case
+        self.work = work
+        self.steps: list[dict[str, Any]] = []
+        self.run: str | None = None
+        self.stopped: dict | None = None
+
+    def call(self, *argv: str, input: str | None = None, recordings: str | None = None) -> dict:
+        out = io.StringIO()
+        before = os.environ.pop(ENVIRONMENT, None)
+        if recordings:
+            os.environ[ENVIRONMENT] = recordings
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                try:
+                    cli_main([*argv, *(["--run", self.run] if self.run else [])])
+                except SystemExit:
+                    pass
+        finally:
+            os.environ.pop(ENVIRONMENT, None)
+            if before is not None:
+                os.environ[ENVIRONMENT] = before
+        envelope = json.loads(out.getvalue())
+        self.steps.append(
+            {
+                "seq": len(self.steps) + 1,
+                "command": argv[0],
+                "input": input,
+                "argv": list(argv),
+                "status": envelope["status"],
+                "codes": [
+                    [issue["code"], issue["severity"]] for issue in envelope.get("issues") or []
+                ],
+                "message": envelope["message"],
+                "envelope": envelope,
+            }
+        )
+        return envelope
+
+    def write(self, relative: str, value: Any) -> str:
+        path = Path(self.run) / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")
+        return str(path)
+
+    def stop(self, envelope: dict) -> bool:
+        if envelope["status"] == "error":
+            self.stopped = {"seq": len(self.steps), "command": envelope["command"]}
+            return True
+        return False
+
+
+def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
+    """The chain for one case; ``discovery`` says how its pass is answered."""
+    chain = Chain(case["id"], work)
+    track = spec["track"]
+    request = patched(json.loads((REPO / spec["request"]).read_text("utf-8")), case.get("request"))
+    request.pop("notes", None)
+    created = chain.call("new-run", "--track", track, "--runs-dir", str(work / "runs"))
+    chain.run = created["data"]["path"]
+    chain.call("inspect-route", track)
+    record = chain.write("input/request-record-draft.json", request_record(request))
+    if chain.stop(chain.call("save-request", record, input=record)):
+        return chain
+    if discovery.get("synthetic") is not None:
+        recordings = str(work / "recordings")
+        synthetic_recordings(REPO / track, request, Path(recordings), float(discovery["synthetic"]))
+        found = chain.call("find-places-along-route", track, recordings=recordings)
+    elif discovery.get("live"):
+        found = chain.call("find-places-along-route", track, "--no-cache")
+    else:
+        found = chain.call("find-places-along-route", track, recordings=discovery["recordings"])
+    if chain.stop(found):
+        return chain
+    readings = chain.write("stops/readings.json", {"readings": case.get("readings") or []})
+    if chain.stop(chain.call("resolve-stops", readings, input=readings)):
+        return chain
+    proposed = chain.call("propose-stages")
+    if chain.stop(proposed):
+        return chain
+    variants = proposed["data"]["variants"]
+    variant = next((v for v in variants if v["meets_hard_limits"]), variants[0])
+    selection = chain.write(
+        "stages/selection-draft.json",
+        {
+            "variant_id": variant["variant_id"],
+            "reason": "Dry run: the first variant that meets every hard limit, else the first.",
+        },
+    )
+    if chain.stop(chain.call("select-variant", selection, input=selection)):
+        return chain
+    for day in variant["days"]:
+        for stop in day["stops"]:
+            if stop.get("break_id"):
+                chain.call("query-break", "--break", stop["break_id"])
+    days = len(variant["days"])
+    if case.get("research"):
+        # Research ranks each day it plans; ranking again would revise what it read.
+        research(chain, days, case["research"])
+    else:
+        for day in range(1, days + 1):
+            chain.call("rank-candidates", "--day", str(day))
+    draft = chain.write(
+        "plans/plan-draft.json",
+        {"title": f"Dry run {spec['id']}, {case['id']}", "assumptions": [ASSUMPTION]},
+    )
+    judgements = []
+    for day in range(1, days + 1):
+        judgements += [
+            "--judgement",
+            chain.write(
+                f"plans/day-{day}-judgement.json",
+                {"boundary_reason": "Dry run: the selected variant's boundary."},
+            ),
+        ]
+    saved = chain.call("save-plan", draft, *judgements, input=draft)
+    if chain.stop(saved):
+        return chain
+    chain.call("validate-plan", saved["data"]["path"])
+    chain.call("export-days", track)
+    chain.call("save-report")
+    return chain
+
+
+def _plan_day(chain: Chain, day: int) -> dict | None:
+    """Rank one day and save a research plan of the ranking's first candidates per topic."""
+    ranked = chain.call("rank-candidates", "--day", str(day))
+    if ranked["status"] == "error":
+        return None
+    ranking = json.loads(Path(ranked["data"]["path"]).read_text("utf-8"))
+    topics = []
+    for topic in ranking["topics"]:
+        name, depth, claims = TOPICS[topic["worker"]]
+        places = sorted(
+            (p for p in topic["places"] if p.get("cut") is None and p.get("rank")),
+            key=lambda p: p["rank"],
+        )
+        topics.append(
+            {
+                "name": name,
+                "worker": topic["worker"],
+                "depth": depth,
+                "claims": claims,
+                "candidates": [
+                    {"osm_type": p["osm_type"], "osm_id": p["osm_id"]}
+                    for p in places[:CANDIDATES_PER_TOPIC]
+                ],
+            }
+        )
+    draft = chain.write(
+        f"workers/research-plan-draft-day-{day}.json",
+        {
+            "day": day,
+            "from_km": ranking["from_km"],
+            "to_km": ranking["to_km"],
+            "topics": topics,
+        },
+    )
+    saved = chain.call("save-research-plan", draft, "--no-prefetch", input=draft)
+    return None if saved["status"] == "error" else saved
+
+
+def _answer(chain: Chain, day: int, saved: dict | None) -> None:
+    """Every brief of one saved research plan answered with an empty result naming it."""
+    for brief in (saved or {}).get("data", {}).get("briefs") or []:
+        path = brief["path"] if isinstance(brief, dict) else brief
+        worker = json.loads(Path(path).read_text("utf-8"))["worker"]
+        result = chain.write(
+            f"workers/inbox/{worker}-day-{day}.json",
+            {
+                "worker": worker,
+                "task": "Dry run: no worker ran, so nothing was researched.",
+                "candidates": [],
+                "retrievals_spent": 0,
+                "brief": path,
+                "uncertainties": ["Dry run: no worker ran."],
+            },
+        )
+        chain.call("save-worker-result", result, input=result)
+
+
+def research(chain: Chain, days: int, order: str) -> None:
+    """Research in ``order``, then the merge."""
+    if order == "day-by-day":
+        for day in range(1, days + 1):
+            _answer(chain, day, _plan_day(chain, day))
+    elif order == "staged":
+        saved = [_plan_day(chain, day) for day in range(1, days + 1)]
+        for day, plan in enumerate(saved, start=1):
+            _answer(chain, day, plan)
+    else:
+        _answer(chain, days, _plan_day(chain, days))
+    chain.call("merge-research")
+
+
+# --- the figures ---------------------------------------------------------------------
+
+
+def _figure(value: Any, exercised: bool | None, note: str) -> dict:
+    return {"value": value, "exercised": exercised, "note": note}
+
+
+def _steps_of(chain: Chain, command: str) -> list[dict]:
+    return [step for step in chain.steps if step["command"] == command]
+
+
+def _issue(chain: Chain, command: str, code: str) -> list[dict]:
+    return [
+        issue
+        for step in _steps_of(chain, command)
+        for issue in step["envelope"].get("issues") or []
+        if issue["code"] == code
+    ]
+
+
+def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
+    """Every split over the permitted day ends put through the proposal's own day assessment.
+
+    Each day is assessed against its own start and the request's limits, with
+    the rider's stops, as ``stages._variant`` assesses a variant; a split is
+    feasible where no day breaks a hard limit. None for a single day.
+    """
+    record_row, bins_row = run.newest("request-record"), run.newest("route-bins")
+    if record_row is None or bins_row is None:
+        return None
+    request = RequestRecord.model_validate(run.json(record_row["path"])).request
+    if request.days is None or request.days < 2:
+        return None
+    places_row = run.newest("places")
+    overnight = []
+    if places_row is not None:
+        discovered = read_discovered(open_run(str(run.path)), run.path / places_row["path"])
+        overnight = [p for p in discovered.places if p.category == "overnight"]
+    candidates_row = run.newest("stop-candidates")
+    candidates = (
+        list(StopCandidates.model_validate(run.json(candidates_row["path"])).candidates)
+        if candidates_row
+        else []
+    )
+    pacing = trip_pacing(request, buffer_h=None)
+    view = route_view(run.json(bins_row["path"]).get("bins") or [], pacing.speed, overnight)
+    ends = _ends(view, overnight_areas(view))
+    feasible, total, first = 0, 0, None
+    for split in itertools.combinations([index for index, _ in ends], request.days - 1):
+        total += 1
+        variant = _variant(view, ends, split, ["preferred"], request, pacing, candidates)
+        if variant.meets_hard_limits:
+            feasible += 1
+            if first is None:
+                first = [day.end_km for day in variant.days[:-1]]
+    return {"days": request.days, "splits": total, "feasible": feasible, "first_feasible": first}
+
+
+def figures(chain: Chain, spec: dict) -> dict[str, dict]:
+    """Per figure, its value on this case's run and whether the run exercised it."""
+    run = grade_run.Run(Path(chain.run))
+    out: dict[str, dict] = {}
+    track = REPO / spec["track"]
+    points = load_track(track).points
+
+    ascent = {f"{t:g}": round(elevation_stats(points, t).ascent_m, 1) for t in ASCENT_THRESHOLDS_M}
+    out["ascent_threshold_m"] = _figure(
+        ascent,
+        len(set(ascent.values())) > 1,
+        "A-06: the route's ascent with no threshold, at 1 m and at 3 m (the default).",
+    )
+    gaps = _issue(chain, "inspect-route", "large_point_gaps")
+    detail = gaps[0]["detail"] if gaps else {}
+    out["gap_threshold_m"] = _figure(
+        {
+            "count": detail.get("count", 0),
+            "largest_km": round(detail.get("largest_gap_m", 0) / 1000, 1),
+        },
+        bool(gaps),
+        "DEFAULT_GAP_THRESHOLD_M: point pairs farther apart than 500 m, straight lines.",
+    )
+
+    places_row = run.newest("places")
+    if places_row is None:
+        return out
+    survey = run.json(places_row["path"])
+    chunks: dict[str, int] = {}
+    for row in run.of_kind("query"):
+        name = (row.get("parameters") or {}).get("category")
+        if name:
+            chunks[name] = chunks.get(name, 0) + 1
+    categories = survey.get("categories") or {}
+    failed = sorted(n for n, c in categories.items() if c.get("status") == "failed")
+    out["query_budget"] = _figure(
+        {"budget": DEFAULT_QUERY_BUDGET, "chunks": dict(sorted(chunks.items())), "failed": failed},
+        any(n > 1 for n in chunks.values()),
+        "DEFAULT_QUERY_BUDGET: the requests each category took, and any it gave up on.",
+    )
+    warned = [
+        {
+            "category": issue["detail"]["category"],
+            "from_km": issue["detail"]["from_km"],
+            "to_km": issue["detail"]["to_km"],
+            "length_km": issue["detail"]["length_km"],
+        }
+        for issue in _issue(chain, "find-places-along-route", "long_service_gap")
+    ]
+    out["gap_warning_km"] = _figure(
+        {
+            "km": survey.get("gap_warning_km"),
+            "warned": warned,
+            "warned_categories": sorted({w["category"] for w in warned}),
+        },
+        bool(warned),
+        "DEFAULT_GAP_WARNING_KM: each stretch longer than it with nothing of a category.",
+    )
+    found = next(
+        (
+            s["envelope"]["data"]
+            for s in _steps_of(chain, "find-places-along-route")
+            if s["envelope"]["data"]
+        ),
+        {},
+    )
+    rows = run.newest("route-bins")
+    out["bins"] = _figure(
+        {
+            "places_bin_km": found.get("bin_km"),
+            "places_bins": len(found.get("bins") or []),
+            "route_rows": len(run.json(rows["path"]).get("bins") or []) if rows else None,
+        },
+        True,
+        "The 15 km places bins and the 1 km route rows.",
+    )
+
+    stages_row = run.newest("stage-proposal") or run.newest("stages")
+    if stages_row is None:
+        return out
+    proposal = run.json(stages_row["path"])
+    variants = proposal.get("variants") or []
+    out["day_counts"] = _figure(
+        {
+            "requested": _requested_days(run),
+            "minimum": proposal.get("minimum_days"),
+            "offered": proposal.get("day_counts"),
+            "max_day_counts": MAX_DAY_COUNTS,
+            "variants": [
+                {
+                    "id": v["variant_id"],
+                    "strategies": v["strategies"],
+                    "ends_km": [d["end_km"] for d in v["days"][:-1]],
+                    "meets_hard_limits": v["meets_hard_limits"],
+                }
+                for v in variants
+            ],
+        },
+        any(len(v["days"]) > 1 for v in variants),
+        "The day counts offered and each variant's split; the balanced strategy is exercised "
+        "where its split differs from the preferred one.",
+    )
+    splits = {tuple(v["ends_km"]) for v in out["day_counts"]["value"]["variants"]}
+    out["day_counts"]["value"]["distinct_splits"] = len(splits)
+    feasible = feasible_splits(run, track)
+    if feasible is not None:
+        compliant = [
+            v for v in variants if v["meets_hard_limits"] and v["day_count"] == feasible["days"]
+        ]
+        out["feasible_splits"] = _figure(
+            {**feasible, "compliant_variants": len(compliant)},
+            True,
+            "Every split over the permitted day ends, each day assessed as a variant's is: "
+            "how many meet every hard limit, against the variants offered that do.",
+        )
+    windows = proposal.get("windows") or []
+    moves = sum(
+        1
+        for variant in variants[:1]
+        for day in variant["days"]
+        for stop in day["stops"]
+        for alt in stop.get("alternatives") or []
+        if alt.get("span")
+    )
+    out["windows"] = _figure(
+        {
+            "windows": len(windows),
+            "starts_km": sorted({round(w["from_km"]) for w in windows}),
+            "breaks_with_a_window_to_move_to": moves,
+        },
+        False,
+        "A-16's windows: proposed and offered as moves; only an adjustment reads them, and a "
+        "dry run adjusts nothing.",
+    )
+    pacing = proposal.get("pacing") or {}
+    out["buffer_h"] = _figure(
+        pacing.get("buffer_h", (pacing.get("buffer") or {}).get("buffer_h")),
+        True,
+        "DEFAULT_BUFFER_H: the script passes no --buffer-h, so the default is what is read.",
+    )
+
+    breaks = [
+        step["envelope"]["data"]
+        for step in _steps_of(chain, "query-break")
+        if step["status"] != "error"
+    ]
+    chose = 0
+    for item in breaks:
+        listed = item.get("places") or []
+        current = next((p for p in listed if p.get("current")), None)
+        nearest = min(listed, key=lambda p: p.get("detour_min") or 0.0, default=None)
+        if (
+            current is not None
+            and nearest is not None
+            and (current.get("detour_min") or 0.0) > (nearest.get("detour_min") or 0.0)
+        ):
+            chose += 1
+    out["weights"] = _figure(
+        {
+            "breaks": len(breaks),
+            "with_a_choice": sum(1 for b in breaks if (b.get("in_reach") or 0) >= 2),
+            "weight_over_nearest": chose,
+        },
+        chose > 0,
+        "D-87's weight per purpose: breaks with two places in reach, and those whose place "
+        "is not the nearest in reach, which only a weight decides.",
+    )
+    selected = next(
+        (v for v in variants if v["variant_id"] == _selected(run)),
+        variants[0] if variants else None,
+    )
+    if selected is not None:
+        out["stop_budget"] = _figure(
+            [
+                {
+                    "day": d["day"],
+                    "stops": len(d["stops"]),
+                    "meals": sum(1 for s in d["stops"] if s.get("kind") == "meal"),
+                    "first_stop_km": min((s["at_km"] for s in d["stops"]), default=None),
+                    "minutes_origin": sorted({s.get("minutes_origin") or "-" for s in d["stops"]}),
+                }
+                for d in selected["days"]
+            ],
+            True,
+            "A-12's breaks and meal on the selected variant: how many, where the first falls.",
+        )
+
+    plans = run.of_kind("research-plan")
+    if _steps_of(chain, "save-research-plan"):
+        out["research_cap"] = _figure(
+            {
+                "allocated": [
+                    {
+                        "day": run.json(r["path"])["day"],
+                        "quotas": {
+                            t["name"]: t.get("retrieval_quota")
+                            for t in run.json(r["path"])["topics"]
+                        },
+                    }
+                    for r in plans
+                ],
+                "refused": [
+                    [code for code, severity in step["codes"] if severity == "error"]
+                    for step in _steps_of(chain, "save-research-plan")
+                    if step["status"] == "error"
+                ],
+            },
+            True,
+            "A-17's cap of 40 and quotas, per research plan saved.",
+        )
+    return out
+
+
+def _requested_days(run: grade_run.Run) -> int | None:
+    row = run.newest("request-record")
+    return None if row is None else run.json(row["path"])["request"].get("days")
+
+
+def _selected(run: grade_run.Run) -> str | None:
+    row = run.newest("selection")
+    return None if row is None else run.json(row["path"]).get("variant_id")
+
+
+# --- over the cases ------------------------------------------------------------------
+
+
+def gaps(chains: list[Chain], by_the_script: dict[str, str]) -> dict[str, list[dict]]:
+    """Each warning or refusal, by command and code, with the first case and input."""
+    found: dict[tuple[str, str], dict] = {}
+    for chain in chains:
+        for step in chain.steps:
+            for code, severity in step["codes"]:
+                if severity not in ("warning", "error"):
+                    continue
+                key = (step["command"], code)
+                if key not in found:
+                    issue = next(i for i in step["envelope"]["issues"] if i["code"] == code)
+                    found[key] = {
+                        "command": step["command"],
+                        "code": code,
+                        "severity": severity,
+                        "cases": [],
+                        "first": {
+                            "case": chain.case,
+                            "seq": step["seq"],
+                            "input": _short(step["input"], chain.run)
+                            or " ".join(_short(a, chain.run) for a in step["argv"]),
+                            "message": issue["message"][:300],
+                        },
+                    }
+                if chain.case not in found[key]["cases"]:
+                    found[key]["cases"].append(chain.case)
+    rows = sorted(found.values(), key=lambda r: (r["command"], r["code"]))
+    return {
+        "found": [r for r in rows if r["code"] not in by_the_script],
+        "by_the_script": [
+            {**r, "why": by_the_script[r["code"]]} for r in rows if r["code"] in by_the_script
+        ],
+    }
+
+
+def _short(path: str | None, run: str | None) -> str | None:
+    """A path inside the run, relative to it; anything else as it is."""
+    if path is None or run is None or not path.startswith(run):
+        return path
+    return os.path.relpath(path, run)
+
+
+def judged(spec: dict, cases: dict[str, dict]) -> list[dict]:
+    """Each figure the file's ``judged`` names, against the value its earlier judgement had.
+
+    An entry is ``{"case", "figure", "path", "value"}``: equal; with
+    ``"within"``, each number of a mapping within that much of its own; or
+    ``"contains"`` in place of ``value``, a list holding each item named.
+    """
+    out = []
+    for entry in spec.get("judged") or []:
+        figure = cases.get(entry["case"], {}).get("figures", {}).get(entry["figure"])
+        found: Any = figure["value"] if figure else "<absent>"
+        for part in (entry.get("path") or "").split(".") if entry.get("path") else []:
+            found = found.get(part, "<absent>") if isinstance(found, dict) else "<absent>"
+        if "contains" in entry:
+            agrees = isinstance(found, list) and all(i in found for i in entry["contains"])
+            wanted = {"contains": entry["contains"]}
+        elif "within" in entry:
+            agrees = (
+                isinstance(found, dict)
+                and set(found) == set(entry["value"])
+                and all(abs(found[k] - v) <= entry["within"] for k, v in entry["value"].items())
+            )
+            wanted = {"value": entry["value"], "within": entry["within"]}
+        else:
+            agrees = found == entry["value"]
+            wanted = entry["value"]
+        out.append(
+            {
+                "figure": entry["figure"] + (f".{entry['path']}" if entry.get("path") else ""),
+                "judged": wanted,
+                "found": found,
+                "agrees": agrees,
+                "why": entry.get("why"),
+            }
+        )
+    return out
+
+
+def dry_run(
+    spec: dict,
+    work: Path,
+    *,
+    live: bool = False,
+    keep: Path | None = None,
+    only: list[str] | None = None,
+) -> dict:
+    """Every case of ``spec`` run in ``work``, its figures, the gaps and the judged figures."""
+    discovery = dict(spec["discovery"])
+    if discovery.get("recordings"):
+        merged = work / "recordings"
+        merged.mkdir(parents=True, exist_ok=True)
+        for folder in discovery["recordings"]:
+            for path in (REPO / folder).glob("*.json"):
+                shutil.copy(path, merged / path.name)
+        discovery = {"recordings": str(merged)}
+    if live:
+        discovery = {"live": True}
+    chains, cases = [], {}
+    with contextlib.chdir(REPO):
+        for case in spec["cases"]:
+            if only and case["id"] not in only:
+                continue
+            chain = run_case(spec, case, work / case["id"], discovery)
+            if discovery.get("live"):
+                # Live once: the first case's answers are what every later one reads.
+                record_responses = _sibling("record_responses")
+                keep = keep or work / "kept"
+                with contextlib.redirect_stdout(io.StringIO()):
+                    record_responses.main([chain.run, "--out", str(keep)])
+                discovery = {"recordings": str(keep)}
+            chains.append(chain)
+            graded = (
+                grade_run.grade(Path(chain.run), "driven")
+                if grade_run.Run(Path(chain.run)).plan()
+                else []
+            )
+            cases[case["id"]] = {
+                "run": chain.run,
+                "observe": case.get("observe"),
+                "stopped": chain.stopped,
+                "steps": [
+                    {k: v for k, v in step.items() if k != "envelope"} for step in chain.steps
+                ],
+                "figures": figures(chain, spec),
+                "properties": {o.property: [o.outcome, o.message] for o in graded},
+            }
+    return {
+        "id": spec["id"],
+        "cases": cases,
+        "gaps": gaps(chains, spec.get("by_the_script") or {}),
+        "judged": judged(spec, cases),
+    }
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("file", type=Path, help="The dry-run file.")
+    parser.add_argument(
+        "--work", type=Path, default=None, help="Where to run (default: temporary)."
+    )
+    parser.add_argument(
+        "--live", action="store_true", help="Query the endpoint for the first case's discovery."
+    )
+    parser.add_argument(
+        "--keep", type=Path, default=None, help="With --live: where its recordings are kept."
+    )
+    parser.add_argument("--case", action="append", default=None, help="Run only this case.")
+    parser.add_argument("--json", action="store_true", help="The whole report, steps included.")
+    args = parser.parse_args(argv)
+    work = args.work or Path(tempfile.mkdtemp(prefix="dry-run-"))
+    try:
+        spec = load(args.file)
+        report = dry_run(spec, work, live=args.live, keep=args.keep, only=args.case)
+    except (OSError, ValueError, KeyError) as error:
+        print(f"dry_run: {error!r}", file=sys.stderr)
+        return 1
+    if not args.json:
+        for case in report["cases"].values():
+            del case["steps"]
+    print(json.dumps(report, ensure_ascii=False, indent=1))
+    return 0 if all(j["agrees"] for j in report["judged"]) else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

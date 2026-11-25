@@ -19,7 +19,7 @@ The tests sit in folders by kind:
 | `tests/cli/` | One `test_cli_<group>.py` per `cli/<group>.py`, and `test_traceability.py` |
 | `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
 | `tests/scripts/` | Tests of `scripts/` |
-| `tests/scenarios/` | L1 workflow regression: every scenario in `tests/fixtures/scenarios/` replayed and graded (§ 6), and every L2a case in `tests/fixtures/trials/` checked to name a state its script reaches |
+| `tests/scenarios/` | L1 workflow regression: every scenario in `tests/fixtures/scenarios/` replayed and graded (§ 6), every dry run in `tests/fixtures/dry-runs/` run and its open faults held as strict expected failures (§ 6), and every L2a case in `tests/fixtures/trials/` checked to name a state its script reaches |
 | `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
 
 `pythonpath = ["tests"]` in `pyproject.toml` is what makes `helpers.*`
@@ -45,8 +45,8 @@ re-derives a published distance and a published arrival from the artifacts those
 rows name. No existing run is read: a recorded run's commands are replayed by
 `tests/scenarios/` (§ 6), on its own inputs and recordings.
 
-`addopts = "-m 'not network'"` in `pyproject.toml` deselects the one test that
-reaches a real endpoint, so a routine run sends nothing. Run it deliberately
+`addopts = "-m 'not network'"` in `pyproject.toml` deselects the tests that
+reach a real endpoint, so a routine run sends nothing. Run them deliberately
 with `uv run pytest -m network`. Anything calling an external service takes its
 transport as a parameter, so the offline path is the default rather than a mock
 bolted on in tests.

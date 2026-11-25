@@ -121,6 +121,21 @@ Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
   again. Multi-day is outside slice 9's scope, so this slice adds the
   scenario, in the format of slice 9 task 1.
 
+Moved from slice 9's appendix (owner, 2026-11-25): from slice 9 task 3c's
+dry run, `scripts/dry_run.py tests/fixtures/dry-runs/multi-day.json`.
+Proposed, not decided.
+
+- **MD-1 to MD-6 have a reproduction**: `multi-day.json`'s cases,
+  re-measured on 0.32.1, each a strict expected failure in
+  `tests/scenarios/test_dry_runs.py` (slice 9 task 3c's table maps each to its
+  test). Each fix's *Done when*
+  can name its test: the fix makes it pass, and the marker comes off with it.
+- **MD-1 is now refused one step earlier**: `propose-stages` returns
+  `no_variant_meets_hard_limits` where 0.24.0's `select-variant` refused.
+- **MD-3 has three forms**, one test each: a day planned before the next is
+  refused its results; a day never researched goes unsaid; day by day,
+  `plan_inputs_are_current` warns of the earlier days' briefs.
+
 ## Carried from slice 8e (2026-11-23)
 
 Moved from slice 8e's records (owner, 2026-11-23): built and checked on single

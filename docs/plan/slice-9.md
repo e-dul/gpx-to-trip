@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a built (2026-11-25).** The open
+**Status: designed (2026-11-24); tasks 1–3a and 3c built (2026-11-25).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -463,6 +463,45 @@ slice 10's *Multi-day blockers found before design* for `example/multi-day.gpx`.
 the recorded routes, the per-figure table it writes for the recorded route
 agrees with § *What slice 8's second route judged* where the figure is
 unchanged, and the multi-day run reproduces or clears MD-1 to MD-6.
+
+*Built 2026-11-25* (0.32.2, a patch; testing § 6, *The dry run*):
+`scripts/dry_run.py`, `tests/fixtures/dry-runs/route-2.json` and
+`multi-day.json`, `tests/scenarios/test_dry_runs.py`; 14 s of the suite.
+Route 2 from its recordings: 9 of 9 judged figures agree: ascent 342.5 /
+290.9 / 241.3 m at 0 / 1 / 3 m, 8 point gaps (largest 1.2 km), food 2 chunks
+and the others 1, none failed, the food gap of 56.5 km warned, windows at km 0
+and 24. Left out: `rest`'s chunks, 2 now against 3, since D-73 dropped benches
+from its filters. Not in the table before: a weight chose each of the 3 breaks'
+places over a nearer one (D-87). Multi-day over synthetic places reproduces
+all six on 0.32.1, each a strict expected failure:
+
+| Fault | Seen | Test |
+| --- | --- | --- |
+| MD-1 | refused one step earlier, `propose-stages` `no_variant_meets_hard_limits`; 3 of 325 splits fit, one at km 42 / 106 | `test_a_variant_meets_the_limits_where_a_split_does` |
+| MD-2 | no 3-day variant complies, 4 days offered; 3 splits fit | `test_each_day_is_split_by_its_own_finish_window` |
+| MD-3 | planned then delegated: day 1's results refused (`worker_brief_mismatch`), then the merge and `research_answered` refuse; day 3 alone: nothing names days 1 and 2; day by day: `plan_inputs_are_current` warns of 4 revised briefs | `test_a_day_planned_before_the_next_keeps_its_brief`, `test_days_never_researched_are_reported`, `test_research_day_by_day_leaves_the_plans_inputs_current` |
+| MD-4 | 17, 17, then 6 and 0: `research_cap_exhausted` | `test_every_day_gets_its_research` |
+| MD-5 | `overnight_is_area` (day 3) and `claims_have_sources` (the 2 areas) | `test_a_sound_multi_day_plan_draws_no_overnight_warning` |
+| MD-6 | days end at km 70 / 140, no issue | `test_a_locked_day_end_is_a_boundary_or_is_reported` |
+
+No gap beyond MD-1 to MD-6: every other warning is the input's (straight
+track segments, no limits stated, the food gap).
+
+*Decided while building* (overrule any):
+
+1. The script decides by the first option: the first variant meeting every
+   hard limit, no adjustment, the ranking's first three per topic, an empty
+   result per brief.
+2. Synthetic places are recordings of the queries the command itself sends,
+   built with discovery's own query functions, so a mismatch is
+   `recording_missing` and never a silent difference.
+3. The splits that fit are counted with `stages._variant`, a private
+   function, as the 2026-11-22 probe counted them.
+4. The ascent is judged within 1 m: the 2026-11-16 figures are whole metres.
+5. Tests and fixtures name the faults in words: a plan id may not appear
+   there (`tests/repo/test_plan_citations.py`); the table above maps them.
+*Live once*: `test_a_live_dry_run_keeps_its_answers_as_recordings`
+(`-m network`) passed, run once, 3 min 50 s against the endpoint.
 
 4. **Tool-test gaps** (L0). Line coverage is not the target (§ *Measured
    before design*); faults caught is.

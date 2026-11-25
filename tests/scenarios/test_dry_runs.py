@@ -1,0 +1,159 @@
+"""L1 dry run (testing § 6): the chain over a route or request no scenario holds.
+
+Each file in tests/fixtures/dry-runs/ is run once by ``scripts/dry_run.py``,
+offline: route 2 from its recordings, its figures against the judgement of
+2026-11-16 where a figure is unchanged; `example/multi-day.gpx` over synthetic
+places, one case per fault the multi-day probe of 2026-11-22 found. A fault
+still open is a strict expected failure naming it, which passes the day the
+fix lands and then fails until its marker is removed.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+
+import pytest
+from helpers.paths import FIXTURES, REPO_ROOT
+
+from gpx_to_trip import overpass, prefetch
+
+_spec = importlib.util.spec_from_file_location("dry_run", REPO_ROOT / "scripts" / "dry_run.py")
+dry_run = importlib.util.module_from_spec(_spec)
+sys.modules["dry_run"] = dry_run
+_spec.loader.exec_module(dry_run)
+
+DRY_RUNS = FIXTURES / "dry-runs"
+OPEN = "open, multi-day"
+
+
+@pytest.fixture(scope="module")
+def no_network():
+    patch = pytest.MonkeyPatch()
+
+    def refused(*args, **kwargs):
+        raise AssertionError("a request was sent")
+
+    patch.setattr(overpass.urllib.request, "urlopen", refused)
+    patch.setattr(prefetch.urllib.request, "urlopen", refused)
+    yield
+    patch.undo()
+
+
+def _report(name: str, tmp_path_factory) -> dict:
+    spec = dry_run.load(DRY_RUNS / f"{name}.json")
+    return dry_run.dry_run(spec, tmp_path_factory.mktemp(name))
+
+
+@pytest.fixture(scope="module")
+def route_2(tmp_path_factory, no_network) -> dict:
+    return _report("route-2", tmp_path_factory)
+
+
+@pytest.fixture(scope="module")
+def multi_day(tmp_path_factory, no_network) -> dict:
+    return _report("multi-day", tmp_path_factory)
+
+
+def _codes(case: dict, command: str) -> set[str]:
+    return {
+        code
+        for step in case["steps"]
+        if step["command"] == command
+        for code, severity in step["codes"]
+        if severity != "info"
+    }
+
+
+def _reached_the_report(case: dict) -> None:
+    assert case["stopped"] is None, case["stopped"]
+    assert case["steps"][-1]["command"] == "save-report"
+    failed = {p: m for p, (outcome, m) in case["properties"].items() if outcome == "fail"}
+    assert not failed, failed
+
+
+# --- route 2 --------------------------------------------------------------------------
+
+
+def test_route_2_runs_from_the_example_request_to_its_report(route_2):
+    _reached_the_report(route_2["cases"]["base"])
+
+
+def test_route_2s_figures_agree_with_their_earlier_judgement_where_unchanged(route_2):
+    differing = [j for j in route_2["judged"] if not j["agrees"]]
+    assert route_2["judged"] and not differing, differing
+
+
+# --- multi-day ------------------------------------------------------------------------
+
+
+def test_the_multi_day_chain_runs_over_synthetic_places_to_its_report(multi_day):
+    _reached_the_report(multi_day["cases"]["base"])
+    assert multi_day["cases"]["base"]["figures"]["day_counts"]["value"]["offered"] == [3]
+
+
+@pytest.mark.parametrize("case", ["stops-before-the-split", "day-1-finish-window"])
+def test_a_three_day_split_that_meets_every_hard_limit_exists(multi_day, case):
+    """The premise of the two split cases, kept apart so their expected failure is the fault's."""
+    assert multi_day["cases"][case]["figures"]["feasible_splits"]["value"]["feasible"] > 0
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: the split does not see the stops")
+def test_a_variant_meets_the_limits_where_a_split_does(multi_day):
+    feasible = multi_day["cases"]["stops-before-the-split"]["figures"]["feasible_splits"]
+    assert feasible["value"]["compliant_variants"] > 0
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: day 1's finish window is every day's")
+def test_each_day_is_split_by_its_own_finish_window(multi_day):
+    feasible = multi_day["cases"]["day-1-finish-window"]["figures"]["feasible_splits"]
+    assert feasible["value"]["compliant_variants"] > 0
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: research holds one current plan")
+def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
+    case = multi_day["cases"]["research-staged"]
+    assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: an unresearched day goes unsaid")
+def test_days_never_researched_are_reported(multi_day):
+    case = multi_day["cases"]["research-last-day-only"]
+    assert _codes(case, "merge-research") or "research_answered" in _codes(case, "validate-plan")
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: day by day, earlier briefs revised")
+def test_research_day_by_day_leaves_the_plans_inputs_current(multi_day):
+    case = multi_day["cases"]["research-day-by-day"]
+    assert "plan_inputs_are_current" not in _codes(case, "validate-plan")
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: the research cap runs out on day 3")
+def test_every_day_gets_its_research(multi_day):
+    case = multi_day["cases"]["research-day-by-day"]
+    assert "research_cap_exhausted" not in _codes(case, "save-research-plan")
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: warnings on a sound plan")
+def test_a_sound_multi_day_plan_draws_no_overnight_warning(multi_day):
+    codes = _codes(multi_day["cases"]["base"], "validate-plan")
+    assert not codes & {"overnight_is_area", "claims_have_sources"}, codes
+
+
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: a locked day end is ignored")
+def test_a_locked_day_end_is_a_boundary_or_is_reported(multi_day):
+    case = multi_day["cases"]["locked-day-end"]
+    variants = case["figures"]["day_counts"]["value"]["variants"]
+    kept = all(abs(v["ends_km"][1] - 100.0) <= 3.5 for v in variants if len(v["ends_km"]) == 2)
+    base = _codes(multi_day["cases"]["base"], "propose-stages")
+    assert kept or _codes(case, "propose-stages") - base
+
+
+@pytest.mark.network
+def test_a_live_dry_run_keeps_its_answers_as_recordings(tmp_path):
+    """Live once: the first case queries the endpoint, and what it kept is a recording set."""
+    spec = dry_run.load(DRY_RUNS / "route-2.json")
+    keep = tmp_path / "kept"
+    report = dry_run.dry_run(spec, tmp_path / "work", live=True, keep=keep)
+    _reached_the_report(report["cases"]["base"])
+    assert list(keep.glob("overpass-*.json"))
