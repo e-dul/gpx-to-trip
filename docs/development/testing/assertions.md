@@ -41,7 +41,7 @@ finds what unit tests restating a rule, replays lacking the input, and an old
 version used as the oracle all miss.
 
 ```bash
-uv run python scripts/sweep.py [--ref REF ...]   # default: HEAD against the working tree
+uv run python scripts/sweep.py [--case merge|spacing] [--ref REF ...]   # default: merge, HEAD against the working tree
 ```
 
 - **When it is run.** For a rule with interacting inputs (AGENTS.md § Working
@@ -63,9 +63,14 @@ uv run python scripts/sweep.py [--ref REF ...]   # default: HEAD against the wor
   a stated figure did not stand in 234, 190 and 213 of 1,106 cases; on 0.27.0
   in none, and each case giving less time off draws a warning, since the day
   promises totals (D-14).
-- **Adding a case.** A function like `outcomes()` returning each case's
-  measures, the relations as a predicate over a case and its neighbours, and
-  its shapes; a relation joins `ACCEPTED` only on the owner's word.
+- **Cases.** One rule's inputs, measured once per version, read by each case's
+  relations: `merge` (time off, the stop's own figure) and `spacing` (where the
+  breaks fall: a rule stop removed, by a fold or the reset, and the longest
+  stretch with no rest, against A-18's window), which reports its first
+  figures beside its relations and accepts none yet.
+- **Adding a case.** A measure in `outcomes()` where it needs one, its
+  relations as a predicate over a case and its neighbours, and its entry in
+  `CASES`; a relation joins its `accepted` only on the owner's word.
 
 ### The shared graders
 

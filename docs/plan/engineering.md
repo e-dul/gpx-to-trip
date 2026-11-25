@@ -279,8 +279,35 @@ is this note's question.
 - **The method**: slice 9's input sweeps, the candidate relation stop spacing
   against the longest gap between stops, with the figures above as the first
   case.
+- **Swept** (slice 9 task 4a, 2026-11-25, `scripts/sweep.py --case spacing`):
+  the figures above reproduce on 0.26.0, 0.27.0 and 0.32.4 alike (5-min
+  rhythm: 63, 53, 10), so nothing since has moved them. The candidate relation
+  in five forms, cases of 1,106 (158 positions × 7 lengths), the same on both
+  versions:
 
-*V1?: the owner's call after slice 9's sweep exists; no row of PLAN.md § V1
+  | Relation | Default | 5-min rhythm | 20-min meal |
+  | --- | --- | --- | --- |
+  | adding a stop never removes a rule stop | 555 | 381 | 555 |
+  | … only by a fold into it, never by the reset alone | 234 | 60 | 234 |
+  | … never lengthens the longest gap between stops | 534 | 360 | 534 |
+  | … between rests | 708 | 708 | 708 |
+  | … between rests, by more than A-18's window (5 km) | 428 | 358 | 428 |
+
+  A rest is a rule rest or meal, or a rider's stop one folded into; the base
+  day's longest gap between rests is 20 km. The strict forms count the reset's
+  designed shift (a stop at km 0.5 moves every rest half a km); against
+  A-18's window, the rule's own figure, three kinds of case are left:
+  - the reset: a 1-min stop at km 15 leaves 40 km with no rest, one at km 5.5
+    25.5 km (the photo stop above);
+  - a fold beyond the meal: a 30-min stop at km 40.5 takes the meal mark and
+    leaves 39.5 km;
+  - a stated 0: at km 35, 45 km with no rest, warned (`stop_time_below_effort_floor`),
+    since the time is lost too.
+
+  Which form should hold, if any, is the question; the last is the one that
+  separates the note's two faults from the reset's shift.
+
+*V1?: the owner's call, now answerable from the sweep; no row of PLAN.md § V1
 scope holds it.*
 
 ### A stop the model placed may shift with the model [V1?]

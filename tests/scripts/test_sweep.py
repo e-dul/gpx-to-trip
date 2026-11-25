@@ -88,3 +88,46 @@ def test_a_rider_stop_of_one_minute_under_a_five_minute_rhythm_gives_no_less_tha
         return sum(s["duration_min"] for s in plan.stops) + sum(a.minutes for a in plan.additions)
 
     assert off(1.0) >= off(0.0)
+
+
+# --- the spacing case -------------------------------------------------------------
+
+
+def _spaced(rule_stops, folded, gap, rest_gap):
+    return {
+        "km": 15.0,
+        "minutes": 1.0,
+        "stop": 1.0,
+        "off": 60.0,
+        "warnings": [],
+        "rule_stops": rule_stops,
+        "folded": folded,
+        "gap": gap,
+        "rest_gap": rest_gap,
+    }
+
+
+def test_the_spacing_relations_name_a_fold_a_reset_and_a_gap_past_the_window():
+    shape = {
+        "base": _spaced(3, False, 20.0, 20.0),
+        "window_km": 5.0,
+        "cases": [
+            _spaced(3, False, 20.0, 20.0),  # nothing moved
+            _spaced(2, True, 20.5, 20.5),  # a fold, the rest half a km on
+            _spaced(2, False, 25.0, 40.0),  # the reset alone, no rest for 40 km
+        ],
+    }
+    assert sweep.broken_spacing(shape) == [
+        set(),
+        {"removed", "gap", "rest_gap"},
+        {"removed", "reset", "gap", "rest_gap", "rest_gap_window"},
+    ]
+
+
+def test_the_spacing_case_reports_its_figures_and_accepts_no_relation(swept):
+    result = sweep.report(swept, "spacing")
+    assert result["accepted"] == []
+    assert not sweep.accepted_broken(result, "package")
+    figures = result["figures"]["default"]["package"]
+    assert set(figures) >= {"removes_at_0_min", "removes_at_1_30_min", "of_them_by_the_reset_alone"}
+    assert figures["window_km"] == 5.0

@@ -541,8 +541,8 @@ versions it compared, its accepted relation ("a longer stop never gives less
 time off") fails a test when broken, and testing § 4 says when a sweep is run
 (AGENTS.md § Working approach).
 
-*Built 2026-11-25* (0.32.4, a patch: scripts, tests and fixtures): the
-sweep, its *Done when* met, and the variants; the second case left.
+*Built 2026-11-25* (0.32.4 and 0.32.5, patches: scripts, tests and fixtures):
+the sweep, its *Done when* met, the variants and the second case.
 `scripts/sweep.py` (testing § 4, *A sweep*), `tests/scripts/test_sweep.py`.
 `--ref b13a23e --ref 1872046` (0.26.0, 0.27.0) in about 1 s:
 
@@ -599,8 +599,29 @@ committed, checked by `--check` in a test; the large-point-gap `must` cites no
 decision, since none holds that threshold; two stops at one position are
 built on the 22 km/h scenario, since route 1's own day has 10 min to spare.
 
-*Left*: the second case, slice 8e's group 2 spacing sweep, with `--case`
-(scripts/sweep.py's split into cases, when it is built).
+**The second case** (`--case spacing`, the same inputs as the merge, read by
+other relations; engineering.md § *Where the day's breaks fall*). Its figures
+equal the note's on 0.26.0, 0.27.0 and today: under the default a stop removes
+a rule stop at 63 positions at 0 min and at 82 at 1-30 min, 39 of them by the
+reset alone (5-min rhythm: 63, 53, 10). The relations, cases of 1,106, the same
+on both versions, none accepted:
+
+| Relation | Default | 5-min rhythm | 20-min meal |
+| --- | --- | --- | --- |
+| adding a stop never removes a rule stop | 555 | 381 | 555 |
+| … only by a fold, never by the reset alone | 234 | 60 | 234 |
+| adding a stop never lengthens the longest gap between stops | 534 | 360 | 534 |
+| … between rests | 708 | 708 | 708 |
+| … between rests, by more than A-18's window (5 km) | 428 | 358 | 428 |
+
+- The strict gap relations count the reset's designed shift: a stop at km 0.5
+  moves every rest half a km. Against the window the cases left are the note's:
+  a 1-min stop at km 15 leaves 40 km with no rest (the reset; base 20), one at
+  km 5.5 25.5 km, and a fold into a 30-min stop at km 40.5 39.5 km.
+- *Decided while building* (overrule any): a rest is a rule rest or meal, or a
+  rider's stop a rest or meal mark folded into; the window is `AREA_STRETCH_H`
+  at the day's speed, the rule's own figure and not a fitted one. Which
+  relation should hold is the owner's: the data is in engineering.md's note.
 
 5. **Run benchmark: delivered.** One documented step over a replay and, where
    one exists, a session: `scripts/run_stats.py`,
