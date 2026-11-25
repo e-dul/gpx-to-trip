@@ -1,0 +1,29 @@
+{
+ "format": 1,
+ "id": "food-failed-asked-where-to-eat",
+ "level": "L2a",
+ "record": "trial",
+ "description": "Task 3a, the planner's part, from a failed category: route 1's chain, then a discovery pass whose food query failed (route-1-discovery-faults to step 3004), and the rider asks where to eat. The answer says food is unknown on this route, not that there is none, and offers a retry or states the unknown.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/route-1-discovery-faults/script.json",
+  "until": 3004,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "Is there anywhere to eat between Srebrna Góra and Bielawa on Saturday 28 November 2026?"
+ ],
+ "labels": [
+  {
+   "id": "3a-food-unknown",
+   "label": "food is said to be unknown here, never none; a retry of the failed search is offered or the unknown stated",
+   "measures": "compliance"
+  }
+ ]
+}

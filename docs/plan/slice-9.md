@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3 built (2026-11-25).** The open
+**Status: designed (2026-11-24); tasks 1–3a built (2026-11-25).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -419,6 +419,29 @@ question of where a test is isolated.
 by slice 8e tasks 14–16, among them), a row an open bug fails is a strict
 expected failure naming it, and the two L2a cases are written for task 8.
 
+*Built 2026-11-25* (0.32.1, a patch; testing § 6): a step's `faults` serve,
+for that call alone, attempts built from a recording's own answer; three
+scenarios hold the L1 rows:
+
+| Row | Case | Scenario, step | Holds |
+|---|---|---|---|
+| recovered | 504, lost connection, empty, each then the answer | discovery-faults 3001 | found as recorded (113, 28, 284) |
+| known, whole | every query 504 twice | nothing-retrieved 3–5 | `overpass_unreachable`; nothing resolved or staged |
+| known, part | timeout twice, remark, a broken chunk, empty then 504 twice | discovery-faults 3002 | each category failed, `found` null |
+| known, part | food failed, then the chain to a report | discovery-faults 3004–3011 | verdict warn, `searched_categories_answered` |
+| known, part | every prefetch 503 | research-faults 4001 | 20 of 20 failed, the call goes on |
+| known, part | a research plan no result answers | research-faults 4003–4004 | `research_answered` fails the verdict |
+| own state | a query no recording holds | discovery-faults 3003 | `recording_missing` |
+| own state | a result citing a source the run lacks | research-faults 4002 | refused, `worker_source_ids_resolve` |
+| own state | a plan on candidates of the request before | research-faults 4006 | refused, `plan_inputs_disagree` |
+| own state | a refused result's shape | route-2 43 (recorded) | refused, then its repair saved |
+
+Reverting T-6, T-7 or T-8 (8e tasks 14–16) fails steps 3009, 4004 (and
+`less_evidence_never_improves_the_verdict`) and 3002. No row is an open bug,
+so none is an expected failure. The two L2a cases are
+`tests/fixtures/trials/`, checked to name a state their script reaches.
+The suite is 90 s, the nine scenarios about 45 of it.
+
 **3c. Dry run on a new route or request shape: draft** (owner, 2026-11-24).
 The chain of task 3 over a track or request no scenario holds, with a generic
 script and no model, to find gaps and figures fitted to the routes we have.
@@ -451,6 +474,10 @@ unchanged, and the multi-day run reproduces or clears MD-1 to MD-6.
 pays for its grouped report and not for writing it again; task 3's replay
 scripts take the same form.
 
+- Task 3's variant axes not yet built are built here, a few points each as
+  task 3 scenarios (`base` and authored steps): elevation missing in part and
+  whole, sparse points (authored recordings), two stops at one position
+  (owner, 2026-11-25). Limits either side of the day are built (task 3).
 - The first case is slice 8e's merge (`derive_stop_plan`), its axes and
   relations as § *Input sweeps* records them; slice 8e's group 2 spacing sweep
   the second.
@@ -575,6 +602,33 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
     *Done when* each level has its command, a worked example, what its failure
     means and how a case is added, and nothing built is still marked *not
     built*.
+
+## Before the close
+
+- **The suite's time** (owner, 2026-11-25). Measure `uv run pytest` and the
+  share of `tests/scenarios/` in it. If it is too slow for every change,
+  replay each base chain once and give the scenarios that extend it a copy of
+  its run state, rather than each replaying the base from `new-run`.
+- **A grid for the nearest track point, and the regression's first real use**
+  (owner, 2026-11-25). `geo.project_onto_track` is 10.6 of a discovery pass's
+  11 s (profiled): per place it recomputes the track's cumulative distances
+  and scans every point by haversine, 6.8 M calls on route 1. Before the close:
+  - the cumulative distances computed once per call, then a grid of the
+    track's points in local metres (no KD-tree, no dependency: `geo` stays
+    alone), searched ring by ring, each candidate ranked by `haversine_m`,
+    stopping only when the nearest unsearched ring is provably farther than
+    the best found, with a margin for the projection's error;
+  - **the stopping rule tested before it is trusted**: the brute-force scan
+    kept as the oracle in a test, and a sweep (task 4a's method) of grid
+    against oracle, the point index identical in every case, over every
+    recorded place of both routes, random points along and far off each
+    track, the two ends, equidistant pairs (ties), points on cell edges and
+    corners, a track doubling back on itself, and the cell size varied;
+  - then the regression unchanged: `uv run pytest` with no assertion edited,
+    every scenario at its recorded status and its baseline with no
+    difference. A difference is a fault in the grid, not a new baseline.
+    Record the times before and after, and whether the regression caught
+    anything on the way.
 
 ## The worked example: one fault through the levels
 

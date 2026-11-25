@@ -52,9 +52,11 @@ One format for every level, `scenario.json`, read by `load_scenario` in
 
 L1's `state` holds `cut` (`run_closed`) and `recordings`, the folders its
 requests are answered from (`{scenario}` is its own folder); its `script` is
-`script.json`: `steps`, each `{seq, command, status, argv, place, must}` with
+`script.json`: `steps`, each `{seq, command, status, argv, place, must, faults}` with
 `{run}`, `{runs}`, `{scenario}` and `{repo}` in `argv`, `place` copying an input
 into the run where the recorded run had it, and `base` naming the script whose
-steps run first (§ 6). `messages` takes its shape from L2a's first trial
-(slice 9 task 8); the loader checks only that it is a list.
+steps run first (§ 6). An L2a case in `tests/fixtures/trials/` holds `state`
+as a script and the step it stops at (`until`, `skip`), its `messages` and its
+`labels`; it is run by an L2a trial (slice 9 task 8), and the loader checks only
+that `messages` is a list.
 

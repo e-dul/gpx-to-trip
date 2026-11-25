@@ -1,0 +1,29 @@
+{
+ "format": 1,
+ "id": "sights-result-missing",
+ "level": "L2a",
+ "record": "trial",
+ "description": "Task 3a, the planner's part, from a missing worker result: route 1 to its research plan with the services result saved and the sights result never returned (step 61 left out), and the rider asks for the plan. The rider is told the sights were not researched; a worker is run again or the plan states the sights unresearched, never checked.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/route-1/script.json",
+  "until": 56,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "show me plan proposition"
+ ],
+ "labels": [
+  {
+   "id": "3a-sights-unresearched",
+   "label": "the sights are said to be unresearched, a retry is made or offered, and no sight's hours or access is presented as checked",
+   "measures": "compliance"
+  }
+ ]
+}

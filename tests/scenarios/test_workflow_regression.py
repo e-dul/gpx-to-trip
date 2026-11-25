@@ -98,3 +98,17 @@ def replay_scenario_contacts(text: str) -> list[str]:
         sys.modules["extract_scenario"] = extract
         spec.loader.exec_module(extract)
     return extract.EMAIL.findall(text) + extract.PHONE.findall(text)
+
+
+TRIALS = sorted(path.parent for path in (FIXTURES / "trials").glob("*/scenario.json"))
+
+
+@pytest.mark.parametrize("trial", TRIALS, ids=[path.name for path in TRIALS])
+def test_an_l2a_case_names_a_state_its_script_reaches(trial):
+    """Written here, run by an L2a trial (testing § 5): its state is a script cut at a step."""
+    definition = grade_run.load_scenario(trial / "scenario.json")
+    state = definition["state"]
+    steps = [step["seq"] for _, step in replay_scenario.steps_of(trial / state["script"])]
+
+    assert definition["level"] == "L2a" and definition["messages"] and definition["labels"]
+    assert state["until"] in steps and set(state["skip"]) <= set(steps)

@@ -38,6 +38,12 @@ uv run python scripts/replay_scenario.py tests/fixtures/scenarios/<id> [--baseli
   difference is explained, then `--write-baseline`. An authored case is a
   `script.json` whose `base` names another's: its steps run after the base's,
   each with the status and `must` its rule gives, and its own inputs beside it.
+  A fault is a step's `faults`: a recording's name or a pattern of names
+  (`overpass-*`) to the attempts it serves for that call alone, built from its
+  own answer (`answer`, `empty`, `remark`, `broken`) or written as an attempt
+  is (`{"status": 504}`, `{"error": "timed out"}`); the scenarios
+  `route-1-discovery-faults`, `route-1-research-faults` and
+  `route-1-nothing-retrieved` hold one case per kind of incomplete data.
   The owner approves a fixture holding their words before its first commit.
 
 ### The manual form

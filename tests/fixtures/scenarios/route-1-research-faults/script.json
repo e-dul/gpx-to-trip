@@ -1,0 +1,121 @@
+{
+ "format": 1,
+ "base": "../route-1/script.json",
+ "steps": [
+  {
+   "seq": 4001,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "prefetch-*": [
+     {
+      "status": 503,
+      "reason": "Service Unavailable"
+     }
+    ]
+   },
+   "must": {
+    "codes": [
+     "prefetch_failed"
+    ],
+    "data": {
+     "made": 20,
+     "failed": 20
+    },
+    "why": "D-80: a fetch that fails is recorded as failed, and the call goes on"
+   }
+  },
+  {
+   "seq": 4002,
+   "command": "save-worker-result",
+   "status": "error",
+   "place": {
+    "workers/inbox/research-services-cites-nothing.json": "inputs/research-services-cites-nothing.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-services-cites-nothing.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "worker_source_ids_resolve"
+    ],
+    "why": "D-41: a citation resolves against the result or the run, or the result is refused"
+   }
+  },
+  {
+   "seq": 4003,
+   "command": "save-research-plan",
+   "status": "ok",
+   "place": {
+    "workers/research-plan-draft.json": "../route-1/inputs/042-research-plan-draft.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/workers/research-plan-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4004,
+   "command": "validate-plan",
+   "status": "error",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v1.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "research_answered"
+    ],
+    "why": "T-7 (D-71): a research plan with a topic no result answers fails the verdict"
+   }
+  },
+  {
+   "seq": 4005,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/../route-1-speed-22/inputs/amend-v6.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4006,
+   "command": "save-plan",
+   "status": "error",
+   "place": {
+    "plans/plan-draft.json": "../route-1/inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "../route-1/inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "plan_inputs_disagree"
+    ],
+    "why": "D-56: a plan is refused on stop candidates resolved against another request version"
+   }
+  }
+ ],
+ "left_out": []
+}

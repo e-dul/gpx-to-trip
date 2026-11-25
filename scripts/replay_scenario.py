@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import fnmatch
 import importlib.util
 import io
 import json
@@ -140,7 +141,11 @@ def replay(scenario_dir: Path, work: Path) -> Replayed:
     runs = work / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     recordings = _recordings(scenario_dir, scenario, work)
-    places = {"repo": str(REPO), "runs": str(runs.resolve())}
+    places = {
+        "repo": str(REPO),
+        "runs": str(runs.resolve()),
+        "recordings": str(recordings.resolve()),
+    }
     before = os.environ.get(ENVIRONMENT)
     os.environ[ENVIRONMENT] = str(recordings.resolve())
     # From the repository, as a planner calls it: the track's path is the run's own.
@@ -154,6 +159,61 @@ def replay(scenario_dir: Path, work: Path) -> Replayed:
             os.environ[ENVIRONMENT] = before
 
 
+# What a fault replaces an attempt with (task 3a's rows): the recording's own
+# answer, that answer with no elements, an answer the server left unfinished
+# (D-50), a body that is not JSON; an HTTP status or a lost connection is
+# written as a recorded attempt is.
+REMARK = 'runtime error: Query timed out in "query" at line 1 after 120 seconds.'
+
+
+def _faulted(recording: dict, pattern: list) -> list[dict]:
+    """The attempts ``pattern`` names, built from the recording's own first answer."""
+    answer = next((a for a in recording["attempts"] if "body" in a), None)
+    out = []
+    for token in pattern:
+        if token in ("answer", "empty", "remark", "broken") and answer is None:
+            raise ValueError(f"{recording['key'][:60]!r} holds no answer to build {token!r} from")
+        if token == "answer":
+            out.append(answer)
+        elif token in ("empty", "remark"):
+            body = json.loads(answer["body"])
+            body["elements"] = []
+            if token == "remark":
+                body["remark"] = REMARK
+            out.append({**answer, "body": json.dumps(body)})
+        elif token == "broken":
+            out.append({**answer, "body": "<html>502 Bad Gateway</html>"})
+        elif isinstance(token, dict):
+            out.append(token)
+        else:
+            raise ValueError(f"no fault {token!r}")
+    return out
+
+
+def _layered(step: dict, recordings: Path) -> str:
+    """The recordings one step reads: the scenario's, with the step's ``faults`` applied.
+
+    How a fault is put into one call and not the calls before it.
+    ``faults`` maps a recording's file name, or a pattern of names
+    (``prefetch-*``), to the attempts it serves for this call alone.
+    """
+    if not step.get("faults"):
+        return str(recordings)
+    layered = recordings.parent / f"recordings-{step['seq']}"
+    if not layered.exists():
+        shutil.copytree(recordings, layered)
+        for pattern, attempts in step["faults"].items():
+            names = sorted(fnmatch.filter([p.name for p in layered.glob("*.json")], pattern))
+            if not names:
+                raise ValueError(f"step {step['seq']}: no recording matches {pattern}")
+            for name in names:
+                path = layered / name
+                recording = json.loads(path.read_text(encoding="utf-8"))
+                recording["attempts"] = _faulted(recording, attempts)
+                path.write_text(json.dumps(recording, ensure_ascii=False), encoding="utf-8")
+    return str(layered)
+
+
 def _steps(steps: list[tuple[Path, dict]], places: dict[str, str]) -> Replayed:
     replayed: Replayed | None = None
     for folder, step in steps:
@@ -163,6 +223,7 @@ def _steps(steps: list[tuple[Path, dict]], places: dict[str, str]) -> Replayed:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(folder / source, target)
         argv = [_resolve(item, here) for item in step["argv"]]
+        os.environ[ENVIRONMENT] = _layered(step, Path(places["recordings"]))
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             try:

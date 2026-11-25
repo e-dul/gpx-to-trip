@@ -100,3 +100,18 @@ def test_an_authored_expectation_names_what_the_step_did_not_return():
     assert replay.issue_codes(
         {"issues": [{"code": "a"}], "data": {"days": [{"issues": [{"code": "b"}]}]}}
     ) == {"a", "b"}
+
+
+def test_a_fault_is_built_from_the_recordings_own_answer():
+    answer = {"status": 200, "body": json.dumps({"elements": [{"id": 1}]}), "fetched_at": "t"}
+    recorded = {"key": "q", "attempts": [answer]}
+
+    empty, remark, broken, lost = replay._faulted(
+        recorded, ["empty", "remark", "broken", {"error": "timed out"}]
+    )
+
+    assert json.loads(empty["body"]) == {"elements": []}
+    assert json.loads(remark["body"])["remark"].startswith("runtime error")
+    assert broken["body"].startswith("<html>")
+    assert lost == {"error": "timed out"}
+    assert replay._faulted(recorded, ["answer"]) == [answer]
