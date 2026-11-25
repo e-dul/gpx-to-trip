@@ -33,6 +33,40 @@ A grader works on any runner's output, so it is tried on recorded runs first:
 L0 and L1 pass or fail and can block a change; L2 and L3 give k of n trials.
 L1's difference from a baseline is reported, never failed (owner, 2026-11-22).
 
+### A sweep over a rule's inputs
+
+A metamorphic test: no expected output, only relations between runs of the
+same code, counted on every case of an input taken over its whole range. It
+finds what unit tests restating a rule, replays lacking the input, and an old
+version used as the oracle all miss.
+
+```bash
+uv run python scripts/sweep.py [--ref REF ...]   # default: HEAD against the working tree
+```
+
+- **When it is run.** For a rule with interacting inputs (AGENTS.md § Working
+  approach): at the rule's design, and again before its build is accepted,
+  the old version beside the new. A result the design does not answer goes to
+  the owner as a question about the rule, never as a case to patch.
+- **What it reports.** Per version side by side, each relation's breaks per
+  request shape, and the outcome groups: the relations a case breaks and the
+  warnings it drew, each with its count and first input. A version is a commit
+  (`git archive`, nothing written to the repository) or `worktree`, each in its
+  own process.
+- **What fails.** A relation the owner accepted (`ACCEPTED`): exit 3 where the
+  last version breaks it, and `tests/scripts/test_sweep.py` on the package,
+  with its first failing input kept as a named case. Every other relation is
+  reported and fails nothing.
+- **Worked example.** The first case is the merge of a rider's stop into the
+  day's rule stops (`derive_stop_plan`, D-85): one stop at every half km of a
+  flat 80 km day, times seven lengths, under three request shapes. On 0.26.0
+  a stated figure did not stand in 234, 190 and 213 of 1,106 cases; on 0.27.0
+  in none, and each case giving less time off draws a warning, since the day
+  promises totals (D-14).
+- **Adding a case.** A function like `outcomes()` returning each case's
+  measures, the relations as a predicate over a case and its neighbours, and
+  its shapes; a relation joins `ACCEPTED` only on the owner's word.
+
 ### The shared graders
 
 `scripts/grade_run.py` is the state and trace grader every level shares. It

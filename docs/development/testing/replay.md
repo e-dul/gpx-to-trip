@@ -45,6 +45,11 @@ uv run python scripts/replay_scenario.py tests/fixtures/scenarios/<id> [--baseli
   `route-1-discovery-faults`, `route-1-research-faults` and
   `route-1-nothing-retrieved` hold one case per kind of incomplete data.
   The owner approves a fixture holding their words before its first commit.
+- **Variants.** For a fault no recorded input holds, `scripts/derive_variants.py`
+  derives route 1's track along one axis each, the same every time, and an
+  authored scenario replays it (`route-1-elevation-missing`,
+  `route-1-sparse-points`, `route-1-two-stops-one-place`); `--check` fails on
+  a committed variant the script would not derive.
 
 ### The dry run (L1, draft)
 
@@ -88,8 +93,7 @@ uv run python scripts/dry_run.py tests/fixtures/dry-runs/<id>.json [--case ID] [
   itself sends, so its retry and parsing run; or `--live --keep DIR` for a new
   route: the first case queries the endpoint with the cache off and its
   answers are kept as recordings (`scripts/record_responses.py`), which the
-  other cases read, and the file then names them. Live once, under the
-  `network` marker.
+  other cases read, and the file then names them: live once (`network`).
 - **Worked example.** `multi-day.json` drives `example/multi-day.gpx` over
   synthetic places: two 90-minute stops and 6.5 h days leave 3 splits that meet
   every limit (one ends days at km 42 and 106), and `propose-stages` offers no

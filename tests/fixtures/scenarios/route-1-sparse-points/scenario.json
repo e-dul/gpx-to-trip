@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "id": "route-1-sparse-points",
+ "level": "L1",
+ "record": "driven",
+ "description": "Route 1's chain, then its track kept one point every 800 m, over synthetic places, through the chain to an export.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "run_closed",
+  "recordings": [
+   "tests/fixtures/recordings/single-day",
+   "{scenario}/../route-1/recordings",
+   "{scenario}/recordings"
+  ]
+ },
+ "script": "script.json"
+}

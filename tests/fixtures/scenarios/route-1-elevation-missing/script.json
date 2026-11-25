@@ -1,0 +1,227 @@
+{
+ "format": 1,
+ "base": "../route-1/script.json",
+ "left_out": [],
+ "steps": [
+  {
+   "seq": 4001,
+   "command": "inspect-route",
+   "status": "warning",
+   "argv": [
+    "inspect-route",
+    "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-part.gpx",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "partial_elevation"
+    ],
+    "why": "D-09: missing elevation is flat, and the coverage and a warning say so"
+   }
+  },
+  {
+   "seq": 4002,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-part.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4003,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "../route-1/inputs/064-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4004,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--buffer-h",
+    "0.1667",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4005,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "../route-1/inputs/066-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4006,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft.json": "../route-1/inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "../route-1/inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4007,
+   "command": "validate-plan",
+   "status": "warning",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v2.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4008,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-part.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4009,
+   "command": "inspect-route",
+   "status": "warning",
+   "argv": [
+    "inspect-route",
+    "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-none.gpx",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "no_elevation"
+    ],
+    "why": "D-09: missing elevation is flat, and the coverage and a warning say so"
+   }
+  },
+  {
+   "seq": 4010,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-none.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4011,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "../route-1/inputs/064-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4012,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--buffer-h",
+    "0.1667",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "data": {
+     "variants.0.days.0.ascent_m": 0.0
+    },
+    "why": "D-09: a track with no elevation is flat, and every time and limit reads that one figure"
+   }
+  },
+  {
+   "seq": 4013,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "../route-1/inputs/066-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4014,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft.json": "../route-1/inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "../route-1/inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4015,
+   "command": "validate-plan",
+   "status": "warning",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v3.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 4016,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-none.gpx",
+    "--run",
+    "{run}"
+   ]
+  }
+ ]
+}

@@ -541,6 +541,67 @@ versions it compared, its accepted relation ("a longer stop never gives less
 time off") fails a test when broken, and testing § 4 says when a sweep is run
 (AGENTS.md § Working approach).
 
+*Built 2026-11-25* (0.32.4, a patch: scripts, tests and fixtures): the
+sweep, its *Done when* met, and the variants; the second case left.
+`scripts/sweep.py` (testing § 4, *A sweep*), `tests/scripts/test_sweep.py`.
+`--ref b13a23e --ref 1872046` (0.26.0, 0.27.0) in about 1 s:
+
+| Relation, cases of 1,106 | Default | 5-min rhythm | 20-min meal |
+| --- | --- | --- | --- |
+| a stated figure is the stop's | 234 → 0 | 190 → 0 | 213 → 0 |
+| adding a stop never gives less time off | 87 → 234 | 20 → 200 | 86 → 213 |
+| less time off is never unwarned | 87 → 0 | 10 → 0 | 86 → 0 |
+| a longer stop never gives less time off | 0 → 0 | 10 → 0 | 0 → 0 |
+
+- The 0.26.0 column equals § *Input sweeps*' in all 12 cells. Its 0.27.0
+  column was slice 8e's first build, never committed: 1872046 is 8e's final
+  code, so that column cannot be rebuilt (8e's record at d48bbb2: prototype
+  and final gave the same result in every case).
+- Each "adding" case on 0.27.0 warns (`stop_time_below_effort_floor`): the
+  day promises totals (D-14), as 8e decided.
+- The accepted relation fails on 0.26.0's code, in the sweep over the package
+  and in its named case (km 15, 1 min under the rhythm: 36 min off against
+  40 for no minutes).
+
+*Decided while building* (overrule any):
+1. Time off is the rule's stops and the rider's after the merge
+   (`plan.additions`).
+2. "Unwarned" is no warning at all, as 8e counted it: under the rhythm the
+   base day already warns, so that relation sees nothing there. Counting only
+   warnings the base lacks gives 20 there on 0.26.0, not 10.
+3. The request shapes are requests, through `trip_pacing`, so each version
+   reads them as it did.
+4. An accepted relation is a test of the package, not one of task 1's run
+   graders: it is about a function's inputs, not a run's documents.
+
+**The variants** (testing § 6, *Variants*): `scripts/derive_variants.py`
+derives route 1's track the same way every time, and three authored scenarios
+replay each after route 1's chain (0.8 MB, 29 s of the suite, 16 of it the
+two discovery passes of the elevation case):
+
+| Scenario | Input | Holds |
+| --- | --- | --- |
+| `route-1-elevation-missing` | no elevation km 20-40, then none | `partial_elevation`, `no_elevation` (D-09); plan ascent 837.8 → 707.6 → 0 m, the day unchanged at a stated speed |
+| `route-1-sparse-points` | a point every 800 m: 79 of 2,189, 54.4 km | `large_point_gaps`; to the export, every property |
+| `route-1-two-stops-one-place` | at 22 km/h, 10 min more at the pavilion's km 31.6 | both figures stand, 5 and 10 (D-85); the day ends 16:11 |
+
+- The sparse track's queries were never fetched, so each is answered from
+  route 1's own recorded places in reach of one of its vertices, as Overpass's
+  `around` selects: the places the rider's stops name stay found.
+- *Found*: route 1's readings on the sparse track left 6 of 11 lines
+  unresolved, each place found 8-10 km before the km given, since the track
+  is 10 km shorter. A rider drawing it gives its own km, so the variant's
+  readings are moved to the same spots. Krzyżowa's «Pałac» is two places,
+  settled as route 1's planner did (base step 76).
+
+*Decided while building* (overrule any): the variants' inputs are derived and
+committed, checked by `--check` in a test; the large-point-gap `must` cites no
+decision, since none holds that threshold; two stops at one position are
+built on the 22 km/h scenario, since route 1's own day has 10 min to spare.
+
+*Left*: the second case, slice 8e's group 2 spacing sweep, with `--case`
+(scripts/sweep.py's split into cases, when it is built).
+
 5. **Run benchmark: delivered.** One documented step over a replay and, where
    one exists, a session: `scripts/run_stats.py`,
    `scripts/transcript_stats.py` and the graders of task 1, each figure
