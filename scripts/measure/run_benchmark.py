@@ -40,6 +40,7 @@ import sys
 import tempfile
 import unicodedata
 from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -151,6 +152,11 @@ def session_figures(transcript: Path, run_id: str) -> tuple[dict[str, Any], list
                 "context_after": first.context_after,
             },
         }
+        if stats.replies or stats.background:
+            # The rider's side, beside the clock above (testing § 4): seconds
+            # from the span's start, no clock time and no rider's words.
+            out[key]["replies"] = [asdict(reply) for reply in stats.replies]
+            out[key]["background"] = [asdict(task) for task in stats.background]
     return {"run": run_id, "agents": out}, agents
 
 

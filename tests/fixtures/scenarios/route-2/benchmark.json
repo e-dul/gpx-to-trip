@@ -1,11 +1,11 @@
 {
  "format": 1,
  "replay": {
-  "package": "0.32.8",
+  "package": "0.33.1",
   "files": 130,
   "bytes": 2594741,
   "response_bytes": 247288,
-  "duration_ms": 1346.5,
+  "duration_ms": 1004.6,
   "layers": {
    "briefs": {
     "files": 2,
@@ -92,8 +92,8 @@
     },
     "response_bytes": 2032,
     "largest_response": 1016,
-    "duration_ms": 86.5,
-    "longest_ms": 43.6
+    "duration_ms": 63.7,
+    "longest_ms": 32.9
    },
    "find-places-along-route": {
     "calls": 1,
@@ -102,8 +102,8 @@
     },
     "response_bytes": 9586,
     "largest_response": 9586,
-    "duration_ms": 144.0,
-    "longest_ms": 144.0
+    "duration_ms": 106.3,
+    "longest_ms": 106.3
    },
    "inspect-route": {
     "calls": 1,
@@ -112,8 +112,8 @@
     },
     "response_bytes": 4543,
     "largest_response": 4543,
-    "duration_ms": 26.5,
-    "longest_ms": 26.5
+    "duration_ms": 19.1,
+    "longest_ms": 19.1
    },
    "merge-research": {
     "calls": 1,
@@ -122,8 +122,8 @@
     },
     "response_bytes": 4036,
     "largest_response": 4036,
-    "duration_ms": 15.7,
-    "longest_ms": 15.7
+    "duration_ms": 11.7,
+    "longest_ms": 11.7
    },
    "new-run": {
     "calls": 1,
@@ -132,8 +132,8 @@
     },
     "response_bytes": 914,
     "largest_response": 914,
-    "duration_ms": 10.4,
-    "longest_ms": 10.4
+    "duration_ms": 8.3,
+    "longest_ms": 8.3
    },
    "prefetch-references": {
     "calls": 2,
@@ -142,8 +142,8 @@
     },
     "response_bytes": 9706,
     "largest_response": 4853,
-    "duration_ms": 167.6,
-    "longest_ms": 100.0
+    "duration_ms": 120.9,
+    "longest_ms": 73.5
    },
    "propose-stages": {
     "calls": 5,
@@ -153,8 +153,8 @@
     },
     "response_bytes": 80675,
     "largest_response": 18746,
-    "duration_ms": 313.9,
-    "longest_ms": 68.9
+    "duration_ms": 234.5,
+    "longest_ms": 51.7
    },
    "rank-candidates": {
     "calls": 2,
@@ -163,8 +163,8 @@
     },
     "response_bytes": 20226,
     "largest_response": 10296,
-    "duration_ms": 79.8,
-    "longest_ms": 41.4
+    "duration_ms": 59.1,
+    "longest_ms": 30.9
    },
    "resolve-stops": {
     "calls": 5,
@@ -174,8 +174,8 @@
     },
     "response_bytes": 33409,
     "largest_response": 9797,
-    "duration_ms": 152.4,
-    "longest_ms": 36.5
+    "duration_ms": 113.1,
+    "longest_ms": 27.3
    },
    "save-plan": {
     "calls": 2,
@@ -184,8 +184,8 @@
     },
     "response_bytes": 4508,
     "largest_response": 2389,
-    "duration_ms": 46.4,
-    "longest_ms": 23.5
+    "duration_ms": 33.6,
+    "longest_ms": 17.1
    },
    "save-report": {
     "calls": 2,
@@ -194,8 +194,8 @@
     },
     "response_bytes": 2255,
     "largest_response": 1128,
-    "duration_ms": 23.8,
-    "longest_ms": 12.0
+    "duration_ms": 17.0,
+    "longest_ms": 8.7
    },
    "save-request": {
     "calls": 5,
@@ -204,8 +204,8 @@
     },
     "response_bytes": 16317,
     "largest_response": 3911,
-    "duration_ms": 31.9,
-    "longest_ms": 8.3
+    "duration_ms": 23.5,
+    "longest_ms": 6.2
    },
    "save-research-plan": {
     "calls": 1,
@@ -214,8 +214,8 @@
     },
     "response_bytes": 5633,
     "largest_response": 5633,
-    "duration_ms": 47.1,
-    "longest_ms": 47.1
+    "duration_ms": 35.0,
+    "longest_ms": 35.0
    },
    "save-worker-result": {
     "calls": 3,
@@ -225,9 +225,9 @@
      "warning": 1
     },
     "response_bytes": 9234,
-    "largest_response": 4679,
-    "duration_ms": 28.7,
-    "longest_ms": 14.6
+    "largest_response": 4678,
+    "duration_ms": 21.2,
+    "longest_ms": 10.7
    },
    "select-variant": {
     "calls": 4,
@@ -236,8 +236,8 @@
     },
     "response_bytes": 2500,
     "largest_response": 625,
-    "duration_ms": 28.1,
-    "longest_ms": 9.1
+    "duration_ms": 20.2,
+    "longest_ms": 7.0
    },
    "settle-stop": {
     "calls": 5,
@@ -246,8 +246,8 @@
     },
     "response_bytes": 25738,
     "largest_response": 6413,
-    "duration_ms": 91.6,
-    "longest_ms": 21.7
+    "duration_ms": 68.8,
+    "longest_ms": 16.0
    },
    "validate-plan": {
     "calls": 2,
@@ -256,8 +256,8 @@
     },
     "response_bytes": 15976,
     "largest_response": 8038,
-    "duration_ms": 29.4,
-    "longest_ms": 14.7
+    "duration_ms": 21.1,
+    "longest_ms": 10.6
    }
   },
   "issue_codes": {
@@ -492,7 +492,144 @@
       }
      ],
      "context_after": 64348
-    }
+    },
+    "replies": [
+     {
+      "at_s": 0.0,
+      "first_text_s": 4.5,
+      "end_s": 67.8,
+      "calls": {
+       "tool inspect-route": 3.3,
+       "tool new-run": 1.4,
+       "tool schema": 1.2,
+       "other": 0.7,
+       "read: runtime document": 0.0,
+       "tool find-places-along-route (background)": 0.0
+      }
+     },
+     {
+      "at_s": 340.8,
+      "first_text_s": 21.9,
+      "end_s": 131.3,
+      "calls": {
+       "tool prefetch-references": 23.4,
+       "tool query-ranking (piped)": 2.6,
+       "tool save-request": 1.2,
+       "tool append-note (piped)": 0.9,
+       "tool schema (piped)": 0.9,
+       "tool select-variant (piped)": 0.8,
+       "other": 0.7,
+       "tool propose-stages": 0.5
+      }
+     },
+     {
+      "at_s": 799.2,
+      "first_text_s": 9.5,
+      "end_s": 146.4,
+      "calls": {
+       "tool select-variant (piped)": 21.6,
+       "Agent (background)": 2.3,
+       "tool settle-stop (piped)": 1.2,
+       "tool schema (piped)": 1.1,
+       "tool save-request (piped)": 1.0,
+       "tool query-places (piped)": 0.7,
+       "tool save-research-plan": 0.7,
+       "tool resolve-stops (piped)": 0.6,
+       "tool propose-stages": 0.5,
+       "tool settle-stop": 0.5,
+       "tool resolve-stops": 0.4
+      }
+     },
+     {
+      "at_s": 1102.7,
+      "first_text_s": 18.8,
+      "end_s": 82.6,
+      "calls": {
+       "tool query-places (piped)": 1.1,
+       "tool propose-stages": 0.6,
+       "tool resolve-stops (piped)": 0.6,
+       "tool save-request (piped)": 0.5,
+       "tool append-note (piped)": 0.5
+      }
+     },
+     {
+      "at_s": 1317.5,
+      "first_text_s": 7.1,
+      "end_s": 193.6,
+      "calls": {
+       "edit": 21.8,
+       "tool append-note (piped)": 1.4,
+       "tool select-variant (piped)": 1.1,
+       "tool settle-stop (piped)": 0.9,
+       "tool save-request (piped)": 0.8,
+       "other": 0.8,
+       "read: run file": 0.7,
+       "tool query-places (piped)": 0.5,
+       "tool validate-plan": 0.5,
+       "tool schema (piped)": 0.5,
+       "tool save-plan (piped)": 0.5
+      }
+     },
+     {
+      "at_s": 1588.0,
+      "first_text_s": 6.9,
+      "end_s": 79.6,
+      "calls": {
+       "tool select-variant (piped)": 1.1,
+       "tool append-note (piped)": 1.0,
+       "tool save-request (piped)": 0.9,
+       "tool settle-stop (piped)": 0.8,
+       "read: run file": 0.3
+      }
+     },
+     {
+      "at_s": 1718.2,
+      "first_text_s": null,
+      "end_s": null,
+      "calls": {
+       "tool append-note (piped)": 2.0,
+       "tool close-run (piped)": 1.1
+      }
+     }
+    ],
+    "background": [
+     {
+      "name": "tool find-places-along-route",
+      "kind": "command",
+      "launched_s": 13.5,
+      "seconds": 3.9,
+      "outcome": "returned",
+      "moved_after_s": null,
+      "rider_s": 0.0,
+      "blocked_s": 0.0,
+      "other_s": 0.0,
+      "working_s": 3.9
+     },
+     {
+      "name": "research-sights",
+      "kind": "worker",
+      "launched_s": 934.9,
+      "seconds": 147.6,
+      "outcome": "returned",
+      "moved_after_s": null,
+      "rider_s": 0.0,
+      "blocked_s": 45.6,
+      "other_s": 73.9,
+      "working_s": 28.1
+     },
+     {
+      "name": "research-services",
+      "kind": "worker",
+      "launched_s": 935.9,
+      "seconds": 83.6,
+      "outcome": "returned",
+      "moved_after_s": null,
+      "rider_s": 0.0,
+      "blocked_s": 73.9,
+      "other_s": 0.0,
+      "working_s": 9.7
+     }
+    ]
    },
    "research-sights": {
     "turns": 6,

@@ -229,7 +229,8 @@ def test_the_first_call_is_split_by_source_and_adds_up(tmp_path):
 
 
 def _at(entry, second):
-    return {**entry, "timestamp": f"2026-11-20T10:00:{second:02d}.000Z"}
+    minute, second = divmod(second, 60)
+    return {**entry, "timestamp": f"2026-11-20T10:{minute:02d}:{second:02d}.000Z"}
 
 
 def test_wall_time_splits_into_model_tools_and_idle(tmp_path):
@@ -260,3 +261,230 @@ def test_wall_time_splits_into_model_tools_and_idle(tmp_path):
     assert (stats.model_s, stats.tool_s, stats.idle_s, stats.elapsed_s) == (5.0, 5.0, 20.0, 30.0)
     assert [c.seconds for c in stats.calls] == [2.0, 3.0]
     assert stats_module.seconds_by_class(stats) == {"tool inspect-route": 3.0, "tool new-run": 2.0}
+
+
+# --- the rider's timeline ----------------------------------------------------------
+
+
+def _ended(message_id, text, second, uses=()):
+    """A turn that ends: a thinking record, then its text, both carrying end_turn."""
+    thinking = _assistant(message_id, list(uses), 100, 1)
+    thinking["message"]["content"].append({"type": "thinking", "thinking": "..."})
+    thinking["message"]["stop_reason"] = "end_turn"
+    spoken = _assistant(message_id, [], 100, 1)
+    spoken["message"]["content"] = [{"type": "text", "text": text}]
+    spoken["message"]["stop_reason"] = "end_turn"
+    return [_at(thinking, second), _at(spoken, second)]
+
+
+def _launched(use_id, second, **result):
+    entry = _results((use_id, "launched"))
+    entry["toolUseResult"] = result
+    return _at(entry, second)
+
+
+def _handback(agent_id, second):
+    return _at(
+        {
+            "type": "user",
+            "isMeta": True,
+            "origin": {"kind": "peer", "senderTaskId": agent_id, "handback": True},
+            "message": {"role": "user", "content": "Another Claude session sent a message"},
+        },
+        second,
+    )
+
+
+def _notified(task_id, second, queued=False):
+    text = f"<task-notification>\n<task-id>{task_id}</task-id>\n</task-notification>"
+    if queued:
+        return _at(
+            {"type": "attachment", "attachment": {"type": "queued_command", "prompt": text}},
+            second,
+        )
+    return _at(
+        {
+            "type": "user",
+            "origin": {"kind": "task-notification"},
+            "message": {"role": "user", "content": text},
+        },
+        second,
+    )
+
+
+def _timeline(tmp_path, entries):
+    transcript = tmp_path / "timeline.jsonl"
+    _write(transcript, entries)
+    return stats_module.session_stats(transcript)[0]
+
+
+def _worker_launch(second):
+    return _at(
+        _assistant(
+            "w", [("a1", "Agent", {"subagent_type": "research-sights", "prompt": "brief"})], 100, 1
+        ),
+        second,
+    )
+
+
+def test_a_reply_is_timed_from_the_riders_message_to_its_turns_last_record(tmp_path):
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("plan it"), 0),
+            _at(_assistant("t1", [("a", "Bash", {"command": "gpx-to-trip new-run"})], 100, 1), 4),
+            _at(_results(("a", "x")), 9),
+            # The turn's thinking record ends it first; its text comes in the next record.
+            *_ended("t2", "Here is the route.", 12),
+            _at(_rider("thanks"), 40),
+        ],
+    )
+    first, second = stats.replies
+    assert (first.at_s, first.first_text_s, first.end_s) == (0.0, 12.0, 12.0)
+    assert first.calls == {"tool new-run": 5.0}
+    # The span ends before anything answers the last message.
+    assert (second.at_s, second.first_text_s, second.end_s) == (40.0, None, None)
+    # The coordinator's clock is as before, beside it.
+    assert (stats.model_s, stats.tool_s, stats.idle_s) == (7.0, 5.0, 28.0)
+
+
+def test_a_worker_returning_while_the_rider_is_silent_reads_as_blocked(tmp_path):
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("research it"), 0),
+            _worker_launch(2),
+            _launched("a1", 3, status="async_launched", agentId="ag1"),
+            *_ended("t2", "Research is running.", 5),
+            _handback("ag1", 25),
+            *_ended("t3", "Research is back.", 30),
+        ],
+    )
+    (task,) = stats.background
+    assert (task.name, task.kind, task.outcome) == ("research-sights", "worker", "returned")
+    assert (task.launched_s, task.seconds) == (2.0, 23.0)
+    assert (task.rider_s, task.blocked_s, task.other_s, task.working_s) == (0.0, 20.0, 0.0, 3.0)
+    assert stats.replies[0].calls == {"Agent (background)": 1.0}
+
+
+def test_a_worker_returning_after_the_rider_answered_reads_as_unblocked(tmp_path):
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("research it"), 0),
+            _worker_launch(2),
+            _launched("a1", 3, status="async_launched", agentId="ag1"),
+            *_ended("t2", "Which start time?", 5),
+            _at(_rider("09:00"), 15),
+            *_ended("t3", "Saved.", 18),
+            _handback("ag1", 25),
+            *_ended("t4", "Research is back.", 30),
+        ],
+    )
+    (task,) = stats.background
+    # The rider answered first: 10 s theirs. The return answered the next ended turn.
+    assert (task.rider_s, task.blocked_s, task.working_s) == (10.0, 7.0, 6.0)
+
+
+def test_another_tasks_return_is_neither_the_riders_nor_this_ones(tmp_path):
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("research it"), 0),
+            _at(
+                _assistant(
+                    "w",
+                    [
+                        ("a1", "Agent", {"subagent_type": "research-sights"}),
+                        ("a2", "Agent", {"subagent_type": "research-services"}),
+                    ],
+                    100,
+                    1,
+                ),
+                2,
+            ),
+            _launched("a1", 3, status="async_launched", agentId="sights"),
+            _launched("a2", 3, status="async_launched", agentId="services"),
+            *_ended("t2", "Both are running.", 5),
+            _handback("services", 15),
+            *_ended("t3", "Food is back.", 17),
+            _handback("sights", 40),
+        ],
+    )
+    sights, services = stats.background
+    assert (services.blocked_s, services.other_s) == (10.0, 0.0)
+    assert (sights.blocked_s, sights.other_s, sights.seconds) == (23.0, 10.0, 38.0)
+
+
+def test_a_command_moved_to_the_background_and_stopped_is_a_hang(tmp_path):
+    bash = ("b1", "Bash", {"command": "gpx-to-trip save-plan draft.json | python3 -c ..."})
+    stop = ("s1", "TaskStop", {"task_id": "bg9"})
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("2 + 3"), 0),
+            _at(_assistant("t1", [bash], 100, 1), 1),
+            _launched("b1", 121, backgroundTaskId="bg9", timedOutAfterMs=120000),
+            _at(_assistant("t2", [stop], 100, 1), 130),
+            _at(_results(("s1", "stopped")), 131),
+            *_ended("t3", "Saved.", 140),
+        ],
+    )
+    (task,) = stats.background
+    assert (task.name, task.outcome, task.moved_after_s) == (
+        "tool save-plan (piped)",
+        "stopped",
+        120.0,
+    )
+    assert (task.launched_s, task.seconds) == (1.0, 129.0)
+    assert stats.replies[0].calls["tool save-plan (piped) (background)"] == 120.0
+
+
+def test_a_notification_queued_during_a_turn_ends_its_task(tmp_path):
+    bash = ("b1", "Bash", {"command": "gpx-to-trip prefetch-references", "run_in_background": True})
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("go"), 0),
+            _at(_assistant("t1", [bash], 100, 1), 1),
+            _launched("b1", 2, backgroundTaskId="bg1"),
+            _at(_assistant("t2", [], 100, 1), 5),
+            _notified("bg1", 20, queued=True),
+            *_ended("t3", "Done.", 30),
+            _at(_rider("next"), 50),
+        ],
+    )
+    (task,) = stats.background
+    assert (task.outcome, task.seconds, task.blocked_s, task.working_s) == (
+        "returned",
+        19.0,
+        0.0,
+        19.0,
+    )
+
+
+def test_a_worker_has_no_timeline(tmp_path):
+    _, worker = stats_module.session_stats(_session(tmp_path))
+    assert (worker.replies, worker.background) == ([], [])
+
+
+def test_the_timeline_is_in_the_json_and_the_markdown(tmp_path, capsys):
+    transcript = tmp_path / "timeline.jsonl"
+    _write(
+        transcript,
+        [
+            _at(_rider("research it"), 0),
+            _worker_launch(2),
+            _launched("a1", 3, status="async_launched", agentId="ag1"),
+            *_ended("t2", "Running.", 5),
+            _handback("ag1", 25),
+        ],
+    )
+    assert stats_module.main([str(transcript), "--json"]) == 0
+    (coordinator,) = json.loads(capsys.readouterr().out)
+    assert coordinator["background"][0]["blocked_s"] == 20.0
+    assert coordinator["replies"][0]["end_s"] == 5.0
+    assert "research it" not in json.dumps(coordinator["replies"])
+    assert stats_module.main([str(transcript)]) == 0
+    text = capsys.readouterr().out
+    assert "**Replies**" in text and "| research-sights (worker) | 2 | 23 | returned |" in text

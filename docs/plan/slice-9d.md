@@ -462,3 +462,23 @@ their own radius. One reading each.
 | Cost no longer follows statements | 10 km beat 5 km except `food`; `overnight` @ 4000 ran slower in fewer statements than the circles: area and density, not statement count |
 | `overpass-api.de` is 6–9× slower, boxes too, same objects | 140-statement budget: `rest` circles 9.6 / 58.0 s, boxes 3.9 / 36.0 s; `attraction` boxes 7.2 / 55.2 s; circles 502. Equal digests on every pair answered |
 | `ovp.dresel.systems` lags | `timestamp_osm_base` 2026-11-24T21:21:23Z against `overpass-api.de`'s 2026-11-26T13:15:02Z |
+
+### 29. A draft written through the shell hung a save for 120 s
+
+- **What happens.** The coordinator writes its drafts (`plans/plan-draft.json`,
+  `stages/selection-draft.json` and the like) with `cat` and heredocs inside
+  the same Bash call that runs the command. Nothing in the skill says how a
+  draft is written.
+- **Case.** Route 1's closing run (`20261123T204155Z-single-day`, 21:07:26):
+  the call began `cat > $R/plans/../plan-draft.json 2>/dev/null;`, a `cat`
+  with no heredoc, which waits on a stdin the harness never closes. The Bash
+  tool moved it to the background at its 120 s limit, and the coordinator
+  stopped it and sent the call again. The benchmark read it as `save-plan`
+  taking 120.5 s over 2 calls, and the rider's reply took 311 s.
+- **Cost.** Two minutes of the rider waiting for nothing, and a false figure
+  in the benchmark. Any malformed heredoc or redirect can do the same.
+- **Fix.** Local: the skill says a draft is written with the Write tool, then
+  the command is run on its path in a call of its own. The heredoc stops being
+  the way a file is made, rather than one malformed case being guarded.
+- **Proposed home.** This slice (owner, 2026-11-26). Accepting the draft on
+  stdin instead is slice 11's (owner, 2026-11-26).

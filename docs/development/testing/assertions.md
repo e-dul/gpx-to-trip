@@ -146,6 +146,10 @@ uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--
   its result, with no transcript needed. The transcript splits each agent's
   wall time into model, tools and idle; its tool time holds approval waits and
   misses calls sent to the background, so a command's time is the event log's.
+  Beside that clock, the transcript gives the rider's side: each reply's
+  latency, and each background task's window with the share in which the rider
+  sent nothing (slice 9 task 6a). The two views answer different questions
+  and are kept side by side: the clock is the cost, the timeline the wait.
 - **The replay's noise.** The replay runs three times and keeps each command's
   fastest durations. A byte figure within 64 bytes, or a duration within 50 ms
   or a half, is not reported: timestamps change width between replays, and
@@ -248,6 +252,23 @@ for each item of a list.
 | `/session/agents/<agent>/first_call/read[]/paths` | every path the call named, runtime or not |
 | `/session/agents/<agent>/first_call/read[]/bytes` | the call's whole result |
 | `/session/agents/<agent>/first_call/context_after` | the context at turn 4, counted as `first_context_tokens`; null where there were fewer turns |
+| `/session/agents/coordinator/replies[]` | the rider's side, one per rider message in the span (`transcript_stats.py`'s docstring, *The rider's timeline*); the coordinator's only, beside its clock |
+| `/session/agents/coordinator/replies[]/at_s` | the message, in seconds from the span's first record |
+| `/session/agents/coordinator/replies[]/first_text_s` | from the message to the reply's first text; null where none came in the span |
+| `/session/agents/coordinator/replies[]/end_s` | from the message to the end of the first turn that ended after it; null where the span ended first |
+| `/session/agents/coordinator/replies[]/calls` | the calls made between the message and that end, by class, longest first |
+| `/session/agents/coordinator/replies[]/calls/<class>` | the tool seconds of that class's calls in between, as `/session/agents/<agent>/by_class/<class>/seconds`; a background launch is `<class> (background)` |
+| `/session/agents/coordinator/background[]` | a command sent to or moved to the background, or a worker, in launch order |
+| `/session/agents/coordinator/background[]/name` | a worker's agent type, or a command's call class |
+| `/session/agents/coordinator/background[]/kind` | `worker` or `command` |
+| `/session/agents/coordinator/background[]/launched_s` | its call, in seconds from the span's first record |
+| `/session/agents/coordinator/background[]/seconds` | the window, from its call to its return; null where it is `open` |
+| `/session/agents/coordinator/background[]/outcome` | `returned` (a notification or a hand-back), `stopped` (a `TaskStop`), `open` (the span ended first) |
+| `/session/agents/coordinator/background[]/moved_after_s` | where a command ran in the foreground until the Bash tool's limit moved it: that limit, a hang; null otherwise |
+| `/session/agents/coordinator/background[]/rider_s` | the window's ended turns that the rider's message answered: theirs |
+| `/session/agents/coordinator/background[]/blocked_s` | those answered by this task's own return: the rider sent nothing while it was out. A rider still reading a reply counts here too |
+| `/session/agents/coordinator/background[]/other_s` | those answered by another task's return |
+| `/session/agents/coordinator/background[]/working_s` | the rest of the window: the coordinator's own model and tool time |
 
 Checks come in three kinds, kept apart:
 

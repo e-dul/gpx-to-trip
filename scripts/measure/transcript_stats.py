@@ -32,6 +32,22 @@ its workers are `<session-id>/subagents/agent-*.jsonl`, each with a
   Then each call of turns 1 to 3 that read a runtime document, with the paths
   it named and its result's bytes, and the context at turn 4: what every run loads before its work.
 
+- **The rider's timeline**, the coordinator's only, beside its clock. The
+  clock above splits the coordinator's own wall time and cannot say what the
+  rider waited for: background work is off it, and idle mixes the rider
+  thinking with the rider waiting. So, per rider message, the seconds to the
+  reply's first text and to its turn's end, with the calls in between by
+  class. And per background task (a command sent to or moved to the
+  background, or a worker) its window from launch to its return: a
+  notification, a worker's hand-back, or a `TaskStop`. Within the window,
+  *rider* is the coordinator's ended turns answered by the rider, and
+  *blocked* those answered by this task's own return: the rider sent nothing
+  while it was out, a narrow proxy for having waited on it. It can still hold
+  a rider thinking who had not yet replied. *Other* is ended turns answered
+  by another task's return, and *working* the rest of the window, the
+  coordinator's own model and tool time. Times are seconds from the span's
+  first record, so the record holds no clock time and no rider's words.
+
 `--run RUN_ID` keeps the run's own span, turns and tokens as well as tool
 results: from the rider message that starts it (the last at or before the
 first record naming the run, as `scripts/runtime/export_dialogue.py` reads it) to the
@@ -135,6 +151,49 @@ class AgentStats:
     outputs: list[int] = field(default_factory=list)
     # The first user message's text: a worker's brief line, the rider's words.
     prompt: str | None = None
+    # The rider's timeline: the coordinator's only, empty for a worker.
+    replies: list[Reply] = field(default_factory=list)
+    background: list[BackgroundTask] = field(default_factory=list)
+
+
+@dataclass
+class Reply:
+    """What the rider waited for after one message: the coordinator's reply.
+
+    ``first_text_s`` and ``end_s`` count from the message. ``end_s`` is the
+    first ended turn after it, None where the span ends first. ``calls`` is
+    the seconds per call class in between, a launch marked ``(background)``,
+    since its own seconds are the launch's alone.
+    """
+
+    at_s: float
+    first_text_s: float | None
+    end_s: float | None
+    calls: dict[str, float]
+
+
+@dataclass
+class BackgroundTask:
+    """One piece of work off the coordinator's clock, from launch to return.
+
+    ``name`` is a worker's agent type, or a command's call class.
+    ``outcome`` is ``returned``, ``stopped`` (a ``TaskStop``) or ``open``
+    (the span ends first, ``seconds`` then None). ``moved_after_s`` is set
+    where a command ran in the foreground until the Bash tool's limit moved
+    it: a hang, whose window starts at the call. ``rider_s``, ``blocked_s``,
+    ``other_s`` and ``working_s`` split the window (the module's docstring).
+    """
+
+    name: str
+    kind: str
+    launched_s: float
+    seconds: float | None
+    outcome: str
+    moved_after_s: float | None = None
+    rider_s: float = 0.0
+    blocked_s: float = 0.0
+    other_s: float = 0.0
+    working_s: float = 0.0
 
 
 def classify(tool: str, tool_input: dict) -> tuple[str, str, list[str]]:
@@ -421,6 +480,8 @@ def agent_stats(
     stats.first_context_tokens = contexts[0] if contexts else None
     stats.peak_context_tokens = max(contexts, default=0)
     _timed(stats, entries[start:end])
+    if agent_type is None:
+        stats.replies, stats.background = rider_timeline(entries[start:end], stats.calls)
     before = entries[start : first_turn_at if first_turn_at is not None else start]
     stats.first_call = _first_call(before, contexts, stats.calls, agent_type)
     return stats
@@ -502,6 +563,193 @@ def _timed(stats: AgentStats, entries: list[tuple[str, dict]]) -> None:
         call.seconds = seconds.get(call.use_id, 0.0)
 
 
+TASK_ID = re.compile(r"<task-id>([^<]+)</task-id>")
+
+
+def _texts(entry: dict) -> list[str]:
+    """An assistant record's text blocks, the non-empty ones."""
+    content = (entry.get("message") or {}).get("content")
+    if not isinstance(content, list):
+        return []
+    return [
+        str(b.get("text"))
+        for b in content
+        if isinstance(b, dict) and b.get("type") == "text" and str(b.get("text") or "").strip()
+    ]
+
+
+def _has_results(entry: dict) -> bool:
+    content = (entry.get("message") or {}).get("content")
+    return isinstance(content, list) and any(
+        isinstance(b, dict) and b.get("type") == "tool_result" for b in content
+    )
+
+
+def _returned(entry: dict) -> list[str]:
+    """The background tasks this record says came back: notifications and hand-backs."""
+    if entry.get("type") not in ("user", "attachment") or entry.get("isSidechain"):
+        return []
+    found: list[str] = []
+    attachment = entry.get("attachment") or {}
+    for origin in (entry.get("origin"), attachment.get("origin")):
+        if isinstance(origin, dict) and origin.get("handback") and origin.get("senderTaskId"):
+            found.append(str(origin["senderTaskId"]))
+    content = (entry.get("message") or {}).get("content")
+    texts = export_dialogue._blocks(content) if not _has_results(entry) else []
+    if attachment.get("type") == "queued_command":
+        texts += export_dialogue._blocks(attachment.get("prompt"))
+    found += [m for text in texts if "<task-notification>" in text for m in TASK_ID.findall(text)]
+    return list(dict.fromkeys(found))
+
+
+def _launches(entry: dict) -> list[tuple[str, str, float | None]]:
+    """(task id, tool use id, ms it ran first) for each background launch this result reports."""
+    result = entry.get("toolUseResult")
+    if not isinstance(result, dict) or not _has_results(entry):
+        return []
+    task = result.get("backgroundTaskId") or (
+        result.get("agentId") if result.get("status") == "async_launched" else None
+    )
+    if not task:
+        return []
+    content = (entry.get("message") or {}).get("content")
+    use_id = next(
+        (b.get("tool_use_id") for b in content if isinstance(b, dict) and b.get("tool_use_id")),
+        "",
+    )
+    return [(str(task), str(use_id), result.get("timedOutAfterMs"))]
+
+
+def rider_timeline(
+    entries: list[tuple[str, dict]], calls: list[Call]
+) -> tuple[list[Reply], list[BackgroundTask]]:
+    """The rider's side of the coordinator's span: each reply, and each background task."""
+    timed = [
+        (at, entry)
+        for _, entry in entries
+        if not entry.get("isSidechain")
+        and entry.get("type") != "queue-operation"
+        and (at := _instant(entry.get("timestamp")) if entry.get("timestamp") else None)
+    ]
+    if not timed:
+        return [], []
+    origin = timed[0][0]
+
+    def offset(at: datetime) -> float:
+        return round((at - origin).total_seconds(), 1)
+
+    by_use = {call.use_id: call for call in calls}
+    uses: dict[str, tuple[datetime, dict]] = {}
+    for at, entry in timed:
+        for use in _uses(entry):
+            uses.setdefault(use.get("id", ""), (at, use))
+
+    # Background tasks, by the result that reports each launch.
+    launched: dict[str, tuple[datetime, str, str, str, float | None]] = {}
+    for _, entry in timed:
+        for task, use_id, ran_ms in _launches(entry):
+            at, use = uses.get(use_id, (None, {}))
+            if at is None:
+                continue
+            if use.get("name") == "Agent":
+                name, kind = str((use.get("input") or {}).get("subagent_type") or "agent"), "worker"
+            else:
+                call = by_use.get(use_id)
+                name, kind = (call.klass if call else use.get("name", "")), "command"
+            launched.setdefault(task, (at, use_id, name, kind, ran_ms))
+    background_uses = {value[1] for value in launched.values()}
+
+    # Each incoming record that can answer an ended turn: the rider, or a return.
+    incoming: list[tuple[datetime, str]] = []
+    ends: dict[str, tuple[datetime, str]] = {}
+    for at, entry in timed:
+        for task in _returned(entry):
+            ends.setdefault(task, (at, "returned"))
+            incoming.append((at, task))
+        if _is_rider(entry) and not _has_results(entry):
+            incoming.append((at, ""))
+        for use in _uses(entry):
+            if use.get("name") == "TaskStop":
+                task = str((use.get("input") or {}).get("task_id") or "")
+                ends.setdefault(task, (at, "stopped"))
+    # One turn logs a record per block, each with the turn's stop reason: the
+    # last one is when the turn ended.
+    ended: dict[str, datetime] = {}
+    for index, (at, entry) in enumerate(timed):
+        message = entry.get("message") or {}
+        if entry.get("type") == "assistant" and message.get("stop_reason") == "end_turn":
+            ended[str(message.get("id") or f"#{index}")] = at
+    ended_turns = sorted(ended.values())
+
+    def answered_by(after: datetime) -> tuple[datetime, str] | None:
+        return next(((at, who) for at, who in incoming if at > after), None)
+
+    background: list[BackgroundTask] = []
+    for task, (at, _, name, kind, ran_ms) in sorted(launched.items(), key=lambda x: x[1][0]):
+        end = ends.get(task)
+        row = BackgroundTask(
+            name=name,
+            kind=kind,
+            launched_s=offset(at),
+            seconds=round((end[0] - at).total_seconds(), 1) if end else None,
+            outcome=end[1] if end else "open",
+            moved_after_s=None if ran_ms is None else round(ran_ms / 1000.0, 1),
+        )
+        if end is not None:
+            for turn_end in ended_turns:
+                if not at <= turn_end < end[0]:
+                    continue
+                answer = answered_by(turn_end)
+                if answer is None or answer[0] > end[0]:
+                    continue
+                gap = (answer[0] - turn_end).total_seconds()
+                if answer[1] == "":
+                    row.rider_s += gap
+                elif answer[1] == task:
+                    row.blocked_s += gap
+                else:
+                    row.other_s += gap
+            row.working_s = row.seconds - row.rider_s - row.blocked_s - row.other_s
+            for field_name in ("rider_s", "blocked_s", "other_s", "working_s"):
+                setattr(row, field_name, round(getattr(row, field_name), 1))
+        background.append(row)
+
+    replies: list[Reply] = []
+    for index, (at, entry) in enumerate(timed):
+        if not _is_rider(entry) or _has_results(entry):
+            continue
+        first = end = None
+        ending: str | None = None
+        between: dict[str, float] = defaultdict(float)
+        for later_at, later in timed[index + 1 :]:
+            if later.get("type") != "assistant":
+                continue
+            message = later.get("message") or {}
+            if ending is not None and message.get("id") != ending:
+                break
+            if first is None and _texts(later):
+                first = later_at
+            for use in _uses(later):
+                call = by_use.get(use.get("id", ""))
+                if call is not None:
+                    mark = " (background)" if call.use_id in background_uses else ""
+                    between[call.klass + mark] += call.seconds
+            if message.get("stop_reason") == "end_turn":
+                # The turn's other records follow: its text can be the last of them.
+                end, ending = later_at, str(message.get("id") or "")
+                if not ending:
+                    break
+        replies.append(
+            Reply(
+                at_s=offset(at),
+                first_text_s=None if first is None else round((first - at).total_seconds(), 1),
+                end_s=None if end is None else round((end - at).total_seconds(), 1),
+                calls={k: round(v, 1) for k, v in sorted(between.items(), key=lambda x: -x[1])},
+            )
+        )
+    return replies, background
+
+
 def session_stats(transcript: Path, run_id: str | None = None) -> list[AgentStats]:
     """The coordinator's stats, then each worker's from `<session>/subagents/`.
 
@@ -579,6 +827,7 @@ def render_markdown(all_stats: list[AgentStats], top: int) -> str:
             f"{_min(stats.tool_s)}, idle {_min(stats.idle_s)} (waiting on the rider or a "
             "worker).\n"
         )
+        out.extend(_timeline_markdown(stats))
         first = stats.first_call
         if first is not None:
             out.append(
@@ -618,6 +867,43 @@ def render_markdown(all_stats: list[AgentStats], top: int) -> str:
             out.extend(f"| {p} | {n} | {_kb(b)} |" for p, n, b in rows)
         out.append("")
     return "\n".join(out)
+
+
+def _seconds(value: float | None) -> str:
+    return "—" if value is None else f"{value:.0f}"
+
+
+def _timeline_markdown(stats: AgentStats) -> list[str]:
+    """The rider's timeline as two tables; nothing for a worker."""
+    out: list[str] = []
+    if stats.replies:
+        out.append(
+            "**Replies** (seconds from the rider's message)\n\n"
+            "| At | First text | End | Calls in between |\n|---|---|---|---|"
+        )
+        for reply in stats.replies:
+            calls = ", ".join(f"{k} {v:.0f}" for k, v in list(reply.calls.items())[:4]) or "—"
+            out.append(
+                f"| {_seconds(reply.at_s)} | {_seconds(reply.first_text_s)} | "
+                f"{_seconds(reply.end_s)} | {calls} |"
+            )
+        out.append("")
+    if stats.background:
+        out.append(
+            "**Background** (seconds; rider + blocked + other + working = window)\n\n"
+            "| Task | Launched | Window | Outcome | Rider | Blocked | Other | Working |\n"
+            "|---|---|---|---|---|---|---|---|"
+        )
+        for task in stats.background:
+            moved = f", moved after {task.moved_after_s:.0f} s" if task.moved_after_s else ""
+            out.append(
+                f"| {task.name} ({task.kind}) | {_seconds(task.launched_s)} | "
+                f"{_seconds(task.seconds)} | {task.outcome}{moved} | {_seconds(task.rider_s)} | "
+                f"{_seconds(task.blocked_s)} | {_seconds(task.other_s)} | "
+                f"{_seconds(task.working_s)} |"
+            )
+        out.append("")
+    return out
 
 
 def to_json(all_stats: list[AgentStats]) -> str:

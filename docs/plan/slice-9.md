@@ -747,6 +747,89 @@ on both versions, none accepted:
    4. The 0.23.7 rows and 8a's baseline stay as the slice records them: the
       command measures a scenario's recorded run, and task 3 took scenarios
       from the latest runs only.
+6a. **The rider's timeline beside the coordinator's clock** (owner,
+   2026-11-26). The coordinator's clock stays as task 5 built it: model, tool
+   and idle add up to the elapsed time and say where the coordinator's turns
+   and tokens go, which is the cost side. It cannot say what the rider waited
+   for. Prefetch and the workers run in the background, so each shows as a
+   1–2 s launch. Their return ends an idle gap, which mixes the rider thinking
+   with the rider waiting. The worker rows overlap the coordinator's and do
+   not add to them. A hang inside a call reads as that command's time: route
+   1's `save-plan` 120.5 s was a stray `cat >` waiting on stdin (slice-9d.md
+   § 29). The two views answer different questions and are kept side by side.
+   `transcript_stats.py` adds, in the run benchmark's record:
+   - **Each rider message's reply**: seconds to the first text, and to the
+     turn's end, with the calls in between named. Route 1's run, by hand:
+     100, 198, 79, 107, 15, 20, 56 and 311 s to the end; the 311 s held the
+     hang.
+   - **Each background task's window**, a prefetch or a worker from launch to
+     its notification or hand-back, marked *blocked* where the coordinator's
+     turn ended while the task was out and the next message was the task's
+     own return rather than the rider's. A narrow proxy for "the rider waited
+     for it". A wait it misses stays unblocked rather than inflating the
+     figure. Route 1: sights 20:56:58 to 21:02:09 (5 min 11 s), services 53 s.
+   *Done when* route 1's and route 2's sessions give the reply table and the
+   task windows from one command. The coordinator's model, tool and idle
+   figures are unchanged. A seeded session with a worker returning while the
+   rider is silent reads as blocked, and one answered by the rider first
+   reads as unblocked. It is before part B, so B's trials are read by both
+   views.
+   *Built 2026-11-26* (no version: no command or artifact of the package
+   changed): `transcript_stats.rider_timeline`, the coordinator's only, in
+   the Markdown and the JSON, and in the run benchmark's
+   `/session/agents/coordinator/replies` and `/background` (testing § 4's
+   field table). A launch is the result carrying `backgroundTaskId`, or
+   `agentId` with `async_launched`; a return a `<task-notification>` naming
+   the task (as a record, or queued during a turn) or a hand-back's
+   `origin.senderTaskId`; a `TaskStop` ends a task as `stopped`; a command
+   with `timedOutAfterMs` was moved, its window from its call. Each window is
+   split into rider + blocked + other + working.
+
+   | Route 1 (`20261123T204155Z`) | Window | Rider | Blocked | Other | Working |
+   |---|---|---|---|---|---|
+   | research-sights | 311 s | 210 | 0 | 34 | 67 |
+   | research-services | 52 s | 0 | 34 | 0 | 18 |
+   | prefetch, 2nd | 29 s | 0 | 16 | 0 | 13 |
+   | `save-plan`, moved after 120 s, stopped | 129 s | 0 | 0 | 0 | 129 |
+
+   | Route 2 (`20261123T200022Z`) | Window | Rider | Blocked | Other | Working |
+   |---|---|---|---|---|---|
+   | research-sights | 148 s | 0 | 46 | 74 | 28 |
+   | research-services | 84 s | 0 | 74 | 0 | 10 |
+
+   Replies, seconds to the end: route 1 100, 198, 79, 107, 15, 20, 23, 56,
+   311; route 2 68, 131, 146, 83, 194, 80. Route 2's rider sent nothing for
+   the 120 s research was out. Route 1's filled most of its 5 min with three
+   exchanges.
+   - **Tests**: 8 seeded cases in `test_transcript_stats.py` (a reply over a
+     turn logged as two records, blocked, answered by the rider first,
+     another task's return, a moved and stopped command, a queued
+     notification, no timeline for a worker, both outputs). `uv run pytest`
+     1658 passed, ruff clean.
+   - **Baseline**: `run_benchmark.py --write-baseline` with `--recorded` and
+     `--session` on both routes. The session differs only by the two added
+     keys, so the coordinator's figures are unchanged. The replay differs by
+     the package version (0.33.0, the Overpass retries) and its re-measured
+     durations.
+   - *Decided while building*: (1) one turn logs a record per block, each
+     with its stop reason, so a turn's end is its last record. Counting each
+     record doubled two gaps and made a working share negative. (2) "Blocked"
+     is not read from whether the ended turn asked a question: route 1's
+     20:58:03 turn says a question "is still open" with no question mark.
+     (3) Times are offsets from the span's start, so the tracked record holds
+     no clock time and no rider's words.
+   - *Seen*: the proxy over-reads where a return lands while the rider is
+     still reading the reply before it: route 1's second prefetch, 16 s
+     "blocked" between the 20:53:17 reply and its notification. The row
+     states it. `select-variant` held 22–27 s of a reply's tool time on both
+     routes, foreground, unexplained yet.
+   - *Open* (owner, 2026-11-26): closer to what the rider lived, with gaps
+     still. The owner checks it against the next driven runs, while the run
+     is fresh in memory. Not yet in the record: the coordinator's idle split
+     by what ended it, the rider's message or a task's return. Computed by
+     hand for both routes, it put the rider's own turns at 44% and 49% of the
+     run, the waits for replies at 48% and 40%, the background waits with
+     nothing sent at 3% and 7%.
 
 **Checkpoint.** The owner reads A's results and reviews B's planned cases,
 and sets the trials per case from them. Spend is planned and reported in
