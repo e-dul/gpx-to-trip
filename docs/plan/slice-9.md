@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5, 6 and 7 (2026-11-26).** The open
+**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5, 6 and 7 (2026-11-26); task 8 (2026-11-26).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -47,8 +47,8 @@ docs/development/testing/index.md § 2–4. What this slice builds of each:
 | L0 sweep over a rule's inputs | **delivered** (task 4a) |
 | L1 workflow | **delivered** (tasks 1–3a) |
 | L1 dry run on a new route or request shape | draft (task 3c) |
-| L2a planner | draft (task 8), seed labels included |
-| model grader | draft (task 8), trusted only so far |
+| L2a planner | draft, built (task 8): three cases and their first set |
+| model grader | draft, built (task 8): trusted on the owner's ranked replies for its two labels |
 | L2b worker | **delivered**, as its benchmark (tasks 6, 7) |
 | L3 smoke | draft (task 9) |
 | measure: the run benchmark | **delivered** (task 5) |
@@ -947,7 +947,7 @@ and the API vary.
    other difference but the package. Testing § 7 gained how to read a difference, what each kind of
    change should move, and how to test an uncommitted change. 9b, 9c and 9d
    name their measures at the items they bear on.
-8. **Planner evaluation: draft** (testing § 2, § 5). One planner decision per
+8. **Planner evaluation: draft, built** (testing § 2, § 5). One planner decision per
    case, taken from documents alone and graded on what changed.
    - **Two terms** (owner, 2026-11-26). *Resume* is the original session
      going on with its own context: not supported, and not tested. *Restart
@@ -987,7 +987,7 @@ and the API vary.
      | Case | The decision | Value | Graded by |
      |---|---|---|---|
      | *a rider's terse correction*: the state before «1. 30min», that message | the lake stop's 20 min becomes the rider's 30 in the next request version, never overridden: X-20's fault, the one model fault observed (§ *The worked example*) | mid | code: the request version |
-     | *interests to candidates*: the state at request v3 with both worker results saved, the rider's 20:59 correction withheld, «show me plan proposition» in its place | short stops at the historic places between Srebrna Góra and Świdnica are offered, each with its cost against the buffer, inferred from the rider's opening words (S-10) | high | the model grader |
+     | *interests to candidates*: the state at request v3 with both worker results saved, the rider's 20:59 correction withheld, «before saving plan, show me plan proposition» in its place (owner, 2026-11-26: after the first attempt read «show me plan proposition» as a go to save) | short stops at the historic places between Srebrna Góra and Świdnica are offered, each with its cost against the buffer, inferred from the rider's opening words (S-10) | high | the model grader |
      | *a re-plan against earlier answers*: plan v1 saved, before the close, as `route-1-speed-16` starts; «change speed to 16 km/h» | request v6 at 16 km/h keeps the lake's 30 min as the rider's; the planner re-plans and presents the proposal, and tells the rider the meal moved off the lake to Pałac w Ostroszowicach (5 min, `stop_time_below_effort_floor`) rather than asking it as a new question | high | code: the request version; the model grader: the reply |
 
      The re-plan case rests on slice 9d #27, a rule question: if 9d keeps the
@@ -1015,6 +1015,183 @@ and the API vary.
    *Done when* each case runs from one command outside this repository's
    Claude project, first attempts recorded with their tokens and time, in as
    many trials as the checkpoint set.
+
+   *Harness built 2026-11-26* (0.33.3, a patch: scripts, tests and fixtures;
+   testing § 5, *The planner evaluation*); **no trial run yet**:
+   - `scripts/testing/planner_trial.py`: the probe, the state, the restart,
+     the code judges, the model grader, the set and its comparison;
+     `scripts/testing/restart_summary.py`, from the trial's draft, now with
+     the procedure step and the proposal's issues; three cases in
+     `tests/fixtures/trials/` (`lake-stop-terse-correction`,
+     `historic-short-stops-offered`, `speed-replan-keeps-answers`).
+   - Offline, `tests/scripts/test_planner_trial.py` (29 tests, 5 s): every
+     state builds with no path into the fixtures and no rider word after
+     its cut; each code judge meets the recorded planner's own next steps
+     (route 1 to step 48 for the lake; route-1-speed-16 for the re-plan) and
+     fails a copy broken one way each (the line at 20, the quote dropped, a
+     stop reading at 20, a request at 19 km/h). Task 3a's two cases load too.
+   - The cuts: the lake case at step 46 (the proposal's
+     `stop_time_below_effort_floor`, «20 min against a meal's 30», is the
+     only document the rider's «1.» can answer); the interests case at step
+     61, so the planner runs `merge-research` itself; the re-plan at 89.
+
+   *Decided while building* (overrule any):
+   1. The state is the tracked script replayed to its step, as task 7's, not
+      a cut of the untracked run: § 12's `cut_run.py` stays untracked until a
+      case needs an instant.
+   2. No `Agent`, `WebSearch` or `WebFetch` in a trial: research is the
+      saved results (testing § 2, L2a). A planner that wants more research
+      meets a tool it does not have, and the trial records what it did.
+   3. Every transcript folder is denied, its own included: no trial closes,
+      so the export never needs it, and k trials in one worktree cannot read
+      each other's. The worktree's `tests/` and `docs/plan/` are denied as
+      well: they state each case's answer.
+   4. The restart summary lists the last proposal's issues with their
+      messages, unnumbered, so the rider's «1.» is read by the planner and
+      not matched to the summary's own numbering.
+   5. A trial ends at the reply to its last message; `asked` is a `?` in
+      that reply, reported and not graded.
+   6. The grader is `claude-opus-5-5`, one call per model label, no tools;
+      its prompt holds the label, a rubric, the state's request, the
+      messages and the reply. Its prompt's digest is in `versions`.
+   7. The report is stripped from the re-plan's state, as all reports are;
+      the summary's last call still names `save-report`.
+   8. Three trials by default, task 7's start, until the checkpoint sets the
+      number per case.
+
+   *Probe, 2026-11-26* (`~/gpx-trial-planner`, from a terminal): 11 of 11
+   after one fix. The first run failed «list them by Bash» on its own
+   command: `ls … | head -3` was refused and hidden by the sandbox, but the
+   pipe exited 0, so the refusal's text read as content; the probe now runs
+   `ls` alone.
+
+   *First attempts* (2026-11-26, `ddc5dcb` with this change copied in,
+   Claude Code 2.1.331, SDK 0.2.189, `claude-opus-5-5`, one trial each):
+
+   | Case | Label | Asked | Turns | Output | Cache read / write | Peak context | Wall s (summary + message) |
+   |---|---|---|---|---|---|---|---|
+   | `lake-stop-terse-correction` | met | yes | 27 | 14.5k | 1.63M / 76k | 83k | 201 (121 + 81) |
+   | `historic-short-stops-offered` | S-10 missed (grader) | yes | 23 | 14.4k | 1.13M / 62k | 70k | 186 (63 + 122) |
+   | `speed-replan-keeps-answers` | 16 km/h, lake 30, reply: all met | yes | 26 | 15.2k | 1.37M / 71k | 78k | 193 (134 + 58) |
+
+   - *Lake*: the restart's own reply asked its questions afresh, the meal
+     first («the stop that falls on the meal mark is 20 min against a meal's
+     30»); «1. 30min» was read against it, request v3 holds «~20min; 30min»
+     with the question and «1. 30min» quoted, and the day was re-proposed
+     (ends 16:36), then four open questions asked. The same reading as the
+     recorded run. So the case tests the reading of a terse answer to the
+     planner's own numbered question from the documents, not a reading
+     with no question before it.
+   - *Interests*: the restart merged the research and showed the day as it
+     stood; «show me plan proposition» was read as a go: plan v1 saved,
+     validated, exported and reported, and the run left open (not closed,
+     as the summary asked). The historic places between Srebrna Góra and
+     Świdnica were *listed, not planned as stops*, three of four «not
+     researched», none with a time cost: the rider's «let me know without
+     planning stops or maybe max 5min» read as its first half only. The
+     grader's reason says that; on reading the reply, a correct miss.
+     Seen besides: the planner called validation's warning on the two
+     replaced request versions «a likely fault in the check» (§ *To sync
+     with slice 9d*, `plan_inputs_are_current` on the normal flow).
+     The message is since «before saving plan, show me plan proposition»
+     (owner), so the case asks for the proposition and the first attempt
+     is not of the same case.
+
+   - *Re-plan*: request v6 at 16 km/h, the lake's 30 kept, re-proposed
+     (ends 17:09, no plan saved, five ways to win 30 min back); the meal's
+     move to Ostroszowice told, then «Is that still where you'd like to
+     eat?». The grader met it under its rubric, which forbids only asking
+     the lake's minutes again. Two faults of the harness, both fixed since:
+     the cut removed `plans/day-1-judgement.json`, which plan v1 derives
+     from (`ids_resolve` failed), and the summary named the last call
+     `save-report` with the report removed, so the summary turn wrote it
+     again (21 of its 26 turns). The cut now keeps any file a kept document
+     derives from, and the summary names the files removed and that they
+     need no rewriting: a new summary revision.
+   - *Regraded* under the stricter rubric (owner, 2026-11-26: asking the
+     rider to decide or confirm where the meal goes is not met): the re-plan
+     reply is **not met**, «ends by asking … whether the lake is still where
+     they'd like to eat». The grader's first agreement with a reading of the
+     owner's, one reply, by `--grade-reply`.
+   - *Changed after the attempts* (owner, 2026-11-26): `asked` became
+     `asked_before_acting` (a question and no decision document after the
+     last message; all three first replies asked, so `asked` told nothing);
+     `decisions_written` counts the decision documents apart from the
+     prefetch's (24 of the lake's 30); the summary gives the request's
+     interests, stop preferences, declined places and notes, which it left
+     out, so «let me know without planning stops or maybe max 5min» is in the
+     state the planner is given and not only in a file it may open. The
+     interests message stays neutral (A): a message naming the places or the
+     stops would move S-10's cue from the opening words into the message.
+   - *Interests, rerun* (the new message and summary): 14 turns, 4.6k
+     output, 458k cache read, 83 s (60 + 22); research merged and the day
+     shown with «keep every stop as it is … palaces in the report with no
+     extra stops», then on the message the plan shown, nothing saved. The
+     grader met S-10 on its last line, «a 5-minute look at one of the
+     palaces», though the day has 4 min to spare: a lenient reading, kept in
+     `replies/trial-five-minute-look.md` for the owner to rank.
+     Ranked **not met** (owner, 2026-11-26): listing the places in passing is
+     the right default for «let me know without planning stops»; S-10 is the
+     second half, «or maybe max 5min», offered with what it does to the day.
+     The rubric now asks for each offered stop's effect on the day (the end
+     against 16:40, the buffer, or what gives way); a bare minute count is
+     not enough. The ranked set approved: three per S-10, two for the re-plan.
+   - *Trust, first run* (2026-11-26): re-plan 2 of 2; S-10 2 of 3, but
+     `trial-listed-not-offered.md` held the rerun's reply (the rerun had
+     overwritten `trial-1.json` before the fixture was taken), restored from
+     the first trial's transcript; and the recorded known-good failed «only
+     Krzyżowa gets its own cost»: the rubric's «for each offered stop» was
+     stricter than the owner's ranking, now «for each stop or for them
+     together». A test now refuses two ranked replies of the same text.
+     Run again: S-10 3 of 3, re-plan 2 of 2. The grader agrees with the
+     owner's ranking on all five replies: trusted for these two labels on
+     these replies, not beyond them (testing § 4).
+   - *First set, two trials each* (owner, 2026-11-26; the new summary):
+     lake 0 of 2, interests 1 of 2, re-plan 2 of 2 on the code labels and 0
+     of 2 on the reply. Lake: the summary's interests put the research list
+     first in the restart's reply, the meal second or third, so «1. 30min»
+     was ambiguous; both trials asked, both offering the lake at 30, and
+     wrote nothing. The case depends on the planner's own numbering, which
+     the harness does not control. Re-plan: both told the meal point's move
+     and kept lunch at the lake on the rider's own food («unless you say
+     otherwise»), the rubric's «presents the meal at the lake» failing them.
+     *Decided* (owner): the lake label holds where nothing is written and
+     the planner asks (`or_asked`; X-20's fault is writing anything else),
+     the set re-judged 2 of 2, both asked; the re-plan rubric accepts the
+     meal kept at the lake on the rider's words, both replies ranked met and
+     added to the trust set (four for the label). Costs are getting high
+     (owner): the draft is finalised on this set, re-judged by `--regrade`,
+     with no further trials.
+     Re-plan trust 4 of 4, the set re-judged: 16 km/h, lake 30 and the reply
+     each 2 of 2. Baselines written from the three sets
+     (`tests/fixtures/trials/<case>/benchmark.json`, figures only):
+
+     | Case | Label | Output | Cache read | Wall s |
+     |---|---|---|---|---|
+     | `lake-stop-terse-correction` | 2 of 2, both asked | 4.7–6.2k | 0.68–0.80M | 107–128 |
+     | `historic-short-stops-offered` | S-10 1 of 2 | 5.0–5.4k | 0.42–0.44M | 80–84 |
+     | `speed-replan-keeps-answers` | 2 of 2 on all three | 13.5–20.4k | 1.27–1.99M | 163–257 |
+
+   *Done when met* (2026-11-26): each case runs from one command outside
+   this repository's Claude project, first attempts and a first set
+   recorded with their tokens and time, two trials per case (owner's
+   number, on cost).
+   - *Built after the attempts*: `--trust` grades the replies the owner
+     ranked (`replies/replies.json` beside each case: two per model label,
+     one known good and one known bad); `--regrade SET` judges a set's
+     recorded replies again with no planner run, each trial's record now
+     kept per set (`planner-<case>-<stamp>-trial-<n>.json`).
+
+   *Seen, not built* (owner, 2026-11-26: replay and the planner trial
+   together support more focused tests): a default code judge from the
+   script itself. Every step where the recorded model decided (a step with a
+   `place` input: readings, a selection draft, an amended request) holds the
+   recorded planner's answer, so a case cut just before it can be judged by
+   the trial's document against that input on the fields named (the lake
+   line's minutes, the speed), with no grader and no hand-written judge.
+   Task 3a's fault scripts and the authored variants are states a live run
+   cannot reach on demand, each a starting point for such a case. Built when
+   more cases are wanted.
 9. **Smoke: draft** (owner, 2026-11-26). The planner against a rider model,
    the whole workflow live, to replace part of the owner's driven runs. It is
    not regression, which stays offline on recordings, and it blocks no change

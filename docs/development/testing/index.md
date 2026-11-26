@@ -26,8 +26,9 @@ is built now, and in what order the rest gets built, is in PLAN.md and
 
 **Status (2026-11-26).** L0 (§ 2) with its sweep (§ 4), L1 (§ 6) with its
 dry run, the shared graders and the run benchmark (§ 4), and the worker
-benchmark over recorded traces (§ 4) and live (§ 7) exist. The rest is direction: a level
-marked *no* is not built.
+benchmark over recorded traces (§ 4) and live (§ 7) exist, and the planner
+evaluation (§ 5) as a draft: three cases, a first set of two trials each,
+and a model grader trusted on the replies the owner ranked. The rest is direction: a level marked *no* is not built.
 
 **What measures time and spend**, each where its section describes it:
 
@@ -37,6 +38,7 @@ marked *no* is not built.
 | the slowest-commands summary of `uv run pytest` | each command's time over every replay and dry run | § 6, *The workflow regression* |
 | `scripts/testing/replay_versions.py` | every scenario under two versions: what differs, and each command's time | § 6, *Two versions* |
 | `scripts/testing/worker_trial.py` | one worker on a fixed brief over k live trials: its spread of tokens and time against the last set | § 7, *The worker benchmark, live* |
+| `scripts/testing/planner_trial.py` | one planner decision restarted from a run's documents over k live trials: its labels, tokens and time against the last set | § 5, *The planner evaluation* |
 | `scripts/testing/sweep.py` | a rule over its whole input range, per version | § 4, *A sweep over a rule's inputs* |
 | `scripts/measure/transcript_stats.py`, `run_stats.py` | a session's spend and reads; a run's layers and calls | § 4, *The run benchmark*; § 11 |
 
@@ -70,7 +72,7 @@ A runner runs a scenario and graders judge it (§ 4). A level is what is real.
 |---|---|---|---|---|---|
 | L0 tool | one tool | its inputs | the code is wrong | every change (`uv run pytest`) | yes |
 | L1 workflow | every tool, the run's state | the model's and the rider's decisions, read from a script; the evidence | the tools do not compose | every change | yes (§ 6) |
-| L2a planner | the planner on a real model, the tools | the rider's message, discovery, saved worker results for research | the skill, a contract or the model is wrong | a change to one of those; a slice's close | no |
+| L2a planner | the planner on a real model, the tools | the rider's message, discovery, saved worker results for research | the skill, a contract or the model is wrong | a change to one of those; a slice's close | draft: three cases with their first set (§ 5, *The planner evaluation*) |
 | L2b worker | one worker on a real model | the brief | the worker's contract or model is wrong | a change to the worker, the contract, the brief or the model | over recorded traces (§ 4, *The run benchmark*) and live (§ 7, *The worker benchmark, live*) |
 | L3 smoke | the whole workflow, live | the request, the track | a handoff or a service broke, or something is wrong that no check names | an integration change; a release; exploration | as owner-driven runs |
 

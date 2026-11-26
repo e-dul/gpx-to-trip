@@ -340,8 +340,8 @@ def _brief_digest(brief: dict) -> str:
     return hashlib.sha256(json.dumps(kept, sort_keys=True).encode()).hexdigest()[:12]
 
 
-def versions(case: dict, run: Path, brief: dict, repo: Path = REPO) -> dict[str, Any]:
-    """What the trial ran under; a model or an instruction change starts a new baseline."""
+def commit_state(repo: Path = REPO) -> tuple[str | None, bool | None]:
+    """The commit a trial ran on, and whether `src/`, `docs/` or `.claude/` differ from it."""
     try:
         commit = subprocess.run(
             ["git", "-C", str(repo), "rev-parse", "--short", "HEAD"],
@@ -359,6 +359,12 @@ def versions(case: dict, run: Path, brief: dict, repo: Path = REPO) -> dict[str,
         )
     except (OSError, subprocess.CalledProcessError):
         commit, dirty = None, None
+    return commit, dirty
+
+
+def versions(case: dict, run: Path, brief: dict, repo: Path = REPO) -> dict[str, Any]:
+    """What the trial ran under; a model or an instruction change starts a new baseline."""
+    commit, dirty = commit_state(repo)
     worker_file = repo / ".claude" / "agents" / f"{case['worker']}.md"
     return {
         "package": gpx_to_trip.__version__,
@@ -448,10 +454,12 @@ def _at(record: dict, path: tuple[str, ...]) -> Any:
     return value
 
 
-def spread(trials: list[dict]) -> dict[str, dict[str, Any]]:
+def spread(
+    trials: list[dict], measures: dict[str, tuple[str, ...]] = MEASURES
+) -> dict[str, dict[str, Any]]:
     """Per measure: the trials that have it, and their min, median and max."""
     out = {}
-    for name, path in MEASURES.items():
+    for name, path in measures.items():
         values = [v for t in trials if isinstance(v := _at(t, path), int | float)]
         out[name] = {
             "n": len(values),

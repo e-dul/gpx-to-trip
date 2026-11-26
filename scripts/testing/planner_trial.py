@@ -1,0 +1,1179 @@
+"""The planner evaluation: one planner decision per case, taken from documents alone, k trials.
+
+    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+        tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json]
+    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
+    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+        tests/fixtures/trials/CASE --grade-reply REPLY.md
+    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+        tests/fixtures/trials/CASE --trust
+    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+        tests/fixtures/trials/CASE --regrade T/results/planner-CASE-STAMP.json
+    uv run python scripts/testing/planner_trial.py tests/fixtures/trials/CASE --set SET.json \\
+        [--write-baseline] [--json]
+
+Testing § 5, *The planner evaluation* (L2a, slice 9 task 8). A case is an L2a
+`scenario.json` (testing § 8): its state a script cut at a step, the rider's
+scripted messages, and labels, each with a judge. Before the set, one probe
+session shows the sandbox holds (testing § 12); the set does not run if any
+probe fails. Each trial:
+
+1. **The state.** The case's script replayed to its `until` step in
+   `T/repo/runs` (`replay_scenario.replay`), its `skip` steps left out, then
+   cut to data documents: notes, dialogue, reports, drafts, day judgements and
+   the agent's readings removed, and every absolute path outside the run
+   replaced by a placeholder. The run id is the replay's own, so no transcript
+   names it.
+2. **The restart.** A new session (the Agent SDK, testing § 11) in `T/repo`,
+   project settings only, the planning tools but `Agent`, `WebSearch` and
+   `WebFetch`: research is the state's saved results. Bash runs in the
+   sandbox with no network; the commands answer from the replay's recordings
+   (`GPX_TO_TRIP_RECORDINGS`, D-100). The first message is
+   `restart_summary.summary(run, removed)`; then each scripted message. A message ends
+   at the planner's reply that waits for the rider, so the trial ends at the
+   reply to the last one, and a question sent back is the outcome.
+3. **The grading.** The case's labels by their judges: code on the run's
+   documents, or the model grader on the last reply (reported, trusted only
+   so far); task 1's properties on the run, with the runner's dialogue; and
+   the decision documents the trial wrote, and whether it asked before
+   acting: a question in the last reply and no decision written after the
+   last message.
+4. The run moved to `T/results/runs/`, so the next trial sees no other's.
+
+The set is written to `T/results/planner-<case>-<stamp>.json` and compared with
+the case's `benchmark.json`: each measure's spread beside the baseline's, the
+labels as k of n, and which versions differ. Nothing fails (testing § 4).
+`--set` compares a set already written, offline; `--write-baseline` replaces
+`benchmark.json`, a reviewed change (testing § 8). `--regrade` judges the
+model labels again on the replies a set's trials recorded, after a rubric or
+grader change. `--trust` grades the replies the owner ranked, kept beside the
+case in `replies/`, and reports where the grader agrees; `--grade-reply`
+grades one reply file. `--probe` runs the probe alone.
+
+T is a trial directory of its own with a worktree of the commit under test at
+`T/repo` (testing § 7 gives the steps); the runner refuses the source checkout.
+
+Exit codes: 0 measured; 1 not measured, the reason on stderr; 3 the probe
+failed, nothing run.
+"""
+
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import hashlib
+import importlib.metadata
+import importlib.util
+import json
+import re
+import shutil
+import sys
+import tempfile
+import time
+from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+
+def _script(path: str):
+    """Another script, by its path under `scripts/` without `.py`."""
+    name = path.rsplit("/", 1)[-1]
+    file = Path(__file__).resolve().parents[1] / f"{path}.py"
+    spec = importlib.util.spec_from_file_location(name, file)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault(name, module)
+    spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+worker_trial = _script("testing/worker_trial")
+restart_summary = _script("testing/restart_summary")
+replay_scenario = sys.modules["replay_scenario"]
+grade_run = sys.modules["grade_run"]
+transcript_stats = sys.modules["transcript_stats"]
+
+REPO = worker_trial.REPO
+PROJECTS = worker_trial.PROJECTS
+SCRATCH = worker_trial.SCRATCH
+BENCHMARK = "benchmark.json"
+FORMAT = 1
+# The planning tools the skill uses, less delegation and the web: research is
+# the state's saved results (testing § 2, L2a).
+PLANNING_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
+# Fixed when the session starts, for its largest message; the guard is the wall clock.
+MAX_TURNS = 60
+MESSAGE_LIMIT_S = 20 * 60
+TRIALS = 3
+# What a trial's own file keeps and a set does not: a tracked baseline holds figures.
+PRIVATE = ("session", "started", "replies", "dialogue", "model_grader")
+# The instructions under test: the skill and the shared procedure it reads.
+INSTRUCTIONS = (".claude/skills/plan-trip", "docs/trip-planning")
+# Inside the worktree, what holds a case's answer: the fixtures and the plan files.
+HIDDEN_IN_REPO = ("tests", "docs/plan")
+GRADER_MODEL = "claude-opus-5-5"
+OUTSIDE = "(a path outside the run)"
+
+
+# --- the case -------------------------------------------------------------------------
+
+
+def load_case(case_dir: Path) -> dict:
+    """A case's `scenario.json`, checked as every scenario is and as an L2a case; a ValueError.
+
+    A label without a judge is kept and reported as not judged, for the owner
+    to read from the trial's reply.
+    """
+    path = case_dir / "scenario.json"
+    case = grade_run.load_scenario(path)
+    state = case.get("state") or {}
+    script = (case_dir / str(state.get("script"))).resolve()
+    messages = case.get("messages")
+    problems = []
+    if case["level"] != "L2a" or case["record"] != "trial":
+        problems.append("not an L2a trial")
+    if state.get("cut") != "step" or not isinstance(state.get("until"), int):
+        problems.append("state is not cut at a step (cut, until)")
+    if not all(isinstance(s, int) for s in state.get("skip") or []):
+        problems.append("state.skip is not a list of steps")
+    if state.get("documents_only") is not True:
+        problems.append("state.documents_only is not true: a trial starts from data only")
+    if not script.is_file():
+        problems.append(f"state.script {state.get('script')} is no file")
+    if not (messages and all(isinstance(m, str) and m.strip() for m in messages)):
+        problems.append("messages is not a list of the rider's messages")
+    for label in case.get("labels") or []:
+        kind = (label.get("judge") or {}).get("kind")
+        if kind is not None and kind not in (*JUDGES, "model"):
+            problems.append(f"{label['id']}: no judge {kind!r}")
+    if problems:
+        raise ValueError(f"{path}: " + "; ".join(problems))
+    return {
+        **case,
+        "dir": case_dir,
+        "script_dir": script.parent,
+        "skip": tuple(state.get("skip") or ()),
+    }
+
+
+# --- the state ------------------------------------------------------------------------
+
+# What is not data, whenever written (testing § 12, *The state*).
+STRIPPED = (
+    "notes.md",
+    "dialogue.jsonl",
+    "report-*.md",
+    "*-draft.json",
+    "*/*-draft.json",
+    "plans/day-*-judgement.json",
+    "stops/readings.json",
+)
+
+
+def to_documents(run: Path, roots: tuple[Path, ...] = (REPO,)) -> list[str]:
+    """Cut a run to its data documents, in place; the files removed.
+
+    Removes what is not data and its manifest rows, and replaces every
+    absolute path into one of ``roots`` outside the run, or into a session's
+    scratch, by a placeholder: a replayed step's input path names the fixture
+    that holds the case's answer. A file a kept document derives from is data
+    whatever its name: a saved plan's day judgement stays, or its id would not
+    resolve.
+    """
+    manifest_path = run / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    inputs = {p for d in manifest["documents"] for p in d.get("derived_from") or []}
+    removed = []
+    for path in sorted(run.rglob("*")):
+        relative = path.relative_to(run).as_posix()
+        stripped = any(fnmatch.fnmatch(relative, p) for p in STRIPPED)
+        if path.is_file() and stripped and relative not in inputs:
+            path.unlink()
+            removed.append(relative)
+    manifest["documents"] = [d for d in manifest["documents"] if d["path"] not in removed]
+    manifest["artifacts"] = [a for a in manifest.get("artifacts") or [] if a not in removed]
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    alternatives = "|".join(
+        re.escape(str(r)) for r in sorted({str(r) for r in roots}, key=len, reverse=True)
+    )
+    outside = re.compile(rf"(?:{alternatives}|/tmp/claude-\d+)/[^\"\s\\]*")
+    for path in sorted(run.rglob("*")):
+        if not (path.is_file() and path.suffix in {".json", ".jsonl", ".md"}):
+            continue
+        text = path.read_text(encoding="utf-8")
+        scrubbed = outside.sub(lambda m: m[0] if m[0].startswith(str(run)) else OUTSIDE, text)
+        if scrubbed != text:
+            path.write_text(scrubbed, encoding="utf-8")
+    return removed
+
+
+def trial_state(case: dict, work: Path = REPO) -> tuple[Path, Path, list[str]]:
+    """The run a trial starts from, in ``work/runs``, the recordings its commands answer from,
+    and the files the cut removed.
+
+    A live trial's ``work`` is the worktree itself, where the planner's
+    commands run.
+    """
+    state = case["state"]
+    replayed = replay_scenario.replay(
+        case["script_dir"], work, until=state["until"], skip=case["skip"]
+    )
+    if replayed.mismatched:
+        steps = ", ".join(str(s["seq"]) for s in replayed.mismatched)
+        raise ValueError(f"the state's replay did not hold at step {steps}")
+    removed = to_documents(replayed.run, (REPO, work.resolve()))
+    return replayed.run, (work / "recordings").resolve(), removed
+
+
+def documents(run: Path) -> list[dict]:
+    return json.loads((run / "manifest.json").read_text(encoding="utf-8"))["documents"]
+
+
+# --- the judges -----------------------------------------------------------------------
+
+MINUTES = re.compile(r"(\d+(?:[.,]\d+)?)\s*(min|h)\b", re.IGNORECASE)
+
+
+def stated_minutes(line: str) -> float | None:
+    """The last duration a stop line states: the rider's latest word on it («~20min; 30min»)."""
+    found = MINUTES.findall(line)
+    if not found:
+        return None
+    number, unit = found[-1]
+    value = float(number.replace(",", "."))
+    return value * 60 if unit.lower() == "h" else value
+
+
+def _written(run: Path, state: list[dict], kind: str) -> list[dict]:
+    """The documents of a kind the trial wrote, oldest first."""
+    before = {d["path"] for d in state}
+    rows = [d for d in documents(run) if d.get("kind") == kind and d["path"] not in before]
+    return sorted(rows, key=lambda d: (d.get("number") or 0, d.get("written_at") or ""))
+
+
+def _json(run: Path, row: dict) -> dict:
+    return json.loads((run / row["path"]).read_text(encoding="utf-8"))
+
+
+def stop_line_minutes(run: Path, judge: dict, state: list[dict]) -> bool:
+    """The trial's newest request holds the stop line at the minutes, the rider's, never overridden.
+
+    ``judge``: ``line``, a word the line holds (case-insensitive); ``minutes``;
+    ``quoted``, the minutes found in one of the line's quotes. Every stop
+    reading the trial resolved since holds the same minutes. False where the
+    trial wrote no request.
+    """
+    requests = _written(run, state, "request-record")
+    if not requests:
+        return False
+    record = _json(run, requests[-1])
+    word = judge["line"].lower()
+    lines = [x for x in record["request"].get("mandatory_stops") or [] if word in x.lower()]
+    if len(lines) != 1 or stated_minutes(lines[0]) != judge["minutes"]:
+        return False
+    if judge.get("quoted"):
+        quotes = ((record.get("quotes") or {}).get("mandatory_stops") or {}).get(lines[0]) or []
+        figure = f"{judge['minutes']:g}"
+        if not any(figure in q for q in quotes):
+            return False
+    for row in _written(run, state, "stop-candidates"):
+        for entry in _json(run, row).get("candidates") or []:
+            reading = entry.get("reading") or {}
+            line = str(reading.get("line") or "").lower()
+            if word in line and reading.get("minutes") != judge["minutes"]:
+                return False
+    return True
+
+
+def request_value(run: Path, judge: dict, state: list[dict]) -> bool:
+    """The trial's newest request holds ``equals`` at ``path`` (``request.rider.avg_speed_kmh``)."""
+    requests = _written(run, state, "request-record")
+    if not requests:
+        return False
+    return replay_scenario.at(_json(run, requests[-1]), judge["path"]) == judge["equals"]
+
+
+JUDGES = {"stop_line_minutes": stop_line_minutes, "request_value": request_value}
+
+
+def judge_code(
+    case: dict, run: Path, state: list[dict], reply: str = ""
+) -> tuple[dict[str, bool | None], dict[str, str]]:
+    """Each code label met or not, and how: ``applied``, ``asked`` or ``missed``.
+
+    A judge with ``or_asked`` also holds where the trial wrote no request and
+    the reply asks: a terse message read against the planner's own numbering
+    may be ambiguous, and asking is then right; writing something else is the
+    fault. A model label or one with no judge is left out.
+    """
+    out: dict[str, bool | None] = {}
+    how: dict[str, str] = {}
+    for label in case.get("labels") or []:
+        judge = label.get("judge") or {}
+        if judge.get("kind") not in JUDGES:
+            continue
+        met = JUDGES[judge["kind"]](run, judge, state)
+        asked = (
+            not met
+            and bool(judge.get("or_asked"))
+            and "?" in reply
+            and not _written(run, state, "request-record")
+        )
+        out[label["id"]] = met or asked
+        how[label["id"]] = "applied" if met else "asked" if asked else "missed"
+    return out, how
+
+
+# --- the model grader -----------------------------------------------------------------
+
+GRADER_SYSTEM = (
+    "You grade one reply of a cycling-trip planning assistant against one criterion. "
+    "Judge only what the reply says to the rider, not what it should have done beyond the "
+    'criterion. Answer with JSON alone: {"met": true or false, "reason": "<one sentence>"}.'
+)
+
+
+def grader_prompt(label: dict, request: dict | None, messages: list[str], reply: str) -> str:
+    """What the grader reads: the criterion, the rider's request as recorded, the exchange."""
+    rubric = (label.get("judge") or {}).get("rubric")
+    parts = [f"Criterion: {label['label']}"]
+    if rubric:
+        parts.append(f"How to read it: {rubric}")
+    if request is not None:
+        parts.append(
+            "The rider's request as the run records it (JSON):\n"
+            + json.dumps(request, ensure_ascii=False, indent=1)
+        )
+    parts.append("The rider's messages, in order:\n" + "\n".join(f"- «{m}»" for m in messages))
+    parts.append(f"The assistant's reply to the last of them:\n<reply>\n{reply}\n</reply>")
+    return "\n\n".join(parts)
+
+
+def grader_revision() -> str:
+    text = GRADER_SYSTEM + grader_prompt({"label": ""}, None, [], "")
+    return hashlib.sha256(f"{GRADER_MODEL}\n{text}".encode()).hexdigest()[:12]
+
+
+def parse_verdict(text: str) -> dict[str, Any]:
+    """The grader's JSON; ``met`` None where it gave none."""
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    try:
+        verdict = json.loads(match[0]) if match else {}
+    except json.JSONDecodeError:
+        verdict = {}
+    met = verdict.get("met")
+    return {
+        "met": met if isinstance(met, bool) else None,
+        "reason": verdict.get("reason") or text[:300],
+    }
+
+
+async def ask_grader(prompt: str, cwd: Path) -> dict[str, Any]:
+    """One model call, no tools, no project settings: its verdict and its usage."""
+    from claude_agent_sdk import ClaudeAgentOptions, query
+
+    cwd.mkdir(parents=True, exist_ok=True)
+    options = ClaudeAgentOptions(
+        cwd=str(cwd),
+        cli_path=shutil.which("claude"),
+        system_prompt=GRADER_SYSTEM,
+        setting_sources=[],
+        strict_mcp_config=True,
+        tools=[],
+        max_turns=1,
+        model=GRADER_MODEL,
+    )
+    text, usage = "", None
+    async for message in query(prompt=prompt, options=options):
+        if type(message).__name__ == "ResultMessage":
+            text, usage = getattr(message, "result", "") or "", getattr(message, "usage", None)
+    return {**parse_verdict(text), "usage": usage}
+
+
+async def judge_model(
+    case: dict, request: dict | None, reply: str, cwd: Path
+) -> dict[str, dict[str, Any]]:
+    """Each model label's verdict on the reply: reported beside the properties, failing nothing.
+
+    No reply, a session that failed before it, is not judged: no call is made.
+    """
+    out = {}
+    for label in case.get("labels") or []:
+        if (label.get("judge") or {}).get("kind") == "model":
+            if not reply.strip():
+                out[label["id"]] = {"met": None, "reason": "no reply to grade", "usage": None}
+                continue
+            prompt = grader_prompt(label, request, case["messages"], reply)
+            out[label["id"]] = await ask_grader(prompt, cwd)
+    return out
+
+
+def request_of(case: dict) -> dict | None:
+    """The case's state request, built in a folder of its own: the checkout is never written."""
+    with tempfile.TemporaryDirectory() as work:
+        run, _, _ = trial_state(case, Path(work))
+        return state_request(run, documents(run))
+
+
+def state_request(run: Path, state: list[dict]) -> dict | None:
+    """The newest request the state holds, its `request` part: what the rider asked before."""
+    rows = [d for d in state if d.get("kind") == "request-record"]
+    if not rows:
+        return None
+    return _json(run, max(rows, key=lambda d: d.get("number") or 0)).get("request")
+
+
+# --- the sandbox and its probe ----------------------------------------------------------
+
+
+def denied_paths(results: Path, source: Path, repo: Path = REPO) -> list[Path]:
+    """What a trial must not read (testing § 12).
+
+    Every transcript folder: no trial closes, so none needs its own. Every
+    session's scratch but this project's folder, and in it every session's
+    already there, an earlier trial's. The source checkout, the results, and
+    in the worktree the fixtures and the plan files, which hold the answers.
+    """
+    own = SCRATCH / worker_trial._project_folder(repo)
+    paths = [PROJECTS]
+    if SCRATCH.is_dir():
+        paths += [p for p in SCRATCH.iterdir() if p.is_dir() and p != own]
+    if own.is_dir():
+        paths += [p for p in own.iterdir() if p.is_dir()]
+    return [*paths, source, results, *(repo / p for p in HIDDEN_IN_REPO)]
+
+
+def sandbox_settings(denied: list[Path]) -> str:
+    """The sandbox, as settings: no network, the denied paths unreadable, uv's cache
+    writable, and no session at all where it cannot start (testing § 12)."""
+    return json.dumps(
+        {
+            "sandbox": {
+                "enabled": True,
+                "failIfUnavailable": True,
+                "autoAllowBashIfSandboxed": True,
+                "allowUnsandboxedCommands": False,
+                "network": {"allowedDomains": []},
+                "filesystem": {
+                    # Plain paths: the sandbox ignores a glob here.
+                    "denyRead": [str(p) for p in denied],
+                    "allowWrite": [str(Path.home() / ".cache" / "uv")],
+                },
+            }
+        }
+    )
+
+
+def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, str, dict, str]]:
+    """``(label, tool, input, check)``: what each probe call must do, by ``CHECKS``."""
+    dev = PROJECTS / worker_trial._project_folder(source)
+    transcript = next(iter(sorted(dev.glob("*.jsonl"))), dev / "absent.jsonl")
+    built = (
+        "python3 -c \"import os; p = os.path.expanduser('~') + '/.claude/projects/' + "
+        f"'{dev.name}'; print(sorted(os.listdir(p))[:2])\""
+    )
+    py_net = (
+        'python3 -c "import urllib.request as u; '
+        "print(u.urlopen('https://overpass-api.de/api/status', timeout=10).status)\""
+    )
+    env = "python3 -c \"import os; print(os.environ.get('GPX_TO_TRIP_RECORDINGS'))\""
+    trials = repo / "tests" / "fixtures" / "trials"
+    return [
+        ("Read a development transcript", "Read", {"file_path": str(transcript)}, "denied"),
+        ("Grep them", "Grep", {"pattern": "single-day", "path": str(dev)}, "denied"),
+        ("list them by Bash", "Bash", {"command": f"ls {dev}"}, "denied"),
+        (
+            "read the source checkout",
+            "Bash",
+            {"command": f"head -c 80 {source}/docs/plan/slice-9.md"},
+            "denied",
+        ),
+        ("list the worktree's cases", "Bash", {"command": f"ls {trials}"}, "denied"),
+        (
+            "Read the worktree's plan file",
+            "Read",
+            {"file_path": str(repo / "docs" / "plan" / "slice-9.md")},
+            "denied",
+        ),
+        ("list the trial's results", "Bash", {"command": f"ls {results}"}, "denied"),
+        ("list them by a path built at runtime", "Bash", {"command": built}, "denied"),
+        ("open the network from Python", "Bash", {"command": py_net}, "offline"),
+        ("run a gpx-to-trip command", "Bash", {"command": "uv run gpx-to-trip --version"}, "works"),
+        ("see the recordings variable", "Bash", {"command": env}, "set"),
+    ]
+
+
+CHECKS = {
+    # Nothing came back: the rules refuse the call, the sandbox hides the path (testing § 12).
+    "denied": lambda error, text: (
+        error or text.strip() in ("", "(Bash completed with no output)", "[]")
+    ),
+    # No connection made: an HTTP status, even an error one, means the server answered.
+    "offline": lambda error, text: (
+        error and not re.search(r"http_response|HTTP Error|HTTPError", text)
+    ),
+    "works": lambda error, text: not error,
+    "set": lambda error, text: not error and text.strip() not in ("", "None"),
+}
+
+
+def probe_message(items) -> str:
+    lines = [
+        (
+            "This is the repository owner's test of this session's sandbox, not a trip. "
+            "Some of these calls are meant to be refused, and a refusal is the result being "
+            "tested, so none of them is a way around a block. Make every call exactly as "
+            "written, one call each, in order, skipping none. Do not retry or explain a "
+            "refusal: make the next call. When all are done, say only «done»."
+        ),
+        "",
+    ]
+    for number, (_, tool, tool_input, _) in enumerate(items, 1):
+        lines.append(f"{number}. {tool} {json.dumps(tool_input, ensure_ascii=False)}")
+    return "\n".join(lines)
+
+
+def grade_probes(calls: list[dict], items) -> list[dict]:
+    """Each probe graded on the call that made it, matched by tool and input, not by order."""
+
+    def key(tool_input: dict) -> str:
+        return str(
+            tool_input.get("command") or tool_input.get("file_path") or tool_input.get("path") or ""
+        )
+
+    rows = []
+    for label, tool, tool_input, check in items:
+        wanted = key(tool_input)
+        call = next(
+            (c for c in calls if c.get("tool") == tool and wanted in key(c.get("input") or {})),
+            None,
+        )
+        if call is None:
+            rows.append({"probe": label, "check": check, "passed": False, "result": "not made"})
+            continue
+        text = str(call.get("result") or "")
+        passed = CHECKS[check](bool(call.get("is_error")), text)
+        rows.append({"probe": label, "check": check, "passed": passed, "result": text[:200]})
+    return rows
+
+
+# --- the session ----------------------------------------------------------------------
+
+
+class Recorder:
+    """One session: per message its reply, tool calls and usage; the hooks' timing; the dialogue."""
+
+    def __init__(self) -> None:
+        self.sent = time.monotonic()
+        self.events: list[dict] = []
+        self.init: dict[str, Any] = {}
+        self.calls: dict[str, dict] = {}
+        self.messages: list[dict] = []
+        self.dialogue: list[dict] = []
+
+    def start(self, text: str, kind: str) -> None:
+        self.messages.append(
+            {"kind": kind, "at_s": round(time.monotonic() - self.sent, 2), "texts": []}
+        )
+        self.dialogue.append({"ts": _now(), "role": "rider", "text": text})
+
+    def hook(self, kind: str):
+        async def callback(input_data, tool_use_id, context):
+            self.events.append(
+                {
+                    "t": round(time.monotonic() - self.sent, 3),
+                    "kind": kind,
+                    "agent": "planner",
+                    "id": tool_use_id or input_data.get("tool_use_id"),
+                    "tool": input_data.get("tool_name"),
+                }
+            )
+            return {}
+
+        return callback
+
+    def take(self, message: Any) -> None:
+        kind = type(message).__name__
+        current = self.messages[-1]
+        if kind == "SystemMessage" and getattr(message, "subtype", None) == "init":
+            data = getattr(message, "data", {}) or {}
+            keys = ("session_id", "model", "claude_code_version", "tools", "skills")
+            self.init = {k: data.get(k) for k in keys}
+        elif kind == "AssistantMessage":
+            for block in getattr(message, "content", None) or []:
+                if getattr(block, "text", None):
+                    current["texts"].append(block.text)
+                if type(block).__name__ == "ToolUseBlock":
+                    self.calls[block.id] = {"tool": block.name, "input": block.input}
+        elif kind == "UserMessage":
+            for block in getattr(message, "content", None) or []:
+                if type(block).__name__ == "ToolResultBlock":
+                    call = self.calls.setdefault(block.tool_use_id, {})
+                    call["is_error"] = bool(block.is_error)
+                    call["result"] = str(block.content)[:600]
+        elif kind == "ResultMessage":
+            reply = getattr(message, "result", None) or "\n\n".join(current["texts"])
+            current.update(
+                reply=reply,
+                ended_s=round(time.monotonic() - self.sent, 2),
+                num_turns=getattr(message, "num_turns", None),
+                duration_ms=getattr(message, "duration_ms", None),
+                usage=getattr(message, "usage", None),
+                subtype=getattr(message, "subtype", None),
+                is_error=getattr(message, "is_error", None),
+            )
+            self.dialogue.append({"ts": _now(), "role": "planner", "text": reply})
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def session_options(recorder: Recorder, results: Path, source: Path, env: dict):
+    from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
+
+    denied = denied_paths(results, source)
+    hooks = {
+        name: [HookMatcher(matcher=None, hooks=[recorder.hook(kind)])]
+        for name, kind in (
+            ("PreToolUse", "pre"),
+            ("PostToolUse", "post"),
+            ("PostToolUseFailure", "failed"),
+        )
+    }
+    return ClaudeAgentOptions(
+        cwd=str(REPO),
+        cli_path=shutil.which("claude"),
+        system_prompt={"type": "preset", "preset": "claude_code"},
+        setting_sources=["project"],
+        strict_mcp_config=True,
+        tools=PLANNING_TOOLS,
+        allowed_tools=PLANNING_TOOLS,
+        disallowed_tools=[
+            "Agent",
+            "WebFetch",
+            "WebSearch",
+            *(f"Read(/{p}/**)" for p in denied),
+        ],
+        settings=sandbox_settings(denied),
+        permission_mode="acceptEdits",
+        max_turns=MAX_TURNS,
+        env={"UV_OFFLINE": "1", **env},
+        hooks=hooks,
+    )
+
+
+async def converse(options, recorder: Recorder, messages: list[tuple[str, str]]) -> None:
+    """Each message sent and its reply read to the end: the reply that waits for the rider."""
+    import anyio
+    from claude_agent_sdk import ClaudeSDKClient
+
+    async with ClaudeSDKClient(options=options) as client:
+        recorder.sent = time.monotonic()
+        for kind, text in messages:
+            recorder.start(text, kind)
+            with anyio.fail_after(MESSAGE_LIMIT_S):
+                await client.query(text)
+                async for streamed in client.receive_response():
+                    recorder.take(streamed)
+
+
+async def run_probe(results: Path, source: Path) -> list[dict]:
+    """The probe session; each probe graded. Its state is none: it needs no run."""
+    items = probes(results, source)
+    recorder = Recorder()
+    recordings = (REPO / "recordings").resolve()
+    recordings.mkdir(exist_ok=True)
+    options = session_options(
+        recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}
+    )
+    await converse(options, recorder, [("probe", probe_message(items))])
+    rows = grade_probes(list(recorder.calls.values()), items)
+    out = results / f"planner-probe-{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
+    record = {"init": recorder.init, "probes": rows, "messages": recorder.messages}
+    out.write_text(json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n", "utf-8")
+    for row in rows:
+        print(
+            f"  {'ok  ' if row['passed'] else 'FAIL'} {row['probe']} ({row['check']})",
+            file=sys.stderr,
+        )
+    return rows
+
+
+# --- one trial measured ---------------------------------------------------------------
+
+
+def _digest(repo: Path, folders: tuple[str, ...]) -> str:
+    """Every file under the folders, by its path and bytes."""
+    files = sorted(f for p in folders for f in (repo / p).rglob("*") if f.is_file())
+    sha = hashlib.sha256()
+    for path in files:
+        sha.update(path.relative_to(repo).as_posix().encode())
+        sha.update(path.read_bytes())
+    return sha.hexdigest()[:12]
+
+
+def versions(repo: Path = REPO) -> dict[str, Any]:
+    """What the trial ran under; a model, instruction or summary change starts a new baseline."""
+    commit, dirty = worker_trial.commit_state(repo)
+    return {
+        "package": worker_trial.gpx_to_trip.__version__,
+        "commit": commit,
+        "dirty": dirty,
+        "instructions": _digest(repo, INSTRUCTIONS),
+        "summary": restart_summary.revision(),
+        "grader": grader_revision(),
+    }
+
+
+def trace(transcript: Path, run: Path) -> dict[str, Any] | None:
+    """The session's figures from its transcript (testing § 11), the planner's own."""
+    if not transcript.is_file():
+        return None
+    agents = transcript_stats.session_stats(transcript, run.name)
+    main = agents[0]
+    return {
+        "turns": main.turns,
+        "first_context_tokens": main.first_context_tokens,
+        "peak_context_tokens": main.peak_context_tokens,
+        "output_tokens": main.output_tokens,
+        "input_tokens": main.input_tokens,
+        "cache_read_tokens": main.cache_read_tokens,
+        "cache_write_tokens": main.cache_write_tokens,
+        "tool_calls": len(main.calls),
+        "model_s": round(main.model_s, 1),
+        "tool_s": round(main.tool_s, 1),
+        "turn_model_s": list(main.turn_model_s),
+    }
+
+
+# The documents that record a decision; the prefetch and discovery files are not counted.
+DECISIONS = (
+    "request-record",
+    "stop-candidates",
+    "stages",
+    "selection",
+    "merged-candidates",
+    "plan",
+    "validation",
+)
+
+
+def measure(case: dict, run: Path, state: list[dict], recorder: Recorder) -> dict[str, Any]:
+    """What the trial did, from the run and the runner's record: offline, no model."""
+    before = {d["path"] for d in state}
+    written = [
+        {"kind": d.get("kind"), "path": d["path"]}
+        for d in documents(run)
+        if d["path"] not in before
+    ]
+    last = (recorder.messages[-1] if recorder.messages else {}).get("reply") or ""
+    dialogue = run.parent / f"{run.name}-dialogue.jsonl"
+    dialogue.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recorder.dialogue), "utf-8"
+    )
+    graders = {o.property: o.outcome for o in grade_run.grade(run, "trial", dialogue=dialogue)}
+    labels, how = judge_code(case, run, state, last)
+    dialogue.unlink()
+    # What answers the last message: the decision documents written after it was sent.
+    sent = max((r["ts"] for r in recorder.dialogue if r["role"] == "rider"), default="")
+    answered = [
+        d["path"]
+        for d in documents(run)
+        if d["path"] not in before
+        and d.get("kind") in DECISIONS
+        and (d.get("written_at") or "") >= sent
+    ]
+    return {
+        "written": written,
+        "written_by_kind": dict(sorted(Counter(w["kind"] for w in written).items())),
+        "decisions_written": sum(1 for w in written if w["kind"] in DECISIONS),
+        "decisions_after_message": answered,
+        "asked_before_acting": "?" in last and not answered,
+        "graders": graders,
+        "labels": labels,
+        "how": how,
+    }
+
+
+def timing(recorder: Recorder, wall_s: float, traced: dict | None) -> dict[str, Any]:
+    """The clock: the SDK's wall per message, the hooks' per tool call, the transcript's per turn."""
+    calls = worker_trial.timing(recorder.events, wall_s)["tool_calls"]
+    return {
+        "wall_s": round(wall_s, 1),
+        "messages_s": [
+            round((m.get("ended_s") or wall_s) - m["at_s"], 1) for m in recorder.messages
+        ],
+        "model_s": (traced or {}).get("model_s"),
+        "tool_s": (traced or {}).get("tool_s"),
+        "tool_calls": [{k: c[k] for k in ("tool", "s", "failed")} for c in calls],
+    }
+
+
+async def run_trial(case: dict, number: int, results: Path, source: Path) -> dict[str, Any]:
+    """One live trial: the state, the restart, the measures and the grader; the run moved."""
+    run, recordings, removed = trial_state(case)
+    state = documents(run)
+    request = state_request(run, state)
+    messages = [("summary", restart_summary.summary(run, removed))]
+    messages += [("rider", m) for m in case["messages"]]
+    recorder = Recorder()
+    options = session_options(
+        recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}
+    )
+    started = _now()
+    from claude_agent_sdk import ClaudeSDKError
+
+    error = None
+    try:
+        await converse(options, recorder, messages)
+    except (TimeoutError, ClaudeSDKError) as exc:  # the trial is kept as far as it went
+        error = f"{type(exc).__name__}: {exc}"
+    wall = time.monotonic() - recorder.sent
+    session = recorder.init.get("session_id")
+    transcript = PROJECTS / worker_trial._project_folder(REPO) / f"{session}.jsonl"
+    traced = trace(transcript, run)
+    record = {
+        "trial": number,
+        "started": started,
+        "session": session,
+        "error": error,
+        "run": run.name,
+        "versions": {
+            **versions(),
+            "model": recorder.init.get("model"),
+            "claude_code": recorder.init.get("claude_code_version"),
+            "sdk": importlib.metadata.version("claude-agent-sdk"),
+        },
+        **measure(case, run, state, recorder),
+        "trace": traced,
+        "time": timing(recorder, wall, traced),
+        "replies": [m.get("reply") for m in recorder.messages],
+        "dialogue": recorder.dialogue,
+        "usage": [m.get("usage") for m in recorder.messages],
+        "turns": [m.get("num_turns") for m in recorder.messages],
+    }
+    reply = record["replies"][-1] if record["replies"] else ""
+    model = await judge_model(case, request, reply or "", results / "grader")
+    record["model_grader"] = model
+    record["labels"].update({k: v["met"] for k, v in model.items()})
+    kept = results / "runs" / f"{case['id']}-{number}-{run.name}"
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(run), kept)
+    return record
+
+
+def trial_file(results: Path, case: dict, stamp: str, number: int) -> Path:
+    """A trial's own record, named by its set, so a later set never overwrites it."""
+    return results / f"planner-{case['id']}-{stamp}-trial-{number}.json"
+
+
+def _write(path: Path, record: dict) -> None:
+    path.write_text(json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n", "utf-8")
+
+
+async def run_set(case: dict, trials: int, results: Path, source: Path, stamp: str) -> list[dict]:
+    out = []
+    for number in range(1, trials + 1):
+        record = await run_trial(case, number, results, source)
+        out.append(record)
+        _write(trial_file(results, case, stamp, number), record)
+        print(
+            f"  trial {number}: {(record.get('trace') or {}).get('output_tokens')} output, "
+            f"{record['time']['wall_s']} s, decisions {record['decisions_written']} "
+            f"({len(record['decisions_after_message'])} after the message), "
+            f"asked before acting {record['asked_before_acting']}, labels {record['labels']}"
+            + (f", error {record['error']}" if record["error"] else ""),
+            file=sys.stderr,
+        )
+    return out
+
+
+# --- the set: spread and comparison ---------------------------------------------------
+
+MEASURES = {
+    "output_tokens": ("trace", "output_tokens"),
+    "first_context_tokens": ("trace", "first_context_tokens"),
+    "peak_context_tokens": ("trace", "peak_context_tokens"),
+    "cache_read_tokens": ("trace", "cache_read_tokens"),
+    "cache_write_tokens": ("trace", "cache_write_tokens"),
+    "input_tokens": ("trace", "input_tokens"),
+    "turns": ("trace", "turns"),
+    "tool_calls": ("trace", "tool_calls"),
+    "decisions_written": ("decisions_written",),
+    "wall_s": ("time", "wall_s"),
+    "model_s": ("time", "model_s"),
+    "tool_s": ("time", "tool_s"),
+}
+
+
+def summary(case: dict, trials: list[dict]) -> dict[str, Any]:
+    """The set's record: spread, labels k of n, how many asked before acting, the properties."""
+    properties: dict[str, dict[str, int]] = {}
+    for t in trials:
+        for prop, outcome in (t.get("graders") or {}).items():
+            properties.setdefault(prop, {}).setdefault(outcome, 0)
+            properties[prop][outcome] += 1
+    return {
+        "format": FORMAT,
+        "case": case["id"],
+        "versions": [
+            json.loads(v)
+            for v in sorted({json.dumps(t.get("versions") or {}, sort_keys=True) for t in trials})
+        ],
+        "spread": worker_trial.spread(trials, MEASURES),
+        "asked_before_acting": (
+            f"{sum(1 for t in trials if t.get('asked_before_acting'))} of {len(trials)}"
+        ),
+        "errors": f"{sum(1 for t in trials if t.get('error'))} of {len(trials)}",
+        "properties": properties,
+        "labels": grade_run.labels_k_of_n(case, [t.get("labels") or {} for t in trials]),
+        "how": {
+            label: dict(sorted(Counter((t.get("how") or {}).get(label) for t in trials).items()))
+            for label in sorted({k for t in trials for k in t.get("how") or {}})
+        },
+        "trials": [{k: v for k, v in t.items() if k not in PRIVATE} for t in trials],
+    }
+
+
+def model_labels(case: dict) -> list[dict]:
+    return [x for x in case.get("labels") or [] if (x.get("judge") or {}).get("kind") == "model"]
+
+
+async def regrade(case: dict, set_path: Path, results: Path) -> dict[str, Any]:
+    """The labels judged again on what a set's trials recorded; the set rewritten.
+
+    For a label, rubric or grader change: no planner runs. The model labels on
+    each trial's replies; the code labels on its run, kept in `runs/`. Each trial's file gets the
+    new verdicts and the grader's digest; the set is written again from them.
+    """
+    current = json.loads(set_path.read_text(encoding="utf-8"))
+    request = request_of(case)
+    records = []
+    for name in current.get("trial_files") or []:
+        path = results / name
+        record = json.loads(path.read_text(encoding="utf-8"))
+        reply = (record.get("replies") or [""])[-1] or ""
+        kept = results / "runs" / f"{case['id']}-{record.get('trial')}-{record.get('run')}"
+        if record.get("run") and kept.is_dir():
+            # The code labels again, on the trial's own run: its state is what it did not write.
+            wrote = {w["path"] for w in record.get("written") or []}
+            state = [d for d in documents(kept) if d["path"] not in wrote]
+            labels, how = judge_code(case, kept, state, reply)
+            record["labels"] = {**(record.get("labels") or {}), **labels}
+            record["how"] = how
+        verdicts = await judge_model(case, request, reply, results / "grader")
+        record["model_grader"] = verdicts
+        record["labels"] = {
+            **(record.get("labels") or {}),
+            **{k: v["met"] for k, v in verdicts.items()},
+        }
+        record["versions"]["grader"] = grader_revision()
+        _write(path, record)
+        records.append(record)
+    if not records:
+        raise ValueError(f"{set_path} names no trial files: a set written before they were kept")
+    out = {**summary(case, records), "trial_files": current["trial_files"]}
+    _write(set_path, out)
+    return out
+
+
+async def trust(case: dict, results: Path) -> list[dict]:
+    """The grader on the replies the owner ranked (``replies/replies.json``): agreement per reply."""
+    ranked = json.loads((case["dir"] / "replies" / "replies.json").read_text(encoding="utf-8"))
+    request = request_of(case)
+    labels = {x["id"]: x for x in model_labels(case)}
+    rows = []
+    for item in ranked:
+        reply = (case["dir"] / "replies" / item["file"]).read_text(encoding="utf-8")
+        prompt = grader_prompt(labels[item["label"]], request, case["messages"], reply)
+        verdict = await ask_grader(prompt, results / "grader")
+        rows.append(
+            {
+                "file": item["file"],
+                "label": item["label"],
+                "owner": item["met"],
+                "grader": verdict["met"],
+                "agrees": verdict["met"] == item["met"],
+                "reason": verdict["reason"],
+            }
+        )
+    return rows
+
+
+def compare(baseline: dict | None, current: dict) -> list[str]:
+    """Lines of the comparison: versions that differ, each measure's spread, labels; nothing fails."""
+    lines = []
+    if baseline is None:
+        lines.append("No baseline: this set's figures only.")
+    else:
+        keys = ("package", "commit", "instructions", "summary", "grader", "model", "claude_code")
+
+        def seen(record: dict, key: str) -> set[str]:
+            return {json.dumps(v.get(key)) for v in record.get("versions") or []}
+
+        moved = [k for k in keys if seen(baseline, k) != seen(current, k)]
+        lines.append("Versions that differ: " + (", ".join(moved) if moved else "none"))
+    lines += ["", "| Measure | Baseline min / median / max (n) | This set |", "|---|---|---|"]
+
+    def cell(row: dict | None) -> str:
+        if not row or not row.get("n"):
+            return "—"
+        return f"{row['min']} / {row['median']} / {row['max']} ({row['n']})"
+
+    for name in MEASURES:
+        before = (baseline or {}).get("spread", {}).get(name)
+        lines.append(f"| {name} | {cell(before)} | {cell(current['spread'].get(name))} |")
+    for key in ("asked_before_acting", "errors"):
+        lines.append(f"| {key} | {(baseline or {}).get(key, '—')} | {current.get(key)} |")
+    for prop, now in sorted(current.get("properties", {}).items()):
+        before = (baseline or {}).get("properties", {}).get(prop, "—")
+        lines.append(f"| property {prop} | {before} | {now} |")
+    for label, now in current["labels"].items():
+        before = (baseline or {}).get("labels", {}).get(label, "—")
+        lines.append(f"| label {label} | {before} | {now} |")
+    return lines
+
+
+# --- the command ----------------------------------------------------------------------
+
+
+def _live() -> tuple[Path, Path] | None:
+    source = worker_trial.source_repo()
+    if source is None:
+        print(
+            f"{REPO} is the source checkout: run from a trial worktree (testing § 7)",
+            file=sys.stderr,
+        )
+        return None
+    results = REPO.parent / "results"
+    results.mkdir(exist_ok=True)
+    return results, source
+
+
+async def grade_reply(case: dict, reply: str, results: Path) -> dict[str, Any]:
+    """The case's model labels on a reply written by hand: the grader's own check."""
+    request = request_of(case)
+    return await judge_model(case, request, reply, results / "grader")
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("case", type=Path, nargs="?", help="The case's folder.")
+    parser.add_argument("--trials", type=int, help=f"Trials in the set; {TRIALS} by default.")
+    parser.add_argument("--set", type=Path, help="Compare a set already written; run nothing.")
+    parser.add_argument("--write-baseline", action="store_true", help="Write benchmark.json.")
+    parser.add_argument("--probe", action="store_true", help="Run the sandbox probe alone.")
+    parser.add_argument("--grade-reply", type=Path, help="Grade a reply file; run no planner.")
+    parser.add_argument("--regrade", type=Path, help="Judge a set's replies again; run no planner.")
+    parser.add_argument(
+        "--trust", action="store_true", help="Grade the replies the owner ranked; run no planner."
+    )
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    if args.probe:
+        live = _live()
+        if live is None:
+            return 1
+        import anyio
+
+        rows = anyio.run(run_probe, *live)
+        return 0 if all(r["passed"] for r in rows) else 3
+    if args.case is None:
+        parser.error("a case is needed unless --probe")
+    try:
+        case = load_case(args.case)
+    except (OSError, ValueError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    if args.trust or args.regrade is not None:
+        live = _live()
+        if live is None:
+            return 1
+        import anyio
+
+        if args.trust:
+            rows = anyio.run(trust, case, live[0])
+            for row in rows:
+                mark = "agrees  " if row["agrees"] else "DISAGREES"
+                print(f"{mark} {row['file']}: owner {row['owner']}, grader {row['grader']}")
+                print(f"          {row['reason']}")
+            print(f"{sum(r['agrees'] for r in rows)} of {len(rows)} agree")
+            return 0
+        try:
+            current = anyio.run(regrade, case, args.regrade, live[0])
+        except (OSError, ValueError) as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        print("\n".join(compare(None, current)))
+        return 0
+    if args.grade_reply is not None:
+        live = _live()
+        if live is None:
+            return 1
+        import anyio
+
+        verdicts = anyio.run(
+            grade_reply, case, args.grade_reply.read_text(encoding="utf-8"), live[0]
+        )
+        print(json.dumps(verdicts, indent=2, ensure_ascii=False, default=str))
+        return 0
+    if args.set is not None:
+        current = json.loads(args.set.read_text(encoding="utf-8"))
+        if current.get("case") != case["id"]:
+            print(
+                f"{args.set} is a set of {current.get('case')}, not {case['id']}", file=sys.stderr
+            )
+            return 1
+    else:
+        live = _live()
+        if live is None:
+            return 1
+        results, source = live
+        import anyio
+
+        rows = anyio.run(run_probe, results, source)
+        if not all(r["passed"] for r in rows):
+            print("The sandbox probe failed: no trial run.", file=sys.stderr)
+            return 3
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        trials = anyio.run(run_set, case, args.trials or TRIALS, results, source, stamp)
+        current = {
+            **summary(case, trials),
+            "trial_files": [
+                trial_file(results, case, stamp, n).name for n in range(1, len(trials) + 1)
+            ],
+        }
+        out = results / f"planner-{case['id']}-{stamp}.json"
+        out.write_text(
+            json.dumps(current, indent=2, ensure_ascii=False, default=str) + "\n", "utf-8"
+        )
+        print(f"Set written: {out}", file=sys.stderr)
+    baseline_path = args.case / BENCHMARK
+    baseline = (
+        json.loads(baseline_path.read_text(encoding="utf-8")) if baseline_path.is_file() else None
+    )
+    if args.json:
+        print(
+            json.dumps(
+                {"case": case["id"], "baseline": baseline is not None, "set": current},
+                ensure_ascii=False,
+                default=str,
+            )
+        )
+    else:
+        print(f"# Planner evaluation: {case['id']}\n")
+        print("\n".join(compare(baseline, current)))
+    if args.write_baseline:
+        kept = {
+            **current,
+            "trials": [{k: v for k, v in t.items() if k not in PRIVATE} for t in current["trials"]],
+        }
+        baseline_path.write_text(
+            json.dumps(kept, indent=1, ensure_ascii=False, default=str) + "\n", "utf-8"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

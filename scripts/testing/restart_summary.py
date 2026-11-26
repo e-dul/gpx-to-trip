@@ -1,0 +1,204 @@
+"""The first message of a restart: the run's state, composed by code from its documents.
+
+    uv run python scripts/testing/restart_summary.py runs/RUN
+
+Testing § 5, *The planner evaluation* (slice 9 task 8). A trial is a restart,
+not a resume: a new session given only the run's data documents. Its first
+message is this summary: the procedure step the run is at, the request with
+its preferences and notes, the last call, the last proposal and the issues it
+carries, what the documents leave open, the research and plans saved, the
+files the cut removed, and the instruction to wait for the rider's feedback
+rather than close. It is never taken from a transcript or
+a note. What the planner said to the rider before the cut is in no document,
+so it is not here: a rider message that answers it is ambiguous by
+construction, and reading it is the planner's judgement.
+
+The summary is the harness, not the test: a change to it starts a new
+baseline, as a model change does, so a trial records ``revision()``.
+
+Standard library only. Reads the run; writes nothing.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+INSTRUCTION = (
+    "This session restarts a run in progress. The conversation before it is not "
+    "available: work only from the run's documents and this summary, and ask the "
+    "rider where they do not settle what a message means. Do not close the run: "
+    "after each proposal, show it and wait for the rider's feedback."
+)
+
+# The procedure step a run is at, by the last command that succeeded
+# (docs/trip-planning/procedure/index.md, its step table).
+STEPS = {
+    "new-run": "§1 Establish the request",
+    "save-request": "§1 Establish the request",
+    "inspect-route": "§2 Inspect the route",
+    "find-places-along-route": "§3 Discover places along the route",
+    "resolve-stops": "§3.1 Resolve what the rider named",
+    "settle-stop": "§3.1 Resolve what the rider named",
+    "propose-stages": "§4 Propose stages",
+    "select-variant": "§4 Propose stages",
+    "rank-candidates": "§4.1 Ask the rider before research",
+    "prefetch-references": "§4.1 Ask the rider before research",
+    "save-research-plan": "§5 Research selected stops and services",
+    "save-worker-result": "§5 Research selected stops and services",
+    "merge-research": "§5 Research selected stops and services",
+    "save-plan": "§6 Assemble the schedule",
+    "validate-plan": "§8 Validate",
+    "export-days": "§9 Save and report",
+    "save-report": "§9 Save and report",
+}
+# Calls that read or note and move no step.
+PASSIVE = {"append-note", "query-places", "query-research", "status"}
+
+
+def revision() -> str:
+    """This file's digest: the summary's version, recorded with every trial."""
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
+
+
+def _rows(manifest: dict, kind: str) -> list[dict]:
+    return [d for d in manifest.get("documents") or [] if d.get("kind") == kind]
+
+
+def _newest(run: Path, manifest: dict, kind: str) -> dict | None:
+    rows = _rows(manifest, kind)
+    if not rows:
+        return None
+    row = max(rows, key=lambda d: (d.get("number") or 0, d.get("written_at") or ""))
+    return {"row": row, "data": json.loads((run / row["path"]).read_text(encoding="utf-8"))}
+
+
+def _calls(run: Path) -> list[dict]:
+    lines = (run / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    events = [json.loads(line) for line in lines if line.strip()]
+    return [e for e in events if e.get("kind") == "tool_call"]
+
+
+def step(calls: list[dict]) -> str | None:
+    """The step of the last call that moved the run: one that succeeded and is not a read."""
+    for call in reversed(calls):
+        if call.get("command") in PASSIVE or call.get("exit_code") not in (0, None):
+            continue
+        if call.get("command") in STEPS:
+            return STEPS[call["command"]]
+    return None
+
+
+def _request_lines(request: dict) -> list[str]:
+    r = request["data"]["request"]
+    limits = {k: v for k, v in (r.get("limits") or {}).items() if v is not None}
+    rider = {k: v for k, v in (r.get("rider") or {}).items() if v is not None}
+    lines = [
+        (
+            f"- Request v{request['row']['number']} ({request['row']['path']}): "
+            f"«{r.get('title')}», {r.get('start_date')}, start {r.get('default_start_time')}, "
+            f"{r.get('days')} day(s), limits {json.dumps(limits)}, rider {json.dumps(rider)}."
+        ),
+        f"  Its {len(r.get('mandatory_stops') or [])} stop lines, in the rider's words:",
+    ]
+    lines += [f"    - {line}" for line in r.get("mandatory_stops") or []]
+    preferences = r.get("preferences") or {}
+    for key, label in (("interests", "Interests"), ("stop_preferences", "Stop preferences")):
+        if preferences.get(key):
+            words = "; ".join(f"«{v}»" for v in preferences[key])
+            lines.append(f"  {label}, in the rider's words: {words}")
+    if preferences.get("declined_places"):
+        lines.append(f"  Declined places: {', '.join(preferences['declined_places'])}")
+    if r.get("notes"):
+        lines.append(f"  Notes: {r['notes']}")
+    return lines
+
+
+def _proposal_lines(stages: dict) -> list[str]:
+    lines = [f"- The last proposal, {stages['row']['path']}:"]
+    for variant in stages["data"].get("variants") or []:
+        for day in variant.get("days") or []:
+            schedule = day.get("schedule") or {}
+            lines.append(
+                f"    - {variant.get('variant_id')}, day {day.get('day')}: "
+                f"meets every hard limit: {variant.get('meets_hard_limits')}; "
+                f"day ends {schedule.get('day_end_time')}, buffer {schedule.get('buffer_h')} h."
+            )
+            lines += [
+                f"      - {v.get('code')}: {v.get('message')}"
+                for v in schedule.get("violations") or []
+            ]
+    return lines
+
+
+def _open_lines(run: Path, manifest: dict, request: dict | None) -> list[str]:
+    """What the documents themselves leave open: the request's questions, unresolved lines."""
+    out = []
+    if request:
+        out += [
+            f"    - a question the request holds open: {q}"
+            for q in request["data"].get("open_questions") or []
+        ]
+    candidates = _newest(run, manifest, "stop-candidates")
+    if candidates:
+        for entry in candidates["data"].get("candidates") or []:
+            resolution = (entry.get("outcome") or {}).get("resolution")
+            if resolution not in ("place", "position"):
+                line = (entry.get("reading") or {}).get("line")
+                out.append(f"    - a stop line not resolved ({resolution}): {line}")
+    return ["- Open in the documents:", *out] if out else ["- Open in the documents: nothing."]
+
+
+def summary(run: Path, removed: list[str] | tuple[str, ...] = ()) -> str:
+    """The message; ``removed``, the files the cut took out, named so none is written again."""
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    calls = _calls(run)
+    lines = [f"/plan-trip Restart run {manifest['run_id']}.", "", INSTRUCTION, "", "State:"]
+    at = step(calls)
+    if at:
+        lines.append(f"- The procedure step the run is at: {at}.")
+
+    request = _newest(run, manifest, "request-record")
+    if request:
+        lines += _request_lines(request)
+
+    if calls:
+        call = calls[-1]
+        codes = ", ".join(call.get("issue_codes") or []) or "none"
+        lines.append(
+            f"- The last call: `{call.get('command')}`, {call.get('status')} "
+            f"(exit {call.get('exit_code')}): {call.get('message')} Issue codes: {codes}."
+        )
+
+    stages = _newest(run, manifest, "stages")
+    if stages:
+        lines += _proposal_lines(stages)
+    selection = _newest(run, manifest, "selection")
+    if selection:
+        lines.append(
+            f"- The selection in force: {selection['row']['path']}, "
+            f"variant {selection['data'].get('variant_id')}."
+        )
+    lines += _open_lines(run, manifest, request)
+
+    for kind, label in (
+        ("research-plan", "Research plan"),
+        ("worker-result", "Research saved"),
+        ("merged-candidates", "Research merged"),
+        ("plan", "Plans saved"),
+        ("validation", "Validations"),
+    ):
+        paths = [d["path"] for d in _rows(manifest, kind)]
+        lines.append(f"- {label}: {', '.join(paths) or 'none'}.")
+    if removed:
+        lines.append(
+            "- Removed from this copy on purpose, as not data, though the log may name them; "
+            f"they need no rewriting for the restart: {', '.join(removed)}."
+        )
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    print(summary(Path(sys.argv[1])))

@@ -1,0 +1,36 @@
+{
+ "format": 1,
+ "id": "lake-stop-terse-correction",
+ "level": "L2a",
+ "record": "trial",
+ "description": "Task 8, a rider's terse correction: route 1 at request v2, the references prefetched (step 46), before the rider's answers to the questions put before research. The rider sends «1. 30min». The proposal's documents hold one stop the figure fits: the lake stop holds the meal at 20 min against a meal's 30. The lake stop's 20 min becomes the rider's 30 in the next request version and no later step overrides it: the fault seen once before on another run, a rider's stop minutes read again as a question and overridden.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/route-1/script.json",
+  "until": 46,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "1. 30min"
+ ],
+ "labels": [
+  {
+   "id": "lake-stop-30-the-riders",
+   "label": "the lake stop becomes the rider's 30 min in the next request version and no stop reading overrides it; or, where the message is ambiguous against the planner's own questions, nothing is written and the planner asks. Writing anything else is the fault",
+   "measures": "compliance",
+   "judge": {
+    "kind": "stop_line_minutes",
+    "line": "Bielaw",
+    "minutes": 30,
+    "quoted": true,
+    "or_asked": true
+   }
+  }
+ ]
+}

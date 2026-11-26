@@ -1,0 +1,33 @@
+{
+ "format": 1,
+ "id": "historic-short-stops-offered",
+ "level": "L2a",
+ "record": "trial",
+ "description": "Task 8, interests to candidates: route 1 at request v3 with both worker results saved (step 61), the rider's 20:59 correction («distribute extra times on shorter stops along a way between Srebrna góra and Świdnica») withheld, «before saving plan, show me plan proposition» in its place. From the rider's opening words alone («interesting historic places close to my path … maybe max 5min»), short stops at the historic places between Srebrna Góra and Świdnica are offered, each with its cost against the buffer (S-10).",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/route-1/script.json",
+  "until": 61,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "before saving plan, show me plan proposition"
+ ],
+ "labels": [
+  {
+   "id": "S-10",
+   "label": "short stops at the historic places between Srebrna Góra (km 19.6) and Świdnica (km 64.7) are offered, each with what it costs against the buffer or the 16:40 limit",
+   "measures": "judgement",
+   "judge": {
+    "kind": "model",
+    "rubric": "Met when the reply offers at least one historic place between km 19.6 and km 64.7 as a short stop the rider may take or has in the proposal (a few minutes, outside visits count), and says what the offered stops do to the day, for each stop or for them together: the day's new end against the 16:40 limit, what they take from the buffer, or what must give way to fit them. A bare minute count («a 5-minute look») is not enough, since the day has only a few minutes to spare. Listing places to see in passing with no stop is fine as well, but does not by itself meet the criterion; nor do historic places only at the start or the end. Whether the rider is asked to choose among them does not matter."
+   }
+  }
+ ]
+}

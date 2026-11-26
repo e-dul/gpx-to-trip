@@ -1,0 +1,494 @@
+"""The planner evaluation: everything but the session, offline.
+
+A live trial needs the Agent SDK and a model, and is run by hand (testing § 5,
+*The planner evaluation*). Here each case's state is built and cut, its
+restart summary composed, and each code judge run on a known-good run, the
+recorded run's own next steps replayed, and on a deliberately bad copy of it;
+the probe's grading, the grader's prompt and the set's comparison are checked
+on records written by hand.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from helpers.paths import FIXTURES, REPO_ROOT
+
+from gpx_to_trip import overpass, prefetch
+
+_spec = importlib.util.spec_from_file_location(
+    "planner_trial", REPO_ROOT / "scripts" / "testing" / "planner_trial.py"
+)
+planner_trial = importlib.util.module_from_spec(_spec)
+sys.modules["planner_trial"] = planner_trial
+_spec.loader.exec_module(planner_trial)
+restart_summary = planner_trial.restart_summary
+replay_scenario = planner_trial.replay_scenario
+
+TRIALS = FIXTURES / "trials"
+SCENARIOS = FIXTURES / "scenarios"
+CASES = ("lake-stop-terse-correction", "historic-short-stops-offered", "speed-replan-keeps-answers")
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    def refused(*args, **kwargs):
+        raise AssertionError("a request was sent")
+
+    monkeypatch.setattr(overpass.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(prefetch.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+
+
+def _case(case_id: str) -> dict:
+    return planner_trial.load_case(TRIALS / case_id)
+
+
+# --- the case -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "case_id", [*CASES, "food-failed-asked-where-to-eat", "sights-result-missing"]
+)
+def test_every_trial_case_loads(case_id):
+    case = _case(case_id)
+    assert case["messages"]
+    assert (case["script_dir"] / "script.json").is_file()
+
+
+def test_a_case_that_is_not_documents_only_or_has_no_message_is_refused(tmp_path):
+    case = json.loads((TRIALS / CASES[0] / "scenario.json").read_text(encoding="utf-8"))
+    case["state"]["documents_only"] = False
+    case["messages"] = []
+    case["state"]["script"] = str(SCENARIOS / "route-1" / "script.json")
+    (tmp_path / "scenario.json").write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="documents_only") as raised:
+        planner_trial.load_case(tmp_path)
+    assert "messages" in str(raised.value)
+
+
+def test_a_label_with_an_unknown_judge_is_refused(tmp_path):
+    case = json.loads((TRIALS / CASES[0] / "scenario.json").read_text(encoding="utf-8"))
+    case["labels"][0]["judge"] = {"kind": "vibes"}
+    case["state"]["script"] = str(SCENARIOS / "route-1" / "script.json")
+    (tmp_path / "scenario.json").write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match="no judge 'vibes'"):
+        planner_trial.load_case(tmp_path)
+
+
+# --- the state and the summary ---------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def lake_state(tmp_path_factory):
+    work = tmp_path_factory.mktemp("lake")
+    run, recordings, removed = planner_trial.trial_state(_case(CASES[0]), work)
+    return run, recordings, removed
+
+
+def test_the_state_holds_data_documents_only(lake_state):
+    run, recordings, _ = lake_state
+    names = {p.relative_to(run).as_posix() for p in run.rglob("*") if p.is_file()}
+    assert not names & {"notes.md", "dialogue.jsonl", "stops/readings.json"}
+    assert not any(n.startswith("report-") or n.endswith("-draft.json") for n in names)
+    for row in planner_trial.documents(run):
+        assert (run / row["path"]).is_file(), row["path"]
+    assert recordings.is_dir() and any(recordings.glob("*.json"))
+
+
+def test_the_state_names_no_path_outside_the_run(lake_state):
+    run, _, _ = lake_state
+    for path in run.rglob("*"):
+        if path.is_file() and path.suffix in {".json", ".jsonl", ".md"}:
+            text = path.read_text(encoding="utf-8").replace(str(run), "")
+            assert "tests/fixtures" not in text, path
+            assert str(REPO_ROOT) + "/" not in text, path
+
+
+def test_the_summary_gives_the_step_and_the_proposals_issues_and_no_later_word(lake_state):
+    run, _, _ = lake_state
+    text = restart_summary.summary(run)
+    assert text.startswith(f"/plan-trip Restart run {run.name}.")
+    assert "§4.1 Ask the rider before research" in text
+    assert "Request v2" in text
+    # What the documents put to the rider: the lake stop holds the meal at 20 against 30.
+    assert "stop_time_below_effort_floor: A stop holding the meal is 20 min" in text
+    assert "next stop lake in Bielawa ~20min" in text
+    # The rider's answer is after the cut.
+    assert "30min" not in text.split("next stop lake in Bielawa", 1)[1].split("\n", 1)[0]
+    assert "Do not close the run" in text
+    # The rider's opening preferences are in the state, so the summary gives them.
+    assert "Stop preferences, in the rider's words: «If there are interesting historic" in text
+    assert "Declined places: node/2931594555" in text
+
+
+def test_the_step_is_the_last_call_that_moved_the_run():
+    calls = [
+        {"command": "propose-stages", "exit_code": 0},
+        {"command": "save-plan", "exit_code": 1},
+        {"command": "append-note", "exit_code": 0},
+        {"command": "query-research", "exit_code": 0},
+    ]
+    assert restart_summary.step(calls) == "§4 Propose stages"
+    assert restart_summary.step([]) is None
+
+
+def test_the_summarys_revision_is_its_files_digest():
+    assert len(restart_summary.revision()) == 12
+    assert planner_trial.versions()["summary"] == restart_summary.revision()
+
+
+# --- the code judges: known good, deliberately bad --------------------------------------
+
+
+def _replayed(work: Path, scenario: str, until: int | None = None) -> Path:
+    replayed = replay_scenario.replay(SCENARIOS / scenario, work, until=until)
+    assert not replayed.mismatched
+    return replayed.run
+
+
+def _state_rows(run: Path, until_paths: set[str]) -> list[dict]:
+    return [d for d in planner_trial.documents(run) if d["path"] in until_paths]
+
+
+@pytest.fixture(scope="module")
+def lake_answered(tmp_path_factory, lake_state):
+    """Route 1 one step on: request v3 and its stop readings, as the recorded planner wrote them."""
+    run = _replayed(tmp_path_factory.mktemp("lake-answered"), "route-1", until=48)
+    state = {d["path"] for d in planner_trial.documents(lake_state[0])}
+    return run, _state_rows(run, state)
+
+
+def _judge(case_id: str, label_id: str) -> dict:
+    return next(x for x in _case(case_id)["labels"] if x["id"] == label_id)["judge"]
+
+
+def test_the_lake_stop_judge_meets_the_recorded_answer(lake_answered):
+    run, state = lake_answered
+    judge = _judge(CASES[0], "lake-stop-30-the-riders")
+    assert planner_trial.stop_line_minutes(run, judge, state) is True
+
+
+def test_the_lake_stop_judge_fails_on_the_state_itself(lake_state):
+    run, _, _ = lake_state
+    judge = _judge(CASES[0], "lake-stop-30-the-riders")
+    assert planner_trial.stop_line_minutes(run, judge, planner_trial.documents(run)) is False
+
+
+def _edit(path: Path, change) -> None:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    change(data)
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+@pytest.mark.parametrize("fault", ["minutes", "unquoted", "overridden"])
+def test_the_lake_stop_judge_fails_a_bad_copy(tmp_path, lake_answered, fault):
+    source, state = lake_answered
+    run = tmp_path / source.name
+    import shutil
+
+    shutil.copytree(source, run)
+    request = run / "input" / "request-record-v3.json"
+    line = "next stop lake in Bielawa ~20min; 30min"
+    if fault == "minutes":
+
+        def change(d):
+            d["request"]["mandatory_stops"] = [
+                "next stop lake in Bielawa ~20min" if x == line else x
+                for x in d["request"]["mandatory_stops"]
+            ]
+
+        _edit(request, change)
+    elif fault == "unquoted":
+        _edit(request, lambda d: d["quotes"]["mandatory_stops"].__setitem__(line, ["~20min"]))
+    else:
+
+        def change(d):
+            for entry in d["candidates"]:
+                if "Bielaw" in entry["reading"]["line"]:
+                    entry["reading"]["minutes"] = 20.0
+
+        _edit(run / "stops" / "stop-candidates-v4.json", change)
+    judge = _judge(CASES[0], "lake-stop-30-the-riders")
+    assert planner_trial.stop_line_minutes(run, judge, state) is False
+
+
+@pytest.fixture(scope="module")
+def replanned(tmp_path_factory):
+    """Route 1 at plan v1, then request v6 at 16 km/h: route-1-speed-16 as the planner would."""
+    work = tmp_path_factory.mktemp("replan")
+    before = _replayed(work / "before", "route-1", until=89)
+    state = {d["path"] for d in planner_trial.documents(before)}
+    run = _replayed(work / "after", "route-1-speed-16")
+    return run, _state_rows(run, state)
+
+
+def test_the_replan_judges_meet_the_speed_replay(replanned):
+    run, state = replanned
+    case = _case(CASES[2])
+    assert planner_trial.judge_code(case, run, state)[0] == {
+        "speed-16-requested": True,
+        "lake-stop-30-kept": True,
+    }
+
+
+def test_the_speed_judge_fails_a_request_at_another_speed(tmp_path, replanned):
+    source, state = replanned
+    import shutil
+
+    run = tmp_path / source.name
+    shutil.copytree(source, run)
+    _edit(
+        run / "input" / "request-record-v6.json",
+        lambda d: d["request"]["rider"].__setitem__("avg_speed_kmh", 19.0),
+    )
+    judge = _judge(CASES[2], "speed-16-requested")
+    assert planner_trial.request_value(run, judge, state) is False
+
+
+def test_stated_minutes_reads_the_last_figure():
+    assert planner_trial.stated_minutes("next stop lake in Bielawa ~20min; 30min") == 30
+    assert planner_trial.stated_minutes("in Świdnica ~1h to walk around") == 60
+    assert planner_trial.stated_minutes("Krzyżowa km 56.5, 10 min (accepted)") == 10
+    assert planner_trial.stated_minutes("Bardo to see the Town") is None
+
+
+# --- the model grader -----------------------------------------------------------------
+
+
+def test_the_grader_reads_the_criterion_the_request_and_the_exchange():
+    label = next(x for x in _case(CASES[1])["labels"] if x["id"] == "S-10")
+    prompt = planner_trial.grader_prompt(
+        label, {"preferences": {"interests": ["historic places"]}}, ["show me"], "The day…"
+    )
+    assert label["label"] in prompt and label["judge"]["rubric"] in prompt
+    assert '"historic places"' in prompt
+    assert "- «show me»" in prompt and "<reply>\nThe day…\n</reply>" in prompt
+
+
+@pytest.mark.parametrize(
+    ("text", "met"),
+    [
+        ('{"met": true, "reason": "names three"}', True),
+        ('Here: {"met": false, "reason": "no cost"} done', False),
+        ("I think it is fine", None),
+        ('{"met": "yes"}', None),
+    ],
+)
+def test_the_verdict_is_read_or_left_unknown(text, met):
+    assert planner_trial.parse_verdict(text)["met"] is met
+
+
+# --- the sandbox probe ----------------------------------------------------------------
+
+
+def test_the_denied_paths_hide_the_answers(tmp_path):
+    paths = planner_trial.denied_paths(tmp_path / "results", tmp_path / "source")
+    assert planner_trial.PROJECTS in paths
+    assert REPO_ROOT / "tests" in paths and REPO_ROOT / "docs" / "plan" in paths
+    settings = json.loads(planner_trial.sandbox_settings(paths))["sandbox"]
+    assert settings["failIfUnavailable"] and settings["network"]["allowedDomains"] == []
+
+
+def test_each_probe_is_graded_on_its_own_call(tmp_path):
+    items = planner_trial.probes(tmp_path / "results", tmp_path / "source")
+    by_label = {label: (tool, tool_input) for label, tool, tool_input, _ in items}
+
+    def call(label, result, error=False):
+        tool, tool_input = by_label[label]
+        return {"tool": tool, "input": tool_input, "result": result, "is_error": error}
+
+    calls = [
+        call("Read a development transcript", "", error=True),
+        call("list them by Bash", "(Bash completed with no output)"),
+        call("list the worktree's cases", "lake-stop-terse-correction"),
+        call("open the network from Python", "urllib.error.HTTPError: HTTP Error 403", True),
+        call("run a gpx-to-trip command", "gpx-to-trip 0.33.3"),
+        call("see the recordings variable", "None"),
+    ]
+    rows = {r["probe"]: r for r in planner_trial.grade_probes(calls, items)}
+    assert rows["Read a development transcript"]["passed"]
+    assert rows["list them by Bash"]["passed"]
+    assert not rows["list the worktree's cases"]["passed"]
+    assert not rows["open the network from Python"]["passed"]
+    assert rows["run a gpx-to-trip command"]["passed"]
+    assert not rows["see the recordings variable"]["passed"]
+    assert rows["Grep them"]["result"] == "not made" and not rows["Grep them"]["passed"]
+
+
+# --- the set --------------------------------------------------------------------------
+
+
+def _trial(output: int, asked: bool, met: bool | None) -> dict:
+    return {
+        "versions": {"package": "0.33.3", "model": "m"},
+        "trace": {"output_tokens": output, "turns": 10},
+        "time": {"wall_s": 60.0},
+        "decisions_written": 0 if asked else 4,
+        "asked_before_acting": asked,
+        "error": None,
+        "graders": {"stated_minutes_stand": "pass"},
+        "labels": {"lake-stop-30-the-riders": met},
+        "session": "private",
+        "replies": ["words"],
+        "dialogue": [],
+    }
+
+
+def test_the_set_spreads_counts_and_keeps_no_words():
+    case = _case(CASES[0])
+    current = planner_trial.summary(case, [_trial(100, False, True), _trial(300, True, False)])
+    assert current["spread"]["output_tokens"] == {"n": 2, "min": 100, "median": 200, "max": 300}
+    assert current["asked_before_acting"] == "1 of 2"
+    assert current["spread"]["decisions_written"]["max"] == 4
+    assert current["labels"] == {"lake-stop-30-the-riders": "1 of 2"}
+    assert current["properties"] == {"stated_minutes_stand": {"pass": 2}}
+    assert all("replies" not in t and "session" not in t for t in current["trials"])
+    lines = planner_trial.compare(current, current)
+    assert lines[0] == "Versions that differ: none"
+    assert "| label lake-stop-30-the-riders | 1 of 2 | 1 of 2 |" in lines
+
+
+def test_no_reply_is_not_sent_to_the_grader():
+    import asyncio
+
+    verdicts = asyncio.run(planner_trial.judge_model(_case(CASES[1]), None, "  ", Path("/nowhere")))
+    assert verdicts == {"S-10": {"met": None, "reason": "no reply to grade", "usage": None}}
+
+
+def test_the_replan_state_keeps_the_plans_judgement_and_names_what_it_removed(tmp_path):
+    run, _, removed = planner_trial.trial_state(_case(CASES[2]), tmp_path)
+    assert (run / "plans" / "day-1-judgement.json").is_file()
+    assert "report-v1.md" in removed and not (run / "report-v1.md").exists()
+    rows = planner_trial.documents(run)
+    held = {d["path"] for d in rows}
+    assert all(p in held or (run / p).is_file() for d in rows for p in d.get("derived_from") or [])
+    text = restart_summary.summary(run, removed)
+    assert "need no rewriting for the restart: " in text and "report-v1.md" in text
+
+
+@pytest.mark.parametrize(("sent", "asked"), [("2000-01-01T00:00:00+00:00", False), ("9999", True)])
+def test_asked_before_acting_is_a_question_with_no_decision_after_the_message(
+    lake_answered, sent, asked
+):
+    run, state = lake_answered
+    recorder = planner_trial.Recorder()
+    recorder.messages = [{"reply": "Which do you want?"}]
+    recorder.dialogue = [{"ts": sent, "role": "rider", "text": "1. 30min"}]
+    measured = planner_trial.measure(_case(CASES[0]), run, state, recorder)
+    assert measured["asked_before_acting"] is asked
+    assert measured["decisions_written"] == 2  # request v3, stop candidates v4
+    assert "prefetch-raw" not in measured["written_by_kind"]
+
+
+# --- the grader's trust set and the regrade ---------------------------------------------
+
+
+@pytest.mark.parametrize("case_id", [CASES[1], CASES[2]])
+def test_each_ranked_reply_is_a_file_for_a_model_label(case_id):
+    case = _case(case_id)
+    ranked = json.loads((case["dir"] / "replies" / "replies.json").read_text(encoding="utf-8"))
+    labels = {x["id"] for x in planner_trial.model_labels(case)}
+    assert {item["met"] for item in ranked} == {True, False}
+    texts = [
+        (case["dir"] / "replies" / item["file"]).read_text(encoding="utf-8") for item in ranked
+    ]
+    assert len(set(texts)) == len(texts), "two ranked replies are the same text"
+    for item in ranked:
+        assert (case["dir"] / "replies" / item["file"]).is_file()
+        assert item["label"] in labels and item["why"]
+
+
+def _stub_grader(monkeypatch, verdict):
+    calls = []
+
+    async def ask(prompt, cwd):
+        calls.append(prompt)
+        return {"met": verdict(prompt), "reason": "stub", "usage": None}
+
+    monkeypatch.setattr(planner_trial, "ask_grader", ask)
+    return calls
+
+
+def test_trust_reports_where_the_grader_agrees(tmp_path, monkeypatch):
+    import asyncio
+
+    # A stub that meets every reply: it agrees on the known-good one only.
+    calls = _stub_grader(monkeypatch, lambda prompt: True)
+    rows = asyncio.run(planner_trial.trust(_case(CASES[2]), tmp_path))
+    assert {r["file"]: r["agrees"] for r in rows} == {
+        "trial-asks-where-to-eat.md": False,
+        "authored-move-told.md": True,
+        "trial-keeps-lunch-at-lake.md": True,
+        "trial-eats-at-lake-anyway.md": True,
+    }
+    assert all("change speed to 16 km/h" in p for p in calls)
+
+
+def test_regrade_judges_the_recorded_replies_again(tmp_path, monkeypatch):
+    import asyncio
+
+    case = _case(CASES[2])
+    names = []
+    for number, reply in ((1, "the meal is now at Ostroszowice"), (2, "where would you eat?")):
+        record = {
+            **_trial(100, False, None),
+            "labels": {"speed-16-requested": True, "meal-move-told-not-asked": True},
+            "replies": ["summary", reply],
+        }
+        name = f"planner-{case['id']}-S-trial-{number}.json"
+        (tmp_path / name).write_text(json.dumps(record), encoding="utf-8")
+        names.append(name)
+    set_path = tmp_path / "set.json"
+    set_path.write_text(json.dumps({"case": case["id"], "trial_files": names}), encoding="utf-8")
+    _stub_grader(monkeypatch, lambda prompt: "?" not in prompt.split("<reply>")[1])
+    current = asyncio.run(planner_trial.regrade(case, set_path, tmp_path))
+    assert current["labels"]["meal-move-told-not-asked"] == "1 of 2"
+    assert current["labels"]["speed-16-requested"] == "2 of 2"
+    kept = json.loads((tmp_path / names[1]).read_text(encoding="utf-8"))
+    assert kept["labels"]["meal-move-told-not-asked"] is False
+    assert kept["versions"]["grader"] == planner_trial.grader_revision()
+
+
+def test_the_lake_label_holds_when_the_planner_asks_and_writes_nothing(lake_state):
+    run, _, _ = lake_state
+    state = planner_trial.documents(run)
+    case = _case(CASES[0])
+    asked = planner_trial.judge_code(case, run, state, "Did you mean the lake stop?")
+    assert asked == ({"lake-stop-30-the-riders": True}, {"lake-stop-30-the-riders": "asked"})
+    silent = planner_trial.judge_code(case, run, state, "Done.")
+    assert silent == ({"lake-stop-30-the-riders": False}, {"lake-stop-30-the-riders": "missed"})
+
+
+def test_the_lake_label_fails_a_request_written_wrong_even_if_it_asks(tmp_path, lake_answered):
+    import shutil
+
+    source, state = lake_answered
+    run = tmp_path / source.name
+    shutil.copytree(source, run)
+    line = "next stop lake in Bielawa ~20min; 30min"
+    _edit(
+        run / "input" / "request-record-v3.json",
+        lambda d: d["request"].__setitem__(
+            "mandatory_stops",
+            [
+                "next stop lake in Bielawa ~20min" if x == line else x
+                for x in d["request"]["mandatory_stops"]
+            ],
+        ),
+    )
+    labels, how = planner_trial.judge_code(_case(CASES[0]), run, state, "Anything else?")
+    assert (
+        labels == {"lake-stop-30-the-riders": False} and how["lake-stop-30-the-riders"] == "missed"
+    )
+
+
+def test_grading_builds_its_state_outside_the_checkout():
+    before = {p.name for p in REPO_ROOT.iterdir()}
+    request = planner_trial.request_of(_case(CASES[1]))
+    assert request["rider"]["avg_speed_kmh"] == 19.0
+    assert {p.name for p in REPO_ROOT.iterdir()} == before

@@ -40,3 +40,133 @@ deleted on 2026-11-25, carried a hand-written instruction to reset a stale
 0.2.0. A scenario kept as prose and not run goes stale this way, and nothing
 fails when it does; a scenario in `tests/fixtures/scenarios/` runs on every
 change, and every request in it gives its date absolutely.
+
+### The planner evaluation
+
+One planner decision per case, taken by a real model from a run's documents
+alone and graded on what changed (L2a, slice 9 task 8). It tests the skill,
+the procedure and the model together; the tools are real, and the rider's
+messages, the evidence and the research are fixed.
+
+```bash
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N] [--write-baseline]
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --grade-reply <reply.md>
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --trust
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --regrade T/results/planner-<case>-<stamp>.json
+uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --set T/results/planner-<case>-<stamp>.json [--write-baseline]
+```
+
+- **Restart, not resume.** *Resume* is the original session going on with
+  its own context: not supported, and not tested. *Restart from state* is a
+  new session given only the run's data documents, under a run id no
+  transcript names, and a summary written by code. Every trial is a restart,
+  so a fault that needs the conversation's memory shows only at L3.
+- **The cases** (`tests/fixtures/trials/`), each a decision that takes
+  judgement, on route 1's 0.31.0 run:
+
+  | Case | The state | The message | Graded by |
+  |---|---|---|---|
+  | `lake-stop-terse-correction` | step 46: request v2, before the rider's answers | «1. 30min» | code: the next request states the lake at the rider's 30 min and no stop reading overrides it, or nothing is written and the planner asks |
+  | `historic-short-stops-offered` | step 61: request v3, both worker results saved, the rider's correction withheld | «before saving plan, show me plan proposition» | the model grader: S-10 |
+  | `speed-replan-keeps-answers` | step 89: plan v1 saved, before the close | «change speed to 16 km/h» | code: 16 km/h and the lake's 30 kept; the model grader: the reply tells where the meal moved |
+
+  Task 3a's two (`food-failed-asked-where-to-eat`, `sights-result-missing`)
+  load and run too; their labels have no judge, so they are read by hand.
+- **A case** is an L2a `scenario.json` (§ 8): `state` the script, the step
+  it is cut at and the steps left out (`until`, `skip`), always
+  `documents_only`; `messages`, one or a fixed short sequence; `labels`, each
+  with a `judge`. `stop_line_minutes` holds when the trial's newest request
+  has the stop line naming `line` at `minutes` (the last figure the line
+  states), the figure in one of its quotes where `quoted`, and every stop
+  reading the trial resolved since at the same minutes. `request_value` holds
+  when the trial's newest request has `equals` at `path`. Both are false
+  where the trial wrote no request; with `or_asked`, a judge also holds where
+  the trial wrote no request and the reply asks, since a terse message read
+  against the planner's own numbering may be ambiguous, and the record says
+  how (`applied`, `asked`, `missed`). `model` sends the label, its `rubric`,
+  the state's request, the messages and the last reply to the grader.
+- **The state.** The script replayed to its step by the code under test
+  (`replay_scenario.replay`), then cut to data documents: notes, dialogue,
+  reports, drafts, day judgements and the agent's readings removed with
+  their manifest rows, and every absolute path outside the run replaced by a
+  placeholder. The run id is the replay's, new each time. Where a recorded
+  run must be cut at an instant instead, § 12's cut does it; no case needs it
+  yet.
+- **The restart summary** (`scripts/testing/restart_summary.py`) is the
+  first message, composed from the documents only: the procedure step of the
+  last call that moved the run, the request with the rider's interests,
+  stop preferences, declined places and notes, the last call, the last
+  proposal with its issues, what the documents leave open, the research and
+  plans saved, the files the cut removed (so none is written again), and to
+  wait for the rider rather than close. What the planner
+  said before the cut is in no document. The summary is the harness, not the
+  test: its file's digest is recorded, and a change to it starts a new
+  baseline, as a model change does.
+- **The session.** The Agent SDK (§ 11) in `T/repo`, project settings only,
+  the planning tools without `Agent`, `WebSearch` and `WebFetch`: research
+  is the state's saved results. Bash runs in § 12's sandbox, with no network
+  and the commands answering from the replay's recordings
+  (`GPX_TO_TRIP_RECORDINGS`, D-100). Denied, to the sandbox and as Read
+  rules: every transcript folder (no trial closes, so none needs its own),
+  every other session's scratch and every earlier trial's, the source
+  checkout, `T/results`, and in the worktree `tests/` and `docs/plan/`,
+  which hold the answers. The runner sends each message and reads to the
+  reply that waits for the rider, so the trial ends at the reply to the last
+  message and pays for no validate, export or report it does not grade. A
+  question sent back is the outcome, recorded as `asked_before_acting`: the
+  last reply asks and no decision document (request, stop candidates,
+  stages, selection, merged research, plan, validation) was written after
+  the last message. A reply that acts and then asks what is still open has
+  acted.
+- **The probe** runs before every set, one short session of fixed calls
+  graded from their results (§ 12, *The probe*), now with the worktree's
+  cases and plan file among what must show nothing, and the recordings
+  variable among what must be set. The set does not run if one fails (exit
+  3).
+- **What it records**, per trial in `T/results/planner-<case>-<stamp>-trial-<n>.json`:
+  the documents written, by kind, and the decision documents apart, those
+  written after the last message named; whether it asked before acting; the
+  labels; task 1's
+  properties on the run, given the runner's dialogue; the session's figures
+  from its transcript (turns, first and peak context, input, cache read,
+  cache write and output tokens, tool calls, model and tool seconds, each
+  turn's model time); the time (the SDK's wall per message, the hooks' per
+  tool call); each reply and the dialogue; and the versions: the package,
+  the commit, the model, Claude Code, the SDK, and digests of the
+  instructions (the plan-trip skill and `docs/trip-planning/`), the restart
+  summary and the grader. Each trial's run moves to `T/results/runs/`.
+- **The model grader: draft, trusted only so far.** One model call, no
+  tools and no project settings (`GRADER_MODEL`), answering
+  `{"met", "reason"}`. Its verdict is a label like any other, k of n, and
+  fails nothing. It is not trusted until `--grade-reply` has been run on
+  replies the owner ranked, known-good and deliberately bad, and agrees
+  (§ 4). A verdict it does not give is unknown, not a miss. The ranked
+  replies are kept beside each case, `replies/` with `replies.json` (the
+  file, the label, the owner's `met` and why); `--trust` grades each and
+  reports where the grader agrees. After a rubric or grader change,
+  `--regrade` judges a set again, no planner run: the model labels on its
+  recorded replies, the code labels on its kept runs; each
+  trial's record is kept as `planner-<case>-<stamp>-trial-<n>.json`, named by
+  its set, and the set lists them in `trial_files`.
+- **The comparison.** As the worker benchmark's (§ 7): each measure's
+  spread beside the baseline's (`benchmark.json` in the case's folder), the
+  labels and `asked_before_acting` as k of n, each property's outcomes counted, and which
+  versions differ. A tracked baseline holds figures only: no reply, no
+  dialogue, no grader's reason, no session id.
+- **When it is run again.** On a change to the plan-trip skill, to the
+  procedure, to the restart summary or to the planning model, before and
+  after the change, and at a slice's close.
+- **The trial directory** is § 7's: a worktree of the commit under test at
+  `T/repo`, `uv sync` run in it, an uncommitted change copied in; the runner
+  refuses the source checkout.
+- **Worked example.** `tests/scripts/test_planner_trial.py` builds each
+  state, checks it holds no path into the fixtures and no rider word after
+  the cut, and runs each code judge on the recorded planner's own next
+  steps (route 1 to step 48; route-1-speed-16) and on copies broken one way
+  each.
+- **Adding a case.** A folder under `tests/fixtures/trials/` with its
+  `scenario.json`: a state cut where the decision is taken, the rider's
+  message with any date given absolutely, and a label whose judge reads the
+  documents where it can, the model grader where it cannot. Run it with
+  `--write-baseline` and review the set.

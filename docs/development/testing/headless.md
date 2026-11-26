@@ -86,4 +86,6 @@ directory's sibling, and outside the suite) with a README of their steps:
 of tasks 5, 7 and 8's tools; what they measure and how is stated here so that
 it is not lost with them. Task 7 took the runner, the hooks' log and the empty
 brief for a worker into `scripts/testing/worker_trial.py` (§ 7, *The worker
-benchmark, live*).
+benchmark, live*). Task 8 took the restart summary into
+`scripts/testing/restart_summary.py` and the sandboxed runner and its probe
+into `scripts/testing/planner_trial.py` (§ 5, *The planner evaluation*).

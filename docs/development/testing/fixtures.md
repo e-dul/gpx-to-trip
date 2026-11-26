@@ -57,8 +57,9 @@ requests are answered from (`{scenario}` is its own folder); its `script` is
 into the run where the recorded run had it, and `base` naming the script whose
 steps run first (§ 6). An L2a case in `tests/fixtures/trials/` holds `state`
 as a script and the step it stops at (`until`, `skip`), its `messages` and its
-`labels`; it is run by an L2a trial (slice 9 task 8), and the loader checks only
-that `messages` is a list. An L2b case in `tests/fixtures/workers/` holds the same
+`labels`, each label with a `judge` or none, to be read by hand; it is run by
+the planner evaluation (§ 5), whose loader checks those keys and that the
+state is `documents_only`. An L2b case in `tests/fixtures/workers/` holds the same
 `state` and the brief taken there (`brief: {worker, kind}`), its labels each
 with a `judge`, and `benchmark.json` as its baseline; it is run by the worker
 benchmark (§ 7), whose loader checks those keys as well.
