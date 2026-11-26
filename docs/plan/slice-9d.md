@@ -377,3 +377,88 @@ retrieval).
   told line. Belongs with engineering.md § *Where the day's breaks fall*.
 - **Proposed home.** This slice, as a rule designed before it is built: the rule in a sentence and a sweep over its inputs first (AGENTS.md § Working approach).
 
+## From the Overpass review (2026-11-26)
+
+### 28. Discovery queries circles where boxes answer faster and miss less
+
+- **What happens.** A category's corridor is a union of one `around` per
+  thinned vertex per exact filter (D-11, D-51), bounded by statements per
+  request (D-24). The server's cost follows the statement count, and above
+  the query floor the vertices are spaced at 0.75 × radius, which leaves part
+  of the radius uncovered (D-52's known limitation).
+- **Case.** Benched on both example tracks (below): padded bounding boxes over
+  5 km of track returned every object the circles did, in 25 comparisons out
+  of 25. They also found places within the radius that the circles missed:
+  `attraction` 12 on route 1 and 27 on route 2, `food` 9 and `overnight` 5 on
+  route 1. They answered 1.3–5× faster for every category except
+  `overnight` on route 1.
+- **Cost.** Of a whole pass. The circles' figures are the package's own
+  query construction; the times are the cold passes' live seconds per
+  category, scaled by each category's measured box-to-circle ratio. Where a
+  category was not benched, the ratio is that of the closest benched one:
+  `toilets` as `water`, `supplies` as `food`, `natural` as `attraction`.
+
+  | Route | Length | Circles: requests, statements, live s | Boxes 5 km: requests, statements, estimated s |
+  | --- | --- | --- | --- |
+  | route 1 (`single-day.gpx`, 2026-11-13) | 64.7 km | 10, 1970, 121 | 9, 630, ≈ 50 |
+  | route 2 (`single-day-alt.gpx`, 2026-11-16) | 96.2 km | 11, 3051, 171 | 9, 900, ≈ 50 |
+
+  `rest`, the slowest category, needs two requests today on both routes and
+  one as boxes: it took 49 s and 69 s live, ≈ 11 and 15 s estimated. The
+  saving grows with route length, which is what slice 10's multi-day routes
+  multiply.
+- **Fix.** A rule to design, not a local fix: it restates D-11 (the geometry),
+  D-24 (the request bound becomes a box count, or an area), and D-52 (the query
+  floor and its spacing go, since a box padded by the query radius covers it
+  on any track shape). The open questions:
+  - the segment length: fixed (5 km measured best overall; 10 km faster but
+    up to 60% of the answer discarded), or derived from the radius;
+    `overnight` at 4000 m is where a box's area outgrows its statements;
+  - the local filter: an element kept by its centre's distance to the track,
+    against D-52's centre tolerance; *centre outside*, an object the circles
+    matched by a part, was 1 in all runs;
+  - `discovery`'s check that the endpoint returned nothing outside what was
+    asked: with boxes, places outside the radius are expected, so the check
+    reads the box rather than the circle;
+  - the request bound and the failure unit: one request per category is
+    fewer failure points, but a larger loss when one fails;
+  - every query's text changes, so every cache key does (D-20): one cold pass
+    per track after the change.
+
+  The declared timeout stays at 120 s (owner, 2026-11-26). It is decided
+  after this, from live box durations: a full `rest` request took 104 s live
+  against 28 s in the bench, and nothing is known yet of the box form's live
+  factor.
+- **Done when.** A discovery pass on each example route returns every place
+  the circles' pass returned within each category's radius, plus those the
+  circles missed. The pass's Overpass time falls on both routes, measured in a
+  driven run's `overpass_query` events, not in the bench. `replay_versions.py`
+  shows the differences in the places documents, and each one is a gained
+  place.
+- **Proposed home.** This slice, as a rule designed before it is built
+  (AGENTS.md § Working approach): the rule in a sentence, a sweep over segment
+  length and radius on both tracks, then a replay.
+
+**Measured 2026-11-26.** `scripts/measure/bench_endpoints.py --geometry-form
+around --geometry-form bbox --bbox-km KM`: the circles' first chunk at the budget, and boxes over the
+same route span, each padded by the radius, one exact statement per filter
+per box. `water` and `rest` at 1200 m (what D-52 sends them at), the rest at
+their own radius. One reading each.
+
+| Category @ m | single-day: circles s (statements) / 2 km / 5 km | single-day-alt: circles / 5 km / 10 km | Gained within radius (run 1 / run 2) |
+| --- | --- | --- | --- |
+| water @ 1200 | 20.8 (168) / 10.8 / 3.9 | 10.8 (267) / 2.5 / 1.4 | 0 / 0 |
+| rest @ 1200 | 63.4 (336) / 32.9 / 14.8 | 30.9 (420) / 6.7 / 4.0 | 18 / 11 |
+| food @ 1200 | 43.3 (280) / 26.9 / 12.8 | 27.5 (420) / 6.0 / 6.6 | 9 / 0 |
+| attraction @ 2500 | 15.7 (135) / 15.1 / 7.1 | 18.5 (210) / 6.5 / 4.1 | 12 / 27 |
+| overnight @ 4000 | 7.8 (170) / 16.9 / 14.6 | 12.5 (270) / 9.6 / 6.4 | 5 / 0 |
+
+| Finding | Evidence |
+| --- | --- |
+| Boxes lose nothing the circles find | *missed* 0 in all 25 comparisons, both tracks |
+| 5 km boxes are faster but for the widest radius on one track | 1.3–5× on both tracks; `overnight` @ 4000 slower on single-day (7.8 → 14.6 s), faster on single-day-alt (12.5 → 9.6 s) |
+| Boxes find places within the radius the circles miss | `attraction` 12 and 27, `food` 9, `overnight` 5: the D-52 gap at 0.75 × r spacing. `rest` and `water` gains are within 1200 m, not their own radius |
+| The cost is transfer, discarded locally | at 5 km, 0–28% of an answer outside the radius (`overnight` single-day-alt 39 of 67); at 10 km up to 60% |
+| Cost no longer follows statements | 10 km beat 5 km except `food`; `overnight` @ 4000 ran slower in fewer statements than the circles: area and density, not statement count |
+| `overpass-api.de` is 6–9× slower, boxes too, same objects | 140-statement budget: `rest` circles 9.6 / 58.0 s, boxes 3.9 / 36.0 s; `attraction` boxes 7.2 / 55.2 s; circles 502. Equal digests on every pair answered |
+| `ovp.dresel.systems` lags | `timestamp_osm_base` 2026-11-24T21:21:23Z against `overpass-api.de`'s 2026-11-26T13:15:02Z |

@@ -35,6 +35,17 @@ What it measures, and why each figure is here:
   the package sends (``["amenity"="cafe"]``, D-51), and with the value-list
   regex it sent before (``["amenity"~"^(cafe|pub)$"]``). The geometry is the
   same chunk in both, so only the filter differs.
+- **Geometry form against cost and coverage**, with ``--geometry-form around
+  --geometry-form bbox`` and ``--bbox-km KM`` (repeatable, default 5): the
+  route span of the ``around`` query's first chunk, split into segments of
+  ``KM`` of the original track, one bounding box per segment padded by the
+  radius, one exact statement per filter per box. A box holds more than the
+  corridor, so its answer is also filtered on this side: an element is kept
+  when its centre lies within the radius of a track point of the span. The
+  coverage table compares that against the ``around`` answer from the same
+  endpoint: what the boxes missed, what they found within the radius that the
+  circles did not (the coverage gap of D-52), and how much was sent back only
+  to be discarded.
 
 The radius given is the radius sent, with vertices at ``VERTEX_SPACING_FRACTION``
 of it: the bench measures a query as stated, so the package's query floor and
@@ -64,6 +75,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import statistics
 import sys
 import time
@@ -73,7 +85,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.geo import Point, cumulative_distances_m, decimate_indices
+from gpx_to_trip.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
     DEFAULT_ENDPOINT,
@@ -88,15 +100,13 @@ from gpx_to_trip.overpass import (
 from gpx_to_trip.places import CATEGORIES, Category
 from gpx_to_trip.survey import VERTEX_SPACING_FRACTION
 
-# The instances under comparison. The first is what the CLI defaults to; the
-# other two are community instances the owner proposed rotating to. This list
-# lives here and not in the package: nothing rotates yet, and a constant in
-# `overpass` would read as a decision this bench exists to inform.
-ENDPOINTS = [
-    DEFAULT_ENDPOINT,
-    # "https://overpass.private.coffee/api/interpreter",
-    "https://ovp.dresel.systems/api/interpreter",
-]
+# The instances under comparison: the one the CLI defaults to, then
+# `overpass-api.de`, the main public instance it was benched against
+# (2026-11-10). Listed by URL rather than as `DEFAULT_ENDPOINT` twice: the
+# default is `ovp.dresel.systems`, so naming both compared it with itself.
+# This list lives here and not in the package: nothing rotates yet, and a
+# constant in `overpass` would read as a decision this bench exists to inform.
+ENDPOINTS = list(dict.fromkeys([DEFAULT_ENDPOINT, "https://overpass-api.de/api/interpreter"]))
 
 # One narrow-radius dense category and one wide-radius sparse one. `water` at
 # the full query budget is the largest request this project has measured
@@ -139,6 +149,9 @@ class Attempt:
     # page, or nothing at all -- and the first run could not tell which.
     body_head: str | None = None
     error: str | None = None
+    # Each element's position: a node's own, a way's or relation's ``center``.
+    # What the coverage table filters a box's answer by; not written to JSON.
+    centers: dict[tuple[str, int], Point] = field(default_factory=dict)
 
     def digest(self) -> str | None:
         """A short hash of the references, so the JSON records the set itself.
@@ -236,23 +249,122 @@ def build_regex_query(category: Category, line: list[Point]) -> str:
     return f"[out:json][timeout:{DEFAULT_QUERY_TIMEOUT_S}];\n(\n{statements}\n);\nout center tags;"
 
 
+GEOMETRY_FORMS = ("around", "bbox")
+DEFAULT_BBOX_KM = 5.0
+
+# Metres per degree of latitude, for padding a box by a radius. The mean
+# figure: a box padded a few metres too much or too little is filtered on this
+# side either way, and the coverage table reports what fell outside.
+_M_PER_DEG_LAT = 111_320.0
+
+
+@dataclass(frozen=True)
+class BenchQuery:
+    """One query to send, and what the coverage table needs to read its answer.
+
+    ``corridor`` is the original track's points over the route span the query
+    covers, the line a box's answer is filtered against. ``geometry`` is
+    ``around`` or ``bbox``; ``bbox_km`` the segment length of a box query.
+    """
+
+    label: str
+    query: str
+    category: str
+    radius_m: float
+    geometry: str
+    form: str
+    corridor: tuple[Point, ...]
+    bbox_km: float | None = None
+
+    @property
+    def pair(self) -> str:
+        """The category and radius: queries with the same pair ask the same question."""
+        return f"{self.category} @ {self.radius_m:.0f} m"
+
+
+def statement_count(query: str) -> int:
+    """Statements in a built query: one line each, whatever the geometry."""
+    return sum(1 for line in query.splitlines() if line.startswith("  nwr"))
+
+
+def segment_boxes(
+    corridor: list[Point], distances_m: list[float], segment_km: float, radius_m: float
+) -> list[tuple[float, float, float, float]]:
+    """``(south, west, north, east)`` per ``segment_km`` of track, padded by ``radius_m``.
+
+    Consecutive segments share their boundary point, so the boxes leave no
+    seam. A box padded by the radius holds every circle of that radius centred
+    on a point inside it, so the boxes hold whatever the ``around`` union over
+    the same points can match.
+    """
+    if segment_km <= 0:
+        raise ValueError("--bbox-km must be positive")
+    if not corridor:
+        raise ValueError("a box needs at least one track point")
+    boxes = []
+    start = 0
+    while True:
+        end = start
+        limit = distances_m[start] + segment_km * 1000.0
+        while end + 1 < len(corridor) and distances_m[end + 1] <= limit:
+            end += 1
+        if end == start and end + 1 < len(corridor):
+            end += 1  # a gap longer than a segment still joins its two points
+        part = corridor[start : end + 1]
+        south = min(p.lat for p in part)
+        north = max(p.lat for p in part)
+        pole = max(abs(south), abs(north))
+        dlat = radius_m / _M_PER_DEG_LAT
+        dlon = radius_m / (_M_PER_DEG_LAT * max(math.cos(math.radians(pole)), 1e-6))
+        boxes.append(
+            (
+                south - dlat,
+                min(p.lon for p in part) - dlon,
+                north + dlat,
+                max(p.lon for p in part) + dlon,
+            )
+        )
+        if end == len(corridor) - 1:
+            return boxes
+        start = end
+
+
+def build_bbox_query(category: Category, boxes: list[tuple[float, float, float, float]]) -> str:
+    """``overpass.build_query``'s header, filters and output, with boxes for circles."""
+    filters = [
+        f'["{key}"]' if values is None else f'["{key}"="{value}"]'
+        for key, values in category.tags
+        for value in (values or [None])
+    ]
+    statements = "\n".join(
+        f"  nwr{tag_filter}({s:.6f},{w:.6f},{n:.6f},{e:.6f});"
+        for tag_filter in filters
+        for s, w, n, e in boxes
+    )
+    return f"[out:json][timeout:{DEFAULT_QUERY_TIMEOUT_S}];\n(\n{statements}\n);\nout center tags;"
+
+
 def build_queries(
     gpx: str,
     names: list[str],
     query_budget: int,
     radii: dict[str, list[float]] | None = None,
     forms: list[str] | None = None,
-) -> list[tuple[str, str]]:
-    """One query per category, radius and filter form, built as `find-places-along-route` builds it.
+    geometries: list[str] | None = None,
+    bbox_km: list[float] | None = None,
+) -> list[BenchQuery]:
+    """One query per category, radius, filter form and geometry.
 
-    The first chunk of each, which is the same geometry the CLI would send
-    first: a query composed for the bench would measure a query no run makes.
-    A category without an override is queried at its own radius only, and in
-    the exact form only unless ``forms`` asks for more.
+    The ``around`` queries are the first chunk of each, which is the same
+    geometry the CLI would send first: a query composed for the bench would
+    measure a query no run makes. A ``bbox`` query covers that chunk's route
+    span, so the two forms answer for the same stretch of track; it is always
+    in the exact form (D-51). A category without an override is queried at its
+    own radius only, and in the exact form only unless ``forms`` asks for more.
     """
     track = load_track(gpx)
     distances_m = cumulative_distances_m(track.points)
-    queries: list[tuple[str, str]] = []
+    queries: list[BenchQuery] = []
     for name in names:
         for radius_m in (radii or {}).get(name) or [CATEGORIES[name].radius_m]:
             category = replace(CATEGORIES[name], radius_m=radius_m)
@@ -268,17 +380,42 @@ def build_queries(
             # further along the route inside one budget: two radii whose first
             # chunks cover different lengths are not the same question.
             span_km = chunk.to_km - chunk.from_km
-            for form in forms or ["exact"]:
-                if form == "regex":
-                    query = build_regex_query(category, chunk.line)
-                else:
-                    query = build_query(category, chunk.line, radius_m=radius_m)
-                statements = query.count("(around:")
-                label = (
-                    f"{name} @ {radius_m:.0f} m {form} ({len(chunk.line)} vertices, "
-                    f"{statements} statements, {span_km:.1f} km)"
-                )
-                queries.append((label, query))
+            inside = [
+                index
+                for index, at_m in enumerate(distances_m)
+                if chunk.from_km * 1000.0 <= at_m <= chunk.to_km * 1000.0
+            ]
+            corridor = tuple(track.points[index] for index in inside)
+            common = {"category": name, "radius_m": radius_m, "corridor": corridor}
+            for geometry in geometries or ["around"]:
+                if geometry == "around":
+                    for form in forms or ["exact"]:
+                        if form == "regex":
+                            query = build_regex_query(category, chunk.line)
+                        else:
+                            query = build_query(category, chunk.line, radius_m=radius_m)
+                        label = (
+                            f"{name} @ {radius_m:.0f} m {form} ({len(chunk.line)} vertices, "
+                            f"{statement_count(query)} statements, {span_km:.1f} km)"
+                        )
+                        queries.append(
+                            BenchQuery(label, query, geometry=geometry, form=form, **common)
+                        )
+                    continue
+                for km in bbox_km or [DEFAULT_BBOX_KM]:
+                    boxes = segment_boxes(
+                        list(corridor), [distances_m[index] for index in inside], km, radius_m
+                    )
+                    query = build_bbox_query(category, boxes)
+                    label = (
+                        f"{name} @ {radius_m:.0f} m bbox {km:g} km ({len(boxes)} boxes, "
+                        f"{statement_count(query)} statements, {span_km:.1f} km)"
+                    )
+                    queries.append(
+                        BenchQuery(
+                            label, query, geometry=geometry, form="exact", bbox_km=km, **common
+                        )
+                    )
     return queries
 
 
@@ -337,6 +474,11 @@ def attempt(endpoint: str, query_name: str, query: str) -> Attempt:
         for element in elements
         if "type" in element and "id" in element
     }
+    centers = {}
+    for element in elements:
+        where = element.get("center") or element
+        if "type" in element and "id" in element and "lat" in where and "lon" in where:
+            centers[(element["type"], element["id"])] = Point(where["lat"], where["lon"])
     osm3s = parsed.get("osm3s") if isinstance(parsed, dict) else None
     return Attempt(
         endpoint=endpoint,
@@ -346,12 +488,13 @@ def attempt(endpoint: str, query_name: str, query: str) -> Attempt:
         references=references,
         osm_base=(osm3s or {}).get("timestamp_osm_base"),
         remark=parsed.get("remark") if isinstance(parsed, dict) else None,
+        centers=centers,
     )
 
 
 def run_bench(
     endpoints: list[str],
-    queries: list[tuple[str, str]],
+    queries: list[BenchQuery],
     repeats: int,
     pause_s: float,
 ) -> tuple[list[Status], list[Attempt]]:
@@ -374,7 +517,8 @@ def run_bench(
     total = len(endpoints) * len(queries) * repeats
     sent = 0
     for round_index in range(repeats):
-        for query_name, query in queries:
+        for bench_query in queries:
+            query_name, query = bench_query.label, bench_query.query
             for endpoint in endpoints:
                 sent += 1
                 print(
@@ -397,7 +541,7 @@ def _latency_cell(values: list[float]) -> str:
     return f"{median:.1f} ({min(values):.1f}–{max(values):.1f})"
 
 
-def report(statuses: list[Status], attempts: list[Attempt], queries: list[tuple[str, str]]) -> str:
+def report(statuses: list[Status], attempts: list[Attempt], queries: list[BenchQuery]) -> str:
     """The tables to paste into the note that holds the decision."""
     lines: list[str] = []
 
@@ -416,7 +560,7 @@ def report(statuses: list[Status], attempts: list[Attempt], queries: list[tuple[
     header = "| Query | " + " | ".join(f"`{e.split('//')[-1].split('/')[0]}`" for e in endpoints)
     lines.append(header + " |")
     lines.append("| --- " * (len(endpoints) + 1) + "|")
-    for query_name, _ in queries:
+    for query_name in (q.label for q in queries):
         cells = []
         for endpoint in endpoints:
             values = [
@@ -436,7 +580,7 @@ def report(statuses: list[Status], attempts: list[Attempt], queries: list[tuple[
         "| Remark | Error |"
     )
     lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
-    for query_name, _ in queries:
+    for query_name in (q.label for q in queries):
         baseline_endpoint = endpoints[0] if endpoints else None
         baseline = next(
             (
@@ -477,7 +621,89 @@ def report(statuses: list[Status], attempts: list[Attempt], queries: list[tuple[
         "leaves `overpass_cache.cache_key`. *Data until* is the instance's own "
         "`timestamp_osm_base`, and a difference there explains a difference above."
     )
+    coverage = coverage_table(attempts, queries)
+    if coverage:
+        lines.append("")
+        lines.extend(coverage)
     return "\n".join(lines)
+
+
+def within_radius(attempt: Attempt, query: BenchQuery) -> set[tuple[str, int]]:
+    """The references whose centre lies within the radius of the query's track span."""
+    index = TrackIndex(list(query.corridor))
+    return {
+        reference
+        for reference, centre in attempt.centers.items()
+        if index.project(centre).offset_m <= query.radius_m
+    }
+
+
+def coverage_table(attempts: list[Attempt], queries: list[BenchQuery]) -> list[str]:
+    """Each box query against the ``around`` exact answer to the same question.
+
+    Per endpoint, from the first answered attempt of each. *Missed* is what the
+    circles found and the boxes did not, which a superset should never show.
+    *Gained* is what the boxes found within the radius of the track and the
+    circles did not. *Discarded* is what the boxes sent back outside the
+    radius, the transfer the client filter pays for. *Centre outside* is what
+    the circles matched by a part of the object and whose centre lies past the
+    radius: the circles keep it, the box filter drops it.
+    """
+    boxes = [q for q in queries if q.geometry == "bbox"]
+    if not boxes:
+        return []
+    circles = {q.pair: q for q in queries if q.geometry == "around" and q.form == "exact"}
+
+    def first(endpoint: str, label: str) -> Attempt | None:
+        return next(
+            (
+                a
+                for a in attempts
+                if a.endpoint == endpoint and a.query_name == label and a.error is None
+            ),
+            None,
+        )
+
+    lines = [
+        "### Geometry: boxes against circles\n",
+        (
+            "| Query | Endpoint | Returned | Within radius | Missed | Gained | Discarded "
+            "| Centre outside | s/km |"
+        ),
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    endpoints = list(dict.fromkeys(a.endpoint for a in attempts))
+    for box in boxes:
+        circle = circles.get(box.pair)
+        span_km = _span_km(box.corridor)
+        for endpoint in endpoints:
+            answer = first(endpoint, box.label)
+            base = first(endpoint, circle.label) if circle else None
+            if answer is None:
+                continue
+            kept = within_radius(answer, box)
+            if base is None:
+                missed = gained = outside = "—"
+            else:
+                missed = str(len(base.references - answer.references))
+                gained = str(len(kept - base.references))
+                outside = str(len(base.references - within_radius(base, box)))
+            seconds = f"{answer.elapsed_s / span_km:.2f}" if answer.elapsed_s and span_km else "—"
+            lines.append(
+                f"| {box.label} | `{endpoint}` | {len(answer.references)} | {len(kept)} | "
+                f"{missed} | {gained} | {len(answer.references) - len(kept)} | {outside} "
+                f"| {seconds} |"
+            )
+    lines.append(
+        "\nThe circles' own s/km is the latency table's figure over the span in their "
+        "label. *Missed* above zero is the boxes losing an object the circles matched, "
+        "and refutes the form; *Gained* is coverage the circles lack (D-52)."
+    )
+    return lines
+
+
+def _span_km(points: tuple[Point, ...]) -> float:
+    return cumulative_distances_m(points)[-1] / 1000.0 if len(points) > 1 else 0.0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -496,7 +722,7 @@ def main(argv: list[str] | None = None) -> int:
         "--endpoint",
         action="append",
         dest="endpoints",
-        help="Endpoint to compare, repeatable (default: the three in ENDPOINTS).",
+        help="Endpoint to compare, repeatable (default: the two in ENDPOINTS).",
     )
     parser.add_argument(
         "--repeats",
@@ -539,6 +765,22 @@ def main(argv: list[str] | None = None) -> int:
             "regex joins each value list into one regex, the form D-51 retired."
         ),
     )
+    parser.add_argument(
+        "--geometry-form",
+        action="append",
+        dest="geometries",
+        choices=GEOMETRY_FORMS,
+        help=(
+            "Geometry form, repeatable (default: around, as the package sends). bbox "
+            "queries the around chunk's route span as padded boxes, filtered here."
+        ),
+    )
+    parser.add_argument(
+        "--bbox-km",
+        action="append",
+        type=float,
+        help=f"Route length per box, repeatable (default: {DEFAULT_BBOX_KM:g}).",
+    )
     parser.add_argument("--json", default=None, help="Also write the raw figures to this path.")
     parser.add_argument(
         "--dry-run",
@@ -554,7 +796,18 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
     forms = list(dict.fromkeys(args.forms or ["exact"]))
-    queries = build_queries(args.gpx, categories, args.query_budget, radii, forms)
+    geometries = list(dict.fromkeys(args.geometries or ["around"]))
+    if "bbox" in geometries and "around" not in geometries:
+        print(
+            "bbox has no circles to compare against; the coverage table stays empty.",
+            file=sys.stderr,
+        )
+    try:
+        queries = build_queries(
+            args.gpx, categories, args.query_budget, radii, forms, geometries, args.bbox_km
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
 
     print(
         f"{len(endpoints)} endpoints x {len(queries)} queries x {args.repeats} "
@@ -563,7 +816,8 @@ def main(argv: list[str] | None = None) -> int:
         file=sys.stderr,
     )
     if args.dry_run:
-        for name, query in queries:
+        for bench_query in queries:
+            name, query = bench_query.label, bench_query.query
             print(f"\n--- {name} -> {', '.join(endpoints)}")
             print(query if len(query) < 600 else query[:600] + f"\n[... {len(query)} chars]")
         return 0
@@ -579,8 +833,10 @@ def main(argv: list[str] | None = None) -> int:
                     "query_budget": args.query_budget,
                     "radius_overrides": radii,
                     "filter_forms": forms,
+                    "geometry_forms": geometries,
+                    "bbox_km": args.bbox_km or [DEFAULT_BBOX_KM],
                     "repeats": args.repeats,
-                    "queries": [name for name, _ in queries],
+                    "queries": [q.label for q in queries],
                     "status": [s.to_dict() for s in statuses],
                     "attempts": [a.to_dict() for a in attempts],
                 },

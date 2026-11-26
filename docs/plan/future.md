@@ -878,6 +878,11 @@ pair compared returned the same `(osm_type, osm_id)` set unless stated.
 | The 0.75 × r spacing can miss places inside r | `attraction` @ 3000 missed 5 objects `attraction` @ 2500 found (winding track) |
 | `overpass-api.de` shows the same direction, smaller | `natural` regex ~100 s, exact 36 s (one reading; 3 of 6 requests 502) |
 
+#### Query geometry: boxes against circles
+
+Moved to docs/plan/slice-9d.md § 28 as a design task, with its measurements
+(owner, 2026-11-26).
+
 ### Places and data
 
 - [ ] **A country's trading rules are invisible to the hours reading.**
