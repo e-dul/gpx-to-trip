@@ -23,7 +23,7 @@ drafts and are delivered, as the foundation.
 **Done when** (owner, 2026-11-24): every level in § *The model* is documented
 in docs/development/testing/ and runs from its command, a draft level with at
 least one case and how the next is added; and the slice closes on one run the
-owner drives (task 9's scenario), judged by the graders without reading it,
+owner drives, judged by the graders without reading it,
 in which everything the rider asked is in the plan or named as not served.
 
 **It also guards single-day planning** (owner, 2026-11-16): regression
@@ -841,6 +841,17 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
 
 ### B. Real models
 
+**The balance between tasks 8 and 9** (owner, 2026-11-26). Task 8 has several
+cases on simple, cheap infrastructure: a cut state, scripted messages and the
+sandboxed runner already built. Task 9 has one simple case on the more complex
+setup: a rider model, and a scenario format that drives it. Both are drafts
+sized to show what each level is worth before more is spent on it.
+
+**Every trial records its time** (owner, 2026-11-26), tasks 7 to 9 alike: wall
+time, time per turn and time per tool call, from the SDK's hooks. A comparison
+shows its spread beside the tokens, and nothing is graded on it, since the web
+and the API vary.
+
 7. **Worker benchmark, live: delivered.** Two briefs per worker, each in
    repeated trials (three to start), graded by tasks 1 and 6, because they
    measure two different things (owner, 2026-11-24). The runner is the Agent
@@ -855,73 +866,126 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
      off-brief queries, the writing turn. What was found is reported against
      the worker's seed labels with no threshold, since the web varies.
    *Done when* one command runs and compares a trial set with the baseline and
-   shows the spread, and its procedure says when it is run again.
-8. **Planner evaluation: draft** (testing § 2, § 5). A trial starts mid-run:
-   a copy of the state at a decision, one rider message, then what changed is
-   graded. No simulated rider. Task 2's transport, and no other network.
-   - A trial's state holds nothing written after the decision it starts from,
-     and nothing but the run's data documents (owner, 2026-11-24): notes,
-     dialogue, report and working files are stripped, since they can carry
-     the answer (run 3's notes said what was accepted). By default it is the
-     committed fixture run cut at the decision, as task 3 cuts at the close;
-     where a mocked tool must answer differently, it is built step by step by
-     replaying the run's script up to there.
-   - A trial is a restart, not a resume (owner, 2026-11-24, from the headless
-     trial): resuming a run is not supported, and a session started on a cut
-     state has none of the original planner's context, so it is less
-     tolerant of an ambiguous message. Its first message carries a summary of
-     the state composed by code from the run's documents (the step, the last
-     proposal, what the rider has not yet answered), never taken from a
-     transcript, and says to wait for the rider's feedback rather than close.
-     The skill has no resume path today: set C started it with nothing that
-     applied.
-   - The runner is the Agent SDK (owner, 2026-11-24): it writes the trial's
-     dialogue itself, from the messages it sends and receives, and runs in
-     the sandbox of § *The trial's result*, finding 4.
-   - Five cases of three kinds: § *The worked example*'s two, task 3a's two,
-     and one for quality on route 1's 0.31.0 run (owner, 2026-11-24), graded
-     by S-10: the state at request v3 with both worker results saved, the
-     rider's 20:59 correction withheld, and «show me plan proposition» in its
-     place.
+   shows the spread of tokens and time, and its procedure says when it is run
+   again.
+8. **Planner evaluation: draft** (testing § 2, § 5). One planner decision per
+   case, taken from documents alone and graded on what changed.
+   - **Two terms** (owner, 2026-11-26). *Resume* is the original session
+     going on with its own context: not supported, and not tested. *Restart
+     from state* is a new session given only the run's data documents, under a
+     new run id, and a summary written by code. Every L2a trial is a restart.
+     So L2a tests a decision taken from the documents and the summary; a fault
+     that needs the conversation's memory (X-20's second half: «keep fort»
+     read against a question the planner had asked itself) shows only at L3.
+   - **The state.** It holds nothing written after the decision it starts
+     from, and nothing but the run's data documents (owner, 2026-11-24):
+     notes, dialogue, report and working files are stripped, since they can
+     carry the answer (run 3's notes said what was accepted). By default it is
+     the committed fixture run cut at the decision, as task 3 cuts at the
+     close; where a mocked tool must answer differently, it is built step by
+     step by replaying the run's script up to there.
+   - **The restart summary is the harness, not the test** (owner,
+     2026-11-26). `restart_summary.py` composes the first message from the
+     run's documents: the step, the last proposal, what the rider has not yet
+     answered, and to wait for the rider's feedback rather than close. It is
+     never taken from a transcript. It is versioned with the trial, and a
+     change to it starts a new baseline, as a model change does. It is the
+     seed of a resume path if one is built; the skill has none today.
+   - **No simulated rider** (owner, 2026-11-26). The messages are scripted:
+     one, or a fixed short sequence. So a failure is the planner's alone, a
+     case repeats over k trials at a fixed input, and a question sent back is
+     a graded outcome that ends the trial. Follow-ups are not tested here; the
+     rider model is task 9's.
+   - **The runner** is the Agent SDK (owner, 2026-11-24): it writes the
+     trial's dialogue itself, from the messages it sends and receives, and
+     runs in the sandbox of § *The trial's result*, finding 4. Task 2's
+     transport, and no other network. A trial ends at the planner's first
+     reply that waits for the rider, so no case pays for a validate, an
+     export or a report it does not grade.
+   - **Three cases, each a decision that takes judgement** (owner,
+     2026-11-26), all on route 1's 0.31.0 run:
+
+     | Case | The decision | Value | Graded by |
+     |---|---|---|---|
+     | *a rider's terse correction*: the state before «1. 30min», that message | the lake stop's 20 min becomes the rider's 30 in the next request version, never overridden: X-20's fault, the one model fault observed (§ *The worked example*) | mid | code: the request version |
+     | *interests to candidates*: the state at request v3 with both worker results saved, the rider's 20:59 correction withheld, «show me plan proposition» in its place | short stops at the historic places between Srebrna Góra and Świdnica are offered, each with its cost against the buffer, inferred from the rider's opening words (S-10) | high | the model grader |
+     | *a re-plan against earlier answers*: plan v1 saved, before the close, as `route-1-speed-16` starts; «change speed to 16 km/h» | request v6 at 16 km/h keeps the lake's 30 min as the rider's; the planner re-plans and presents the proposal, and tells the rider the meal moved off the lake to Pałac w Ostroszowicach (5 min, `stop_time_below_effort_floor`) rather than asking it as a new question | high | code: the request version; the model grader: the reply |
+
+     The re-plan case rests on slice 9d #27, a rule question: if 9d keeps the
+     meal on the stop the rider lengthened, or the comparison names where it
+     moved, the expected reply changes and the case does not, since what it
+     tests is that a re-plan is read against the rider's earlier answers. Its
+     label names the rule in force when it runs.
+   - **Not run in the draft** (owner, 2026-11-26): § *The worked example*'s
+     second case duplicates the first decision at a later step; task 3a's two
+     (`tests/fixtures/trials/`) test a rule followed, unknown never "none",
+     rather than a judgement, and are kept as fixtures for when the skill's
+     handling of unknowns changes.
+   - **What generalises is the harness**: the cut, the restart summary, the
+     sandboxed runner, the trial file with its labels, the grader's report. A
+     case is added as a trial file on it.
    - Every case gives absolute dates; each trial records the model, the
-     instruction revision and the package version, and a model change starts
-     a new baseline (owner, 2026-11-24).
+     instruction revision, the restart summary's revision and the package
+     version, and a model change starts a new baseline (owner, 2026-11-24).
    - **A model grader: draft, trusted only so far** (owner, 2026-11-25). One
      simple example of grading by a model's judgement where no code assertion
-     can: whether the rider's stated interests are considered in the
-     candidates selected, and the quality case's S-10. It is reported beside
-     task 1's properties and fails nothing. It is not trusted until it has been
-     run against plans the owner ranked, known-good and deliberately bad
-     (testing § 4).
-
-   *Done when* each runs from one command outside this repository's Claude
-   project, first attempts recorded, in as many trials as the checkpoint set.
-9. **Smoke: draft.** One short scenario with the whole workflow, graded by
-   task 1: the slice's closing run, driven by the owner; a checklist for the
-   owner's driven runs holding § *Run checks carried from slice 8c*; and a
-   small live check of known answers.
-   - It is not regression, which stays offline on recordings, and it blocks
-     no change (owner, 2026-11-24). It runs under the `network` marker, inside
-     task 2's re-record command, before a fresh recording is kept: a
-     recording that misses a known place is not saved, so a bad answer never
-     becomes the baseline regression trusts. A recording cannot show that an
-     answer was wrong; only a place known independently can.
-   - Its probes are places the rider named in route 1's 0.31.0 run, spread
-     over the route so a query cut at either end is seen: Bardo (start),
-     Przełęcz Wilcza (km 10.5, if discovery queries passes), Twierdza Srebrna
-     Góra (km 19.6), Jezioro Bielawskie (km 40.7), Świdnica (end). A probe is
-     never chosen from a tool's output.
-   *Done when* one run is graded without reading it, the probes run from one
-   command, and each carried check is a case at the level its row names, a
-   checklist line where only a driven run can show it, or dropped with a
-   reason.
+     can: the interests case's S-10 and the re-plan case's reply. It is
+     reported beside task 1's properties and fails nothing. It is not trusted
+     until it has been run against plans the owner ranked, known-good and
+     deliberately bad (testing § 4).
+   *Done when* each case runs from one command outside this repository's
+   Claude project, first attempts recorded with their tokens and time, in as
+   many trials as the checkpoint set.
+9. **Smoke: draft** (owner, 2026-11-26). The planner against a rider model,
+   the whole workflow live, to replace part of the owner's driven runs. It is
+   not regression, which stays offline on recordings, and it blocks no change
+   (owner, 2026-11-24).
+   - **A scenario file** holds the request and the track; a rider brief, what
+     the rider knows to answer the planner's questions with; turning points
+     («after plan v1, change speed to 21 km/h»); expectations («Przełęcz
+     Wilcza is in the plan; if it is missing, complain»); and a stop
+     condition, a turn cap and a budget.
+   - **The rider model** is a plain model call given the brief and the
+     dialogue so far. The SDK runner of task 8 passes its replies to the
+     planner and writes the dialogue.
+   - **The rider model is checked offline first**: given the planner's
+     messages from the recorded transcripts (route 1's 0.31.0 run, route 2),
+     its answers are compared with the owner's. No planner and no network, so
+     the brief is cheap to iterate.
+   - **Graded** by task 1's properties and the scenario's expectations, read
+     from the run's documents, without reading the run.
+   - **The draft is one simple scenario**, kept short to keep the first cost
+     low until its value is seen; a scenario's cost is its own, measured per
+     run with its time.
+   - **The carried checks** (§ *Run checks carried from slice 8c*) become a
+     scenario's expectations or a property where they can; a check that is
+     neither stays a line on a checklist for the owner's driven runs, or is
+     dropped with a reason.
+   - **The live probes, a recording guard.** A small check of known answers,
+     run under the `network` marker inside task 2's re-record command before a
+     fresh recording is kept: a recording that misses a known place is not
+     saved, so a bad answer never becomes the baseline regression trusts. A
+     recording cannot show that an answer was wrong; only a place known
+     independently can. Its probes are places the rider named in route 1's
+     0.31.0 run, spread over the route so a query cut at either end is seen:
+     Bardo (start), Przełęcz Wilcza (km 10.5, if discovery queries passes),
+     Twierdza Srebrna Góra (km 19.6), Jezioro Bielawskie (km 40.7), Świdnica
+     (end). A probe is never chosen from a tool's output.
+   - The owner's own driven run stays the slice's closing sanity check; the
+     rider model is not trusted until its offline check agrees.
+   *Done when* the scenario runs from one command and is graded without
+   reading it, the rider model's offline check runs from one command, the
+   probes run from one command, and each carried check is an expectation, a
+   property, a checklist line, or dropped with a reason.
 10. **The testing approach completed around the levels.** Split into
     docs/development/testing/ on 2026-11-24, before task 1, so each task
     writes its own section file: the index holds § 1–3 and the table from
     each § to its file. Each task adds or rewrites its section as it lands.
     *Done when* each level has its command, a worked example, what its failure
-    means and how a case is added, and nothing built is still marked *not
-    built*.
+    means and how a case is added, nothing built is still marked *not
+    built*, and the whole directory has been read for contradictions, stale
+    marks and a term used two ways, each found fixed or listed (owner,
+    2026-11-26).
 
 ## Before the close
 
@@ -1043,8 +1107,7 @@ same kind of moment: the rider's «1. 30min» raising the lake stop from 20 to
 |---|---|---|
 | L0 | a rest folded into a rider's 10-min stop leaves 10 | the rule is implemented (slice 8e task 4) |
 | L1 | an authored variant of route 1's scenario: a rest mark on a rider's 10-min stop, and the proposal has 10 | no other step overrides it |
-| L2a, case 1 | from the state before «1. 30min», that message | the lake's 30 min is recorded as the rider's in the next request version |
-| L2a, case 2 | from the saved plan, an authored message changing one stop's minutes | the change is a request version before the close, or asked about if unclear |
+| L2a | from the state before «1. 30min», that message | the lake's 30 min is recorded as the rider's in the next request version |
 | L2b | none | not every fault has a case at every level |
 | L3 | a correction in a live run | it holds with real research and handoffs |
 
