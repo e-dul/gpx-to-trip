@@ -115,6 +115,106 @@ Try it on the recorded runs before trusting it: a property that fails a sound
 run reads the documents wrongly (`ids_resolve` first did, on the backups'
 citations).
 
+### The run benchmark
+
+The measure grader as one step: a scenario's replay and, where one exists,
+the session of the run it was recorded from, written as a record of figures
+and compared with the previous one, the scenario's tracked `benchmark.json`
+(slice 9 task 5):
+
+```bash
+uv run python scripts/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl [--run-id <run>]] [--write-baseline]
+```
+
+- **What it records.** Every field of `benchmark.json` is a row of the table
+  below, named by the path a difference prints. Bytes are UTF-8 bytes; tokens
+  are the API's own counts, except where the row says bytes / 4.
+- **Where time is read.** Three sources, each for what only it shows. The
+  replay's durations are the code's own time with no network: where a command
+  got slower. The recorded run's event log is each command's time as the rider
+  waited for it, network included, and each worker's time from its brief to
+  its result, with no transcript needed. The transcript splits each agent's
+  wall time into model, tools and idle; its tool time holds approval waits and
+  misses calls sent to the background, so a command's time is the event log's.
+- **The replay's noise.** The replay runs three times and keeps each command's
+  fastest durations. A byte figure within 64 bytes, or a duration within 50 ms
+  or a quarter, is not reported: timestamps change width between replays, and
+  the machine's load moved one replay's `find-places-along-route` by 37%. The
+  bytes of the run's own record, which hold its durations, are left out.
+- **What fails.** Nothing: every difference is reported (§ 4). Exit 3 where the
+  replay itself did not hold, as `replay_scenario.py`.
+- **When it is run.** At a slice's close, and before and after a change meant to
+  move a figure. `--write-baseline` replaces the record, a reviewed change
+  (§ 8); a section not measured this time, the session usually, is kept.
+- **The session.** Read from a private transcript that expires, so the
+  record keeps its figures and no test reads one. Its `--run` span runs from
+  the rider message that starts the run to the turn calling its `close-run`,
+  so development in the same session is left out; a worker is kept where its
+  transcript names the run.
+- **Worked example.** `tests/scripts/test_run_benchmark.py` pads
+  `inspect-route`'s response by 4 KB in route 1's replay, and the record shows
+  that command's response bytes and the total moved.
+- **Adding a case.** Any scenario: run it with `--write-baseline`, with
+  `--recorded` where its run is still in `runs/`, and with `--session` where
+  its transcript is.
+
+**The record's fields.** `<command>`, `<layer>`, `<code>`, `<property>`,
+`<agent>`, `<class>`, `<source>` and `<status>` stand for one key each; `[]`
+for each item of a list.
+
+| Path | Is |
+|---|---|
+| `/format` | the record's format, 1 |
+| `/replay/package` | the package version that replayed the scenario (`gpx_to_trip.__version__`) |
+| `/replay/files` | every file in the replayed run's folder, its own record included |
+| `/replay/bytes` | the sum of `/replay/layers/<layer>/bytes` |
+| `/replay/response_bytes` | the sum of `/replay/commands/<command>/response_bytes` |
+| `/replay/duration_ms` | the fastest replay's summed `duration_ms` over all calls |
+| `/replay/layers/<layer>/files` | the files of one data layer, by `scripts/run_stats.py`'s `LAYERS` patterns on the run-relative path; the run's own record (`events.jsonl`, `manifest.json`, `notes.md`) is not a row |
+| `/replay/layers/<layer>/bytes` | those files' sizes on disk |
+| `/replay/commands/<command>/calls` | the event log's `tool_call` events of that command, refused calls included |
+| `/replay/commands/<command>/statuses/<status>` | those calls by the envelope's `status` (`ok`, `warning`, `error`) |
+| `/replay/commands/<command>/response_bytes` | the sum of those events' `response_bytes`: the JSON envelope the call printed, as the package logs it |
+| `/replay/commands/<command>/largest_response` | the largest of them |
+| `/replay/commands/<command>/duration_ms` | the sum of those events' `duration_ms`, the time inside the command as the package logs it, in the fastest of the three replays |
+| `/replay/commands/<command>/longest_ms` | the longest single call, in the fastest replay |
+| `/replay/issue_codes/<code>` | how many issues of that code all calls returned, one per issue |
+| `/replay/overpass/queries` | the event log's `overpass_query` events |
+| `/replay/overpass/cached` | those answered from the cache (`cached` true) |
+| `/graders/<property>` | the property's outcome on the replayed run: `pass`, `warn`, `fail`, `skip`, `xfail` (§ 4, *The shared graders*) |
+| `/recorded/run` | the recorded run's folder name, read from a scratch copy |
+| `/recorded/package` | its manifest's `tool_version` |
+| `/recorded/duration_ms` | the sum of `/recorded/commands/<command>/duration_ms` |
+| `/recorded/commands/<command>/calls` | its event log's `tool_call` events of that command before the first `run_closed` |
+| `/recorded/commands/<command>/duration_ms` | the sum of their `duration_ms`: the command's time, network and retries included, as the run had it |
+| `/recorded/commands/<command>/longest_ms` | the longest of them |
+| `/recorded/workers/<agent>/seconds` | a brief's manifest `written_at` to the first worker result written from it (`derived_from`), refused attempts and repairs included, and the coordinator's delay in saving it; null where none was written before the close. Named as `/session/agents/<agent>`, in brief order |
+| `/session/run` | the run the transcript was narrowed to |
+| `/session/agents/<agent>` | `coordinator`, or a worker by its agent type; a type's second worker in launch order is `<type> 2` |
+| `/session/agents/<agent>/turns` | the API calls in the run's span: assistant records with usage, one per message id |
+| `/session/agents/<agent>/first_context_tokens` | the first turn's context: its input, cache read and cache write tokens |
+| `/session/agents/<agent>/peak_context_tokens` | the largest turn's context, counted the same way |
+| `/session/agents/<agent>/input_tokens` | the sum over turns of `input_tokens`: input not read from or written to the cache |
+| `/session/agents/<agent>/cache_read_tokens` | the sum over turns of `cache_read_input_tokens` |
+| `/session/agents/<agent>/cache_write_tokens` | the sum over turns of `cache_creation_input_tokens` |
+| `/session/agents/<agent>/output_tokens` | the sum over turns of `output_tokens`, thinking included; each message id's last record |
+| `/session/agents/<agent>/elapsed_s` | seconds from the span's first timestamped record to its last: `model_s` + `tool_s` + `idle_s` |
+| `/session/agents/<agent>/model_s` | the gaps between records while neither a call nor the rider was awaited: requests in flight |
+| `/session/agents/<agent>/tool_s` | the gaps while a call awaited its result: running it, and in an interactive session the wait for the rider's approval; a call sent to the background counts until it returns |
+| `/session/agents/<agent>/idle_s` | the gaps after a turn ended (`end_turn`) until the next user record that is no tool result: the rider's message, a worker's hand-back, a notification |
+| `/session/agents/<agent>/calls` | tool calls with a result, each counted once |
+| `/session/agents/<agent>/result_bytes` | the sum of those results' text |
+| `/session/agents/<agent>/by_class/<class>/calls` | those calls by what they were: `tool <command>` (` (piped)` where its output went through a pipe), `read: run file`, `read: runtime document` (`.claude/`, `docs/trip-planning/`), `read: code`, `read: development document`, `web`, `edit`, `write`, `other` (a shell call naming none of these), or the tool's own name |
+| `/session/agents/<agent>/by_class/<class>/bytes` | their results' bytes |
+| `/session/agents/<agent>/by_class/<class>/seconds` | their share of `tool_s`: calls of one turn are taken to run in order, each from the previous result to its own |
+| `/session/agents/<agent>/first_call/context_tokens` | the same as `first_context_tokens` |
+| `/session/agents/<agent>/first_call/sources/<source>/bytes` | what one source put into the first turn: `development instructions`, the `CLAUDE.md` text as the harness rendered it (0 for a worker, which omits it); `skill`, `SKILL.md`'s body for the coordinator, the agent definition for a worker; `message`, the rider's words (a `/plan-trip` call's arguments) or the worker's prompt line; null for `harness`, and where a source was not found |
+| `/session/agents/<agent>/first_call/sources/<source>/tokens` | bytes / 4, rounded; for `harness`, the first turn's context less the others' tokens: the system prompt, tool definitions and listings |
+| `/session/agents/<agent>/first_call/read[]/turn` | a call of turns 1 to 3 that read a runtime document: the turn that made it |
+| `/session/agents/<agent>/first_call/read[]/paths` | every path the call named, runtime or not |
+| `/session/agents/<agent>/first_call/read[]/bytes` | the call's whole result |
+| `/session/agents/<agent>/first_call/context_after` | the context at turn 4, counted as `first_context_tokens`; null where there were fewer turns |
+
 Checks come in three kinds, kept apart:
 
 1. **Derived from the specification**: reusable and mostly deterministic.

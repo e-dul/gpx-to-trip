@@ -107,6 +107,7 @@ class Command:
     response_bytes: int = 0
     largest_response: int = 0
     duration_ms: float = 0.0
+    longest_ms: float = 0.0
 
 
 @dataclass
@@ -190,7 +191,9 @@ def run_stats(run_dir: Path) -> RunStats:
         size = int(event.get("response_bytes") or 0)
         command.response_bytes += size
         command.largest_response = max(command.largest_response, size)
-        command.duration_ms += float(event.get("duration_ms") or 0.0)
+        duration = float(event.get("duration_ms") or 0.0)
+        command.duration_ms += duration
+        command.longest_ms = max(command.longest_ms, duration)
         issues.update(event.get("issue_codes") or [])
 
     return RunStats(

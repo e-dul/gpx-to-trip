@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25).** The open
+**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), task 5 (2026-11-26).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -638,6 +638,73 @@ on both versions, none accepted:
    *Done when* one command writes a record the next compares against, a
    deliberately larger response shows as a difference, and the baseline of
    task 3's runs is kept.
+
+   *Built 2026-11-26* (0.32.6, a patch: scripts, tests and fixtures; testing § 4,
+   *The run benchmark*, whose table defines every field of the record):
+   `scripts/run_benchmark.py`, `tests/fixtures/scenarios/route-1/benchmark.json`
+   and `route-2/benchmark.json` (10 KB each, with both sessions),
+   `tests/scripts/test_run_benchmark.py`; 4 s of the suite. Padding
+   `inspect-route`'s response by 4 KB in route 1's replay shows as that
+   command's response bytes and the total. Three replays in a row show no
+   difference. `transcript_stats --run` now narrows turns and tokens, from the
+   rider message that starts the run to the turn calling its `close-run`, as
+   slice 9c's § *Tokens* recomputed them by hand, and keeps only the workers
+   naming the run. Route 1's coordinator went from 166 turns to 85 (peak
+   context 330.8k to 193.4k, output 116.3k to 59.7k); route 2's from 103 to 73
+   (256.8k to 192.5k, 80.0k to 55.9k).
+
+   | First call, tokens | Route 1 | Route 2 | sights | services |
+   |---|---|---|---|---|
+   | total | 50,859 | 53,993 | 5,727 / 5,724 | 5,002 / 4,999 |
+   | harness (the rest) | 39,261 | 42,551 | 4,054 / 4,050 | 3,863 / 3,859 |
+   | development instructions (`CLAUDE.md`) | 144 | 144 | 0 | 0 |
+   | skill (`SKILL.md`; a worker's definition) | 11,306 | 11,228 | 1,647 | 1,112 |
+   | message | 148 | 70 | 26 / 27 | 27 / 28 |
+   | context at turn 4 | 57,723 | 64,348 | 32,670 / 36,603 | 18,778 / 29,294 |
+
+   Workers' cells are route 1 / route 2. Turns 1 to 3 read
+   `procedure/index.md` (with a `grep` of `docs/vision.md` in the same call,
+   10.1 and 9.5 KB) in the coordinator, and `research-worker.md` (17.3 KB) and
+   `source-records.md` (3.1 KB) in each worker.
+   *Decided while building* (overrule any):
+
+   1. The replay runs in `/tmp/run-benchmark-XXXXXXXX`, not `$TMPDIR`: the
+      run's documents and responses hold their own paths, so a longer work
+      path read as larger responses (route 1: 273.2 against 275.5 KB).
+   2. The bytes of the run's own record (`events.jsonl`, `manifest.json`,
+      `notes.md`) are left out, since they hold durations; a byte figure moving
+      by 64 bytes or less is not reported: `elapsed_since_plan_s` moved route
+      2's `save-worker-result` by 1 byte between identical replays.
+   3. The harness's tokens are the first call's total less the other sources'
+      bytes / 4, so the split adds up; its bytes are not measured.
+   4. A read in turns 1 to 3 is kept per call with every path the call named,
+      since one shell call returns several files in one result.
+   5. Only route 1 and route 2 hold a record; any scenario gets one by
+      `--write-baseline`.
+   6. A turn's usage is its message id's last record, and a type's second
+      worker is numbered in launch order, not by file name.
+   7. Time (owner, 2026-11-26: which tools take the most time, and the
+      workers' rough elapsed time, e.g. under 9a), from three sources. A
+      command's time is the recorded run's event log (`--recorded`, read from
+      a copy), not the transcript: route 1's `save-plan` is 0.02 s in the log
+      and 120 s in the transcript (the approval wait), its
+      `prefetch-references` 78.3 s in the log and 3.7 s in the transcript (sent
+      to the background). A worker's time is its brief's `written_at` to the
+      first result written from it, which needs no transcript (route 1: 320.9
+      and 63.8 s, against the transcript's 309.6 and 51.7). The transcript
+      splits each agent's wall time into model, tools and idle.
+   8. The replay runs three times and keeps each command's fastest durations;
+      a duration within 50 ms or a quarter is not reported. One replay had
+      moved `find-places-along-route` by 37%; six measures in a row since show
+      no difference. A measure takes 16 s; the suite's test replays once.
+
+   | Time | Route 1 | Route 2 |
+   |---|---|---|
+   | recorded: all commands | 82.2 s (`prefetch-references` 78.3) | 46.4 s (43.4) |
+   | replay: all commands, offline | 4.0 s (`find-places-along-route` 3.0) | 3.1 s (2.2) |
+   | coordinator: wall / model / tools / idle | 31.6 / 12.9 / 3.7 / 15.0 min | 29.3 / 11.0 / 1.9 / 16.4 min |
+   | sights: recorded / transcript | 320.9 / 309.6 s (web 40.1) | 156.5 / 145.3 s |
+   | services: recorded / transcript | 63.8 / 51.7 s | 101.2 / 82.3 s (a refused result repaired) |
 6. **Worker benchmark, over recorded traces: delivered.** The measures of § *A
    benchmark for the research workers*, computed by a script.
    *Done when* the workers of task 3's runs (the 0.31.0 rows in that section)

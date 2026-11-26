@@ -41,6 +41,7 @@ uv run python scripts/state_summary.py   # package snapshot, untracked
 uv run python scripts/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
 uv run python scripts/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
 uv run python scripts/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
+uv run python scripts/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
 ```
 
 If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH
