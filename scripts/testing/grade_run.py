@@ -1,6 +1,6 @@
 """The shared graders: properties a run's documents must hold, whatever wrote them.
 
-    uv run python scripts/grade_run.py RUN [--record driven|trial] [--dialogue PATH]
+    uv run python scripts/testing/grade_run.py RUN [--record driven|trial] [--dialogue PATH]
         [--scenario SCENARIO.json] [--json]
 
 Testing § 4. A state and trace grader: it reads a run's documents, its event

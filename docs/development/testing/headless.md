@@ -74,7 +74,7 @@ an empty brief peaks at about 15k, `research-worker.md` (17.3 KB) most of it.
   worker's path hook ran is shown by an environment probe: a
   `sitecustomize.py` on `PYTHONPATH` that logs every Python process, the
   hook's included (testing § 12).
-- **`scripts/transcript_stats.py`** reads a headless session as it reads an
+- **`scripts/measure/transcript_stats.py`** reads a headless session as it reads an
   interactive one.
 
 ### The scripts

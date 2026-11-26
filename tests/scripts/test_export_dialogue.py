@@ -1,4 +1,4 @@
-"""D-97: the dialogue export the skill runs before a close (scripts/export_dialogue.py).
+"""D-97: the dialogue export the skill runs before a close (scripts/runtime/export_dialogue.py).
 
 Read as a module, on small transcripts built in a temporary directory. The
 export is a record and gates nothing: whether the rider had a turn on the last
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from helpers.paths import REPO_ROOT
 
-SCRIPT = REPO_ROOT / "scripts" / "export_dialogue.py"
+SCRIPT = REPO_ROOT / "scripts" / "runtime" / "export_dialogue.py"
 _spec = importlib.util.spec_from_file_location("export_dialogue", SCRIPT)
 export = importlib.util.module_from_spec(_spec)
 sys.modules["export_dialogue"] = export

@@ -1,6 +1,6 @@
 """What a run holds and what its calls returned, per data layer, across runs.
 
-    uv run python scripts/run_stats.py RUN [RUN ...] [--json] [--files]
+    uv run python scripts/measure/run_stats.py RUN [RUN ...] [--json] [--files]
 
 A development script, not a package command: the runtime agent has no use for
 it. It reads only what a run records -- its files, `manifest.json` and
@@ -18,7 +18,7 @@ it. It reads only what a run records -- its files, `manifest.json` and
   `derived_from`: what the tools read. What the coordinator or a worker read
   is not in the run -- the event log records tool calls, not an agent's file
   reads -- so it is reported as unknown rather than guessed;
-  `scripts/transcript_stats.py` reads it from the harness transcript.
+  `scripts/measure/transcript_stats.py` reads it from the harness transcript.
 - **Calls.** Per command, from the event log: calls, statuses, total and
   largest response bytes (what each call put into the caller's context),
   duration; then the recurring issue codes, and the Overpass queries with how

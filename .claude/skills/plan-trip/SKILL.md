@@ -756,7 +756,7 @@ saying where it stopped (procedure § Working notes).
 First keep the session's dialogue in the run, then close, in two calls:
 
 ```bash
-uv run python scripts/export_dialogue.py <run>
+uv run python scripts/runtime/export_dialogue.py <run>
 uv run gpx-to-trip close-run --run <run> --status complete
 ```
 

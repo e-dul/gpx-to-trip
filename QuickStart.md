@@ -64,7 +64,7 @@ models, the checks and the subcommands — for a review or a session, written to
 the untracked `docs/generated/state.md`:
 
 ```bash
-uv run python scripts/state_summary.py
+uv run python scripts/repo/state_summary.py
 ```
 
 ## Commands
@@ -116,8 +116,8 @@ Not part of the suite, and not run by accident: these reach third-party
 services.
 
 ```bash
-uv run python scripts/bench_endpoints.py --dry-run   # build the queries, send nothing
-uv run python scripts/bench_endpoints.py             # 6 requests, 2 s apart
+uv run python scripts/measure/bench_endpoints.py --dry-run   # build the queries, send nothing
+uv run python scripts/measure/bench_endpoints.py             # 6 requests, 2 s apart
 ```
 
 Compares Overpass instances on what each says about itself (data timestamp,
@@ -133,7 +133,7 @@ bench does not apply the package's 1200 m query floor (D-52).
 Name the category's own radius too to keep a baseline:
 
 ```bash
-uv run python scripts/bench_endpoints.py --endpoint https://ovp.dresel.systems/api/interpreter \
+uv run python scripts/measure/bench_endpoints.py --endpoint https://ovp.dresel.systems/api/interpreter \
     --category water --radius water=400 --radius water=1000 --repeats 3
 ```
 

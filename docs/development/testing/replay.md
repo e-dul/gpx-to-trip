@@ -17,7 +17,7 @@ step's input beside it, and the recordings its requests are answered from
 alone with its report:
 
 ```bash
-uv run python scripts/replay_scenario.py tests/fixtures/scenarios/<id> [--baseline] [--against runs/<run>]
+uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [--baseline] [--against runs/<run>]
 ```
 
 - **What fails.** A step whose status is not the recorded one, a step that
@@ -27,14 +27,19 @@ uv run python scripts/replay_scenario.py tests/fixtures/scenarios/<id> [--baseli
   first.
 - **What is reported.** The difference from the scenario's `baseline.json`,
   figures only: what a change moved, never failed (owner, 2026-11-22).
-  `--write-baseline` replaces it, a reviewed change (§ 8).
+  `--write-baseline` replaces it, a reviewed change (§ 8). At the end of the
+  session, the slowest commands over every replay and dry run: each command's
+  total `duration_ms`, its share and its longest call with the scenario that
+  made it. Every one is a command a planning run calls, answered offline, so
+  it is the code's own time; it fails nothing, and is where a bottleneck shows
+  first (`find-places-along-route` was 77% on 2026-11-26).
 - **Worked example.** Undoing the rule that a rider's stated minutes stand
   makes route 1's request v2 propose no variant within the 16:40 finish: steps
   41, 42 and 49 fail on route 1's own recorded input.
-- **Adding a case.** From a run: `uv run python scripts/extract_scenario.py
+- **Adding a case.** From a run: `uv run python scripts/testing/extract_scenario.py
   runs/<run> --out tests/fixtures/scenarios/<id> --recordings
   tests/fixtures/recordings/<route>`, the recordings first made by
-  `scripts/record_responses.py` (D-100), then `--against runs/<run>` until every
+  `scripts/testing/record_responses.py` (D-100), then `--against runs/<run>` until every
   difference is explained, then `--write-baseline`. An authored case is a
   `script.json` whose `base` names another's: its steps run after the base's,
   each with the status and `must` its rule gives, and its own inputs beside it.
@@ -45,7 +50,7 @@ uv run python scripts/replay_scenario.py tests/fixtures/scenarios/<id> [--baseli
   `route-1-discovery-faults`, `route-1-research-faults` and
   `route-1-nothing-retrieved` hold one case per kind of incomplete data.
   The owner approves a fixture holding their words before its first commit.
-- **Variants.** For a fault no recorded input holds, `scripts/derive_variants.py`
+- **Variants.** For a fault no recorded input holds, `scripts/testing/derive_variants.py`
   derives route 1's track along one axis each, the same every time, and an
   authored scenario replays it (`route-1-elevation-missing`,
   `route-1-sparse-points`, `route-1-two-stops-one-place`); `--check` fails on
@@ -63,7 +68,7 @@ readings of its stop lines and a research order. `uv run pytest` runs every one
 (`tests/scenarios/test_dry_runs.py`), and one runs alone with its report:
 
 ```bash
-uv run python scripts/dry_run.py tests/fixtures/dry-runs/<id>.json [--case ID] [--json]
+uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--case ID] [--json]
 ```
 
 - **What it decides for the run.** The request file is the rider's words, every
@@ -92,7 +97,7 @@ uv run python scripts/dry_run.py tests/fixtures/dry-runs/<id>.json [--case ID] [
   tag group every so many km, served as recordings of the queries the command
   itself sends, so its retry and parsing run; or `--live --keep DIR` for a new
   route: the first case queries the endpoint with the cache off and its
-  answers are kept as recordings (`scripts/record_responses.py`), which the
+  answers are kept as recordings (`scripts/testing/record_responses.py`), which the
   other cases read, and the file then names them: live once (`network`).
 - **Worked example.** `multi-day.json` drives `example/multi-day.gpx` over
   synthetic places: two 90-minute stops and 6.5 h days leave 3 splits that meet
@@ -127,7 +132,7 @@ The method:
    would also record: a scratch script loads the run's documents, calls the
    function and prints each outcome.
 5. **Run discovery from recordings** (D-100): make them from the run
-   (`uv run python scripts/record_responses.py runs/<id> --out <scratch>/rec`)
+   (`uv run python scripts/testing/record_responses.py runs/<id> --out <scratch>/rec`)
    and set `GPX_TO_TRIP_RECORDINGS=<scratch>/rec` for the call; a query they
    do not hold is `recording_missing` and nothing is sent. It runs in a fresh
    `new-run --runs-dir <scratch>/replay/runs`, with the recorded request record

@@ -1,6 +1,6 @@
 """Route 1's variants for the L1 regression: its track edited along one axis each.
 
-    uv run python scripts/derive_variants.py [--check]
+    uv run python scripts/testing/derive_variants.py [--check]
 
 Testing § 6. The recorded scenarios cannot show a fault their inputs lack, so
 each variant is derived from route 1's track, the same way every time, and
@@ -36,7 +36,7 @@ from pathlib import Path
 
 from gpx_to_trip.geo import Point, haversine_m
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 TRACK = REPO / "example" / "single-day.gpx"
 SCENARIOS = REPO / "tests" / "fixtures" / "scenarios"
 REQUEST = SCENARIOS / "route-1" / "inputs" / "005-request-v1.json"
@@ -160,7 +160,7 @@ def sparse_recordings(track: Path, request: dict) -> dict[str, str]:
             body = json.dumps(
                 {
                     "version": 0.6,
-                    "generator": "scripts/derive_variants.py, from route 1's recordings",
+                    "generator": "scripts/testing/derive_variants.py, from route 1's recordings",
                     "osm3s": {
                         "timestamp_osm_base": AUTHORED_AT,
                         "copyright": "The data included in this document is from "
@@ -181,7 +181,7 @@ def sparse_recordings(track: Path, request: dict) -> dict[str, str]:
                 query.query,
                 [attempt] * (1 if elements else 2),
                 AUTHORED_AT,
-                "authored: route 1's recorded places this query selects (scripts/derive_variants.py)",
+                "authored: route 1's recorded places this query selects (scripts/testing/derive_variants.py)",
             )
             out[recording_name("overpass", query.query)] = json.dumps(document, ensure_ascii=False)
     return out

@@ -18,7 +18,7 @@ from gpx_to_trip import overpass, prefetch
 from gpx_to_trip.result import Result
 
 _spec = importlib.util.spec_from_file_location(
-    "run_benchmark", REPO_ROOT / "scripts" / "run_benchmark.py"
+    "run_benchmark", REPO_ROOT / "scripts" / "measure" / "run_benchmark.py"
 )
 run_benchmark = importlib.util.module_from_spec(_spec)
 sys.modules["run_benchmark"] = run_benchmark

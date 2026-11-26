@@ -279,7 +279,7 @@ kilometres already says which they are.
 - **Left out:** tool calls and results, thinking, workers, task notifications,
   worker hand-backs and harness blocks. The event log holds the calls (D-06a).
 - **When:** written before `close-run --status complete`, by a logging tool
-  the skill runs (`scripts/export_dialogue.py`), and replaced where it runs
+  the skill runs (`scripts/runtime/export_dialogue.py`), and replaced where it runs
   again. For a session that ended without a close, the same tool run by hand:
   into the run while it is open, beside it as `<run>-dialogue.jsonl` once
   closed (D-47), never replacing that file.

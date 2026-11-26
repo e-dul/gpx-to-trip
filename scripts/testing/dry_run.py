@@ -1,6 +1,6 @@
 """A dry run: task 3's chain over a track or request no scenario holds, no model.
 
-    uv run python scripts/dry_run.py tests/fixtures/dry-runs/ID.json [--work DIR]
+    uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/ID.json [--work DIR]
         [--live --keep DIR] [--case ID ...] [--json]
 
 Testing § 6. Where a scenario replays what a run did, a dry run makes up the
@@ -27,7 +27,7 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   never what research finds;
 - the figures (`figures`): per figure, its value on this run and whether the
   run exercised it. Whether it *held* is the owner's;
-- the shared graders (`scripts/grade_run.py`), reported.
+- the shared graders (`scripts/testing/grade_run.py`), reported.
 
 Then, over every case, the gaps: each warning or refusal a command returned,
 by command and code, with the first case and input that drew it. A gap the
@@ -40,7 +40,7 @@ Discovery (`discovery`) is answered from `recordings`, folders of them
 recordings of the very queries the command sends, so the command, its retry
 and its parsing run. `--live` queries the endpoint for the first case
 (`--no-cache`) and keeps its answers as recordings in `--keep`
-(`scripts/record_responses.py`), which the other cases and every later dry
+(`scripts/testing/record_responses.py`), which the other cases and every later dry
 run read: live once.
 
 Exit codes: 0 every case ran to its report or to a refusal, and every judged
@@ -78,7 +78,7 @@ from gpx_to_trip.route_table import route_view
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.stages import MAX_DAY_COUNTS, _ends, _variant, overnight_areas
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1
 RESEARCH_ORDERS = ("day-by-day", "staged", "last-day")
 # The research topics a plan delegates, as the procedure's §5 names them.
@@ -96,15 +96,18 @@ ASSUMPTION = (
 SYNTHETIC_AT = "2026-11-25T00:00:00+00:00"
 
 
-def _sibling(name: str):
-    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+def _script(path: str):
+    """Another script, by its path under `scripts/` without `.py`."""
+    name = path.rsplit("/", 1)[-1]
+    file = Path(__file__).resolve().parents[1] / f"{path}.py"
+    spec = importlib.util.spec_from_file_location(name, file)
     module = importlib.util.module_from_spec(spec)
     sys.modules.setdefault(name, module)
     spec.loader.exec_module(module)
     return sys.modules[name]
 
 
-grade_run = _sibling("grade_run")
+grade_run = _script("testing/grade_run")
 
 
 # --- the file ------------------------------------------------------------------------
@@ -215,7 +218,7 @@ def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float)
             body = json.dumps(
                 {
                     "version": 0.6,
-                    "generator": "scripts/dry_run.py, synthetic",
+                    "generator": "scripts/testing/dry_run.py, synthetic",
                     "osm3s": {"timestamp_osm_base": SYNTHETIC_AT},
                     "elements": elements,
                 }
@@ -231,7 +234,7 @@ def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float)
                 query.query,
                 [attempt] * (1 if elements else 2),
                 SYNTHETIC_AT,
-                f"synthetic: one place per group every {every_km:g} km (scripts/dry_run.py)",
+                f"synthetic: one place per group every {every_km:g} km (scripts/testing/dry_run.py)",
             )
             path = out / recording_name("overpass", query.query)
             path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
@@ -831,7 +834,7 @@ def dry_run(
             chain = run_case(spec, case, work / case["id"], discovery)
             if discovery.get("live"):
                 # Live once: the first case's answers are what every later one reads.
-                record_responses = _sibling("record_responses")
+                record_responses = _script("testing/record_responses")
                 keep = keep or work / "kept"
                 with contextlib.redirect_stdout(io.StringIO()):
                     record_responses.main([chain.run, "--out", str(keep)])

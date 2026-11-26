@@ -1,4 +1,4 @@
-"""scripts/sweep.py: the relations it counts, and the accepted one held on the package.
+"""scripts/testing/sweep.py: the relations it counts, and the accepted one held on the package.
 
 The sweep's report on two versions is the script's; here the relations are
 checked against cases built by hand, and the accepted relation is run on the
@@ -13,7 +13,9 @@ import sys
 import pytest
 from helpers.paths import REPO_ROOT
 
-_spec = importlib.util.spec_from_file_location("sweep", REPO_ROOT / "scripts" / "sweep.py")
+_spec = importlib.util.spec_from_file_location(
+    "sweep", REPO_ROOT / "scripts" / "testing" / "sweep.py"
+)
 sweep = importlib.util.module_from_spec(_spec)
 sys.modules["sweep"] = sweep
 _spec.loader.exec_module(sweep)

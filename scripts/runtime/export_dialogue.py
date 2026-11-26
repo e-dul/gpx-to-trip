@@ -1,6 +1,6 @@
 """A run's rider and planner dialogue, from the harness transcript, written into the run.
 
-    uv run python scripts/export_dialogue.py runs/RUN [--transcript SESSION.jsonl]
+    uv run python scripts/runtime/export_dialogue.py runs/RUN [--transcript SESSION.jsonl]
 
 D-97. A logging tool the skill runs before `close-run`, and by hand for a
 session that ended without a close. It writes
@@ -14,7 +14,7 @@ names another.
 
 Exit codes: 0 written; 1 nothing written, the reason on stderr. The file is a
 record and gates nothing: whether the rider had a turn on the last saved plan
-is a grader's test on it afterwards (`scripts/grade_run.py`, D-98).
+is a grader's test on it afterwards (`scripts/testing/grade_run.py`, D-98).
 
 **The dialogue** is one row per text block, `{ts, role, text}`, verbatim and in
 transcript order, from the last rider message at or before the session's first

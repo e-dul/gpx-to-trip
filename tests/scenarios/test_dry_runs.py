@@ -1,6 +1,6 @@
 """L1 dry run (testing § 6): the chain over a route or request no scenario holds.
 
-Each file in tests/fixtures/dry-runs/ is run once by ``scripts/dry_run.py``,
+Each file in tests/fixtures/dry-runs/ is run once by ``scripts/testing/dry_run.py``,
 offline: route 2 from its recordings, its figures against the judgement of
 2026-11-16 where a figure is unchanged; `example/multi-day.gpx` over synthetic
 places, one case per fault the multi-day probe of 2026-11-22 found. A fault
@@ -18,7 +18,9 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass, prefetch
 
-_spec = importlib.util.spec_from_file_location("dry_run", REPO_ROOT / "scripts" / "dry_run.py")
+_spec = importlib.util.spec_from_file_location(
+    "dry_run", REPO_ROOT / "scripts" / "testing" / "dry_run.py"
+)
 dry_run = importlib.util.module_from_spec(_spec)
 sys.modules["dry_run"] = dry_run
 _spec.loader.exec_module(dry_run)
@@ -40,19 +42,22 @@ def no_network():
     patch.undo()
 
 
-def _report(name: str, tmp_path_factory) -> dict:
+def _report(name: str, tmp_path_factory, command_times) -> dict:
     spec = dry_run.load(DRY_RUNS / f"{name}.json")
-    return dry_run.dry_run(spec, tmp_path_factory.mktemp(name))
+    work = tmp_path_factory.mktemp(name)
+    report = dry_run.dry_run(spec, work)
+    command_times(work, f"dry run {name}")
+    return report
 
 
 @pytest.fixture(scope="module")
-def route_2(tmp_path_factory, no_network) -> dict:
-    return _report("route-2", tmp_path_factory)
+def route_2(tmp_path_factory, no_network, command_times) -> dict:
+    return _report("route-2", tmp_path_factory, command_times)
 
 
 @pytest.fixture(scope="module")
-def multi_day(tmp_path_factory, no_network) -> dict:
-    return _report("multi-day", tmp_path_factory)
+def multi_day(tmp_path_factory, no_network, command_times) -> dict:
+    return _report("multi-day", tmp_path_factory, command_times)
 
 
 def _codes(case: dict, command: str) -> set[str]:

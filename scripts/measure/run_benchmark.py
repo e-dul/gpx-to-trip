@@ -1,6 +1,6 @@
 """The run benchmark: a scenario's replay and its recorded run, measured against the last record.
 
-    uv run python scripts/run_benchmark.py tests/fixtures/scenarios/ID
+    uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/ID
         [--recorded RUN_DIR] [--session SESSION.jsonl [--run-id RUN_ID]]
         [--write-baseline] [--json]
 
@@ -12,15 +12,15 @@ the previous record: every difference is reported, none fails.
 section not measured this time is kept as it was.
 
 - **replay** and **graders**: the scenario replayed offline
-  (`scripts/replay_scenario.py`) in `/tmp/run-benchmark-XXXXXXXX`, a path of
+  (`scripts/testing/replay_scenario.py`) in `/tmp/run-benchmark-XXXXXXXX`, a path of
   one length wherever it is started, since the run's documents and responses
-  hold their own paths; then `scripts/run_stats.py` and `scripts/grade_run.py`
+  hold their own paths; then `scripts/measure/run_stats.py` and `scripts/testing/grade_run.py`
   on the run it wrote, three times, each command's durations the fastest
   replay's. Only here are figures noisy, so only here a byte figure
   within 64 bytes, or a duration within 50 ms or a quarter, is not reported.
 - **recorded**, with `--recorded`: the recorded run's own timing, from a
   scratch copy (testing § 6), its events cut at the first `run_closed`.
-- **session**, with `--session`: `scripts/transcript_stats.py` on the run's
+- **session**, with `--session`: `scripts/measure/transcript_stats.py` on the run's
   transcript, narrowed to `--run-id` (by default the scenario's
   `source.run_id`). Transcripts are private and expire, which is why the
   record keeps the figures; no test reads one.
@@ -63,17 +63,20 @@ REPLAYS = 3
 SECTIONS = ("replay", "graders", "session", "recorded", "workers")
 
 
-def _sibling(name: str):
-    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+def _script(path: str):
+    """Another script, by its path under `scripts/` without `.py`."""
+    name = path.rsplit("/", 1)[-1]
+    file = Path(__file__).resolve().parents[1] / f"{path}.py"
+    spec = importlib.util.spec_from_file_location(name, file)
     module = importlib.util.module_from_spec(spec)
     sys.modules.setdefault(name, module)
     spec.loader.exec_module(module)
     return sys.modules[name]
 
 
-replay_scenario = _sibling("replay_scenario")
-run_stats = _sibling("run_stats")
-transcript_stats = _sibling("transcript_stats")
+replay_scenario = _script("testing/replay_scenario")
+run_stats = _script("measure/run_stats")
+transcript_stats = _script("measure/transcript_stats")
 grade_run = replay_scenario.grade_run
 
 

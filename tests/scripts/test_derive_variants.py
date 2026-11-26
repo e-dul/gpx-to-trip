@@ -1,4 +1,4 @@
-"""scripts/derive_variants.py: each edit along its one axis, and the fixtures it wrote.
+"""scripts/testing/derive_variants.py: each edit along its one axis, and the fixtures it wrote.
 
 The scenarios that replay the variants are tests/scenarios/'s.
 """
@@ -15,7 +15,7 @@ from helpers.paths import REPO_ROOT
 from gpx_to_trip.gpx_io import load_track
 
 _spec = importlib.util.spec_from_file_location(
-    "derive_variants", REPO_ROOT / "scripts" / "derive_variants.py"
+    "derive_variants", REPO_ROOT / "scripts" / "testing" / "derive_variants.py"
 )
 derive_variants = importlib.util.module_from_spec(_spec)
 sys.modules["derive_variants"] = derive_variants

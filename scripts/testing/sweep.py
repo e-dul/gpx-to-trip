@@ -1,6 +1,6 @@
 """A sweep over a rule's inputs: every case, every relation, grouped, for each version.
 
-    uv run python scripts/sweep.py [--case merge|spacing] [--ref REF ...] [--json]
+    uv run python scripts/testing/sweep.py [--case merge|spacing] [--ref REF ...] [--json]
 
 Testing § 4, *A sweep*. A metamorphic test: no expected output, only
 relations between runs of the same code. Both cases sweep one rule's inputs,
@@ -44,7 +44,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 DAY_KM = 80
 SPEED_KMH = 20.0
 POSITIONS_KM = [n / 2 for n in range(1, 159)]  # 0.5 .. 79.0

@@ -117,7 +117,7 @@ test or `validate` check that would have caught it, or by the `D-` entry that
 makes it judgement.
 
 **A review reads the code, not a description of it.** An external review is
-given the code at a named commit and the snapshot `scripts/state_summary.py`
+given the code at a named commit and the snapshot `scripts/repo/state_summary.py`
 generates from that commit, never a hand-written dossier. Each finding is
 checked against the current code before it is triaged, because the commit it
 was made on may have moved. The 2026-11-08 review was two days stale when it

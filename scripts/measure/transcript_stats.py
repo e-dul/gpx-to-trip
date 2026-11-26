@@ -1,9 +1,9 @@
 """What a planning session read and spent, from the harness transcript.
 
-    uv run python scripts/transcript_stats.py SESSION.jsonl [--run RUN_ID] [--json] [--top N]
+    uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] [--json] [--top N]
 
 A development script for this harness (Claude Code), not a package command,
-and the counterpart of `scripts/run_stats.py`. A run records the tool calls,
+and the counterpart of `scripts/measure/run_stats.py`. A run records the tool calls,
 but not what the coordinator or a worker actually put into its context: the
 coordinator reads files through the shell as often as through a read tool, and
 pipes a response through `jq` before it sees it. The transcript holds both
@@ -34,7 +34,7 @@ its workers are `<session-id>/subagents/agent-*.jsonl`, each with a
 
 `--run RUN_ID` keeps the run's own span, turns and tokens as well as tool
 results: from the rider message that starts it (the last at or before the
-first record naming the run, as `scripts/export_dialogue.py` reads it) to the
+first record naming the run, as `scripts/runtime/export_dialogue.py` reads it) to the
 turn calling its first `close-run`, or its last call naming it where it was
 not closed, with that call's result: the reply after it, like what follows, is
 not counted. Only the workers whose transcript names it are kept. Development work in the same session, before or after, is left out.
@@ -57,15 +57,18 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 TOKENS_PER_BYTE = 0.25
 FIRST_CALLS = 3
 SKILL_TEXT = "Base directory for this skill:"
 CLOSE = re.compile(r"\bgpx-to-trip\s+close-run\b")
 
 
-def _sibling(name: str):
-    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+def _script(path: str):
+    """Another script, by its path under `scripts/` without `.py`."""
+    name = path.rsplit("/", 1)[-1]
+    file = Path(__file__).resolve().parents[1] / f"{path}.py"
+    spec = importlib.util.spec_from_file_location(name, file)
     module = importlib.util.module_from_spec(spec)
     sys.modules.setdefault(name, module)
     spec.loader.exec_module(module)
@@ -73,7 +76,7 @@ def _sibling(name: str):
 
 
 # One reading of who wrote a message, the dialogue export's (D-97).
-export_dialogue = _sibling("export_dialogue")
+export_dialogue = _script("runtime/export_dialogue")
 
 # Command text or path patterns to classes, in order: the first match wins.
 PATH_CLASSES: tuple[tuple[str, str], ...] = (

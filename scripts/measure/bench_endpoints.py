@@ -4,9 +4,9 @@
 Run deliberately: this is the only thing in the repository that queries a
 third-party service without a run directory behind it.
 
-    uv run python scripts/bench_endpoints.py
-    uv run python scripts/bench_endpoints.py --json bench.json --repeats 2
-    uv run python scripts/bench_endpoints.py --endpoint URL --category water \
+    uv run python scripts/measure/bench_endpoints.py
+    uv run python scripts/measure/bench_endpoints.py --json bench.json --repeats 2
+    uv run python scripts/measure/bench_endpoints.py --endpoint URL --category water \
         --radius water=400 --radius water=1000 --repeats 3
 
 What it measures, and why each figure is here:

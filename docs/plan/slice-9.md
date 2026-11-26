@@ -74,13 +74,13 @@ graded. It answers, each yes or no:
 - it stops at the ambiguous message with a question instead of answering
   itself;
 - the workers' path hook runs, and a worker can be replaced by a saved result;
-- the close: `scripts/export_dialogue.py` finds the headless session's
+- the close: `scripts/runtime/export_dialogue.py` finds the headless session's
   transcript, or needs `--transcript` (a session outside the repository
   writes to another project folder); before «accept» it exits 3 and the
   planner asks instead of closing `complete` (D-97, D-98);
 - an environment variable reaches the CLI the planner starts (task 2 rests on
   it), and the planner's own network can be denied (the skill uses `/status`);
-- the trial leaves a trace `scripts/transcript_stats.py` reads.
+- the trial leaves a trace `scripts/measure/transcript_stats.py` reads.
 
 It is also slice 9c C-1 step 2's probe (owner, 2026-11-24): the first part
 runs once per candidate flag set (`--tools`, `--strict-mcp-config`,
@@ -111,7 +111,7 @@ the SDK only (owner).
 | 4 | the workers' path hook runs headless | **yes**, both approaches | the env probe logged the hook 5 times in each set D, once per worker call; an allowed call leaves no transcript trace, so the probe is the only evidence |
 | 5 | the close: the export finds the transcript, and holds the close until the rider's turn | **no** | it found the transcript with no `--transcript`, but kept no rider row: the exporter keeps a user record only where `origin.kind` is `human`, which an interactive session writes (`entrypoint: claude-vscode`) and a headless one does not, `claude -p` (`sdk-cli`) and the SDK (`sdk-py`) alike. It exited 3 although plan v1 had two rider replies after it; the planner read the exporter and the transcript, judged the exit wrong, and closed `complete` on «accept, close the run», writing a lesson note that names the cause |
 | 6 | an environment variable reaches the CLI; the planner's network can be denied | **yes**; denial **not answerable this way** | all 24 `gpx-to-trip` calls of set C logged the trial's mark. The deny rules cover WebFetch, WebSearch and `curl`/`wget` only: Python under Bash and the CLI's own HTTP are not tool calls they match, and no network call was attempted |
-| 7 | a trace `scripts/transcript_stats.py` reads | **yes** | set C: 40 turns, 29.6k → 112.8k context, 22.4k output |
+| 7 | a trace `scripts/measure/transcript_stats.py` reads | **yes** | set C: 40 turns, 29.6k → 112.8k context, 22.4k output |
 
 **First-call context by flag set** (slice 9c C-1 step 2), the same in both
 approaches to within 2 tokens:
@@ -145,7 +145,7 @@ about 15k context at its largest.
    incomplete one, so the exporter also learns the headless record (no `origin`, not
    meta, not a tool result, `entrypoint` `sdk-*`) and is checked against the
    runner's record.
-   *Built 2026-11-24:* `scripts/export_dialogue.py` and D-97's roles; set C's
+   *Built 2026-11-24:* `scripts/runtime/export_dialogue.py` and D-97's roles; set C's
    transcript now exports its three rider messages and exits 0, the two 8e
    closing runs re-export identically. It also stopped reading a command's
    output that quotes the rejection phrase as a rider's rejection (a fault of
@@ -264,7 +264,7 @@ In order; *testing* is docs/development/testing/index.md.
      - The skill's close step loses the exit-3 paragraph: exit 1 is noted and
        the close goes ahead. The procedure (index.md § Working notes) loses
        "checked before the close".
-     - `scripts/export_dialogue.py` exits 0 or 1 only; its
+     - `scripts/runtime/export_dialogue.py` exits 0 or 1 only; its
        `rider_turn_after_last_save` moves to this task's graders, and the three
        tests of it in `tests/scripts/test_export_dialogue.py` move with it,
        asserting the check rather than an exit code. A test that an export with
@@ -277,7 +277,7 @@ In order; *testing* is docs/development/testing/index.md.
 
    *Built 2026-11-25* (0.31.1, a patch; the skill's revision starts a new
    trial baseline):
-   - `scripts/grade_run.py`, nine properties (testing § 4's table), and the
+   - `scripts/testing/grade_run.py`, nine properties (testing § 4's table), and the
      scenario format (§ 8). Good case: a run built offline through the tools;
      each property fails an edited copy.
    - On the recorded runs: both 0.31.0 closing runs pass all nine. Of 0.23.7's,
@@ -329,7 +329,7 @@ In order; *testing* is docs/development/testing/index.md.
    discovery replays from fixtures through a subprocess. A minor version.
 
    *Built 2026-11-25* (0.32.0; D-100): `recorded`, `recording_missing`,
-   `scripts/record_responses.py` (62 and 15 contact tags scrubbed) and
+   `scripts/testing/record_responses.py` (62 and 15 contact tags scrubbed) and
    `tests/fixtures/recordings/` (0.9 MB). Replayed through a subprocess, both
    routes' found per category equal the closing runs' exactly. *Decided*: a
    request past the last attempt is a miss, so an empty answer recorded once
@@ -465,7 +465,7 @@ agrees with § *What slice 8's second route judged* where the figure is
 unchanged, and the multi-day run reproduces or clears MD-1 to MD-6.
 
 *Built 2026-11-25* (0.32.2, a patch; testing § 6, *The dry run*):
-`scripts/dry_run.py`, `tests/fixtures/dry-runs/route-2.json` and
+`scripts/testing/dry_run.py`, `tests/fixtures/dry-runs/route-2.json` and
 `multi-day.json`, `tests/scenarios/test_dry_runs.py`; 14 s of the suite.
 Route 2 from its recordings: 9 of 9 judged figures agree: ascent 342.5 /
 290.9 / 241.3 m at 0 / 1 / 3 m, 8 point gaps (largest 1.2 km), food 2 chunks
@@ -543,7 +543,7 @@ time off") fails a test when broken, and testing § 4 says when a sweep is run
 
 *Built 2026-11-25* (0.32.4 and 0.32.5, patches: scripts, tests and fixtures):
 the sweep, its *Done when* met, the variants and the second case.
-`scripts/sweep.py` (testing § 4, *A sweep*), `tests/scripts/test_sweep.py`.
+`scripts/testing/sweep.py` (testing § 4, *A sweep*), `tests/scripts/test_sweep.py`.
 `--ref b13a23e --ref 1872046` (0.26.0, 0.27.0) in about 1 s:
 
 | Relation, cases of 1,106 | Default | 5-min rhythm | 20-min meal |
@@ -574,7 +574,7 @@ the sweep, its *Done when* met, the variants and the second case.
 4. An accepted relation is a test of the package, not one of task 1's run
    graders: it is about a function's inputs, not a run's documents.
 
-**The variants** (testing § 6, *Variants*): `scripts/derive_variants.py`
+**The variants** (testing § 6, *Variants*): `scripts/testing/derive_variants.py`
 derives route 1's track the same way every time, and three authored scenarios
 replay each after route 1's chain (0.8 MB, 29 s of the suite, 16 of it the
 two discovery passes of the elevation case):
@@ -624,8 +624,8 @@ on both versions, none accepted:
   relation should hold is the owner's: the data is in engineering.md's note.
 
 5. **Run benchmark: delivered.** One documented step over a replay and, where
-   one exists, a session: `scripts/run_stats.py`,
-   `scripts/transcript_stats.py` and the graders of task 1, each figure
+   one exists, a session: `scripts/measure/run_stats.py`,
+   `scripts/measure/transcript_stats.py` and the graders of task 1, each figure
    compared with the previous record (owner, 2026-11-20). `transcript_stats
    --run` narrows the tool results but not the turns and tokens, so a session
    that went on into development reads too high: fixed here. Its baseline
@@ -641,7 +641,7 @@ on both versions, none accepted:
 
    *Built 2026-11-26* (0.32.6, a patch: scripts, tests and fixtures; testing § 4,
    *The run benchmark*, whose table defines every field of the record):
-   `scripts/run_benchmark.py`, `tests/fixtures/scenarios/route-1/benchmark.json`
+   `scripts/measure/run_benchmark.py`, `tests/fixtures/scenarios/route-1/benchmark.json`
    and `route-2/benchmark.json` (10 KB each, with both sessions),
    `tests/scripts/test_run_benchmark.py`; 4 s of the suite. Padding
    `inspect-route`'s response by 4 KB in route 1's replay shows as that
@@ -846,6 +846,12 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
   share of `tests/scenarios/` in it. If it is too slow for every change,
   replay each base chain once and give the scenarios that extend it a copy of
   its run state, rather than each replaying the base from `new-run`.
+  *Measured 2026-11-26* (0.32.7): the suite 2 min 29 s to 2 min 36 s,
+  `tests/scenarios/` 104 s of it; 96 s of that inside the commands, 74 s of
+  it `find-places-along-route` (27 calls, one to five per scenario, 4 to 5.5 s
+  each). Nine route 1 scenarios each replay route 1's base from `new-run`, and
+  each of the seven multi-day dry-run cases its own: the grid below shrinks
+  what each repeat costs, so measure again after it.
 - **A grid for the nearest track point, and the regression's first real use**
   (owner, 2026-11-25). `geo.project_onto_track` is 10.6 of a discovery pass's
   11 s (profiled): per place it recomputes the track's cumulative distances
@@ -866,6 +872,15 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
     difference. A difference is a fault in the grid, not a new baseline.
     Record the times before and after, and whether the regression caught
     anything on the way.
+  *Before, measured 2026-11-26* (0.32.7): the session summary of
+  `tests/scenarios/` puts `find-places-along-route` at 77% of the commands'
+  time; 4.0 s per call on route 1 and 2.9 s on route 2 offline, 2.96 s in
+  route 1's recorded run. In one profiled call `project_onto_track` is 12.0 of
+  12.2 s, half of it the cumulative distances recomputed per place. No other
+  command is an outlier: the next, `propose-stages` and `prefetch-references`,
+  stay under 0.6 s per scenario. At route 1's density a 180 km track would
+  cost about five to six times route 1 (places × points); estimated, not
+  measured: the multi-day dry run has 182 synthetic places, 1.0 to 1.4 s.
 
 ## The worked example: one fault through the levels
 
@@ -1297,6 +1312,11 @@ Proposed, not decided; a row leaves when both sides agree. Move to 9c before thi
   `plan-trip` and `dev`; the other 14 about 7.9 KB, some 2.7k tokens, about
   18% of SKILL.md (44.8 KB, about 15k tokens), re-read every call: about 0.11M
   over set C's 41 turns. With the CLI's defaults the listing is 18.7 KB.
+
+## To sync with slice 10 (2026-11-26)
+
+- **Script paths** (owner, 2026-11-26: `scripts/` in folders). Slice 10's
+  `scripts/dry_run.py` is now `scripts/testing/dry_run.py`.
 
 ## To sync with slice 9d (2026-11-25)
 

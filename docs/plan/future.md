@@ -302,8 +302,8 @@ figures in it, or a real replanning session, show the need.
         not gather, recorded as such with its age, as discovery's cache is
         (D-22). Not decided.
 - [ ] **Profile where a run's tokens go, before trying to spend fewer.**
-      `scripts/transcript_stats.py` gives context and output per agent, and
-      `scripts/run_stats.py` duration and response bytes per command. Left:
+      `scripts/measure/transcript_stats.py` gives context and output per agent, and
+      `scripts/measure/run_stats.py` duration and response bytes per command. Left:
       both axes per procedure phase, kept with the run. They diverge sharply:
       the `rest` probe cost 224 s and almost no tokens, while hand-assembling
       a day cost many tokens and no wall clock, so slow work and expensive
@@ -347,7 +347,7 @@ figures in it, or a real replanning session, show the need.
 #### From the slice-3 runs
 
 - [ ] **Read a run's notes back by phase.** Calls, durations, documents and
-      research have their readers (`scripts/run_stats.py`, `query-research`).
+      research have their readers (`scripts/measure/run_stats.py`, `query-research`).
       The notes by phase are still `cat` and a script.
 - [ ] **Show the query without sending it.** Diagnosing the `around` fault
       meant reading a query out of a closed run directory, because there is no

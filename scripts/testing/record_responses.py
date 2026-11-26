@@ -1,6 +1,6 @@
 """A run's discovery answers as recordings a test replays (D-100).
 
-    uv run python scripts/record_responses.py RUN --out DIR [--note TEXT]
+    uv run python scripts/testing/record_responses.py RUN --out DIR [--note TEXT]
 
 Reads a run's Overpass queries (`places/query-*.overpassql`), its raw answers
 (`places/raw-*.json`), each query's attempts from its `overpass_query` event

@@ -10,7 +10,7 @@ from helpers.paths import REPO_ROOT
 
 from gpx_to_trip.places import CATEGORIES
 
-_SCRIPT = REPO_ROOT / "scripts" / "bench_endpoints.py"
+_SCRIPT = REPO_ROOT / "scripts" / "measure" / "bench_endpoints.py"
 _spec = importlib.util.spec_from_file_location("bench_endpoints", _SCRIPT)
 bench = importlib.util.module_from_spec(_spec)
 sys.modules["bench_endpoints"] = bench

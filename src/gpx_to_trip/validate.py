@@ -10,7 +10,7 @@ reports an outcome, which ``Issue``'s severities have no word for;
 ``to_issue()`` maps across for the response, ``report.issues()`` drops the
 passing ones, and ``to_dict()`` leaves out the overall status the envelope
 already carries. The list of checks is in the state snapshot
-(``scripts/state_summary.py``), read off a run of ``validate_plan``.
+(``scripts/repo/state_summary.py``), read off a run of ``validate_plan``.
 
 A check fails only where the plan contradicts its own recorded data or
 constraints; missing information warns. What may become a check at all is D-28,

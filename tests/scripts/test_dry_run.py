@@ -1,4 +1,4 @@
-"""scripts/dry_run.py's parts: the file, the patch, the request's provenance, the judged figures.
+"""scripts/testing/dry_run.py's parts: the file, the patch, the request's provenance, the judged figures.
 
 The chain itself is tests/scenarios/test_dry_run.py's.
 """
@@ -15,7 +15,9 @@ from helpers.paths import REPO_ROOT
 from gpx_to_trip.models import RequestRecord
 from gpx_to_trip.request import review_request
 
-_spec = importlib.util.spec_from_file_location("dry_run", REPO_ROOT / "scripts" / "dry_run.py")
+_spec = importlib.util.spec_from_file_location(
+    "dry_run", REPO_ROOT / "scripts" / "testing" / "dry_run.py"
+)
 dry_run = importlib.util.module_from_spec(_spec)
 sys.modules["dry_run"] = dry_run
 _spec.loader.exec_module(dry_run)

@@ -19,7 +19,7 @@ The tests sit in folders by kind:
 | `tests/cli/` | One `test_cli_<group>.py` per `cli/<group>.py`, and `test_traceability.py` |
 | `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
 | `tests/scripts/` | Tests of `scripts/` |
-| `tests/scenarios/` | L1 workflow regression: every scenario in `tests/fixtures/scenarios/` replayed and graded (§ 6), every dry run in `tests/fixtures/dry-runs/` run and its open faults held as strict expected failures (§ 6), and every L2a case in `tests/fixtures/trials/` checked to name a state its script reaches |
+| `tests/scenarios/` | L1 workflow regression: every scenario in `tests/fixtures/scenarios/` replayed and graded (§ 6), every dry run in `tests/fixtures/dry-runs/` run and its open faults held as strict expected failures (§ 6), and every L2a case in `tests/fixtures/trials/` checked to name a state its script reaches. Its `conftest.py` collects every call these runs make and prints the slowest commands at the end of the session (§ 6) |
 | `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
 
 `pythonpath = ["tests"]` in `pyproject.toml` is what makes `helpers.*`

@@ -1,6 +1,6 @@
 """Replay an L1 scenario offline: its script through the commands, then graded.
 
-    uv run python scripts/replay_scenario.py tests/fixtures/scenarios/ID [--work DIR]
+    uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/ID [--work DIR]
         [--baseline] [--write-baseline] [--against runs/RUN] [--json]
 
 Testing § 6 as a command. A fresh run in WORK (a temporary folder by
@@ -10,7 +10,7 @@ from the scenario's recordings (D-100), so nothing is sent and `runs/` is not
 read. Then:
 
 - each step's status against the one the run recorded;
-- task 1's properties (`scripts/grade_run.py`), which fail;
+- task 1's properties (`scripts/testing/grade_run.py`), which fail;
 - with `--baseline`, the figures (`figures`) against the scenario's tracked
   `baseline.json`: a difference is reported and fails nothing (testing § 4);
   `--write-baseline` replaces it, a reviewed change (testing § 8);
@@ -42,18 +42,21 @@ from typing import Any
 from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.recorded import ENVIRONMENT
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 
 
-def _sibling(name: str):
-    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+def _script(path: str):
+    """Another script, by its path under `scripts/` without `.py`."""
+    name = path.rsplit("/", 1)[-1]
+    file = Path(__file__).resolve().parents[1] / f"{path}.py"
+    spec = importlib.util.spec_from_file_location(name, file)
     module = importlib.util.module_from_spec(spec)
     sys.modules.setdefault(name, module)
     spec.loader.exec_module(module)
     return sys.modules[name]
 
 
-grade_run = _sibling("grade_run")
+grade_run = _script("testing/grade_run")
 
 
 @dataclass

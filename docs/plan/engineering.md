@@ -279,7 +279,7 @@ is this note's question.
 - **The method**: slice 9's input sweeps, the candidate relation stop spacing
   against the longest gap between stops, with the figures above as the first
   case.
-- **Swept** (slice 9 task 4a, 2026-11-25, `scripts/sweep.py --case spacing`):
+- **Swept** (slice 9 task 4a, 2026-11-25, `scripts/testing/sweep.py --case spacing`):
   the figures above reproduce on 0.26.0, 0.27.0 and 0.32.4 alike (5-min
   rhythm: 63, 53, 10), so nothing since has moved them. The candidate relation
   in five forms, cases of 1,106 (158 positions × 7 lengths), the same on both

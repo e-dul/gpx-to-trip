@@ -39,7 +39,7 @@ and updating an expectation are separate reviewed changes, never one commit.
 ### The scenario format
 
 One format for every level, `scenario.json`, read by `load_scenario` in
-`scripts/grade_run.py`, which refuses an unknown key or a wrong type:
+`scripts/testing/grade_run.py`, which refuses an unknown key or a wrong type:
 
 | Key | Holds |
 |---|---|

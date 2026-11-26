@@ -379,7 +379,7 @@ afterwards:
   planner's, on the rider's acceptance; `abandoned` needs no turn, and the
   rider's word to close is itself the turn. Afterwards a grader reads the
   run's dialogue (D-97): a rider row must follow the run's last successful
-  `save-plan` (`scripts/grade_run.py`, `rider_turn_after_last_save`). It
+  `save-plan` (`scripts/testing/grade_run.py`, `rider_turn_after_last_save`). It
   gates nothing. It is necessary and not sufficient: any turn passes it, and
   whether the turn accepts the plan is judgement.
 - **A rider's question about a proposal ends the turn.** It is answered, and

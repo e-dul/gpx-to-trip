@@ -22,7 +22,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 from gpx_to_trip import overpass, prefetch
 
 _spec = importlib.util.spec_from_file_location(
-    "replay_scenario", REPO_ROOT / "scripts" / "replay_scenario.py"
+    "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"
 )
 replay_scenario = importlib.util.module_from_spec(_spec)
 sys.modules["replay_scenario"] = replay_scenario
@@ -47,8 +47,11 @@ def no_network(monkeypatch):
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=[path.name for path in SCENARIOS])
-def test_the_scenario_replays_as_recorded_and_its_properties_hold(scenario, tmp_path, no_network):
+def test_the_scenario_replays_as_recorded_and_its_properties_hold(
+    scenario, tmp_path, no_network, command_times
+):
     replayed = replay_scenario.replay(scenario, tmp_path)
+    command_times(replayed.run, scenario.name)
 
     mismatched = [
         f"{s['seq']} {s['command']}: recorded {s['recorded']}, now {s['status']}"
@@ -92,7 +95,7 @@ def replay_scenario_contacts(text: str) -> list[str]:
     extract = sys.modules.get("extract_scenario")
     if extract is None:
         spec = importlib.util.spec_from_file_location(
-            "extract_scenario", REPO_ROOT / "scripts" / "extract_scenario.py"
+            "extract_scenario", REPO_ROOT / "scripts" / "testing" / "extract_scenario.py"
         )
         extract = importlib.util.module_from_spec(spec)
         sys.modules["extract_scenario"] = extract

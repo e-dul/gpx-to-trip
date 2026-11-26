@@ -1,6 +1,6 @@
 """A recorded run as an L1 scenario: its commands, each step's input, and stand-ins.
 
-    uv run python scripts/extract_scenario.py runs/RUN --out tests/fixtures/scenarios/ID
+    uv run python scripts/testing/extract_scenario.py runs/RUN --out tests/fixtures/scenarios/ID
         --recordings tests/fixtures/recordings/ROUTE [--id ID]
 
 Testing § 6 made a script. Reads a run's event log up to its first

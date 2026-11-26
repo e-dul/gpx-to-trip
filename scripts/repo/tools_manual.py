@@ -7,8 +7,8 @@ This script rewrites only those blocks, so the generated part cannot drift from
 argparse; ``--check`` exits 1 where a block is stale, and
 ``tests/repo/test_tools_manual.py`` runs the same comparison.
 
-    uv run python scripts/tools_manual.py            # rewrite the blocks
-    uv run python scripts/tools_manual.py --check    # report, write nothing
+    uv run python scripts/repo/tools_manual.py            # rewrite the blocks
+    uv run python scripts/repo/tools_manual.py --check    # report, write nothing
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 MANUAL = ROOT / "docs" / "development" / "tools.md"
 WIDTH = "100"  # argparse wraps to the terminal; fixed so the output is stable
 BLOCK = re.compile(r"(<!-- help:([a-z-]+) -->\n).*?(<!-- /help -->)", re.DOTALL)
@@ -60,7 +60,10 @@ def main(argv: list[str]) -> int:
     if new == text:
         return 0
     if check:
-        print(f"{MANUAL.relative_to(ROOT)} is stale: run scripts/tools_manual.py", file=sys.stderr)
+        print(
+            f"{MANUAL.relative_to(ROOT)} is stale: run scripts/repo/tools_manual.py",
+            file=sys.stderr,
+        )
         return 1
     MANUAL.write_text(new, encoding="utf-8")
     return 0

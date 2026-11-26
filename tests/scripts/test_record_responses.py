@@ -1,4 +1,4 @@
-"""D-100: a run's discovery answers as recordings (scripts/record_responses.py).
+"""D-100: a run's discovery answers as recordings (scripts/testing/record_responses.py).
 
 Read as a module, on a small run built by hand: its queries, its raw answers,
 each query's logged attempts (D-21) and the pass's source register. A
@@ -19,7 +19,7 @@ from gpx_to_trip import overpass
 from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.recorded import Replay, recording_name
 
-SCRIPT = REPO_ROOT / "scripts" / "record_responses.py"
+SCRIPT = REPO_ROOT / "scripts" / "testing" / "record_responses.py"
 _spec = importlib.util.spec_from_file_location("record_responses", SCRIPT)
 record = importlib.util.module_from_spec(_spec)
 sys.modules["record_responses"] = record

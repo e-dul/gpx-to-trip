@@ -74,11 +74,19 @@ uv run pytest -k geo     # one area
 uv run pytest -m "not repo and not network"   # without the repository checks
 uv run ruff check .      # lint
 uv run ruff format .     # format
-uv run python scripts/run_stats.py runs/<run> ...   # what a run holds, per data layer
-uv run python scripts/transcript_stats.py <session>.jsonl --run <run-id>   # what a session read and spent
-uv run python scripts/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
-uv run python scripts/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
+uv run python scripts/measure/run_stats.py runs/<run> ...   # what a run holds, per data layer
+uv run python scripts/measure/transcript_stats.py <session>.jsonl --run <run-id>   # what a session read and spent
+uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
+uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
 ```
+
+`scripts/` holds development scripts, not package commands, one folder each
+by who runs them: `runtime/` what the planning skill runs during a run
+(`export_dialogue.py`), `testing/` the test machinery pytest imports and a
+developer runs (replay, extraction, recordings, variants, the dry run, the
+graders, the sweep), `measure/` what reports a run's or a session's figures,
+`repo/` the repository's upkeep. A script loads another by its path under
+`scripts/` (`_script("testing/grade_run")`).
 
 Line length is 100. Both are configured in `pyproject.toml`; there is no
 separate config file.

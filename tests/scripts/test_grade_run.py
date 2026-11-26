@@ -1,4 +1,4 @@
-"""Testing § 4: the shared graders (scripts/grade_run.py).
+"""Testing § 4: the shared graders (scripts/testing/grade_run.py).
 
 Each property passes a good case and fails a deliberately bad one. The good
 case is a run built offline through the tools (new-run, save-request,
@@ -27,7 +27,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 from gpx_to_trip.cli import main
 from gpx_to_trip.runs import open_run
 
-SCRIPT = REPO_ROOT / "scripts" / "grade_run.py"
+SCRIPT = REPO_ROOT / "scripts" / "testing" / "grade_run.py"
 _spec = importlib.util.spec_from_file_location("grade_run", SCRIPT)
 grade = importlib.util.module_from_spec(_spec)
 sys.modules["grade_run"] = grade

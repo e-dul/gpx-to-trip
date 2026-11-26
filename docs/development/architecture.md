@@ -16,7 +16,7 @@ alone, nothing calls a model, and this table lists every module below what it
 imports — are asserted by
 `tests/repo/test_architecture.py`.
 Today's import graph, line counts, models and checks are not kept here: `uv run
-python scripts/state_summary.py` writes them as an untracked snapshot of the
+python scripts/repo/state_summary.py` writes them as an untracked snapshot of the
 current commit.
 
 Each module's docstring holds its design -- what it keeps straight, the names a
@@ -119,7 +119,7 @@ worker takes. Each block reads what the earlier ones wrote and writes one
 document. The chain shows where context is built: a tool's *response* enters
 the coordinator's context, while the document it writes does not unless an
 agent reads it. Sizes are from 8d's closing run (`20261120T075846Z-single-day-alt`,
-a 90 km single day, package 0.14.0), measured with `scripts/run_stats.py`;
+a 90 km single day, package 0.14.0), measured with `scripts/measure/run_stats.py`;
 bytes, with about 4 bytes to a token.
 
 | Step | Block | Kind | Reads | Writes | Written | Response |
@@ -157,7 +157,7 @@ that run. The largest documents are written for the next tool, not for a
 model: the ranking (574 KB), the discovery pass (353 KB) and a stage document
 (197 KB), of which an agent reads a response or a query instead (D-02c, D-02d).
 What the coordinator or a worker actually opened is not in the run, since the
-event log records tool calls only; `scripts/transcript_stats.py` reads it, with
+event log records tool calls only; `scripts/measure/transcript_stats.py` reads it, with
 each turn's context and output tokens, from the harness transcript. Responses
 are compact JSON from 0.18.0; at 0.14.0 stdout was about twice the logged
 `response_bytes`.

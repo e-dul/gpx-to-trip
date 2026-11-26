@@ -8,7 +8,7 @@ import sys
 
 from helpers.paths import REPO_ROOT
 
-_SCRIPT = REPO_ROOT / "scripts" / "transcript_stats.py"
+_SCRIPT = REPO_ROOT / "scripts" / "measure" / "transcript_stats.py"
 _spec = importlib.util.spec_from_file_location("transcript_stats", _SCRIPT)
 stats_module = importlib.util.module_from_spec(_spec)
 sys.modules["transcript_stats"] = stats_module

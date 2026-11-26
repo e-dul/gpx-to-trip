@@ -41,7 +41,7 @@ finds what unit tests restating a rule, replays lacking the input, and an old
 version used as the oracle all miss.
 
 ```bash
-uv run python scripts/sweep.py [--case merge|spacing] [--ref REF ...]   # default: merge, HEAD against the working tree
+uv run python scripts/testing/sweep.py [--case merge|spacing] [--ref REF ...]   # default: merge, HEAD against the working tree
 ```
 
 - **When it is run.** For a rule with interacting inputs (AGENTS.md § Working
@@ -74,13 +74,13 @@ uv run python scripts/sweep.py [--case merge|spacing] [--ref REF ...]   # defaul
 
 ### The shared graders
 
-`scripts/grade_run.py` is the state and trace grader every level shares. It
+`scripts/testing/grade_run.py` is the state and trace grader every level shares. It
 reads a run's documents, its event log and its dialogue, never a transcript or
 the code that wrote them, so a replay, a trial and a recorded run are graded
 alike:
 
 ```bash
-uv run python scripts/grade_run.py runs/<run> [--record driven|trial] [--scenario <scenario.json>] [--json]
+uv run python scripts/testing/grade_run.py runs/<run> [--record driven|trial] [--scenario <scenario.json>] [--json]
 ```
 
 Each property reads the run's newest plan version and the documents its row
@@ -107,7 +107,7 @@ fails it as well, and its scenario names that as expected. A rider's words
 themselves are no property here: whether `reading.minutes` is what the rider
 said is the planner's reading, L2a's to grade.
 
-**Adding a property.** A function in `scripts/grade_run.py` taking the run and
+**Adding a property.** A function in `scripts/testing/grade_run.py` taking the run and
 the record and returning an `Outcome`, its docstring naming what it reads, its
 pass condition and its known-bad case; one row in `PROPERTIES` and in the
 table above; a test that the built run passes it and an edited copy fails it.
@@ -123,7 +123,7 @@ and compared with the previous one, the scenario's tracked `benchmark.json`
 (slice 9 task 5):
 
 ```bash
-uv run python scripts/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl [--run-id <run>]] [--write-baseline]
+uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl [--run-id <run>]] [--write-baseline]
 ```
 
 - **What it records.** Every field of `benchmark.json` is a row of the table
@@ -174,7 +174,7 @@ for each item of a list.
 | `/replay/bytes` | the sum of `/replay/layers/<layer>/bytes` |
 | `/replay/response_bytes` | the sum of `/replay/commands/<command>/response_bytes` |
 | `/replay/duration_ms` | the fastest replay's summed `duration_ms` over all calls |
-| `/replay/layers/<layer>/files` | the files of one data layer, by `scripts/run_stats.py`'s `LAYERS` patterns on the run-relative path; the run's own record (`events.jsonl`, `manifest.json`, `notes.md`) is not a row |
+| `/replay/layers/<layer>/files` | the files of one data layer, by `scripts/measure/run_stats.py`'s `LAYERS` patterns on the run-relative path; the run's own record (`events.jsonl`, `manifest.json`, `notes.md`) is not a row |
 | `/replay/layers/<layer>/bytes` | those files' sizes on disk |
 | `/replay/commands/<command>/calls` | the event log's `tool_call` events of that command, refused calls included |
 | `/replay/commands/<command>/statuses/<status>` | those calls by the envelope's `status` (`ok`, `warning`, `error`) |

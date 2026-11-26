@@ -1,4 +1,4 @@
-"""A recorded run as an L1 scenario (scripts/extract_scenario.py, scripts/replay_scenario.py).
+"""A recorded run as an L1 scenario (scripts/testing/extract_scenario.py, scripts/testing/replay_scenario.py).
 
 The whole chain is tests/scenarios/; these are the parts it rests on: an
 amendment rebuilt from two request versions, the prefetch's stand-ins, the
@@ -15,7 +15,9 @@ from helpers.paths import REPO_ROOT
 
 
 def _load(name):
-    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(
+        name, REPO_ROOT / "scripts" / "testing" / f"{name}.py"
+    )
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)

@@ -18,5 +18,5 @@ stand-in, written by the test that uses it.
 **Re-recording** is by hand and live, and reviewed apart from any change of
 what a test expects (docs/development/testing § 8): a fresh run over the track
 with the cache off (`find-places-along-route --no-cache`), then
-`uv run python scripts/record_responses.py runs/<run> --out <scratch>`, then
+`uv run python scripts/testing/record_responses.py runs/<run> --out <scratch>`, then
 the diff against the folder here.
