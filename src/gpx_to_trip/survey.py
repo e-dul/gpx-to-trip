@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from math import ceil
 from typing import Any
 
-from .geo import Point, project_onto_track
+from .geo import Point, TrackIndex
 from .places import LABEL_CATEGORIES, Category, CategoryResult, Place, TagFilter
 from .text import fold
 
@@ -185,9 +185,9 @@ def place_from_element(
     element: dict[str, Any],
     category: str,
     filters: Sequence[TagFilter],
-    points: Sequence[Point],
+    track: TrackIndex,
 ) -> Place | None:
-    """Build a :class:`Place` from one Overpass element.
+    """Build a :class:`Place` from one Overpass element, positioned against ``track``.
 
     Returns None for an element with no usable coordinate. Ways and relations
     are returned with ``center`` by the query; one without it cannot be placed
@@ -202,7 +202,7 @@ def place_from_element(
         return None
 
     tags = element.get("tags") or {}
-    position = project_onto_track(points, Point(lat=lat, lon=lon))
+    position = track.project(Point(lat=lat, lon=lon))
 
     return Place(
         osm_type=str(element.get("type", "node")),

@@ -7,6 +7,11 @@ directly and cross-checked against an independent implementation.
 elevation. ``haversine_m`` gives great-circle distance, and ``path_length_m``
 and ``cumulative_distances_m`` build on it (D-08).
 
+``TrackIndex`` positions a target against a track by its nearest recorded
+point (D-07), built once per track so that a command placing thousands of
+places measures the track once: a grid searched ring by ring, which returns
+exactly what a scan of every point would.
+
 ``elevation_stats`` returns ascent, descent, the extremes and *the threshold it
 used*: raw per-point deltas over thousands of samples inflate ascent, so
 changes below the threshold are noise, and since the figure depends on that
@@ -29,7 +34,7 @@ from __future__ import annotations
 
 import bisect
 import itertools
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from math import asin, ceil, cos, radians, sin, sqrt
 from typing import Any
@@ -469,23 +474,135 @@ class TrackPosition:
     point_index: int
 
 
-def project_onto_track(points: Sequence[Point], target: Point) -> TrackPosition:
-    """Position ``target`` against the track by its nearest recorded point.
+# The grid's cell, in local metres. Track points lie about 20 to 30 m apart and
+# a place is searched for within 2.5 km of the track, so a cell holds about ten
+# points and a far place still stops within a few rings.
+DEFAULT_CELL_M = 250.0
 
-    The nearest recorded point rather than an interpolated position on the
-    segment between two of them, so a reported position is one the supplied
-    track actually contains (D-07).
+# Beyond this latitude the local metres stretch too far for the bound to stay
+# useful; such a track is scanned point by point, as everywhere it once was.
+_GRID_MAX_LAT = 80.0
+
+# Slack on the bound: relative for the planar approximation's second-order
+# error (under 1e-6 at 5 km), absolute for rounding at a cell's edge.
+_BOUND_SLACK = 1e-4
+_BOUND_SLACK_M = 0.01
+
+
+class TrackIndex:
+    """A track's points, searchable by position: where a target sits against it.
+
+    A target is positioned by the nearest recorded point rather than an
+    interpolated position on the segment between two of them, so a reported
+    position is one the supplied track actually contains (D-07). "Nearest" is
+    by ``haversine_m``, ties to the lower index: the answer a scan of every
+    point gives, which the tests hold as the oracle.
+
+    Built once per track: the cumulative distances, and a grid of the points
+    in local metres (an equirectangular projection at the track's most poleward
+    latitude). ``project`` searches the grid ring by ring around the target's
+    cell, ranking every point it meets by ``haversine_m``, and stops only when
+    every point not yet searched is provably farther than the best found. A
+    point outside ring ``k`` lies at least ``k`` cells away in the plane, and
+    the plane shortens no distance by more than the ratio of the scale at the
+    projection's latitude to the scale at the target's, so a ring is skipped
+    only when that lower bound, less a slack, is strictly greater than the
+    best distance: a point at an equal distance is always searched, and the
+    lower index kept. A track reaching beyond ``_GRID_MAX_LAT`` is scanned
+    point by point, and so is a target whose rings would visit more cells than
+    the track has points, one far off it: the scan is the same answer, cheaper
+    there.
     """
-    if not points:
-        raise ValueError("Cannot project onto a track with no points")
 
-    distances = cumulative_distances_m(points)
-    index = min(range(len(points)), key=lambda i: haversine_m(points[i], target))
-    return TrackPosition(
-        at_km=distances[index] / 1000.0,
-        offset_m=haversine_m(points[index], target),
-        point_index=index,
-    )
+    def __init__(self, points: Sequence[Point], cell_m: float = DEFAULT_CELL_M) -> None:
+        if not points:
+            raise ValueError("Cannot project onto a track with no points")
+        if cell_m <= 0:
+            raise ValueError("cell_m must be positive")
+        self.points = list(points)
+        self.distances_m = cumulative_distances_m(self.points)
+        self.cell_m = cell_m
+        self._lat0 = max(abs(p.lat) for p in self.points)
+        self._scanned = self._lat0 > _GRID_MAX_LAT
+        self._cells: dict[tuple[int, int], list[int]] = {}
+        if self._scanned:
+            return
+        self._origin = self.points[0]
+        self._cos0 = cos(radians(self._lat0))
+        for index, point in enumerate(self.points):
+            self._cells.setdefault(self._cell(point), []).append(index)
+        keys = self._cells.keys()
+        self._bounds = (
+            min(k[0] for k in keys),
+            max(k[0] for k in keys),
+            min(k[1] for k in keys),
+            max(k[1] for k in keys),
+        )
+
+    def _cell(self, point: Point) -> tuple[int, int]:
+        x = EARTH_RADIUS_M * self._cos0 * radians(point.lon - self._origin.lon)
+        y = EARTH_RADIUS_M * radians(point.lat - self._origin.lat)
+        return int(x // self.cell_m), int(y // self.cell_m)
+
+    def _ring(self, centre: tuple[int, int], k: int) -> Iterator[tuple[int, int]]:
+        """The cells ``k`` cells from ``centre`` (Chebyshev), within the grid's bounds."""
+        cx, cy = centre
+        x0, x1, y0, y1 = self._bounds
+        if k == 0:
+            yield centre
+            return
+        for dy in (-k, k):
+            if y0 <= cy + dy <= y1:
+                for x in range(max(cx - k, x0), min(cx + k, x1) + 1):
+                    yield x, cy + dy
+        for dx in (-k, k):
+            if x0 <= cx + dx <= x1:
+                for y in range(max(cy - k + 1, y0), min(cy + k - 1, y1) + 1):
+                    yield cx + dx, y
+
+    def _scan(self, target: Point) -> int:
+        return min(range(len(self.points)), key=lambda i: haversine_m(self.points[i], target))
+
+    def nearest(self, target: Point) -> int:
+        """The index of the recorded point nearest ``target``, ties to the lower index."""
+        if self._scanned:
+            return self._scan(target)
+        centre = self._cell(target)
+        x0, x1, y0, y1 = self._bounds
+        cx, cy = centre
+        # Rings that miss the grid hold nothing; the first that can reach it.
+        first = max(x0 - cx, cx - x1, y0 - cy, cy - y1, 0)
+        last = max(cx - x0, x1 - cx, cy - y0, y1 - cy)
+        # How much the plane can shorten a distance from this target.
+        far = min(max(self._lat0, abs(target.lat)), 89.9)
+        shrink = cos(radians(far)) / self._cos0 * (1 - _BOUND_SLACK)
+        best: tuple[float, int] | None = None
+        # A target far off the track would walk many empty cells: past as many
+        # cells as the track has points, a scan of every point costs less.
+        visited = 0
+        for k in range(first, last + 1):
+            for cell in self._ring(centre, k):
+                visited += 1
+                if visited > len(self.points):
+                    return self._scan(target)
+                for index in self._cells.get(cell, ()):
+                    candidate = (haversine_m(self.points[index], target), index)
+                    if best is None or candidate < best:
+                        best = candidate
+            # Every point not searched lies beyond ring k: at least k cells away.
+            if best is not None and k * self.cell_m * shrink - _BOUND_SLACK_M > best[0]:
+                break
+        assert best is not None  # the rings reach every cell
+        return best[1]
+
+    def project(self, target: Point) -> TrackPosition:
+        """Where ``target`` sits against the track: its nearest point's distance along it."""
+        index = self.nearest(target)
+        return TrackPosition(
+            at_km=self.distances_m[index] / 1000.0,
+            offset_m=haversine_m(self.points[index], target),
+            point_index=index,
+        )
 
 
 def decimate_indices(

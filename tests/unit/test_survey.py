@@ -13,7 +13,7 @@ from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.place_helpers import _candidate, _fixture, _line, _place
 
 from gpx_to_trip.cli.places import _water_sentence
-from gpx_to_trip.geo import Point
+from gpx_to_trip.geo import Point, TrackIndex
 from gpx_to_trip.places import CATEGORIES, CategoryResult, Place
 from gpx_to_trip.survey import (
     VERTEX_SPACING_FRACTION,
@@ -35,7 +35,7 @@ from gpx_to_trip.survey import (
 
 def test_node_is_positioned_against_the_track():
     element = _fixture("water-1.json")["elements"][0]
-    place = place_from_element(element, "water", CATEGORIES["water"].tags, _line())
+    place = place_from_element(element, "water", CATEGORIES["water"].tags, TrackIndex(_line()))
 
     assert place.osm_type == "node"
     assert place.osm_id == 1001
@@ -48,7 +48,7 @@ def test_way_and_relation_are_read_from_their_centre():
     """Campsites and hotels are often mapped as areas, not nodes."""
     elements = _fixture("overnight-1.json")["elements"]
     places = [
-        place_from_element(element, "overnight", CATEGORIES["overnight"].tags, _line())
+        place_from_element(element, "overnight", CATEGORIES["overnight"].tags, TrackIndex(_line()))
         for element in elements
     ]
 
@@ -73,14 +73,16 @@ def test_the_matched_tags_are_kept_and_so_is_an_opening_time():
         "lon": 20.0192,
         "tags": {"amenity": "cafe", "cuisine": "coffee_shop", "opening_hours": "Mo-Fr 08:00-17:00"},
     }
-    place = place_from_element(element, "food", CATEGORIES["food"].tags, _line())
+    place = place_from_element(element, "food", CATEGORIES["food"].tags, TrackIndex(_line()))
     assert place.tags == {"amenity": "cafe", "opening_hours": "Mo-Fr 08:00-17:00"}
 
 
 def test_a_value_free_filter_accepts_any_value():
     """``historic=*`` covers the many kinds of historic site without listing them."""
     element = {"type": "node", "id": 7, "lat": 49.48, "lon": 20.02, "tags": {"historic": "ruins"}}
-    place = place_from_element(element, "attraction", CATEGORIES["attraction"].tags, _line())
+    place = place_from_element(
+        element, "attraction", CATEGORIES["attraction"].tags, TrackIndex(_line())
+    )
     assert place.tags == {"historic": "ruins"}
 
 
@@ -96,7 +98,7 @@ def test_a_reservoir_mapped_as_an_area_is_a_natural_candidate():
         "center": {"lat": 49.4717, "lon": 20.0192},
         "tags": {"landuse": "reservoir", "name": "Zbiornik Sudety"},
     }
-    place = place_from_element(element, "natural", CATEGORIES["natural"].tags, _line())
+    place = place_from_element(element, "natural", CATEGORIES["natural"].tags, TrackIndex(_line()))
 
     assert place is not None
     assert place.osm_type == "way"
@@ -116,7 +118,9 @@ def test_every_natural_tag_the_pass_named_is_matched():
             "lon": 20.0192,
             "tags": {key: value},
         }
-        place = place_from_element(element, "natural", CATEGORIES["natural"].tags, _line())
+        place = place_from_element(
+            element, "natural", CATEGORIES["natural"].tags, TrackIndex(_line())
+        )
         assert place is not None and place.tags == {key: value}
 
 
@@ -267,7 +271,9 @@ def test_a_place_keeps_the_tags_that_say_how_significant_it_is():
             "source": "survey",
         },
     }
-    place = place_from_element(element, "attraction", CATEGORIES["attraction"].tags, _line(4))
+    place = place_from_element(
+        element, "attraction", CATEGORIES["attraction"].tags, TrackIndex(_line(4))
+    )
 
     assert place.tags["historic"] == "castle"
     assert place.tags["heritage"] == "2"
@@ -548,7 +554,7 @@ def test_the_settlement_category_queries_the_place_ranks_and_keeps_the_rank():
         "lon": _line()[1].lon,
         "tags": {"place": "town", "name": "Bielawa", "population": "30000"},
     }
-    place = place_from_element(element, "settlement", query, _line())
+    place = place_from_element(element, "settlement", query, TrackIndex(_line()))
     assert place.tags == {"place": "town"}
 
 

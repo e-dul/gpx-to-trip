@@ -189,18 +189,19 @@ def sparse_recordings(track: Path, request: dict) -> dict[str, str]:
 
 def moved_readings(readings: dict, original: str, moved: str) -> dict:
     """``readings`` with each kilometre at the same spot on the ``moved`` track."""
-    from gpx_to_trip.geo import cumulative_distances_m, point_at_km, project_onto_track
+    from gpx_to_trip.geo import TrackIndex, cumulative_distances_m, point_at_km
 
     def track(text: str) -> list[Point]:
         return [Point(lat=float(m.group(1)), lon=float(m.group(2))) for m, _ in _points(text)]
 
     before, after = track(original), track(moved)
     along = cumulative_distances_m(before)
+    moved_track = TrackIndex(after)
     out = []
     for reading in readings["readings"]:
         if reading.get("at_km") is not None:
             spot = point_at_km(before, along, reading["at_km"])
-            reading = {**reading, "at_km": round(project_onto_track(after, spot).at_km, 3)}
+            reading = {**reading, "at_km": round(moved_track.project(spot).at_km, 3)}
         out.append(reading)
     return {"readings": out}
 

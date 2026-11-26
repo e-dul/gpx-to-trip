@@ -1,11 +1,11 @@
 {
  "format": 1,
  "replay": {
-  "package": "0.32.7",
+  "package": "0.32.8",
   "files": 140,
   "bytes": 2990213,
   "response_bytes": 265776,
-  "duration_ms": 4281.1,
+  "duration_ms": 1582.0,
   "layers": {
    "briefs": {
     "files": 2,
@@ -92,8 +92,8 @@
     },
     "response_bytes": 1000,
     "largest_response": 1000,
-    "duration_ms": 35.2,
-    "longest_ms": 35.2
+    "duration_ms": 48.5,
+    "longest_ms": 48.5
    },
    "find-places-along-route": {
     "calls": 1,
@@ -102,8 +102,8 @@
     },
     "response_bytes": 8348,
     "largest_response": 8348,
-    "duration_ms": 3165.1,
-    "longest_ms": 3165.1
+    "duration_ms": 186.9,
+    "longest_ms": 186.9
    },
    "inspect-route": {
     "calls": 1,
@@ -112,8 +112,8 @@
     },
     "response_bytes": 3627,
     "largest_response": 3627,
-    "duration_ms": 21.1,
-    "longest_ms": 21.1
+    "duration_ms": 26.5,
+    "longest_ms": 26.5
    },
    "merge-research": {
     "calls": 1,
@@ -122,8 +122,8 @@
     },
     "response_bytes": 4157,
     "largest_response": 4157,
-    "duration_ms": 13.6,
-    "longest_ms": 13.6
+    "duration_ms": 18.3,
+    "longest_ms": 18.3
    },
    "new-run": {
     "calls": 1,
@@ -132,8 +132,8 @@
     },
     "response_bytes": 874,
     "largest_response": 874,
-    "duration_ms": 8.5,
-    "longest_ms": 8.5
+    "duration_ms": 8.0,
+    "longest_ms": 8.0
    },
    "prefetch-references": {
     "calls": 3,
@@ -142,8 +142,8 @@
     },
     "response_bytes": 16272,
     "largest_response": 5424,
-    "duration_ms": 258.4,
-    "longest_ms": 111.5
+    "duration_ms": 332.3,
+    "longest_ms": 144.5
    },
    "propose-stages": {
     "calls": 5,
@@ -153,8 +153,8 @@
     },
     "response_bytes": 77885,
     "largest_response": 18149,
-    "duration_ms": 274.9,
-    "longest_ms": 62.0
+    "duration_ms": 338.1,
+    "longest_ms": 78.5
    },
    "rank-candidates": {
     "calls": 3,
@@ -163,8 +163,8 @@
     },
     "response_bytes": 24595,
     "largest_response": 8201,
-    "duration_ms": 102.6,
-    "longest_ms": 35.6
+    "duration_ms": 145.7,
+    "longest_ms": 53.9
    },
    "resolve-stops": {
     "calls": 5,
@@ -174,8 +174,8 @@
     },
     "response_bytes": 63214,
     "largest_response": 16768,
-    "duration_ms": 143.1,
-    "longest_ms": 35.3
+    "duration_ms": 186.0,
+    "longest_ms": 48.8
    },
    "save-plan": {
     "calls": 1,
@@ -184,8 +184,8 @@
     },
     "response_bytes": 2014,
     "largest_response": 2014,
-    "duration_ms": 18.9,
-    "longest_ms": 18.9
+    "duration_ms": 25.5,
+    "longest_ms": 25.5
    },
    "save-report": {
     "calls": 1,
@@ -194,8 +194,8 @@
     },
     "response_bytes": 1122,
     "largest_response": 1122,
-    "duration_ms": 9.9,
-    "longest_ms": 9.9
+    "duration_ms": 12.7,
+    "longest_ms": 12.7
    },
    "save-request": {
     "calls": 5,
@@ -204,8 +204,8 @@
     },
     "response_bytes": 17856,
     "largest_response": 4673,
-    "duration_ms": 23.7,
-    "longest_ms": 6.7
+    "duration_ms": 30.7,
+    "longest_ms": 9.0
    },
    "save-research-plan": {
     "calls": 1,
@@ -214,8 +214,8 @@
     },
     "response_bytes": 5227,
     "largest_response": 5227,
-    "duration_ms": 41.6,
-    "longest_ms": 41.6
+    "duration_ms": 57.2,
+    "longest_ms": 57.2
    },
    "save-worker-result": {
     "calls": 2,
@@ -225,8 +225,8 @@
     },
     "response_bytes": 7202,
     "largest_response": 4737,
-    "duration_ms": 24.7,
-    "longest_ms": 12.6
+    "duration_ms": 31.2,
+    "longest_ms": 16.4
    },
    "select-variant": {
     "calls": 4,
@@ -235,8 +235,8 @@
     },
     "response_bytes": 2470,
     "largest_response": 619,
-    "duration_ms": 18.2,
-    "longest_ms": 6.9
+    "duration_ms": 23.6,
+    "longest_ms": 9.4
    },
    "settle-stop": {
     "calls": 2,
@@ -245,8 +245,8 @@
     },
     "response_bytes": 22116,
     "largest_response": 13769,
-    "duration_ms": 30.8,
-    "longest_ms": 18.3
+    "duration_ms": 39.4,
+    "longest_ms": 22.9
    },
    "validate-plan": {
     "calls": 1,
@@ -255,8 +255,8 @@
     },
     "response_bytes": 7797,
     "largest_response": 7797,
-    "duration_ms": 12.4,
-    "longest_ms": 12.4
+    "duration_ms": 15.5,
+    "longest_ms": 15.5
    }
   },
   "issue_codes": {

@@ -67,10 +67,16 @@ uv run python scripts/testing/sweep.py [--case merge|spacing] [--ref REF ...]   
   relations: `merge` (time off, the stop's own figure) and `spacing` (where the
   breaks fall: a rule stop removed, by a fold or the reset, and the longest
   stretch with no rest, against A-18's window), which reports its first
-  figures beside its relations and accepts none yet.
-- **Adding a case.** A measure in `outcomes()` where it needs one, its
-  relations as a predicate over a case and its neighbours, and its entry in
-  `CASES`; a relation joins its `accepted` only on the owner's word.
+  figures beside its relations and accepts none yet; `projection`
+  (`geo.TrackIndex` against the scan of every point, over every recorded
+  place, a lattice over each example track's box and 5 km around it, and
+  points within 60 m of the track, at five cell sizes: 126,505 cases, the
+  index identical in all), whose one relation is accepted. Run it with
+  `--ref worktree` until a commit before it holds the grid.
+- **Adding a case.** Its `outcomes` (the inputs, measured on the version's
+  package), its relations as a predicate over a case and its neighbours, the
+  fields that name a case's input (`first`), and its entry in `CASES`; a
+  relation joins its `accepted` only on the owner's word.
 
 ### The shared graders
 
@@ -142,7 +148,7 @@ uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--
   misses calls sent to the background, so a command's time is the event log's.
 - **The replay's noise.** The replay runs three times and keeps each command's
   fastest durations. A byte figure within 64 bytes, or a duration within 50 ms
-  or a quarter, is not reported: timestamps change width between replays, and
+  or a half, is not reported: timestamps change width between replays, and
   the machine's load moved one replay's `find-places-along-route` by 37%. The
   bytes of the run's own record, which hold its durations, are left out.
 - **What fails.** Nothing: every difference is reported (§ 4). Exit 3 where the

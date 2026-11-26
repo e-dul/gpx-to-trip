@@ -357,9 +357,14 @@ def _normalised(value: Any, names: tuple[str, ...]) -> Any:
 
 def against(replayed: Replayed, recorded: Path) -> dict[str, list[str]]:
     """Each JSON document both runs hold at one path, and where they differ."""
+    return against_run(replayed.run, recorded)
+
+
+def against_run(run: Path, recorded: Path) -> dict[str, list[str]]:
+    """``against`` for a run already written: each JSON document both hold, where they differ."""
     out = {}
-    names = (replayed.run.name, recorded.name)
-    mine = grade_run.Run(replayed.run)
+    names = (run.name, recorded.name)
+    mine = grade_run.Run(run)
     for path, row in sorted(mine.rows.items()):
         if not path.endswith(".json") or not (recorded / path).is_file():
             continue

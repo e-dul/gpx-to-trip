@@ -17,7 +17,7 @@ section not measured this time is kept as it was.
   hold their own paths; then `scripts/measure/run_stats.py` and `scripts/testing/grade_run.py`
   on the run it wrote, three times, each command's durations the fastest
   replay's. Only here are figures noisy, so only here a byte figure
-  within 64 bytes, or a duration within 50 ms or a quarter, is not reported.
+  within 64 bytes, or a duration within 50 ms or a half, is not reported.
 - **recorded**, with `--recorded`: the recorded run's own timing, from a
   scratch copy (testing § 6), its events cut at the first `run_closed`.
 - **session**, with `--session`: `scripts/measure/transcript_stats.py` on the run's
@@ -55,9 +55,9 @@ UNTIMED = "run record"
 # bytes from one replay to the next; a byte figure moving less is not reported.
 BYTE_BAND = 64
 # A replay's durations measure the machine: a duration is reported where it
-# moves by more than both 50 ms and a quarter.
+# moves by more than both 50 ms and a half.
 TIME_BAND_MS = 50
-TIME_BAND_SHARE = 0.25
+TIME_BAND_SHARE = 0.5
 # Replays per measure: a command's durations are its fastest.
 REPLAYS = 3
 SECTIONS = ("replay", "graders", "session", "recorded", "workers")

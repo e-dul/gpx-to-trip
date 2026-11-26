@@ -36,7 +36,7 @@ from ..geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
     Point,
-    cumulative_distances_m,
+    TrackIndex,
     elevation_profile,
     path_length_m,
 )
@@ -231,7 +231,9 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         else {}
     )
     cache = None if replay is not None else _places_cache(args, run)
-    route_distances_m = cumulative_distances_m(track.points)
+    # Built once: every place of every category is positioned against it.
+    index = TrackIndex(track.points)
+    route_distances_m = index.distances_m
 
     results: list[CategoryResult] = []
     sources: list[Source] = []
@@ -369,8 +371,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
             places.extend(
                 place
                 for element in answer.parsed["elements"]
-                if (place := place_from_element(element, name, category.tags, track.points))
-                is not None
+                if (place := place_from_element(element, name, category.tags, index)) is not None
             )
 
         result, unasked = category_result(

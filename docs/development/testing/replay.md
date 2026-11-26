@@ -56,6 +56,33 @@ uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [
   `route-1-sparse-points`, `route-1-two-stops-one-place`); `--check` fails on
   a committed variant the script would not derive.
 
+### Two versions
+
+For a change that must alter no output, such as a faster algorithm, every
+scenario is replayed under the package at a commit and under the working
+tree, each in its own process, and every document compared:
+
+```bash
+uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...]   # default: HEAD against the working tree
+```
+
+- **What fails.** Exit 3 where a document differs, one version holds a
+  document the other does not, or a version's replay does not hold. The
+  documents are compared as `--against` compares them, times, ids and the
+  run's own paths normalised; two replays of one version differ in none, so a
+  difference is the change's.
+- **What it shows that the regression does not.** A property passes and
+  `baseline.json` holds plan figures only, so a fault that moves a place by a
+  track point passes both: seeded on 2026-11-26 (one place in 20 on the next
+  point), it passed every property and route 1's baseline, and moved 21 to 23
+  documents per scenario here.
+- **What is reported.** Per scenario the documents that differ, with where;
+  per command the time in each version, one replay each: noise for a small
+  change, a speed-up for the change it was made for.
+- **When it is run.** By hand, before a change that must alter nothing is
+  accepted; about 2 × 70 s. `tests/scripts/test_replay_versions.py` tests its
+  comparison on one replay.
+
 ### The dry run (L1, draft)
 
 A scenario replays what a run did; a dry run makes up the decisions a run

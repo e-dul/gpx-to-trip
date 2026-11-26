@@ -1,6 +1,6 @@
 """A sweep over a rule's inputs: every case, every relation, grouped, for each version.
 
-    uv run python scripts/testing/sweep.py [--case merge|spacing] [--ref REF ...] [--json]
+    uv run python scripts/testing/sweep.py [--case merge|spacing|projection] [--ref REF ...] [--json]
 
 Testing § 4, *A sweep*. A metamorphic test: no expected output, only
 relations between runs of the same code. Both cases sweep one rule's inputs,
@@ -14,7 +14,12 @@ the merge of a rider's stop into the day's rule stops
 - the case (`CASES`), which names the relations counted on every case:
   `merge` the day's time off and the stop's own figure, `spacing` where the
   day's breaks fall (D-85's positional spacing, D-14's totals), with the
-  figures it was first measured by.
+  figures it was first measured by;
+- `projection`, apart from the day: `geo.TrackIndex`'s nearest point against
+  a scan of every point (D-07), over every recorded place of the two single
+  days, a lattice over each example track's box and 5 km around it, and a
+  point within 60 m of every second track point, at five cell sizes. Its one
+  relation, the same index, is accepted.
 
 Each `--ref` is a version: a commit, whose `src/` is extracted with `git
 archive` into a temporary folder, or `worktree`, the working tree. Each runs
@@ -220,6 +225,109 @@ def figures_spacing(shape: dict[str, Any], per_case: list[set[str]]) -> dict[str
     }
 
 
+# --- the projection: the grid against the scan of every point (D-07) ----------------
+
+PROJECTION = {
+    "same": "the grid's nearest point is the scan's: the same index, ties to the lower",
+}
+TRACKS = ("single-day.gpx", "single-day-alt.gpx", "multi-day.gpx")
+RECORDINGS = {"single-day.gpx": "single-day", "single-day-alt.gpx": "single-day-alt"}
+CELLS_M = (10.0, 50.0, 250.0, 1000.0, 5000.0)
+# Targets on a lattice over the track's box and 5 km around it, about this
+# many per track; one more within 60 m of every second track point.
+LATTICE_TARGETS = 6000
+MARGIN_DEG = 0.05
+
+
+def _recorded_places(route: str) -> list[tuple[float, float]]:
+    found = set()
+    for path in sorted(
+        (REPO / "tests" / "fixtures" / "recordings" / route).glob("overpass-*.json")
+    ):
+        for attempt in json.loads(path.read_text(encoding="utf-8"))["attempts"]:
+            if attempt.get("status") != 200:
+                continue
+            for element in json.loads(attempt["body"]).get("elements", []):
+                where = element if "lat" in element else element.get("center") or {}
+                if "lat" in where:
+                    found.add((where["lat"], where["lon"]))
+    return sorted(found)
+
+
+def outcomes_projection() -> dict[str, Any]:
+    """Every target of every track, the scan's index and the grid's at each cell size."""
+    import random
+
+    from gpx_to_trip.geo import Point, TrackIndex, haversine_m
+    from gpx_to_trip.gpx_io import load_track
+
+    out: dict[str, Any] = {}
+    for track in TRACKS:
+        points = load_track(REPO / "example" / track).points
+        lats, lons = [p.lat for p in points], [p.lon for p in points]
+        south, north = min(lats) - MARGIN_DEG, max(lats) + MARGIN_DEG
+        west, east = min(lons) - MARGIN_DEG, max(lons) + MARGIN_DEG
+        step = ((north - south) * (east - west) / LATTICE_TARGETS) ** 0.5
+        targets = [
+            (south + i * step, west + j * step)
+            for i in range(int((north - south) / step) + 1)
+            for j in range(int((east - west) / step) + 1)
+        ]
+        rng = random.Random(track)
+        targets += [
+            (p.lat + rng.uniform(-0.0005, 0.0005), p.lon + rng.uniform(-0.0008, 0.0008))
+            for p in points[::2]
+        ]
+        targets += _recorded_places(RECORDINGS[track]) if track in RECORDINGS else []
+        indexes = {cell: TrackIndex(points, cell_m=cell) for cell in CELLS_M}
+        cases = []
+        for lat, lon in targets:
+            target = Point(lat, lon)
+            scan = min(range(len(points)), key=lambda i: haversine_m(points[i], target))
+            for cell, index in indexes.items():
+                cases.append(
+                    {
+                        "cell_m": cell,
+                        "lat": lat,
+                        "lon": lon,
+                        "scan": scan,
+                        "grid": index.nearest(target),
+                        "warnings": [],
+                    }
+                )
+        out[track] = {"base": {}, "cases": cases}
+    return out
+
+
+def broken_projection(shape: dict[str, Any]) -> list[set[str]]:
+    """``same`` where the grid's index is not the scan's."""
+    return [set() if case["grid"] == case["scan"] else {"same"} for case in shape["cases"]]
+
+
+def figures_projection(shape: dict[str, Any], per_case: list[set[str]]) -> dict[str, Any]:
+    return {
+        "targets": len(shape["cases"]) // len(CELLS_M),
+        "cells_m": list(CELLS_M),
+        "differ": sum(1 for b in per_case if b),
+    }
+
+
+def _first_merge(item: dict[str, Any], shape: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "km": item["km"],
+        "minutes": item["minutes"],
+        "stop": item["stop"],
+        "off": item["off"],
+        "base_off": shape["base"]["off"],
+        "rest_gap": item["rest_gap"],
+        "base_rest_gap": shape["base"]["rest_gap"],
+    }
+
+
+def _first_projection(item: dict[str, Any], shape: dict[str, Any]) -> dict[str, Any]:
+    return {k: item[k] for k in ("cell_m", "lat", "lon", "scan", "grid")}
+
+
 # Each case: its relations, the one the owner accepted (which fails), what
 # counts them, and the figures it was first measured by.
 CASES: dict[str, dict[str, Any]] = {
@@ -229,12 +337,25 @@ CASES: dict[str, dict[str, Any]] = {
         "accepted": ("longer",),
         "broken": broken_merge,
         "figures": None,
+        "outcomes": outcomes,
+        "first": _first_merge,
     },
     "spacing": {
         "relations": SPACING,
         "accepted": (),
         "broken": broken_spacing,
         "figures": figures_spacing,
+        "outcomes": outcomes,
+        "first": _first_merge,
+    },
+    "projection": {
+        "relations": PROJECTION,
+        # The grid item's criterion (owner, 2026-11-26): the index identical in every case.
+        "accepted": ("same",),
+        "broken": broken_projection,
+        "figures": figures_projection,
+        "outcomes": outcomes_projection,
+        "first": _first_projection,
     },
 }
 RELATIONS = MERGE
@@ -274,28 +395,20 @@ def report(versions: dict[str, dict[str, Any]], case: str = "merge") -> dict[str
                     },
                 )
                 group["count"][ref] = group["count"].get(ref, 0) + 1
-                group["first"].setdefault(
-                    ref,
-                    {
-                        "km": item["km"],
-                        "minutes": item["minutes"],
-                        "stop": item["stop"],
-                        "off": item["off"],
-                        "base_off": shape["base"]["off"],
-                        "rest_gap": item["rest_gap"],
-                        "base_rest_gap": shape["base"]["rest_gap"],
-                    },
-                )
+                group["first"].setdefault(ref, spec["first"](item, shape))
     return {
         "case": case,
         "relations": relations,
         "accepted": list(spec["accepted"]),
         "versions": list(versions),
-        "cases_per_shape": len(POSITIONS_KM) * len(MINUTES),
+        "cases_per_shape": {
+            name: len(shape["cases"]) for name, shape in next(iter(versions.values())).items()
+        },
         "breaks": counts,
         **({"figures": figures} if figures else {}),
         "groups": sorted(
-            groups.values(), key=lambda g: (list(SHAPES).index(g["shape"]), g["breaks"])
+            groups.values(),
+            key=lambda g: (list(next(iter(versions.values()))).index(g["shape"]), g["breaks"]),
         ),
     }
 
@@ -329,11 +442,11 @@ def _source(ref: str, scratch: Path) -> Path:
     return target / "src"
 
 
-def run_version(ref: str, scratch: Path) -> dict[str, Any]:
-    """``outcomes()`` in a process importing ``ref``'s package and no other."""
+def run_version(ref: str, scratch: Path, case: str = "merge") -> dict[str, Any]:
+    """The case's outcomes in a process importing ``ref``'s package and no other."""
     src = _source(ref, scratch)
     done = subprocess.run(
-        [sys.executable, "-I", __file__, "--worker", str(src)],
+        [sys.executable, "-I", __file__, "--worker", str(src), "--case", case],
         check=False,
         capture_output=True,
         text=True,
@@ -360,12 +473,12 @@ def main(argv: list[str]) -> int:
     if args.worker is not None:
         sys.path.insert(0, str(args.worker))
         # The environment's own packages (pydantic) stay importable under -I.
-        print(json.dumps(outcomes()))
+        print(json.dumps(CASES[args.case]["outcomes"]()))
         return 0
     refs = args.ref or ["HEAD", "worktree"]
     try:
         with tempfile.TemporaryDirectory(prefix="sweep-") as scratch:
-            versions = {ref: run_version(ref, Path(scratch)) for ref in refs}
+            versions = {ref: run_version(ref, Path(scratch), args.case) for ref in refs}
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"sweep: {error}", file=sys.stderr)
         return 1

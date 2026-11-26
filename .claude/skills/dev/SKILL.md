@@ -41,6 +41,7 @@ uv run python scripts/repo/state_summary.py   # package snapshot, untracked
 uv run python scripts/measure/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
 uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
+uv run python scripts/testing/replay_versions.py [--ref <commit>]   # every scenario under two versions: what differs, and the time (testing § 6)
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
 ```
 

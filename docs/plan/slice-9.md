@@ -861,17 +861,22 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
     alone), searched ring by ring, each candidate ranked by `haversine_m`,
     stopping only when the nearest unsearched ring is provably farther than
     the best found, with a margin for the projection's error;
-  - **the stopping rule tested before it is trusted**: the brute-force scan
-    kept as the oracle in a test, and a sweep (task 4a's method) of grid
-    against oracle, the point index identical in every case, over every
-    recorded place of both routes, random points along and far off each
-    track, the two ends, equidistant pairs (ties), points on cell edges and
-    corners, a track doubling back on itself, and the cell size varied;
-  - then the regression unchanged: `uv run pytest` with no assertion edited,
-    every scenario at its recorded status and its baseline with no
-    difference. A difference is a fault in the grid, not a new baseline.
-    Record the times before and after, and whether the regression caught
-    anything on the way.
+  - **backward compatibility proven at L0** (owner, 2026-11-26): unit tests
+    hold the brute-force scan as the oracle and assert the grid returns its
+    point index on every listed case: every recorded place of both routes,
+    random points along and far off each track, the two ends, equidistant
+    pairs (ties), points on cell edges and corners, a track doubling back on
+    itself, and the cell size varied;
+  - **the sweep confirms** (task 4a's method): grid against oracle over each
+    input's whole range, the index identical in every case;
+  - **the replay shows the time** (owner, 2026-11-26): `uv run pytest` with no
+    assertion edited, and `scripts/testing/replay_versions.py` against the
+    commit before the grid: no document differs in any scenario, and its time
+    table shows `find-places-along-route` fall. A differing document is a
+    fault in the grid, not a new baseline: a seeded near miss (one place in 20
+    on the next track point) passed every property and route 1's
+    `baseline.json`, and moved 21 to 23 documents per scenario. Record the
+    times before and after, and whether anything caught a fault on the way.
   *Before, measured 2026-11-26* (0.32.7): the session summary of
   `tests/scenarios/` puts `find-places-along-route` at 77% of the commands'
   time; 4.0 s per call on route 1 and 2.9 s on route 2 offline, 2.96 s in
@@ -881,6 +886,34 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
   stay under 0.6 s per scenario. At route 1's density a 180 km track would
   cost about five to six times route 1 (places × points); estimated, not
   measured: the multi-day dry run has 182 synthetic places, 1.0 to 1.4 s.
+  *Built 2026-11-26* (0.32.8, a patch: no output changes): `geo.TrackIndex`
+  in place of `project_onto_track`, built once per `find-places-along-route`
+  call; cells of 250 m, a ring skipped only when its lower bound, scaled by
+  the projection's worst stretch for the target and less a slack, is strictly
+  above the best; a scan where the rings would visit more cells than the track
+  has points (one of route 1's 1,550 recorded places).
+  - **L0**: 52 tests of `test_geo.py`, the scan as oracle on every case the
+    item lists, 6 s. Two seeded faults fail them: stopping one ring early
+    (9 tests) and a bound 2% too optimistic (2).
+  - **Sweep**: `sweep.py --case projection --ref worktree`, 126,505 cases over
+    the three example tracks, the index identical in all; stopping one ring
+    early breaks 4,933 and exits 3. 2 min 42 s.
+  - **Replay**: `replay_versions.py` against 0.32.7: no document differs in any
+    of the 12 scenarios; `find-places-along-route` 62.2 s → 3.7 s over them,
+    route 1's call 3.2 → 0.19 s, route 2's 2.4 → 0.14 s. `uv run pytest`
+    2 min 37 s → 1 min 20 s, no assertion edited; the commands' time in
+    `tests/scenarios/` 96 s → 27 s, `propose-stages` now the largest (5.8 s).
+    `derive_variants.py --check` reproduces every committed variant.
+  - **Caught on the way**: no fault of the grid reached the replay. The first
+    oracle tests took 120 s, the oracle itself recomputing the cumulative
+    distances per target, and far targets at a 10 m cell walked thousands of
+    empty rings: hence the scan past as many cells as points.
+  - *Seen*: the run benchmark's re-measure moved route 1's
+    `prefetch-references` (258 → 332 ms) and route 2's `propose-stages` (243 →
+    314 ms) by 29%, commands the grid does not touch: the 25% band is too
+    narrow on a loaded machine, a question for the band, not the grid.
+    *Widened* (owner, 2026-11-26): a duration is reported where it moves by
+    more than 50 ms and a half; the grid's fall (3.2 → 0.19 s) is far past it.
 
 ## The worked example: one fault through the levels
 
