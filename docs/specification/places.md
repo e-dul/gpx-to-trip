@@ -42,8 +42,13 @@ How it queries, and why:
   ways or relations and a node-only query misses most of them.
 - A radius per category: four kilometres is a reasonable detour to an overnight
   area, four hundred metres is the limit for a water tap (A-10).
-- Queries declare a timeout; HTTP 429 is retried once, honouring `Retry-After`,
-  then the category is given up on.
+- Queries declare a timeout. A gateway status (502, 503, 504) or a lost
+  connection is retried up to three times, waiting 5, 10 and 20 s: a full
+  queue on the public instance takes longer to clear than one short wait, and
+  waiting costs far less than re-querying a category given up on. HTTP 429 is
+  retried once, honouring `Retry-After`; a second 429 gives the category up.
+  A body that is not JSON is not retried, and its attempt keeps the body's
+  first 200 characters, since what such a body is has never been read.
 - The query text and the raw response are written into the run beside the parsed
   artifact, and every query becomes a `Source` record.
 
@@ -92,8 +97,8 @@ Five rules it holds to:
 - **A failure is never cached.** Storing a timeout would turn a transient
   outage into a persistent "nothing is known here", which is the opposite of
   what `places_query_failed` means. An empty answer whose confirmation failed
-  is one: the confirmation is a request like any other, retried once, and a
-  failure after it fails the category, with no third status beside an answer
+  is one: the confirmation is a request like any other, with the same retries
+  (D-11), and a failure after them fails the category, with no third status beside an answer
   and a failure.
 - **An entry expires.** Thirty days for an answer with elements, seven for an
   empty one, because "nothing found" is the answer most likely to be wrong and

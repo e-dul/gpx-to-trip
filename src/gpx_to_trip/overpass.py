@@ -27,9 +27,11 @@ runs offline against recorded responses.
 Server limits this works within: requests are rate-limited per IP and refused
 with HTTP 429, and each request is capped by run time and memory, defaulting to
 180 seconds. Queries therefore declare their own timeout, long routes are split
-into chunks of a bounded statement count, and a 429 is retried once before the
-category is given up on. An empty answer's confirmation is a request of its
-own, with the same one retry (D-20). A query the server rejected is not retried, since
+into chunks of a bounded statement count. A gateway status or a lost
+connection is retried up to three times at doubling waits, a 429 once at the
+server's ``Retry-After``, before the category is given up on (D-11). An empty
+answer's confirmation is a request of its own, with the same retries (D-20).
+A query the server rejected is not retried, since
 retrying what it understood and declined only doubles the load, and
 ``OverpassRateLimited`` is kept apart from ``OverpassUnavailable`` because a
 caller backs off on one and tries elsewhere on the other.
@@ -82,16 +84,30 @@ DEFAULT_HTTP_TIMEOUT_S = 180.0
 # default endpoint whatever the radius; the regex statements this budget was
 # first set in cost 0.1 s to 1 s, which is what made the old figure a poor
 # predictor. 420 is the largest exact request measured: ``rest`` over 60
-# vertices at seven filters, in 28 s -- a quarter of the declared timeout.
+# vertices at seven filters, 28 s in the bench and up to 104 s in live runs,
+# where the declared timeout is near what a full request takes (D-24).
 DEFAULT_QUERY_BUDGET = 420
 
-# How long to wait before the single retry when no Retry-After is given.
+# The pause before an empty answer is asked again (D-20), and the first retry's
+# wait.
 DEFAULT_RETRY_AFTER_S = 5.0
 
-# Statuses worth one retry. 429 is the documented rate-limit response; the
+# The waits before each retry, doubling (D-11). A 502 or 504 is the public
+# instance's queue being full, and a retry five seconds later meets the same
+# queue; the server's status page asks for doubling. 35 s of waiting is far
+# below the cost of a category given up on and queried again from scratch. A
+# 429 takes the server's ``Retry-After`` in place of the step's wait.
+RETRY_DELAYS_S: tuple[float, ...] = (DEFAULT_RETRY_AFTER_S, 10.0, 20.0)
+
+# Statuses worth a retry. 429 is the documented rate-limit response; the
 # gateway statuses are what a loaded public instance returns instead of an
-# answer, and in practice they clear on a second attempt as often as not.
+# answer, and in practice they clear on a later attempt as often as not.
 RETRYABLE_STATUSES = frozenset({429, 502, 503, 504})
+
+# How much of a body that is not JSON its attempt keeps. Such a body has been
+# seen twice and never read (an HTML page from the server, presumably); the
+# head is what says what it was.
+BODY_HEAD_CHARS = 200
 
 USER_AGENT = f"gpx-to-trip/{__version__} (experimental cycling trip planner)"
 
@@ -416,12 +432,13 @@ def fetch(
     as evidence: a parsing bug and bad upstream data are indistinguishable
     otherwise.
 
-    A rate-limited or unavailable request is retried once, honouring
-    ``Retry-After`` when the server supplies it, and then given up on. Waiting
-    longer would make one polite tool hold a slot the server is asking it to
-    release. A timeout is also retried once: a public instance under load drops
-    a connection as readily as it refuses one, and a lost connection is no more
-    final than a 503.
+    A gateway status (502, 503, 504) or a lost connection is retried up to
+    three times, waiting ``RETRY_DELAYS_S`` before each (D-11): a public
+    instance under load drops a connection as readily as it refuses one, and
+    its queue takes longer to clear than one short wait. A 429 is retried once,
+    honouring ``Retry-After`` when the server supplies it; a second 429 ends
+    the request, since waiting longer would make one polite tool hold a slot
+    the server is asking it to release.
 
     An empty answer is asked for a second time before it is believed. A server
     at capacity returns HTTP 200 with an empty element list and no remark,
@@ -431,11 +448,12 @@ def fetch(
     survives being asked twice; a dropped result usually does not. If the
     second answer is also empty the empty answer stands, so a route that really
     has no water still reports none. The second question is a request like the
-    first (D-20): retried once, and its failure is the query's.
+    first (D-20): retried the same way, and its failure is the query's.
 
     ``attempts``, where a caller passes a list, gains one ``outcome`` per
-    request sent -- ``ok``, ``empty``, or ``failed`` with its ``error`` --
-    whether this returns or raises (D-21).
+    request sent -- ``ok``, ``empty``, or ``failed`` with its ``error``, and
+    a body that is not JSON with its first ``BODY_HEAD_CHARS`` as
+    ``body_head`` -- whether this returns or raises (D-21).
 
     An answer carrying a ``remark`` is ``OverpassIncomplete`` and is not
     retried: the measured timeouts repeated identically on every attempt, so a
@@ -461,15 +479,59 @@ def _request(
     sleep: Callable[[float], None] | None,
     attempts: list[dict[str, str]],
 ) -> tuple[dict[str, Any], str]:
-    """One question to the server, with its one retry."""
-    try:
-        return _attempt(endpoint, query, transport, attempts)
-    except urllib.error.HTTPError as exc:
-        if exc.code not in RETRYABLE_STATUSES:
-            raise OverpassError(f"Overpass returned HTTP {exc.code}: {exc.reason}") from exc
-        return _retry(endpoint, query, transport, sleep, _retry_delay(exc), attempts, exc.code)
-    except OSError as exc:
-        return _retry(endpoint, query, transport, sleep, DEFAULT_RETRY_AFTER_S, attempts, None, exc)
+    """One question to the server, with its retries (D-11).
+
+    One schedule for every retryable failure: retry ``n`` waits
+    ``RETRY_DELAYS_S[n]``, or the server's ``Retry-After`` for a 429. Two
+    things end it early: a status that is not retryable, and a 429 after an
+    earlier 429.
+    """
+    first: Exception | None = None
+    rate_limited = False
+    waited = 0.0
+    for retry in range(len(RETRY_DELAYS_S) + 1):
+        try:
+            return _attempt(endpoint, query, transport, attempts)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRYABLE_STATUSES:
+                raise OverpassError(f"Overpass returned HTTP {exc.code}: {exc.reason}") from exc
+            failure: Exception = exc
+        except OSError as exc:
+            failure = exc
+        if first is None:
+            first = failure
+        is_429 = isinstance(failure, urllib.error.HTTPError) and failure.code == 429
+        if is_429 and rate_limited:
+            raise OverpassRateLimited(
+                f"Overpass is rate limiting this address (HTTP 429) and refused "
+                f"the retry after {waited:.0f} s."
+            ) from failure
+        rate_limited = rate_limited or is_429
+        if retry == len(RETRY_DELAYS_S):
+            raise _gave_up(failure, first, retry, waited) from failure
+        delay = _retry_delay(failure) if is_429 else RETRY_DELAYS_S[retry]
+        (sleep or _sleep)(delay)
+        waited += delay
+    raise AssertionError("unreachable: the last pass returns or raises")
+
+
+def _gave_up(failure: Exception, first: Exception, retries: int, waited: float) -> OverpassError:
+    """The error that ends a request whose retries all failed.
+
+    The message distinguishes the ways this ends, because a caller acts
+    differently on each: back off and come back later, try another endpoint,
+    or check the connection.
+    """
+    tried = f"including on {retries} retries over {waited:.0f} s"
+    if isinstance(failure, urllib.error.HTTPError):
+        return OverpassUnavailable(
+            f"Overpass did not answer (HTTP {failure.code}: {failure.reason}), {tried}."
+        )
+    began = f"HTTP {first.code}" if isinstance(first, urllib.error.HTTPError) else str(first)
+    return OverpassUnavailable(
+        f"Overpass could not be reached: {failure}, {tried}. "
+        f"The first attempt failed with {began or 'no response'}."
+    )
 
 
 def _attempt(
@@ -478,10 +540,17 @@ def _attempt(
     """One request sent, its outcome recorded whatever it was."""
     try:
         body = transport(endpoint, query)
-        parsed = _parse(body)
-    except (OverpassError, OSError) as exc:
+    except OSError as exc:
         error = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else str(exc)
         attempts.append({"outcome": "failed", "error": error or type(exc).__name__})
+        raise
+    try:
+        parsed = _parse(body)
+    except OverpassError as exc:
+        failed = {"outcome": "failed", "error": str(exc)}
+        if not isinstance(exc, OverpassIncomplete):
+            failed["body_head"] = body[:BODY_HEAD_CHARS]
+        attempts.append(failed)
         raise
     attempts.append({"outcome": "ok" if parsed["elements"] else "empty"})
     return parsed, body
@@ -586,51 +655,15 @@ def _confirm_empty(
 ) -> tuple[dict[str, Any], str]:
     """Ask once more, and take that answer: an empty one is then a confirmed zero.
 
-    A request like any other (D-20): one retry, and a failure after it is the
-    query's failure. An empty answer nobody could confirm is not a zero, so it
+    A request like any other (D-20): the same retries, and a failure after
+    them is the query's failure. An empty answer nobody could confirm is not a zero, so it
     is neither returned nor cached.
     """
     (sleep or _sleep)(DEFAULT_RETRY_AFTER_S)
     return _request(endpoint, query, transport, sleep, attempts)
 
 
-def _retry(
-    endpoint: str,
-    query: str,
-    transport: Transport,
-    sleep: Callable[[float], None] | None,
-    delay: float,
-    attempts: list[dict[str, str]],
-    status: int | None,
-    cause: Exception | None = None,
-) -> tuple[dict[str, Any], str]:
-    """The single second attempt, or the error that ends the attempt.
-
-    The message distinguishes the three ways this ends, because a caller acts
-    differently on each: back off and come back later, try another endpoint, or
-    check the connection.
-    """
-    (sleep or _sleep)(delay)
-    try:
-        return _attempt(endpoint, query, transport, attempts)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429:
-            raise OverpassRateLimited(
-                f"Overpass is rate limiting this address (HTTP {exc.code}) and refused "
-                f"the retry after {delay:.0f} s."
-            ) from exc
-        raise OverpassUnavailable(
-            f"Overpass did not answer (HTTP {exc.code}: {exc.reason}), including on the "
-            f"retry after {delay:.0f} s."
-        ) from exc
-    except OSError as exc:
-        first = f"HTTP {status}" if status is not None else str(cause or "no response")
-        raise OverpassUnavailable(
-            f"Overpass could not be reached: {exc}. The first attempt failed with {first}."
-        ) from exc
-
-
-def _retry_delay(error: urllib.error.HTTPError) -> float:
+def _retry_delay(error: Exception) -> float:
     """How long to wait before the retry, from the server's own header."""
     header = getattr(error, "headers", None)
     value = header.get("Retry-After") if header is not None else None

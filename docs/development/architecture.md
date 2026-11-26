@@ -104,7 +104,7 @@ committed.
 | `pydantic` | Validated, self-describing models at the tool and persistence boundaries. Rejects unknown fields, so a typo in an artifact fails loudly. |
 
 `overpass` uses `urllib.request` from the standard library rather than an HTTP
-client dependency: one POST with a timeout and a single retry does not justify
+client dependency: one POST with a timeout and a few retries does not justify
 one, and the module stays readable without knowing a third library.
 
 Geodesic distance is implemented in `geo` rather than imported (D-08), which is

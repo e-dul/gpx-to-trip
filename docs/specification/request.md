@@ -21,7 +21,10 @@ so a run naming categories cached at different widths re-queried the mismatched
 ones live; that cost one abandoned run.
 
 420 is the largest exact request measured: `rest` over 60 vertices at seven
-values, in 28 s on the default endpoint, a quarter of the declared timeout. An
+values, in 28 s on the default endpoint in the bench. Live runs are slower: at
+420 statements `rest` answered in 104 s and timed out at 121 s (2026-11-18),
+so the declared 120 s is near what a full request takes, and the timeout stays
+where it is. An
 exact statement cost 0.05–0.075 s from 600 to 2000 m, so the statement count is
 a fair predictor; a regex statement's cost varied tenfold (D-51). A slower endpoint is not covered:
 `overpass-api.de` was about 12× slower on one exact query.

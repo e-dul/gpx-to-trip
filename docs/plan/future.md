@@ -823,17 +823,6 @@ changes no rider could see.
       directory, or a line on stderr naming the cache root at the start of a
       call, which is the cheaper half and would have caught this immediately.
 
-- [ ] **Back off properly on a gateway fault.** `DEFAULT_RETRY_AFTER_S` is 5,
-      and a 502 or 504 from the public endpoint means its queue is full — the
-      server's own status page asks for exponential backoff, doubling. A retry
-      five seconds later hits the same full queue and then the whole category
-      is given up on, which on 2026-11-03 cost three attempts at `rest` chunk 2
-      and left the category unusable while the query itself was fine. 429 is
-      different: it carries `Retry-After` and that is already honoured. What
-      this wants is a longer, doubling delay for the gateway statuses, and
-      probably more than one retry, since the cost of waiting is far below the
-      cost of re-querying a category from scratch.
-
 - [ ] **A local Overpass instance or a regional extract**, if cold-start
       latency ever matters beyond the first pass's two minutes (D-51, D-52):
       milliseconds per query, no policy question, no staleness — a real

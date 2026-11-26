@@ -21,8 +21,10 @@ from helpers.paths import REPO_ROOT
 from gpx_to_trip.geo import Point, cumulative_distances_m, decimate, decimate_indices
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
+    BODY_HEAD_CHARS,
     DEFAULT_QUERY_BUDGET,
     DEFAULT_RETRY_AFTER_S,
+    RETRY_DELAYS_S,
     OverpassError,
     OverpassIncomplete,
     OverpassRateLimited,
@@ -370,16 +372,20 @@ def test_a_confirmed_empty_answer_stands():
 @pytest.mark.parametrize(
     ("answers", "error", "outcomes"),
     [
-        (["empty", 504, 504], OverpassUnavailable, ["empty", "failed", "failed"]),
+        (["empty", 504, 504, 504, 504], OverpassUnavailable, ["empty"] + ["failed"] * 4),
         (["empty", 429, 429], OverpassRateLimited, ["empty", "failed", "failed"]),
-        (["empty", TimeoutError, TimeoutError], OverpassUnavailable, ["empty", "failed", "failed"]),
+        (
+            ["empty", TimeoutError, TimeoutError, TimeoutError, TimeoutError],
+            OverpassUnavailable,
+            ["empty"] + ["failed"] * 4,
+        ),
         (["empty", 400], OverpassError, ["empty", "failed"]),
         (["empty", "remark"], OverpassIncomplete, ["empty", "failed"]),
         (["empty", "not json"], OverpassError, ["empty", "failed"]),
     ],
 )
 def test_an_unconfirmed_empty_answer_fails_and_is_never_a_zero(answers, error, outcomes):
-    """D-20: the confirmation is a request like any other, one retry where one applies."""
+    """D-20: the confirmation is a request like any other, with the same retries."""
     left = list(answers)
 
     def transport(endpoint: str, query: str) -> str:
@@ -410,7 +416,7 @@ def test_an_unconfirmed_empty_answer_fails_and_is_never_a_zero(answers, error, o
 
 
 def test_the_confirmation_has_its_own_retry_after_a_retried_first_answer():
-    """Two questions, one retry each: four requests at most, each one recorded."""
+    """Two questions, each with its own retries, each request recorded."""
     empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
     left = [504, empty, 503, empty]
 
@@ -472,7 +478,7 @@ def test_a_rejected_query_is_not_retried():
 
 
 def test_an_unreachable_server_is_retried_then_reported():
-    """A dropped connection is no more final than a 503, so it gets one retry."""
+    """A dropped connection is no more final than a 503, so it gets the same retries."""
     attempts = []
 
     def transport(endpoint: str, query: str) -> str:
@@ -481,7 +487,7 @@ def test_an_unreachable_server_is_retried_then_reported():
 
     with pytest.raises(OverpassUnavailable, match="could not be reached"):
         fetch("https://example.invalid/api", "query", transport=transport, sleep=lambda _: None)
-    assert len(attempts) == 2
+    assert len(attempts) == 1 + len(RETRY_DELAYS_S)
 
 
 @pytest.mark.parametrize("status", [502, 503, 504])
@@ -531,6 +537,78 @@ def test_a_timeout_after_a_rate_limit_names_both_failures():
 def test_a_non_json_response_is_an_overpass_error():
     with pytest.raises(OverpassError, match="not JSON"):
         fetch("https://example.invalid/api", "query", transport=lambda *_: "<html>error</html>")
+
+
+def test_a_gateway_fault_is_retried_at_doubling_waits_then_unavailable():
+    """D-11: a full queue takes longer to clear than one short wait."""
+    waited = []
+    sent = []
+
+    def transport(endpoint: str, query: str) -> str:
+        sent.append(query)
+        raise _http_error(504)
+
+    with pytest.raises(OverpassUnavailable, match="3 retries over 35 s"):
+        fetch("https://example.invalid/api", "query", transport=transport, sleep=waited.append)
+    assert waited == [5.0, 10.0, 20.0] == list(RETRY_DELAYS_S)
+    assert len(sent) == 4
+
+
+def test_a_gateway_fault_clearing_on_the_last_retry_is_an_answer():
+    body = (FIXTURES / "water-1.json").read_text(encoding="utf-8")
+    left = [502, 504, 503, body]
+
+    def transport(endpoint: str, query: str) -> str:
+        answer = left.pop(0)
+        if isinstance(answer, int):
+            raise _http_error(answer)
+        return answer
+
+    parsed, _ = fetch(
+        "https://example.invalid/api", "query", transport=transport, sleep=lambda _: None
+    )
+    assert parsed["elements"] and not left
+
+
+def test_a_rate_limit_after_a_gateway_fault_takes_the_servers_wait_once():
+    """A 429 waits its Retry-After within the same schedule; a second 429 ends it."""
+    waited = []
+    left = [504, 429, 429]
+
+    def transport(endpoint: str, query: str) -> str:
+        code = left.pop(0)
+        raise _http_error(code, {"Retry-After": "7"} if code == 429 else None)
+
+    with pytest.raises(OverpassRateLimited):
+        fetch("https://example.invalid/api", "query", transport=transport, sleep=waited.append)
+    assert waited == [RETRY_DELAYS_S[0], 7.0]
+    assert not left
+
+
+def test_a_body_that_is_not_json_is_logged_by_its_head_and_not_retried():
+    """Seen twice in runs and never read: the head is what says what it was."""
+    page = "<html><body>" + "too busy " * 50 + "</body></html>"
+    attempts = []
+    sent = []
+
+    def transport(endpoint: str, query: str) -> str:
+        sent.append(query)
+        return page
+
+    with pytest.raises(OverpassError, match="not JSON"):
+        fetch("https://example.invalid/api", "query", transport=transport, attempts=attempts)
+    assert len(sent) == 1
+    assert attempts[0]["outcome"] == "failed"
+    assert attempts[0]["body_head"] == page[:BODY_HEAD_CHARS]
+
+
+def test_a_remark_is_logged_without_a_body_head():
+    """A remark is JSON the event already carries (D-50); a head would repeat it."""
+    body = json.dumps({"elements": [], "remark": "runtime error: Query timed out"})
+    attempts = []
+    with pytest.raises(OverpassIncomplete):
+        fetch("https://example.invalid/api", "query", transport=lambda *_: body, attempts=attempts)
+    assert "body_head" not in attempts[0]
 
 
 def test_a_response_without_elements_is_an_error_not_an_empty_result():

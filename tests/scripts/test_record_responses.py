@@ -113,6 +113,10 @@ def test_each_logged_attempt_becomes_a_recorded_one(tmp_path):
                 ],
                 None,
             ),
+            "html": (
+                [{"outcome": "failed", "error": "not JSON", "body_head": "<html>busy"}],
+                None,
+            ),
         },
     )
 
@@ -128,6 +132,9 @@ def test_each_logged_attempt_becomes_a_recorded_one(tmp_path):
     assert json.loads(confirmed[0]["body"])["elements"] == []
     assert len(json.loads(confirmed[1]["body"])["elements"]) == 1
     assert _attempts(made, "failed") == [{"status": 504}, {"status": 429}]
+    # A body that was not JSON replays as its logged head, failing as it did (D-11).
+    (html,) = _attempts(made, "html")
+    assert html["status"] == 200 and html["body"] == "<html>busy"
     assert scrubbed == 6  # three answers holding the cafe, two contact tags each
 
 

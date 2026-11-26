@@ -918,6 +918,31 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
     narrow on a loaded machine, a question for the band, not the grid.
     *Widened* (owner, 2026-11-26): a duration is reported where it moves by
     more than 50 ms and a half; the grid's fall (3.2 → 0.19 s) is far past it.
+- **Overpass retries at doubling waits** (owner, 2026-11-26, from a review of
+  public Overpass practice against the client). In the 252 `overpass_query`
+  events of the 52 runs: 246 answered, 3 failed on a 502 or 504 after the one
+  retry, 2 on a body that was not JSON, 1 on a timeout remark; no 429.
+  Decided with it: the declared timeout and `maxsize` stay (a full `rest`
+  request took 104 s live against D-24's 28 s in the bench, so a smaller
+  timeout would have failed real queries; D-24 corrected); no `/api/status`
+  check (no 429 to answer); querying by bounding box is the next bench, with
+  a timeout that splits a chunk as its candidate rule.
+  *Built 2026-11-26* (0.33.0, a minor: the run's events record up to four
+  attempts and a `body_head`): a 502, 503, 504 or lost connection is retried
+  up to three times at 5, 10 and 20 s; a 429 waits `Retry-After` within the
+  same schedule and a second 429 ends the request; a body that is not JSON is
+  not retried and its attempt keeps its first 200 characters, which
+  `record_responses.py` replays as that body (D-11, D-20).
+  - **Tests**: the retry cases of `test_overpass.py` and the empty-then-504
+    CLI case moved to four attempts; added the schedule, a fault clearing on
+    the last retry, a 429 after a 504, the body head kept and a remark without
+    one, and the recorder's head. The three fault scripts that fail a query
+    now script four failures. `uv run pytest` 1643 passed, ruff clean.
+  - **Replay**: `replay_versions.py` against HEAD: only
+    `route-1-discovery-faults` differs, in the three error messages naming the
+    retries; times unchanged (replays do not sleep).
+  - *Driven run only*: whether the gateway faults clear inside 35 s, and what
+    the non-JSON bodies are.
 
 ## The worked example: one fault through the levels
 

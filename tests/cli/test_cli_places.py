@@ -1632,15 +1632,12 @@ def test_an_empty_then_504_is_retried_then_believed_or_failed(
         )
 
     empty = body()
-    later = [
-        empty,
-        504,
-        504
+    # A 504 on every retry fails the query (D-11); otherwise the retry answers.
+    later = (
+        [empty, 504, 504, 504, 504]
         if third == 504
-        else empty
-        if third == "empty"
-        else body((2, points[-20]), (3, points[-1])),
-    ]
+        else [empty, 504, empty if third == "empty" else body((2, points[-20]), (3, points[-1]))]
+    )
     food: list[str] = []
     real_fetch = overpass.fetch
 
@@ -1674,11 +1671,10 @@ def test_an_empty_then_504_is_retried_then_believed_or_failed(
     first, second = _places_events(run, "food")
     assert first["attempts"] == [{"outcome": "ok"}]
     assert second["status"] == status
-    assert [attempt["outcome"] for attempt in second["attempts"]] == [
-        "empty",
-        "failed",
-        "ok" if status == "ok" else status,
-    ]
+    assert [attempt["outcome"] for attempt in second["attempts"]] == (
+        ["empty"] + ["failed"] * 4 if status == "failed" else ["empty", "failed", status]
+    )
+    assert not later
     assert second["attempts"][1]["error"] == "HTTP 504"
     stored = FileCache(cache).get(DEFAULT_ENDPOINT, food[1])
     assert (stored is None) == (status == "failed")

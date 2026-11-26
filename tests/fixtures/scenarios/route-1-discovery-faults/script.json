@@ -64,6 +64,12 @@
      },
      {
       "error": "timed out"
+     },
+     {
+      "error": "timed out"
+     },
+     {
+      "error": "timed out"
      }
     ],
     "overpass-8feb9c6a8f308c9c.json": [
@@ -74,6 +80,12 @@
     ],
     "overpass-a4c456aadae68275.json": [
      "empty",
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     },
      {
       "status": 504
      },
@@ -137,6 +149,12 @@
      },
      {
       "status": 504
+     },
+     {
+      "status": 504
+     },
+     {
+      "status": 504
      }
     ]
    },
@@ -147,7 +165,7 @@
     "data": {
      "categories.food.status": "failed"
     },
-    "why": "D-20: a 504 on the retry fails the category"
+    "why": "D-11, D-20: a 504 on every retry fails the category"
    }
   },
   {

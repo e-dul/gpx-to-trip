@@ -73,7 +73,11 @@ def _attempts(logged: list[dict[str, str]], body: str | None, fetched_at: str | 
     for index, attempt in enumerate(logged):
         outcome = attempt.get("outcome")
         last = index == len(logged) - 1
-        if outcome == "failed":
+        if outcome == "failed" and "body_head" in attempt:
+            # A body that was not JSON: its head is not JSON either, so it
+            # fails the same way in a replay.
+            out.append({"status": 200, "body": attempt["body_head"], "fetched_at": fetched_at})
+        elif outcome == "failed":
             status = HTTP.match(attempt.get("error") or "")
             out.append(
                 {"status": int(status[1])} if status else {"error": attempt.get("error") or "lost"}
