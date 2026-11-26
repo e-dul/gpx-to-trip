@@ -260,6 +260,8 @@ def test_wall_time_splits_into_model_tools_and_idle(tmp_path):
     stats = stats_module.session_stats(transcript)[0]
     assert (stats.model_s, stats.tool_s, stats.idle_s, stats.elapsed_s) == (5.0, 5.0, 20.0, 30.0)
     assert [c.seconds for c in stats.calls] == [2.0, 3.0]
+    # Each turn's model seconds, in turn order: t1's 4 s, t2's 1 s.
+    assert stats.turn_model_s == [4.0, 1.0]
     assert stats_module.seconds_by_class(stats) == {"tool inspect-route": 3.0, "tool new-run": 2.0}
 
 
@@ -488,3 +490,28 @@ def test_the_timeline_is_in_the_json_and_the_markdown(tmp_path, capsys):
     assert stats_module.main([str(transcript)]) == 0
     text = capsys.readouterr().out
     assert "**Replies**" in text and "| research-sights (worker) | 2 | 23 | returned |" in text
+
+
+def test_a_call_its_hook_refused_is_marked(tmp_path):
+    transcript = tmp_path / "refused.jsonl"
+    asked = _assistant(
+        "t1",
+        [
+            ("a", "Read", {"file_path": "/r/workers/prefetch-003.json"}),
+            ("b", "WebFetch", {"url": "https://example.org"}),
+            ("c", "Read", {"file_path": "/r/workers/brief.json"}),
+        ],
+        100,
+        1,
+    )
+    answers = _results(
+        ("a", 'PreToolUse:Read hook error: [python3 "worker-paths.py" x]: x reads its brief'),
+        ("b", "Request failed with status code 403"),
+        ("c", "PreToolUse:Read hook error: quoted, but not an error"),
+    )
+    for block in answers["message"]["content"][:2]:
+        block["is_error"] = True
+    _write(transcript, [_rider("go"), asked, answers])
+    stats = stats_module.session_stats(transcript)[0]
+    # Only the error the hook wrote: a failed fetch ran, and text alone is no refusal.
+    assert [c.refused for c in stats.calls] == [True, False, False]

@@ -43,6 +43,7 @@ uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
 uv run python scripts/testing/replay_versions.py [--ref <commit>]   # every scenario under two versions: what differs, and the time (testing § 6)
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
+uv run --with claude-agent-sdk python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N]   # from a trial worktree: one worker, k live trials, against its last set (testing § 7)
 ```
 
 If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH

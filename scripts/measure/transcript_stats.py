@@ -115,6 +115,8 @@ class Call:
     turn: int | None = None
     seconds: float = 0.0
     use_id: str = ""
+    # Refused by a PreToolUse hook (a worker's path hook): the call never ran.
+    refused: bool = False
 
 
 @dataclass
@@ -149,6 +151,8 @@ class AgentStats:
     first_call: FirstCall | None = None
     # Each turn's output tokens, in turn order.
     outputs: list[int] = field(default_factory=list)
+    # Each turn's model seconds, in turn order: the gaps `_timed` counts as model time.
+    turn_model_s: list[float] = field(default_factory=list)
     # The first user message's text: a worker's brief line, the rider's words.
     prompt: str | None = None
     # The rider's timeline: the coordinator's only, empty for a worker.
@@ -233,6 +237,20 @@ def _result_bytes(content: object) -> int:
             for block in content
         )
     return len(json.dumps(content, ensure_ascii=False).encode("utf-8"))
+
+
+# How the harness words a result a PreToolUse hook refused: «PreToolUse:Read hook error: …».
+HOOK_REFUSAL = re.compile(r"^PreToolUse:\w+ hook error:")
+
+
+def _refused(block: dict) -> bool:
+    """A tool result the call's PreToolUse hook refused, by the harness's wording."""
+    if not block.get("is_error"):
+        return False
+    content = block.get("content")
+    if isinstance(content, list):
+        content = " ".join(str(b.get("text", "")) for b in content if isinstance(b, dict))
+    return bool(HOOK_REFUSAL.match(str(content or "")))
 
 
 def _relative(path: str) -> str:
@@ -454,6 +472,7 @@ def agent_stats(
                     paths=[_relative(p) for p in paths],
                     turn=turn,
                     use_id=use_id,
+                    refused=_refused(block),
                 )
             )
     contexts = [
@@ -518,6 +537,7 @@ def _timed(stats: AgentStats, entries: list[tuple[str, dict]]) -> None:
     ended = False
     answered: set[str] = set()
     seconds: dict[str, float] = {}
+    by_turn: dict[str, float] = {}
     last: datetime | None = None
     turn: str | None = None
     for _, entry in entries:
@@ -540,6 +560,10 @@ def _timed(stats: AgentStats, entries: list[tuple[str, dict]]) -> None:
                 stats.idle_s += gap
             else:
                 stats.model_s += gap
+                # The request in flight is the turn this record belongs to.
+                key = message.get("id") if entry.get("type") == "assistant" else turn
+                if key:
+                    by_turn[key] = by_turn.get(key, 0.0) + gap
         last = at
         if entry.get("type") == "assistant":
             ended = message.get("stop_reason") == "end_turn"
@@ -559,6 +583,7 @@ def _timed(stats: AgentStats, entries: list[tuple[str, dict]]) -> None:
             if use_id in pending:
                 pending.remove(use_id)
     stats.elapsed_s = stats.model_s + stats.tool_s + stats.idle_s
+    stats.turn_model_s = [round(v, 2) for v in by_turn.values()]
     for call in stats.calls:
         call.seconds = seconds.get(call.use_id, 0.0)
 
@@ -913,7 +938,7 @@ def to_json(all_stats: list[AgentStats]) -> str:
                 **{
                     k: v
                     for k, v in asdict(stats).items()
-                    if k not in ("calls", "prompt", "outputs")
+                    if k not in ("calls", "prompt", "outputs", "turn_model_s")
                 },
                 "by_class": [
                     {"class": k, "calls": c, "bytes": b, "seconds": seconds_by_class(stats).get(k)}

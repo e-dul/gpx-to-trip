@@ -37,6 +37,10 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
    (viaduct, Grodziszcze, Pieszyce, Zamek, Kościół Pokoju) left out the
    fortress because its prefetch had answered identity; its hours stayed open
    and got search snippets only.
+   *Measure*, items 2 and 3 (testing § 7, *The worker benchmark, live*):
+   both change the brief the code writes, so the constant cases' `brief`
+   digest moves with them. Read `web_calls`, `retrievals_spent` and the S-7
+   label (the fortress's hours, 0 of 3 on 2026-11-26) on `sights-constant`.
 4. **A re-rank reuses the run's prefetch** (P1-18), per run, by reference and
    URL. The run fetched the same 21 references twice (`prefetch-001`, `-002`,
    30 KB each, 26 s) after a request version that changed one stop's minutes.
@@ -73,6 +77,8 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
    hours were in `notes` (497 chars), its `uncertainty` (106) and a top-level
    entry (371), with `failed_research` a fourth wording. The worker's reading
    load is slice 8c's (P1-21 d).
+   *Measure* (testing § 7, *The worker benchmark, live*): `sights-constant` and `services-constant`,
+   `writing_turn_output_tokens` and `output_tokens` before and after.
 
 ## From slice 8d's closing run 1 (2026-11-20)
 
@@ -112,12 +118,20 @@ triaged**. Sorted by impact.
     was also not breadth-first (`worker_not_breadth_first`): Zamek w Żmigrodzie
     got a second retrieval while six candidates had none. This bears on items 2
     and 3, the claims per candidate and a first round by open claim.
+    *Measure* (testing § 7, *The worker benchmark, live*): `sights-constant`, `save_codes`
+    for the order. The "brief fault" reading has no measure yet: it needs a
+    label with a judge on the result's `failed_research` (§ 7, *Adding a
+    case*).
 11. **The worker contract's example invites an invalid `kind`.** The services
     worker wrote `kind: "shop"`, and `save-worker-result` refused the result
     until the worker rewrote it. The schema holds the enum, but
     `worker-result.example.json` shows only an `attraction` candidate. Item
     7(c) removes the error class, since the tool would then fill `kind` from the
     pass.
+    *Measure* (testing § 7, *The worker benchmark, live*): `refused_saves` and `save_codes`.
+    Route 1's services brief holds a café and a restaurant, no shop, so it
+    cannot show this fault: a services case from route 2's brief is needed
+    first (§ 7, *Adding a case*).
 
 ## From the prefetch format review (2026-11-21)
 
@@ -216,6 +230,11 @@ Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
 - **Y-6. A worker change needs a baseline first.** Slice 9 task 6's baseline
   is recorded before an item here changes a worker. X-14 is that benchmark's
   seed label S-7, *the fortress's hours page is found*.
+  *Recorded 2026-11-26* (0.33.2): task 6's over recorded traces in route 1's
+  and route 2's `benchmark.json`, task 7's live in the four cases of
+  `tests/fixtures/workers/`. S-7 was met in 0 of 3 live trials. Which case
+  and measure each item reads: testing § 7, *What each kind of change should
+  move*.
 
 ## From slice 8e's closing runs (2026-11-23)
 
@@ -269,6 +288,8 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
   the rider was to choose from come back empty.
 - **Fix.** None in code: the warning works. Whether a rider's stop may take
   its second retrieval first is the worker contract's.
+- **Measure** (testing § 7, *The worker benchmark, live*): `sights-constant`'s `save_codes`.
+  Every accepted live save on 2026-11-26 carried `worker_not_breadth_first`.
 - **Seen again** in the second closing run: the fortress (the rider's stop)
   took a second retrieval while four candidates had none.
 

@@ -241,6 +241,10 @@ retrieval).
 - **Fix.** Local: keep the pointer out of the worker's view (on the research
   plan's brief row rather than in the brief), or give the field a description
   saying the worker does not read it. The hook stays as it is.
+- **Measure** (testing § 7, *The worker benchmark, live*): `services-constant`'s `refused_calls`
+  and `refused`. Route 1's recorded trace counts this read (`benchmark.json`,
+  `/workers/research-services/trace/refused`); none of the six live constant
+  trials of 2026-11-26 made it.
 - **Proposed home.** This slice: a local fix, under test.
 
 ### 20. A finish seconds past the limit reads "16:40, after 16:40"

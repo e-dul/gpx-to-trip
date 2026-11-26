@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "id": "services-constant",
+ "level": "L2b",
+ "record": "trial",
+ "description": "Research behaviour on route 1's services brief (0.31.0 run 20261123T204155Z, ride date 2026-11-28): spend order and cap, off-brief queries, the writing turn.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/route-1/script.json",
+  "until": 53,
+  "brief": {
+   "worker": "research-services",
+   "kind": "constant"
+  }
+ },
+ "baseline": "benchmark.json",
+ "labels": [
+  {
+   "id": "S-11",
+   "label": "the ride date's trading status is checked before a shop is planned on",
+   "measures": "worker quality",
+   "judge": {
+    "kind": "ride_date_named"
+   }
+  }
+ ]
+}

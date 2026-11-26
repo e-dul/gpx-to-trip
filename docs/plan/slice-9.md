@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5 and 6 (2026-11-26).** The open
+**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5, 6 and 7 (2026-11-26).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -868,6 +868,85 @@ and the API vary.
    *Done when* one command runs and compares a trial set with the baseline and
    shows the spread of tokens and time, and its procedure says when it is run
    again.
+
+   *Built 2026-11-26* (0.33.2, a patch: scripts, tests and fixtures; testing
+   § 7, *The worker benchmark, live*): `scripts/testing/worker_trial.py`, four
+   L2b cases in `tests/fixtures/workers/` (`sights-empty`, `services-empty`,
+   `sights-constant`, `services-constant`), each with its `benchmark.json`, the
+   first set of three trials each. Run from `~/gpx-trial-workers/repo`, a
+   worktree of `cf18ef2` with this change copied in; Claude Code 2.1.331, SDK
+   0.2.189, workers on `claude-haiku-5-5`.
+
+   | Case | Output tokens | Peak context | Web calls | Worker s | Wall s | Label |
+   |---|---|---|---|---|---|---|
+   | `sights-empty` | 1,507 / 1,534 / 1,661 | 15.1k / 15.2k / 15.3k | 0 | 9.0 / 9.6 / 10.0 | 17.0 / 17.4 / 17.9 | — |
+   | `services-empty` | 2,056 / 2,078 / 2,159 | 14.8k / 14.9k / 15.0k | 0 | 12.1 / 12.6 / 13.0 | 18.3 / 19.3 / 19.5 | — |
+   | `services-constant` | 6,108 / 7,827 / 9,287 | 23.3k / 26.0k / 29.3k | 3 / 3 / 4 | 48.4 / 48.6 / 62.2 | 55.5 / 57.4 / 69.6 | S-11 2 of 3 |
+   | `sights-constant` | 30,797 / 32,669 / 42,408 | 62.8k / 64.1k / 76.9k | 12 | 161.9 / 175.1 / 200.1 | 168.7 / 181.2 / 207.0 | S-7 0 of 3 |
+
+   Min / median / max over the three trials. Beside them:
+
+   - The empty brief reads `research-worker.md`, the brief, the example and
+     `source-records.md`, writes and stops: four turns, no schema read, the
+     save `worker_found_nothing`. That is set D's 15k, now with a spread.
+   - The services worker read the schema in 1 of 3 trials and the sights
+     worker in none. The sights worker broke breadth first
+     (`worker_not_breadth_first`) in every trial whose save was accepted.
+   - **S-7, 0 of 3.** Trial 2 found forty.pl's visiting rules (a 2024 PDF) and
+     kept the hours a `lead` because a portal disagreed with it. Trials 1 and
+     3 reached only the operator's home page. The recorded 0.31.0 run found
+     `forty.pl/odwiedz-nas/bilety-godziny/`. The judge reads the claim
+     correctly: none was `confirmed`.
+   - **A refused save, trial 1 of the sights.** `invalid_plan`: text where
+     the WorkerResult schema allows a number in a claim's `value`. In a run the
+     coordinator repairs it. The runner does not, so that trial has no saved
+     figures (`retrievals_spent`, `candidates` and `sources_written` have
+     n = 2).
+   - Off-brief words in the sights queries: «Centrum», «Dialogu», «Fundacja»
+     (Krzyżowa's foundation), «Kreisau», «Jugowice».
+   - At list price, the coordinator delegating one call cost 0.03–0.04 USD
+     per empty trial (Opus, `model_usage` in the trial record), the worker's
+     own 0.003 USD (Haiku).
+
+   *Decided while building* (overrule any):
+
+   1. The state is route 1's tracked script replayed to `save-research-plan`
+      (step 53), not a cut of the untracked run. The brief is what the code
+      under test writes from fixed inputs, and its digest says when it moved.
+      The replayed brief differs from the recorded one in one prefetch entry
+      besides its ids: Przystań. Tu's page now comes as a text file instead of
+      an inline extract.
+   2. One scenario format: a case is an L2b `scenario.json`, its brief in
+      `state.brief`, each label with a `judge`. The trials per set are a flag
+      (three by default), not a key.
+   3. No sandbox: a worker trial runs no Bash. The worker's path hook bounds
+      it; Read deny rules cover all of `~/.claude/projects/`, the scratch
+      folders, the source checkout and `T/results`.
+   4. The runner saves the result with `save-worker-result` itself and does
+      not repair a refused one: what the worker wrote is what is measured.
+   5. The labels' judges are code proxies. S-7: the fortress's `hours`
+      `confirmed` by a source on `forty.pl`. S-11: a claim, note or
+      uncertainty naming the ride date's weekday or its trading status. The
+      date alone did not count, and route 1's recorded result is not met by
+      it.
+   6. Time per turn is the transcript's: the SDK hands a worker's messages
+      over in bursts, so by arrival the first trial's first turn took 0.14 s.
+      `transcript_stats` gained `turn_model_s`, left out of its JSON. The
+      hooks give each tool call and the worker's span.
+   7. A tracked baseline keeps figures only: no session id, no clock time.
+
+   *Seen, not built*: the refused save in trial 1 is a question for the
+   contract or the worker (slice 9d), not for the benchmark.
+
+   *Added after the owner's review* (2026-11-26): calls a hook refused are
+   counted, `/workers/<agent>/trace/refused_calls` and `refused`, read from the
+   transcript's error results (`PreToolUse:<tool> hook error:`), so recorded
+   traces have them too. Route 1's and route 2's `benchmark.json` re-recorded
+   with them. Route 1's services worker shows 9d #19's read of
+   `workers/prefetch-003.json`, the others none; the comparison reported no
+   other difference but the package. Testing § 7 gained how to read a difference, what each kind of
+   change should move, and how to test an uncommitted change. 9b, 9c and 9d
+   name their measures at the items they bear on.
 8. **Planner evaluation: draft** (testing § 2, § 5). One planner decision per
    case, taken from documents alone and graded on what changed.
    - **Two terms** (owner, 2026-11-26). *Resume* is the original session
@@ -1518,13 +1597,30 @@ Proposed, not decided; a row leaves when both sides agree. Move to 9c before thi
   the empty brief. Kept with the trial's scripts in
   `runs/.evidence/slice-9/trial/` until tasks 5 and 7 take them into
   `scripts/`; 9c's re-measure uses the same. Task 5 took the first-call
-  context and its split, from the transcript (2026-11-26); per-call usage from
-  the SDK, the hooks' log, the env probe and the empty brief wait for task 7.
+  context and its split, from the transcript (2026-11-26); task 7 the SDK's
+  per-call usage, the hooks' log and the empty brief (2026-11-26,
+  `scripts/testing/worker_trial.py`). The env probe stays with the trial's
+  scripts: a worker trial runs no Bash for it to watch.
 - **The skill listing against the skill** (measured 2026-11-24): headless with
   project settings only, the listing is 8.5 KB for 16 skills, 0.5 KB of it
   `plan-trip` and `dev`; the other 14 about 7.9 KB, some 2.7k tokens, about
   18% of SKILL.md (44.8 KB, about 15k tokens), re-read every call: about 0.11M
   over set C's 41 turns. With the CLI's defaults the listing is 18.7 KB.
+
+- **Where 9c reads the workers' load, live** (2026-11-26, owner: hints left in
+  the slices). Item 4 and C-3 now name task 7's cases and measures; C-1 is the
+  coordinator's and stays the run benchmark's.
+
+## To sync with slice 9b (2026-11-26)
+
+- **Each worker item names its measure** (owner, 2026-11-26: hints left in the
+  slices). Items 2–3, 7, 10, 11, Y-6 and *The sights worker deepened before it
+  went wide* now name task 7's case and measure (testing § 7, *What each kind
+  of change should move*).
+- **A services case from route 2's brief** is needed before item 11, or the
+  kind outside the vocabulary, can be measured: route 1's services brief
+  holds no shop. Proposed: built with item 11, by testing § 7's *Adding a
+  case*.
 
 ## To sync with slice 10 (2026-11-26)
 
@@ -1534,6 +1630,16 @@ Proposed, not decided; a row leaves when both sides agree. Move to 9c before thi
 ## To sync with slice 9d (2026-11-25)
 
 Proposed, not decided; a row leaves when both sides agree.
+
+- **#19 names its measure** (owner, 2026-11-26: hints left in the slices):
+  `refused_calls` and `refused` on `services-constant`, and route 1's recorded
+  trace, whose `benchmark.json` now holds the refused read.
+- **A worker writes text where the contract allows a number** (task 7, the
+  first sights trial of 2026-11-26). `save-worker-result` refused the result
+  (`invalid_plan`): a claim's `value` held a sentence where the schema allows
+  a number. In a run the coordinator repairs it; a repair costs a call and
+  edits a worker's claim. A finding for 9d's next triage, beside
+  *A worker writes a kind outside the vocabulary* (9b).
 
 - **A plan cites ids its own register does not hold** (task 1): a stop's
   `alternatives` cite the discovery register (`osm-food-1`), a backup's

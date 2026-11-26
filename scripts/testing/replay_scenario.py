@@ -137,10 +137,16 @@ def issue_codes(value: Any) -> set[str]:
     return set()
 
 
-def replay(scenario_dir: Path, work: Path) -> Replayed:
-    """The scenario's script run in ``work``, step by step."""
+def replay(scenario_dir: Path, work: Path, until: int | None = None) -> Replayed:
+    """The scenario's script run in ``work``, step by step; with ``until``, its steps to that seq.
+
+    A model trial's state is built so: the run as the script leaves it at one
+    step (testing § 5), written by the code under test.
+    """
     scenario = grade_run.load_scenario(scenario_dir / "scenario.json")
     steps = steps_of(scenario_dir / scenario["script"])
+    if until is not None:
+        steps = [(folder, step) for folder, step in steps if step["seq"] <= until]
     runs = work / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     recordings = _recordings(scenario_dir, scenario, work)

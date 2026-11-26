@@ -337,6 +337,12 @@ def off_brief(query: str, brief: dict) -> list[str]:
     ]
 
 
+def _in_run(summary: str, run_marker: str) -> str:
+    """A call's summary with a path into the run made relative to it: «Read workers/brief.json»."""
+    head, _, rest = summary.partition(" ")
+    return f"{head} {rest.split(run_marker, 1)[-1]}" if run_marker in rest else summary
+
+
 def _trace_of(brief_path: str, brief: dict, agents: list[Any]) -> dict[str, Any] | None:
     """The trace measures of the worker started with this brief; None where no trace names it."""
     name = Path(brief_path).name
@@ -369,6 +375,9 @@ def _trace_of(brief_path: str, brief: dict, agents: list[Any]) -> dict[str, Any]
         "writing_turn_output_tokens": stats.outputs[writing - 1]
         if writing is not None and writing <= len(stats.outputs)
         else None,
+        "refused_calls": sum(1 for c in calls if c.refused),
+        # As the reads before a search: a path inside the run is relative to it.
+        "refused": [_in_run(c.summary, run_marker) for c in calls if c.refused],
         "off_brief": [
             word
             for c in calls

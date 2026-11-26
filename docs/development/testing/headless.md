@@ -84,4 +84,6 @@ directory's sibling, and outside the suite) with a README of their steps:
 `trial_sdk.py` (the runner), `trial_cli.sh` (the `-p` runs), `cut_run.py`,
 `restart_summary.py`, `empty_brief.py` and the probe. They are the first draft
 of tasks 5, 7 and 8's tools; what they measure and how is stated here so that
-it is not lost with them.
+it is not lost with them. Task 7 took the runner, the hooks' log and the empty
+brief for a worker into `scripts/testing/worker_trial.py` (§ 7, *The worker
+benchmark, live*).

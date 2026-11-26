@@ -227,6 +227,8 @@ for each item of a list.
 | `/workers/<agent>/trace/schema_read` | whether a call read `worker-result.schema.json` or ran `schema`: what naming the example in the brief was meant to save |
 | `/workers/<agent>/trace/read_before_search` | the paths its reads named before its first web call, in order, run paths relative to the run |
 | `/workers/<agent>/trace/writing_turn_output_tokens` | the output tokens of the turn whose call wrote its inbox file, the last such where it wrote twice |
+| `/workers/<agent>/trace/refused_calls` | its calls a `PreToolUse` hook refused, its path hook's (D-91), by the harness's wording of the result (`PreToolUse:<tool> hook error:`); a call that ran and failed is not one |
+| `/workers/<agent>/trace/refused` | each refused call's summary, a path into the run relative to it |
 | `/workers/<agent>/trace/off_brief` | each word of its `WebSearch` queries, capitalised and four letters or more, that no word of the brief's values starts with the word's stem: its first letters less two, three to five kept, lowercased and without diacritics. An inflected name is on the brief («Sucha» for «Suchej»), a place it never names is not («Siedlec»); a common capitalised word can show, so the words are listed, never counted against the worker |
 | `/session/agents/<agent>` | `coordinator`, or a worker by its agent type; a type's second worker in launch order is `<type> 2` |
 | `/session/agents/<agent>/turns` | the API calls in the run's span: assistant records with usage, one per message id |
