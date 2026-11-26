@@ -24,8 +24,20 @@ is built now, and in what order the rest gets built, is in PLAN.md and
 | §11 | A session started headless | [headless.md](headless.md) |
 | §12 | Isolating a trial | [isolation.md](isolation.md) |
 
-**Status (2026-11-25).** L0 (§ 2), L1 (§ 6) and the shared graders (§ 4)
-exist. The rest is direction: a level marked *no* is not built.
+**Status (2026-11-26).** L0 (§ 2) with its sweep (§ 4), L1 (§ 6) with its
+dry run, the shared graders and the run benchmark (§ 4), and the worker
+benchmark over recorded traces (§ 4) exist. The rest is direction: a level
+marked *no* is not built.
+
+**What measures time and spend**, each where its section describes it:
+
+| Tool | Measures | § |
+|---|---|---|
+| `scripts/measure/run_benchmark.py` | a scenario's replay, its recorded run and session, and its workers, against the last record | § 4, *The run benchmark* |
+| the slowest-commands summary of `uv run pytest` | each command's time over every replay and dry run | § 6, *The workflow regression* |
+| `scripts/testing/replay_versions.py` | every scenario under two versions: what differs, and each command's time | § 6, *Two versions* |
+| `scripts/testing/sweep.py` | a rule over its whole input range, per version | § 4, *A sweep over a rule's inputs* |
+| `scripts/measure/transcript_stats.py`, `run_stats.py` | a session's spend and reads; a run's layers and calls | § 4, *The run benchmark*; § 11 |
 
 ## 1. Why a check that passes is not enough
 
@@ -58,7 +70,7 @@ A runner runs a scenario and graders judge it (§ 4). A level is what is real.
 | L0 tool | one tool | its inputs | the code is wrong | every change (`uv run pytest`) | yes |
 | L1 workflow | every tool, the run's state | the model's and the rider's decisions, read from a script; the evidence | the tools do not compose | every change | yes (§ 6) |
 | L2a planner | the planner on a real model, the tools | the rider's message, discovery, saved worker results for research | the skill, a contract or the model is wrong | a change to one of those; a slice's close | no |
-| L2b worker | one worker on a real model | the brief | the worker's contract or model is wrong | a change to the worker, the contract, the brief or the model | no |
+| L2b worker | one worker on a real model | the brief | the worker's contract or model is wrong | a change to the worker, the contract, the brief or the model | over recorded traces (§ 4, *The run benchmark*); live trials no |
 | L3 smoke | the whole workflow, live | the request, the track | a handoff or a service broke, or something is wrong that no check names | an integration change; a release; exploration | as owner-driven runs |
 
 - **A script is the commands and the JSON written for them.** The model acts

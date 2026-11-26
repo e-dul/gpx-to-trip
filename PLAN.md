@@ -520,9 +520,14 @@ minutes stand, the run keeps its dialogue and the rider's turn, and a closed
 run takes no write. Two closing runs driven by the owner
 (`20261123T200022Z-single-day-alt`, `20261123T204155Z-single-day`) and an
 offline speed replay covered its *Done when*; their findings are slice 9d,
-slice 9, 9b and 9c (docs/plan/history.md). **Next: build slice 9**
-(docs/plan/slice-9.md), designed 2026-11-24; 9d follows it, so that its
-changes land under slice 9's regression (owner, 2026-11-25).
+slice 9, 9b and 9c (docs/plan/history.md). **Slice 9 is being built**
+(docs/plan/slice-9.md, designed 2026-11-24): part A, no model, built
+2026-11-26 (package 0.32.8): graders, transport, workflow regression and its
+variants, dry run, sweeps, the run and worker benchmarks, the two-version
+replay, and the grid it validated. **Next: its checkpoint**, the owner
+reviewing tasks 8 and 9's scope and setting part B's trials per case; 9d
+follows the slice, so that its changes land under slice 9's regression
+(owner, 2026-11-25).
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

@@ -852,6 +852,10 @@ the CLI's `--max-budget-usd` where it is there. The slice stays one.
   each). Nine route 1 scenarios each replay route 1's base from `new-run`, and
   each of the seven multi-day dry-run cases its own: the grid below shrinks
   what each repeat costs, so measure again after it.
+  *Closed 2026-11-26* (owner): after the grid (0.32.8) the suite takes 1 min
+  17 s and `tests/scenarios/` 28 s, so the base chains keep replaying from
+  `new-run`; shared run state would be machinery for seconds. Measure again
+  when the summary of slowest commands or the suite's time moves.
 - **A grid for the nearest track point, and the regression's first real use**
   (owner, 2026-11-25). `geo.project_onto_track` is 10.6 of a discovery pass's
   11 s (profiled): per place it recomputes the track's cumulative distances
@@ -1317,7 +1321,10 @@ Proposed, not decided; a row leaves when both sides agree. Move to 9c before thi
   the one the trial passed.
 - **Item 4's load measure is slice 9 task 5's command** (owner, 2026-11-24):
   the first-call context split by source, for the coordinator and each
-  worker, recorded per run beside the previous record.
+  worker, recorded per run beside the previous record. *Built 2026-11-26*:
+  `scripts/measure/run_benchmark.py --session`, its `first_call` fields
+  (testing § 4, *The run benchmark*); routes 1 and 2 recorded, the
+  coordinator's first call 50.9k and 54.0k, SKILL.md 11.3k and 11.2k of it.
 - **C-1 step 2's figures, measured** (2026-11-24, § *The trial's result*),
   the same through `claude -p` and the SDK to within 2 tokens: 35.1k the
   CLI's defaults, 32.0k with `--setting-sources project --strict-mcp-config`
@@ -1339,7 +1346,9 @@ Proposed, not decided; a row leaves when both sides agree. Move to 9c before thi
   the hooks' log of every tool call (the workers' included), the env probe and
   the empty brief. Kept with the trial's scripts in
   `runs/.evidence/slice-9/trial/` until tasks 5 and 7 take them into
-  `scripts/`; 9c's re-measure uses the same.
+  `scripts/`; 9c's re-measure uses the same. Task 5 took the first-call
+  context and its split, from the transcript (2026-11-26); per-call usage from
+  the SDK, the hooks' log, the env probe and the empty brief wait for task 7.
 - **The skill listing against the skill** (measured 2026-11-24): headless with
   project settings only, the listing is 8.5 KB for 16 skills, 0.5 KB of it
   `plan-trip` and `dev`; the other 14 about 7.9 KB, some 2.7k tokens, about
