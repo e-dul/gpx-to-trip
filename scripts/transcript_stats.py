@@ -128,6 +128,10 @@ class AgentStats:
     idle_s: float = 0.0
     calls: list[Call] = field(default_factory=list)
     first_call: FirstCall | None = None
+    # Each turn's output tokens, in turn order.
+    outputs: list[int] = field(default_factory=list)
+    # The first user message's text: a worker's brief line, the rider's words.
+    prompt: str | None = None
 
 
 def classify(tool: str, tool_input: dict) -> tuple[str, str, list[str]]:
@@ -396,6 +400,15 @@ def agent_stats(
         + u.get("cache_creation_input_tokens", 0)
         for u in usage_of.values()
     ]
+    stats.outputs = [u.get("output_tokens", 0) for u in usage_of.values()]
+    stats.prompt = next(
+        (
+            e["message"]["content"]
+            for _, e in entries[start:end]
+            if e.get("type") == "user" and isinstance((e.get("message") or {}).get("content"), str)
+        ),
+        None,
+    )
     for u in usage_of.values():
         stats.input_tokens += u.get("input_tokens", 0)
         stats.cache_read_tokens += u.get("cache_read_input_tokens", 0)
@@ -608,7 +621,11 @@ def to_json(all_stats: list[AgentStats]) -> str:
     return json.dumps(
         [
             {
-                **{k: v for k, v in asdict(stats).items() if k != "calls"},
+                **{
+                    k: v
+                    for k, v in asdict(stats).items()
+                    if k not in ("calls", "prompt", "outputs")
+                },
                 "by_class": [
                     {"class": k, "calls": c, "bytes": b, "seconds": seconds_by_class(stats).get(k)}
                     for k, c, b in by_class(stats)

@@ -97,6 +97,7 @@ def test_a_section_not_measured_keeps_the_previous_one():
         "graders": None,
         "session": None,
         "recorded": None,
+        "workers": None,
     }
 
 
@@ -182,13 +183,98 @@ def test_the_recorded_run_gives_each_commands_time_and_each_workers(tmp_path):
     (run / "manifest.json").write_text(
         json.dumps({"tool_version": "0.31.0", "documents": documents}), encoding="utf-8"
     )
-    record = run_benchmark.recorded_figures(run)
+    record, workers = run_benchmark.recorded_figures(run)
     assert record["commands"]["prefetch-references"] == {
         "calls": 2,
         "duration_ms": 30000.0,
         "longest_ms": 27000.0,
     }
     assert record["duration_ms"] == 30015.0
-    assert record["workers"]["research-sights"] == {"seconds": 150.0}
+    assert workers["research-sights"]["seconds"] == 150.0
     # Its result came after the close: unknown, not zero.
-    assert record["workers"]["research-services"] == {"seconds": None}
+    assert workers["research-services"]["seconds"] is None
+    assert workers["research-services"]["candidates"] is None
+
+
+def test_a_query_word_the_brief_never_names_is_off_brief():
+    brief = {
+        "worker": "research-sights",
+        "candidates": [{"name": "Pałac w Suchej Wielkiej"}, {"name": "Ruiny Rudy"}],
+        "stage": "a key, not text",
+    }
+    assert run_benchmark.off_brief("Pałac Sucha Wielka zwiedzanie", brief) == []
+    assert run_benchmark.off_brief("Ruda godziny", brief) == []
+    assert run_benchmark.off_brief("Kościół Siedlec godziny", brief) == ["Kościół", "Siedlec"]
+    # Keys are not the brief's text.
+    assert run_benchmark.off_brief("Stage", brief) == ["Stage"]
+
+
+def _worker_run(tmp_path):
+    run = tmp_path / "20261120T100000Z-x"
+    (run / "workers" / "inbox").mkdir(parents=True)
+    output = f"/repo/runs/{run.name}/workers/inbox/research-sights-plan-1.json"
+    brief = {
+        "run_id": run.name,
+        "worker": "research-sights",
+        "candidates": [{"ref": "way/1", "name": "Twierdza"}, {"ref": "way/2", "name": "Bazylika"}],
+        "retrieval_quota": 4,
+        "candidate_cap": 2,
+        "output_path": output,
+    }
+    (run / "workers" / "brief-research-sights-v1.json").write_text(json.dumps(brief), "utf-8")
+    own = {"candidates": [{}], "sources": [{"id": "a"}, {"id": "b"}], "retrievals_spent": 4}
+    (run / "workers" / "inbox" / "research-sights-plan-1-repair-1.json").write_text(
+        json.dumps(own), "utf-8"
+    )
+    saved = {**own, "sources": [{"id": "a"}, {"id": "b"}, {"id": "osm-1"}], "failed_research": [{}]}
+    (run / "workers" / "worker-result-research-sights-001.json").write_text(
+        json.dumps(saved), "utf-8"
+    )
+    at = "2026-11-20T10:{}+00:00".format
+    rows = [
+        {
+            "path": "workers/brief-research-sights-v1.json",
+            "kind": "brief",
+            "parameters": {"worker": "research-sights"},
+            "written_at": at("00:00"),
+        },
+        {
+            "path": "workers/worker-result-research-sights-001.json",
+            "kind": "worker-result",
+            "derived_from": ["workers/brief-research-sights-v1.json"],
+            "written_at": at("02:00"),
+        },
+    ]
+    events = [
+        {
+            "command": "save-worker-result",
+            "status": "error",
+            "issue_codes": ["worker_x"],
+            "args": {"result": output},
+        },
+        {
+            "command": "save-worker-result",
+            "status": "warning",
+            "issue_codes": ["worker_not_breadth_first"],
+            "args": {"result": output.replace(".json", "-repair-1.json")},
+        },
+    ]
+    return run, rows, events
+
+
+def test_a_workers_measures_come_from_its_brief_saves_and_results(tmp_path):
+    run, rows, events = _worker_run(tmp_path)
+    worker = run_benchmark.worker_figures(run, rows, events, None)["research-sights"]
+    assert worker["seconds"] == 120.0
+    assert (worker["brief_candidates"], worker["retrieval_quota"], worker["candidate_cap"]) == (
+        2,
+        4,
+        2,
+    )
+    # The refused first attempt, then its repair accepted.
+    assert worker["refused_saves"] == 1
+    assert worker["save_codes"] == ["worker_not_breadth_first"]
+    assert (worker["sources_written"], worker["sources_carried"]) == (2, 1)
+    assert worker["sources_per_retrieval"] == 0.5
+    assert (worker["candidates"], worker["not_researched"], worker["failed_research"]) == (1, 0, 1)
+    assert worker["trace"] is None

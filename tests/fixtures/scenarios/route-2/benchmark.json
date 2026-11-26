@@ -1,11 +1,11 @@
 {
  "format": 1,
  "replay": {
-  "package": "0.32.6",
+  "package": "0.32.7",
   "files": 130,
   "bytes": 2594742,
   "response_bytes": 247289,
-  "duration_ms": 3114.0,
+  "duration_ms": 3294.4,
   "layers": {
    "briefs": {
     "files": 2,
@@ -92,8 +92,8 @@
     },
     "response_bytes": 2032,
     "largest_response": 1016,
-    "duration_ms": 62.7,
-    "longest_ms": 31.7
+    "duration_ms": 66.0,
+    "longest_ms": 33.3
    },
    "find-places-along-route": {
     "calls": 1,
@@ -102,8 +102,8 @@
     },
     "response_bytes": 9586,
     "largest_response": 9586,
-    "duration_ms": 2247.5,
-    "longest_ms": 2247.5
+    "duration_ms": 2368.2,
+    "longest_ms": 2368.2
    },
    "inspect-route": {
     "calls": 1,
@@ -122,8 +122,8 @@
     },
     "response_bytes": 4036,
     "largest_response": 4036,
-    "duration_ms": 11.2,
-    "longest_ms": 11.2
+    "duration_ms": 11.4,
+    "longest_ms": 11.4
    },
    "new-run": {
     "calls": 1,
@@ -132,8 +132,8 @@
     },
     "response_bytes": 914,
     "largest_response": 914,
-    "duration_ms": 7.1,
-    "longest_ms": 7.1
+    "duration_ms": 8.4,
+    "longest_ms": 8.4
    },
    "prefetch-references": {
     "calls": 2,
@@ -142,8 +142,8 @@
     },
     "response_bytes": 9706,
     "largest_response": 4853,
-    "duration_ms": 116.4,
-    "longest_ms": 70.1
+    "duration_ms": 125.5,
+    "longest_ms": 73.1
    },
    "propose-stages": {
     "calls": 5,
@@ -153,8 +153,8 @@
     },
     "response_bytes": 80675,
     "largest_response": 18746,
-    "duration_ms": 223.3,
-    "longest_ms": 48.0
+    "duration_ms": 243.3,
+    "longest_ms": 53.5
    },
    "rank-candidates": {
     "calls": 2,
@@ -163,8 +163,8 @@
     },
     "response_bytes": 20226,
     "largest_response": 10296,
-    "duration_ms": 57.3,
-    "longest_ms": 28.8
+    "duration_ms": 62.7,
+    "longest_ms": 33.6
    },
    "resolve-stops": {
     "calls": 5,
@@ -174,8 +174,8 @@
     },
     "response_bytes": 33409,
     "largest_response": 9797,
-    "duration_ms": 109.4,
-    "longest_ms": 25.8
+    "duration_ms": 116.4,
+    "longest_ms": 27.7
    },
    "save-plan": {
     "calls": 2,
@@ -184,8 +184,8 @@
     },
     "response_bytes": 4508,
     "largest_response": 2389,
-    "duration_ms": 31.9,
-    "longest_ms": 16.3
+    "duration_ms": 34.1,
+    "longest_ms": 17.5
    },
    "save-report": {
     "calls": 2,
@@ -194,8 +194,8 @@
     },
     "response_bytes": 2255,
     "largest_response": 1128,
-    "duration_ms": 16.9,
-    "longest_ms": 8.6
+    "duration_ms": 17.4,
+    "longest_ms": 9.1
    },
    "save-request": {
     "calls": 5,
@@ -204,8 +204,8 @@
     },
     "response_bytes": 16317,
     "largest_response": 3911,
-    "duration_ms": 22.4,
-    "longest_ms": 5.8
+    "duration_ms": 24.7,
+    "longest_ms": 6.7
    },
    "save-research-plan": {
     "calls": 1,
@@ -214,8 +214,8 @@
     },
     "response_bytes": 5633,
     "largest_response": 5633,
-    "duration_ms": 34.1,
-    "longest_ms": 34.1
+    "duration_ms": 34.2,
+    "longest_ms": 34.2
    },
    "save-worker-result": {
     "calls": 3,
@@ -226,8 +226,8 @@
     },
     "response_bytes": 9235,
     "largest_response": 4679,
-    "duration_ms": 20.4,
-    "longest_ms": 10.2
+    "duration_ms": 21.2,
+    "longest_ms": 10.7
    },
    "select-variant": {
     "calls": 4,
@@ -236,8 +236,8 @@
     },
     "response_bytes": 2500,
     "largest_response": 625,
-    "duration_ms": 19.6,
-    "longest_ms": 6.5
+    "duration_ms": 20.0,
+    "longest_ms": 6.8
    },
    "settle-stop": {
     "calls": 5,
@@ -246,8 +246,8 @@
     },
     "response_bytes": 25738,
     "largest_response": 6413,
-    "duration_ms": 65.1,
-    "longest_ms": 15.5
+    "duration_ms": 68.5,
+    "longest_ms": 15.6
    },
    "validate-plan": {
     "calls": 2,
@@ -256,8 +256,8 @@
     },
     "response_bytes": 15976,
     "largest_response": 8038,
-    "duration_ms": 20.1,
-    "longest_ms": 10.3
+    "duration_ms": 21.4,
+    "longest_ms": 11.3
    }
   },
   "issue_codes": {
@@ -766,13 +766,77 @@
     "duration_ms": 22.9,
     "longest_ms": 11.8
    }
+  }
+ },
+ "workers": {
+  "research-sights": {
+   "seconds": 156.5,
+   "brief_bytes": 7894,
+   "brief_candidates": 12,
+   "retrieval_quota": 12,
+   "candidate_cap": 2,
+   "refused_saves": 0,
+   "save_codes": [
+    "worker_citation_resolved_from_the_run",
+    "worker_not_breadth_first"
+   ],
+   "written_bytes": 13077,
+   "candidates": 5,
+   "sources_written": 4,
+   "sources_carried": 3,
+   "retrievals_spent": 12,
+   "sources_per_retrieval": 0.33,
+   "not_researched": 0,
+   "failed_research": 8,
+   "trace": {
+    "turns": 6,
+    "output_tokens": 28581,
+    "peak_context_tokens": 64925,
+    "web_calls": 12,
+    "schema_read": false,
+    "read_before_search": [
+     "docs/trip-planning/research-worker.md",
+     "workers/brief-research-sights-v1.json",
+     "workers/contract/worker-result.example.json",
+     "docs/trip-planning/source-records.md"
+    ],
+    "writing_turn_output_tokens": 19799,
+    "off_brief": []
+   }
   },
-  "workers": {
-   "research-sights": {
-    "seconds": 156.5
-   },
-   "research-services": {
-    "seconds": 101.2
+  "research-services": {
+   "seconds": 101.2,
+   "brief_bytes": 3427,
+   "brief_candidates": 4,
+   "retrieval_quota": 5,
+   "candidate_cap": 4,
+   "refused_saves": 1,
+   "save_codes": [
+    "worker_citation_resolved_from_the_run"
+   ],
+   "written_bytes": 5102,
+   "candidates": 3,
+   "sources_written": 0,
+   "sources_carried": 2,
+   "retrievals_spent": 4,
+   "sources_per_retrieval": 0.0,
+   "not_researched": 1,
+   "failed_research": 4,
+   "trace": {
+    "turns": 6,
+    "output_tokens": 15371,
+    "peak_context_tokens": 38520,
+    "web_calls": 4,
+    "schema_read": false,
+    "read_before_search": [
+     "docs/trip-planning/research-worker.md",
+     "workers/brief-research-services-v1.json",
+     "workers/contract/worker-result.example.json",
+     "docs/trip-planning/source-records.md",
+     "workers/prefetch/prefetch-text-website-2-2-001.md"
+    ],
+    "writing_turn_output_tokens": 7750,
+    "off_brief": []
    }
   }
  }

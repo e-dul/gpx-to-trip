@@ -34,9 +34,11 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import shutil
 import sys
 import tempfile
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -58,7 +60,7 @@ TIME_BAND_MS = 50
 TIME_BAND_SHARE = 0.25
 # Replays per measure: a command's durations are its fastest.
 REPLAYS = 3
-SECTIONS = ("replay", "graders", "session", "recorded")
+SECTIONS = ("replay", "graders", "session", "recorded", "workers")
 
 
 def _sibling(name: str):
@@ -106,7 +108,7 @@ def replay_figures(run: Path) -> dict[str, Any]:
     }
 
 
-def session_figures(transcript: Path, run_id: str) -> dict[str, Any]:
+def session_figures(transcript: Path, run_id: str) -> tuple[dict[str, Any], list[Any]]:
     """What the record keeps of the run's session; a ValueError where it never names the run."""
     agents = transcript_stats.session_stats(transcript, run_id)
     if not agents[0].turns:
@@ -146,7 +148,7 @@ def session_figures(transcript: Path, run_id: str) -> dict[str, Any]:
                 "context_after": first.context_after,
             },
         }
-    return {"run": run_id, "agents": out}
+    return {"run": run_id, "agents": out}, agents
 
 
 def _fastest(figures: list[dict[str, Any]]) -> dict[str, Any]:
@@ -159,8 +161,15 @@ def _fastest(figures: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def recorded_figures(run: Path) -> dict[str, Any]:
-    """What the record keeps of a recorded run's own timing, read from a scratch copy."""
+def recorded_figures(
+    run: Path, agents: list[Any] | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A recorded run's own timing, and its workers' measures, read from a scratch copy.
+
+    ``agents`` are the session's (`transcript_stats.session_stats`), where one
+    was read: each worker's trace is matched to its brief by the brief line it
+    was started with.
+    """
     work = Path(tempfile.mkdtemp(prefix="run-benchmark-recorded-"))
     try:
         copy = Path(shutil.copytree(run, work / run.name))
@@ -174,6 +183,12 @@ def recorded_figures(run: Path) -> dict[str, Any]:
                 closed = event.get("ts")
                 break
             events.append(event)
+        rows = [
+            r
+            for r in manifest.get("documents") or []
+            if closed is None or str(r.get("written_at") or "") <= closed
+        ]
+        workers = worker_figures(copy, rows, events, agents)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     commands: dict[str, dict[str, Any]] = {}
@@ -187,36 +202,170 @@ def recorded_figures(run: Path) -> dict[str, Any]:
         row["calls"] += 1
         row["duration_ms"] = round(row["duration_ms"] + duration, 1)
         row["longest_ms"] = max(row["longest_ms"], duration)
-    rows = [
-        r
-        for r in manifest.get("documents") or []
-        if closed is None or str(r.get("written_at") or "") <= closed
-    ]
-    workers: dict[str, Any] = {}
-    seen: Counter[str] = Counter()
-    briefs = sorted(
-        (r for r in rows if r.get("kind") == "brief"), key=lambda r: str(r.get("written_at"))
-    )
-    for brief in briefs:
-        worker = str((brief.get("parameters") or {}).get("worker") or "worker")
-        seen[worker] += 1
-        key = worker if seen[worker] == 1 else f"{worker} {seen[worker]}"
-        answers = sorted(
-            str(r.get("written_at"))
-            for r in rows
-            if r.get("kind") == "worker-result" and brief["path"] in (r.get("derived_from") or [])
-        )
-        began = transcript_stats._instant(brief.get("written_at"))
-        ended = transcript_stats._instant(answers[0]) if answers else None
-        workers[key] = {
-            "seconds": round((ended - began).total_seconds(), 1) if began and ended else None
-        }
-    return {
+    recorded = {
         "run": run.name,
         "package": manifest.get("tool_version"),
         "duration_ms": round(sum(row["duration_ms"] for row in commands.values()), 1),
         "commands": dict(sorted(commands.items())),
-        "workers": workers,
+    }
+    return recorded, workers
+
+
+def _json(path: Path) -> dict[str, Any] | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def worker_figures(
+    run: Path, rows: list[dict], events: list[dict], agents: list[Any] | None
+) -> dict[str, Any]:
+    """Per brief, in the order written: what its worker spent, read, wrote and was told."""
+    out: dict[str, Any] = {}
+    seen: Counter[str] = Counter()
+    briefs = sorted(
+        (r for r in rows if r.get("kind") == "brief"), key=lambda r: str(r.get("written_at"))
+    )
+    for row in briefs:
+        brief = _json(run / row["path"]) or {}
+        worker = str((row.get("parameters") or {}).get("worker") or brief.get("worker") or "worker")
+        seen[worker] += 1
+        key = worker if seen[worker] == 1 else f"{worker} {seen[worker]}"
+        answers = sorted(
+            (r for r in rows if r.get("kind") == "worker-result"),
+            key=lambda r: str(r.get("written_at")),
+        )
+        answer = next((r for r in answers if row["path"] in (r.get("derived_from") or [])), None)
+        began = transcript_stats._instant(row.get("written_at"))
+        ended = transcript_stats._instant(answer.get("written_at")) if answer else None
+        # The worker's own file: the output path, or a repair of it, as saved.
+        stem = Path(str(brief.get("output_path") or "")).stem
+        saves = [
+            e
+            for e in events
+            if e.get("command") == "save-worker-result"
+            and stem
+            and Path(str((e.get("args") or {}).get("result") or "")).name.startswith(stem)
+        ]
+        accepted = next((e for e in saves if e.get("status") != "error"), None)
+        inbox = (
+            run / "workers" / "inbox" / Path(str(accepted["args"]["result"])).name
+            if accepted
+            else None
+        )
+        written = _json(inbox) if inbox else None
+        saved = _json(run / answer["path"]) if answer else None
+        sources_written = len(written.get("sources") or []) if written else None
+        spent = written.get("retrievals_spent") if written else None
+        out[key] = {
+            "seconds": round((ended - began).total_seconds(), 1) if began and ended else None,
+            "brief_bytes": (run / row["path"]).stat().st_size
+            if (run / row["path"]).is_file()
+            else None,
+            "brief_candidates": len(brief.get("candidates") or []),
+            "retrieval_quota": brief.get("retrieval_quota"),
+            "candidate_cap": brief.get("candidate_cap"),
+            "refused_saves": sum(1 for e in saves if e.get("status") == "error"),
+            "save_codes": sorted(set(accepted.get("issue_codes") or [])) if accepted else None,
+            "written_bytes": inbox.stat().st_size if written else None,
+            "candidates": len(saved.get("candidates") or []) if saved else None,
+            "sources_written": sources_written,
+            "sources_carried": len(saved.get("sources") or []) - sources_written
+            if saved and sources_written is not None
+            else None,
+            "retrievals_spent": spent,
+            "sources_per_retrieval": round(sources_written / spent, 2)
+            if sources_written is not None and isinstance(spent, int) and spent > 0
+            else None,
+            "not_researched": len(saved.get("not_researched") or []) if saved else None,
+            "failed_research": len(saved.get("failed_research") or []) if saved else None,
+            "trace": None,
+        }
+        trace = _trace_of(row["path"], brief, agents or [])
+        if trace is not None:
+            out[key]["trace"] = trace
+    return out
+
+
+QUERY_WORD = re.compile(r"[^\W\d_]+")
+
+
+def _fold(word: str) -> str:
+    """A word lowercased, its diacritics dropped: «Świdnicy» and «swidnica» compare."""
+    decomposed = unicodedata.normalize("NFKD", word.lower()).replace("ł", "l")
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def _stem(word: str) -> str:
+    """A word's first letters less a case ending: two letters off, three to five kept."""
+    folded = _fold(word)
+    return folded[: min(5, max(3, len(folded) - 2))]
+
+
+def _values(value: Any) -> list[str]:
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _values(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _values(v)]
+    return [value] if isinstance(value, str) else []
+
+
+def off_brief(query: str, brief: dict) -> list[str]:
+    """The query's capitalised words, four letters or more, that no word of the brief's text starts as.
+
+    A word is on the brief when a word of its values (not its keys) begins with
+    the word's stem, so an inflected name is on it («Sucha» for «Suchej»,
+    «Ruda» for «Rudy») and a place it never names («Siedlec», from the
+    example) is not.
+    """
+    folded = [_fold(w) for text in _values(brief) for w in QUERY_WORD.findall(text)]
+    return [
+        w
+        for w in QUERY_WORD.findall(query)
+        if len(w) >= 4 and w[0].isupper() and not any(f.startswith(_stem(w)) for f in folded)
+    ]
+
+
+def _trace_of(brief_path: str, brief: dict, agents: list[Any]) -> dict[str, Any] | None:
+    """The trace measures of the worker started with this brief; None where no trace names it."""
+    name = Path(brief_path).name
+    stats = next(
+        (a for a in agents[1:] if a.prompt and name in a.prompt and brief_path in a.prompt), None
+    )
+    if stats is None:
+        return None
+    calls = stats.calls
+    web = [i for i, c in enumerate(calls) if c.klass == "web"]
+    first_web = web[0] if web else len(calls)
+    writes = [c for c in calls if c.tool == "Write" and "/workers/inbox/" in c.summary]
+    writing = writes[-1].turn if writes else None
+    run_marker = f"/{brief.get('run_id')}/"
+    return {
+        "turns": stats.turns,
+        "output_tokens": stats.output_tokens,
+        "peak_context_tokens": stats.peak_context_tokens,
+        "web_calls": len(web),
+        "schema_read": any(
+            "worker-result.schema.json" in " ".join(c.paths) or c.klass.startswith("tool schema")
+            for c in calls
+        ),
+        "read_before_search": [
+            path.split(run_marker, 1)[-1]
+            for c in calls[:first_web]
+            if c.klass.startswith("read:")
+            for path in c.paths
+        ],
+        "writing_turn_output_tokens": stats.outputs[writing - 1]
+        if writing is not None and writing <= len(stats.outputs)
+        else None,
+        "off_brief": [
+            word
+            for c in calls
+            if c.tool == "WebSearch"
+            for word in off_brief(c.summary.removeprefix("WebSearch "), brief)
+        ],
     }
 
 
@@ -249,9 +398,11 @@ def measure(
         source = (scenario.get("source") or {}).get("run_id")
         if not (run_id or source):
             raise ValueError("no run to narrow the session to: name --run-id")
-        record["session"] = session_figures(transcript, run_id or source)
+        record["session"], record["_agents"] = session_figures(transcript, run_id or source)
     if recorded is not None:
-        record["recorded"] = recorded_figures(recorded)
+        agents = record.get("_agents")
+        record["recorded"], record["workers"] = recorded_figures(recorded, agents)
+    record.pop("_agents", None)
     return record, held
 
 
@@ -291,7 +442,7 @@ def _settled(old: Any, new: Any, key: str = "") -> Any:
 def kept(previous: dict[str, Any] | None, record: dict[str, Any]) -> dict[str, Any]:
     """The record to write: a section not measured this time is the previous one's."""
     out = dict(record)
-    for section in ("session", "recorded"):
+    for section in ("session", "recorded", "workers"):
         if previous and section in previous and section not in out:
             out[section] = previous[section]
     return out

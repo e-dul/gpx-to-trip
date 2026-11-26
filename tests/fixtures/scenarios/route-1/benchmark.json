@@ -1,11 +1,11 @@
 {
  "format": 1,
  "replay": {
-  "package": "0.32.6",
+  "package": "0.32.7",
   "files": 140,
   "bytes": 2990213,
   "response_bytes": 265776,
-  "duration_ms": 4006.8,
+  "duration_ms": 4281.1,
   "layers": {
    "briefs": {
     "files": 2,
@@ -92,8 +92,8 @@
     },
     "response_bytes": 1000,
     "largest_response": 1000,
-    "duration_ms": 33.9,
-    "longest_ms": 33.9
+    "duration_ms": 35.2,
+    "longest_ms": 35.2
    },
    "find-places-along-route": {
     "calls": 1,
@@ -102,8 +102,8 @@
     },
     "response_bytes": 8348,
     "largest_response": 8348,
-    "duration_ms": 2984.9,
-    "longest_ms": 2984.9
+    "duration_ms": 3165.1,
+    "longest_ms": 3165.1
    },
    "inspect-route": {
     "calls": 1,
@@ -112,8 +112,8 @@
     },
     "response_bytes": 3627,
     "largest_response": 3627,
-    "duration_ms": 20.7,
-    "longest_ms": 20.7
+    "duration_ms": 21.1,
+    "longest_ms": 21.1
    },
    "merge-research": {
     "calls": 1,
@@ -122,8 +122,8 @@
     },
     "response_bytes": 4157,
     "largest_response": 4157,
-    "duration_ms": 13.5,
-    "longest_ms": 13.5
+    "duration_ms": 13.6,
+    "longest_ms": 13.6
    },
    "new-run": {
     "calls": 1,
@@ -132,8 +132,8 @@
     },
     "response_bytes": 874,
     "largest_response": 874,
-    "duration_ms": 7.8,
-    "longest_ms": 7.8
+    "duration_ms": 8.5,
+    "longest_ms": 8.5
    },
    "prefetch-references": {
     "calls": 3,
@@ -142,8 +142,8 @@
     },
     "response_bytes": 16272,
     "largest_response": 5424,
-    "duration_ms": 259.4,
-    "longest_ms": 111.1
+    "duration_ms": 258.4,
+    "longest_ms": 111.5
    },
    "propose-stages": {
     "calls": 5,
@@ -153,8 +153,8 @@
     },
     "response_bytes": 77885,
     "largest_response": 18149,
-    "duration_ms": 250.1,
-    "longest_ms": 54.9
+    "duration_ms": 274.9,
+    "longest_ms": 62.0
    },
    "rank-candidates": {
     "calls": 3,
@@ -163,8 +163,8 @@
     },
     "response_bytes": 24595,
     "largest_response": 8201,
-    "duration_ms": 107.1,
-    "longest_ms": 36.4
+    "duration_ms": 102.6,
+    "longest_ms": 35.6
    },
    "resolve-stops": {
     "calls": 5,
@@ -174,8 +174,8 @@
     },
     "response_bytes": 63214,
     "largest_response": 16768,
-    "duration_ms": 137.2,
-    "longest_ms": 33.3
+    "duration_ms": 143.1,
+    "longest_ms": 35.3
    },
    "save-plan": {
     "calls": 1,
@@ -184,8 +184,8 @@
     },
     "response_bytes": 2014,
     "largest_response": 2014,
-    "duration_ms": 18.7,
-    "longest_ms": 18.7
+    "duration_ms": 18.9,
+    "longest_ms": 18.9
    },
    "save-report": {
     "calls": 1,
@@ -194,8 +194,8 @@
     },
     "response_bytes": 1122,
     "largest_response": 1122,
-    "duration_ms": 9.7,
-    "longest_ms": 9.7
+    "duration_ms": 9.9,
+    "longest_ms": 9.9
    },
    "save-request": {
     "calls": 5,
@@ -204,8 +204,8 @@
     },
     "response_bytes": 17856,
     "largest_response": 4673,
-    "duration_ms": 22.6,
-    "longest_ms": 6.5
+    "duration_ms": 23.7,
+    "longest_ms": 6.7
    },
    "save-research-plan": {
     "calls": 1,
@@ -214,8 +214,8 @@
     },
     "response_bytes": 5227,
     "largest_response": 5227,
-    "duration_ms": 41.5,
-    "longest_ms": 41.5
+    "duration_ms": 41.6,
+    "longest_ms": 41.6
    },
    "save-worker-result": {
     "calls": 2,
@@ -225,8 +225,8 @@
     },
     "response_bytes": 7202,
     "largest_response": 4737,
-    "duration_ms": 24.3,
-    "longest_ms": 12.5
+    "duration_ms": 24.7,
+    "longest_ms": 12.6
    },
    "select-variant": {
     "calls": 4,
@@ -235,8 +235,8 @@
     },
     "response_bytes": 2470,
     "largest_response": 619,
-    "duration_ms": 17.9,
-    "longest_ms": 7.0
+    "duration_ms": 18.2,
+    "longest_ms": 6.9
    },
    "settle-stop": {
     "calls": 2,
@@ -245,8 +245,8 @@
     },
     "response_bytes": 22116,
     "largest_response": 13769,
-    "duration_ms": 29.0,
-    "longest_ms": 16.9
+    "duration_ms": 30.8,
+    "longest_ms": 18.3
    },
    "validate-plan": {
     "calls": 1,
@@ -255,8 +255,8 @@
     },
     "response_bytes": 7797,
     "largest_response": 7797,
-    "duration_ms": 11.8,
-    "longest_ms": 11.8
+    "duration_ms": 12.4,
+    "longest_ms": 12.4
    }
   },
   "issue_codes": {
@@ -759,13 +759,79 @@
     "duration_ms": 12.4,
     "longest_ms": 12.4
    }
+  }
+ },
+ "workers": {
+  "research-sights": {
+   "seconds": 320.9,
+   "brief_bytes": 8863,
+   "brief_candidates": 11,
+   "retrieval_quota": 12,
+   "candidate_cap": 4,
+   "refused_saves": 0,
+   "save_codes": [
+    "worker_citation_resolved_from_the_run",
+    "worker_not_breadth_first"
+   ],
+   "written_bytes": 14413,
+   "candidates": 7,
+   "sources_written": 5,
+   "sources_carried": 5,
+   "retrievals_spent": 12,
+   "sources_per_retrieval": 0.42,
+   "not_researched": 3,
+   "failed_research": 7,
+   "trace": {
+    "turns": 9,
+    "output_tokens": 37757,
+    "peak_context_tokens": 69304,
+    "web_calls": 12,
+    "schema_read": false,
+    "read_before_search": [
+     "docs/trip-planning/research-worker.md",
+     "workers/brief-research-sights-v1.json",
+     "workers/contract/worker-result.example.json",
+     "docs/trip-planning/source-records.md"
+    ],
+    "writing_turn_output_tokens": 22513,
+    "off_brief": []
+   }
   },
-  "workers": {
-   "research-sights": {
-    "seconds": 320.9
-   },
-   "research-services": {
-    "seconds": 63.8
+  "research-services": {
+   "seconds": 63.8,
+   "brief_bytes": 1824,
+   "brief_candidates": 2,
+   "retrieval_quota": 5,
+   "candidate_cap": 6,
+   "refused_saves": 0,
+   "save_codes": [
+    "worker_citation_resolved_from_the_run"
+   ],
+   "written_bytes": 3919,
+   "candidates": 1,
+   "sources_written": 0,
+   "sources_carried": 1,
+   "retrievals_spent": 4,
+   "sources_per_retrieval": 0.0,
+   "not_researched": 0,
+   "failed_research": 4,
+   "trace": {
+    "turns": 7,
+    "output_tokens": 8329,
+    "peak_context_tokens": 30701,
+    "web_calls": 4,
+    "schema_read": true,
+    "read_before_search": [
+     "docs/trip-planning/research-worker.md",
+     "workers/brief-research-services-v1.json",
+     "docs/trip-planning/source-records.md",
+     "workers/contract/worker-result.example.json",
+     "workers/prefetch-003.json"
+    ],
+    "writing_turn_output_tokens": 2107,
+    "off_brief": [
+     "Rynek"
+    ]
    }
   }
  }

@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), task 5 (2026-11-26).** The open
+**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5 and 6 (2026-11-26).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -709,6 +709,44 @@ on both versions, none accepted:
    benchmark for the research workers*, computed by a script.
    *Done when* the workers of task 3's runs (the 0.31.0 rows in that section)
    have their figures reproduced by one command, kept as the baseline.
+
+   *Built 2026-11-26* (0.32.7, a patch: scripts, tests and fixtures; testing § 4, *The run benchmark*,
+   whose table defines each measure): the run benchmark's `workers` section,
+   one entry per brief, from `--recorded` (the brief, its saves, the result as
+   the worker wrote it and as saved) and `--session` (its trace, matched by the
+   brief line it was started with); kept in route 1's and route 2's
+   `benchmark.json`. The 0.31.0 rows reproduce:
+
+   | Run | Sights: output / peak / schema | Services: output / peak / schema | Briefs |
+   |---|---|---|---|
+   | `20261123T200022Z` | 28.6k / 64.9k / no | 15.4k / 38.5k / no | 7.7 / 3.4 KB |
+   | `20261123T204155Z` | 37.8k / 69.3k / no | 8.3k / 30.7k / read | 8.7 / 1.8 KB |
+
+   Beside them, per worker (route 1 / route 2): sources it wrote per retrieval,
+   sights 5/12 = 0.42 / 4/12 = 0.33, services 0/4 / 0/4 (the save carried 1 /
+   2 from the run's registers); sights broke breadth first in both
+   (`worker_not_breadth_first`), no cap broken; route 2's services had one
+   refused save, then its repair; the writing turn 22.5k / 19.8k output tokens
+   for sights, 2.1k / 7.8k for services; every worker read
+   `research-worker.md`, the brief, the example and `source-records.md`
+   before its first search. Off-brief: «Rynek» in route 1's services query
+   (`Łukowa Świdnica Rynek kawiarnia`), none elsewhere.
+   *Decided while building* (overrule any):
+
+   1. Sources per retrieval counts the sources in the worker's own file over
+      its own `retrievals_spent`, not the saved result's, which carries the
+      run's registers in.
+   2. An off-brief word is a capitalised query word of four letters or more
+      that no word of the brief's values starts with its stem (its first
+      letters less two, three to five kept, folded). A fixed five-letter stem
+      flagged route 2's «Sucha», «Ruda» and «Stawy», which the brief holds as
+      «Suchej», «Rudy», «Stawów». The words are listed, not counted against
+      the worker, since a common capitalised word can show.
+   3. The worker's elapsed time moved here from `recorded`: one place per
+      figure.
+   4. The 0.23.7 rows and 8a's baseline stay as the slice records them: the
+      command measures a scenario's recorded run, and task 3 took scenarios
+      from the latest runs only.
 
 **Checkpoint.** The owner reads A's results and reviews B's planned cases,
 and sets the trials per case from them. Spend is planned and reported in

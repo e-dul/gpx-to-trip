@@ -129,6 +129,10 @@ uv run python scripts/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded
 - **What it records.** Every field of `benchmark.json` is a row of the table
   below, named by the path a difference prints. Bytes are UTF-8 bytes; tokens
   are the API's own counts, except where the row says bytes / 4.
+- **The workers.** With `--recorded`, one entry per brief: what the run
+  holds of it (its brief, the saves, the result the worker wrote and the one
+  saved); with `--session` as well, its trace. These are the research workers'
+  measures over recorded traces; a live trial is graded on the same.
 - **Where time is read.** Three sources, each for what only it shows. The
   replay's durations are the code's own time with no network: where a command
   got slower. The recorded run's event log is each command's time as the rider
@@ -188,8 +192,32 @@ for each item of a list.
 | `/recorded/commands/<command>/calls` | its event log's `tool_call` events of that command before the first `run_closed` |
 | `/recorded/commands/<command>/duration_ms` | the sum of their `duration_ms`: the command's time, network and retries included, as the run had it |
 | `/recorded/commands/<command>/longest_ms` | the longest of them |
-| `/recorded/workers/<agent>/seconds` | a brief's manifest `written_at` to the first worker result written from it (`derived_from`), refused attempts and repairs included, and the coordinator's delay in saving it; null where none was written before the close. Named as `/session/agents/<agent>`, in brief order |
 | `/session/run` | the run the transcript was narrowed to |
+| `/workers/<agent>` | one brief of the recorded run, in the order written (`--recorded`), named as `/session/agents/<agent>` |
+| `/workers/<agent>/seconds` | the brief's manifest `written_at` to the first worker result written from it (`derived_from`), refused attempts and repairs included, and the coordinator's delay in saving it; null where none was written before the close |
+| `/workers/<agent>/brief_bytes` | the brief's size on disk |
+| `/workers/<agent>/brief_candidates` | the candidates it handed over |
+| `/workers/<agent>/retrieval_quota` | its `retrieval_quota` |
+| `/workers/<agent>/candidate_cap` | its `candidate_cap` |
+| `/workers/<agent>/refused_saves` | `save-worker-result` calls on its output file, or a repair of it (`<output>-repair-<n>.json`), that were refused |
+| `/workers/<agent>/save_codes` | the issue codes of the first save accepted: spend order (`worker_not_breadth_first`), the cap and floor (`worker_candidate_over_cap`, `worker_candidate_below_floor`), the quota; null where none was |
+| `/workers/<agent>/written_bytes` | the size of the inbox file that save accepted: the result as the worker wrote it |
+| `/workers/<agent>/candidates` | the saved result's candidates |
+| `/workers/<agent>/sources_written` | the sources in the worker's own file |
+| `/workers/<agent>/sources_carried` | the sources the save added from the run's own registers: the saved result's less the worker's |
+| `/workers/<agent>/retrievals_spent` | the worker's own count of its retrievals (`retrievals_spent`) |
+| `/workers/<agent>/sources_per_retrieval` | `sources_written` / `retrievals_spent`, two decimals; null where it spent none |
+| `/workers/<agent>/not_researched` | the saved result's `not_researched` entries |
+| `/workers/<agent>/failed_research` | its `failed_research` entries |
+| `/workers/<agent>/trace` | with `--session`, the trace of the worker started with this brief (its first message names the brief's path); null where none was read |
+| `/workers/<agent>/trace/turns` | as `/session/agents/<agent>/turns` |
+| `/workers/<agent>/trace/output_tokens` | as `/session/agents/<agent>/output_tokens` |
+| `/workers/<agent>/trace/peak_context_tokens` | as `/session/agents/<agent>/peak_context_tokens` |
+| `/workers/<agent>/trace/web_calls` | its `WebSearch` and `WebFetch` calls |
+| `/workers/<agent>/trace/schema_read` | whether a call read `worker-result.schema.json` or ran `schema`: what naming the example in the brief was meant to save |
+| `/workers/<agent>/trace/read_before_search` | the paths its reads named before its first web call, in order, run paths relative to the run |
+| `/workers/<agent>/trace/writing_turn_output_tokens` | the output tokens of the turn whose call wrote its inbox file, the last such where it wrote twice |
+| `/workers/<agent>/trace/off_brief` | each word of its `WebSearch` queries, capitalised and four letters or more, that no word of the brief's values starts with the word's stem: its first letters less two, three to five kept, lowercased and without diacritics. An inflected name is on the brief («Sucha» for «Suchej»), a place it never names is not («Siedlec»); a common capitalised word can show, so the words are listed, never counted against the worker |
 | `/session/agents/<agent>` | `coordinator`, or a worker by its agent type; a type's second worker in launch order is `<type> 2` |
 | `/session/agents/<agent>/turns` | the API calls in the run's span: assistant records with usage, one per message id |
 | `/session/agents/<agent>/first_context_tokens` | the first turn's context: its input, cache read and cache write tokens |
