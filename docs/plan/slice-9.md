@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5, 6 and 7 (2026-11-26); task 8 (2026-11-26); task 9 and task 10 (2026-11-27).** The open
+**Status: closed (owner, 2026-11-27). Designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5, 6 and 7 (2026-11-26); task 8 (2026-11-26); task 9 and task 10 (2026-11-27).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -25,6 +25,12 @@ in docs/development/testing/ and runs from its command, a draft level with at
 least one case and how the next is added; and the slice closes on one run the
 owner drives, judged by the graders without reading it,
 in which everything the rider asked is in the plan or named as not served.
+*Amended at the close* (owner, 2026-11-27, on budget): closed on the smoke
+draft's three runs (0.33.5, 2026-11-27) in place of a driven run, each
+closed and judged by the graders without reading it, every probe held,
+`route-1-lake-edit` 7 of 7 labels and baseline 2 6 of 6; the one property
+failed was a planner fault, now D-98's first rule. Not shown: the graders on
+a driven record, and today's D-98 wording live (slice 10a's next smoke run).
 
 **It also guards single-day planning** (owner, 2026-11-16): regression
 coverage over recorded single-day runs, so a change that breaks a single-day
