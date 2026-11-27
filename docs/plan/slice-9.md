@@ -1196,18 +1196,18 @@ and the API vary.
    the whole workflow live, to replace part of the owner's driven runs. It is
    not regression, which stays offline on recordings, and it blocks no change
    (owner, 2026-11-24).
-   - **A scenario file** holds the request and the track; a rider brief, what
-     the rider knows to answer the planner's questions with; turning points
-     («after plan v1, change speed to 21 km/h»); expectations («Przełęcz
-     Wilcza is in the plan; if it is missing, complain»); and a stop
-     condition, a turn cap and a budget.
+   - **A scenario file** holds the rider's opening words and the track; a
+     rider brief, what the rider knows to answer the planner's questions with;
+     turning points; expectations; and a stop condition, a turn cap and a
+     budget. There is no request file: the planner builds the request from the
+     rider's words, as in a driven run.
    - **The rider model** is a plain model call given the brief and the
      dialogue so far. The SDK runner of task 8 passes its replies to the
      planner and writes the dialogue.
    - **The rider model is checked offline first**: given the planner's
      messages from the recorded transcripts (route 1's 0.31.0 run, route 2),
      its answers are compared with the owner's. No planner and no network, so
-     the brief is cheap to iterate.
+     the brief is cheap to iterate. It is not trusted until that check agrees.
    - **Graded** by task 1's properties and the scenario's expectations, read
      from the run's documents, without reading the run.
    - **The draft is one simple scenario**, kept short to keep the first cost
@@ -1217,22 +1217,220 @@ and the API vary.
      scenario's expectations or a property where they can; a check that is
      neither stays a line on a checklist for the owner's driven runs, or is
      dropped with a reason.
-   - **The live probes, a recording guard.** A small check of known answers,
-     run under the `network` marker inside task 2's re-record command before a
-     fresh recording is kept: a recording that misses a known place is not
-     saved, so a bad answer never becomes the baseline regression trusts. A
-     recording cannot show that an answer was wrong; only a place known
-     independently can. Its probes are places the rider named in route 1's
-     0.31.0 run, spread over the route so a query cut at either end is seen:
-     Bardo (start), Przełęcz Wilcza (km 10.5, if discovery queries passes),
-     Twierdza Srebrna Góra (km 19.6), Jezioro Bielawskie (km 40.7), Świdnica
-     (end). A probe is never chosen from a tool's output.
-   - The owner's own driven run stays the slice's closing sanity check; the
-     rider model is not trusted until its offline check agrees.
+   - **The live probes**: a small check of known answers, so a bad discovery
+     answer never becomes the baseline regression trusts, nor the data a smoke
+     run is graded on. A recording cannot show that an answer was wrong; only a
+     place known independently can. A probe is never chosen from a tool's
+     output.
+   - The owner's own driven run stays the slice's closing sanity check.
+
+   *Design* (owner, 2026-11-27; not built). Terms: the *rider model* is an LLM
+   call; the *runner* is the script around it and the planner session.
+
+   **The scenario**
+   - A `grade_run` scenario (`level: L3`, `record: trial`) with keys more:
+     `opening`, the first message as written, never generated (`/plan-trip
+     @example/… …`); `date`, the ride's absolute date, which the opening and
+     the brief use, since live research answers for a date and a season;
+     the draft's is Saturday 2027-06-12 (owner, 2026-11-27), a riding-season
+     Saturday as route 1's answer says, and a new date once it passes starts
+     a new baseline; `rider`, the brief, its style
+     (terse, answers by the planner's own numbers, volunteers nothing) and
+     when to accept; `turns`, the turning points; `stop`, the caps (rider
+     messages, output tokens, wall seconds); `probes`, the probe file of its
+     track. Expectations are task 8's `labels` with their judges
+     (`request_value`, `stop_line_minutes`) and one more, `place_in_plan`,
+     reported k of n beside the properties.
+   - **A name is matched through the places register**: `place_in_plan` and a
+     turning point's `proposal_has` read the newest plan's (or proposal's)
+     stops, take each stop's place id to `places/places-*.json`, and match the
+     given text in its `name`, case-folded. The proposal is the selected
+     variant's placed stops: the newest `stages/selection-v<N>.json` names
+     the variant in the newest `stages/stages-v<N>.json`, whose days are
+     `DayPlan`s with their stops (run layout); the plan is the newest
+     `plans/plan-v<N>.json`. Route 1's run holds 5 proposals, 4 selections
+     and 1 plan, so a trigger on the newest selection fires on the proposal
+     being shown.
+   - **The draft is route 1**: the opening, about three answers and the
+     acceptance, capped at 8 rider messages: its probes, transcript and task
+     8's cases are route 1's. Run first with no turning point, as the baseline
+     of cost and time; then with one stop edit, the lake 20 → 30 min, X-20's
+     decision graded by task 8's `lake-stop-30-kept` in the planner's own
+     context, the half task 8 cannot reach. A speed re-plan (task 8's
+     costliest case, 13.5–20.4k output, 163–257 s) waits until the two runs'
+     costs are seen.
+   - **A turning point** fires on the run's documents read after each reply,
+     never on the planner's text: a plan saved, or a proposal naming given
+     stops (`{"after": {"proposal_has": [...]}, "say": "..."}`). It is given
+     to the rider model as what to say in its next reply, so a question
+     pending is still answered, as in a driven run.
+   - **The fallback**: at 80% of any cap the rider model is told to accept the
+     plan as it stands and ask to save and close (`wrapped_up`); at the cap the
+     runner stops (`abandoned`), and the run is graded on the documents it has.
+     A run ends `closed` when the manifest is.
+   - **What is committed** (repository hygiene; the owner's words approved
+     before a commit, as slice 13's RC-2): the draft scenario, its brief and
+     its opening, once the owner has approved their text; the probe file. Not
+     committed: the recorded dialogues and the offline check's briefs and
+     settles-lists, which are written from the owner's answers turn by turn;
+     they live beside the runs under `runs/.evidence/slice-9/smoke/`, and the
+     check is skipped when they are absent.
+
+   **The rider model**
+   - One call per rider turn, no memory between calls, no tools, the shape of
+     task 8's grader call: its general instructions, the brief, the turning
+     point due, and the dialogue so far, the planner's reply texts only (those
+     since the last rider message joined), as the owner sees them. It returns
+     `reply`, `off_brief` (questions the brief does not answer: reported, not
+     failed), `complaints` and `accept`. The runner never sends a close
+     itself. `RIDER_MODEL` starts at `claude-sonnet-5-5`, switched by one
+     constant or `--rider-model`.
+   - **The general instructions are what is trusted**, not a brief: the
+     style, the complaint rule and the accept rule, the same for every brief.
+     A complaint: a stop or time the rider stated and finds missing or
+     changed is said so («I said I want a stop at Wilcza»); not a mechanism
+     per expectation. Each complaint is reported: a clear want dropped is a
+     finding even when repaired. The planner may answer one with a compromise
+     and its impact; a model judge for that is slice 10a's.
+
+   **The offline check**
+   - It runs the same call as the live run, with the same general
+     instructions and rider model. For each rider turn after the opening of
+     route 1's and route 2's `dialogue.jsonl`, the input is that route's
+     offline brief and the recorded dialogue before that turn; the reply is
+     compared with the owner's by a model grader against an authored list of
+     what that answer settles (route 1's second: the ride day; Wilcza where
+     the climb flattens; 17:00 train, 20 min to it), and checked to contradict
+     nothing and volunteer nothing.
+   - **Route 1 has two briefs**: the offline one carries all the owner's
+     answers and their initiatives («distribute extra times…», the 19 km/h
+     correction) as turning points at their turns; the draft scenario's is the
+     short one. What the check's agreement carries to the live run is the
+     rider model and its general instructions, so a change to either runs the
+     check again; a brief's own wording is not tested by it.
+   - Reported k of n per turn; trusted at every route 1 turn in 2 runs of 2,
+     route 2 the held-out case. Its grader is unranked, so the first run's
+     disagreements are read by the owner. A larger sample is better: each
+     driven run with a dialogue adds a case.
+
+   **The runner**
+   - `scripts/testing/smoke_run.py <scenario> [--network live|recorded]
+     [--rider-model M] [--trials N] [--skip-probes]`, importing task 8's
+     pieces as `planner_trial.py` imports `worker_trial.py`; `--trials`
+     defaults to 1 until a baseline exists.
+   - **Its isolation is task 8's but for one folder**: the run closes, and the
+     skill's close step exports the dialogue from the session's own
+     transcript, so that folder stays readable (testing § 12), against task 8's
+     decision 3. Every other transcript folder, the source repository and the
+     results stay denied, and the worktree's `tests/` and `docs/plan/`, which
+     hold the scenario and its expectations. So each run starts in a fresh
+     working directory, whose transcript folder holds no earlier run's
+     session: an earlier smoke run's would hand it the rider's answers.
+   - **The run is found by its manifest**: the planner creates it, so after
+     the first reply the runner takes the one manifest in the worktree's
+     `runs/`; triggers and caps on documents read from then on.
+   - **The network**: `live` by default (the Overpass endpoints and Wikidata
+     allowed; `Agent`, `WebSearch` and `WebFetch` back). `recorded` serves
+     task 2's recordings with no domain and no worker tools, to build and
+     debug the runner and new tests, never to grade: a query the recorded run
+     did not make is `recording_missing`, and research fails as recorded. A
+     stub worker serving the recorded `WorkerResult` is built only if
+     debugging needs it.
+   - **Versions**, recorded per run, any change starting a new baseline (as
+     task 8): the planner's model, the instructions' revision, the package
+     version, Claude Code and the SDK; the rider model and a digest of its
+     general instructions; the brief's and the scenario's revision.
+
+   **Grading and cost**
+   - Graded by the properties on the `trial` record, the labels k of n, the
+     stop reason, the rider model's `complaints` and `off_brief`, the turning
+     points fired, and one check on `Recorder.calls`: a `stages/` or
+     adjustment document opened by Bash or Read is reported (the 0.6.0 row's
+     first half).
+   - **The cost**, per run: the planner's output, cache read and write and
+     peak context; the workers' share by `transcript_stats.py`; the rider
+     model's calls and tokens apart; wall time, the planner's and the rider
+     model's. The reference is route 1's driven run on 0.31.0: 85
+     coordinator turns, 59.7k output, 10 rider messages (task 5). The first
+     run's caps: 8 rider messages, 75k output, 45 min (owner, 2026-11-27: room
+     to record the first run uninterrupted); each is then set at 1.5× what it
+     measured. The output cap is the planner session's alone, as the 59.7k
+     is the coordinator's; the workers' share is reported apart.
+   - **A baseline**: the draft's two runs are written to
+     `tests/fixtures/smoke/<scenario>/benchmark.json`, figures only, as task
+     8's; a later run is compared against it.
+
+   **The carried checks**, each placed (the L1 coverage confirmed per row
+   before it is written as covered):
+
+   | Row | Home |
+   |---|---|
+   | D-55 | L1: route 2's replay baseline holds both codes |
+   | D-68 | L1 (`test_cli_stages`, `spare_time_not_placed`); the report's wording a checklist line |
+   | D-72 lock | L3 expectation: the route 1 brief states «the meal in Świdnica stays» as a lock, graded by `lock_is_kept`, at no extra turn |
+   | D-72 release | checklist line: an extra turn, not in the draft |
+   | A-18, A-20 | checklist lines: driven run only |
+   | D-90 | a tenth property: a stop at `minutes_origin: source` cites a `visit_minutes` finding that resolves; on every run, since a live worker cannot be made to find a figure |
+   | A-12 | L0 sweep (task 4a); whether it holds a checklist line |
+   | D-67, D-86 | L1 (`test_schedule`); what is quoted a checklist line |
+   | A-19, D-54 | L3 expectation: the words in the route 1 brief, two `request_value` judges (their paths checked against the request model) |
+   | 0.6.0 | the runner's check on the calls; «quotes no figure it worked out» a checklist line |
+   | 8d's report notes (A-06) | dropped: not a priority (owner, 2026-11-16) |
+
+   The lock and the meal words ride in the draft's brief rather than a second
+   scenario (owner): a smoke run tests many things at once anyway; the
+   planner evaluation is the focused level. The checklist lines move to model
+   labels one at a time in slice 10a.
+
+   **The probes**
+   - `tests/fixtures/probes/single-day.json`, a name, a category and `at_km`
+     ± 0.5 km each, the places the rider named, spread over the route so a
+     query cut at either end is seen; in route 1's 0.31.0 register Bardo
+     (settlement, 0.52), Przełęcz Wilcza (natural `saddle`, 10.54), Twierdza
+     Srebrna Góra (attraction, 19.58), Jezioro Bielawskie (natural `water`,
+     40.66), Świdnica (settlement, 64.65). A track with no probe file cannot
+     be run live.
+   - One function reads a `places/places-*.json` and returns each probe's
+     pass or fail, for three callers: `record_responses.py` checks the fresh
+     run it records and writes nothing on a miss, the guard with no second
+     network pass (owner); `tests/network/test_probes.py`, under `network`,
+     runs discovery live in a scratch run, the standalone command; and the
+     smoke run, as a precondition.
+   - **A missed probe makes a smoke run unreliable, not failed** (owner,
+     2026-11-27): with discovery's data missing, no expectation could be met,
+     so a miss says nothing about the planner. Before the planner starts, the
+     runner runs the probes live on the scenario's track and refuses to start
+     on a miss. Should the run's own register then miss one (an answer that
+     broke between the two passes), the run is marked `unreliable`: its
+     grades are reported and counted in no k of n. `--skip-probes` starts it
+     anyway, to see what a planner does on missing data; the run is then
+     marked `probes_skipped`, and graded as unreliable if its register misses
+     one. Under `--network recorded` the pre-run probe is skipped: the
+     recordings were guarded when kept.
+
+   **The testing section**: testing § 13, *The smoke run*, a file of its
+   own listed in the testing index, written as task 9 lands: the
+   command, a worked example (the draft's first run), what a failure means at
+   L3 and what an unreliable run is, and how a scenario is added (its brief,
+   its probe file, the owner's approval of their words).
+
+   **The opening, a probe item** (owner, 2026-11-27). `/plan-trip` as the first
+   SDK message is shown: the 2026-11-24 trial's set A sent it and the skill
+   loaded in every flag set (§ *The trial's result*, row 1). In route 1's
+   driven run the `@example/single-day.gpx` mention reached the planner as
+   text: no file attachment precedes its first turn, and it took the path
+   for `new-run --track`. Unknown is whether the CLI under the SDK expands
+   `@path` into an attachment, which would put the 151 KB track in the first
+   call's context, a cost no driven run paid. The probe sends the opening and
+   checks that no file attachment precedes the first assistant turn; if one
+   does, the opening names the plain path, without the `@`.
+
    *Done when* the scenario runs from one command and is graded without
-   reading it, the rider model's offline check runs from one command, the
-   probes run from one command, and each carried check is an expectation, a
-   property, a checklist line, or dropped with a reason.
+   reading it, its two draft runs recorded with their tokens and time as its
+   baseline; the rider model's offline check runs from one command; the
+   probes run from one command and guard both the re-record and the smoke
+   run; each carried check is an expectation, a property, a checklist line,
+   or dropped with a reason; and testing § 13 is written.
 10. **The testing approach completed around the levels.** Split into
     docs/development/testing/ on 2026-11-24, before task 1, so each task
     writes its own section file: the index holds § 1–3 and the table from

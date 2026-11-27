@@ -719,6 +719,20 @@ The bar is the one above, docs/specification/index.md §4.6: name the
 limitation it removes, then build the smallest version. Slices 11 and 12's
 static renderer comes first, since there is nothing to re-render without it.
 
+### A whole-run judge
+
+Moved from slice 9's smoke design (owner, 2026-11-27). One model grader asked
+of a whole run whether a rider would use its plan. Not in V1: it has no narrow
+rubric to rank against, so it cannot be trusted the way slice 9's per-label
+grader is, on replies the owner ranked known good and known bad (testing § 4).
+V1's model grading stays one label at a time, each from a checklist line
+(slice 10a).
+
+Before it is built: a rubric that breaks *would use* into parts a ranking can
+test; a set of whole runs the owner ranked, both good and deliberately bad;
+and what it reports beside the labels that are already trusted, never in
+place of them.
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections

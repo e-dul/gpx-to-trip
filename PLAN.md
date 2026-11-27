@@ -138,6 +138,7 @@ deleted are in docs/plan/history.md.
     └── 9b  research spends on what the day turns on     placeholder
         └── 9c  the third consolidation                  placeholder
     └── 10  multi-day, the overnight area                placeholder
+        └── 10a multi-day test coverage, test fixes      placeholder
         └── 11  the report: content core, MD, map        placeholder
             └── 12  HTML views                           placeholder
                 └── 13  the recording                    placeholder
