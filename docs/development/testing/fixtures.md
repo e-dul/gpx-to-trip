@@ -47,8 +47,8 @@ One format for every level, `scenario.json`, read by `load_scenario` in
 | `description`, `track`, `source` | what it is, the track, the recorded run it came from (`run_id`, `tool_version`) |
 | `state`, `script`, `messages` | where it starts (§ 5) and what drives it: L1's command script, L2a's rider messages |
 | `expect` | `{property: {"fails": "<the open bug>"}}`: a strict expected failure, *xfail* while it fails and a *fail* once it passes |
-| `labels` | `[{id, label, measures}]`, reported as k of n trials with no threshold (`labels_k_of_n`) |
-| `baseline` | the tracked figures a run's difference is reported against, never failed |
+| `labels` | `[{id, label, measures, judge}]`, `judge` where code or the model grader can tell (§ 5, § 7, § 13), reported as k of n trials with no threshold (`labels_k_of_n`) |
+| `baseline` | the file of tracked figures a run's difference is reported against, never failed |
 | `opening`, `date`, `rider`, `turns`, `stop`, `probes` | L3 only, the smoke run (§ 13): the first message as written, the ride's date, the rider's brief as preferences with a strength, the turning points, the caps, the track's probe file |
 
 L1's `state` holds `cut` (`run_closed`) and `recordings`, the folders its
@@ -57,11 +57,13 @@ requests are answered from (`{scenario}` is its own folder); its `script` is
 `{run}`, `{runs}`, `{scenario}` and `{repo}` in `argv`, `place` copying an input
 into the run where the recorded run had it, and `base` naming the script whose
 steps run first (§ 6). An L2a case in `tests/fixtures/trials/` holds `state`
-as a script and the step it stops at (`until`, `skip`), its `messages` and its
+as a script and the step it stops at (`cut: step`, `until`, `skip`), its `messages` and its
 `labels`, each label with a `judge` or none, to be read by hand; it is run by
 the planner evaluation (§ 5), whose loader checks those keys and that the
 state is `documents_only`. An L2b case in `tests/fixtures/workers/` holds the same
 `state` and the brief taken there (`brief: {worker, kind}`), its labels each
 with a `judge`, and `benchmark.json` as its baseline; it is run by the worker
-benchmark (§ 7), whose loader checks those keys as well.
+benchmark (§ 7), whose loader checks those keys as well. An L3 scenario in
+`tests/fixtures/smoke/` holds no `state` and no baseline: the smoke run
+(§ 13) starts from its `opening`, and its caps are the tracked reference.
 

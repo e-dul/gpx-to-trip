@@ -3,9 +3,9 @@
 What keeps a model trial (L2, testing § 2) from finding its answer outside the
 state it starts from: the cut, the restart and the sandbox, and the probe that
 shows they hold. A section of the [testing approach](index.md), cited by its
-number. Found and measured in the headless trials of 2026-11-24 (Claude Code
-2.1.331, Ubuntu), [plan/slice-9.md](../../plan/slice-9.md) § *The trial's
-result*.
+number. Found and measured in slice 9's headless trials of 2026-11-24
+(Claude Code 2.1.331, Ubuntu; docs/plan/history.md names the commit holding
+their record).
 
 ## 12. Isolating a trial
 
@@ -19,8 +19,10 @@ up elsewhere tests nothing.
 
 ### The state: a cut, not a copy
 
-A trial starts from a recorded run cut at the decision it tests
-(`cut_run.py`):
+A trial starts from state cut at the decision it tests. The planner
+evaluation replays a scenario's script to its step and cuts that (§ 5); a
+recorded run cut at an instant uses the 2026-11-24 trial's `cut_run.py`
+(§ 11, *The scripts*). Either cut keeps:
 
 - the manifest's documents written before the cut, and any other file last
   written before it; the events before it;
@@ -41,9 +43,9 @@ run, so the copy needs `example/` beside it.
 
 Resuming a run is not supported, and a session started on a cut state has none
 of the original planner's context. Its first message is a summary of the state
-composed by code from the run's documents (`restart_summary.py`: the request,
-the last call, the last proposal, the research and plans saved), never from a
-transcript, and says to ask where the state does not settle a message and to
+composed by code from the run's documents
+(`scripts/testing/restart_summary.py`, its contents listed in § 5), never from
+a transcript, and says to ask where the state does not settle a message and to
 wait for feedback rather than close. What the planner said before the cut is
 in no document, so a rider message that answers it is ambiguous by
 construction. In the second trial the restarted planner proposed options of
@@ -96,7 +98,7 @@ What each part does, as found:
   its own, whose transcript folder holds no earlier trial's model session; a
   previous restart's would hand the next its answers.
 
-### The probe
+### The sandbox probe
 
 Before any model trial, one short session makes fixed calls and the runner
 grades each from its tool result, matched by tool and input, not by order (a

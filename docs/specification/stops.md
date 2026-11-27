@@ -501,7 +501,7 @@ Bielawa Lake" resolved to the lake itself: the restaurants that made it a lunch
 were found by hand in the places pass the run already held.
 
 Rejected: a score combining the counts (D-23 keeps the dimensions apart, and a
-weight would be fitted to one route — docs/plan/slice-9.md); a rule that moves
+weight would be fitted to one route); a rule that moves
 a break (D-86); a reading for the rider's own stop that points elsewhere on the
 route; resetting the riding clock at a moved break (D-63); a type of its own
 for the readings (`StopNearby`, built and dropped the same day: `StopAlternative`
@@ -657,6 +657,12 @@ at the arrival hour is `shut_on_arrival`, the one term that subtracts.
 **A weight orders; it never admits**: the window and the category radius
 admit (D-86), and a researched café 1.5 km off is still eleven minutes out and
 back for a five-minute stop.
+
+**The cases pin the figures loosely.** Of 3,000 random weight sets within
+±50% of these figures, 275 pass the six cases of
+`tests/fixtures/places/weight-cases.json`, and they keep this table's pick in
+22 of 30 windows (2026-11-22, package 0.24.0): the cases rule out weights,
+they do not choose them. A-19's revisit is a labelled set of ranked windows.
 
 ### D-88 — Backups between stops, and services research only where the day turns on one
 

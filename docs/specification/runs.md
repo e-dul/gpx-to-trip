@@ -293,7 +293,9 @@ kilometres already says which they are.
 Reason: a run held tool calls and no conversation. In three recorded runs 0 of
 the 17 planner messages the rider answered and 6 of the rider's 18 multi-word
 messages were stored whole, and a question and a challenge the plan turned on
-were in no file of their runs.
+were in no file of their runs. An interactive transcript marks the rider's
+message `origin: {kind: human}`; a headless one carries no `origin` and names
+the session in `entrypoint` (2026-11-24), so the roles are read from either.
 
 Rejected: a hook on the close (owner: it runs on every shell call of every
 session in the project, to act on one command of a planning run);

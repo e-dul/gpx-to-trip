@@ -380,7 +380,9 @@ afterwards:
 
 - **The last saved plan is accepted before the close.** The close is the
   planner's, on the rider's acceptance; `abandoned` needs no turn, and the
-  rider's word to close is itself the turn. Afterwards a grader reads the
+  rider's word to close is itself the turn. An acceptance or a word to close
+  given before the last save covers nothing saved after it: the saved plan is
+  presented and the rider's next turn awaited. Afterwards a grader reads the
   run's dialogue (D-97): a rider row must follow the run's last successful
   `save-plan` (`scripts/testing/grade_run.py`, `rider_turn_after_last_save`). It
   gates nothing. It is necessary and not sufficient: any turn passes it, and
@@ -403,7 +405,14 @@ was spent afterwards on a tour length research had not found, and «keep fort,
 otherise plan is ok» was taken as 18 minutes where the request said 10. Only
 the first is checkable, and only after the run: no tool can read whether a
 message accepts a plan, and a gate on the turn was wrong in a headless trial
-whose transcript the export could not yet read (2026-11-24).
+whose transcript the export could not yet read (2026-11-24). The test on the
+record found the first rule broken in 2 of 3 smoke runs against a rider model
+(2026-11-27): asked «reply ok and I'll finish the plan», the rider accepted,
+and the planner saved, exported and closed with no rider turn on the saved
+plan. Building the plan from an accepted proposal can change its stops, which
+is how the first run closed on a version the rider had not seen; so an early
+word covers nothing, rather than covering a plan that matches what was shown,
+which no record can check (owner, 2026-11-27).
 
 ### D-99 — Each list item keeps its own quotes, and an edit names the line it replaces
 

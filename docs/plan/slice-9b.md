@@ -277,6 +277,20 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
 - **Fix.** Local: the worker definition names the enum, or the contract's
   example carries one of each kind.
 
+### A worker writes text where the contract allows a number
+
+- **What happens.** The same gap as the kind above: the contract's schema is
+  applied only at `save-worker-result`.
+- **Case.** The first live sights trial of slice 9's worker benchmark
+  (`sights-constant`, 2026-11-26): a claim's `value` held a sentence where
+  the schema allows a number, and the save was refused (`invalid_plan`).
+- **Cost.** In a run, a refused call and a repair, the coordinator editing a
+  worker's claim.
+- **Fix.** With the kind above: the worker definition or the contract's
+  example says which claims take a number.
+- **Measure** (testing § 7, *The worker benchmark, live*): `sights-constant`'s
+  `refused_saves` and `save_codes`.
+
 ### The sights worker deepened before it went wide
 
 - **What happens.** `worker_not_breadth_first` (warning): way/101874509 had a

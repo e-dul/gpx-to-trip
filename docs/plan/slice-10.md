@@ -122,7 +122,7 @@ Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
   scenario, in the format of slice 9 task 1.
 
 Moved from slice 9's appendix (owner, 2026-11-25): from slice 9 task 3c's
-dry run, `scripts/dry_run.py tests/fixtures/dry-runs/multi-day.json`.
+dry run, `scripts/testing/dry_run.py tests/fixtures/dry-runs/multi-day.json`.
 Proposed, not decided.
 
 - **MD-1 to MD-6 have a reproduction**: `multi-day.json`'s cases,

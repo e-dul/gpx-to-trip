@@ -89,8 +89,8 @@ slice needs to read:
   would use. Six agent-run slices over one track have stopped telling us
   much — the sixth produced a plan of much the same quality as the fifth —
   so this is where the next evidence comes from. A scenario it yields
-  belongs in the regression set (docs/plan/slice-9.md § Evaluation and
-  agent design), not only in prose.
+  belongs in the regression set (docs/development/testing/ § 6, *The
+  workflow regression*), not only in prose.
 
 A candidate becomes the next slice by being one thin path through the whole
 procedure that ends in a closed run directory. **Its *Done when* holds at least
@@ -374,8 +374,8 @@ before the basic workflow works.
 
 "One trip" bounds the suite, not the evidence. A second single-day route was
 slice 8's work (docs/plan/history.md), because every constant in the project
-was fitted to one track; its verdicts are docs/plan/slice-9.md § *What slice
-8's second route judged*. The correction clause below was exercised there, the
+was fitted to one track; its verdicts are in slice 9's verdict table
+(docs/plan/history.md names the commit holding it). The correction clause below was exercised there, the
 first run a rider drove on a route the figures were not tuned for.
 
 Single-day runs (slices 8 to 8d, both routes) have exercised what does not

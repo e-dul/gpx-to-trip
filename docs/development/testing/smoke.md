@@ -130,8 +130,8 @@ callers:
 3. The session (§ 11): the planning tools with `Agent`, `WebSearch` and
    `WebFetch`; Bash in the sandbox with the Overpass endpoints, Wikidata and
    Wikipedia allowed. A prefetch of a place's own website is refused there
-   and left to research. `--network recorded` serves task 2's recordings
-   instead, with no domain and no worker tools: to build and debug, never to
+   and left to research. `--network recorded` serves the track's committed
+   recordings (`tests/fixtures/recordings/<track stem>`, D-100) instead, with no domain and no worker tools: to build and debug, never to
    grade.
 4. The opening, then a rider message per reply. A reply that asks nothing
    while a background task runs waits for that task's own turn; every 5 min

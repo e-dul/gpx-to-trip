@@ -28,6 +28,7 @@ A grader works on any runner's output, so it is tried on recorded runs first:
 | state | run documents, `validate-plan` | pass or fail per property |
 | trace | `events.jsonl`, the dialogue, a transcript | pass or fail per property |
 | measure | bytes, calls, tokens, durations | a figure beside its baseline: a benchmark |
+| model | a reply, its label's rubric, the request and the messages | met or not, with a reason: a label, k of n, failing nothing; trusted only on the labels its calibration covers (§ 5, *The planner evaluation*) |
 | human | the plan | new criteria |
 
 L0 and L1 pass or fail and can block a change; L2 and L3 give k of n trials.
@@ -41,7 +42,7 @@ finds what unit tests restating a rule, replays lacking the input, and an old
 version used as the oracle all miss.
 
 ```bash
-uv run python scripts/testing/sweep.py [--case merge|spacing] [--ref REF ...]   # default: merge, HEAD against the working tree
+uv run python scripts/testing/sweep.py [--case merge|spacing|projection] [--ref REF ...]   # default: merge, HEAD against the working tree
 ```
 
 - **When it is run.** For a rule with interacting inputs (AGENTS.md § Working
@@ -71,8 +72,7 @@ uv run python scripts/testing/sweep.py [--case merge|spacing] [--ref REF ...]   
   (`geo.TrackIndex` against the scan of every point, over every recorded
   place, a lattice over each example track's box and 5 km around it, and
   points within 60 m of the track, at five cell sizes: 126,505 cases, the
-  index identical in all), whose one relation is accepted. Run it with
-  `--ref worktree` until a commit before it holds the grid.
+  index identical in all), whose one relation is accepted.
 - **Adding a case.** Its `outcomes` (the inputs, measured on the version's
   package), its relations as a predicate over a case and its neighbours, the
   fields that name a case's input (`first`), and its entry in `CASES`; a
@@ -278,13 +278,13 @@ Checks come in three kinds, kept apart:
 1. **Derived from the specification**: reusable and mostly deterministic.
    Most of them are `validate-plan` checks already.
 2. **Derived from a failure**: a narrow assertion on one observed mistake,
-   citing the finding it closes. This is the regression set in
-   [plan/slice-9.md](../../plan/slice-9.md) § Evaluation and agent design.
+   citing the finding it closes: a step's `must` in an L1 scenario (§ 6), a
+   property (*The shared graders*) or an L0 test.
    A lesson in [trip-planning/lessons.md](../../trip-planning/lessons.md) still lands
    where it says it must.
 3. **Open-ended quality judgement**: exploratory, and done by a person, until
    its criteria are clear enough to automate. A model grader is not trusted
-   before it has been tested against known-good and deliberately bad plans,
+   before it has been tested against known-good and deliberately bad output,
    with the owner's rankings as that calibration
    ([Anthropic, demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)).
 

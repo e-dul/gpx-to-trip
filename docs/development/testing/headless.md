@@ -3,9 +3,9 @@
 How a planning session or a worker is started with no one at the keyboard,
 which L2 tests (testing § 2) need, and what is known about doing it. A section
 of the [testing approach](index.md), cited by its number. Measured with Claude
-Code 2.1.331 and `claude-agent-sdk` 0.2.188 on 2026-11-24, in the headless
-trial of [plan/slice-9.md](../../plan/slice-9.md) § *The trial's result*; a
-CLI update can move any of it, so a trial records the version.
+Code 2.1.331 and `claude-agent-sdk` 0.2.188 on 2026-11-24, in slice 9's headless
+trial (docs/plan/history.md names the commit holding its record); a CLI
+update can move any of it, so a trial records the version.
 
 ## 11. A session started headless
 
@@ -21,8 +21,8 @@ Two ways start one, and both drive the same engine:
 
 **They load the same context**: the first call's context was the same to
 within 2 tokens under each flag set. The SDK adds control, not a different
-environment, so it is the runner for tasks that need a conversation, a turn
-limit or the tool calls (slice 9, tasks 7 and 8).
+environment, so it is the runner wherever a test needs a conversation, a
+turn limit or the tool calls (§ 5, § 7, § 13).
 
 ### Starting it
 
@@ -82,10 +82,12 @@ an empty brief peaks at about 15k, `research-worker.md` (17.3 KB) most of it.
 The trial's scripts are in `runs/.evidence/slice-9/trial/` (untracked: a run
 directory's sibling, and outside the suite) with a README of their steps:
 `trial_sdk.py` (the runner), `trial_cli.sh` (the `-p` runs), `cut_run.py`,
-`restart_summary.py`, `empty_brief.py` and the probe. They are the first draft
-of tasks 5, 7 and 8's tools; what they measure and how is stated here so that
-it is not lost with them. Task 7 took the runner, the hooks' log and the empty
-brief for a worker into `scripts/testing/worker_trial.py` (§ 7, *The worker
-benchmark, live*). Task 8 took the restart summary into
+`restart_summary.py`, `empty_brief.py` and the sandbox probe. They are the
+first draft of the trial tools; what they measure and how is stated here so
+that it is not lost with them. The worker benchmark took the runner, the
+hooks' log and the empty brief for a worker into
+`scripts/testing/worker_trial.py` (§ 7, *The worker benchmark, live*); the
+planner evaluation took the restart summary into
 `scripts/testing/restart_summary.py` and the sandboxed runner and its probe
-into `scripts/testing/planner_trial.py` (§ 5, *The planner evaluation*).
+into `scripts/testing/planner_trial.py` (§ 5, *The planner evaluation*),
+which the smoke run reuses (§ 13).

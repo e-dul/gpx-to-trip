@@ -77,3 +77,25 @@ implementation:
 
 When changing behaviour, add or update a test. Do not weaken an assertion to
 make a check pass: these encode product constraints from the specification.
+
+### An L0 case
+
+```bash
+uv run pytest tests/unit/test_<module>.py   # one module; uv run pytest for the suite
+```
+
+- **What a failure means.** The code is wrong, or the test restates the rule
+  wrongly: read the assertion against the `D-` entry it cites before changing
+  either. L0 passes or fails and blocks the change (§ 4).
+- **Worked example.** `geo.TrackIndex` replaced a scan of every track point
+  (slice 9, 0.32.8). Its 52 tests in `tests/unit/test_geo.py` hold the scan
+  as the oracle and assert the same point index on every recorded place of
+  both routes, random points along and far off each track, the ends, ties,
+  cell edges and corners, a track doubling back and several cell sizes. Two
+  seeded faults failed them: stopping one ring early (9 tests) and a bound 2%
+  too optimistic (2).
+- **Adding a case.** A test in the module's own file, through the function
+  and not argparse; a subcommand's envelope in its `test_cli_<group>.py`
+  through `tests/helpers/cli_helpers.py`. A rule with interacting inputs gets
+  a sweep as well (§ 4), since a test that restates the rule shares its
+  fault.

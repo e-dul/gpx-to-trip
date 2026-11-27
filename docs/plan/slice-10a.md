@@ -31,16 +31,58 @@ meets them.
   task 8's trust set did. A label reports and fails nothing until the grader
   agrees with that ranking (testing § 4), then leaves the checklist. A judge
   of the whole run is V2 (docs/plan/future.md § *A whole-run judge*).
+- **More planner cases from the script** (slice 9, seen and not built,
+  owner 2026-11-26: replay and the planner trial together support more
+  focused tests). Every scenario step where the recorded model decided (a
+  step with a `place` input: readings, a selection draft, an amended
+  request) holds the recorded planner's answer, so a case cut just before it
+  can be judged by the trial's document against that input on the fields
+  named (the lake line's minutes, the speed), with no grader and no
+  hand-written judge. The fault scripts and the authored variants of
+  testing § 6 are states a live run cannot reach on demand, each a starting
+  point for such a case. Built when multi-day wants more cases.
+- **A labelled set for quality** (slice 9, open without blocking). Until it
+  exists L2 tests compliance and not quality (accepted for the drafts, owner
+  2026-11-25). The seed is S-7, S-10 and S-11, the labels of
+  `tests/fixtures/workers/` and `tests/fixtures/trials/`; the first expansion
+  is about 12 ranked windows, contested ones and a few stable controls. It is
+  also A-19's revisit: five corrections from two routes can be reproduced by
+  weights that still choose badly on a third (D-87, *The cases pin the
+  figures loosely*). A label measures judgement only where the planner could
+  have made the choice before the rider said it; otherwise the same words
+  make a compliance case.
+- **When an L2 rate counts as a regression** (slice 9, open without
+  blocking): not before two baseline rounds of a case.
 - **Stabilisation of the test infrastructure**: fixes to the runners,
   graders, fixtures and probes that slices 9b, 9c, 9d and 10 find while using
   them. Each is listed below as it is found, with its source, so it is not
   fixed in passing elsewhere.
+
+## The driven run's checklist
+
+From slice 9 (owner, 2026-11-24): slice 8c's run checks that no script can
+show, because each is the rider's or the coordinator's judgement on text.
+Every other row has a home in testing § 13, *The carried checks*. A line is
+read in each driven run until a model label replaces it (§ *What it would
+hold*, model graders).
+
+| Built in | What to do in the run | Observe |
+| --- | --- | --- |
+| D-68 (the branches beside `ask`) | Give a finish that leaves less room than one buffer. | `suggest`, and whether the report says what the room could go to. |
+| D-72 (a release) | At §10, **move or release a lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
+| A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. |
+| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. |
+| A-12 | A day with no stated stop pattern. | Whether ten minutes an hour still holds; a default day is longer by its meal's 30 min than before 0.14.0. |
+| D-67, D-86 | Quote a day's times. | `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. |
+| 0.6.0's compact responses | Plan a day through a correction round. | The coordinator quotes no figure it worked out itself (the calls are the smoke run's check). |
 
 ## Found meanwhile
 
 | Found in | What | Starting point |
 |---|---|---|
 | Slice 9 task 9, the rider model's offline check (2026-11-27) | The brief holds the owner's answers from the whole run, so the rider model answers before a question is asked and the check's 0 of 2 turns are mostly that | Brief facts unlocked as the conversation reaches them: a proposal with time allocations opens the rider's reasoning on stop times |
+| Slice 9 task 6a, the rider's timeline (2026-11-26) | Closer to what the rider lived, with gaps still (owner). Not in the record: the coordinator's idle time split by what ended it, the rider's message or a task's return. By hand for both routes: the rider's own turns 44% and 49% of the run, the waits for replies 48% and 40%, background waits with nothing sent 3% and 7% | The owner checks it against the next driven runs, while the run is fresh; then the split by cause in `transcript_stats.py`'s timeline |
+| Slice 9's design measures (2026-11-22, re-checked 2026-11-27) | Issue codes no test names: 9 of 155 at 0.24.0, six of them never executed; 4 of 144 literal `code="…"` in `src/` on 0.33.5 (`plan_unreadable`, `profile_detail_unwritable`, `request_replacement_invalid`, `worker_candidate_not_in_brief`) | A test each where the code is reachable; one never reachable is a question for the code |
 | Slice 9 task 9, the smoke run (2026-11-27) | The rider's accept rule («ok, show me the final plan» before a save; «plan accepted» only to a plan said saved or final) is confirmed offline only: the live run that would show it was cut by the session's usage limit, before a plan was proposed | The next smoke test iteration: one run of `route-1-lake-edit`, `rider_turn_after_last_save` passing on it |
 
 Its *Done when*, to be refined: slice 10's multi-day run replays offline and

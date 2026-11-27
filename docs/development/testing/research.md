@@ -9,16 +9,18 @@ How the research workers and the planner are tested apart. A section of the
 |---|---|
 | External adapters (Overpass, the prefetch) | Real parsing code against recorded response bodies, through the `transport` parameter every external call takes (§10). No HTTP-recording library is needed. |
 | Research workers | A real model on a controlled brief (§ 2, L2b) |
-| The planner | A real model with saved worker results in place of research |
-| A few integration cases | The planner and the workers together |
+| The planner | A real model with saved worker results in place of research (§ 5, *The planner evaluation*) |
+| A few integration cases | The planner and the workers together, live (§ 13) |
 
 Recording a worker's whole exchange would test a historical trace, not how the
 worker behaves now. HTTP replay also breaks on legitimate variation: a model
 words its queries differently each run, and an unmatched request fails in
 replay-only mode ([vcrpy usage](https://vcrpy.readthedocs.io/en/latest/usage.html)).
 
-**Variable research is answered by a fixture-backed fake, not by sequential
-stubs.** A stub that returns A on the first call and B on the second encodes one
+**Not built: a fixture-backed fake for variable research** (out of slice 9's
+scope: a worker's web calls do not replay well, and a saved or authored
+worker result stands in its place). What it would be is kept here. **Variable
+research is answered by a fixture-backed fake, not by sequential stubs.** A stub that returns A on the first call and B on the second encodes one
 call order. A fake takes a structured request (the candidate, the claim, the
 route interval, the date) and answers from a small frozen dataset:
 
@@ -85,7 +87,7 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
   its run and the two shared documents, and no Bash runs, so the sandbox of
   § 12 is not needed.
 - **What it records**, per trial: the run benchmark's `/workers/<agent>`
-  figures (its trace from the session's transcript); task 1's properties on
+  figures (its trace from the session's transcript); § 4's properties on
   the run (most skip, since a worker trial has no plan); the labels; the
   time; and the versions it ran under: the package, the commit, the model,
   Claude Code and the SDK, and digests of the instructions (the worker's
@@ -119,6 +121,11 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
   as the *after* set (both from worktrees, one per commit) rather than
   comparing with a baseline weeks old. A label's k of n moves with the web as
   much as with the worker; read it beside the trials' own results.
+- **What a failure means.** Nothing fails. A measure outside the
+  baseline's spread, a refused save or a new save code says the worker's
+  definition, the contract, the brief or the model moved it: the table below
+  says which to read first. A label missed in k of n says as much about the
+  web that day as about the worker.
 - **What each kind of change should move**, the measure to read first:
 
   | Change | Cases | Measure |
@@ -132,7 +139,7 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
 
   The coordinator's own load is not measured here: in a trial it only
   delegates. A change to the planner's environment is the run benchmark's
-  (§ 4) and the planner evaluation's (slice 9 task 8).
+  (§ 4) and the planner evaluation's (§ 5).
 - **The trial directory.** T is a directory of its own, outside the scratch
   folders, with a worktree of the commit under test at `T/repo`. The runner
   refuses the source checkout. Each trial's run moves to `T/results/runs/`
@@ -154,9 +161,15 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
   copied. The *before* set runs in a worktree of the commit
   without the change.
 
-- **Worked example.** `tests/scripts/test_worker_trial.py` builds each
+- **Worked example.** The first set (2026-11-26, three trials each, workers
+  on `claude-haiku-5-5`): the empty briefs at 15k peak context and 1.5k to
+  2.2k output, four turns, no schema read; `sights-constant` S-7 0 of 3, one
+  trial finding the operator's visiting rules and keeping the hours a `lead`
+  where a portal disagreed, two reaching only its home page, the judge
+  reading each claim correctly. `tests/scripts/test_worker_trial.py` builds each
   state and stands route 1's recorded sights result in for the worker's. It
-  reproduces task 6's figures (5 sources over 12 retrievals) and S-7 met.
+  reproduces the recorded run's figures (5 sources over 12 retrievals) and
+  S-7 met.
   With the operator's page removed, S-7 is missed.
 - **Adding a case.** A folder under `tests/fixtures/workers/` with its
   `scenario.json`: a state cut where the brief is written, the brief's

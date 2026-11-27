@@ -180,8 +180,9 @@ evidence and stay where they are:
 - [V1] `save-report`'s register, checklist and day table (§ *Code-owned work the
   agent did by hand*): both reports' registers and checklists were typed, and
   v2's prose was patched from v1's by script.
-- [V1] The worker result's cost: slice 8c 2.4, measured by docs/plan/slice-9.md
-  § *A benchmark for the research workers*.
+- [V1] The worker result's cost: slice 8c 2.4, measured by the run benchmark
+  over recorded traces and the worker benchmark live (docs/development/testing/,
+  § 4 *The run benchmark*, § 7 *The worker benchmark, live*).
 
 - [ ] [V2?] **`save-request --amend` compares raw values.** It refused
       `default_start_time: "08:00"` against the stored `"08:00:00"`, and
@@ -454,3 +455,11 @@ days, against D-61's one chain: it saves `ok` with no buffer and no ascent
 Which cases go with it (the missing-buffer verdict of D-74, the
 undefined-ascent warning of D-09, `validate-plan`'s three speed flags) is for
 the review: validating a file no command saved reaches some of them too.
+
+**The next sweeps** (from slice 9's sweep method, 2026-11-22; the tool is
+testing § 4, *A sweep over a rule's inputs*). Rules whose inputs interact,
+each a case for `scripts/testing/sweep.py` when its rule is next designed:
+start time against opening hours; speed against a settle's window; a total
+against each limit; a failed category against the verdict. Stop spacing, the
+first named, is built as the `spacing` case and accepts no relation yet
+(§ *Where the day's breaks fall*).

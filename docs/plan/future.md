@@ -508,8 +508,8 @@ is delegated is D-88's. To decide, for funnel B:
 - whether an unnamed or unchained shop gets any web retrieval at all, or goes
   straight to a verification task.
 
-docs/plan/slice-9.md § *A benchmark for the research workers* is how a
-change here would be measured.
+The worker benchmark (docs/development/testing/, § 7 *The worker benchmark,
+live*) is how a change here would be measured.
 
 ### What a day's stop time may contain
 
@@ -843,6 +843,13 @@ changes no rider could see.
       option for a project that only ever asks about one region. Not
       concurrency: Overpass's usage policy asks for minimal concurrency.
 
+- [ ] **Whether the retries at 5, 10 and 20 s clear the gateway faults**
+      (D-11, 0.33.0), and what the bodies that are not JSON are. A recording
+      cannot show it and no run since has met a fault: read the next runs'
+      `overpass_query` events, whose attempts keep a non-JSON body's first 200
+      characters (`body_head`). Not critical: a category still given up on is
+      reported as failed (D-04).
+
 #### Rotating Overpass instances: what is left of the idea
 
 Benched 2026-11-10 with `scripts/bench_endpoints.py`: the two instances return
@@ -1128,9 +1135,9 @@ buffer's shape, and where the buffer is stated.
 day, set by the agent with `propose-stages --buffer-h` (D-57); run 1 used
 1.0 h. A 2-hour day and an 8-hour day get the same contingency.
 
-- [ ] Whether a flat buffer per day is the right shape. The figure itself is
-      tested in docs/plan/slice-9.md § *What slice 8's second route judged*; the shape is decided
-      here. Slice 7f's rule uses the buffer as its threshold, so a change of
+- [ ] Whether a flat buffer per day is the right shape. The figure itself was
+      not exercised on slice 8's second route (the agent set 0.5 h; slice 9's
+      verdict table, docs/plan/history.md); the shape is decided here. Slice 7f's rule uses the buffer as its threshold, so a change of
       shape changes when the rider is asked.
 - [ ] Whether the buffer is stated only where it changes something. D-68 states
       it once per day, because `finish_time` and `day_end_time` include it and

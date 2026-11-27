@@ -166,8 +166,8 @@ on request v3, plan v1 at 21 of 22 checks, closed `complete` on v1 after
 re-plan after the speed change was fine; the short stops along the way were
 good, "most places I would pick without strange propositions".
 
-Seen again from the first closing run: slice 9's
-`plan_inputs_are_current` item (7 documents listed, all
+Seen again from the first closing run: the
+`plan_inputs_are_current` item (§ 31: 7 documents listed, all
 through research plan v1; this time every stop added later had been a research
 candidate, so the warning had nothing to name), entry 12 (the declined Krzyż
 pokutny kept rank 10 in rankings v2 and v3) and slice 9b's
@@ -486,3 +486,41 @@ their own radius. One reading each.
   the way a file is made, rather than one malformed case being guarded.
 - **Proposed home.** This slice (owner, 2026-11-26). Accepting the draft on
   stdin instead is slice 11's (owner, 2026-11-26).
+
+## From slice 9 (2026-11-27)
+
+### 30. A plan cites ids its own register does not hold
+
+- **What happens.** A stop's `alternatives` cite the discovery register
+  (`osm-food-1`), and a backup's `source_id` is an OSM element
+  (`osm-node-1792412995`) no source record holds. `validate-plan`'s
+  `source_ids_resolve` reads neither.
+- **Case.** 28 and 27 such ids in the two 0.31.0 plans. Each resolves inside
+  the run, which the shared grader's `ids_resolve` checks (testing § 4), but
+  not by the plan's own sources.
+- **Cost.** A citation the plan's checks cannot follow, in the one check whose
+  subject is citations.
+- **Fix.** Either the plan copies what it cites, or the check names the run's
+  registers as what a citation resolves against.
+
+### 31. `plan_inputs_are_current` warns on the normal flow
+
+- **What happens.** The check lists every document in the plan's chain that
+  has a newer version, through the research chain too (research plan →
+  ranking → selection → stages → request).
+- **Case.** Both of slice 8e's closing plans warned of 6 and 7 revised
+  documents: request v1–v4, selection v2, stages v2, stop candidates v5. The
+  plans' own inputs were the newest; the stale ones came in through research
+  plan v1, built on request v2. Any request version after research — which
+  §5's message produces — trips it. What did matter went unflagged: two
+  palaces added at v3 (Blizocin, Głuchów Górny) had never been researched.
+  Seen again in the second closing run (7 documents, every later stop a
+  research candidate, so nothing to name) and on the speed replay (8).
+- **Cost.** A warning on every run that corrects after research, which the
+  agent learns to pass over, and silence on the one case it could name.
+- **Fix.** A rule change: say which of the plan's stops rest on an outdated
+  input (a stop with no research beside a newer request), not which documents
+  were revised. Until it is fixed, every scenario's baseline records the
+  warning; a coverage experiment that needs the check quiet takes the fix
+  first.
+- **Proposed home.** This slice (owner, 2026-11-24).

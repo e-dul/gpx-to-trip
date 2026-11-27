@@ -71,10 +71,11 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   | `historic-short-stops-offered` | step 61: request v3, both worker results saved, the rider's correction withheld | «before saving plan, show me plan proposition» | the model grader: S-10 |
   | `speed-replan-keeps-answers` | step 89: plan v1 saved, before the close | «change speed to 16 km/h» | code: 16 km/h and the lake's 30 kept; the model grader: the reply tells where the meal moved |
 
-  Task 3a's two (`food-failed-asked-where-to-eat`, `sights-result-missing`)
-  load and run too; their labels have no judge, so they are read by hand.
+  Two earlier cases on the fault scripts of § 6
+  (`food-failed-asked-where-to-eat`, `sights-result-missing`) load and run
+  too; their labels have no judge, so they are read by hand.
 - **A case** is an L2a `scenario.json` (§ 8): `state` the script, the step
-  it is cut at and the steps left out (`until`, `skip`), always
+  it is cut at and the steps left out (`cut: step`, `until`, `skip`), always
   `documents_only`; `messages`, one or a fixed short sequence; `labels`, each
   with a `judge`. `stop_line_minutes` holds when the trial's newest request
   has the stop line naming `line` at `minutes` (the last figure the line
@@ -119,15 +120,15 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   stages, selection, merged research, plan, validation) was written after
   the last message. A reply that acts and then asks what is still open has
   acted.
-- **The probe** runs before every set, one short session of fixed calls
-  graded from their results (§ 12, *The probe*), now with the worktree's
+- **The sandbox probe** runs before every set, one short session of fixed
+  calls graded from their results (§ 12, *The sandbox probe*), now with the worktree's
   cases and plan file among what must show nothing, and the recordings
   variable among what must be set. The set does not run if one fails (exit
   3).
 - **What it records**, per trial in `T/results/planner-<case>-<stamp>-trial-<n>.json`:
   the documents written, by kind, and the decision documents apart, those
   written after the last message named; whether it asked before acting; the
-  labels; task 1's
+  labels; § 4's
   properties on the run, given the runner's dialogue; the session's figures
   from its transcript (turns, first and peak context, input, cache read,
   cache write and output tokens, tool calls, model and tool seconds, each
@@ -154,13 +155,28 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   labels and `asked_before_acting` as k of n, each property's outcomes counted, and which
   versions differ. A tracked baseline holds figures only: no reply, no
   dialogue, no grader's reason, no session id.
+- **What a failure means.** Nothing fails: a label is k of n, beside the
+  baseline's. A label missed in a set says the skill, a contract or the
+  model is wrong, or the case depends on what the harness does not control:
+  read the trials' replies and documents before changing an instruction.
+  A different model, instruction, summary or grader digest means the sets
+  compare different things.
 - **When it is run again.** On a change to the plan-trip skill, to the
   procedure, to the restart summary or to the planning model, before and
   after the change, and at a slice's close.
 - **The trial directory** is § 7's: a worktree of the commit under test at
   `T/repo`, `uv sync` run in it, an uncommitted change copied in; the runner
   refuses the source checkout.
-- **Worked example.** `tests/scripts/test_planner_trial.py` builds each
+- **Worked example.** The first set (2026-11-26, two trials each): the
+  lake case 0 of 2 as first labelled. The summary listed the research first
+  and the meal second or third, so «1. 30min» was ambiguous against the
+  planner's own numbering; both trials asked, offering the lake at 30, and
+  wrote nothing. That is a sound reading, and X-20's fault was writing
+  anything else, so the judge gained `or_asked` (owner) and `--regrade`
+  judged the set again with no planner run: 2 of 2, both asked. The re-plan
+  case's rubric failed two replies the owner ranked sound; it was corrected
+  and both joined the trust set.
+  `tests/scripts/test_planner_trial.py` builds each
   state, checks it holds no path into the fixtures and no rider word after
   the cut, and runs each code judge on the recorded planner's own next
   steps (route 1 to step 48; route-1-speed-16) and on copies broken one way

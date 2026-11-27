@@ -750,8 +750,10 @@ the last saved plan's stops (D-89): `planned_place_reapplicable`,
 which planned stops they keep, with the break's options and a stop of their
 own with minutes among them, and the question ends the turn; a
 `planned_day_changed` is told. A change the rider has just stated is not
-asked back. A kept re-applicable place is a `settle` on the break it names. Close only on their acceptance, or as `abandoned`
-saying where it stopped (procedure § Working notes).
+asked back. A kept re-applicable place is a `settle` on the break it names. Close only on their acceptance of the last saved plan, or as `abandoned`
+saying where it stopped (procedure § Working notes). An «ok» or «close» given
+before that `save-plan` does not cover it: present the saved plan and wait
+(D-98).
 
 First keep the session's dialogue in the run, then close, in two calls:
 

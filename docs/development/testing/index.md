@@ -5,9 +5,8 @@ model judgement, and which assumptions those tests rest on. This index holds
 what every test reads: why a passing check is not enough, the levels, and
 which level a case belongs to. Each later section is a file of its own, read
 when the task reaches it. A section is cited as `testing § n` or by this
-index, never by its file, so a section moves without breaking a citation. What
-is built now, and in what order the rest gets built, is in PLAN.md and
-[plan/slice-9.md](../../plan/slice-9.md).
+index, never by its file, so a section moves without breaking a citation. Each
+section says what of it is built; what is built next is PLAN.md's.
 
 | § | Section | File |
 |---|---|---|
@@ -25,11 +24,10 @@ is built now, and in what order the rest gets built, is in PLAN.md and
 | §12 | Isolating a trial | [isolation.md](isolation.md) |
 | §13 | The smoke run | [smoke.md](smoke.md) |
 
-**Status (2026-11-26).** L0 (§ 2) with its sweep (§ 4), L1 (§ 6) with its
-dry run, the shared graders and the run benchmark (§ 4), and the worker
-benchmark over recorded traces (§ 4) and live (§ 7) exist, and the planner
-evaluation (§ 5) as a draft: three cases, a first set of two trials each,
-and a model grader trusted on the replies the owner ranked. The smoke run (§ 13) is a draft too (2026-11-27): a rider model checked offline against the owner's answers, the live probes, and route 1's two scenarios run once each. The rest is direction: a level marked *no* is not built.
+**Status (2026-11-27).** Every level of § 2 runs from its command, at the
+depth its row's *Built* column gives. Not built: the fixture-backed fake for
+variable research (§ 7) and continuous integration, so "every change" means
+`uv run pytest` run by hand.
 
 **What measures time and spend**, each where its section describes it:
 
@@ -56,8 +54,7 @@ wrong. In practice that is [vision.md](../../vision.md) § The riskiest unknown.
 The second reason is the owner's time. Today a slice closes on a run the owner
 drives and reviews, so the owner is the test for every change a unit test
 cannot show. Six slices each closed a run over the same track, and the sixth
-plan was about as good as the fifth ([plan/slice-9.md](../../plan/slice-9.md)
-§ Evaluation and agent design). An agent run mostly tests the machinery, and a
+plan was about as good as the fifth. An agent run mostly tests the machinery, and a
 person reading it is an expensive way to find that a figure moved.
 
 **The objective** is not identical plans from run to run. It is consistent
@@ -86,6 +83,22 @@ A runner runs a scenario and graders judge it (§ 4). A level is what is real.
   external dependencies are not controlled. A short smoke run can cost less
   than a repeated frozen evaluation.
 
+Each level's section holds its command, a worked example, what its failure
+means and how a case is added:
+
+| Level or grader | Command | § |
+|---|---|---|
+| L0 tool | `uv run pytest` | § 10, *An L0 case* |
+| L0 sweep | `scripts/testing/sweep.py` | § 4, *A sweep over a rule's inputs* |
+| L1 workflow | `uv run pytest`; `scripts/testing/replay_scenario.py` | § 6, *The workflow regression* |
+| L1 two versions | `scripts/testing/replay_versions.py` | § 6, *Two versions* |
+| L1 dry run | `uv run pytest`; `scripts/testing/dry_run.py` | § 6, *The dry run* |
+| L2a planner, and the model grader | `scripts/testing/planner_trial.py` | § 5, *The planner evaluation* |
+| L2b worker | `scripts/testing/worker_trial.py`; over recorded traces, `scripts/measure/run_benchmark.py` | § 7, *The worker benchmark, live*; § 4, *The run benchmark* |
+| L3 smoke, the rider model, the live probes | `scripts/testing/smoke_run.py`, `rider_model.py --check`, `probes.py` | § 13 |
+| state and trace graders | `scripts/testing/grade_run.py` | § 4, *The shared graders* |
+| measure: the run benchmark | `scripts/measure/run_benchmark.py` | § 4, *The run benchmark* |
+
 ## 3. Matching the case to the level
 
 A fault's test belongs at the lowest level that reproduces it. L0 takes small
@@ -95,4 +108,21 @@ decision; L3 short representative routes, not the hardest trip available.
 
 Cases start from specific unacceptable behaviour that has been observed, not
 from an attempt to define a good plan in full.
+
+**A worked example: one fault through the levels.** The rider wrote «Allocate
+10min for Twierdza and Fort each». The proposal gave Fort Ostróg 18 minutes,
+a rest mark folded in, and raised no issue; the planner then put that
+decision back as a question and read «keep fort, otherise plan is ok» as 18.
+Both 10s were the rider's decision (owner, 2026-11-22). These are two faults,
+the code's and then the model's, and each level has its own case, on route
+1's 0.31.0 run, where the rider's «1. 30min» raises the lake stop from 20 to
+30 min:
+
+| Level | Case | What only this level shows |
+|---|---|---|
+| L0 | a rest mark folded into a rider's stop leaves the stop's own minutes (`test_schedule`), and the sweep's `merge` case over every position and length (§ 4) | the rule is implemented, over its whole input range |
+| L1 | route 1's scenario: undoing the rule fails steps 41, 42 and 49 (§ 6) | no other step overrides it |
+| L2a | from the state before «1. 30min», that message (`lake-stop-terse-correction`, § 5) | the lake's 30 min is recorded as the rider's in the next request version |
+| L2b | none | not every fault has a case at every level |
+| L3 | the lake edit's turning point in a live run (`route-1-lake-edit`, § 13) | it holds with real research and handoffs, in the planner's own context |
 

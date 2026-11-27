@@ -69,6 +69,10 @@ arbitrary track. Overpass is free, needs no account, and its fair-use limits are
 compatible with a few dozen requests per planning run. Revisit if a run's
 request count becomes a problem, at which point a local extract or a
 self-hosted instance is the documented route rather than querying harder.
+The retries answer what the public instance did: of 252 queries in 52 runs,
+246 answered, 3 failed on a 502 or 504 after the single retry then made, 2 on
+a body that was not JSON and 1 on a timeout remark; none drew a 429
+(2026-11-26).
 
 ### D-20 — Overpass answers are cached locally, and a hit says how old it is
 
@@ -463,12 +467,19 @@ when nothing is missing (one path, and every pass names what it holds).
   OpenStreetMap attribution kept. A third party's page is never one: an
   authored stand-in takes its place. Re-recorded by hand, live, and reviewed
   apart from any change of what a test expects.
+- **Guarded by places known independently:** a track's probe file names
+  places the rider knows, spread over the route, never chosen from a tool's
+  output; a re-recording whose pass misses one is not written.
 
 Reason: the cache is no fixture. It expires (route 1 hit 7 of 7 queries on
 the day, 0 in 31 days), holds no failure by design, and holds no prefetch; a
 replay that refused the network answered only from what the cache still held.
 An environment variable, because a planner starts the CLI as a subprocess and
-writes its own calls.
+writes its own calls. The guard, because a recording repeats an answer and
+cannot say it was wrong: of 17 faults injected into route 1's replay, half the
+`rest` places or a 50 km stretch of them missing read as valid as the control
+(2026-11-22), and one place in 20 moved to the next track point passed every
+property and route 1's baseline (2026-11-26).
 
 Rejected: an HTTP-recording library (a dependency recording at the socket, for
 two calls already parameters); the cache with its expiry off (the
