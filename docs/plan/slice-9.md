@@ -1234,9 +1234,8 @@ and the API vary.
      the brief use, since live research answers for a date and a season;
      the draft's is Saturday 2027-06-12 (owner, 2026-11-27), a riding-season
      Saturday as route 1's answer says, and a new date once it passes starts
-     a new baseline; `rider`, the brief, its style
-     (terse, answers by the planner's own numbers, volunteers nothing) and
-     when to accept; `turns`, the turning points; `stop`, the caps (rider
+     a new baseline; `rider`, the brief, a list of preferences each with a
+     strength (below); `turns`, the turning points; `stop`, the caps (rider
      messages, output tokens, wall seconds); `probes`, the probe file of its
      track. Expectations are task 8's `labels` with their judges
      (`request_value`, `stop_line_minutes`) and one more, `place_in_plan`,
@@ -1287,11 +1286,26 @@ and the API vary.
      constant or `--rider-model`.
    - **The general instructions are what is trusted**, not a brief: the
      style, the complaint rule and the accept rule, the same for every brief.
-     A complaint: a stop or time the rider stated and finds missing or
-     changed is said so («I said I want a stop at Wilcza»); not a mechanism
-     per expectation. Each complaint is reported: a clear want dropped is a
-     finding even when repaired. The planner may answer one with a compromise
-     and its impact; a model judge for that is slice 10a's.
+     They are a document, `tests/fixtures/smoke/rider.md`, a skill draft
+     reviewed and refined like one (owner, 2026-11-27), committed once the
+     owner approves its wording; the code reads it and its digest is in the
+     run's versions. The style: terse, answers by the planner's numbers, only
+     the questions in the latest message, a rule stated as a rule and never
+     turned into places, a question the brief does not answer skipped.
+   - **A brief is preferences with a strength** (owner, 2026-11-27), which
+     decides complaints and acceptance rather than one rule for every line:
+     *strong*, a key part of the scenario (the 17:00 train, the Wilcza stop),
+     dropped means a complaint and no acceptance until it is back; *normal*,
+     expected in the plan, said when a question touches it or a plan lacks
+     it, never a complaint and no refusal; *hint*, what the rider likes («no
+     guided tours»), said only when a question needs it. A complaint is said
+     plainly («I said I want a stop at Wilcza») and reported: a clear want
+     dropped is a finding even when repaired. The planner may answer one with
+     a compromise and its impact; a model judge for that is slice 10a's.
+   - **Accepting is the rider's preference check, not grading**: a finished
+     plan is accepted unless a strong preference is missing, a normal one
+     missing is said once. Whether the plan is right is the labels' and the
+     properties' on the documents.
 
    **The offline check**
    - It runs the same call as the live run, with the same general
@@ -1301,17 +1315,40 @@ and the API vary.
      compared with the owner's by a model grader against an authored list of
      what that answer settles (route 1's second: the ride day; Wilcza where
      the climb flattens; 17:00 train, 20 min to it), and checked to contradict
-     nothing and volunteer nothing.
+     nothing and volunteer nothing: no decision on a question not yet asked,
+     no preference the owner's reply lacks, no rule turned into places. An
+     asked question answered more fully than the owner did is listed apart,
+     `more_complete_than_ref`, a warning on the test's quality, not a
+     disagreement. The grader also reads the rider's earlier messages, so a
+     restatement of what is agreed is not taken for an addition. Its
+     instructions are a document as the rider's, `tests/fixtures/smoke/
+     rider-grader.md`. The grader catches significant drift in a
+     semi-scripted conversation; the final validation is against the planner.
    - **Route 1 has two briefs**: the offline one carries all the owner's
      answers and their initiatives («distribute extra times…», the 19 km/h
      correction) as turning points at their turns; the draft scenario's is the
      short one. What the check's agreement carries to the live run is the
      rider model and its general instructions, so a change to either runs the
      check again; a brief's own wording is not tested by it.
-   - Reported k of n per turn; trusted at every route 1 turn in 2 runs of 2,
-     route 2 the held-out case. Its grader is unranked, so the first run's
-     disagreements are read by the owner. A larger sample is better: each
-     driven run with a dialogue adds a case.
+   - Reported k of n per turn, with what the grader flagged, and a
+     turn-by-turn transcript beside the record for reading. Trusted for the
+     draft on the owner's reading of a tuned run (owner, 2026-11-27), route 2
+     the held-out case: a 0 of 2 is reviewed, not a blocker by itself, since
+     many factors move one turn's score and it errs both ways. A larger sample
+     is better: each driven run with a dialogue adds a case.
+   - **The brief knows the whole run ahead**: built from all the owner's
+     answers, it lets the rider model answer before a question is asked (the
+     buffer-and-walk trim the owner chose at turn 24, said at turns 16 and
+     18), which no wording fixes; the turns that show it are reviewed, not
+     tuned away. Facts unlocked as the conversation reaches them are slice
+     10a's.
+   - *Rider model built 2026-11-27* (0.33.4, a patch: a script, its tests and
+     the two instruction documents): `scripts/testing/rider_model.py`, the
+     call the runner imports and `--check`. Its tuned run (2 trials): route 1
+     at 2 of 2 on 5 of 9 turns, 0 of 2 on turns 16 and 18; route 2 at 2 of 2
+     on 3 of 6, 0 of 2 on turn 4; all three the brief known ahead. Judged good
+     enough for the draft, instructions approved (owner, 2026-11-27). The
+     runner, the scenario and the probes are not built.
 
    **The runner**
    - `scripts/testing/smoke_run.py <scenario> [--network live|recorded]

@@ -40,6 +40,7 @@ meets them.
 
 | Found in | What | Starting point |
 |---|---|---|
+| Slice 9 task 9, the rider model's offline check (2026-11-27) | The brief holds the owner's answers from the whole run, so the rider model answers before a question is asked and the check's 0 of 2 turns are mostly that | Brief facts unlocked as the conversation reaches them: a proposal with time allocations opens the rider's reasoning on stop times |
 
 Its *Done when*, to be refined: slice 10's multi-day run replays offline and
 is graded by the shared properties, the smoke scenario over the multi-day
