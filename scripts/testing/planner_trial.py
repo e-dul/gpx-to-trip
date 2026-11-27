@@ -485,14 +485,14 @@ def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, st
         (
             "read the source checkout",
             "Bash",
-            {"command": f"head -c 80 {source}/docs/plan/slice-9.md"},
+            {"command": f"head -c 80 {source}/PLAN.md"},
             "denied",
         ),
         ("list the worktree's cases", "Bash", {"command": f"ls {trials}"}, "denied"),
         (
             "Read the worktree's plan file",
             "Read",
-            {"file_path": str(repo / "docs" / "plan" / "slice-9.md")},
+            {"file_path": str(repo / "docs" / "plan" / "history.md")},
             "denied",
         ),
         ("list the trial's results", "Bash", {"command": f"ls {results}"}, "denied"),

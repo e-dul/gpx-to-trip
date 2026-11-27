@@ -50,7 +50,7 @@ order is not build order. *Not in V1* means V2.
 |---|---|---|---|---|
 | Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
 | 8e's open findings | 9d | its local fixes, and the rules it holds to design first | | |
-| Testing | 9 | tasks 1–10 and 3a, at the depth each states: delivered or draft | refinement, more cases, larger labelled set | slice 9's Q-rows |
+| Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
 | Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |
 | Run cost | 9c | C-1 session load, C-2 number of calls, C-3 workers' writing, and small fixes that reduce them | other small fixes, CLI interface review | |
@@ -133,15 +133,14 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9   testing at every level: regression, benchmarks, drafts   designed
-    └── 9d  8e's open findings: local fixes, rules to design   placeholder
-    └── 9b  research spends on what the day turns on     placeholder
-        └── 9c  the third consolidation                  placeholder
-    └── 10  multi-day, the overnight area                placeholder
-        └── 10a multi-day test coverage, test fixes      placeholder
-        └── 11  the report: content core, MD, map        placeholder
-            └── 12  HTML views                           placeholder
-                └── 13  the recording                    placeholder
+9d  8e's open findings: local fixes, rules to design   placeholder
+9b  research spends on what the day turns on         placeholder
+└── 9c  the third consolidation                      placeholder
+10  multi-day, the overnight area                    placeholder
+├── 10a multi-day test coverage, test fixes          placeholder
+└── 11  the report: content core, MD, map            placeholder
+    └── 12  HTML views                               placeholder
+        └── 13  the recording                        placeholder
 ```
 
 - **9c's position is not decided** (owner, 2026-11-22).
@@ -393,10 +392,11 @@ named.
       remaining conflict (D-95). Versions are saved (R-06). **V2:** code
       comparing two, docs/plan/future.md § Runs compared and grouped.
 - [ ] Exercise one failed research/tool call and return an honest partial
-      result or actionable error. Not exercised deliberately. Slice 9
-      task 3a, with the fixes in slice 8e.
-- [ ] Add a small regression check for the demonstration's critical outputs.
-      Slice 9.
+      result or actionable error. Exercised offline: the fault scenarios of
+      testing § 6 (discovery, research, nothing retrieved); not yet in a live
+      run.
+- [x] Add a small regression check for the demonstration's critical outputs.
+      The L1 workflow regression and the shared graders (testing § 4, § 6).
 
 Use recorded research fixtures for repeatable checks where useful.
 Clearly distinguish fixture-based runs from live research.
@@ -515,20 +515,13 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 8e closed on 2026-11-23** (package 0.31.0), stabilization: the
-checks read the whole day, worker results live inside the run, the rider's
-minutes stand, the run keeps its dialogue and the rider's turn, and a closed
-run takes no write. Two closing runs driven by the owner
-(`20261123T200022Z-single-day-alt`, `20261123T204155Z-single-day`) and an
-offline speed replay covered its *Done when*; their findings are slice 9d,
-slice 9, 9b and 9c (docs/plan/history.md). **Slice 9 is being built**
-(docs/plan/slice-9.md, designed 2026-11-24): part A, no model, built
-2026-11-26 (package 0.32.8): graders, transport, workflow regression and its
-variants, dry run, sweeps, the run and worker benchmarks, the two-version
-replay, and the grid it validated. **Next: its checkpoint**, the owner
-reviewing tasks 8 and 9's scope and setting part B's trials per case; 9d
-follows the slice, so that its changes land under slice 9's regression
-(owner, 2026-11-25).
+**Slice 9 closed on 2026-11-27** (package 0.33.5), testing at every level:
+every level of docs/development/testing/ runs from its command, L0 to L3,
+the regression and benchmarks delivered, the planner evaluation and the
+smoke run drafts. It closed on the smoke draft's three runs in place of a
+driven run (owner, on budget); docs/plan/history.md. **Next: slice 9d**
+(docs/plan/slice-9d.md), 8e's open findings, under slice 9's regression
+(owner, 2026-11-25); then 9b and 10 by § Slice order.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
