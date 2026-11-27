@@ -51,9 +51,9 @@ order is not build order. *Not in V1* means V2.
 | Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
 | 8e's open findings | 9d | its local fixes, and the rules it holds to design first | | |
 | Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
-| Research | 9b | items 1–12 and its X-rows | anything added later, unless critical | design |
-| Consolidation | 9c | items 1–8, its X-, G- and T-rows, review of the planning-rule notes | most changes that review suggests | position in the order |
-| Run cost | 9c | C-1 session load, C-2 number of calls, C-3 workers' writing, and small fixes that reduce them | other small fixes, CLI interface review | |
+| Research | 9b; 9e | 9b's items 1, 5, 6, 12 and its X-rows; 9e its items 2, 3, 7 and 10 | anything added later, unless critical | design |
+| Consolidation | 9c | items 1–8, its X- and T-rows, review of the planning-rule notes | most changes that review suggests | |
+| Run cost | 9e | C-1 session load, C-2 number of calls, C-3 workers' writing, research spent where the day turns, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md) | how a run is started |
 | Discovery defaults | 9b | minor kinds kept on demand, two name filters, rider told (engineering.md) | | |
 | Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
 | Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
@@ -133,9 +133,10 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9d  8e's open findings: local fixes, rules to design   placeholder
-9b  research spends on what the day turns on         placeholder
-└── 9c  the third consolidation                      placeholder
+9e  cut the planner's and the workers' cost          placeholder
+9d  8e's open findings: local fixes, rules to design placeholder
+9b  discovery and ranking: what reaches research     placeholder
+9c  the third consolidation                          placeholder
 10  multi-day, the overnight area                    placeholder
 ├── 10a multi-day test coverage, test fixes          placeholder
 └── 11  the report: content core, MD, map            placeholder
@@ -143,7 +144,12 @@ deleted are in docs/plan/history.md.
         └── 13  the recording                        placeholder
 ```
 
-- **9c's position is not decided** (owner, 2026-11-22).
+- **One after another to 10** (owner, 2026-11-27): the cost first, so that
+  the fixes after it run on the cheaper workflow and its figures are their
+  baseline; 9d's fixes under slice 9's regression; 9b's discovery change
+  re-records every scenario's recordings (a new query text misses every
+  recording, D-100), so it comes after the fixes; 9c consolidates the three
+  before multi-day.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -519,9 +525,10 @@ own credentials, and recognise its limitations.
 every level of docs/development/testing/ runs from its command, L0 to L3,
 the regression and benchmarks delivered, the planner evaluation and the
 smoke run drafts. It closed on the smoke draft's three runs in place of a
-driven run (owner, on budget); docs/plan/history.md. **Next: slice 9d**
-(docs/plan/slice-9d.md), 8e's open findings, under slice 9's regression
-(owner, 2026-11-25); then 9b and 10 by § Slice order.
+driven run (owner, on budget); docs/plan/history.md. **Next: slice 9e**
+(docs/plan/slice-9e.md), the planner's and the workers' cost, its scope
+agreed and its design not made; then 9d, 9b, 9c and 10 by § Slice order
+(owner, 2026-11-27).
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

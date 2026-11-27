@@ -136,6 +136,21 @@ the mechanism and the layout, not that the content is covered.
   coordinator. Open: whether the run should still keep the draft as a
   document, since today the file is what a reader of the run sees.
 
+## From slice 9d (2026-11-27)
+
+### The report's inputs have no query command (slice 9d #14)
+
+- **What happens.** The report's prose needs the plan's stop rows, the
+  source register and the workers' `failed_research`; no command returns
+  them, so the coordinator reads `plans/plan-v1.json`,
+  `places/sources-001.json` and the worker results by script, against D-94.
+- **Case.** Four such reads in this run, about 17 KB.
+- **Cost.** The rule the skill states is broken by the step that needs it,
+  and the figures the report quotes pass through the agent's script.
+- **Fix.** Local: `query-plan` (day rows, stops, sources), or `save-report`
+  writing the register rows itself.
+- **Proposed home.** This slice (owner, 2026-11-27, from slice 9d): the report is rebuilt here, with the register and day tables `save-report` could write (slice 9e's G-3 and G-8).
+
 ## Not decided
 
 Its order against slices 9b and 10, which the owner is still to think about

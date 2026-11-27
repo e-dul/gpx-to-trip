@@ -6,7 +6,14 @@ ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
 the fix's size and its home. Its place in the sequence is not decided.
 
-Entries keep their numbers, since they are cited. Moved out the same day
+**Order** (owner, 2026-11-27): the local fixes first, as one batch under the
+regression (1, 2, 3, 11, 12, 19, 20, 21, 22, 24, 26, 30); then the rules,
+each a sentence and a sweep before the owner decides (4, 13, 17, 18, 27, 31,
+32, 33, 34).
+
+Entries keep their numbers, since they are cited; 16 and 25, inputs to slice
+8e's close, were dropped when it closed; 29 moved to slice 9e, 28 to slice
+9b and 14 to slice 11 (owner, 2026-11-27). Moved out the same day
 (owner), each under its slice's § *From slice 8e's closing runs*, by its
 title: 6 and 8 to slice-9.md; 7, 9, 15 and 23 to slice-9b.md; 5 and 10 to
 slice-9c.md.
@@ -111,7 +118,13 @@ palace*).
   it at rank 3 in the response's top.
 - **Cost.** A slot the agent must skip by hand, and a departure note the
   ranking's order then asks for.
-- **Fix.** Local: a declined place is cut, counted under its own reason.
+- **Seen earlier** (route 2, `20261120T075846Z-single-day-alt`, and slice 8c's
+  run 1, X-08): three sights declined at §4.1 were ranked 4, 6 and 7 again;
+  `save-research-plan` took the next nine, and `research_departure_unexplained`
+  fired on ranks 11 and 12, taken only because the declined three were
+  skipped. A re-rank after a decline should cut them, not repeat the fetch.
+- **Fix.** Local: a declined place is cut, counted under its own reason, and
+  the departure check counts from the ranking without it.
 - **Proposed home.** This slice: a local fix, under test.
 
 ### 13. Two meals on a five-hour day
@@ -126,33 +139,6 @@ palace*).
 - **Fix.** A rule question for A-12: whether a day of this length owes one
   meal or two.
 - **Proposed home.** This slice, as a rule designed before it is built: the rule in a sentence and a sweep over its inputs first (AGENTS.md § Working approach).
-
-### 14. The report's inputs have no query command
-
-- **What happens.** The report's prose needs the plan's stop rows, the
-  source register and the workers' `failed_research`; no command returns
-  them, so the coordinator reads `plans/plan-v1.json`,
-  `places/sources-001.json` and the worker results by script, against D-94.
-- **Case.** Four such reads in this run, about 17 KB.
-- **Cost.** The rule the skill states is broken by the step that needs it,
-  and the figures the report quotes pass through the agent's script.
-- **Fix.** Local: `query-plan` (day rows, stops, sources), or `save-report`
-  writing the register rows itself.
-- **Proposed home.** This slice, if a read command is enough; a wider change goes to the slice that builds it.
-
-### 16. What the closing run did not exercise
-
-- **What happens.** Slice 8e's *Done when* asks for a change of speed; the
-  rider stated 19 km/h once, at §1. Tasks 3 (an amendment of
-  `spare_time_taken`: the rider gave no figure), 10 (a lock on a stop line),
-  14 to 17 (nothing failed, all from cache, both topics had candidates) and
-  19 (no call after the close) did not occur.
-- **Cost.** 8e's *Done when* does not hold as written; the slice cannot close
-  on this run alone.
-- **Fix.** A replay of this run with a request v6 changing
-  `rider.avg_speed_kmh`, on a scratch copy, or a second driven run; tasks 3,
-  10 and 14 to 19 rest on their tests.
-- **Proposed home.** Slice 8e's close: the owner decides which.
 
 ## From slice 8e's second closing run
 
@@ -238,6 +224,8 @@ retrieval).
   their extract.
 - **Cost.** One wasted call per worker, and a false «brief fault» in a
   result. Nothing was lost.
+- **Seen earlier** (slice 8c's run 1, X-04): the same refused read of
+  `workers/prefetch-002.json`.
 - **Fix.** Local: keep the pointer out of the worker's view (on the research
   plan's brief row rather than in the brief), or give the field a description
   saying the worker does not read it. The hook stays as it is.
@@ -289,6 +277,12 @@ retrieval).
 - **Fix.** Local: carry a reference already fetched in the run into the new
   prefetch, by candidate and URL, as discovery carries a pass. Keep the text
   extract and not the raw HTML, or cap its size.
+- **Seen earlier** (slice 8c's runs, X-32): the re-rank after §4.1 refetched
+  all 20 references, marketdino.pl's 834,554-byte page stored twice, 1.6 MB of
+  a 6.1 MB prefetch layer and about 25 of its 50 s. A chain's corporate site
+  says nothing about one shop. A cross-run research cache by claim with a
+  maximum age needs D-06d amended (docs/plan/engineering.md, *Reuse a
+  previous run's worker results*) and is not this fix.
 - **Proposed home.** This slice: a local fix, under test.
 
 ### 24. Two readings that ask nothing, on every proposal
@@ -309,37 +303,6 @@ retrieval).
   line names as a route end. Leave unnamed places out of a rider stop's
   alternatives (an unnamed place is not a candidate either, D-94).
 - **Proposed home.** This slice: a local fix, under test.
-
-### 25. What the second closing run did not exercise
-
-- **What happens.** The speed changed at §4.1, before any `save-plan`, so task
-  11's comparison with the last saved plan (`planned_place_*`) never ran.
-  There was no correction after the last save, the rider never mentioned dusk
-  (no `finish_after_dusk`, ride ends 14:45, sunset 15:53), and tasks 9 (a meal
-  line without minutes), 10, 14 to 17 and 19 did not occur.
-- **Exercised here and not in the first run:** task 3 (`spare_time_taken`
-  amended without `stated`, twice), task 13's `replaces` (two edits, a
-  decision carried across one), task 12's `ask` (125 min at v1) and task 18
-  (walk 14:45, then meal 15:40). Also a message during research and one queued
-  mid-turn, both rider rows in the dialogue.
-- **Cost.** Neither driven run changed the speed or corrected after a saved
-  plan. The first covers dusk; the replay below covers the other two.
-- **Replayed 2026-11-23** on two scratch copies of this run, each reopened. On
-  each, a request v6 changing only `rider.avg_speed_kmh` after plan v1, then
-  `resolve-stops` and `propose-stages --buffer-h 0.1667`, as recorded:
-
-  | Copy | Proposal | Against plan v1 | Then |
-  |---|---|---|---|
-  | 22 km/h | both variants meet the hard limits; riding 3 h 1 min, day end 16:01, `spare_time` `ask` 39 min | `planned_day_changed` (info) alone: every stop is a rider line with unchanged minutes, so nothing is asked | `select-variant`, `save-plan` v2 (all 11 stops `minutes_origin: rider`), `validate-plan` exit 0, 21 of 22 (slice 9's `plan_inputs_are_current` warning, 8 documents), `export-days`, `close-run complete`; a `query-research` after it refused `run_closed`, the log ending on the close's own `tool_call` |
-  | 16 km/h | exit 3, no variant meets: day end 17:09 against 16:40 | `planned_day_changed`; the meal mark moves off the lake stop (entry 27) | stops, as a rider's limit would be asked |
-
-  The speed change after a saved plan and a correction after the last save
-  are exercised. Task 11's ask cases (`planned_place_reapplicable`,
-  `planned_place_out_of_reach`, `planned_stop_minutes_changed`) cannot arise
-  on this run, which has no rule break settled to a place; they rest on their
-  tests and on the first closing run.
-- **Proposed home.** Slice 8e's close, with entry 16: with this replay, 8e's
-  *Done when* lacks only what the two driven runs show between them.
 
 ### 26. No variant meets a finish time, and the closest miss is not named
 
@@ -381,112 +344,6 @@ retrieval).
   told line. Belongs with engineering.md § *Where the day's breaks fall*.
 - **Proposed home.** This slice, as a rule designed before it is built: the rule in a sentence and a sweep over its inputs first (AGENTS.md § Working approach).
 
-## From the Overpass review (2026-11-26)
-
-### 28. Discovery queries circles where boxes answer faster and miss less
-
-- **What happens.** A category's corridor is a union of one `around` per
-  thinned vertex per exact filter (D-11, D-51), bounded by statements per
-  request (D-24). The server's cost follows the statement count, and above
-  the query floor the vertices are spaced at 0.75 × radius, which leaves part
-  of the radius uncovered (D-52's known limitation).
-- **Case.** Benched on both example tracks (below): padded bounding boxes over
-  5 km of track returned every object the circles did, in 25 comparisons out
-  of 25. They also found places within the radius that the circles missed:
-  `attraction` 12 on route 1 and 27 on route 2, `food` 9 and `overnight` 5 on
-  route 1. They answered 1.3–5× faster for every category except
-  `overnight` on route 1.
-- **Cost.** Of a whole pass. The circles' figures are the package's own
-  query construction; the times are the cold passes' live seconds per
-  category, scaled by each category's measured box-to-circle ratio. Where a
-  category was not benched, the ratio is that of the closest benched one:
-  `toilets` as `water`, `supplies` as `food`, `natural` as `attraction`.
-
-  | Route | Length | Circles: requests, statements, live s | Boxes 5 km: requests, statements, estimated s |
-  | --- | --- | --- | --- |
-  | route 1 (`single-day.gpx`, 2026-11-13) | 64.7 km | 10, 1970, 121 | 9, 630, ≈ 50 |
-  | route 2 (`single-day-alt.gpx`, 2026-11-16) | 96.2 km | 11, 3051, 171 | 9, 900, ≈ 50 |
-
-  `rest`, the slowest category, needs two requests today on both routes and
-  one as boxes: it took 49 s and 69 s live, ≈ 11 and 15 s estimated. The
-  saving grows with route length, which is what slice 10's multi-day routes
-  multiply.
-- **Fix.** A rule to design, not a local fix: it restates D-11 (the geometry),
-  D-24 (the request bound becomes a box count, or an area), and D-52 (the query
-  floor and its spacing go, since a box padded by the query radius covers it
-  on any track shape). The open questions:
-  - the segment length: fixed (5 km measured best overall; 10 km faster but
-    up to 60% of the answer discarded), or derived from the radius;
-    `overnight` at 4000 m is where a box's area outgrows its statements;
-  - the local filter: an element kept by its centre's distance to the track,
-    against D-52's centre tolerance; *centre outside*, an object the circles
-    matched by a part, was 1 in all runs;
-  - `discovery`'s check that the endpoint returned nothing outside what was
-    asked: with boxes, places outside the radius are expected, so the check
-    reads the box rather than the circle;
-  - the request bound and the failure unit: one request per category is
-    fewer failure points, but a larger loss when one fails;
-  - every query's text changes, so every cache key does (D-20): one cold pass
-    per track after the change.
-
-  The declared timeout stays at 120 s (owner, 2026-11-26). It is decided
-  after this, from live box durations: a full `rest` request took 104 s live
-  against 28 s in the bench, and nothing is known yet of the box form's live
-  factor.
-- **Done when.** A discovery pass on each example route returns every place
-  the circles' pass returned within each category's radius, plus those the
-  circles missed. The pass's Overpass time falls on both routes, measured in a
-  driven run's `overpass_query` events, not in the bench. `replay_versions.py`
-  shows the differences in the places documents, and each one is a gained
-  place.
-- **Proposed home.** This slice, as a rule designed before it is built
-  (AGENTS.md § Working approach): the rule in a sentence, a sweep over segment
-  length and radius on both tracks, then a replay.
-
-**Measured 2026-11-26.** `scripts/measure/bench_endpoints.py --geometry-form
-around --geometry-form bbox --bbox-km KM`: the circles' first chunk at the budget, and boxes over the
-same route span, each padded by the radius, one exact statement per filter
-per box. `water` and `rest` at 1200 m (what D-52 sends them at), the rest at
-their own radius. One reading each.
-
-| Category @ m | single-day: circles s (statements) / 2 km / 5 km | single-day-alt: circles / 5 km / 10 km | Gained within radius (run 1 / run 2) |
-| --- | --- | --- | --- |
-| water @ 1200 | 20.8 (168) / 10.8 / 3.9 | 10.8 (267) / 2.5 / 1.4 | 0 / 0 |
-| rest @ 1200 | 63.4 (336) / 32.9 / 14.8 | 30.9 (420) / 6.7 / 4.0 | 18 / 11 |
-| food @ 1200 | 43.3 (280) / 26.9 / 12.8 | 27.5 (420) / 6.0 / 6.6 | 9 / 0 |
-| attraction @ 2500 | 15.7 (135) / 15.1 / 7.1 | 18.5 (210) / 6.5 / 4.1 | 12 / 27 |
-| overnight @ 4000 | 7.8 (170) / 16.9 / 14.6 | 12.5 (270) / 9.6 / 6.4 | 5 / 0 |
-
-| Finding | Evidence |
-| --- | --- |
-| Boxes lose nothing the circles find | *missed* 0 in all 25 comparisons, both tracks |
-| 5 km boxes are faster but for the widest radius on one track | 1.3–5× on both tracks; `overnight` @ 4000 slower on single-day (7.8 → 14.6 s), faster on single-day-alt (12.5 → 9.6 s) |
-| Boxes find places within the radius the circles miss | `attraction` 12 and 27, `food` 9, `overnight` 5: the D-52 gap at 0.75 × r spacing. `rest` and `water` gains are within 1200 m, not their own radius |
-| The cost is transfer, discarded locally | at 5 km, 0–28% of an answer outside the radius (`overnight` single-day-alt 39 of 67); at 10 km up to 60% |
-| Cost no longer follows statements | 10 km beat 5 km except `food`; `overnight` @ 4000 ran slower in fewer statements than the circles: area and density, not statement count |
-| `overpass-api.de` is 6–9× slower, boxes too, same objects | 140-statement budget: `rest` circles 9.6 / 58.0 s, boxes 3.9 / 36.0 s; `attraction` boxes 7.2 / 55.2 s; circles 502. Equal digests on every pair answered |
-| `ovp.dresel.systems` lags | `timestamp_osm_base` 2026-11-24T21:21:23Z against `overpass-api.de`'s 2026-11-26T13:15:02Z |
-
-### 29. A draft written through the shell hung a save for 120 s
-
-- **What happens.** The coordinator writes its drafts (`plans/plan-draft.json`,
-  `stages/selection-draft.json` and the like) with `cat` and heredocs inside
-  the same Bash call that runs the command. Nothing in the skill says how a
-  draft is written.
-- **Case.** Route 1's closing run (`20261123T204155Z-single-day`, 21:07:26):
-  the call began `cat > $R/plans/../plan-draft.json 2>/dev/null;`, a `cat`
-  with no heredoc, which waits on a stdin the harness never closes. The Bash
-  tool moved it to the background at its 120 s limit, and the coordinator
-  stopped it and sent the call again. The benchmark read it as `save-plan`
-  taking 120.5 s over 2 calls, and the rider's reply took 311 s.
-- **Cost.** Two minutes of the rider waiting for nothing, and a false figure
-  in the benchmark. Any malformed heredoc or redirect can do the same.
-- **Fix.** Local: the skill says a draft is written with the Write tool, then
-  the command is run on its path in a call of its own. The heredoc stops being
-  the way a file is made, rather than one malformed case being guarded.
-- **Proposed home.** This slice (owner, 2026-11-26). Accepting the draft on
-  stdin instead is slice 11's (owner, 2026-11-26).
-
 ## From slice 9 (2026-11-27)
 
 ### 30. A plan cites ids its own register does not hold
@@ -523,4 +380,43 @@ their own radius. One reading each.
   were revised. Until it is fixed, every scenario's baseline records the
   warning; a coverage experiment that needs the check quiet takes the fix
   first.
+- **Seen earlier** (slice 8c's closing runs, 0.23.7, X-01): it warned about
+  `request-record-v1`, reached only through v2's amend lineage and through
+  `stop-candidates-v2`; re-running a step could not clear it. On route 2's run
+  (`20261120T075846Z-single-day-alt`) the rider added two stop lines after
+  research; one, Pałac Kornów, was already researched, and the split did not
+  change, yet the warning stayed. Measured in slice 8c: comparing the request
+  by the fields each reader reads clears none of the four runs since
+  2026-11-18, and on that route 2 run would still warn, rightly, since the
+  new line added two km 91 shops the ranking never saw (D-88).
 - **Proposed home.** This slice (owner, 2026-11-24).
+
+## From slice 9b (2026-11-27)
+
+Slice 8c's closing runs are `20261121T181202Z-single-day` (run 1),
+`20261121T184954Z-single-day-alt` (run 2) and `20261121T192906Z-single-day`
+(run 3).
+
+### 32. The research cap falls with nothing spent
+
+- **What happens.** The research cap fell from 40 to 23 between research plan v1 and v2, with nothing spent: "17 of 23 retrievals allocated".
+- **Case.** Slice 8c's closing runs (1; 0.23.7, X-05). Checked 2026-11-22: as D-64 specifies, every saved plan's allocation counts, delegated or not, so the fix amends D-64.
+- **Fix.** D-64 amended: an allocation counts once it is delegated, not when a plan is saved. A rule, designed before it is built.
+- **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).
+
+### 33. A worker invents a retrieval time
+
+- **What happens.** The services worker set `retrieved_at` to `2026-11-21T00:00:00Z` because it had no clock time.
+- **Case.** Slice 8c's closing runs (1, 2, 3; 0.23.7, X-07). An invented time where unknown belongs (D-04). In run 2 both workers wrote round times (`19:30:00Z`, `19:45:00Z`) and said in their reports that they were approximate. In run 3 sights wrote `00:00:00Z` on all six of its sources and services wrote `19:44` and `19:45`.
+- **Fix.** A rule: who supplies a time the worker has no clock for. The save
+  stamps it from when the result was written, or the field may be unknown
+  and the order of retrievals read another way; never a rounded time (D-04).
+  Designed before it is built.
+- **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).
+
+### 34. The ride date's trading rules are unknown to the code
+
+- **What happens.** 22 Nov 2026 is a non-trading Sunday. OSM maps the Dino at km 34.1 as open Mon–Sun 06:00–23:00. The services worker established the closure from zielonalinia.gov.pl, but only for the three candidates it was given.
+- **Case.** Slice 8c's closing runs (3; 0.23.7, X-30). `hours` from OSM reads open on a day when the law closes most shops.
+- **Fix.** A rule beside #11: a non-trading day reads shops' mapped hours as unknown, or closed where the law closes them; the calendar's source to choose. Designed before it is built.
+- **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).

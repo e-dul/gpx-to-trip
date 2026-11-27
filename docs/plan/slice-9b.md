@@ -1,9 +1,13 @@
-# Slice 9b — research spends on the question the day turns on
+# Slice 9b — discovery and ranking: what reaches research
 
 **Status: not started; its items decided, its design not made** (owner,
 2026-11-18). A placeholder holding the research-funnel findings of pass 8b-1
 so they survive until the slice is designed. Its place in the sequence is
 PLAN.md § Slice order.
+
+**Rescoped** (owner, 2026-11-27): what research spends moved to slice 9e
+(items 2, 3, 7, 10); this slice keeps what reaches research, the discovery
+pass, the ranking and the prefetch, and takes slice 9d's #28.
 
 ## Why it is a slice
 
@@ -21,38 +25,15 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
 
 ## The items (decided, owner, 2026-11-18)
 
+Items 2, 3, 7 and 10, and the two findings on values outside the contract,
+moved to slice 9e (owner, 2026-11-27): each cuts a worker's cost.
+
 1. **Prefetch tops up the research plan's candidates** (P1-15). The ranking
    prefetch stays, because §4.1 shows its first lines; `save-research-plan`
    then fetches what its own candidates still lack before writing the briefs.
    In the run, Zamek w Bardzie (a cluster member) and Kościół Pokoju (cut out
    of reach) both carried an OSM `wikipedia` tag and arrived unfetched; the
    worker spent a retrieval on the Zamek summary.
-2. **Claims per candidate** (P1-16). `ResearchCandidate.claims`, the topic's
-   list as its default; a pass-by carries `identity` alone. The claim
-   vocabulary is unchanged. 6 of the run's 8 failed sights searches were hours
-   or visit lookups for palaces and a viaduct seen from outside.
-3. **The first round follows the open claims** (P1-17). The brief's
-   `first_round` puts the rider's stops with open hours or access first; a
-   prefetch counts only for the claim it answered. The run's first round
-   (viaduct, Grodziszcze, Pieszyce, Zamek, Kościół Pokoju) left out the
-   fortress because its prefetch had answered identity; its hours stayed open
-   and got search snippets only.
-   *Measure*, items 2 and 3 (testing § 7, *The worker benchmark, live*):
-   both change the brief the code writes, so the constant cases' `brief`
-   digest moves with them. Read `web_calls`, `retrievals_spent` and the S-7
-   label (the fortress's hours, 0 of 3 on 2026-11-26) on `sights-constant`.
-4. **A re-rank reuses the run's prefetch** (P1-18), per run, by reference and
-   URL. The run fetched the same 21 references twice (`prefetch-001`, `-002`,
-   30 KB each, 26 s) after a request version that changed one stop's minutes.
-   A cross-run cache with a maximum age only if replans show the cost.
-   *Seen again 2026-11-21* (`20261121T192906Z-single-day`): the re-rank after
-   §4.1 refetched all 20 references, marketdino.pl's 834,554-byte page stored
-   twice, 1.6 MB of a 6.1 MB prefetch layer and about 25 of its 50 s. The
-   cross-run part, a research cache by claim with a maximum age (stable
-   identities, negative results, a chain's or the calendar's facts), has its
-   evidence in docs/plan/engineering.md § the item *Reuse a previous run's
-   worker results*; it needs D-06d amended and is not this slice's unless
-   decided.
 5. **`historic` as an interest category** (P1-19), read by `rank-candidates`
    as a filter over attraction tags (`historic=*`, `heritage`, a Wikipedia link
    preferred); discovery unchanged. The rider's "interesting historic places"
@@ -68,70 +49,11 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
    the viaduct (nearest *Przełęcz Srebrna*, 28 m) — correctly none — where the
    name search returned a village, the town and a railway line on Polish
    inflection.
-7. **A worker writes each fact once** (P1-21 a–c, e). (a) A candidate's open
-   claim is its `uncertainty`; the result's top-level `uncertainties` is
-   derived by `save-worker-result`. (b) An unwritten claim of a researched
-   candidate is filled `not_found` by the tool. (c) The worker writes the
-   reference; the tool fills name, kind and kilometre from the pass (D-37
-   already rejects a mismatch). (e) `notes` is capped. In the run the fortress's
-   hours were in `notes` (497 chars), its `uncertainty` (106) and a top-level
-   entry (371), with `failed_research` a fourth wording. The worker's reading
-   load is slice 8c's (P1-21 d).
-   *Measure* (testing § 7, *The worker benchmark, live*): `sights-constant` and `services-constant`,
-   `writing_turn_output_tokens` and `output_tokens` before and after.
-
 ## From slice 8d's closing run 1 (2026-11-20)
 
 Run `20261120T075846Z-single-day-alt`, route 2, package 0.14.0. These findings
 moved here from slice 8d's file before it closed (owner, 2026-11-20). They are **not yet
 triaged**. Sorted by impact.
-
-8. **The ranking keeps declined places, and the departure check miscounts.**
-   At §4.1 the rider declined three sights (request v2). `rank-candidates` does
-   not read `preferences.declined_places`, so the re-rank that a changed
-   request obliges still ranked them 4, 6 and 7. `save-research-plan` took the
-   next nine, and `research_departure_unexplained` fired on ranks 11 and 12,
-   which were taken only because the plan skipped the declined three. The
-   re-rank and the second `prefetch-references` bought nothing. This bears on
-   item 4: a re-rank after a decline should cut the declined places, not repeat
-   the fetch. The placement half — a declined place still placed as a stop — is
-   slice 8d's finding 1.
-9. **`plan_inputs_are_current` cannot be cleared on a legitimate path.** The
-   rider added two stop lines after research (request v3). The research was
-   ranked on request v2 and selection v1, and the plan was built on v3 and v2.
-   Pałac Kornów, one of the new lines, was already a researched candidate, and
-   the day's split did not change. Re-running research would have bought
-   nothing, yet only a note could say so, and the warning stays. Open: whether
-   the check should compare only the inputs research read, or accept a recorded
-   reason. Measured in slice 8c (2.7c, 2026-11-21): comparing the request by
-   the fields each kind reads clears none of the four recorded runs since
-   11-18. In 8d's closing run (`20261120T075846Z-single-day-alt`) the stale
-   request is also behind `stages-v1` and `stop-candidates-v1`, and v3's Pałac
-   Kornów line added two km 91 shops to the selected day the ranking never saw
-   (D-88), so a comparison by what each reader read would still warn there, and
-   rightly.
-10. **The sights worker read the brief's narrowed `claims` as a fault.** The
-    plan asked for `identity`, `access` and `visit_forms`, because the rider
-    wanted 5-min outdoor looks, not visits. The worker reported missing `hours`
-    and `visit_minutes` as "a brief fault to fix": its definition lists those
-    claims for the sights topic, and it does not defer to the brief's list. It
-    was also not breadth-first (`worker_not_breadth_first`): Zamek w Żmigrodzie
-    got a second retrieval while six candidates had none. This bears on items 2
-    and 3, the claims per candidate and a first round by open claim.
-    *Measure* (testing § 7, *The worker benchmark, live*): `sights-constant`, `save_codes`
-    for the order. The "brief fault" reading has no measure yet: it needs a
-    label with a judge on the result's `failed_research` (§ 7, *Adding a
-    case*).
-11. **The worker contract's example invites an invalid `kind`.** The services
-    worker wrote `kind: "shop"`, and `save-worker-result` refused the result
-    until the worker rewrote it. The schema holds the enum, but
-    `worker-result.example.json` shows only an `attraction` candidate. Item
-    7(c) removes the error class, since the tool would then fill `kind` from the
-    pass.
-    *Measure* (testing § 7, *The worker benchmark, live*): `refused_saves` and `save_codes`.
-    Route 1's services brief holds a café and a restaurant, no shop, so it
-    cannot show this fault: a services case from route 2's brief is needed
-    first (§ 7, *Adding a case*).
 
 ## From the prefetch format review (2026-11-21)
 
@@ -198,23 +120,15 @@ slice's design**. Runs 1–3 are slice 8c's closing runs on package 0.23.7:
 `20261121T181202Z-single-day` (route 1), `20261121T184954Z-single-day-alt`
 (route 2) and `20261121T192906Z-single-day` (route 1).
 
-Where an item above already holds the fault, the row is its evidence: X-32 is
-item 4's, X-08 item 8's, X-01 item 9's, X-26 item 11's and 7(c)'s, X-06 items 3
-and 10's, X-14 items 2 and 3's.
+Where an item already holds the fault, the row is its evidence: X-14 is
+slice 9e's items 2 and 3's. X-05, X-07 and X-30 moved to slice 9d as § 32 to
+§ 34 (2026-11-27). X-01, X-04, X-08 and X-32 were merged into slice 9d's § 31,
+§ 19, § 12 and § 22; X-06 and X-26 into the findings below (2026-11-27).
 
 | Id | Issue | Runs | Note |
 |---|---|---|---|
-| X-01 | `plan_inputs_are_current` warns about `request-record-v1`. It reaches v1 only through v2's amend lineage and through `stop-candidates-v2`, an ancestor of the current v4. Re-running a step cannot clear it. | 1, 2, 3 | Fires on every run amended at §4.1. Known as P1-14, slice 9b item 9. In run 2 it warned on all three validations: the research plan was built on selection-v2 and request v4, and v5–v7 added only stop lines taken from that research, a speed and some minutes. In run 3 it warned on both plans, for the same reason: research was built on v3, and v4 and v5 added only stop lines and minutes. |
-| X-04 | The path hook refused the services worker's read of `workers/prefetch-002.json`, although the brief names it as the prefetch document. | 1 | D-91 allows only the page texts. Not seen in run 2: services read only a page text. |
-| X-05 | The research cap fell from 40 to 23 between research plan v1 and v2, with nothing spent: "17 of 23 retrievals allocated". | 1 | Checked 2026-11-22: as D-64 specifies, every saved plan's allocation counts, delegated or not, so the fix amends D-64. |
-| X-06 | Both workers got `worker_not_breadth_first`, and sights got `worker_claim_below_bar`. | 1, 2, 3 | In run 2 only sights got it: the castle had a second retrieval while 6 candidates had none. No `worker_claim_below_bar`. In run 3 both workers got it: sights deepened the fortress before 7 candidates had one retrieval, services Przystań. Tu before abc. |
-| X-07 | The services worker set `retrieved_at` to `2026-11-21T00:00:00Z` because it had no clock time. | 1, 2, 3 | An invented time where unknown belongs (D-04). In run 2 both workers wrote round times (`19:30:00Z`, `19:45:00Z`) and said in their reports that they were approximate. In run 3 sights wrote `00:00:00Z` on all six of its sources and services wrote `19:44` and `19:45`. |
-| X-08 | `rank-candidates` on a request carrying `declined_places` still ranks them (Sitarz stays #2). They are refused only at `save-research-plan`. | 1 | — |
 | X-14 | The sights worker never fetched the fortress's hours page, although the operator's home page linked to it. It spent retrievals on low-value places (Lapidarium, Miejsce Hrabiowskie), and the rider's key question stayed open. Both workers ran on `claude-haiku-5-5`. Whether that is the model or the brief (nothing marks which claim matters most) is not established. | 1, 2 | To be checked by slice 9's controlled research-worker tests, with the model as an axis. Not to be decided from a driven run. In run 2 (Haiku again) sights spent 6 of 12 retrievals on searches that found nothing, and Pałac Kornów got none (`quota_spent`). No candidate got hours or a visit length. Run 3 (Haiku again): the fortress operator's page gave the tour forms and a booking link, but no Sunday times or length. 6 of 12 sights found nothing (a pond, a viewpoint pavilion and an energy centre among them), and Jezioro Bielawskie got no retrieval (`quota_spent`). |
 | X-23 | **The ranking hid what the rider asked for.** The rider's must-see, Twierdza Srebrna Góra, ranked 103 of 164. Kościół Pokoju w Świdnicy (UNESCO) was absorbed into `cluster-km-64-64.651`, represented by Stara synagoga. Both reached research only as departures the coordinator wrote. The top 12 held an unnamed-kind natural spot (Sitarz), a penance cross and two minor OSM objects with no web presence. | 3 | D-78 / D-87: a `mandatory_stops` place is not lifted by the ranking, and a cluster's representative is not its most notable member. |
-| X-26 | **The services result was refused** over `candidates[*].kind` (`restaurant`, `shop`), which is outside the vocabulary (`food`, `resupply`, …). The coordinator relabelled it by `sed` and saved it again. | 3 | A worker-written field fixed by the coordinator. The example or the contract should show the vocabulary. |
-| X-30 | **The date's trading rules are unknown to the code.** 22 Nov 2026 is a non-trading Sunday. OSM maps the Dino at km 34.1 as open Mon–Sun 06:00–23:00. The services worker established the closure from zielonalinia.gov.pl, but only for the three candidates it was given. | 3 | `hours` from OSM reads open on a day when the law closes most shops. |
-| X-32 | **A re-rank refetches the whole prefetch, and a chain store's page is stored whole each time.** The re-rank after §4.1 required a second `prefetch-references` (`research_prefetch_other_ranking`), which fetched all 20 references again. marketdino.pl, linked from a Dino shop candidate, is stored twice at 834,554 bytes (`prefetch-raw-website-1-9-001.html`, `2-9-001.html`): 1.6 MB of the 6.1 MB prefetch layer, and about 25 of its 50 s. Run 2 holds the same page once. | 2, 3 | A cache across prefetch passes, as discovery has across runs, would answer the second pass. A chain's corporate site says nothing about one shop. |
 
 ## From slice 9a's triage (2026-11-22)
 
@@ -222,19 +136,6 @@ and 10's, X-14 items 2 and 3's.
     kinds kept on demand, the two name filters, and the rider told what is
     left out. What is decided, its measurements and the decisions it amends
     are docs/plan/engineering.md § *What discovery fetches by default*.
-
-## To sync with slice 9 (2026-11-22)
-
-Moved from slice 9's appendix (owner, 2026-11-22). Proposed, not decided.
-
-- **Y-6. A worker change needs a baseline first.** Slice 9 task 6's baseline
-  is recorded before an item here changes a worker. X-14 is that benchmark's
-  seed label S-7, *the fortress's hours page is found*.
-  *Recorded 2026-11-26* (0.33.2): task 6's over recorded traces in route 1's
-  and route 2's `benchmark.json`, task 7's live in the four cases of
-  `tests/fixtures/workers/`. S-7 was met in 0 of 3 live trials. Which case
-  and measure each item reads: testing § 7, *What each kind of change should
-  move*.
 
 ## From slice 8e's closing runs (2026-11-23)
 
@@ -264,33 +165,6 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
   glance, and whether a span's lone candidate outranks a denser span's best.
   A sweep over the recorded passes' `historic` values first.
 
-### A worker writes a kind outside the vocabulary
-
-- **What happens.** A worker's result is validated only by
-  `save-worker-result`, after the worker has finished; the contract's schema
-  in `workers/contract/` is not applied when the worker writes.
-- **Case.** research-services wrote `kind: "shop"` for three candidates;
-  `save-worker-result` refused, and the coordinator saved a repair
-  (`research-services-plan-1-repair-1.json`, `shop` → `resupply`) beside it.
-- **Cost.** One refused call and a repair each time, and the coordinator
-  editing a worker's claim set by its own reading of the vocabulary.
-- **Fix.** Local: the worker definition names the enum, or the contract's
-  example carries one of each kind.
-
-### A worker writes text where the contract allows a number
-
-- **What happens.** The same gap as the kind above: the contract's schema is
-  applied only at `save-worker-result`.
-- **Case.** The first live sights trial of slice 9's worker benchmark
-  (`sights-constant`, 2026-11-26): a claim's `value` held a sentence where
-  the schema allows a number, and the save was refused (`invalid_plan`).
-- **Cost.** In a run, a refused call and a repair, the coordinator editing a
-  worker's claim.
-- **Fix.** With the kind above: the worker definition or the contract's
-  example says which claims take a number.
-- **Measure** (testing § 7, *The worker benchmark, live*): `sights-constant`'s
-  `refused_saves` and `save_codes`.
-
 ### The sights worker deepened before it went wide
 
 - **What happens.** `worker_not_breadth_first` (warning): way/101874509 had a
@@ -306,6 +180,9 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
   Every accepted live save on 2026-11-26 carried `worker_not_breadth_first`.
 - **Seen again** in the second closing run: the fortress (the rider's stop)
   took a second retrieval while four candidates had none.
+- **Seen earlier** (slice 8c's runs 1–3, X-06): both workers in runs 1 and 3,
+  sights in run 2, the rider's fortress deepened first; sights also drew
+  `worker_claim_below_bar` in run 1.
 
 ### A stop keeps its bare OSM name
 
@@ -319,6 +196,93 @@ now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
 - **Cost.** The rider reads a stop that names nothing.
 - **Fix.** A rule question: whether a confirmed identity's title may name a
   stop (D-41 keeps names from the merge, not a worker's string).
+
+
+## From slice 9d: the Overpass review (2026-11-26)
+
+### Discovery queries circles where boxes answer faster and miss less
+
+- **What happens.** A category's corridor is a union of one `around` per
+  thinned vertex per exact filter (D-11, D-51), bounded by statements per
+  request (D-24). The server's cost follows the statement count, and above
+  the query floor the vertices are spaced at 0.75 × radius, which leaves part
+  of the radius uncovered (D-52's known limitation).
+- **Case.** Benched on both example tracks (below): padded bounding boxes over
+  5 km of track returned every object the circles did, in 25 comparisons out
+  of 25. They also found places within the radius that the circles missed:
+  `attraction` 12 on route 1 and 27 on route 2, `food` 9 and `overnight` 5 on
+  route 1. They answered 1.3–5× faster for every category except
+  `overnight` on route 1.
+- **Cost.** Of a whole pass. The circles' figures are the package's own
+  query construction; the times are the cold passes' live seconds per
+  category, scaled by each category's measured box-to-circle ratio. Where a
+  category was not benched, the ratio is that of the closest benched one:
+  `toilets` as `water`, `supplies` as `food`, `natural` as `attraction`.
+
+  | Route | Length | Circles: requests, statements, live s | Boxes 5 km: requests, statements, estimated s |
+  | --- | --- | --- | --- |
+  | route 1 (`single-day.gpx`, 2026-11-13) | 64.7 km | 10, 1970, 121 | 9, 630, ≈ 50 |
+  | route 2 (`single-day-alt.gpx`, 2026-11-16) | 96.2 km | 11, 3051, 171 | 9, 900, ≈ 50 |
+
+  `rest`, the slowest category, needs two requests today on both routes and
+  one as boxes: it took 49 s and 69 s live, ≈ 11 and 15 s estimated. The
+  saving grows with route length, which is what slice 10's multi-day routes
+  multiply.
+- **Fix.** A rule to design, not a local fix: it restates D-11 (the geometry),
+  D-24 (the request bound becomes a box count, or an area), and D-52 (the query
+  floor and its spacing go, since a box padded by the query radius covers it
+  on any track shape). The open questions:
+  - the segment length: fixed (5 km measured best overall; 10 km faster but
+    up to 60% of the answer discarded), or derived from the radius;
+    `overnight` at 4000 m is where a box's area outgrows its statements;
+  - the local filter: an element kept by its centre's distance to the track,
+    against D-52's centre tolerance; *centre outside*, an object the circles
+    matched by a part, was 1 in all runs;
+  - `discovery`'s check that the endpoint returned nothing outside what was
+    asked: with boxes, places outside the radius are expected, so the check
+    reads the box rather than the circle;
+  - the request bound and the failure unit: one request per category is
+    fewer failure points, but a larger loss when one fails;
+  - every query's text changes, so every cache key does (D-20): one cold pass
+    per track after the change.
+
+  The declared timeout stays at 120 s (owner, 2026-11-26). It is decided
+  after this, from live box durations: a full `rest` request took 104 s live
+  against 28 s in the bench, and nothing is known yet of the box form's live
+  factor.
+- **Done when.** A discovery pass on each example route returns every place
+  the circles' pass returned within each category's radius, plus those the
+  circles missed. The pass's Overpass time falls on both routes, measured in a
+  driven run's `overpass_query` events, not in the bench. `replay_versions.py`
+  shows the differences in the places documents, and each one is a gained
+  place.
+- **Proposed home.** This slice (owner, 2026-11-27, from slice 9d #28), as a rule designed before it is built
+  (AGENTS.md § Working approach): the rule in a sentence, a sweep over segment
+  length and radius on both tracks, then a replay.
+
+**Measured 2026-11-26.** `scripts/measure/bench_endpoints.py --geometry-form
+around --geometry-form bbox --bbox-km KM`: the circles' first chunk at the budget, and boxes over the
+same route span, each padded by the radius, one exact statement per filter
+per box. `water` and `rest` at 1200 m (what D-52 sends them at), the rest at
+their own radius. One reading each.
+
+| Category @ m | single-day: circles s (statements) / 2 km / 5 km | single-day-alt: circles / 5 km / 10 km | Gained within radius (run 1 / run 2) |
+| --- | --- | --- | --- |
+| water @ 1200 | 20.8 (168) / 10.8 / 3.9 | 10.8 (267) / 2.5 / 1.4 | 0 / 0 |
+| rest @ 1200 | 63.4 (336) / 32.9 / 14.8 | 30.9 (420) / 6.7 / 4.0 | 18 / 11 |
+| food @ 1200 | 43.3 (280) / 26.9 / 12.8 | 27.5 (420) / 6.0 / 6.6 | 9 / 0 |
+| attraction @ 2500 | 15.7 (135) / 15.1 / 7.1 | 18.5 (210) / 6.5 / 4.1 | 12 / 27 |
+| overnight @ 4000 | 7.8 (170) / 16.9 / 14.6 | 12.5 (270) / 9.6 / 6.4 | 5 / 0 |
+
+| Finding | Evidence |
+| --- | --- |
+| Boxes lose nothing the circles find | *missed* 0 in all 25 comparisons, both tracks |
+| 5 km boxes are faster but for the widest radius on one track | 1.3–5× on both tracks; `overnight` @ 4000 slower on single-day (7.8 → 14.6 s), faster on single-day-alt (12.5 → 9.6 s) |
+| Boxes find places within the radius the circles miss | `attraction` 12 and 27, `food` 9, `overnight` 5: the D-52 gap at 0.75 × r spacing. `rest` and `water` gains are within 1200 m, not their own radius |
+| The cost is transfer, discarded locally | at 5 km, 0–28% of an answer outside the radius (`overnight` single-day-alt 39 of 67); at 10 km up to 60% |
+| Cost no longer follows statements | 10 km beat 5 km except `food`; `overnight` @ 4000 ran slower in fewer statements than the circles: area and density, not statement count |
+| `overpass-api.de` is 6–9× slower, boxes too, same objects | 140-statement budget: `rest` circles 9.6 / 58.0 s, boxes 3.9 / 36.0 s; `attraction` boxes 7.2 / 55.2 s; circles 502. Equal digests on every pair answered |
+| `ovp.dresel.systems` lags | `timestamp_osm_base` 2026-11-24T21:21:23Z against `overpass-api.de`'s 2026-11-26T13:15:02Z |
 
 ## Not decided
 

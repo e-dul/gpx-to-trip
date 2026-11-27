@@ -733,6 +733,25 @@ test; a set of whole runs the owner ranked, both good and deliberately bad;
 and what it reports beside the labels that are already trusted, never in
 place of them.
 
+### Cheaper models and further delegation
+
+Noted 2026-11-27 (owner), from slice 9e's scope: V2, not promising enough to
+schedule yet.
+
+- **The coordinator's model.** The smoke runs used Opus 5.5 for the planner.
+  A cheaper model is a comparison the planner evaluation can make on its
+  cases before any run (testing § 5): its labels and costs, model as the
+  axis, a new baseline per model.
+- **The report delegated to a cheaper model.** The report's prose is written
+  from documents the run already holds (plan, sources, worker results), so a
+  worker could write it from a brief, as research does. Unknown: what it
+  saves against the coordinator's own report turns, and whether a worker
+  without the conversation can say what the rider decided and why. Measure
+  first: the report turns' share of a run's output in the run benchmark's
+  timeline (testing § 4).
+- **Further delegation** in general: each worker adds a brief, a contract and
+  a handoff; slice 9e's lean harness and fewer calls come first.
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections
