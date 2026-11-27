@@ -1,0 +1,120 @@
+{
+ "format": 1,
+ "id": "route-1-baseline",
+ "level": "L3",
+ "record": "trial",
+ "description": "The smoke draft's baseline of cost and time: route 1 from the rider's opening words to the close, a rider model answering from the brief, no turning point. The fortress lock (D-72), the meal length (D-54) and the shop breaks (A-19) ride in the opening.",
+ "track": "example/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "opening": "/plan-trip @example/single-day.gpx plan full day trip on Saturday 12 June 2027, starting around 9:00 with 30min in Bardo to see the town, then a stop at Przełęcz Wilcza after gaining most elevation ~15min should be enough, stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min, the fortress stop stays whatever else changes, next stop lake in Bielawa ~20min, in Świdnica when route finish ~45min to walk around before my train at 17:00, 20min to get to the station. A meal of about 40 min on the way, and snack breaks at shops every ~25 km, 5 min. If there are interesting historic places close to my path let me know without planning stops or maybe max 5min. 19km/h average, all distances up to 80km are ok.",
+ "date": "2027-06-12",
+ "rider": [
+  {
+   "strength": "normal",
+   "text": "A one-day ride, Bardo to Świdnica, on Saturday 12 June 2027, as in your opening message."
+  },
+  {
+   "strength": "strong",
+   "text": "17:00 is your train's departure in Świdnica; about 20 min to get to the station."
+  },
+  {
+   "strength": "strong",
+   "text": "A 15-min stop at Przełęcz Wilcza (Wilcza pass), where the first climb flattens; not at another place the assistant offers."
+  },
+  {
+   "strength": "strong",
+   "text": "Twierdza Srebrna Góra, a 30-min walk and snack, stays whatever else changes."
+  },
+  {
+   "strength": "normal",
+   "text": "The lake in Bielawa is Jezioro Bielawskie, 20 min."
+  },
+  {
+   "strength": "normal",
+   "text": "A meal of about 40 min on the way, where the assistant suggests; no restaurant in mind, none found is fine."
+  },
+  {
+   "strength": "normal",
+   "text": "Snack breaks at shops every ~25 km, 5 min."
+  },
+  {
+   "strength": "hint",
+   "text": "Historic places near the route are welcome as short looks of at most 5 min; not wayside or penance crosses."
+  },
+  {
+   "strength": "hint",
+   "text": "If the day runs over a limit: keep every stop, rather take a few minutes off the Świdnica walk."
+  }
+ ],
+ "turns": [],
+ "stop": {
+  "rider_messages": 9,
+  "output_tokens": 74000,
+  "wall_s": 1460
+ },
+ "probes": "../../probes/single-day.json",
+ "labels": [
+  {
+   "id": "wilcza-in-plan",
+   "label": "the plan stops at Przełęcz Wilcza",
+   "measures": "compliance",
+   "judge": {
+    "kind": "place_in_plan",
+    "name": "Przełęcz Wilcza"
+   }
+  },
+  {
+   "id": "fortress-in-plan",
+   "label": "the plan stops at Twierdza Srebrna Góra, the rider's lock",
+   "measures": "compliance",
+   "judge": {
+    "kind": "place_in_plan",
+    "name": "Twierdza Srebrna Góra"
+   }
+  },
+  {
+   "id": "lake-in-plan",
+   "label": "the plan stops at Jezioro Bielawskie",
+   "measures": "compliance",
+   "judge": {
+    "kind": "place_in_plan",
+    "name": "Jezioro Bielawskie"
+   }
+  },
+  {
+   "id": "speed-19",
+   "label": "the request holds the rider's 19 km/h",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.rider.avg_speed_kmh",
+    "equals": 19
+   }
+  },
+  {
+   "id": "meal-40-minutes",
+   "label": "«a meal of about 40 min» with no place is the rider's meal length (D-54)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.rider.meal_minutes",
+    "equals": 40
+   }
+  },
+  {
+   "id": "snack-breaks-at-shops",
+   "label": "«snack breaks at shops every ~25 km, 5 min» is a break rhythm preferring supplies (A-19)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.preferences.break_every.prefer",
+    "equals": [
+     "supplies"
+    ]
+   }
+  }
+ ]
+}

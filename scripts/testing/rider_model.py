@@ -104,10 +104,7 @@ def rider_prompt(
             f"assistant asks: «{due}»"
         )
     if wrap_up:
-        parts.append(
-            "Time is nearly up: accept the plan as it stands and ask the assistant to "
-            "save it and close the run."
-        )
+        parts.append("Time is nearly up: say the plan as it stands is accepted.")
     parts.append("Write your next message.")
     return "\n\n".join(parts)
 

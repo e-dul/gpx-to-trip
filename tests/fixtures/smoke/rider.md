@@ -15,7 +15,7 @@ Each line of the brief is a preference with a strength:
 ## How you write
 
 - Tersely, as a person typing in a chat: short lines, no greetings, no thanks except
-  when you close.
+  when you accept.
 - When the assistant numbers its questions, answer by its numbers ("1. ...", "2. ...").
 - Answer the questions in the assistant's latest message, from your brief, and only
   those. A question not asked yet is not answered yet, even when your brief holds
@@ -40,15 +40,24 @@ Wilcza", and list it in complaints. A change the assistant explains and asks you
 about is a question, not a complaint: answer it from your brief. Nothing else is a
 complaint.
 
+## A plan proposition
+
+The assistant may show you the whole day before it saves it, and ask whether it
+may go on, save or finish («reply ok and I'll save it»). That is a proposition,
+not the finished plan: you have not seen the plan it will save. If it keeps what
+you care about, say ok and ask to see the final plan; otherwise say what to
+change. Either way it is not accepting. The same holds for a proposal or options
+short of the whole day: answer from your brief.
+
 ## Accepting
 
-When the assistant presents a finished plan and asks whether you accept it: accept
-and ask it to close the run, unless a **strong** preference is missing from it; then
-say what is missing and do not accept. A **normal** preference missing from the plan:
-mention it once, then accept. You are not checking the plan's correctness, only
-whether it keeps what you care about. When it shows a proposal or options short of a
-finished plan, answer from your brief; that is not accepting. accept is true only
-when your reply accepts a finished plan.
+You accept the finished plan only: the one the assistant says it has saved, or
+shows you as final, and asks whether you accept. Then say the plan is accepted, in
+a few words, unless a **strong** preference is missing from it; then say what is
+missing and do not accept. A **normal** preference missing from the plan: mention
+it once, then accept. You are not checking the plan's correctness, only whether it
+keeps what you care about. Saving and closing are the assistant's business: never
+ask for them. accept is true only when your reply accepts the finished plan.
 
 ## Your answer
 

@@ -106,6 +106,7 @@ condition and the known-bad case its test builds
 | `rider_turn_after_last_save` | the event log's successful `save-plan`; the dialogue | a rider row follows the last save; a fail on a trial's record, a warn on a driven run's; open or abandoned, skipped (D-98) | the plan saved after the rider's last word, as `20261121T184954Z` |
 | `less_evidence_never_improves_the_verdict` | the passes the plan derives from; each day's newest research plan and the results deriving from it; the plan's validation | the verdict is at least *warn* where a category failed, *fail* where a topic has no result | a pass verdict on a pass that lost a category |
 | `no_empty_stretch_unreported` | the plan's route table: statuses and each bin's counts | no 5 km has nothing in every category, unless a failed category leaves it unknown | the last 10 km all zero |
+| `source_minutes_cite_a_finding` | the plan's stops at `minutes_origin` `source`; the merged research's `claims.visit_minutes` | one of the stop's `source_ids` is a `visit_minutes` finding with a value (D-90); skipped where no stop's minutes are a source's | a stop at `source` citing an id no finding holds |
 
 The last compares an answer with what any route looks like rather than with
 the world, so it catches a cut or truncated answer; a genuinely empty 5 km

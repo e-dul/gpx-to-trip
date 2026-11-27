@@ -41,6 +41,7 @@ meets them.
 | Found in | What | Starting point |
 |---|---|---|
 | Slice 9 task 9, the rider model's offline check (2026-11-27) | The brief holds the owner's answers from the whole run, so the rider model answers before a question is asked and the check's 0 of 2 turns are mostly that | Brief facts unlocked as the conversation reaches them: a proposal with time allocations opens the rider's reasoning on stop times |
+| Slice 9 task 9, the smoke run (2026-11-27) | The rider's accept rule («ok, show me the final plan» before a save; «plan accepted» only to a plan said saved or final) is confirmed offline only: the live run that would show it was cut by the session's usage limit, before a plan was proposed | The next smoke test iteration: one run of `route-1-lake-edit`, `rider_turn_after_last_save` passing on it |
 
 Its *Done when*, to be refined: slice 10's multi-day run replays offline and
 is graded by the shared properties, the smoke scenario over the multi-day

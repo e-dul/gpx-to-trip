@@ -24,13 +24,21 @@ and a test's are authored stand-ins.
 **Re-recording**, by hand and live: a fresh run over the track with the cache
 off (`find-places-along-route --no-cache`), then this script into a scratch
 directory, then the reviewed diff against the fixture, kept apart from any
-change of what a test expects (testing § 8). Exit codes: 0 written; 1 nothing
-written, the reason on stderr.
+change of what a test expects (testing § 8).
+
+**The probes guard it** (testing § 13): where the run's track has a probe file
+(`tests/fixtures/probes/<stem>.json`), a run whose newest pass misses a probe
+writes nothing, so a bad answer never becomes the baseline replays trust. A
+track with no probe file is recorded unguarded, said on stderr;
+`--skip-probes` records a miss anyway.
+
+Exit codes: 0 written; 1 nothing written, the reason on stderr.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -140,14 +148,45 @@ def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
     return out, scrubbed
 
 
+def _probes():
+    file = Path(__file__).resolve().parent / "probes.py"
+    spec = importlib.util.spec_from_file_location("probes", file)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("probes", module)
+    spec.loader.exec_module(module)
+    return sys.modules["probes"]
+
+
+def guard(run: Path) -> str | None:
+    """Why the run must not be recorded: a probe it missed; None where it holds or has none."""
+    probes = _probes()
+    rows = probes.check_run(run)
+    if rows is None:
+        print(
+            f"record_responses: {run.name}'s track has no probe file: not guarded", file=sys.stderr
+        )
+        return None
+    missed = [r for r in rows if not r["held"]]
+    if not missed:
+        return None
+    return "probes missed, nothing written: " + "; ".join(probes.report(missed))
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("run", type=Path, help="The run directory.")
     parser.add_argument("--out", type=Path, required=True, help="The recordings directory.")
     parser.add_argument("--note", default="", help="Where the recordings came from, for a reader.")
+    parser.add_argument(
+        "--skip-probes", action="store_true", help="Record even where a probe missed."
+    )
     args = parser.parse_args(argv)
     try:
         made, scrubbed = recordings(args.run, args.note.strip())
+        refused = None if args.skip_probes else guard(args.run)
+        if refused:
+            print(f"record_responses: {refused}", file=sys.stderr)
+            return 1
         args.out.mkdir(parents=True, exist_ok=True)
         for item in made:
             path = args.out / recording_name(item["service"], item["key"])

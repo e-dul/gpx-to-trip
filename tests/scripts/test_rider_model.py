@@ -45,7 +45,7 @@ def test_the_prompt_holds_the_brief_the_chat_and_the_turn_due():
     assert "You:\nplan a day" in prompt
     assert "Assistant:\nRun open.\n\n1. Date?" in prompt
     assert "«say 19 km/h»" in prompt
-    assert "accept the plan as it stands" in prompt
+    assert "the plan as it stands is accepted" in prompt
 
 
 def test_no_turn_due_and_no_wrap_up_say_nothing_of_them():

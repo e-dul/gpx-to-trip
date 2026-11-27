@@ -227,7 +227,8 @@ def test_a_run_built_through_the_tools_passes_every_property(built):
 
     assert set(outcomes) == set(grade.PROPERTIES)
     assert {p: o.outcome for p, o in outcomes.items() if o.outcome != "pass"} == {
-        "rider_turn_after_last_save": "skip"  # the run is open
+        "rider_turn_after_last_save": "skip",  # the run is open
+        "source_minutes_cite_a_finding": "skip",  # every stop's minutes are the rider's
     }, outcomes
     assert outcomes["stated_minutes_stand"].message.startswith("1 line(s)")
     assert outcomes["lock_is_kept"].message.startswith("1 lock(s)")
@@ -627,3 +628,50 @@ def test_the_command_exits_3_on_a_failed_property_and_1_on_no_run(run, tmp_path,
         r for r in rows if r["property"] == "stated_minutes_stand"
     ).items()
     assert grade.main([str(tmp_path / "nowhere")]) == grade.EXIT_FAILED
+
+
+def _source_minutes(plan):
+    _stop(plan, "Zamek Grodno").update(minutes_origin="source", source_ids=["research-1"])
+
+
+def _merged(run: Path, source_ids: list[str], value: object) -> None:
+    claim = {"status": "confirmed", "source_ids": source_ids, "value": value}
+    merged = {"candidates": [{"name": "Zamek Grodno", "claims": {"visit_minutes": claim}}]}
+    (run / "workers").mkdir(exist_ok=True)
+    (run / "workers" / "merged-candidates-v1.json").write_text(json.dumps(merged))
+
+    def row(manifest):
+        manifest["documents"].append(
+            {
+                "path": "workers/merged-candidates-v1.json",
+                "kind": "merged-candidates",
+                "number": 1,
+                "discriminator": None,
+                "derived_from": [],
+            }
+        )
+
+    _edit(run, "manifest.json", row)
+
+
+def test_no_stop_at_a_source_minutes_is_skipped(run):
+    assert _outcome(run, "source_minutes_cite_a_finding").outcome == "skip"
+
+
+def test_a_source_minutes_stop_with_no_finding_fails(run):
+    _edit(run, "plans/plan-v1.json", _source_minutes)
+    outcome = _outcome(run, "source_minutes_cite_a_finding")
+    assert outcome.outcome == "fail"
+    assert "Zamek Grodno" in outcome.message
+
+
+def test_a_finding_with_no_value_does_not_count(run):
+    _edit(run, "plans/plan-v1.json", _source_minutes)
+    _merged(run, ["research-1"], None)
+    assert _outcome(run, "source_minutes_cite_a_finding").outcome == "fail"
+
+
+def test_a_source_minutes_stop_citing_a_finding_passes(run):
+    _edit(run, "plans/plan-v1.json", _source_minutes)
+    _merged(run, ["research-1"], 20)
+    assert _outcome(run, "source_minutes_cite_a_finding").outcome == "pass"

@@ -49,6 +49,7 @@ One format for every level, `scenario.json`, read by `load_scenario` in
 | `expect` | `{property: {"fails": "<the open bug>"}}`: a strict expected failure, *xfail* while it fails and a *fail* once it passes |
 | `labels` | `[{id, label, measures}]`, reported as k of n trials with no threshold (`labels_k_of_n`) |
 | `baseline` | the tracked figures a run's difference is reported against, never failed |
+| `opening`, `date`, `rider`, `turns`, `stop`, `probes` | L3 only, the smoke run (§ 13): the first message as written, the ride's date, the rider's brief as preferences with a strength, the turning points, the caps, the track's probe file |
 
 L1's `state` holds `cut` (`run_closed`) and `recordings`, the folders its
 requests are answered from (`{scenario}` is its own folder); its `script` is

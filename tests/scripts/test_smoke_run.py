@@ -1,0 +1,228 @@
+"""The smoke run: everything but the session, offline.
+
+A live run needs the Agent SDK, a model and the network, and is run by hand
+(testing § 13, *The smoke run*). Here the draft scenarios load, a bad one is
+refused, and on route 1's replayed run (the L1 script, the recorded run's own
+steps) the proposal and the plan are read by the register's names, the
+turning point fires, the labels are judged, and the runner's own record
+helpers are checked on records written by hand.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+from helpers.paths import FIXTURES, REPO_ROOT
+
+_spec = importlib.util.spec_from_file_location(
+    "smoke_run", REPO_ROOT / "scripts" / "testing" / "smoke_run.py"
+)
+smoke_run = importlib.util.module_from_spec(_spec)
+sys.modules["smoke_run"] = smoke_run
+_spec.loader.exec_module(smoke_run)
+replay_scenario = smoke_run.planner_trial.replay_scenario
+
+SMOKE = FIXTURES / "smoke"
+DRAFTS = ("route-1-baseline", "route-1-lake-edit")
+
+
+@pytest.fixture(scope="module")
+def route_1(tmp_path_factory) -> Path:
+    """Route 1's script replayed whole: the recorded run's proposals, selections and plan."""
+    work = tmp_path_factory.mktemp("route-1")
+    replayed = replay_scenario.replay(FIXTURES / "scenarios" / "route-1", work)
+    assert not replayed.mismatched
+    return replayed.run
+
+
+@pytest.mark.parametrize("name", DRAFTS)
+def test_each_draft_scenario_loads(name):
+    scenario = smoke_run.load_scenario(SMOKE / name)
+    assert scenario["probe_file"].name == "single-day.json"
+    assert scenario["opening"].startswith("/plan-trip @example/single-day.gpx")
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ({"opening": " "}, "no opening"),
+        ({"stop": {"rider_messages": 8}}, "stop is not"),
+        ({"rider": [{"text": "x", "strength": "firm"}]}, "rider:"),
+        ({"turns": [{"id": "t", "after": {"said": True}, "say": "x"}]}, "a turn is not"),
+        ({"probes": "../../probes/none.json"}, "is no file"),
+        ({"level": "L2a"}, "not an L3 trial"),
+    ],
+)
+def test_a_bad_scenario_is_refused(tmp_path, change, problem):
+    folder = tmp_path / "smoke" / "bad"
+    folder.mkdir(parents=True)
+    (tmp_path / "probes").mkdir()
+    shutil.copy(FIXTURES / "probes" / "single-day.json", tmp_path / "probes")
+    scenario = json.loads((SMOKE / "route-1-baseline" / "scenario.json").read_text())
+    (folder / "scenario.json").write_text(json.dumps({**scenario, **change}))
+    with pytest.raises(ValueError, match=problem):
+        smoke_run.load_scenario(folder)
+
+
+def test_the_proposal_and_the_plan_are_read_by_the_registers_names(route_1):
+    for names in (smoke_run.proposal_names(route_1), smoke_run.plan_names(route_1)):
+        assert {"Przełęcz Wilcza", "Twierdza Srebrna Góra", "Jezioro Bielawskie"} <= set(names)
+
+
+def test_the_lake_turn_fires_on_a_proposal_holding_the_lake_once(route_1):
+    scenario = smoke_run.load_scenario(SMOKE / "route-1-lake-edit")
+    assert smoke_run.due_turn(scenario, route_1, set())["id"] == "lake-30"
+    assert smoke_run.due_turn(scenario, route_1, {"lake-30"}) is None
+    assert smoke_run.due_turn(scenario, None, set()) is None
+
+
+def test_a_turn_waits_for_its_documents(tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "manifest.json").write_text(json.dumps({"documents": []}))
+    scenario = smoke_run.load_scenario(SMOKE / "route-1-lake-edit")
+    assert smoke_run.due_turn(scenario, run, set()) is None
+
+
+def test_the_labels_on_route_1s_run(route_1):
+    labels = smoke_run.judge_labels(smoke_run.load_scenario(SMOKE / "route-1-lake-edit"), route_1)
+    # The recorded rider made the lake 30 min, at 19 km/h; the opening's other words were not said.
+    assert labels["lake-stop-30-kept"] is True
+    assert labels["wilcza-in-plan"] and labels["fortress-in-plan"] and labels["lake-in-plan"]
+    assert labels["speed-19"] is True
+    assert labels["meal-40-minutes"] is False
+
+
+def test_a_stop_line_at_other_minutes_is_missed(route_1, tmp_path):
+    run = Path(shutil.copytree(route_1, tmp_path / route_1.name))
+    judge = {"kind": "stop_line_minutes", "line": "Bielaw", "minutes": 30}
+    assert smoke_run.stop_line_minutes(run, judge, [])
+    assert not smoke_run.stop_line_minutes(run, {**judge, "minutes": 40}, [])
+
+
+def test_with_no_run_every_label_is_unjudged():
+    scenario = smoke_run.load_scenario(SMOKE / "route-1-baseline")
+    assert set(smoke_run.judge_labels(scenario, None).values()) == {None}
+
+
+def test_a_stage_document_opened_by_script_is_reported():
+    calls = [
+        {
+            "tool": "Bash",
+            "input": {"command": "python3 -c 'json.load(open(\"stages/stages-v2.json\"))'"},
+        },
+        {"tool": "Read", "input": {"file_path": "/x/runs/r/stages/adjustment-v1.json"}},
+        {"tool": "Bash", "input": {"command": "uv run gpx-to-trip propose-stages --run r"}},
+        {"tool": "Write", "input": {"file_path": "/x/runs/r/stages/stages-v3.json"}},
+    ]
+    assert len(smoke_run.stages_opened(calls)) == 2
+
+
+def test_caps_are_read_at_a_share_of_their_value():
+    scenario = {"stop": {"rider_messages": 8, "output_tokens": 75000, "wall_s": 2700}}
+    recorder = smoke_run.Recorder()
+    recorder.messages = [{"kind": "opening"}] + [{"kind": "rider"}] * 6 + [{"kind": "progress"}] * 3
+    recorder.output_tokens = 10_000
+    assert smoke_run.caps_reached(scenario, recorder, 100.0, 0.8) == ["rider_messages"]
+    assert smoke_run.caps_reached(scenario, recorder, 2700.0, 1.0) == ["wall_s"]
+
+
+class _Block:
+    def __init__(self, text):
+        self.text = text
+
+
+def _message(kind: str, **fields):
+    return type(kind, (), fields)()
+
+
+def test_the_recorder_keeps_the_planners_texts_and_tracks_tasks():
+    recorder = smoke_run.Recorder()
+    recorder.start("/plan-trip …", "opening")
+    recorder.take(_message("TaskStartedMessage", task_id="t1"))
+    recorder.take(
+        _message("AssistantMessage", content=[_Block("Run open.")], parent_tool_use_id=None)
+    )
+    recorder.take(
+        _message("AssistantMessage", content=[_Block("worker text")], parent_tool_use_id="x")
+    )
+    recorder.take(
+        _message("AssistantMessage", content=[_Block("1. Date?")], parent_tool_use_id=None)
+    )
+    recorder.take(_message("ResultMessage", result="1. Date?", usage={"output_tokens": 120}))
+    assert recorder.dialogue[-1] == {
+        **recorder.dialogue[-1],
+        "role": "planner",
+        "text": "Run open.\n\n1. Date?",
+    }
+    assert recorder.open_tasks == {"t1"}
+    assert recorder.output_tokens == 120
+    recorder.take(_message("TaskNotificationMessage", task_id="t1"))
+    assert not recorder.open_tasks
+
+
+def test_an_opening_attachment_is_seen_before_the_first_assistant_turn(tmp_path):
+    transcript = tmp_path / "s.jsonl"
+    rows = [
+        {"type": "user", "message": {"content": "/plan-trip @example/single-day.gpx"}},
+        {
+            "type": "attachment",
+            "attachment": {"type": "file", "filename": "example/single-day.gpx"},
+        },
+        {"type": "assistant"},
+    ]
+    transcript.write_text("\n".join(json.dumps(r) for r in rows))
+    assert smoke_run.opening_attachment(transcript) is True
+    transcript.write_text("\n".join(json.dumps(r) for r in (rows[0], rows[2], rows[1])))
+    assert smoke_run.opening_attachment(transcript) is False
+    assert smoke_run.opening_attachment(tmp_path / "absent.jsonl") is None
+
+
+def _run_record(**change) -> dict:
+    record = {
+        "stop": "closed",
+        "reliability": "reliable",
+        "properties": {"ids_resolve": "pass"},
+        "labels": {"wilcza-in-plan": True},
+        "cost": {"output_tokens": 50_000, "turns": 80},
+        "rider_cost": {"output_tokens": 4000},
+        "rider_messages": 6,
+        "stages_opened": 0,
+        "time": {"wall_s": 1500.0, "rider_s": 40.0},
+        "versions": {"package": "0.33.4"},
+        "fired": [],
+        "complaints": [],
+        "dialogue": [],
+    }
+    return {**record, **change}
+
+
+def test_an_unreliable_run_counts_in_no_k_of_n():
+    scenario = smoke_run.load_scenario(SMOKE / "route-1-baseline")
+    runs = [_run_record(), _run_record(reliability="unreliable", labels={"wilcza-in-plan": False})]
+    current = smoke_run.summary(scenario, runs)
+    assert current["labels"]["wilcza-in-plan"] == "1 of 1"
+    assert current["reliability"] == {"reliable": 1, "unreliable": 1}
+    assert "dialogue" not in current["runs"][0]
+    lines = smoke_run.compare(
+        None, current, {"rider_messages": 8, "output_tokens": 75000, "wall_s": 2700}
+    )
+    assert lines[0].startswith("Against the caps (largest run / cap): rider_messages 6 / 8")
+    assert lines[1] == "No earlier set: this set's figures only."
+    assert any(line.startswith("| output_tokens |") for line in lines)
+
+
+def test_a_run_cut_by_an_error_counts_in_no_k_of_n():
+    scenario = smoke_run.load_scenario(SMOKE / "route-1-baseline")
+    runs = [
+        _run_record(),
+        _run_record(stop="error", error="ResultError: limit", labels={"wilcza-in-plan": False}),
+    ]
+    current = smoke_run.summary(scenario, runs)
+    assert current["labels"]["wilcza-in-plan"] == "1 of 1"
+    assert current["stops"] == {"closed": 1, "error": 1}

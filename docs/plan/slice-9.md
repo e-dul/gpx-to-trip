@@ -1,6 +1,6 @@
 # Slice 9 — testing at every level: regression and benchmarks built, the other levels in draft
 
-**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5, 6 and 7 (2026-11-26); task 8 (2026-11-26).** The open
+**Status: designed (2026-11-24); tasks 1–3a, 3c and 4 built (2026-11-25), tasks 5, 6 and 7 (2026-11-26); task 8 (2026-11-26); task 9 (2026-11-27).** The open
 questions are merged and the headless trial has run (§ *The trial's result*).
 PLAN.md § Slice order is its place.
 
@@ -1349,6 +1349,52 @@ and the API vary.
      on 3 of 6, 0 of 2 on turn 4; all three the brief known ahead. Judged good
      enough for the draft, instructions approved (owner, 2026-11-27). The
      runner, the scenario and the probes are not built.
+   - *Runner built 2026-11-27* (0.33.5, a patch: scripts, tests, fixtures
+     and testing § 13): `smoke_run.py`, `probes.py` with its guard in
+     `record_responses.py` and `tests/network/test_live_probes.py` (renamed:
+     pytest collects one `test_probes` module per name), the property
+     `source_minutes_cite_a_finding`, the two draft scenarios. Built beside
+     the design: the lock, the meal and the shop breaks ride in the opening,
+     since a brief line is said only when asked; the shop breaks as a rhythm
+     («every ~25 km, 5 min»), since A-19's `prefer` exists only on one; the
+     lake judge reads from the request version that first states 30 min; a
+     reply that asks nothing while a task runs waits 5 min, then the rider
+     asks for a short progress update, counted apart from the cap (owner);
+     the rider says «plan accepted» to the finished plan only and never asks
+     to save or close (owner).
+     **The draft's runs** (Opus 5.5 planner, Sonnet 5.5 rider), all closed,
+     reliable, every probe held, no stage document opened by script, the
+     `@` mention text (the opening's probe item settled):
+
+     | Run | Output | Turns | Workers | Wall | Rider msgs | Labels | D-98 |
+     |---|---|---|---|---|---|---|---|
+     | baseline 1 (old accept rule, no rhythm) | 43.5k | 74 | 48.2k | 14.1 min | 5 | 5 of 6 | fail |
+     | baseline 2 | 49.0k | 80 | 53.7k | 16.2 min | 6 | 6 of 6 | pass |
+     | lake edit | 47.6k | 77 | 58.4k | 14.6 min | 5 | 7 of 7 | fail |
+
+     Against route 1's driven run (59.7k, 85 turns, 31 min, 10 rider
+     messages). Caps set from them at 1.5× (owner): baseline 9 messages, 74k,
+     1460 s; lake edit 8, 72k, 1320 s.
+   - **The planner closed on an acceptance given before the plan was saved**
+     (`rider_turn_after_last_save`, D-98), 2 of 3 runs. Asked «reply ok and
+     I'll save the plan» / «…finish the plan», the rider said «plan
+     accepted»; the planner saved, validated, exported and closed with no
+     rider turn on the saved plan. Where it saved first and then asked
+     (baseline 2), the property passed. Read as the rider model's (owner,
+     2026-11-27): a rider accepts what they have seen, so asked to let the
+     planner save or finish, the rider now says ok and asks to see the final
+     plan, and accepts only the plan said to be saved or final. Whether the
+     planner should still show the saved plan after an early acceptance is
+     D-98's question, left with the slice that owns the close.
+     The rule passed the offline check (every accepting turn agrees, both
+     routes); the live confirmation run of `route-1-lake-edit` was cut at
+     8 min by the session's usage limit, before a plan was proposed, so it is
+     unconfirmed in the planner's own context: the next smoke run shows it.
+     That run counts in no k of n: a run cut by an error graded documents it
+     never finished.
+   - **Approved** (owner, 2026-11-27): the opening and the brief of both
+     scenarios, the lake edit's turning point, the probe places, and the
+     rider model's and grader's instructions; committed with task 9.
 
    **The runner**
    - `scripts/testing/smoke_run.py <scenario> [--network live|recorded]
@@ -1393,9 +1439,12 @@ and the API vary.
      to record the first run uninterrupted); each is then set at 1.5× what it
      measured. The output cap is the planner session's alone, as the 59.7k
      is the coordinator's; the workers' share is reported apart.
-   - **A baseline**: the draft's two runs are written to
-     `tests/fixtures/smoke/<scenario>/benchmark.json`, figures only, as task
-     8's; a later run is compared against it.
+   - **No tracked baseline** (owner, 2026-11-27, replacing a
+     `benchmark.json` per scenario): while the instructions, the rider model
+     and the scenarios change nearly every run, and one run is one sample, it
+     would be rewritten each time. The caps, at 1.5× what the draft's runs
+     measured, are the tracked reference; `--against` compares with an
+     earlier set on demand. Revisited when they settle.
 
    **The carried checks**, each placed (the L1 coverage confirmed per row
    before it is written as covered):
@@ -1430,7 +1479,7 @@ and the API vary.
    - One function reads a `places/places-*.json` and returns each probe's
      pass or fail, for three callers: `record_responses.py` checks the fresh
      run it records and writes nothing on a miss, the guard with no second
-     network pass (owner); `tests/network/test_probes.py`, under `network`,
+     network pass (owner); `tests/network/test_live_probes.py`, under `network`,
      runs discovery live in a scratch run, the standalone command; and the
      smoke run, as a precondition.
    - **A missed probe makes a smoke run unreliable, not failed** (owner,
@@ -1463,8 +1512,8 @@ and the API vary.
    does, the opening names the plain path, without the `@`.
 
    *Done when* the scenario runs from one command and is graded without
-   reading it, its two draft runs recorded with their tokens and time as its
-   baseline; the rider model's offline check runs from one command; the
+   reading it, its draft runs recorded with their tokens and time, their
+   figures setting the caps; the rider model's offline check runs from one command; the
    probes run from one command and guard both the re-record and the smoke
    run; each carried check is an expectation, a property, a checklist line,
    or dropped with a reason; and testing § 13 is written.

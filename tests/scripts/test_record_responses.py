@@ -184,3 +184,50 @@ def test_the_committed_recordings_hold_no_contact_tag(route):
         for attempt in json.loads(path.read_text())["attempts"]:
             for element in json.loads(attempt.get("body") or '{"elements": []}')["elements"]:
                 assert not [k for k in element.get("tags", {}) if record.SCRUBBED.search(k)], path
+
+
+def _probed(run: Path, places: list[dict]) -> Path:
+    """The run opened on route 1's track, its pass holding ``places``."""
+    manifest = json.loads((run / "manifest.json").read_text())
+    manifest["inputs"] = {"track": "input/single-day.gpx"}
+    manifest["documents"].append(
+        {"path": "places/places-001.json", "kind": "places", "discriminator": None, "number": 1}
+    )
+    (run / "manifest.json").write_text(json.dumps(manifest))
+    (run / "places/places-001.json").write_text(json.dumps({"places": places}))
+    return run
+
+
+ROUTE_1 = json.loads((REPO_ROOT / "tests/fixtures/probes/single-day.json").read_text())["probes"]
+
+
+def _place(probe: dict) -> dict:
+    return {
+        "name": probe["name"],
+        "category": probe["category"],
+        "at_km": probe["at_km"],
+        "tags": probe.get("tag") or {},
+    }
+
+
+def test_a_run_missing_a_probe_writes_nothing(tmp_path, capsys):
+    run = _probed(
+        _run(tmp_path, {"hit": ([{"outcome": "ok"}], {"elements": []})}),
+        [_place(p) for p in ROUTE_1[:-1]],
+    )
+    out = tmp_path / "out"
+
+    assert record.main([str(run), "--out", str(out)]) == 1
+    assert not out.exists()
+    assert "Świdnica" in capsys.readouterr().err
+
+    assert record.main([str(run), "--out", str(out), "--skip-probes"]) == 0
+    assert list(out.glob("*.json"))
+
+
+def test_a_run_holding_every_probe_is_recorded(tmp_path):
+    run = _probed(
+        _run(tmp_path, {"hit": ([{"outcome": "ok"}], {"elements": []})}),
+        [_place(p) for p in ROUTE_1],
+    )
+    assert record.main([str(run), "--out", str(tmp_path / "out")]) == 0

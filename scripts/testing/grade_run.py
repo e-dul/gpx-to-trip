@@ -631,6 +631,50 @@ def no_empty_stretch_unreported(run: Run, record: str) -> Outcome:
     )
 
 
+def source_minutes_cite_a_finding(run: Run, record: str) -> Outcome:
+    """A stop whose minutes are a source's cites a ``visit_minutes`` finding the run holds.
+
+    Reads the plan's stops at ``minutes_origin`` ``source`` and the run's merged
+    research (``workers/merged-candidates-v<N>.json``): one of the stop's
+    ``source_ids`` is among the ids of a candidate's ``claims.visit_minutes``
+    that has a value (D-90). Skipped where no stop's minutes are a source's,
+    on every run, since a live worker cannot be made to find a figure. Known
+    bad: a stop at ``source`` citing an id no finding holds.
+    """
+    name = "source_minutes_cite_a_finding"
+    found = run.plan()
+    if found is None:
+        return Outcome(name, "skip", "No plan.")
+    plan_path, plan = found
+    stops = [stop for _, stop in _stops(plan) if stop.get("minutes_origin") == "source"]
+    if not stops:
+        return Outcome(name, "skip", "No stop's minutes are a source's.", (plan_path,))
+    merged = [row["path"] for row in run.of_kind("merged-candidates")]
+    held: set[str] = set()
+    for path in merged:
+        for candidate in run.json(path).get("candidates") or []:
+            claim = (candidate.get("claims") or {}).get("visit_minutes") or {}
+            if claim.get("value") is not None:
+                held |= set(claim.get("source_ids") or [])
+    broken = [
+        f"{stop.get('name')} ({stop.get('duration_min')} min) cites "
+        f"{', '.join(stop.get('source_ids') or []) or 'no source'}"
+        for stop in stops
+        if not set(stop.get("source_ids") or []) & held
+    ]
+    reads = (plan_path, *merged)
+    if broken:
+        return Outcome(
+            name,
+            "fail",
+            "A source's minutes with no visit_minutes finding behind them: "
+            + "; ".join(broken)
+            + ".",
+            reads,
+        )
+    return Outcome(name, "pass", f"{len(stops)} stops at a source's minutes cite a finding.", reads)
+
+
 PROPERTIES: dict[str, Callable[[Run, str], Outcome]] = {
     function.__name__: function
     for function in (
@@ -643,6 +687,7 @@ PROPERTIES: dict[str, Callable[[Run, str], Outcome]] = {
         rider_turn_after_last_save,
         less_evidence_never_improves_the_verdict,
         no_empty_stretch_unreported,
+        source_minutes_cite_a_finding,
     )
 }
 
@@ -664,6 +709,13 @@ SCENARIO_KEYS = {
     "expect": dict,
     "labels": list,
     "baseline": str,
+    # L3, the smoke run (testing § 13).
+    "opening": str,
+    "date": str,
+    "rider": list,
+    "turns": list,
+    "stop": dict,
+    "probes": str,
 }
 REQUIRED = ("format", "id", "level", "record")
 
