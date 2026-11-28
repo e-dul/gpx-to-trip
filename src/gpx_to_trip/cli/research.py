@@ -38,7 +38,7 @@ from ..recorded import from_environment
 from ..research import PREFETCH, RANKING
 from ..result import Result
 from ..route import MAX_REPORTED_ITEMS
-from ..runs import document_read, open_run
+from ..runs import DocumentRead, Run, document_read, open_run
 from ..stages import merge_window_km
 from ..variants import proposal_pacing
 from .support import (
@@ -486,6 +486,8 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
         refs=list(args.ref or []),
         limit=MAX_REPORTED_ITEMS,
     )
+    topics = found.to_dict()
+    prefetch_state = _with_first_lines(run, read, topics)
     lookup = args.name is not None or bool(args.ref)
     message = (
         "; ".join(
@@ -506,9 +508,41 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
             "name": args.name,
             "refs": list(args.ref or []),
         },
-        **found.to_dict(),
+        "prefetch": prefetch_state,
+        **topics,
     }
     return Result.from_issues(QUERY_RANKING, message, data, [])
+
+
+def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> str:
+    """Each entry's prefetched ``first_line``, from the run's newest prefetch of this ranking.
+
+    §4.1's question names each candidate with its first line, and a run joined
+    the two by script from the prefetch's response. A prefetch of another
+    ranking is left out, as the briefs leave it out (D-79): its lines would
+    describe another candidate set. The line is a Wikipedia sentence or a
+    website's title, crowd_sourced or unknown, never an answer (D-29); None
+    where nothing was fetched for the entry. Returns the prefetch's state.
+    """
+    row = run.latest_document(PREFETCH)
+    if row is None:
+        return "not_run"
+    try:
+        prefetch = Prefetch.model_validate_json((run.path / str(row["path"])).read_text("utf-8"))
+    except (OSError, ValueError):
+        return "not_run"
+    ranking = str(read.row["path"]) if read.row else str(read.path)
+    if prefetch.ranking != ranking:
+        return "other_ranking"
+    # The fetches are in the prefetch's order, Wikipedia before a website.
+    lines: dict[str, str] = {}
+    for entry in prefetch.fetched:
+        if entry.ok and entry.first_line and entry.candidate_ref not in lines:
+            lines[entry.candidate_ref] = entry.first_line
+    for topic in found.get("topics", []):
+        for entry in topic.get("entries", []):
+            entry["first_line"] = lines.get(entry["ref"])
+    return "used"
 
 
 def add_subcommands(subparsers: Any) -> None:

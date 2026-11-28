@@ -1,0 +1,227 @@
+"""Worked examples of the drafts the agent writes, for ``schema --model <model> --example``.
+
+An example is the shape a writer copies; the schema is for a field it does not
+show. Without one, a run read each draft's schema in pieces, one filter script
+a call, eight to eleven calls a run. Each example is built from the models, so
+it cannot drift from what they accept, and a test holds every one to its
+model. Every place is a placeholder -- an ``Example`` name, an id below 100 --
+so nothing in one can be read as a place on a route.
+
+The request record's example is :func:`request.example_record` and the worker
+result's :func:`brief.example_result`, each beside the code that checks it.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Any
+
+from .models import (
+    BreakAdjustment,
+    DayJudgement,
+    OvernightArea,
+    RequestAmendment,
+    ResearchCandidate,
+    ResearchPlan,
+    ResearchTopic,
+    StageAdjustment,
+    StageSelection,
+    StopReading,
+    StopReadings,
+)
+
+__all__ = [
+    "PLAN_TOOL_FIELDS",
+    "example_day_judgement",
+    "example_plan",
+    "example_request_amendment",
+    "example_research_plan",
+    "example_stage_adjustment",
+    "example_stage_selection",
+    "example_stop_readings",
+]
+
+
+def example_stop_readings() -> dict[str, Any]:
+    """One reading of each shape: a named place, a kilometre, a town with a kind of place."""
+    readings = StopReadings(
+        readings=[
+            StopReading(
+                field="mandatory_stops",
+                line="lunch at Example Castle, an hour",
+                name="Example Castle",
+                category="attraction",
+                kind="meal",
+                minutes=60,
+            ),
+            StopReading(
+                field="mandatory_stops",
+                line="after 30 km a 15-minute break",
+                at_km=30,
+                kind="rest",
+                minutes=15,
+            ),
+            StopReading(
+                field="mandatory_stops",
+                line="a snack in Example Village",
+                settlement="Example Village",
+                category="supplies",
+                kind="food",
+            ),
+            StopReading(
+                field="mandatory_stops",
+                line="when the route finishes, 30 min to walk around Example Town",
+                settlement="Example Town",
+                at_km=64.7,
+                kind="attraction",
+                minutes=30,
+            ),
+        ]
+    )
+    return readings.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_stage_selection() -> dict[str, Any]:
+    """The variant chosen, why, and what each other variant gives up."""
+    selection = StageSelection(
+        variant_id="1d-preferred",
+        reason="One 64.7 km day under the rider's 80 km, every stop the rider's own.",
+        alternatives={
+            "1d-area-based": "The same day; with every stop named there is no area to present."
+        },
+    )
+    return selection.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_stage_adjustment() -> dict[str, Any]:
+    """One of each action, named by ``break_id`` as the stage responses' rows give it."""
+    adjustment = StageAdjustment(
+        adjustments=[
+            BreakAdjustment(
+                break_id="d1-meal-2.00h",
+                action="settle",
+                osm_type="node",
+                osm_id=21,
+                minutes=40,
+                reason="The rider asked to eat at the lake; the café is on the shore.",
+            ),
+            BreakAdjustment(
+                break_id="d1-rest-1.00h",
+                action="decline",
+                osm_type="way",
+                osm_id=22,
+                reason="A car park by the main road, nowhere to sit.",
+            ),
+            BreakAdjustment(
+                break_id="d1-rest-3.00h",
+                action="move",
+                at_km=52.5,
+                reason="To the top of the climb, three riding minutes on.",
+            ),
+        ]
+    )
+    return adjustment.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_research_plan() -> dict[str, Any]:
+    """One day, one topic per worker, a rider's candidate beside a planner's."""
+    plan = ResearchPlan(
+        day=1,
+        from_km=0,
+        to_km=64.7,
+        topics=[
+            ResearchTopic(
+                name="Historic places on the way",
+                worker="research-sights",
+                depth="deep",
+                claims=["identity", "access", "hours", "visit_minutes"],
+                candidates=[
+                    ResearchCandidate(
+                        osm_type="way",
+                        osm_id=31,
+                        selected_by="rider",
+                        note="The rider's own 30-min stop: is it open on the ride date?",
+                    ),
+                    ResearchCandidate(
+                        osm_type="node",
+                        osm_id=32,
+                        note="A pass-by sight, 5 min at most.",
+                    ),
+                ],
+            ),
+            ResearchTopic(
+                name="Food for the midday stop",
+                worker="research-services",
+                depth="shallow",
+                claims=["identity", "hours"],
+                candidates=[ResearchCandidate(osm_type="node", osm_id=33)],
+            ),
+        ],
+    )
+    return plan.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_day_judgement() -> dict[str, Any]:
+    """A day's judgement: what no tool calculates, about the world and never the rider."""
+    judgement = DayJudgement(
+        date=dt.date(2026, 6, 6),
+        assumptions=["The rider's 18 km/h average is taken to include the climbs."],
+        uncertainties=["Whether the café at Example Lake is open on 6 June: no source says."],
+        overnight=OvernightArea(
+            area="Example Town",
+            rationale="The day's end on the route, with places to stay mapped in town.",
+            at_km=64.7,
+        ),
+        boundary_reason="The route ends in Example Town.",
+        provisional=False,
+    )
+    return judgement.model_dump(mode="json", exclude_defaults=True)
+
+
+# The fields of a plan ``save-plan`` fills from the run, left out of the draft
+# the agent writes: the days and pacing from the selection, the request from
+# the record the plan answers, the sources from the run's registers.
+PLAN_TOOL_FIELDS = {"version", "created_at", "request", "days", "sources"}
+
+
+def example_plan() -> dict[str, Any]:
+    """The draft ``save-plan`` takes: the plan without the fields it fills from the run.
+
+    Not a whole ``Plan``, which requires its request: the draft carries none,
+    so a test validates it with the request ``save-plan`` would add.
+    """
+    return {
+        "title": "Example Town to Example Lake, Saturday 6 June 2026",
+        "assumptions": ["Time zone Europe/Warsaw: the route is in Poland, the rider named none."],
+        "open_questions": [],
+        "verification_tasks": [
+            "Check the weather forecast for Saturday 6 June 2026.",
+            "Example Castle: confirm its June hours on the operator's page.",
+        ],
+    }
+
+
+def example_request_amendment() -> dict[str, Any]:
+    """A correction to the request record's example: a new stop line, a changed speed.
+
+    A list field takes its whole new value, ``rider`` only the key that changes,
+    and each changed value carries its words. A test applies it to
+    :func:`request.example_record` with ``save-request --amend``'s rules.
+    """
+    amendment = RequestAmendment(
+        request={
+            "rider": {"avg_speed_kmh": 16},
+            "mandatory_stops": [
+                "lunch in Example Village, about 40 min",
+                "20 min at Example Lake",
+                "10 min at Example Castle, outside only",
+            ],
+        },
+        quotes={
+            "mandatory_stops": {
+                "10 min at Example Castle, outside only": ["add the castle, 10 min outside"]
+            }
+        },
+        stated={"rider.avg_speed_kmh": "I'm slower on hills, say 16 km/h"},
+    )
+    return amendment.model_dump(mode="json", exclude_defaults=True)

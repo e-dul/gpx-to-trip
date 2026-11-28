@@ -136,6 +136,27 @@ the mechanism and the layout, not that the content is covered.
   coordinator. Open: whether the run should still keep the draft as a
   document, since today the file is what a reader of the run sees.
 
+## From slice 9e's intermediate report (2026-11-28)
+
+Slice 9e item 5 writes the report's figures from the plan (package 0.34.0).
+Read against route 1's hand-written `report-v1.md` (owner, 2026-11-28: good
+enough for now), it loses four things this slice's version should consider:
+
+- **Facts in the stop table.** The hand-written note column carried each
+  stop's findings ("open 10:00–17:00 Nov–Mar, inside by guided tour only");
+  code writes the research verdict and tiers only, so the facts sit in the
+  checklist and the uncertainties. A claim's value per stop from the merged
+  research would bring them back without prose.
+- **Checklist items the plan lacks.** Food and water from the start, lights,
+  a restaurant to pick: the coordinator added them to the report, not to the
+  plan's `verification_tasks`, which code now writes alone (RP-2). Accepted
+  for now (owner, 2026-11-28).
+- **The register's depth.** Discovery's queries with radius and count, the
+  prefetch sources the plan does not cite, the workers' spend: item 5 lists
+  the plan's cited sources with the attribution (RP-1).
+- **Bare names.** "Pałac" stands where the coordinator wrote "Krzyżowa —
+  palace and Berlin Wall fragment" (RP-6).
+
 ## From slice 9d (2026-11-27)
 
 ### The report's inputs have no query command (slice 9d #14)

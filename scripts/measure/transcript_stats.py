@@ -151,6 +151,8 @@ class AgentStats:
     first_call: FirstCall | None = None
     # Each turn's output tokens, in turn order.
     outputs: list[int] = field(default_factory=list)
+    # Each turn's context (input, cache read and cache write), in turn order.
+    contexts: list[int] = field(default_factory=list)
     # Each turn's model seconds, in turn order: the gaps `_timed` counts as model time.
     turn_model_s: list[float] = field(default_factory=list)
     # The first user message's text: a worker's brief line, the rider's words.
@@ -482,6 +484,7 @@ def agent_stats(
         for u in usage_of.values()
     ]
     stats.outputs = [u.get("output_tokens", 0) for u in usage_of.values()]
+    stats.contexts = contexts
     stats.prompt = next(
         (
             e["message"]["content"]
@@ -504,6 +507,36 @@ def agent_stats(
     before = entries[start : first_turn_at if first_turn_at is not None else start]
     stats.first_call = _first_call(before, contexts, stats.calls, agent_type)
     return stats
+
+
+# What names the report in a call: its command or one of its versions.
+REPORT_MARKS = ("save-report", "report-v")
+
+
+def report_window(stats: AgentStats) -> dict[str, int] | None:
+    """The turns spent on the report: from the first call naming it to the last.
+
+    A call names the report where its summary or a path holds ``save-report``
+    or a ``report-v<N>.md``: the save, the read of its markers, each edit and
+    the check that none is left. The turns between are counted whole, so a
+    projection of the plan for the report's prose is in the window. None where
+    no call names the report, a run that never wrote one.
+    """
+    turns = [
+        call.turn
+        for call in stats.calls
+        if call.turn is not None
+        and any(mark in text for mark in REPORT_MARKS for text in (call.summary, *call.paths))
+    ]
+    if not turns:
+        return None
+    first, last = min(turns), max(turns)
+    return {
+        "first_turn": first,
+        "turns": last - first + 1,
+        "output_tokens": sum(stats.outputs[first - 1 : last]),
+        "context_tokens": sum(stats.contexts[first - 1 : last]),
+    }
 
 
 def _started(transcript: Path) -> str:
@@ -938,7 +971,7 @@ def to_json(all_stats: list[AgentStats]) -> str:
                 **{
                     k: v
                     for k, v in asdict(stats).items()
-                    if k not in ("calls", "prompt", "outputs", "turn_model_s")
+                    if k not in ("calls", "prompt", "outputs", "contexts", "turn_model_s")
                 },
                 "by_class": [
                     {"class": k, "calls": c, "bytes": b, "seconds": seconds_by_class(stats).get(k)}

@@ -143,6 +143,7 @@ def session_figures(transcript: Path, run_id: str) -> tuple[dict[str, Any], list
                 k: {"calls": c, "bytes": b, "seconds": round(timed.get(k, 0.0), 1)}
                 for k, c, b in sorted(transcript_stats.by_class(stats))
             },
+            "report": transcript_stats.report_window(stats),
             "first_call": None
             if first is None
             else {

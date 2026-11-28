@@ -153,13 +153,16 @@ options:
   --model {candidate,candidate-finding,candidate-ranking,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
                         Which model to describe.
   --example             Print a small valid document of the model instead of its schema, built
-                        from the models: request-record, worker-result. Copy its shape, never its
-                        places, which are placeholders.
+                        from the models: day-judgement, plan, request-amendment, request-record,
+                        research-plan, stage-adjustment, stage-selection, stop-readings, worker-
+                        result. Copy its shape, never its places, which are placeholders.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -195,10 +198,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log, and goes unrecorded when omitted.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -260,10 +265,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -296,10 +303,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -327,10 +336,11 @@ options:
   --run RUN          Path to a run directory created by new-run. The call is recorded in the run's
                      event log.
   --field PATH       Print only these paths of the response's data, repeatable: a dotted path
-                     relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                     unchanged -- status, command, message and issues are all still there -- and
-                     the run records the call, not the view. A path that does not resolve is an
-                     error, so a mistyped field cannot read as a missing figure.
+                     relative to data, with list indexes, as in stops.0.at_km, or * for every item
+                     of a list, as in days.*.stops.*.name, which gives a list per list. The
+                     envelope is unchanged -- status, command, message and issues are all still
+                     there -- and the run records the call, not the view. A path that does not
+                     resolve is an error, so a mistyped field cannot read as a missing figure.
 ```
 <!-- /help -->
 
@@ -357,10 +367,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -389,10 +401,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -423,10 +437,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -449,7 +465,8 @@ options:
   --run RUN     Path to a run directory created by new-run. The call is recorded in the run's
                 event log.
   --field PATH  Print only these paths of the response's data, repeatable: a dotted path relative
-                to data, with list indexes, as in stops.0.at_km. The envelope is unchanged --
+                to data, with list indexes, as in stops.0.at_km, or * for every item of a list, as
+                in days.*.stops.*.name, which gives a list per list. The envelope is unchanged --
                 status, command, message and issues are all still there -- and the run records the
                 call, not the view. A path that does not resolve is an error, so a mistyped field
                 cannot read as a missing figure.
@@ -475,7 +492,8 @@ options:
   --run RUN     Path to a run directory created by new-run. The call is recorded in the run's
                 event log.
   --field PATH  Print only these paths of the response's data, repeatable: a dotted path relative
-                to data, with list indexes, as in stops.0.at_km. The envelope is unchanged --
+                to data, with list indexes, as in stops.0.at_km, or * for every item of a list, as
+                in days.*.stops.*.name, which gives a list per list. The envelope is unchanged --
                 status, command, message and issues are all still there -- and the run records the
                 call, not the view. A path that does not resolve is an error, so a mistyped field
                 cannot read as a missing figure.
@@ -499,10 +517,11 @@ options:
   --run RUN         Path to a run directory created by new-run. The call is recorded in the run's
                     event log.
   --field PATH      Print only these paths of the response's data, repeatable: a dotted path
-                    relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                    unchanged -- status, command, message and issues are all still there -- and
-                    the run records the call, not the view. A path that does not resolve is an
-                    error, so a mistyped field cannot read as a missing figure.
+                    relative to data, with list indexes, as in stops.0.at_km, or * for every item
+                    of a list, as in days.*.stops.*.name, which gives a list per list. The
+                    envelope is unchanged -- status, command, message and issues are all still
+                    there -- and the run records the call, not the view. A path that does not
+                    resolve is an error, so a mistyped field cannot read as a missing figure.
 ```
 <!-- /help -->
 
@@ -528,10 +547,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -561,10 +582,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -588,10 +611,11 @@ options:
   --run RUN          Path to a run directory created by new-run. The call is recorded in the run's
                      event log.
   --field PATH       Print only these paths of the response's data, repeatable: a dotted path
-                     relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                     unchanged -- status, command, message and issues are all still there -- and
-                     the run records the call, not the view. A path that does not resolve is an
-                     error, so a mistyped field cannot read as a missing figure.
+                     relative to data, with list indexes, as in stops.0.at_km, or * for every item
+                     of a list, as in days.*.stops.*.name, which gives a list per list. The
+                     envelope is unchanged -- status, command, message and issues are all still
+                     there -- and the run records the call, not the view. A path that does not
+                     resolve is an error, so a mistyped field cannot read as a missing figure.
 ```
 <!-- /help -->
 
@@ -628,10 +652,12 @@ options:
                         workers get the same references as starting points and open them within
                         their quotas. Each brief records which.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -655,10 +681,11 @@ options:
   --run RUN        Path to a run directory created by new-run. The result is saved inside it and
                    the call is recorded in its event log.
   --field PATH     Print only these paths of the response's data, repeatable: a dotted path
-                   relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                   unchanged -- status, command, message and issues are all still there -- and the
-                   run records the call, not the view. A path that does not resolve is an error,
-                   so a mistyped field cannot read as a missing figure.
+                   relative to data, with list indexes, as in stops.0.at_km, or * for every item
+                   of a list, as in days.*.stops.*.name, which gives a list per list. The envelope
+                   is unchanged -- status, command, message and issues are all still there -- and
+                   the run records the call, not the view. A path that does not resolve is an
+                   error, so a mistyped field cannot read as a missing figure.
 ```
 <!-- /help -->
 
@@ -683,10 +710,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The merged list is saved
                         inside it and the call is recorded in its event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -712,10 +741,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -750,10 +781,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The plan is saved inside it
                         and the call is recorded in its event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -790,10 +823,12 @@ options:
                         can be checked, and those checks report themselves unverifiable rather
                         than passing.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -812,7 +847,8 @@ options:
   --run RUN     Path to a run directory created by new-run. The call is recorded in the run's
                 event log.
   --field PATH  Print only these paths of the response's data, repeatable: a dotted path relative
-                to data, with list indexes, as in stops.0.at_km. The envelope is unchanged --
+                to data, with list indexes, as in stops.0.at_km, or * for every item of a list, as
+                in days.*.stops.*.name, which gives a list per list. The envelope is unchanged --
                 status, command, message and issues are all still there -- and the run records the
                 call, not the view. A path that does not resolve is an error, so a mistyped field
                 cannot read as a missing figure.
@@ -848,10 +884,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -873,10 +911,11 @@ options:
   --track TRACK        Path to the GPX track.
   --runs-dir RUNS_DIR
   --field PATH         Print only these paths of the response's data, repeatable: a dotted path
-                       relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                       unchanged -- status, command, message and issues are all still there -- and
-                       the run records the call, not the view. A path that does not resolve is an
-                       error, so a mistyped field cannot read as a missing figure.
+                       relative to data, with list indexes, as in stops.0.at_km, or * for every
+                       item of a list, as in days.*.stops.*.name, which gives a list per list. The
+                       envelope is unchanged -- status, command, message and issues are all still
+                       there -- and the run records the call, not the view. A path that does not
+                       resolve is an error, so a mistyped field cannot read as a missing figure.
 ```
 <!-- /help -->
 
@@ -902,7 +941,8 @@ options:
   --run RUN     Path to a run directory created by new-run. The call is recorded in the run's
                 event log.
   --field PATH  Print only these paths of the response's data, repeatable: a dotted path relative
-                to data, with list indexes, as in stops.0.at_km. The envelope is unchanged --
+                to data, with list indexes, as in stops.0.at_km, or * for every item of a list, as
+                in days.*.stops.*.name, which gives a list per list. The envelope is unchanged --
                 status, command, message and issues are all still there -- and the run records the
                 call, not the view. A path that does not resolve is an error, so a mistyped field
                 cannot read as a missing figure.
@@ -931,10 +971,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 
@@ -955,10 +997,12 @@ options:
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km. The envelope is
-                        unchanged -- status, command, message and issues are all still there --
-                        and the run records the call, not the view. A path that does not resolve
-                        is an error, so a mistyped field cannot read as a missing figure.
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
 ```
 <!-- /help -->
 

@@ -120,9 +120,10 @@ first one did. Say which round the validated plan comes from.
   to the project — a check code, a requirement id, a path — appears in the
   report.
 
-What each section carries is stated once, in the template's own markers,
-written into the report's file with its sections; this step states
-the obligations and the template the detail. Three of them have cost a run a
+What each section carries is stated once, by the template: written from the
+plan where a document holds it, and otherwise in the template's own markers,
+written into the report's file with its sections; this step states the
+obligations and the template the detail. Three of them have cost a run a
 wrong figure or a misread plan, and are why the template says what it says:
 
 - **A class is assigned where the value arises**, not at report time: a bare

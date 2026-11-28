@@ -515,3 +515,45 @@ def test_a_call_its_hook_refused_is_marked(tmp_path):
     stats = stats_module.session_stats(transcript)[0]
     # Only the error the hook wrote: a failed fetch ran, and text alone is no refusal.
     assert [c.refused for c in stats.calls] == [True, False, False]
+
+
+def test_the_report_window_runs_from_the_first_call_naming_the_report_to_the_last(tmp_path):
+    transcript = tmp_path / "report.jsonl"
+    run = f"runs/{RUN}"
+    _write(
+        transcript,
+        [
+            _assistant(
+                "m0", [("u0", "Bash", {"command": f"gpx-to-trip new-run --run {run}"})], 100, 5
+            ),
+            _results(("u0", "ok")),
+            _assistant(
+                "m1", [("u1", "Bash", {"command": f"gpx-to-trip save-report --run {run}"})], 200, 7
+            ),
+            _results(("u1", "ok")),
+            # A projection of the plan for the prose: inside the window.
+            _assistant(
+                "m2", [("u2", "Bash", {"command": f"python3 -c 'print(1)' {run}"})], 300, 11
+            ),
+            _results(("u2", "1")),
+            _assistant("m3", [("u3", "Edit", {"file_path": f"/repo/{run}/report-v1.md"})], 400, 13),
+            _results(("u3", "ok")),
+            _assistant(
+                "m4", [("u4", "Bash", {"command": f"gpx-to-trip close-run --run {run}"})], 500, 17
+            ),
+            _results(("u4", "ok")),
+        ],
+    )
+    (coordinator,) = stats_module.session_stats(transcript)
+
+    assert stats_module.report_window(coordinator) == {
+        "first_turn": 2,
+        "turns": 3,
+        "output_tokens": 7 + 11 + 13,
+        "context_tokens": 200 + 300 + 400,
+    }
+
+
+def test_a_session_that_never_names_the_report_has_no_window(tmp_path):
+    coordinator, _ = stats_module.session_stats(_session(tmp_path))
+    assert stats_module.report_window(coordinator) is None

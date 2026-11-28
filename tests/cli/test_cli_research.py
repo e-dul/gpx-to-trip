@@ -581,6 +581,31 @@ def test_query_ranking_pages_the_order_and_refuses_an_unknown_topic(
     assert "unknown_topic" in _issue_codes(envelope)
 
 
+def test_query_ranking_carries_the_prefetched_first_line_of_its_own_ranking_only(
+    capsys, tmp_path, offline_fetch
+):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
+    assert envelope["data"]["prefetch"] == "not_run"
+    assert "first_line" not in envelope["data"]["topics"][0]["entries"][0]
+
+    _run(capsys, "prefetch-references", "--run", run)
+    _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
+
+    assert envelope["data"]["prefetch"] == "used"
+    lines = {e["ref"]: e["first_line"] for e in envelope["data"]["topics"][0]["entries"]}
+    # §4.1's question needs the line beside the name; nothing fetched is None.
+    assert lines["node/11"] == "Zamek is a ruined castle."
+    assert lines["node/12"] is None
+
+    # Re-ranked after the prefetch: its lines describe another candidate set.
+    _run(capsys, "rank-candidates", "--run", run)
+    _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
+    assert envelope["data"]["prefetch"] == "other_ranking"
+    assert "first_line" not in envelope["data"]["topics"][0]["entries"][0]
+
+
 def test_query_ranking_without_a_ranking_is_refused(capsys, tmp_path):
     run = _run_with_places(capsys, tmp_path)
 

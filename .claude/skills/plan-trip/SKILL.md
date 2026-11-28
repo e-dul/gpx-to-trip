@@ -41,6 +41,18 @@ refusal and run the step again. Research is guarded by the tools as well:
 answers (`research_topic_unanswered`), and `adjust-variant` refuses research
 planned and not merged (`research_not_merged`) (D-71).
 
+**A draft is a file you write with the Write tool**, then a call of its own
+runs the command on its path. Never `cat`, a heredoc or a redirect in the
+command's call: a malformed one waits on input that never comes and holds the
+call two minutes. **Copy a draft's shape from `schema --model <model>
+--example`**, which every draft below has; read `schema --model <model>` only
+for a field the example does not show.
+
+**Read a response's rows with `--field`**, never a filter script: a `*` step
+takes every item of a list, so `propose-stages` with `--field
+'variants.0.days.*.stops.*.name' --field 'variants.0.days.*.stops.*.arrival'`
+gives the first variant's stop names and arrivals, a list per day, in one call.
+
 Prefix each with `uv run`. If `uv` is missing,
 `export PATH="$HOME/.local/bin:$PATH"`.
 
@@ -103,7 +115,8 @@ the version adds (`propose-stages` refuses a multi-day request whose pass has
 no `overnight`, `overnight_not_searched`).
 
 Each change they ask for is another `save-request`, with `--amend` and only
-the changed fields and their words, so the run holds the
+the changed fields and their words (`schema --model request-amendment
+--example`), so the run holds the
 version they corrected and the one it replaced. A `locked_decisions` line is
 carried verbatim into every later version, unless the rider gives it up: then
 it goes into `released` with their words. A version that drops a lock any
@@ -251,14 +264,16 @@ uv run gpx-to-trip append-note --run <run> --phase discovery --text "..."
 Every `mandatory_stops` line, and every `locked_decisions` line that names a
 place or a position, is read here — and only read: matching is the tool's, and
 nothing is planned yet. Write `<run>/stops/readings.json` (`schema --model
-stop-readings`): one reading per line, the line **quoted verbatim**, beside
+stop-readings --example`): one reading per line, the line **quoted verbatim**, beside
 what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
 one**, or where the line names the route's start or end ("starting in
 Bardo", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would
 not say whose — a `category` from discovery's names where the words name a kind of
-place, the `kind` of stop (`meal` only for a meal, which with no minutes
-takes a meal's length; a snack is `food`, D-90), and `minutes` where the line
+place, the `kind` of stop, one of `attraction`, `food`, `water`, `resupply`,
+`rest`, `meal` and `other` (`meal` only for a meal, which with no minutes
+takes a meal's length; a snack is `food`, a shop `resupply`, a visit
+`attraction`, D-90), and `minutes` where the line
 states a length — with `minutes_source_ids` only where the figure is a source's the rider took
 (step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
 A town the line names is its own field, `settlement`, never part of `name`:
@@ -341,7 +356,7 @@ uv run gpx-to-trip propose-stages --run <run>
   Take it to the rider; a changed limit or day count is a new request version
   (`save-request`) and this call again. Never build on a violating variant.
 - **Choose**, and record why: write `<run>/stages/selection-draft.json`
-  (`schema --model stage-selection`) with the `variant_id`, your `reason`, and
+  (`schema --model stage-selection --example`) with the `variant_id`, your `reason`, and
   per other variant what it gives up, then
 
   ```bash
@@ -360,7 +375,7 @@ without a word). Judgement; nothing checks it.
 - **What research spends on** (D-67), from step 5a's ranking and prefetch
   (run them first). Show the counts per category the ranking left, then the
   names you would take from its top, each with its prefetched `first_line`
-  labelled *Wikipedia*, the claims it would settle and each claim's lead or
+  (`query-ranking` carries it once the prefetch is done) labelled *Wikipedia*, the claims it would settle and each claim's lead or
   *no lead*. For the services, name the ranking's `meal` and `sole_backup`
   entries — the places research would check — and put each `readings` entry
   with `reading: supplies_gap` as its question ("km 5–50 has no shop; carry
@@ -443,7 +458,7 @@ up to a minute — and ask §4.1's question meanwhile; `save-research-plan`
 comes only once it has finished, or the briefs go out without its summaries
 (`prefetch: not_run`). Re-ranking after it leaves them out too
 (`research_prefetch_other_ranking`): prefetch again. Select from the ranking
-and write the distribution (`schema --model research-plan`):
+and write the distribution (`schema --model research-plan --example`):
 
 ```bash
 uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
@@ -581,7 +596,7 @@ than the stop: put it to the rider; their yes keeps it with the time counted.
   more of what the break needs; the response's `readings` lists the ones to act
   on.
 - **Three adjustments, the whole set each time** — write
-  `<run>/stages/adjustment-draft.json` (`schema --model stage-adjustment`):
+  `<run>/stages/adjustment-draft.json` (`schema --model stage-adjustment --example`):
   `decline` a place, and the break is placed again without it; `settle` a
   break — a place, an area, a researched visit — to a discovered place by its
   `osm_type` and `osm_id`; `move` a break to `at_km`, within 15 riding minutes
@@ -650,12 +665,12 @@ uv run gpx-to-trip save-plan <draft.json> \
   `adjust-variant` against the current selection and save again, or tell the
   rider it was dropped.
 - **The draft carries no `days`, `request` or discovery and worker
-  `sources`**: the days come from the run's selection and its adjustment, the
+  `sources`** (`schema --model plan --example`): the days come from the run's selection and its adjustment, the
   request from the record the plan answers, and every source a day cites or a
   worker marked `conflicting` from the run's registers (`sources_filled`). `title` is yours; a source no
   register holds is yours to add, or `source_ids_resolve` fails.
 - **One judgement per day, in riding order, or none** (`schema --model
-  day-judgement`), written inside the run as `plans/day-<n>-judgement.json`.
+  day-judgement --example`), written inside the run as `plans/day-<n>-judgement.json`.
   It cannot clear a day the variant marked provisional: an unresolved line is
   the reason, and it stays named.
 - **`boundary_reason`** for every day more than a kilometre from the preferred
@@ -710,32 +725,24 @@ uv run gpx-to-trip save-report --run <run>
 current plan version (D-93). Exported distances differ slightly from those
 requested (D-07).
 
-`save-report` assigns `report-v<N>.md`, writes the experimental-use notice
-verbatim, the sections §9 requires, and a header naming the plan version and
-the documents that version was built from. **Edit that file in place**: the
-prose is yours, the structure is not, and the notice is not yours to retype or
-reword. The *Backups between stops* section is written whole from the
-plan's `backups` (D-88): it has no marker, and a backup is not a stop to add.
-So is *Verified and leads*, each researched stop marked by the verdict
-`claims_verified_or_leads` reads (D-29): carry a lead in the prose as one.
+`save-report` assigns `report-v<N>.md` and writes it from the saved plan:
+the experimental-use notice, a header naming the plan version, each day's
+figures and stop table (arrivals buffer-free, the buffer stated once, sun
+times, the provenance legend), the backups, the verified-or-lead marks, the
+plan's assumptions, open questions and uncertainties, the sources it cites,
+and the checklist from its `verification_tasks`. **None of it is yours to
+retype, reword or recompute** (D-13): a figure in it that is wrong is a plan
+to correct and save again, then `save-report` again.
 
-**Each section's `TO WRITE` marker states what that section has to carry.**
-Read them in the file rather than from here; they are the requirement, and
-nothing about the report's contents is restated in this skill. Replace every
-marker — a section left with one is a part of the report that was expected and
-is missing.
+**Two `TO WRITE` markers are left, for the prose no document holds**: why the
+plan is what it is, under the stop table, and what was left out, under the
+assumptions. Each says what it asks; replace both by editing the file in
+place, with the Edit tool, in one call. Refer to a figure above, never retype
+one. A check before riding or an assumption the plan lacks goes into the
+plan's draft and `save-plan` before the report, not into the prose.
 
-**Every time published for a point inside the day is buffer-free** (procedure
-§9): read each stop's `arrival` from the plan, never estimate one. A day's end
-is `end_arrival` without the buffer, `finish_time` and `day_end_time` with it.
-The buffer's meaning is said only on a day whose `spare_time` outcome is
-`suggest` (D-68).
-
-**Sun times come from the plan, weather from nowhere yet.** Each day's
-`schedule.daylight` holds sunrise, sunset and civil dusk (D-75): quote those,
-with their method, and a day's `finish_after_dusk` as D-75's hint. Where it is
-`known: false`, say why and name no time. Weather is not checked (procedure
-§ V1 boundaries): one verification task, "check the forecast for <date>".
+Weather is not checked (procedure § V1 boundaries): the plan's verification
+tasks carry "check the forecast for <date>".
 
 ### 10. Ask the rider, then close the run — §10
 

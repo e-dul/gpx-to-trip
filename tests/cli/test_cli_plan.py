@@ -235,11 +235,14 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert "Plan version: 1 (`plans/plan-v1.json`)" in written
     assert REQUIRED_NOTICE.splitlines()[0] in written
     assert written.count("TO WRITE") == envelope["data"]["markers"]
-    # Each marker states what that section has to carry, so the requirement is
-    # in the file rather than in the instructions the run was given.
-    assert "docs/trip-planning/source-records.md" in written
-    assert "buffer-free" in written
-    assert "crowd_sourced by construction" in written
+    # The plan's sections are written from it: only the prose no document
+    # holds is left, two markers, each asking for it.
+    assert envelope["data"]["markers"] == 2
+    assert "### Day 1" in written and "### Day 2" in written
+    assert "never retype or recompute" in written
+    assert "Map data © OpenStreetMap contributors" in written
+    body = written.split("## Notice", 1)[1]
+    assert "docs/" not in body and "plans/" not in body
     # A second report is a revision, and says what it supersedes.
     _, second = _run(capsys, "save-report", "--run", run)
     assert second["data"]["version"] == 2

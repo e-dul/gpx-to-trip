@@ -37,7 +37,9 @@ from .models import (
     Derivation,
     RequestAmendment,
     RequestRecord,
+    RiderFacts,
     RiderPreferences,
+    SpareTimeTaken,
     TripRequest,
     candidate_id,
     list_items,
@@ -961,25 +963,46 @@ def example_record() -> dict[str, Any]:
             default_start_time=dt.time(9, 0),
             time_zone="Europe/Warsaw",
             limits=DailyLimits(preferred_distance_km=80, max_day_duration_h=8),
+            rider=RiderFacts(avg_speed_kmh=18),
             preferences=RiderPreferences(
-                interests=["castles would be nice"], interest_categories=["attraction"]
+                interests=["castles would be nice"],
+                interest_categories=["attraction"],
+                stop_preferences=["short looks from outside, 5 min at most"],
             ),
-            mandatory_stops=["lunch in Example Village, about 40 min"],
+            mandatory_stops=[
+                "lunch in Example Village, about 40 min",
+                "20 min at Example Lake",
+            ],
+            spare_time_taken=[
+                SpareTimeTaken(
+                    day=1,
+                    minutes=20,
+                    stated="yes, 20 min at the lake",
+                    lines=["20 min at Example Lake"],
+                )
+            ],
+            notes="Carries food until Example Village: 'I have food until lunch'.",
         ),
         quotes={
             "mandatory_stops": {
                 "lunch in Example Village, about 40 min": [
                     "lunch in Example Village, 40 minutes or so"
-                ]
+                ],
+                "20 min at Example Lake": ["yes, 20 min at the lake"],
             },
             "preferences.interests": {"castles would be nice": ["castles would be nice"]},
+            "preferences.stop_preferences": {
+                "short looks from outside, 5 min at most": ["just a quick look, 5 min max"]
+            },
         },
         stated={
             "start_date": "Saturday 6 June",
             "days": "a day ride",
             "default_start_time": "starting around 9:00",
             "limits.preferred_distance_km": "about 80 km",
+            "rider.avg_speed_kmh": "I average 18 km/h",
             "preferences.interest_categories": "castles would be nice",
+            "notes": "I have food until lunch",
         },
         assumed={"time_zone": "The route is in Poland; the rider named no zone."},
         derived={

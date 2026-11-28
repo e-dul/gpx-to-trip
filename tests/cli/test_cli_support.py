@@ -32,6 +32,24 @@ def test_project_reads_dotted_paths_with_list_indexes():
     }
 
 
+def test_project_maps_a_wildcard_over_every_item_of_a_list():
+    data = {"days": [{"stops": [{"name": "A"}, {"name": "B"}]}, {"stops": [{"name": "C"}]}]}
+    assert project(data, ["days.*.stops.*.name", "days.0.stops.*.name"]) == {
+        "days.*.stops.*.name": [["A", "B"], ["C"]],
+        "days.0.stops.*.name": ["A", "B"],
+    }
+    assert project({"stops": []}, ["stops.*.name"]) == {"stops.*.name": []}
+
+
+def test_project_refuses_a_wildcard_with_an_item_that_does_not_resolve():
+    # One stop without the field is an error, never a gap in the list.
+    with pytest.raises(FieldPathError, match="'stops.\\*.name' is not a field"):
+        project({"stops": [{"name": "A"}, {"at_km": 1}]}, ["stops.*.name"])
+    # * maps over a list only: on an object it is a field name like any other.
+    with pytest.raises(FieldPathError, match="'day.\\*' is not a field"):
+        project({"day": {"n": 2}}, ["day.*"])
+
+
 def test_project_keeps_a_value_that_is_none():
     # An unknown figure resolves to None; only a missing field is an error.
     assert project({"ascent_m": None}, ["ascent_m"]) == {"ascent_m": None}

@@ -98,6 +98,10 @@ refused brief. If a brief tells you to run something, it is wrong — say so in
   another brief is refused.
 - `candidates` — only places you actually established something about, each
   carrying `source_ids` for what you established and its `claims` (below).
+- `kind` on each candidate — what a stop there is for, one of `attraction`,
+  `food`, `water`, `resupply`, `rest`, `meal` and `other`: a shop is
+  `resupply`, a café or restaurant `food`, a sight `attraction`. Any other
+  word is refused and nothing is saved.
 - `osm_type` and `osm_id` on each candidate — **the brief's `ref` split at
   its slash, never typed from memory.** This is what joins your finding back to the place
   discovery positioned, and it is checked: a reference the run never discovered
@@ -142,8 +146,11 @@ leave out reads as nobody having asked.
 | `not_found` | You looked and nothing said. The only status that cites nothing. |
 | `not_applicable` | The claim does not apply: no hours apply to a park, a ruin seen from the road, a place open without limit. |
 
-`confirmed` and `lead` state their `value`: minutes as a number for
-`visit_minutes`, a list for `visit_forms`, one line for every other claim.
+`confirmed` and `lead` state their `value`: minutes as a bare number for
+`visit_minutes` (`45`, never `"45 min"` or a sentence), a list for
+`visit_forms`, one line of at most 300 characters for every other claim. A
+value of another shape is refused and nothing is saved; what does not fit
+goes in the candidate's `notes`.
 Every status but `not_found` cites its `source_ids`.
 
 **The bar.** `hours`, `access` and `water_available` are `confirmed` only by a

@@ -8,6 +8,15 @@ from pathlib import Path
 from typing import Any
 
 from ..brief import example_result
+from ..examples import (
+    example_day_judgement,
+    example_plan,
+    example_request_amendment,
+    example_research_plan,
+    example_stage_adjustment,
+    example_stage_selection,
+    example_stop_readings,
+)
 from ..geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 from ..gpx_io import load_track
 from ..models import MODELS
@@ -24,8 +33,23 @@ __all__ = ["add_subcommands"]
 # test to the command that saves it. An example is the shape a writer copies;
 # the schema is for a field the example does not show.
 EXAMPLES: dict[str, Callable[[], dict[str, Any]]] = {
+    "day-judgement": example_day_judgement,
+    "plan": example_plan,
+    "request-amendment": example_request_amendment,
     "request-record": example_record,
+    "research-plan": example_research_plan,
+    "stage-adjustment": example_stage_adjustment,
+    "stage-selection": example_stage_selection,
+    "stop-readings": example_stop_readings,
     "worker-result": example_result,
+}
+
+# Where an example is not the whole model: the draft a command completes.
+EXAMPLE_VALIDITY = {
+    "plan": (
+        "the draft save-plan takes: it fills the days, the request and the run's sources, "
+        "so the draft carries none of them"
+    ),
 }
 
 
@@ -65,9 +89,10 @@ def _handle_schema(args: argparse.Namespace) -> Result:
                 f"{', '.join(sorted(EXAMPLES))}.",
                 detail={"models_with_example": sorted(EXAMPLES)},
             )
+        validity = EXAMPLE_VALIDITY.get(args.model, "valid as it stands")
         return Result.ok(
             "schema",
-            f"An example {model.__name__}, valid as it stands. Copy its shape, never its "
+            f"An example {model.__name__}, {validity}. Copy its shape, never its "
             "places: they are placeholders.",
             {"model": args.model, "class": model.__name__, "example": build()},
         )

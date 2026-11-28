@@ -248,6 +248,9 @@ for each item of a list.
 | `/session/agents/<agent>/by_class/<class>/calls` | those calls by what they were: `tool <command>` (` (piped)` where its output went through a pipe), `read: run file`, `read: runtime document` (`.claude/`, `docs/trip-planning/`), `read: code`, `read: development document`, `web`, `edit`, `write`, `other` (a shell call naming none of these), or the tool's own name |
 | `/session/agents/<agent>/by_class/<class>/bytes` | their results' bytes |
 | `/session/agents/<agent>/by_class/<class>/seconds` | their share of `tool_s`: calls of one turn are taken to run in order, each from the previous result to its own |
+| `/session/agents/<agent>/report` | the turns spent on the report, from the first call naming `save-report` or a `report-v<N>.md` to the last, the turns between counted whole; null where no call names it |
+| `/session/agents/<agent>/report/first_turn`, `turns` | where the window starts and how many turns it holds |
+| `/session/agents/<agent>/report/output_tokens`, `context_tokens` | the window's output, and its context summed over its turns (input, cache read and cache write) |
 | `/session/agents/<agent>/first_call/context_tokens` | the same as `first_context_tokens` |
 | `/session/agents/<agent>/first_call/sources/<source>/bytes` | what one source put into the first turn: `development instructions`, the `CLAUDE.md` text as the harness rendered it (0 for a worker, which omits it); `skill`, `SKILL.md`'s body for the coordinator, the agent definition for a worker; `message`, the rider's words (a `/plan-trip` call's arguments) or the worker's prompt line; null for `harness`, and where a source was not found |
 | `/session/agents/<agent>/first_call/sources/<source>/tokens` | bytes / 4, rounded; for `harness`, the first turn's context less the others' tokens: the system prompt, tool definitions and listings |

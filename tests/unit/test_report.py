@@ -252,3 +252,198 @@ def test_the_backups_say_a_failed_category_is_unknown_not_none():
 
     assert any("food" in line and "unknown" in line for line in backup_lines(plan, ["food"]))
     assert not any("unknown" in line for line in backup_lines(plan))
+
+
+# --- the sections code writes from the plan -----------------------------------
+
+
+def _written_plan() -> Plan:
+    """A day as save-plan writes one: its schedule, a stop each side of the riding."""
+    schedule = {
+        "start_time": "09:00",
+        "riding_start_time": "09:30",
+        "riding_time_h": 3.5,
+        "stop_time_h": 0.75,
+        "buffer_h": 1 / 6,
+        "end_arrival": "14:45",
+        "finish_time": "14:55",
+        "day_end_time": "16:30",
+        "assumptions": {
+            "off_ride": {
+                "before_ride_minutes": 30,
+                "after_ride_minutes": 40,
+                "ride_from_km": 0.0,
+                "ride_to_km": 64.7,
+                "tolerance_km": 0.1,
+            }
+        },
+        "daylight": {
+            "known": True,
+            "sunrise": "07:27",
+            "sunset": "15:53",
+            "civil_dusk": "16:31",
+        },
+    }
+    return Plan.model_validate(
+        {
+            "title": "Example Town to Example Lake",
+            "request": {
+                "title": "t",
+                "track": "t.gpx",
+                "default_start_time": "09:00:00",
+                "limits": {"max_distance_km": 80, "max_finish_time": "16:40:00"},
+            },
+            "pacing": {"speed": {"avg_speed_kmh": 19.0}, "sources": {"avg_speed_kmh": "request"}},
+            "days": [
+                {
+                    "day": 1,
+                    "date": "2026-11-28",
+                    "start_km": 0.0,
+                    "end_km": 64.7,
+                    "distance_km": 64.7,
+                    "ascent_m": 838,
+                    "schedule": schedule,
+                    "boundary_reason": "The route ends in Example Town.",
+                    "assumptions": ["The average includes the climbs."],
+                    "uncertainties": ["Whether the café opens on 28 November."],
+                    "stops": [
+                        {
+                            "name": "Example Town walk",
+                            "at_km": 0.0,
+                            "arrival": "09:00",
+                            "duration_min": 30,
+                            "minutes_origin": "rider",
+                        },
+                        {
+                            "name": "Example | Castle",
+                            "at_km": 19.6,
+                            "arrival": "10:46",
+                            "duration_min": 25,
+                            "minutes_origin": "source",
+                            "detour_min": 0.3,
+                            "source_ids": ["castle-official"],
+                        },
+                        {
+                            "name": "Rest stop",
+                            "at_km": 40.0,
+                            "arrival": "12:30",
+                            "duration_min": 20,
+                            "minutes_origin": "effort",
+                            "derived": True,
+                        },
+                        {
+                            "name": "Example Lake meal",
+                            "at_km": 64.7,
+                            "arrival": "14:45",
+                            "duration_min": 40,
+                            "minutes_origin": "rider",
+                        },
+                    ],
+                }
+            ],
+            "sources": [
+                {
+                    "id": "castle-official",
+                    "title": "Example Castle - visiting",
+                    "publisher": "example.org",
+                    "url": "https://example.org/castle",
+                    "retrieved_at": "2026-11-23T10:00:00Z",
+                    "tier": "official",
+                },
+            ],
+            "assumptions": ["Time zone Europe/Warsaw."],
+            "verification_tasks": ["Check the forecast for Saturday 28 November 2026."],
+        }
+    )
+
+
+def test_each_stop_is_one_row_with_the_plans_own_arrival_and_minutes():
+    from gpx_to_trip.report import day_contents
+
+    (day,) = day_contents(_written_plan())
+
+    assert [(r.arrival, r.minutes) for r in day.stops] == [
+        ("09:00", 30),
+        ("10:46", 25),
+        ("12:30", 20),
+        ("14:45", 40),
+    ]
+    # Before and after the riding is the schedule's off-ride window, read.
+    assert [r.riding for r in day.stops] == ["before", "during", "during", "after"]
+    # A rider's minutes carry no mark; the legend says so.
+    assert [r.minutes_class for r in day.stops] == [None, "source-reported", "estimated", None]
+    # An official page with no period cannot verify the day (D-29).
+    assert day.stops[1].research == "period not stated (official)"
+    assert day.stops[2].research is None  # a rule-placed stop makes no claim
+    assert (day.end_arrival, day.finish_time, day.day_end_time) == ("14:45", "14:55", "16:30")
+
+
+def test_the_written_plan_section_quotes_the_figures_and_escapes_a_cell():
+    from gpx_to_trip.report import day_lines
+
+    text = "\n".join(day_lines(_written_plan()))
+
+    assert "### Day 1 — Saturday 28 November 2026" in text
+    assert "your stated 19 km/h average" in text
+    assert "riding done by 14:55, the day done by 16:30" in text
+    assert "With the 10-min buffer" in text
+    assert "at most 80 km; done by 16:40" in text
+    assert "civil dusk 16:31" in text and "after civil dusk" not in text
+    assert "| 10:46 | 19.6 | Example \\| Castle | 25 *(source-reported)* |" in text
+    assert "Example Lake meal *(after the ride)*" in text
+
+
+def test_the_written_sections_carry_nothing_internal():
+    """Procedure §9: no check code, requirement or decision id, or path in the report."""
+    import re
+
+    from gpx_to_trip.report import WrittenContent
+
+    written = WrittenContent.of(_written_plan())
+    text = "\n".join([*written.plan, *written.assumptions, *written.sources, *written.checklist])
+
+    assert not re.search(r"\b[DRA]-\d", text)
+    assert "castle-official" not in text and "runs/" not in text
+    assert "- [ ] Check the forecast for Saturday 28 November 2026." in written.checklist
+    assert "- Whether the café opens on 28 November." in written.assumptions
+    assert any(
+        "Example Castle - visiting; example.org; official" in line for line in written.sources
+    )
+
+
+def test_with_written_content_only_the_two_prose_markers_are_left():
+    from gpx_to_trip.report import MARKER, WRITTEN_MARKERS, WrittenContent, report_sections
+
+    plan = _written_plan()
+    text = report_template(
+        "r",
+        1,
+        "plans/plan-v1.json",
+        1,
+        [],
+        backups=[],
+        claims=[],
+        written=WrittenContent.of(plan),
+    )
+
+    assert text.count("TO WRITE") == len(WRITTEN_MARKERS) == 2
+    for intent in WRITTEN_MARKERS.values():
+        assert MARKER.format(intent) in text
+    # The headings and their order are the template's whatever writes them.
+    assert [line for line in text.splitlines() if line.startswith("## ")] == [
+        "## Notice",
+        f"## {SECTIONS[0][0]}",
+        f"## {BACKUPS_HEADING}",
+        f"## {CLAIMS_HEADING}",
+        *(f"## {heading}" for heading, _ in SECTIONS[1:]),
+    ]
+    assert report_sections(None, [], [], True)[1] == 2
+
+
+def test_a_day_whose_riding_ends_after_dusk_says_so():
+    from gpx_to_trip.report import day_lines
+
+    plan = _written_plan()
+    plan.days[0].schedule["finish_time"] = "16:45"
+
+    assert "Riding ends after civil dusk" in "\n".join(day_lines(plan))

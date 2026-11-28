@@ -53,25 +53,43 @@ def test_schema_rejects_an_unknown_model(capsys):
 def test_schema_example_is_a_document_the_saving_command_accepts(capsys):
     """Built from the models, an example validates; the request's passes save-request's review."""
     from gpx_to_trip.cli.route import EXAMPLES
-    from gpx_to_trip.models import RequestRecord
-    from gpx_to_trip.request import review_request
+    from gpx_to_trip.examples import PLAN_TOOL_FIELDS
+    from gpx_to_trip.models import RequestAmendment, RequestRecord
+    from gpx_to_trip.request import amend_record, example_record, review_request
 
     for name in EXAMPLES:
         code, envelope = _run(capsys, "schema", "--model", name, "--example")
         assert code == EXIT_OK, name
         assert "schema" not in envelope["data"], name
-        MODELS[name].model_validate(envelope["data"]["example"])
+        example = envelope["data"]["example"]
+        if name == "plan":
+            # The draft carries none of the fields save-plan fills from the run.
+            assert not PLAN_TOOL_FIELDS & set(example)
+            example = {**example, "request": example_record()["request"]}
+        MODELS[name].model_validate(example)
+
+    # The amendment applies to the request record's example by --amend's rules.
+    _, envelope = _run(capsys, "schema", "--model", "request-amendment", "--example")
+    amended, issues = amend_record(
+        RequestRecord.model_validate(example_record()),
+        RequestAmendment.model_validate(envelope["data"]["example"]),
+    )
+    assert amended is not None, issues
 
     _, envelope = _run(capsys, "schema", "--model", "request-record", "--example")
     review = review_request(RequestRecord.model_validate(envelope["data"]["example"]))
     assert not [issue for issue in review.issues if issue.severity == "error"]
-    # The three accounts side by side are what the example is for.
+    # The three accounts side by side are what the example is for, and the
+    # fields drafts got wrong without it: a list beside a string (X-22).
     example = envelope["data"]["example"]
     assert example["stated"] and example["assumed"] and example["derived"]
+    assert isinstance(example["request"]["preferences"]["stop_preferences"], list)
+    assert isinstance(example["request"]["notes"], str)
+    assert example["request"]["rider"] and example["request"]["spare_time_taken"]
 
 
 def test_schema_example_of_a_model_without_one_is_refused(capsys):
-    code, envelope = _run(capsys, "schema", "--model", "plan", "--example")
+    code, envelope = _run(capsys, "schema", "--model", "stop-candidates", "--example")
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"no_example"}
     assert "request-record" in envelope["message"]

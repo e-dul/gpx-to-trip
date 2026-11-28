@@ -37,6 +37,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`; `models` re-exports them and holds `MODELS` |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment |
 | `request` | What §1 establishes: a drafted request checked against where its values came from |
+| `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request`'s and the worker result's `brief`'s |
 | `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
 | `overpass_cache` | Local cache of Overpass responses |
 | `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |

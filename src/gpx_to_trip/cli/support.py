@@ -162,7 +162,9 @@ def add_field_option(parser: argparse.ArgumentParser) -> None:
         metavar="PATH",
         help=(
             "Print only these paths of the response's data, repeatable: a dotted path "
-            "relative to data, with list indexes, as in stops.0.at_km. The envelope is "
+            "relative to data, with list indexes, as in stops.0.at_km, or * for every item "
+            "of a list, as in days.*.stops.*.name, which gives a list per list. The "
+            "envelope is "
             "unchanged -- status, command, message and issues are all still there -- and "
             "the run records the call, not the view. A path that does not resolve is an "
             "error, so a mistyped field cannot read as a missing figure."
@@ -177,46 +179,51 @@ def project(data: Any, paths: list[str]) -> dict[str, Any]:
     `status` and `issues` are in every response anyway and a projection that
     could drop them is how a warning goes unread.
 
+    A ``*`` step maps the rest of the path over every item of a list, so
+    ``days.*.stops.*.name`` is a list of each day's names: one call where a
+    run wrote a filter script for each response it read a stop row from. Every
+    item has to resolve, so one stop missing a field is an error, not a gap.
+
     A path that does not resolve raises :class:`FieldPathError` rather than
     resolving to ``None``. An unknown figure and a figure that is unknown are
     different answers, and a projection that conflated them would be the
     failure mode this option exists to remove.
     """
-    projected: dict[str, Any] = {}
-    for path in paths:
-        current = data
-        walked: list[str] = []
-        for step in path.split("."):
-            walked.append(step)
-            here = ".".join(walked)
-            if isinstance(current, dict):
-                if step not in current:
-                    raise FieldPathError(
-                        f"{path!r} does not resolve: {here!r} is not a field of this "
-                        f"response's data. Available at that level: "
-                        f"{', '.join(sorted(map(str, current))) or 'nothing'}."
-                    )
-                current = current[step]
-            elif isinstance(current, list):
-                if not step.lstrip("-").isdigit():
-                    raise FieldPathError(
-                        f"{path!r} does not resolve: {here!r} indexes a list of "
-                        f"{len(current)}, so that step has to be a number."
-                    )
-                index = int(step)
-                if not -len(current) <= index < len(current):
-                    raise FieldPathError(
-                        f"{path!r} does not resolve: {here!r} is out of range for a list "
-                        f"of {len(current)}."
-                    )
-                current = current[index]
-            else:
-                raise FieldPathError(
-                    f"{path!r} does not resolve: {'.'.join(walked[:-1])!r} is a value, "
-                    f"not a field or a list."
-                )
-        projected[path] = current
-    return projected
+    return {path: _resolve(data, path, path.split("."), []) for path in paths}
+
+
+def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> Any:
+    """The value ``steps`` reach from ``current``; ``*`` maps the rest over a list."""
+    if not steps:
+        return current
+    step, rest = steps[0], steps[1:]
+    walked = [*walked, step]
+    here = ".".join(walked)
+    if isinstance(current, dict):
+        if step not in current:
+            raise FieldPathError(
+                f"{path!r} does not resolve: {here!r} is not a field of this "
+                f"response's data. Available at that level: "
+                f"{', '.join(sorted(map(str, current))) or 'nothing'}."
+            )
+        return _resolve(current[step], path, rest, walked)
+    if isinstance(current, list):
+        if step == "*":
+            return [_resolve(item, path, rest, walked) for item in current]
+        if not step.lstrip("-").isdigit():
+            raise FieldPathError(
+                f"{path!r} does not resolve: {here!r} indexes a list of "
+                f"{len(current)}, so that step has to be a number or *."
+            )
+        index = int(step)
+        if not -len(current) <= index < len(current):
+            raise FieldPathError(
+                f"{path!r} does not resolve: {here!r} is out of range for a list of {len(current)}."
+            )
+        return _resolve(current[index], path, rest, walked)
+    raise FieldPathError(
+        f"{path!r} does not resolve: {'.'.join(walked[:-1])!r} is a value, not a field or a list."
+    )
 
 
 class JsonArgumentParser(argparse.ArgumentParser):

@@ -98,6 +98,9 @@ Owner, 2026-11-28. The fixes that need no design, with item 5, built
 together and measured by one smoke run and one worker set. G-6's form and
 the worker fix's place are taken at the recommendation.
 
+**State (2026-11-28):** rows 1–9 built and verified offline (0.34.0,
+§ *As built*); the smoke run measured. Left: `sights-constant` × 5.
+
 | # | What | Fix |
 | --- | --- | --- |
 | 1 | Drafts written through the shell (29, below) | The skill: a draft is written with the Write tool, then its command runs on the path in a call of its own |
@@ -131,6 +134,77 @@ report window's calls and output fall against § *The report's cost*, and
 no figure in the report's code-written parts is retyped by the coordinator;
 on `sights-constant` no refused save in 5 trials (1 of 3 before). The
 figures go in the as-built record.
+
+### As built (0.34.0, 2026-11-28)
+
+**Verified offline:** `uv run pytest` passes and ruff is clean.
+`replay_versions.py` over the 12 scenarios: no document differs from HEAD.
+No scenario replays `save-report`, so the report was checked on a scratch
+copy of route 1's run: written from `plan-v1.json` with 2 markers, the
+graders all pass. `report_window` on the three baseline transcripts gives
+§ *The report's cost*'s figures exactly.
+
+**Decided while building:**
+
+- Row 3: the examples are one module, `examples.py`. The `plan` example is
+  the draft `save-plan` takes (no days, request or sources), and the
+  amendment example is tested by applying it to the request record's.
+- Row 5: the kind enum and the value shapes went into `research-worker.md`,
+  the contract both workers read, instead of the two definitions: one rule
+  in one place. The `instructions` digest moves with it.
+- Row 6: `query-ranking` carries `first_line` only from a prefetch of the
+  same ranking (`prefetch`: `used`, `other_ranking`, `not_run`).
+- Row 7: `*` maps over a list only; on an object it is a field name.
+- Row 8: the header and the backup and verified-or-lead lines are unchanged,
+  with their run id, paths and decision ids (slice 11's). Research per stop
+  is the D-29 verdict and the cited tiers; an official page with no period
+  reads "period not stated". The day's `uncertainties` stand for what
+  research could not settle until item 3 lands.
+- Row 9: the window runs from the first call naming `save-report` or a
+  `report-v<N>.md` to the last, the turns between counted whole.
+
+**Seen, not built:** what the code-written report loses against route 1's
+hand-written one, recorded for slice 11 (slice-11.md § *From slice 9e's
+intermediate report*).
+
+**Only a live run shows:** whether the coordinator uses the examples, the
+wildcard and the first lines instead of scripts; whether it fills both
+markers without retyping a figure; whether a worker still writes a kind
+outside the vocabulary.
+
+**The smoke run** (2026-11-28, `smoke-route-1-baseline-20261128T101342Z`,
+run `20261128T101614Z`, 0.34.0 on `8e6eb94` with the batch copied in):
+
+| Run | Turns | Output | Cache read | Report window: turns, output, context | Workers' output | Wall |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline run 1 (old accept rule) | 74 | 43.5k | 6.9M | 6, 4.3k, 0.86M | 48.2k | 14.1 min |
+| baseline run 2 | 80 | 49.0k | 8.0M | 7, 6.8k, 1.05M | 53.7k | 16.2 min |
+| after batch 1 | 80 | 46.7k | 8.1M | 2, 5.1k, 0.30M | 53.1k | 13.8 min |
+
+- **Used as meant:** every draft through the Write tool, no heredoc; the
+  `stop-readings`, `stage-selection` and `request-amendment` examples;
+  `propose-stages` read with `*` (4 calls); the report read once and edited
+  once, both markers filled, no projection of the plan for it.
+- **Not used:** `request-record` read as a schema in 4 calls for
+  `break_every` and `StopRhythm`, which its example does not show (the
+  rider asked for a snack every 25 km); `day-judgement` read as a schema
+  although the skill names its example; `query-ranking`'s first lines not
+  read (the prefetch read by `head`).
+- **Other calls:** 5 tracing `plan_inputs_are_current` through the manifest
+  (G-4, slice 9d § 31); 4 reading D-85 in docs/specification/ for whether a
+  rider's snack stop folds into a break, which the procedure does not say.
+- **Refused:** none of row 1–5's. Two others: `amend_change_unaccounted`
+  on an amendment, repaired; the sights result with a source's `tier` null
+  (`invalid_plan`), repaired by the coordinator: a value outside the
+  contract that row 5 did not name.
+- **Labels and properties:** properties as before; `lake-in-plan` 0 of 1
+  (1 of 1 before): the lake line was settled to the bathing place on the
+  lake's shore, not the lake, a choice among `query-places` candidates.
+- **Against *Done when*:** the report window's calls and context fell
+  (2 against 5–7 turns, 0.30M against 0.73–1.05M) and its output did not
+  (5.1k: the prose is longer than before). Turns and cache read did not fall
+  against either run, output only against run 2. One run each: inside the
+  runs' spread.
 
 **The baseline is measured already** (owner, 2026-11-27: no run before the
 slice). The coordinator, from the run benchmark's record of route 1's driven

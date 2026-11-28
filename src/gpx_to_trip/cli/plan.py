@@ -46,8 +46,8 @@ from ..models import (
 from ..pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
 from ..ranking import apply_ranking
 from ..report import (
-    SECTIONS,
     StopCounts,
+    WrittenContent,
     backup_lines,
     claim_lines,
     failed_searches,
@@ -1686,6 +1686,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     stops = None
     backups = None
     claims = None
+    written = None
     if plan_relative is not None:
         try:
             plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
@@ -1697,7 +1698,9 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             # The header then states no granularity rather than a wrong one.
             stops = backups = None
         else:
-            claims = claim_lines(Plan.model_validate(plan_document))
+            parsed = Plan.model_validate(plan_document)
+            claims = claim_lines(parsed)
+            written = WrittenContent.of(parsed)
 
     version = len(run.documents("report")) + 1
     document = run.write_revision(
@@ -1713,6 +1716,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             backups,
             claims,
             failed,
+            written,
         ),
         directory="",
         suffix=".md",
@@ -1720,7 +1724,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         if plan_relative
         else [],
     )
-    sections, markers = report_sections(stops, backups, claims)
+    sections, markers = report_sections(stops, backups, claims, written is not None)
     data = {
         "path": str(document.path),
         "version": document.number,
@@ -1742,7 +1746,12 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             "area_level": stops.area_level,
         },
         "note": (
-            "The notice, the headings and the header are written. The prose is yours: "
+            "The notice, the header, the plan's figures and stop table, its assumptions, "
+            "the sources and the checklist are written from the plan. The prose is yours: "
+            "edit the file in place and replace each TO WRITE marker, without retyping a "
+            "figure. Nothing here establishes anything about the plan."
+            if written is not None
+            else "The notice, the headings and the header are written. The prose is yours: "
             "edit the file in place and replace each TO WRITE marker. Nothing here "
             "establishes anything about the plan."
         ),
@@ -1754,7 +1763,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             if plan_version is not None
             else "no plan version"
         )
-        + f". {len(SECTIONS)} section(s) are left for the prose."
+        + f". {markers} marker(s) are left for the prose."
     )
     return Result.from_issues("save-report", message, data, issues)
 
