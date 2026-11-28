@@ -18,7 +18,8 @@ context.
 
 ## What it would hold
 
-In order, each measured before and after it lands.
+Built in batches, each measured once after it lands against the baseline
+below (§ *First batch*; owner, 2026-11-28: the token budget is tight).
 
 1. **A lean harness for a planning run** (C-1 step 2, below). Headless with
    project settings only, the first call is 32.0k, 29.6k with the tools cut
@@ -31,9 +32,8 @@ In order, each measured before and after it lands.
    pieces (with the two refusals it causes, X-22 and the readings' kinds,
    below), G-5 lines copied by script, G-6 the per-stop projection, G-7 the
    prefetch's first lines, and 29 below, drafts written through the shell.
-   About 25–30 scripted calls a run, each re-reading 100–200k. G-3, G-8 and
-   the report's inputs (slice 9d #14) are the report's, slice 11's, which
-   rebuilds it; G-4 goes with slice 9d § 31's fix.
+   About 25–30 scripted calls a run, each re-reading 100–200k. G-3 and G-8
+   are item 5's; G-4 goes with slice 9d § 31's fix.
 3. **A worker writes each fact once** (slice 9b's item 7, below), with the
    two findings on values outside the contract: the tool fills what it can
    derive, so the writing turn shrinks and a save is not refused.
@@ -41,6 +41,96 @@ In order, each measured before and after it lands.
    below): claims per candidate and a first round by open claim, so the
    quota goes to what the day needs. S-7, the fortress's hours page found,
    is the quality label it should lift (0 of 3 on 2026-11-26).
+5. **The report written by code, an intermediate version** (owner,
+   2026-11-28; § *The report's cost*, below). `save-report` writes the
+   report's figures, so the coordinator writes only prose. It is slice 11's
+   design starting point, built in part and not yet meant to be good: the
+   savings start before slice 11, which refines it (§ *To sync with slice
+   11*).
+   As much as the run's documents hold goes to code (owner, 2026-11-28);
+   slice 11 decides the rest on the reports this version produces.
+   - **Code writes:**
+     - each day's figures: distance, ascent, start, riding time, stop
+       minutes, arrival, finish and day end with the buffer stated once,
+       the hard limit, sun times from `schedule.daylight`, the day's
+       `boundary_reason`;
+     - the stop table (arrival, km, stop, minutes, detour) from the plan,
+       never recomputed, its note column the stop's research verdict and
+       source kind (verified or lead, official, Wikipedia, OSM);
+     - the plan's `assumptions`, `open_questions` and `verification_tasks`,
+       and each day's `uncertainties`, as they are: a late item goes into
+       the plan before `save-plan` (RP-2 at its starting point);
+     - what research could not settle, from the results' `uncertainties`
+       (from item 3 once it lands, as written until then);
+     - the sources: fixed attribution for OpenStreetMap (© OpenStreetMap
+       contributors, ODbL) and Wikipedia, then each of the plan's `sources`
+       on one line (title, publisher, tier, retrieval date, URL) as the
+       plan holds it, with the not-searched rows as today. §9's register
+       is then code's and complete for what the plan cites; the register
+       over every retrieval (RP-1) is slice 11's.
+     - The notice, the backups and the verified-or-lead lines stay as they
+       are.
+   - **The coordinator writes** two `TO WRITE` markers, edited in place: why
+     the plan is what it is (under the stop table), and places left out
+     with anything the plan lacks (under the assumptions). `report_issues`
+     still counts a marker left.
+   - **Built as slice 11's content core:** the rows and figures are data,
+     with a provenance class each, and a Markdown layout renders them, so
+     slice 11 adds the edits file, the map and HTML on it rather than
+     rewriting it.
+   - **Choices it makes early**, slice 11's starting points: provenance as
+     a legend plus exceptions; a stop after the end of riding listed after
+     the arrival (RP-6); checklist items from `verification_tasks` (RP-2).
+   - **Not in it:** a register row per retrieval and source (RP-1), the map, images, HTML, the
+     edits file, the catalogue (RP-4), backups a rider can choose between
+     (X-12: the backups stay as code writes them today), a multi-day loop
+     past what the plan's days give. No run id, run path, requirement or
+     decision id in what code writes (§9); the base is the structure of
+     `runs/20261123T204155Z-single-day/report-v1.md`, not those lines of
+     it.
+   - **Monitored:** `run_benchmark.py` records the report window as its own
+     figures (calls, output, context read), the window as § *The report's
+     cost* defines it.
+
+## First batch
+
+Owner, 2026-11-28. The fixes that need no design, with item 5, built
+together and measured by one smoke run and one worker set. G-6's form and
+the worker fix's place are taken at the recommendation.
+
+| # | What | Fix |
+| --- | --- | --- |
+| 1 | Drafts written through the shell (29, below) | The skill: a draft is written with the Write tool, then its command runs on the path in a call of its own |
+| 2 | The readings' kinds (below) | The `kind` enum in the skill's step 3.1 |
+| 3 | G-1, the schema read in pieces | `schema --model <model> --example` for `stop-readings`, `stage-selection`, `stage-adjustment`, `research-plan`, `day-judgement`, `plan` and `request-amendment`, each example validated by its model |
+| 4 | X-22 (below) | The `request-record` example shows `stop_preferences` and `notes`, and `DailyLimits`, `RiderFacts`, `RiderPreferences` and `SpareTimeTaken` |
+| 5 | A worker's kind outside the vocabulary, text where a number goes (below) | The worker definitions name the kind enum and the claims that take a number; the contract's example unchanged |
+| 6 | G-7, the prefetch's first lines | `rank-candidates` or `query-ranking` carries each name's prefetched `first_line` |
+| 7 | G-6, the per-stop projection | `--field` takes a wildcard over a list (`days[*].stops[*].name`) |
+| 8 | Item 5, the report written by code | As item 5 says; a minor version |
+| 9 | Item 5's monitoring | `run_benchmark.py` records the report window |
+
+**Not in it:** G-5 (a reading names its line by index: a stored shape,
+the owner's call); items 1, 3 and 4 (design first); G-4 (with slice 9d
+§ 31).
+
+**Measured by** (live; the owner's go first):
+
+- one smoke run of `route-1-baseline`, read with `run_benchmark.py
+  --recorded --session` and `--against` the smoke sets below; it also shows
+  whether a worker's kind is still refused (smoke run 2 refused `shop`);
+- `worker_trial.py` on `sights-constant`, `--trials 5`, against its
+  2026-11-26 set: no before set is run, and the web's drift since then is
+  accepted. The `instructions` digest moves with row 5, the `brief` digest
+  does not.
+
+**Done when:** on the smoke run the coordinator's turns, output and cache
+read fall against the smoke sets, labels and properties no worse; no
+refused save from G-1, X-22, the readings' kinds or a worker's kind; the
+report window's calls and output fall against § *The report's cost*, and
+no figure in the report's code-written parts is retyped by the coordinator;
+on `sights-constant` no refused save in 5 trials (1 of 3 before). The
+figures go in the as-built record.
 
 **The baseline is measured already** (owner, 2026-11-27: no run before the
 slice). The coordinator, from the run benchmark's record of route 1's driven
@@ -62,16 +152,21 @@ The workers: the four cases' `benchmark.json` in `tests/fixtures/workers/`
   settings, so its 35k first call is item 1's outcome without the tool cut;
   the driven run's 50.9k is the before. The after is the launch a rider will
   use, read at its first call (a few calls, no whole run).
-- Items 2 to 4: one smoke run of `route-1-baseline` after the slice, read
-  with `run_benchmark.py --recorded --session` and `--against` the sets
-  above, and `worker_trial.py` on the four cases (testing § 7, the empty
-  cases first). Live runs, the owner's go first.
+- Item 5: the report window's calls, output and context read, against
+  § *The report's cost*; the report's figures equal to the plan's.
+- The first batch: § *First batch*.
+- Items 3 and 4: one smoke run of `route-1-baseline` after them, read with
+  `run_benchmark.py --recorded --session` and `--against` the sets above,
+  and `worker_trial.py` on the constant cases they move (testing § 7). Live
+  runs, the owner's go first.
 
 **Done when** (proposed): a rider's launch starts below the driven run's
 first call; on `route-1-baseline` the coordinator's turns, output and cache
 read fall against both runs above, its labels and properties no worse; on
 the constant worker cases `writing_turn_output_tokens` falls, with no
-refused save; the figures measured once, in the as-built record.
+refused save; the report window's calls and output fall, no figure in the
+report's code-written parts retyped by the coordinator; the figures measured
+once, in the as-built record.
 
 ## What it leaves out
 
@@ -80,7 +175,8 @@ refused save; the figures measured once, in the as-built record.
 - The planner's model, and delegating more (the report to a cheaper model):
   V2, docs/plan/future.md § *Cheaper models and further delegation*.
 - A re-rank reusing the prefetch (slice 9d #22): time and storage, no tokens.
-- The report's tables (G-3, G-8, slice 9d #14): slice 11's.
+- The report's map, edits file, catalogue and HTML, and its open questions
+  past item 5's choices: slices 11 and 12.
 
 ## Measured before design
 
@@ -221,6 +317,33 @@ re-reading a context of 100k–190k tokens.
 
 Still dropped: the 1 km route profile (2.4 KB), not read in run 2.
 
+### The report's cost (2026-11-28)
+
+**Method:** the smoke runs' coordinator transcripts, main chain, a call a
+unique assistant message id as in § *Cost factors*. The report window runs
+from the call that reads `report-v1.md` (the skeleton with its `TO WRITE`
+markers) to the check that none is left, before `close-run`; the closing
+message to the rider is not in it.
+
+| Run | Calls | Output | Share of output | Context read | Share of cache read |
+| --- | --- | --- | --- | --- | --- |
+| `route-1-baseline`, run 1 | 6 (68–73) | 4.3k | 10% of 43.5k | 0.86M | 12% of 6.9M |
+| `route-1-baseline`, run 2 | 7 (71–77) | 6.8k | 14% of 49.0k | 1.05M | 13% of 8.0M |
+| `route-1-lake-edit` | 5 (72–76) | 6.7k | 14% of 47.6k | 0.73M | 10% of 7.4M |
+
+In each: 1–2 writing turns (2.7k, 5.2k, 5.0k output), 2–3 projections of
+the plan and the sources for the report (G-3, G-8) at about 145k context
+each and under 0.5k output, and the skeleton's read and the marker check.
+Each smoke run wrote one report version; slice 8c's runs wrote it up to
+three times over their §10 rounds. The driven run's transcript was not
+found, so it has no row.
+
+*Estimate*, not measured: code writing the figures (item 5) removes the
+projections and most of the writing turns' output, about half the window,
+5–7% of a run's coordinator cost. Delegating the prose to a cheaper model on
+top of it would move only 3–5k output, less a brief and a handoff
+(future.md § *Cheaper models and further delegation*).
+
 ## The items moved in
 
 ### From slice 9b: 2. Claims per candidate
@@ -353,4 +476,27 @@ case*).
 ## Not decided
 
 How a run is started under item 1; the order inside item 2; whether item 3's
-fills change the WorkerResult contract's shape (a minor version).
+fills change the WorkerResult contract's shape (a minor version); item 5's
+legend wording and its layout of a day.
+
+## To sync with slice 11
+
+Item 5 builds part of slice 11 early (owner, 2026-11-28). Slice 11 takes
+these when it is designed:
+
+- The content core starts from item 5's data: day figures, stop rows,
+  register rows, each with its provenance class. Slice 11 extends it with
+  the overnight area, the catalogue and the map, and does not replace it.
+- Item 5's coordinator edits `TO WRITE` markers in place. Slice 11's edits
+  file (`omit`, `add`) replaces that, and the skill's report step with it.
+- RP-2 and RP-6 are taken at their starting points by item 5; the
+  provenance legend's form is item 5's first version. RP-1 is not: item 5
+  writes fixed attribution for OpenStreetMap and Wikipedia and lists the
+  plan's `sources`; the register over every retrieval, grouped by source,
+  is slice 11's. `report.SECTIONS`' "one row per retrieval" is read against
+  slice 11's RP-1 then.
+- G-3, G-8 and slice 9d #14 (the report's inputs have no query command) are
+  closed by item 5 if its smoke run shows no projection for the report;
+  slice 11's *Why it is a slice* then reads them as done.
+- future.md § *Cheaper models and further delegation*: its "measure first"
+  is § *The report's cost* here.
