@@ -21,19 +21,17 @@ from typing import Any, NoReturn
 from .. import research
 from ..geo import cumulative_distances_m, point_at_km
 from ..gpx_io import GpxError, load_track
-from ..models import (
+from ..models.request import RequestRecord, TripRequest
+from ..models.research import MergedCandidates, WorkerResult
+from ..models.sources import Source
+from ..models.stages import (
     BreakAdjustment,
-    MergedCandidates,
-    RequestRecord,
-    Source,
     StageAdjustment,
     StageProposal,
     StageSelection,
     StageVariant,
-    StopCandidates,
-    TripRequest,
-    WorkerResult,
 )
+from ..models.stops import StopCandidates
 from ..output import dumps
 from ..research import WORKER_RESULT
 from ..result import EXIT_INPUT_ERROR, Issue, Result

@@ -26,23 +26,23 @@ from typing import Any
 
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS
 from .clock import SUN_TIMES_METHOD, add_hours, finish_window_h, sun_times, zone
-from .models import (
+from .models.plan import DayPlan, OvernightArea
+from .models.request import DailyLimits, TripRequest
+from .models.stages import (
     BreakAdjustment,
-    DailyLimits,
     DayCharacteristics,
-    DayPlan,
-    OvernightArea,
-    PlaceResolution,
-    PlannedStop,
-    PositionResolution,
     StageArea,
     StageStrategy,
     StageVariant,
+)
+from .models.stops import (
+    PlaceResolution,
+    PlannedStop,
+    PositionResolution,
     StopCandidate,
     StopReading,
     StopSpan,
     StretchBackups,
-    TripRequest,
     UnresolvedResolution,
 )
 from .pacing import TripPacing

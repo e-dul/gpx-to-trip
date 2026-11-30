@@ -31,6 +31,12 @@ def test_each_example_is_valid_by_its_model(model):
     MODELS[model].model_validate(example)
 
 
+def test_the_judgement_example_holds_every_field_a_judgement_takes():
+    from gpx_to_trip.models import DayJudgement
+
+    assert set(examples.example_day_judgement()) == set(DayJudgement.model_fields)
+
+
 def test_the_adjustment_example_shows_each_action():
     actions = [a["action"] for a in examples.example_stage_adjustment()["adjustments"]]
     assert sorted(actions) == sorted(BreakAdjustment.model_fields["action"].annotation.__args__)

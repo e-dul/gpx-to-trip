@@ -8,16 +8,15 @@ from pathlib import Path
 from typing import Any
 
 from .. import research
-from ..models import (
-    MergedCandidates,
-    Plan,
-    RequestRecord,
+from ..models.plan import Plan
+from ..models.request import RequestRecord, TripRequest
+from ..models.research import MergedCandidates
+from ..models.stages import (
     StageAdjustment,
     StageProposal,
     StageSelection,
-    StopCandidates,
-    TripRequest,
 )
+from ..models.stops import StopCandidates
 from ..replan import changes_from_plan
 from ..result import Issue, Result
 from ..route import MAX_REPORTED_ITEMS

@@ -30,7 +30,8 @@ from datetime import UTC, datetime
 from html.parser import HTMLParser
 
 from . import __version__
-from .models import CandidateRanking, PrefetchedReference, RankedPlace, Source
+from .models.ranking import CandidateRanking, PrefetchedReference, RankedPlace
+from .models.sources import Source
 from .result import Issue, Refusal
 
 __all__ = [

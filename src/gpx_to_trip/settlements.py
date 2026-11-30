@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Sequence
 from math import hypot
 
-from .models import NearbyPlaces, SettlementGroup, StopSpan
+from .models.stops import NearbyPlaces, SettlementGroup, StopSpan
 from .places import CATEGORIES, LABEL_CATEGORIES, Place, minor_kind
 
 __all__ = [

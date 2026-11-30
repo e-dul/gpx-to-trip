@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from ..models import RequestRecord
+from ..models.request import RequestRecord
 from ..request import drafted_record, refusal_reason, save_issues, set_fields
 from ..result import Issue, Result
 from ..runs import (

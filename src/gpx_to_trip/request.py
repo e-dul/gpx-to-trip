@@ -29,21 +29,23 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from .models import (
+from .models.plan import DayPlan
+from .models.request import (
     LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
     DailyLimits,
-    DayPlan,
     Derivation,
     RequestAmendment,
     RequestRecord,
     RiderFacts,
     RiderPreferences,
+    RouteInterval,
     SpareTimeTaken,
+    StopRhythm,
     TripRequest,
-    candidate_id,
     list_items,
 )
+from .models.stops import candidate_id
 from .result import Issue, Refusal
 
 __all__ = [
@@ -968,6 +970,7 @@ def example_record() -> dict[str, Any]:
                 interests=["castles would be nice"],
                 interest_categories=["attraction"],
                 stop_preferences=["short looks from outside, 5 min at most"],
+                break_every=StopRhythm(every=RouteInterval(km=25), minutes=5, prefer=["supplies"]),
             ),
             mandatory_stops=[
                 "lunch in Example Village, about 40 min",
@@ -1001,6 +1004,7 @@ def example_record() -> dict[str, Any]:
             "default_start_time": "starting around 9:00",
             "limits.preferred_distance_km": "about 80 km",
             "rider.avg_speed_kmh": "I average 18 km/h",
+            "preferences.break_every": "a quick 5 min stop at a shop every 25 km or so",
             "preferences.interest_categories": "castles would be nice",
             "notes": "I have food until lunch",
         },

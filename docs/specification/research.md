@@ -230,7 +230,7 @@ The test figures are not a measurement of anything and say so at the constant.
 `elapsed_since_plan_s`, the gap between the run's research plan and the result,
 computed from two timestamps the run already holds. The duration is the tool's
 and never the worker's — a research worker's tools are `Read`, `Write`,
-`WebSearch` and `WebFetch`, none of them a clock, and asking for the figure
+`Edit`, `WebSearch` and `WebFetch`, none of them a clock, and asking for the figure
 would ask it to invent one (D-04) — so the field is left out of the schema a
 worker writes against, and a value a worker writes is replaced. It bounds the
 worker's own time from above: it covers the briefs and any worker running
@@ -752,7 +752,7 @@ exists to avoid); counting the prefetch against A-17 (the cap is the agents').
 ### D-91 — A research worker reads and writes an allow-list of paths
 
 A hook on each research worker's definition (`.claude/hooks/worker-paths.py`)
-narrows the Read and Write the definition grants to paths. A worker reads
+narrows the Read, Write and Edit the definition grants to paths. A worker reads
 its own brief, the contract the brief names and its example, the prefetched
 pages' text (D-80), `research-worker.md`, `source-records.md` and the agent
 definitions. It writes only at the `output_path` of one of its own briefs that

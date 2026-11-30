@@ -15,7 +15,7 @@ is judged on, each with a judge. Each trial:
    brief is what that code writes from fixed inputs; for `empty`, the worker's
    brief copied as the next version with nothing in it (`author_empty`).
 2. **The session.** The Claude Agent SDK (testing § 11) in `T/repo`, project
-   settings only, the worker's four tools and `Agent`: the main session is
+   settings only, the worker's five tools and `Agent`: the main session is
    told to delegate the brief and nothing else, as the skill delegates. Read
    deny rules keep it from every transcript folder, every session's scratch,
    the source repository and `T/results`; the worker is bounded by its own
@@ -69,7 +69,7 @@ FORMAT = 1
 BRIEFS = ("empty", "constant")
 PROJECTS = Path.home() / ".claude" / "projects"
 SCRATCH = Path(f"/tmp/claude-{os.getuid()}")
-WORKER_TOOLS = ["Agent", "Read", "Write", "WebSearch", "WebFetch"]
+WORKER_TOOLS = ["Agent", "Read", "Write", "Edit", "WebSearch", "WebFetch"]
 # The main session delegates and reports; the guard is a wall clock per trial.
 MAX_TURNS = 6
 TRIAL_LIMIT_S = 30 * 60

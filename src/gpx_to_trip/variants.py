@@ -42,16 +42,18 @@ from pathlib import Path
 from typing import Any
 
 from .clock import duration_text
-from .models import (
-    DayPlan,
-    PlannedStop,
+from .models.plan import DayPlan
+from .models.request import TripRequest
+from .models.stages import (
     StageArea,
     StageProposal,
     StageSelection,
     StageVariant,
+)
+from .models.stops import (
+    PlannedStop,
     StopCandidate,
     StopCandidates,
-    TripRequest,
 )
 from .pacing import TripPacing, trip_pacing
 from .ranking import interval_km

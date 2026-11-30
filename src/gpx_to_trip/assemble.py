@@ -29,15 +29,9 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
-from .models import (
-    BreakAdjustment,
-    DayJudgement,
-    DayPlan,
-    Plan,
-    Source,
-    StageAdjustment,
-    StageVariant,
-)
+from .models.plan import DayJudgement, DayPlan, Plan
+from .models.sources import Source
+from .models.stages import BreakAdjustment, StageAdjustment, StageVariant
 from .result import Issue, Refusal
 
 # Fields a schedule carries on a stop that are not part of a planned stop.

@@ -17,24 +17,23 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from .models import (
+from .models.ranking import CandidateRanking, Prefetch
+from .models.research import (
     BriefCandidate,
     BriefCluster,
     BriefPrefetched,
     Candidate,
-    CandidateRanking,
     ClaimFinding,
     FailedResearch,
     MergedCandidates,
     NotResearched,
-    Prefetch,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
-    Source,
     WorkerBrief,
     WorkerResult,
 )
+from .models.sources import Source
 from .places import Place
 from .research import CANDIDATE_FLOOR, label_for
 

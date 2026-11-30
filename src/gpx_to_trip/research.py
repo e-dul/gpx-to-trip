@@ -33,7 +33,8 @@ from pathlib import Path
 from typing import Any
 
 from . import places, survey
-from .models import (
+from .models.ranking import Prefetch
+from .models.research import (
     CLAIMS,
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -41,15 +42,14 @@ from .models import (
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,
-    Prefetch,
     ResearchBudget,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
-    Source,
     WorkerBrief,
     WorkerResult,
 )
+from .models.sources import Source
 from .result import Issue
 from .text import fold
 from .weights import CANDIDATE_WEIGHTS

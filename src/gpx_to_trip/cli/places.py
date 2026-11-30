@@ -41,13 +41,9 @@ from ..geo import (
     path_length_m,
 )
 from ..gpx_io import load_track
-from ..models import (
-    RequestRecord,
-    Source,
-    StopCandidates,
-    StopReadings,
-    TripRequest,
-)
+from ..models.request import RequestRecord, TripRequest
+from ..models.sources import Source
+from ..models.stops import StopCandidates, StopReadings
 from ..overpass import (
     DEFAULT_ENDPOINT,
     DEFAULT_QUERY_BUDGET,

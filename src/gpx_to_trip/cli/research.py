@@ -15,15 +15,12 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
-from ..models import (
+from ..models.ranking import CandidateRanking, Prefetch, PrefetchedReference, RankedPlace
+from ..models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
-    CandidateRanking,
-    Prefetch,
-    PrefetchedReference,
-    RankedPlace,
-    Source,
 )
+from ..models.sources import Source
 from ..prefetch import (
     DEFAULT_LIMIT,
     chosen,

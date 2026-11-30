@@ -37,7 +37,7 @@ from typing import Any
 from . import hours as hours_reader
 from . import survey
 from .clock import add_hours
-from .models import (
+from .models.stops import (
     NearestCandidate,
     PlannedStop,
     StopAlternative,

@@ -130,6 +130,8 @@ def test_a_worker_is_refused_another_workers_brief_and_result_as_such(run, relat
 def test_a_worker_writes_only_at_its_own_briefs_output_path(run):
     project = run.parent.parent
     assert _call(project, "Write", run / "workers/inbox/research-sights-plan-1.json") == (0, "")
+    # A correction edits the result in place, at the same path.
+    assert _call(project, "Edit", run / "workers/inbox/research-sights-plan-1.json") == (0, "")
     for tool, path in (
         # An inbox path no brief names: the inbox takes only what a brief asked for.
         ("Write", run / "workers/inbox/research-sights-plan-2.json"),
@@ -214,3 +216,6 @@ def test_each_worker_definition_runs_the_hook_with_its_own_name(worker):
 
     assert f'.claude/hooks/worker-paths.py" {worker}' in front
     assert 'matcher: "Read|Write|Edit"' in front
+    # Every file tool the definition grants is one the hook narrows.
+    tools = next(line for line in front.splitlines() if line.startswith("tools:"))
+    assert {"Read", "Write", "Edit"} <= {t.strip() for t in tools.removeprefix("tools:").split(",")}

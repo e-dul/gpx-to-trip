@@ -91,6 +91,9 @@ below (§ *First batch*; owner, 2026-11-28: the token budget is tight).
    - **Monitored:** `run_benchmark.py` records the report window as its own
      figures (calls, output, context read), the window as § *The report's
      cost* defines it.
+6. **A script that bumps the version** (owner, 2026-11-30): `pyproject.toml`
+   holds it and five modules read it through `importlib.metadata`; the
+   script sets it and checks the active slice's as-built record names it.
 
 ## First batch
 
@@ -99,7 +102,12 @@ together and measured by one smoke run and one worker set. G-6's form and
 the worker fix's place are taken at the recommendation.
 
 **State (2026-11-28):** rows 1–9 built and verified offline (0.34.0,
-§ *As built*); the smoke run measured. Left: `sights-constant` × 5.
+§ *As built*); the smoke run measured, and three follow-ups from it built:
+the `request-record` example shows `break_every`, the skill writes the day
+judgement from its example (which now holds `provisional`), and
+research-worker.md names a source's `tier`. `sights-constant` × 6 run
+(2026-11-30, § *As built*): 3 before workers got `Edit`, 3 with it. Batch 1
+is measured.
 
 | # | What | Fix |
 | --- | --- | --- |
@@ -206,6 +214,76 @@ run `20261128T101614Z`, 0.34.0 on `8e6eb94` with the batch copied in):
   against either run, output only against run 2. One run each: inside the
   runs' spread.
 
+**The worker set** (2026-11-30, `sights-constant` × 3,
+`worker-sights-constant-20261130T080120Z.json` in the trial directory;
+0.34.0 on `197f253` with the working tree copied in: the three follow-ups
+and the direct imports from `models.*`, `dirty` true). Median, min–max:
+
+| Measure | 2026-11-26 set | This set |
+| --- | --- | --- |
+| refused saves | 1 of 3 | 0 of 3 |
+| S-7, the fortress's hours page | 0 of 3 | 2 of 3 |
+| output | 32.7k (30.8–42.4k) | 43.2k (39.8–45.2k) |
+| writing turn's output (the last write's) | 20.5k (18.5–32.9k) | 5.8k (5.5–29.1k) |
+| turns | 6 (6–7) | 12 (8–13) |
+| peak context | 64k (63–77k) | 76k (76–86k) |
+| web calls, retrievals | 12, 12 | 12, 12 |
+| worker time | 175 s | 221 s |
+
+- **No value outside the contract**: no kind, number or `tier` refused.
+- **Output rose from rewrites, not from the follow-ups.** Trials 1 and 3
+  wrote the result, read it back and wrote it whole again: trial 1 four
+  times (the first write left out three researched candidates; the third
+  dropped the viaduct; the fourth restored `budget_note`), trial 3 twice (a
+  candidate named as two churches at once). Each tried `Edit`, which the
+  worker does not have, then rewrote the whole 12–13 KB file, 5.5–6.1k
+  output a write. The first write's turn was 18.1k and 22.5k output, as
+  before; `writing_turn_output_tokens` reads the last write's turn, so its
+  median of 5.8k is a rewrite and not a fall (trial 2, one write, 29.1k).
+  The reasoning is redacted in the transcript: why it revised is read from
+  what changed between the writes.
+- **S-7** rose with the brief unchanged: the web's drift, not the batch.
+- One read refused: trial 2 read `workers/prefetch-003.json`, outside the
+  worker's paths.
+- **Fix, built** (owner, 2026-11-30): both workers are granted `Edit`, which
+  their path hook already narrowed to the brief's `output_path` (D-91), and
+  research-worker.md says a correction is an edit, never the whole file
+  written again. `test_worker_hook.py` allows an Edit of the worker's own
+  result and checks every file tool a definition grants is one the hook
+  narrows. Item 3 would also shrink what a first write carries.
+- **Checked live** (`sights-constant` × 1,
+  `worker-sights-constant-20261130T082054Z.json`): one Write (14.4 KB, its
+  turn 23.9k output), then one Edit of 482 output tokens removing
+  `"tools": null`, no read back, no refused call or save; 39.9k output, 8
+  turns, 194 s; S-7 0 of 1.
+- **Two more** (`worker-sights-constant-20261130T082904Z.json`): one Write
+  each (14.6 KB and 17.7 KB); one trial then made five Edits in a single
+  1.3k turn, each shortening a candidate's `uncertainty`, the other none.
+  The three trials with `Edit`, median (min–max) against the 2026-11-26
+  set: output 38.2k (37.9–39.9k) against 32.7k, turns 7 (7–8) against 6,
+  the writing turn 27.5k (23.9–28.6k) against 20.5k, worker time 186 s
+  against 175 s; no refused save; S-7 1 of 3. A new save code,
+  `worker_candidate_without_source` (a warning), in one trial.
+- **Against *Done when*:** no refused save in 6 trials (3 before `Edit`, 3
+  with it), against 1 of 3 on 2026-11-26. Output is above the 2026-11-26
+  set in all 6: the first write is larger (14–18 KB; 15.0–15.7 KB in
+  slice 8c's runs), the result's content, which item 3
+  addresses.
+- **The before, on today's web** (`879c756`, 0.33.5, clean; one trial,
+  `worker-sights-constant-20261130T083728Z.json` in its own trial
+  directory): 34.6k output, 6 turns, the writing turn 24.1k, 177 s, one
+  Write, no refusal, S-7 0 of 1; a 11.4 KB result with 3 candidates, 4
+  sources and 8 `failed_research`. The three trials with `Edit` wrote
+  14.4–17.7 KB with 5–10 candidates and 6–7 sources. Output per KB of
+  result is about the same (3.0k before, 2.1–2.8k after): the rise is the
+  result carrying more, not the writing. One trial before: whether the
+  batch makes it carry more, or the trials' spread does, is not shown
+  (2026-11-26's set: 3–6 candidates).
+- **Seen, not fixed:** what the trials show about what reaches research
+  (candidates no search identifies, prefetched candidates skipped, a brief
+  naming a file the worker may not read) is slice-9b.md § *From slice 9e's
+  worker trials*.
+
 **The baseline is measured already** (owner, 2026-11-27: no run before the
 slice). The coordinator, from the run benchmark's record of route 1's driven
 run (`tests/fixtures/scenarios/route-1/benchmark.json`) and the smoke draft's
@@ -247,7 +325,11 @@ once, in the as-built record.
 - The split of the procedure by reader (slice 9c): it changes what a run
   does, so a run could not tell its effect apart from the cost.
 - The planner's model, and delegating more (the report to a cheaper model):
-  V2, docs/plan/future.md § *Cheaper models and further delegation*.
+  V2, docs/plan/future.md § *Cheaper models and further delegation*. The
+  owner's next driven run tries a lower-cost coordinator setting (owner,
+  2026-11-30; the order Opus medium, today's, > Sonnet high > Opus low >
+  Sonnet medium), to feel the difference before smoke runs measure it: a
+  smoke run per setting only if that run calls for one.
 - A re-rank reusing the prefetch (slice 9d #22): time and storage, no tokens.
 - The report's map, edits file, catalogue and HTML, and its open questions
   past item 5's choices: slices 11 and 12.

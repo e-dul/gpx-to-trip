@@ -34,7 +34,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .geo import Point, decimate_indices
-from .models import RouteInterval, Source
+from .models.request import RouteInterval
+from .models.sources import Source
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, Category, CategoryResult, Place
 from .ranking import interval_km

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse hook for a research worker: the files it may read and write.
 
-D-91. A worker's definition grants Read and Write; this narrows them to paths,
+D-91. A worker's definition grants Read, Write and Edit; this narrows them to paths,
 as an allow-list, so a heavy run document (``places/raw-*``,
 ``places/places-*.json``) is refused without being named, and so is another
 worker's brief or result.

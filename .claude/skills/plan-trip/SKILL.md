@@ -647,7 +647,9 @@ searched for there, and what was asked of the rider.
 The plan's days are the selected variant's, adjusted where you adjusted it.
 You write the part no tool can calculate — per day, a judgement: the overnight
 area named for the rider, why the day ends where it does, the assumptions, the
-uncertainties, whether it is provisional.
+uncertainties, whether it is provisional. **Write it from `schema --model
+day-judgement --example`**, which holds every field a judgement takes, and
+the plan's draft from `schema --model plan --example`.
 
 **An `uncertainties` entry is about the world, never about the rider**
 (procedure §6, D-04a): a preference or decision is asked, never filed as an
@@ -669,8 +671,8 @@ uv run gpx-to-trip save-plan <draft.json> \
   request from the record the plan answers, and every source a day cites or a
   worker marked `conflicting` from the run's registers (`sources_filled`). `title` is yours; a source no
   register holds is yours to add, or `source_ids_resolve` fails.
-- **One judgement per day, in riding order, or none** (`schema --model
-  day-judgement --example`), written inside the run as `plans/day-<n>-judgement.json`.
+- **One judgement per day, in riding order, or none**, written inside the run
+  as `plans/day-<n>-judgement.json`.
   It cannot clear a day the variant marked provisional: an unresolved line is
   the reason, and it stays named.
 - **`boundary_reason`** for every day more than a kilometre from the preferred

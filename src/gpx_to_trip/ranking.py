@@ -35,20 +35,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .models import (
-    CandidateRanking,
-    ClusterBin,
-    DayPlan,
-    PlannedStop,
-    RankedCluster,
-    RankedPlace,
-    ResearchPlan,
-    ResearchTopic,
-    RouteInterval,
-    StageVariant,
-    StretchBackups,
-    TopicRanking,
-)
+from .models.plan import DayPlan
+from .models.ranking import CandidateRanking, ClusterBin, RankedCluster, RankedPlace, TopicRanking
+from .models.request import RouteInterval
+from .models.research import ResearchPlan, ResearchTopic
+from .models.stages import StageVariant
+from .models.stops import PlannedStop, StretchBackups
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import MINOR_KINDS, Place, minor_kind, priority_rank
 from .result import Issue, Refusal

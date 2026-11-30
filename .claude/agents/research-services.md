@@ -2,7 +2,7 @@
 name: research-services
 description: Research the food, water and resupply candidates a brief names — each one put there by the ranking or the rider — returning a WorkerResult. Use when the trip-planning coordinator delegates the services topic of procedure §5.
 omitClaudeMd: true
-tools: Read, Write, WebSearch, WebFetch
+tools: Read, Write, Edit, WebSearch, WebFetch
 model: claude-haiku-5-5
 hooks:
   PreToolUse:

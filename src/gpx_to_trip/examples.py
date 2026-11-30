@@ -16,19 +16,11 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from .models import (
-    BreakAdjustment,
-    DayJudgement,
-    OvernightArea,
-    RequestAmendment,
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
-    StageAdjustment,
-    StageSelection,
-    StopReading,
-    StopReadings,
-)
+from .models.plan import DayJudgement, OvernightArea
+from .models.request import RequestAmendment
+from .models.research import ResearchCandidate, ResearchPlan, ResearchTopic
+from .models.stages import BreakAdjustment, StageAdjustment, StageSelection
+from .models.stops import StopReading, StopReadings
 
 __all__ = [
     "PLAN_TOOL_FIELDS",
@@ -175,7 +167,8 @@ def example_day_judgement() -> dict[str, Any]:
         boundary_reason="The route ends in Example Town.",
         provisional=False,
     )
-    return judgement.model_dump(mode="json", exclude_defaults=True)
+    # Every field, provisional's default included: a day's whole judgement.
+    return judgement.model_dump(mode="json", exclude_none=True)
 
 
 # The fields of a plan ``save-plan`` fills from the run, left out of the draft

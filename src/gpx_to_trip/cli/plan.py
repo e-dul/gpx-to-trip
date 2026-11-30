@@ -25,23 +25,28 @@ from ..assemble import (
 from ..brief import BriefInputs, derive_brief, example_result
 from ..geo import path_length_m
 from ..gpx_io import load_track, slice_points, write_gpx
-from ..models import (
+from ..models.plan import (
+    DayJudgement,
+    Plan,
+)
+from ..models.ranking import CandidateRanking, Prefetch
+from ..models.request import RequestRecord
+from ..models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
-    BreakAdjustment,
-    CandidateRanking,
-    DayJudgement,
     MergedCandidates,
-    Plan,
-    Prefetch,
-    RequestRecord,
     ResearchPlan,
-    Source,
-    StageAdjustment,
-    StageVariant,
-    StopCandidates,
     WorkerBrief,
     WorkerResult,
+)
+from ..models.sources import Source
+from ..models.stages import (
+    BreakAdjustment,
+    StageAdjustment,
+    StageVariant,
+)
+from ..models.stops import (
+    StopCandidates,
 )
 from ..pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
 from ..ranking import apply_ranking

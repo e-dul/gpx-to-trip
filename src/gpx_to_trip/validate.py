@@ -37,7 +37,9 @@ import itertools
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-from .models import Plan, PlannedStop, StopCandidate, WorkerResult
+from .models.plan import Plan
+from .models.research import WorkerResult
+from .models.stops import PlannedStop, StopCandidate
 from .pacing import TripPacing
 from .result import Issue, Severity
 from .schedule import check_finish, check_limits, ride_position

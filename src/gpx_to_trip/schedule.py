@@ -33,7 +33,7 @@ from datetime import time
 from typing import Any
 
 from .clock import add_hours, duration_text, finish_window_h
-from .models import DailyLimits, RouteInterval
+from .models.request import DailyLimits, RouteInterval
 from .pacing import RestModel, TripPacing
 from .result import Issue
 

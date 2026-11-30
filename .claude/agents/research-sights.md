@@ -2,7 +2,7 @@
 name: research-sights
 description: Research the attractions on a cycling route in depth — what a place is, whether it is open on the ride date, and what a visit costs in time — and return a WorkerResult. Use when the trip-planning coordinator delegates the sights topic of procedure §5.
 omitClaudeMd: true
-tools: Read, Write, WebSearch, WebFetch
+tools: Read, Write, Edit, WebSearch, WebFetch
 model: claude-haiku-5-5
 hooks:
   PreToolUse:

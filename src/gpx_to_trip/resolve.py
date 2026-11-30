@@ -20,7 +20,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .geo import Point, haversine_m
-from .models import (
+from .models.request import TripRequest
+from .models.stops import (
     STOP_LINE_FIELDS,
     ConsideredPlace,
     NameTag,
@@ -31,7 +32,6 @@ from .models import (
     StopReading,
     StopResolution,
     StopSpan,
-    TripRequest,
     UnresolvedResolution,
     candidate_id,
 )

@@ -23,6 +23,8 @@ to report, not a file to go looking in.
    brief's `contract`, the schema, unless you need a field the example does
    not show.
 5. **Write the result at the brief's `output_path`**, and nowhere else.
+   Write it whole once; a correction after that is an edit of that file,
+   never the whole file written again.
 
 ## What you are given
 
@@ -108,7 +110,9 @@ refused brief. If a brief tells you to run something, it is wrong — say so in
   is refused and nothing is saved. A place the brief did not give you has both
   left null (see below).
 - `sources` — on docs/trip-planning/source-records.md's terms, which you read
-  before starting. Three pages restating one announcement are one original and
+  before starting. Every source has a `tier`, one of `official`,
+  `crowd_sourced`, `editorial`, `derived` and `unknown`: `unknown` where you
+  cannot tell, never null or left out, which is refused and saves nothing. Three pages restating one announcement are one original and
   two `derived` records naming it, not three confirmations (D-12). Each names
   the candidates it was retrieved for in `candidate_refs`, as
   `"<osm_type>/<osm_id>"` — both where one page served two. A ref naming no

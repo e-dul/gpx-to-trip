@@ -33,7 +33,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
 
-from .models import StopRhythm, TripRequest
+from .models.request import StopRhythm, TripRequest
 
 # A moderately loaded touring cyclist on mixed surfaces.
 DEFAULT_FLAT_SPEED_KMH = 16.0

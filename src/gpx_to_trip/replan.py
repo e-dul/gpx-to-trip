@@ -29,7 +29,8 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from .models import DayPlan, Plan, PlannedStop, StageVariant
+from .models.plan import DayPlan, Plan, PlannedStop
+from .models.stages import StageVariant
 from .pacing import TripPacing
 from .result import Issue
 from .route_table import ViewBin

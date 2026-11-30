@@ -35,7 +35,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from .models import Plan
+from .models.plan import Plan
 from .places import CATEGORIES
 from .result import Issue
 
