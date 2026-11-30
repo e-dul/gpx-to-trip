@@ -166,6 +166,43 @@ days only.
   and whether a camping trip makes it the overnight category rather than an
   addition are this slice's design.
 
+## From slice 9d (2026-11-30)
+
+### The research cap falls with nothing spent
+
+- **What happens.** The research cap fell from 40 to 23 between research
+  plan v1 and v2, with nothing spent: "17 of 23 retrievals allocated".
+- **Case.** Slice 8c's closing runs (1; 0.23.7, X-05). Checked 2026-11-22:
+  as D-64 specifies, every saved plan's allocation counts, delegated or
+  not, so the fix amends D-64.
+- **Fix, proposed.** D-64 amended: an allocation counts once it is
+  delegated, not when a plan is saved. A rule, designed before it is built.
+- **Proposed home.** This slice (owner, 2026-11-30, from slice 9d #32),
+  designed with the research cap per day (MD-4, below under *Not decided*):
+  both amend D-64's one budget, so the rule is designed once.
+
+### An overnight area's source looked up by script
+
+- **What happens.** `claims_have_sources` warned that a plan's overnight
+  area carried no source, and the coordinator opened the discovery register
+  by script to find one, against D-94. MD-5's case (a proposed area's
+  `source_ids` are empty unless the judgement fills them, though the
+  discovery pass holds the source), seen on a single day.
+- **Case.** Smoke run `20261130T115157Z` (route 1, 0.35.0, Opus at medium),
+  turn 77. Plan v1 was saved and validated; `claims_have_sources` warned of
+  `{"day": 1, "kind": "overnight", "name": "Świdnica"}`. The coordinator ran
+  `python3 -c` over `places/sources-001.json`, put `osm-settlement-1` on the
+  day judgement's overnight and saved plan v2. `save-plan` fills the plan's
+  discovery and worker sources itself (`sources_filled`), but not an area's.
+  Checked in the run's transcript, 2026-11-30.
+- **Cost.** One call re-reading about 150k of context, and a plan saved
+  twice, for an id discovery already holds.
+- **Fix, proposed.** With MD-5: `save-plan` fills an overnight area's source
+  from the discovery pass, as it fills the stops', so the judgement does not
+  look it up.
+- **Proposed home.** This slice (owner, 2026-11-30, from slice 9d #36),
+  with MD-5.
+
 ## Not decided
 
 Its order against slices 8a and 8b — the settlement work in 8b is the

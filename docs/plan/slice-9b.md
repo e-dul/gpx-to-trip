@@ -410,6 +410,15 @@ their own radius. One reading each.
   measure the quota's design (items 2 and 3) reads. Open: the log's place
   under D-91, and what a result saved without its log (a replay) falls
   back to.
+- **Seen earlier: a worker invents a retrieval time** (slice 9d #33,
+  dropped there 2026-11-30 as this item's case). In slice 8c's closing runs
+  (0.23.7, X-07) the services worker set `retrieved_at` to
+  `2026-11-21T00:00:00Z` because it had no clock time; in run 2 both
+  workers wrote round times (`19:30:00Z`, `19:45:00Z`) and said they were
+  approximate; in run 3 sights wrote `00:00:00Z` on all six sources. An
+  invented time where unknown belongs (D-04). With `retrieved_at` filled
+  from the log, the worker writes no time; the replay fallback above must
+  not bring a rounded one back.
 
 ## From slice 9e's worker trials (2026-11-30)
 
@@ -454,14 +463,9 @@ about what reaches research:
 
 ### The brief names a prefetch file the worker may not read
 
-- **What happens.** The brief's `prefetch_document` names
-  `workers/prefetch-003.json`; the worker's path hook (D-91) allows only the
-  prefetch's text files, `workers/prefetch/prefetch-text-*.md`.
-- **Case.** 2 of the 7 trials read it and were refused.
-- **Cost.** One refused call a trial that tries it.
-- **Fix, proposed.** The brief drops `prefetch_document`: each candidate's
-  `prefetched` entries already carry what the worker may use. Or the hook
-  allows that one file. The first keeps the hook's rule as it is.
+Folded into slice 9d's #19, *The brief carries a field meant for code, and a
+worker opens it*, a local fix there with this case (2 of the 7 trials read
+`workers/prefetch-003.json` and were refused) (owner, 2026-11-30).
 
 ### A sights worker's cost is its thinking, not its result
 
@@ -507,7 +511,9 @@ about what reaches research:
   candidate*, the skill's step 5a).
 - **Bears on** *Candidates no web search identifies reach the first round*
   (above) and the ranking's weight for an object with no name or starting
-  point; the spare time the run left unused is slice 9d #35.
+  point; the spare time the run left unused is slice 9d #35. Unnamed places
+  offered as a rider stop's alternatives are slice 9d #24, a local fix
+  there.
 
 ### A worker writes its candidates without `name`
 
@@ -529,6 +535,33 @@ about what reaches research:
 The workers renamed "Pałac" (way/256692653) to "Pałac w Krzyżowej" or
 "Pałac (Krzyżowa)" in 7 of 7 results (*A stop keeps its bare OSM name*,
 above).
+
+## From slice 9d (2026-11-30)
+
+### Every re-rank fetches the same references again
+
+- **What happens.** A changed request means a new rank (skill §5a), and a new
+  rank means a new `prefetch-references` (`research_prefetch_other_ranking`),
+  even where the candidates are the same.
+- **Case.** Slice 8e's second closing run (`20261123T204155Z-single-day`,
+  0.31.0): three rankings and three prefetches, 20 candidates each, 78 s of
+  the run's ~82 s of tool time. The prefetch layer is 66 files and 9.0 MB of
+  the run's 12.0 MB (one raw Dino page 799 KB), nearly all of it never read by
+  an agent.
+- **Cost.** About 25 s per request version before research, and the largest
+  layer of every run.
+- **Fix, proposed.** Carry a reference already fetched in the run into the
+  new prefetch, by candidate and URL, as discovery carries a pass. Keep the
+  text extract and not the raw HTML, or cap its size.
+- **Seen earlier** (slice 8c's runs, X-32): the re-rank after §4.1 refetched
+  all 20 references, marketdino.pl's 834,554-byte page stored twice, 1.6 MB of
+  a 6.1 MB prefetch layer and about 25 of its 50 s. A chain's corporate site
+  says nothing about one shop. A cross-run research cache by claim with a
+  maximum age needs D-06d amended (docs/plan/engineering.md, *Reuse a
+  previous run's worker results*) and is not this fix.
+- **Proposed home.** This slice (owner, 2026-11-30, from slice 9d #22),
+  designed with item 1: both decide what a prefetch fetches given what the
+  run already holds.
 
 ## Not decided
 

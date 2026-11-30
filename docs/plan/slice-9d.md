@@ -6,10 +6,72 @@ ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
 the fix's size and its home. Its place in the sequence is not decided.
 
-**Order** (owner, 2026-11-27): the local fixes first, as one batch under the
-regression (1, 2, 3, 11, 12, 19, 20, 21, 22, 24, 26, 30); then the rules,
-each a sentence and a sweep before the owner decides (4, 13, 17, 18, 27, 31,
-32, 33, 34).
+**Order** (owner, 2026-11-27; batched 2026-11-30): the local fixes first,
+then the rules, each a sentence and a sweep before the owner decides. Both
+are split into batches, each tested and delivered on its own: its tests, a
+replay as verification, a version bump where its output changed, and its
+lines in the as-built record. See § Batches.
+
+## Batches (owner, 2026-11-30)
+
+Every entry is in one batch. A to C are local fixes, in any order, A first
+(what the rider is shown). D to G are rules; E comes after A, which names
+the buffer.
+
+### Local fixes
+
+| Batch | Entries | Touches | Verified on |
+|---|---|---|---|
+| **A. Finish time and the buffer** | 1, 20, 26, 18 | `schedule.check_finish`, `stages._closest_miss`, `validate`'s hard-limits check; skill §4.1, procedure validation.md | slice 8e's second closing run and its 16 km/h replay |
+| **B. What reaches research** | 2, 12, 19 | `discovery.stretch_view`, `ranking`, `brief` and its model | route 2's runs: `food` failed, Grób and Krzyż pokutny declined |
+| **C. Responses and records** | 3, 21, 24, 30 | `cli/app.py`'s projection, `models/request.py`, `stops`, `validate`'s `source_ids_resolve` | the two-version replay over every scenario (testing § 6) |
+
+*Done when*, by batch:
+
+- **A.** A preferred finish over an unknown buffer reads unverifiable, at
+  warning severity; a finish past the limit never prints the limit's own
+  minute; `no_variant_meets_hard_limits` names a finish miss as it names a
+  distance one; the skill and the procedure call the buffer by one name and
+  state a day's end in one sentence.
+- **B.** A failed category is left out of the stretch counts and named, as
+  a not-searched one is; a declined place is not in a ranking, is counted
+  under its own reason, and no departure note counts it; a worker's brief
+  holds nothing the worker may not read, and no worker reports a brief
+  fault for it.
+- **C.** A refused call under `--field` keeps its own code; two agreements
+  on one day's spare time save without a hand merge, each quote whole; a
+  route-end position and an unnamed place raise no reading; every id a plan
+  cites resolves against what the check names as its sources.
+  Two choices are the owner's before C is built, since each changes what is
+  stored: 21's (the skill names the merge, or an entry per agreement summed
+  by day) and 30's (the plan copies what it cites, or the check reads the
+  run's registers).
+
+### Rules
+
+| Batch | Entries | The decision they share |
+|---|---|---|
+| **D. Opening hours at arrival** | 4, 34 | when and against what a stop's mapped hours are read: D-86's accepted approximation, and the calendar's source |
+| **E. The buffer and the room** | 17, 35 | what of the day's time the rider owns (D-60, D-68); after A |
+| **F. Meals** | 13, 27 | A-12's meal interval and D-85's fold across a re-plan |
+| **G. Stale inputs** | 31 | which stops rest on an outdated input; slice 10's MD-3 reads the same check |
+
+*Done when*, for each: the rule in a sentence, swept over its inputs and
+replayed on the recorded runs its entries name, decided by the owner; then
+built, replayed again, and its as-built record written.
+
+**Scope review** (owner, 2026-11-30, at 0.35.0): every entry was checked
+against the code and found still open. 33 dropped: slice 9b's web-call log
+fills `retrieved_at` (*A worker writes its sources and counts its retrievals
+by hand*, its case added there). 32 moved to slice-10.md beside MD-4, the
+cap per day, which amends the same D-64. 22 moved to slice-9b.md, designed
+with its item 1, the prefetch's top-up. 11 merged into 34: its fix needs the
+holiday calendar 34 chooses. 18 moved into the local batch: wording, no rule.
+36 moved to slice-10.md beside MD-5: its look-up was for an overnight
+area's source, checked in the run's transcript. 19 kept here, slice 9b's
+duplicate (*The brief names a prefetch file the worker may not read*)
+folded into it; 24 and 9b's *Unnamed places reach the plan as stops* cite
+each other.
 
 Entries keep their numbers, since they are cited; 16 and 25, inputs to slice
 8e's close, were dropped when it closed; 29 moved to slice 9e, 28 to slice
@@ -96,18 +158,6 @@ on v2 after «accepted, thanks», its dialogue inside and no `-results/`
 beside it. Owner's verdict: the interactive session, the dusk hint and the
 end-of-route supply stop were good; the stops' kinds were not (slice 9b, *A grave or a stone cross weighs as a
 palace*).
-
-### 11. One unread rule makes a shop's mapped hours unknown
-
-- **What happens.** `hours.evaluate` (`src/gpx_to_trip/hours.py`) returns
-  `unknown` for a whole `opening_hours` value with any rule it does not read.
-- **Case.** Auchan at the route's end, `Mo-Sa 08:00-22:00; Su 09:00-21:00;
-  PH off`: unknown at Fri 15:27. Without `PH off`, `open`.
-- **Cost.** A common chain tag loses a verdict it holds for every day but a
-  holiday; the stop reads `hours: unknown`.
-- **Fix.** Local: `PH` rules are unknown on a public holiday alone; a day the
-  code cannot place as a holiday or not stays unknown (D-04).
-- **Proposed home.** This slice: a local fix, under test.
 
 ### 12. The ranking keeps a declined place
 
@@ -204,7 +254,11 @@ retrieval).
 - **Fix.** Wording, procedure §9 and skill §4.1: one name, «buffer»; one
   sentence per day, «must end by X (your train Y less your Z min), the plan
   ends W, B min of buffer included»; the room stated as room. No code.
-- **Proposed home.** This slice, as a rule designed before it is built: the rule in a sentence and a sweep over its inputs first (AGENTS.md § Working approach).
+  Part of it holds at 0.35.0: the skill says which end time to quote and
+  never to add the buffer twice (SKILL.md § 4.1); procedure validation.md
+  still says "margin".
+- **Proposed home.** This slice: a local fix, wording told and never asked
+  (owner, 2026-11-30; it was filed as a rule).
 
 ### 19. The brief carries a field meant for code, and a worker opens it
 
@@ -233,6 +287,12 @@ retrieval).
   and `refused`. Route 1's recorded trace counts this read (`benchmark.json`,
   `/workers/research-services/trace/refused`); none of the six live constant
   trials of 2026-11-26 made it.
+- **Seen again** (slice 9e's worker trials, 2026-11-30, filed in slice 9b
+  and folded in here): in 2 of 7 live `sights-constant` trials the worker
+  read the brief's `workers/prefetch-003.json` and was refused; the hook
+  allows only `workers/prefetch/prefetch-text-*.md` (D-91). 9b proposed the
+  same fix, the brief dropping the field, or the hook allowing that one
+  file; the first keeps the hook's rule.
 - **Proposed home.** This slice: a local fix, under test.
 
 ### 20. A finish seconds past the limit reads "16:40, after 16:40"
@@ -263,28 +323,6 @@ retrieval).
   is allowed and summed by day. The second keeps each quote whole.
 - **Proposed home.** This slice: a local fix, under test.
 
-### 22. Every re-rank fetches the same references again
-
-- **What happens.** A changed request means a new rank (skill §5a), and a new
-  rank means a new `prefetch-references` (`research_prefetch_other_ranking`),
-  even where the candidates are the same.
-- **Case.** Three rankings and three prefetches, 20 candidates each, 78 s of
-  the run's ~82 s of tool time. The prefetch layer is 66 files and 9.0 MB of
-  the run's 12.0 MB (one raw Dino page 799 KB), nearly all of it never read by
-  an agent.
-- **Cost.** About 25 s per request version before research, and the largest
-  layer of every run.
-- **Fix.** Local: carry a reference already fetched in the run into the new
-  prefetch, by candidate and URL, as discovery carries a pass. Keep the text
-  extract and not the raw HTML, or cap its size.
-- **Seen earlier** (slice 8c's runs, X-32): the re-rank after §4.1 refetched
-  all 20 references, marketdino.pl's 834,554-byte page stored twice, 1.6 MB of
-  a 6.1 MB prefetch layer and about 25 of its 50 s. A chain's corporate site
-  says nothing about one shop. A cross-run research cache by claim with a
-  maximum age needs D-06d amended (docs/plan/engineering.md, *Reuse a
-  previous run's worker results*) and is not this fix.
-- **Proposed home.** This slice: a local fix, under test.
-
 ### 24. Two readings that ask nothing, on every proposal
 
 - **What happens.** Two outputs repeat on every proposal and never lead to
@@ -302,6 +340,9 @@ retrieval).
 - **Fix.** Local: no `decided_stop_place_not_discovered` for a position the
   line names as a route end. Leave unnamed places out of a rider stop's
   alternatives (an unnamed place is not a candidate either, D-94).
+- **Related.** Slice 9b's *Unnamed places reach the plan as stops*: the
+  same unnamed places reach the plan as stops, a ranking question there;
+  here only the alternatives a reading offers.
 - **Proposed home.** This slice: a local fix, under test.
 
 ### 26. No variant meets a finish time, and the closest miss is not named
@@ -404,29 +445,32 @@ Slice 8c's closing runs are `20261121T181202Z-single-day` (run 1),
 `20261121T184954Z-single-day-alt` (run 2) and `20261121T192906Z-single-day`
 (run 3).
 
-### 32. The research cap falls with nothing spent
+### 34. A shop's mapped hours on a special day: holidays and trading bans
 
-- **What happens.** The research cap fell from 40 to 23 between research plan v1 and v2, with nothing spent: "17 of 23 retrievals allocated".
-- **Case.** Slice 8c's closing runs (1; 0.23.7, X-05). Checked 2026-11-22: as D-64 specifies, every saved plan's allocation counts, delegated or not, so the fix amends D-64.
-- **Fix.** D-64 amended: an allocation counts once it is delegated, not when a plan is saved. A rule, designed before it is built.
-- **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).
+Holds former entry 11 (owner, 2026-11-30): both need the code to know what
+a ride date is, from one calendar.
 
-### 33. A worker invents a retrieval time
-
-- **What happens.** The services worker set `retrieved_at` to `2026-11-21T00:00:00Z` because it had no clock time.
-- **Case.** Slice 8c's closing runs (1, 2, 3; 0.23.7, X-07). An invented time where unknown belongs (D-04). In run 2 both workers wrote round times (`19:30:00Z`, `19:45:00Z`) and said in their reports that they were approximate. In run 3 sights wrote `00:00:00Z` on all six of its sources and services wrote `19:44` and `19:45`.
-- **Fix.** A rule: who supplies a time the worker has no clock for. The save
-  stamps it from when the result was written, or the field may be unknown
-  and the order of retrievals read another way; never a rounded time (D-04).
-  Designed before it is built.
-- **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).
-
-### 34. The ride date's trading rules are unknown to the code
-
-- **What happens.** 22 Nov 2026 is a non-trading Sunday. OSM maps the Dino at km 34.1 as open Mon–Sun 06:00–23:00. The services worker established the closure from zielonalinia.gov.pl, but only for the three candidates it was given.
-- **Case.** Slice 8c's closing runs (3; 0.23.7, X-30). `hours` from OSM reads open on a day when the law closes most shops.
-- **Fix.** A rule beside #11: a non-trading day reads shops' mapped hours as unknown, or closed where the law closes them; the calendar's source to choose. Designed before it is built.
-- **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).
+- **What happens.** `hours.evaluate` (`src/gpx_to_trip/hours.py`) knows no
+  calendar. A value with a `PH` rule is unknown on every day, since any rule
+  it does not read makes the whole value unknown; a value without one is
+  read as on any other day, a trading ban included.
+- **Case, a trading ban.** 22 Nov 2026 is a non-trading Sunday. OSM maps the
+  Dino at km 34.1 as open Mon–Sun 06:00–23:00. The services worker
+  established the closure from zielonalinia.gov.pl, but only for the three
+  candidates it was given (slice 8c's closing runs, 3; 0.23.7, X-30).
+  `hours` from OSM reads open on a day when the law closes most shops.
+- **Case, `PH off`** (former 11, slice 8e's closing run). Auchan at the
+  route's end, `Mo-Sa 08:00-22:00; Su 09:00-21:00; PH off`: unknown at Fri
+  15:27. Without `PH off`, `open`. Reproduced at 0.35.0. A common chain tag
+  loses a verdict it holds for every day but a holiday; the stop reads
+  `hours: unknown`.
+- **Fix.** A rule: a ride date's public holidays and trading bans come from
+  one calendar, its source to choose. A `PH` rule is then read on a holiday
+  alone, and a non-trading day reads shops' mapped hours as unknown, or
+  closed where the law closes them. A day the calendar cannot place stays
+  unknown (D-04). Designed before it is built.
+- **Proposed home.** This slice (owner, 2026-11-27, from slice 9b; 11
+  merged in 2026-11-30).
 
 ## From slice 9e's closing runs (2026-11-30)
 
@@ -450,19 +494,3 @@ Slice 8c's closing runs are `20261121T181202Z-single-day` (run 1),
   is asked again with the plan. A rule with interacting inputs: designed
   and swept before it is built.
 - **Proposed home.** This slice (from slice 9e's as-built record).
-
-### 36. The plan's sources read by script before `save-plan`
-
-- **What happens.** Before saving the plan, the coordinator opened the
-  discovery register by script to find source ids, against D-94.
-- **Case.** Smoke run `20261130T115157Z` (route 1, 0.35.0, Opus at medium),
-  turn 77: `python3 -c` over `places/sources-001.json`, just before
-  `save-plan`, which fills the plan's discovery and worker sources itself
-  (`sources_filled`).
-- **Cost.** One call re-reading about 150k of context, for ids the command
-  fills.
-- **Fix.** Local: find what the coordinator was looking for (a day
-  judgement citing a source, or the plan's own `sources`) and whether the
-  skill's step 7 says the ids it may cite come from `query-research` or
-  `query-places`.
-- **Proposed home.** This slice (from slice 9e's close).
