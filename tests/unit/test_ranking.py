@@ -61,6 +61,40 @@ def test_stage_one_cuts_by_minor_kind_and_name_and_counts_each():
     assert {p.ref: p.cut for p in topic.places}["node/4"] == "unnamed"
 
 
+def test_a_declined_place_is_cut_under_its_own_reason_and_offered_nowhere():
+    """Ranking v2, on a request declining Grób, still listed it at rank 3 (D-67)."""
+    places = [
+        _place(5.0, "attraction", 1, name="Zamek"),
+        _place(6.0, "attraction", 2, name="Grób"),
+        _place(7.0, "attraction", 3, name=None, tags={"tourism": "viewpoint"}),
+        _place(8.0, "attraction", 4, name="Pałac"),
+    ]
+    ranking = _rank(places, declined=["node/2", "node/3"])
+    topic = _sights(ranking)
+
+    assert [p.ref for p in topic.ranked()] == ["node/1", "node/4"]
+    assert topic.cut_counts == {"declined": 2}
+    assert {p.ref: p.cut for p in topic.places}["node/3"] == "declined"
+    assert ranking.pass_by == []
+
+
+def test_a_place_after_a_declined_one_is_no_departure():
+    """Route 2: ranks 11 and 12 were reported, taken only because three were declined."""
+    places = [
+        _place(5.0, "attraction", 1, name="Zamek"),
+        _place(6.0, "attraction", 2, name="Grób"),
+        _place(7.0, "attraction", 3, name="Pałac"),
+    ]
+    ranking = _rank(places, quotas={"research-sights": 3}, declined=["node/2"])
+    plan = _plan(
+        ResearchCandidate(osm_type="node", osm_id=1), ResearchCandidate(osm_type="node", osm_id=3)
+    )
+
+    _, issues = apply_ranking(plan, ranking, "r")
+
+    assert issues == []
+
+
 def test_an_unnamed_service_stays_and_ranks_below_a_named_one():
     places = [
         _place(10.0, "water", 1, name=None, tags={"amenity": "drinking_water"}),

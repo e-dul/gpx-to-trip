@@ -847,7 +847,6 @@ class WorkerBrief(StrictModel):
             "was made from another ranking and was left out (other_ranking)."
         )
     )
-    prefetch_document: str | None = None
     candidates: list[BriefCandidate] = Field(
         description="Rider-selected candidates first, then the planner's in rank order."
     )

@@ -622,7 +622,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     sources_read = document_read(run, "sources")
     recorded = _recorded_sources(sources_read.path) if sources_read.path else {}
     if brief is not None:
-        recorded = {**recorded, **_brief_prefetch_sources(run, brief)}
+        recorded = {**recorded, **_brief_prefetch_sources(run, brief, brief_row)}
     review = review_worker_result(
         result,
         references=references,
@@ -934,19 +934,24 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     return Result.from_issues("merge-research", message, data, [*merge.issues, *spend_findings])
 
 
-def _brief_prefetch_sources(run: Run, brief: WorkerBrief) -> dict[str, Source]:
-    """The prefetch records a brief's candidates cite, read from the prefetch it names.
+def _brief_prefetch_sources(
+    run: Run, brief: WorkerBrief, brief_row: Mapping[str, Any] | None
+) -> dict[str, Source]:
+    """The prefetch records a brief's candidates cite, read from the prefetch it was built from.
 
-    Empty where the brief used no prefetch or the document cannot be read: a
-    citation of one is then unresolved, as any other is.
+    The prefetch is named by the brief's own row in the run (``derived_from``),
+    not in the brief: a pointer in the brief is one its worker opened and the
+    path hook refused (D-91), reported as a brief fault. Empty where the brief
+    used no prefetch or the document cannot be read: a citation of one is then
+    unresolved, as any other is.
     """
-    if brief.prefetch_document is None:
+    prefetches = {str(row.get("path")) for row in run.documents(PREFETCH)}
+    paths = [p for p in (brief_row or {}).get("derived_from") or [] if p in prefetches]
+    if not paths:
         return {}
     cited = {p.source_id for c in brief.candidates for p in c.prefetched}
     try:
-        document = Prefetch.model_validate_json(
-            (run.path / brief.prefetch_document).read_text(encoding="utf-8")
-        )
+        document = Prefetch.model_validate_json((run.path / paths[0]).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return {source.id: source for source in document.sources if source.id in cited}

@@ -1394,11 +1394,17 @@ def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
             else ""
         )
         + (f". Not searched: {', '.join(view.not_searched)}" if view.not_searched else "")
-    )
+        + (
+            f". Failed, so unknown rather than absent: {', '.join(view.failed)}"
+            if view.failed
+            else ""
+        )
+    ).removeprefix(". ")
     data = {
         "route_bins_read": read.to_dict(),
         "categories": view.categories,
         "not_searched": view.not_searched,
+        "failed": view.failed,
         "break_km": STRETCH_BREAK_KM,
         "resupply_every": view.every.model_dump(exclude_none=True) if view.every else None,
         "resupply_every_km": view.every_km,

@@ -171,7 +171,6 @@ def test_the_prefetch_switched_off_gives_the_same_references_as_starting_points(
 
     assert off.prefetch == "off"
     assert off.candidates[0].prefetched == []
-    assert off.prefetch_document is None
     assert off.candidates[0].starting_points == on.candidates[0].starting_points
 
 

@@ -523,13 +523,17 @@ class StretchView:
     """The route bins rolled up into stretches, read beside the rider's rhythm (D-67).
 
     ``categories`` are those rolled up; ``not_searched`` those the pass never
-    searched, left out rather than counted as none (D-84). ``over`` are the
+    searched (D-84) and ``failed`` those whose query failed, both left out
+    rather than counted as none: a failed ``food`` read as no food along the
+    whole route, where the truth was shops not found. With nothing left to
+    roll up there are no stretches, not one unserved route. ``over`` are the
     unserved stretches longer than ``every_km``, empty where the rider gave no
     rhythm.
     """
 
     categories: list[str]
     not_searched: list[str]
+    failed: list[str]
     stretches: list[ServiceStretch]
     every: RouteInterval | None
     every_km: float | None
@@ -575,14 +579,16 @@ def stretch_view(
 ) -> StretchView:
     """A route-bins table rolled up over ``categories`` inside a span (D-67)."""
     statuses = table.get("categories") or {}
-    not_searched = [c for c in categories if statuses.get(c, {}).get("status") == "not_searched"]
-    kept = [c for c in categories if c not in not_searched]
+    status = {c: statuses.get(c, {}).get("status") for c in categories}
+    not_searched = [c for c in categories if status[c] == "not_searched"]
+    failed = [c for c in categories if status[c] == "failed"]
+    kept = [c for c in categories if c not in not_searched and c not in failed]
     bins: list[DensityBin] = [
         b
         for b in density_bins_from_rows(table["bins"])
         if (from_km is None or b.to_km > from_km) and (to_km is None or b.from_km < to_km)
     ]
-    stretches = service_stretches(bins, kept)
+    stretches = service_stretches(bins, kept) if kept else []
     every_km, speed = interval_km(every, speed_kmh)
     over = [
         s for s in stretches if not s.served and every_km is not None and s.length_km > every_km
@@ -590,6 +596,7 @@ def stretch_view(
     return StretchView(
         categories=kept,
         not_searched=not_searched,
+        failed=failed,
         stretches=stretches,
         every=every,
         every_km=every_km,

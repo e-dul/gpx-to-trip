@@ -186,7 +186,8 @@ class RiderPreferences(StrictModel):
       stop proposals order by it (D-53).
     - ``extra_categories``: ``find-places-along-route`` fetches them beside
       the first pass (D-84).
-    - ``declined_places``: ``save-research-plan`` refuses a plan carrying one,
+    - ``declined_places``: ``rank-candidates`` cuts one (``declined``),
+      ``save-research-plan`` refuses a plan carrying one,
       stop placement never takes one, ``resolve-stops`` refuses a line naming
       one, and ``validate-plan`` fails a stop holding one (D-67).
     - ``resupply_every``: the stretch view of ``query-places``, and whether

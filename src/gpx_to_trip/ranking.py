@@ -3,11 +3,12 @@
 Code ranks and the planner selects (D-78). Per
 topic, over one day's span:
 
-1. **The cut, on facts discovery already holds.** Out of reach, a minor
-   kind, or -- for the places to see -- unnamed. What the cut drops is not
-   deleted: it stays in the ranking with its reason, a discovery candidate
-   eligible for placement and for the pass-by list, and the planner may still
-   take one with a note.
+1. **The cut, on facts discovery already holds.** Declined by the rider
+   (D-67), a minor kind, or -- for the places to see -- unnamed. What the cut
+   drops is not deleted: it stays in the ranking with its reason, a discovery
+   candidate eligible for placement and for the pass-by list, and the planner
+   may still take one with a note -- all but a declined place, which nothing
+   offers again.
 2. **The order, by the rider's priority, then spread.** No score on the
    tags: a tag score put the fortress 39th (D-78). The day is cut into one equal span per
    retrieval of the topic's quota and the spans are filled round-robin in
@@ -169,6 +170,7 @@ def rank_candidates(
     selection: str | None = None,
     variant_id: str | None = None,
     meal_window_km: float | None = None,
+    declined: Sequence[str] = (),
 ) -> CandidateRanking:
     """Each funnel's cut and order over the day's span, and the day's pass-by list.
 
@@ -178,7 +180,8 @@ def rank_candidates(
     whose meal and backups trigger the services (D-88); ``selection`` and
     ``variant_id`` name where it was read. ``meal_window_km`` is the merge
     window either side of a meal, A-18's quarter hour at the trip's pace: where
-    the meal's food is looked for when its place serves no meal.
+    the meal's food is looked for when its place serves no meal. ``declined``
+    are the request's declined refs, cut under their own reason.
     """
     topics = [
         _rank_topic(
@@ -193,6 +196,7 @@ def rank_candidates(
             cluster_factor=cluster_factor,
             selected=selected if funnel.resupply else None,
             meal_window_km=meal_window_km,
+            declined=frozenset(declined),
         )
         for worker, funnel in FUNNELS.items()
     ]
@@ -254,8 +258,13 @@ def _minor_kind(entry: RankedPlace) -> str | None:
     return minor_kind(entry.tags)
 
 
-def _cut(entry: RankedPlace, funnel: Funnel) -> str | None:
-    """The cut's reason for keeping ``entry`` out of research, or None."""
+def _cut(entry: RankedPlace, funnel: Funnel, declined: frozenset[str]) -> str | None:
+    """The cut's reason for keeping ``entry`` out of research, or None.
+
+    The rider's decline comes first: it is the one reason no note overrides.
+    """
+    if entry.ref in declined:
+        return "declined"
     if funnel.minor_kinds and _minor_kind(entry) is not None:
         return "minor_kind"
     if funnel.unnamed_is_cut and not entry.name:
@@ -292,6 +301,7 @@ def _rank_topic(
     cluster_factor: float,
     selected: DayPlan | None = None,
     meal_window_km: float | None = None,
+    declined: frozenset[str] = frozenset(),
 ) -> TopicRanking:
     everything = _entries(discovered, funnel.categories, source_ids)
     inside = [e for e in everything if from_km <= e.at_km <= to_km]
@@ -300,7 +310,7 @@ def _rank_topic(
     minor: Counter[str] = Counter()
     entries: list[RankedPlace] = []
     for entry in inside:
-        reason = _cut(entry, funnel)
+        reason = _cut(entry, funnel, declined)
         if reason is not None:
             cut_counts[reason] += 1
             if reason == "minor_kind":

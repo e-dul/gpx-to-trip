@@ -144,6 +144,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         variant_id=selected.variant.variant_id,
         # The merge window at the pace the proposal was made at (A-18, D-85).
         meal_window_km=merge_window_km(proposal_pacing(selected.proposal, request)),
+        declined=preferences.declined_places if preferences else (),
     )
     version = run.next_number(RANKING, directory="places", numbering="version")
     ranking = ranking.model_copy(

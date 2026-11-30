@@ -1,7 +1,7 @@
 # Slice 9d — the open findings of slice 8e and its closing runs
 
-**Status: in progress** (owner, 2026-11-30): batch A built (0.35.1), not
-committed; B to G not started. Renamed from
+**Status: in progress** (owner, 2026-11-30): batches A (0.35.1) and B
+(0.35.2) built, not committed; C to G not started. Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -61,6 +61,15 @@ the buffer.
 replayed on the recorded runs its entries name, decided by the owner; then
 built, replayed again, and its as-built record written.
 
+### Closing runs (owner, 2026-11-30)
+
+Once, at the slice's end, after the last batch: the worker benchmark's live
+trials (testing § 7: `sights-constant` and `services-constant`, read for
+`refused_calls`, `refused` and the `brief` digest), then a smoke run
+(testing § 13). They show what no replay can: whether a worker still tries
+a read the brief no longer points to (19), and the day's end and the buffer
+as a rider is told them (18). No batch runs them on its own.
+
 **Scope review** (owner, 2026-11-30, at 0.35.0): every entry was checked
 against the code and found still open. 33 dropped: slice 9b's web-call log
 fills `retrieved_at` (*A worker writes its sources and counts its retrievals
@@ -116,8 +125,43 @@ slice-9c.md.
   `propose-stages` named the finish as the closest miss, where it had
   given `closest: null`.
 - **Not shown by a recorded run.** No recorded plan lacks a buffer, so 1
-  is shown by the unit tests alone; 18 is wording, shown only by a driven
-  run.
+  is shown by the unit tests alone; 18 is wording, shown by the smoke run
+  at the slice's close (§ Closing runs).
+
+### Batch B — what reaches research (0.35.2, 2026-11-30)
+
+- **2.** `stretch_view` leaves a failed category out of the roll-up and
+  names it (`failed`, beside `not_searched`), and with nothing left to roll
+  up it returns no stretches rather than one unserved route. `query-places
+  --stretches` carries `failed` and says "Failed, so unknown rather than
+  absent".
+- **12.** `rank-candidates` cuts a place in the selection's request's
+  `declined_places` under its own reason, `declined`, checked before the
+  others; it takes no rank, is counted in `cut_counts`, and is in no
+  pass-by list, so `save-research-plan`'s departures count from the order
+  without it. D-67 amended.
+- **19.** `WorkerBrief` loses `prefetch_document`. `save-worker-result`
+  finds the prefetch a brief's citations resolve against in the brief's own
+  manifest row (`derived_from`), which already named it.
+- **Decided while building.** The ranking reads declines from the request
+  the selection was proposed from, the request its priority comes from, so a
+  ranking has one request behind it; `save-research-plan` still refuses
+  against the newest request.
+- **Verified.** `uv run pytest`: 1822 passed, with 4 new unit tests (a
+  failed category left out; nothing left to roll up; a declined place cut
+  and offered nowhere; no departure after a declined place). Every
+  scenario's baseline unchanged, `worker_citation_resolved_from_the_run`
+  included. `replay_versions.py --ref HEAD`, besides batch A's: rankings
+  gain `cut_counts.declined` with the ranks after it one up; Krzyż pokutny
+  (route 1, rankings v2 and v3) and Grób Powstańca Wielkopolskiego (route
+  2) cut as `declined`, entry 12's cases; every brief loses
+  `prefetch_document`; each prefetch skips one place fewer. On a scratch
+  copy of `route-1-discovery-faults` (`food` failed), `query-places
+  --stretches --category food` read "km 0-64.651: none" at HEAD and now
+  names `food` as failed, with no stretch.
+- **Not shown by a recorded run.** 19's refused read is a worker's; whether
+  it is gone shows on the worker benchmark's live trials (testing § 7),
+  run at the slice's close (§ Closing runs).
 
 ## From slice 8e
 

@@ -196,6 +196,45 @@ def test_a_stretch_view_leaves_out_what_was_not_searched_and_names_a_gap_over_th
     assert [issue.code for issue in view.over_issues()] == ["stretch_longer_than_resupply_every"]
 
 
+def test_a_failed_category_is_left_out_and_named_not_counted_as_none():
+    """Route 2: food answered 504 and read as no food along the whole route."""
+    bins = [
+        {"from_km": km, "to_km": km + 10.0, "counts": {"supplies": 1 if km in (0.0, 40.0) else 0}}
+        for km in (0.0, 10.0, 20.0, 30.0, 40.0)
+    ]
+    table = {
+        "bins": bins,
+        "categories": {"food": {"status": "failed"}, "supplies": {"status": "ok"}},
+    }
+
+    view = stretch_view(
+        table, ["food", "supplies"], from_km=None, to_km=None, every=None, speed_kmh=None
+    )
+
+    assert (view.categories, view.failed, view.not_searched) == (["supplies"], ["food"], [])
+    assert all("food" not in s.counts for s in view.stretches)
+    assert view.longest_without == 30.0
+
+
+def test_nothing_left_to_roll_up_is_no_stretch_not_an_unserved_route():
+    table = {
+        "bins": [{"from_km": 0.0, "to_km": 10.0, "counts": {}}],
+        "categories": {"food": {"status": "failed"}, "water": {"status": "not_searched"}},
+    }
+
+    view = stretch_view(
+        table,
+        ["food", "water"],
+        from_km=None,
+        to_km=None,
+        every=RouteInterval(km=5.0),
+        speed_kmh=None,
+    )
+
+    assert (view.stretches, view.longest_without, view.over_issues()) == ([], None, [])
+    assert (view.failed, view.not_searched) == (["food"], ["water"])
+
+
 def test_a_category_is_thinned_for_its_own_radius_and_keeps_the_tracks_distances():
     points = [Point(50.0, 16.0 + i * 0.0001) for i in range(200)]
     distances = [float(i * 7) for i in range(200)]

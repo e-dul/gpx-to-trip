@@ -377,7 +377,11 @@ version naming the place, and the plan carries it as `selected_by: rider` — in
 the first research plan, not a second pass. **A declined place** is
 `preferences.declined_places` in a new request version with the rider's words
 (D-42, D-81), and `save-research-plan` refuses a plan carrying one
-(`research_plan_declined_place`). **The decline holds for the whole plan**
+(`research_plan_declined_place`). `rank-candidates` cuts it under its own
+reason (`declined`), read from the request the selection was proposed from,
+so it takes no rank and a departure is counted from the order without it: a
+re-rank after a decline had listed three declined sights again, and the
+places taken after them read as departures (owner, 2026-11-30). **The decline holds for the whole plan**
 (a declined viewpoint had still been a break): stop placement never takes a declined
 place, `resolve-stops` refuses a stop line naming one
 (`stop_line_names_declined_place`), since the rider has asked for the stop and

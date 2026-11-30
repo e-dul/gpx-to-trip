@@ -200,7 +200,6 @@ def derive_brief(
             contract=inputs.contract,
             output_path=output_path,
             prefetch=inputs.prefetch_state,  # type: ignore[arg-type]
-            prefetch_document=inputs.prefetch_path if inputs.prefetch_state == "used" else None,
             candidates=candidates,
             first_round=[c.ref for c in candidates if not c.prefetched],
             settled=left_out,
