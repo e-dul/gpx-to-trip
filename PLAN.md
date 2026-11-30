@@ -53,7 +53,7 @@ order is not build order. *Not in V1* means V2.
 | Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
 | Research | 9b | items 1, 2, 3, 5, 6, 7, 10, 12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X- and T-rows, review of the planning-rule notes | most changes that review suggests | |
-| Run cost | 9e | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
+| Run cost | 9e, closed 2026-11-30 | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
 | Discovery defaults | 9b | minor kinds kept on demand, two name filters, rider told (engineering.md) | | |
 | Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
 | Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
@@ -133,7 +133,6 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9e  cut the planner's and the workers' cost          placeholder
 9d  8e's open findings: local fixes, rules to design placeholder
 9b  discovery and ranking: what reaches research     placeholder
 9c  the third consolidation                          placeholder
@@ -145,9 +144,9 @@ deleted are in docs/plan/history.md.
         └── 13  the recording                        placeholder
 ```
 
-- **One after another to 10** (owner, 2026-11-27): the cost first, so that
-  the fixes after it run on the cheaper workflow and its figures are their
-  baseline; 9d's fixes under slice 9's regression; 9b's discovery change
+- **One after another to 10** (owner, 2026-11-27): the cost first (9e,
+  closed), so that the fixes after it run on the cheaper workflow and its
+  figures are their baseline; 9d's fixes under slice 9's regression; 9b's discovery change
   re-records every scenario's recordings (a new query text misses every
   recording, D-100), so it comes after the fixes; 9c consolidates the three
   before multi-day. 10b after 10a (owner, 2026-11-30): the restructuring
@@ -523,14 +522,14 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 9 closed on 2026-11-27** (package 0.33.5), testing at every level:
-every level of docs/development/testing/ runs from its command, L0 to L3,
-the regression and benchmarks delivered, the planner evaluation and the
-smoke run drafts. It closed on the smoke draft's three runs in place of a
-driven run (owner, on budget); docs/plan/history.md. **Next: slice 9e**
-(docs/plan/slice-9e.md), the planner's and the workers' cost, its scope
-agreed and its design not made; then 9d, 9b, 9c and 10 by § Slice order
-(owner, 2026-11-27).
+**Slice 9e closed on 2026-11-30** (package 0.35.0), the planner's and the
+workers' cost: the report's figures written by code, worked examples for
+every draft, readings by id, and a lean launcher (`scripts/runtime/plan_trip.sh`)
+whose sandbox the smoke runner shares; smoke runs default to Sonnet at high.
+The coordinator's turns and cache read did not fall, recorded as such
+(docs/plan/history.md). **Next: slice 9d** (docs/plan/slice-9d.md), 8e's
+open findings, local fixes and rules to design; then 9b, 9c and 10 by
+§ Slice order.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

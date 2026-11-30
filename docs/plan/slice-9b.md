@@ -415,7 +415,7 @@ their own radius. One reading each.
 
 Seven live `sights-constant` trials on the same brief (route 1, 11
 candidates, quota 12): six on 0.34.0 with batch 1, one on 0.33.5
-(`879c756`); slice-9e.md § *As built* holds their cost. What they show
+(`879c756`); slice 9e's as-built record held their cost (history.md, `95ee8af`). What they show
 about what reaches research:
 
 ### Candidates no web search identifies reach the first round
@@ -470,8 +470,8 @@ about what reaches research:
   its size did not move with the changes since 0.33.5.
 - **Case.** Nine `sights-constant` trials (2026-11-26 to 2026-11-30, 0.33.5
   to 0.35.0), the thinking read from each transcript's
-  `output_tokens_details`, the result split by part (slice-9e.md § *As
-  built (0.35.0)*, *Where a sights worker's output goes*):
+  `output_tokens_details`, the result split by part (slice 9e's as-built record at `95ee8af`,
+  *Where a sights worker's output goes*):
   - thinking is 74–82% of output in every trial (23.7–35.2k of
     30.8–43.2k); the result is 5–7k tokens of the writing turn;
   - results are 11.6–16.6 KB before slice 9e and 13.5–18.1 KB after,
@@ -497,7 +497,7 @@ about what reaches research:
 - **What happens.** A place OSM holds with no name becomes a planned stop
   labelled by its kind and kilometre, with no research behind it.
 - **Case.** Driven run `20261130T123033Z-single-day-alt` (route 2, 0.35.0;
-  slice-9e.md § *As built (0.35.0)*): plan v2 holds "attraction at km 34.9"
+  slice 9e's as-built record at `95ee8af`): plan v2 holds "attraction at km 34.9"
   and "attraction at km 42.2", 5 minutes each, after the rider asked to "try
   all extra stops"; plan v1 held "Viewpoint (unnamed, OSM
   node/8253428553)". Every stop of the plan reads "lead, not verified".
