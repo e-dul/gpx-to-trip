@@ -49,6 +49,23 @@ def test_the_readings_example_shows_a_name_a_kilometre_and_a_settlement():
     assert any("settlement" in r for r in readings)
 
 
+def test_the_readings_example_names_its_lines_by_the_ids_a_request_gives_them():
+    from gpx_to_trip.models import StopReadings, TripRequest
+    from gpx_to_trip.resolve import read_lines
+
+    request = TripRequest.model_validate(
+        {
+            **example_record()["request"],
+            "mandatory_stops": list(examples.EXAMPLE_STOP_LINES),
+            "spare_time_taken": [],
+        }
+    )
+    drafts = StopReadings.model_validate(examples.example_stop_readings()).readings
+    readings, refused = read_lines(drafts, request)
+    assert refused == []
+    assert [r.line for r in readings] == list(examples.EXAMPLE_STOP_LINES)
+
+
 @pytest.mark.parametrize("model", sorted(BUILDERS))
 def test_no_example_names_a_real_place(model):
     """A recorded run: a real name in an example became a worker's search query."""

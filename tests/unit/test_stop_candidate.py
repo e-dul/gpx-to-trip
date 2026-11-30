@@ -130,17 +130,29 @@ def test_a_reading_line_must_be_one_line():
         StopReading.model_validate(_reading(line="Lunch\nin Bielawa"))
 
 
+def _draft(field: str = "mandatory_stops", **overrides) -> dict:
+    """A draft reading: the line named by its id, never quoted."""
+    reading = _reading(**overrides)
+    del reading["field"]
+    return {"candidate_id": candidate_id(field, reading.pop("line")), **reading}
+
+
 def test_the_readings_read_each_line_once_and_name_no_request_version():
     """The version comes by `resolve-stops --request`, never inside the draft."""
-    readings = {"readings": [_reading(), _reading(name="Bielawa town")]}
+    readings = {"readings": [_draft(), _draft(name="Bielawa town")]}
     with pytest.raises(ValidationError, match="read more than once"):
         StopReadings.model_validate(readings)
 
-    readings["readings"] = [_reading(), _reading(field="locked_decisions")]
+    readings["readings"] = [_draft(), _draft(field="locked_decisions")]
     assert len(StopReadings.model_validate(readings).readings) == 2
 
     with pytest.raises(ValidationError, match="request_record"):
         StopReadings.model_validate({**readings, "request_record": "input/request-record-v1.json"})
+
+
+def test_a_draft_names_its_line_and_never_quotes_it():
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        StopReadings.model_validate({"readings": [_reading()]})
 
 
 # --- the candidate ------------------------------------------------------------

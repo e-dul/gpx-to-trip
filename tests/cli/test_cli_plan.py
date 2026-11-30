@@ -40,6 +40,7 @@ from gpx_to_trip.models import (
     Source,
     TripRequest,
     WorkerResult,
+    candidate_id,
 )
 from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
@@ -2352,8 +2353,7 @@ def _resolved_run(capsys, tmp_path, single_day_gpx) -> tuple[str, dict, str]:
         {
             "readings": [
                 {
-                    "field": "mandatory_stops",
-                    "line": "Zamek Grodno",
+                    "candidate_id": candidate_id("mandatory_stops", "Zamek Grodno"),
                     "name": "Zamek Grodno",
                     "kind": "attraction",
                 }

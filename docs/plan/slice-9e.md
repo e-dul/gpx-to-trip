@@ -1,7 +1,8 @@
 # Slice 9e — cut the planner's and the research workers' cost
 
 **Status: the first batch built and measured (0.34.0); the second, the last,
-decided and not built** (owner, 2026-11-30).
+built and verified offline (0.35.0, § *Second batch*), not yet measured**
+(2026-11-30).
 Its place in the sequence is PLAN.md § Slice order: before 9d, so that the
 cost measured at its close is the baseline the fixes after it run on.
 
@@ -97,9 +98,8 @@ below (§ *First batch*; owner, 2026-11-28: the token budget is tight).
      figures (calls, output, context read), the window as § *The report's
      cost* defines it.
 6. **A script that bumps the version** (owner, 2026-11-30): `pyproject.toml`
-   holds it, and `__init__.py` reads it through `importlib.metadata` (today
-   both hold it); the script sets it and checks the active slice's as-built
-   record names it.
+   holds it, and `__init__.py` reads it through `importlib.metadata`; the
+   script sets it.
 
 ## First batch
 
@@ -335,7 +335,7 @@ by* above says.
 
 | # | What | Fix |
 | --- | --- | --- |
-| 1 | Item 6, the version | `__init__.py` reads `importlib.metadata.version("gpx-to-trip")`, so `pyproject.toml` is the one source. The script sets it, runs `uv sync` so an editable install reports it, and checks the active slice's as-built record names it. `replay_versions.py --ref` puts a ref's source first on `sys.path` while the version comes from the installed package: a ref made after this change replays stamped with HEAD's version. Accepted |
+| 1 | Item 6, the version | `__init__.py` reads `importlib.metadata.version("gpx-to-trip")`, so `pyproject.toml` is the one source. The script sets it and runs `uv sync` so an editable install reports it (the as-built check dropped, owner, 2026-11-30). `replay_versions.py --ref` puts a ref's source first on `sys.path` while the version comes from the installed package: a ref made after this change replays stamped with HEAD's version. Accepted |
 | 2 | Item 1, the launcher | `scripts/runtime/plan_trip.sh` starts interactive `claude` from the repository root with `--setting-sources project --strict-mcp-config`, the tools the smoke runner gives (`smoke_run.TOOLS`: the 7 planning tools, `Agent`, `WebSearch`, `WebFetch`), and its live sandbox settings (Overpass, Wikidata and Wikipedia allowed; the denied paths settle the transcript reads, testing § 12). `--model` and `--effort` pass through, today's (Opus, medium) the default. The first message stays `/plan-trip`. Expected first call: the smoke runs' 35k |
 | 3 | The planner's model and effort, recorded | `run_benchmark.py` reads both from the transcript, where every call carries them; the launcher hands them to `create_run` through the environment, and `run.json` carries them beside `tool_version`, null for a run it did not start. That the variables reach a command run through the sandboxed Bash is checked at the launcher's first run |
 | 4 | G-5, a reading names its line by id | A stop reading names its request line by `candidate_id(field, line)`, which `save-request`'s response and the `request-record` example list per line. The tool writes the verbatim `line` into the stored reading from the request version named by flag: the stored shape is unchanged. An id holds across versions where an index would shift; an edited line has a new id, and a reading naming the old one is refused. Amendments are unchanged: a field named is replaced whole (owner, 2026-11-30). The scenarios' recorded readings (5 files) are converted to ids once, by script |
@@ -345,6 +345,257 @@ by* above says.
 **Not in it:** item 3, a worker writes each fact once, with the `notes` cap
 and the sources from a log of the worker's web calls: slice 9b (owner,
 2026-11-30).
+
+### As built (0.35.0, 2026-11-30)
+
+**Verified offline:** `uv run pytest` passes (1815) and ruff is clean. The
+12 scenarios replay as recorded through `test_workflow_regression` on their
+converted readings. `replay_versions.py` against HEAD was not run: HEAD's
+`resolve-stops` refuses a draft naming lines by id, so every scenario would
+differ by construction.
+
+**Decided while building:**
+
+- Row 1: `bump_version.py` takes `X.Y.Z` or `major`, `minor`, `patch`, sets
+  it and runs `uv sync`, nothing else: the check that the active slice's
+  as-built record names the version is dropped (owner, 2026-11-30: a bump is
+  an independent, simple operation). The dev skill's commands and
+  self-review's version item name it.
+- Row 2: the tools, domains and sandbox settings moved from the trial runners
+  into `scripts/runtime/planner_session.py`, which `planner_trial.py`,
+  `smoke_run.py` and the launcher read: one source, so a smoke run measures
+  the session a rider gets. Denied at launch: every other project's transcript
+  folder and scratch, and, in the repository's own, every transcript, session
+  folder and `memory/` already there (383 paths on this machine, 69 KB of
+  settings), each to Bash by the sandbox and to Read, Grep and Glob by a
+  permission rule. The repository is readable, `tests/` and `docs/plan/`
+  included: a rider's route is not a fixture. `--permission-mode
+  acceptEdits`, as the smoke runner. README and QuickStart start a run with
+  the launcher; `/plan-trip` in any session still works.
+- Row 3: the manifest's `planner_model` and `planner_effort` take
+  `GPX_TO_TRIP_PLANNER_MODEL` and `GPX_TO_TRIP_PLANNER_EFFORT`, null where
+  unset. `transcript_stats` lists each agent's `models` and `efforts` as its
+  calls carried them, each once; `run_benchmark` keeps them per agent in
+  *session* and the manifest's two in *recorded*.
+- Row 4: the draft is `StopReadings` of `LineReading` (`candidate_id` and the
+  reading); the stored `StopReading` keeps `field` and `line`, written by
+  `resolve-stops` from the request version (`resolve.read_lines`). Both share
+  `LineReadingParts`, so a stored reading's keys now serialise with `field`
+  and `line` last; the keys are unchanged. An unknown id is
+  `stop_line_not_in_request`, its message listing the version's ids and
+  lines. `save-request` answers `stop_lines` (id, field, line, both fields);
+  `schema --model request-record --example` shows the example's beside it as
+  `response`, and the `stop-readings` example's ids are its four lines'.
+  D-55 amended. Converted by script: 12 scenario readings files and the
+  multi-day dry run's cases, 97 readings, not the 5 files the row counted;
+  `extract_scenario.py` writes ids from now on.
+- Row 5: both lines were in the skill from batch 1's follow-ups; nothing
+  added.
+- Row 6: `effort: medium` beside `model` in both definitions; the worker
+  benchmark's `instructions` digest moves with it.
+
+**The worker trials** (2026-11-30, one each, 0.35.0 on `05c2630` with the
+working tree copied in, all 59 pending paths, `dirty` true;
+`worker-sights-constant-20261130T113726Z.json` and
+`worker-services-constant-20261130T113821Z.json` in the trial directory),
+against the 2026-11-26 sets, median (min–max):
+
+| Measure | sights 2026-11-26 | sights | services 2026-11-26 | services |
+| --- | --- | --- | --- | --- |
+| refused saves | 1 of 3 | 0 | 0 of 3 | 0 |
+| output | 32.7k (30.8–42.4k) | 42.9k | 7.8k (6.1–9.3k) | 8.8k |
+| writing turn | 20.5k (18.5–32.9k) | 31.0k | 3.4k (1.3–4.8k) | 6.2k |
+| turns | 6 (6–7) | 7 | 7 (6–8) | 6 |
+| peak context | 64k (63–77k) | 77k | 26k (23–29k) | 27k |
+| candidates, sources | 4.5, 6.5 | 5, 8 | 0, 0 | 2, 0 |
+| worker time | 175 s | 207 s | 49 s | 50 s |
+| label | S-7 0 of 3 | 0 of 1 | S-11 2 of 3 | 1 of 1 |
+
+- **Row 6 checked:** both workers' transcripts carry `claude-haiku-5-5` and
+  `effort: medium` on every call.
+- No refused save or call, no schema read. Sights wrote once (no rewrite);
+  its output, 42.9k, is just above the 2026-11-26 set's top (42.4k).
+  Services wrote two candidates where the 2026-11-26 set wrote 0–1, which
+  its larger writing turn follows. One trial each: no fall in output.
+
+**Where a sights worker's output goes** (2026-11-30, offline, every
+`sights-constant` trial whose result and transcript are on disk: the
+2026-11-26 set, 0.33.5 on today's web, batch 1's six, 0.35.0's one). The
+thinking tokens are the transcript's `output_tokens_details`; the result
+split by part with a scratch script.
+
+| Trial | Output | Thinking | Writing turn: output, thinking | Result KB | Candidates | Notes KB | Sources KB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 11-26 t1 (save refused) | 32.7k | 25.2k | 18.5k, 13.4k | — | — | — | — |
+| 11-26 t2 | 42.4k | 33.2k | 32.9k, 26.0k | 16.6 | 6 | 2.5 | 5.7 |
+| 11-26 t3 | 30.8k | 23.7k | 20.5k, 15.6k | 11.6 | 3 | 1.6 | 3.2 |
+| 0.33.5, today's web | 34.6k | 27.5k | 24.1k, 19.4k | 11.9 | 3 | 2.2 | 3.4 |
+| batch 1, one write | 43.2k | 35.0k | 29.1k, 23.2k | 13.6 | 5 | 2.3 | 4.7 |
+| batch 1 + `Edit` t1 | 39.9k | 31.2k | 23.9k, 17.7k | 14.1 | 5 | 2.6 | 4.3 |
+| batch 1 + `Edit` t2 | 38.2k | 28.0k | 27.5k, 21.3k | 14.3 | 5 | 3.1 | 4.2 |
+| batch 1 + `Edit` t3 | 37.9k | 28.3k | 28.6k, 21.2k | 18.1 | 10 | 3.3 | 4.2 |
+| 0.35.0 | 42.9k | 35.2k | 31.0k, 25.4k | 13.5 | 5 | 1.6 | 5.2 |
+
+(Batch 1's two trials that rewrote their result are left out: their
+writing turns are rewrites.)
+
+- **Three quarters of a sights worker's output is thinking**, 74–82% in
+  every trial; the result itself is 5–7k tokens of the writing turn. The
+  thinking is redacted, so what it weighs is not read.
+- **The result did not grow.** 11.6–16.6 KB before, 13.5–18.1 KB after,
+  candidates 3–6 against 5–10, notes and sources inside the same range.
+  Batch 1's record above read the rise as the result carrying more; on all
+  trials it is not.
+- **The writing turn's thinking rose a little:** 13.4–26.0k before (median
+  17.5k), 17.7–25.4k after (median 21.3k), on identical inputs. The spread
+  across identical trials (13k) is larger than the shift (4k): with 4 trials
+  before and 5 after it is a lean, not shown. It would fit the new rules
+  each value is checked against before the write (the kind enum, a bare
+  number, 300 characters, a `tier`, "refused and nothing saved"), which the
+  redacted thinking cannot confirm.
+- **For slice 9b:** the cost of a sights worker is its thinking before the
+  write, so item 3 (each fact written once) moves the 5–7k it writes, not
+  the 18–26k it thinks. The worker's effort (medium, pinned by row 6) is the
+  lever on the thinking, and a measure of it would need its own trials.
+
+**The smoke run** (2026-11-30, `smoke-route-1-baseline-20261130T114651Z`,
+run `20261130T115157Z`, 0.35.0 on `05c2630` with the 59 pending paths copied
+in), against § *The baseline is measured already* and batch 1's run:
+
+| Run | Turns | Output | Cache read | First call | Report window: turns, output, context | Workers' output | Wall |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| baseline run 1 (old accept rule) | 74 | 43.5k | 6.9M | 35.0k | 6, 4.3k, 0.86M | 48.2k | 14.1 min |
+| baseline run 2 | 80 | 49.0k | 8.0M | 35.3k | 7, 6.8k, 1.05M | 53.7k | 16.2 min |
+| batch 1 | 80 | 46.7k | 8.1M | 35.8k | 2, 5.1k, 0.30M | 53.1k | 13.8 min |
+| batch 2 | 84 | 43.9k | 8.4M | 36.7k | 2, 1.3k, 0.30M | 45.7k | 12.9 min |
+
+- **Against *Done when*:** output fell against run 2 and batch 1, level with
+  run 1; turns and cache read did not fall against any. The report window
+  held batch 1's 2 turns and 0.30M and its output fell (1.3k against
+  4.3–6.8k). Properties as before; labels as batch 1, `lake-in-plan` 0 of 1
+  again (1 of 1 in run 2). One run: inside the spread.
+- **Planner and workers:** the coordinator on `claude-opus-5-5`, both workers
+  on `claude-haiku-5-5`, every call at `effort: medium`, as the transcript
+  records them (row 3's reading, row 6's pin).
+- **Where the time went** (the event log, 764 s from `new-run` to
+  `close-run`): every command but two took 0.8 s in all. Discovery
+  (`find-places-along-route`) 219 s, 7 Overpass queries in series, none
+  cached (42, 31, 28, 54, 16, 16 and 31 s), run in the background while the
+  request was settled; the research window, from `save-research-plan` to the
+  last worker's save, 205 s, the sights worker 190 s of it (services 40 s);
+  `prefetch-references` 22 s, run twice (the §4.1 answer changed the request,
+  so the ranking and the prefetch ran again). The rest is the coordinator's
+  turns: 431 s of model time in its transcript, 54% of the session. Across the
+  five smoke runs discovery took 95–219 s on the same 7 uncached queries
+  (the slowest query 31–56 s), research 188–298 s, prefetch 21–22 s each
+  time, run twice in all five.
+
+**The owner's driven run** (2026-11-30, run
+`20261130T123033Z-single-day-alt`, route 2, started by
+`plan_trip.sh --model sonnet --effort high`; 0.35.0 on `ac18954`, dirty):
+closed, plan v2 accepted after 9 rider messages, 7 request versions and one
+rejected plan.
+
+| Run | Coordinator | Turns | Output | Cache read | First call | Peak | Workers' output | Wall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| route 2, driven (`benchmark.json`, 0.33.2, VS Code) | Opus, medium | 73 | 55.9k | 8.9M | 54.0k | 192k | — | 29 min |
+| this run (launcher) | Sonnet, high | 110 | 84.4k | 15.3M | 39.7k | 234k | 56.5k | 39 min |
+
+- **The launcher works as built:** the session started; its first call was
+  39.7k, below the VS Code run's 54.0k (14.3k less, 28.0k of it the harness);
+  the manifest holds `planner_model: sonnet`, `planner_effort: high`, so the
+  variables reach `new-run` through the sandboxed Bash; the close exported
+  the dialogue. The interactive first call is about 3k above the smoke
+  runs' 35–37k.
+- **Not comparable on cost:** a different route's driven run, with more
+  rounds (a rejected plan and 7 request versions), on another model. Turns
+  and output are higher, and the price per token is Sonnet's: the owner's
+  reading is that Sonnet at high is much cheaper and good enough for smoke
+  runs, which a smoke run per setting would measure (§ *What it leaves
+  out*).
+- **Batch 1's rules held on Sonnet, mostly:** 22 drafts through the Write
+  tool and 2 through a heredoc (selection drafts); 6 examples read, 3
+  schemas read whole (`trip-request`, `request-amendment`, and one for an
+  unknown model). One wait for the background prefetch by `pgrep` and
+  `tail --pid`, 150 s.
+- **Workers** on Haiku at medium, as pinned: sights 35.9k output, 6 turns,
+  175 s; services 20.6k, 6 turns, 110 s.
+
+**Found: the sandbox prompts for every website the prefetch opens.** The
+owner was asked to allow each web connection. `prefetch-references` fetches
+each ranked candidate's Wikipedia summary and its `website` (D-80), from
+Bash, so each website's domain is outside the sandbox's allowed domains
+(Overpass, Wikidata, Wikipedia). Interactive, Claude Code asks per domain:
+this run's first prefetch took 66.7 s, 7 of 15 failed, and the fetched pages
+include shop websites (Dino, Biedronka, Żabka, Lewiatan). Headless, nobody
+answers, so the fetch fails silently: every smoke run's two prefetches failed
+14 of 20 references (`prefetch_failed`), the websites, and the workers got
+Wikipedia summaries only. The smoke runs have measured a prefetch without
+websites from the start.
+
+**Fix, built** (owner, 2026-11-30): the planner's Bash may reach any host,
+the files denied as before. `planner_session.DOMAINS` is `["*"]`, which the
+launcher and the smoke runner's `live` take; the planner evaluation stays
+offline. Checked on Claude Code 2.1.332 by one headless Haiku call per
+setting, `curl` from the sandboxed Bash: `["*"]` reached biedronka.pl (302)
+and example.com (200), with `example.com` in `deniedDomains` refused under
+`"*"` too, so the filter stays on; `["*.*"]` allowed nothing; today's list
+refused both and reached Wikipedia. The CLI's own settings text names a bare
+`"*"` only for `deniedDomains`: a CLI update can move this, so the next
+smoke run's prefetch (no `prefetch_failed` for a website) is its check. No
+package change, so no version: the smoke figures before it measured the
+prefetch without websites.
+
+**A smoke run at Sonnet, high** (2026-11-30,
+`smoke-route-1-baseline-20261130T132143Z`, run `20261130T132422Z`; 0.35.0 on
+`ac18954` with the pending paths copied in, the any-host sandbox included;
+`smoke_run.py --planner-model sonnet --planner-effort high`, new flags that
+reach the manifest as the launcher's do), against the same day's Opus-at-medium
+run:
+
+| Run | Turns | Output | Cache read | First call | Peak | Workers' output | Rider messages | Wall | Stop |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus, medium | 84 | 43.9k | 8.4M | 36.7k | 158k | 45.7k | 6 | 12.9 min | closed |
+| Sonnet, high | 100 | 74.0k | 12.9M | 36.9k | 201k | 52.5k | 7 | 16.5 min | wrapped up at 80% of the output cap |
+
+- **Sonnet at high spends more tokens on one scenario:** output +69%,
+  cache read +54%, turns +19%, model time 572 s against 431 s. Whether it
+  is cheaper is its lower price per token against this; one run each.
+- **Labels and properties the same** as Opus's (5 of 6, `lake-in-plan` 0
+  of 1 in both); the run stopped by the rider model at 80% of the output cap
+  rather than closing on an accepted plan.
+- **Its own faults:** a reading refused (`stop_lock_read_twice`: a lock line
+  read beside the identical stop line, D-72), repaired; three calls that
+  opened a `stages/` document by script (`stages_opened` 3, Opus 0); the
+  report window ran 23 turns, 18.5k output, because the rider asked a change
+  after the first report and the window runs to the last report call.
+- **The sights worker** (Haiku, medium, as pinned) wrote all 8 candidates
+  without `name`: `save-worker-result` refused twice (`invalid_plan`) and
+  the coordinator filled the names from the brief by script. A value
+  outside the contract batch 1 did not name; one trial.
+- **The prefetch reaches the websites:** 5 of 20 references failed, against
+  14 in every earlier smoke run, and each failure is the site's own (404,
+  two 502s, two Wikidata entities with no Polish article). The any-host fix
+  holds.
+- **Overpass:** the first query failed once (`SSL: UNEXPECTED_EOF`) and its
+  retry answered; discovery complete, 162 s.
+- **Smoke runs default to Sonnet at high** (owner, 2026-11-30;
+  `smoke_run.PLANNER_MODEL`, `PLANNER_EFFORT`), and `route-1-baseline`'s
+  output cap is 110k (74k, 1.5× the Opus draft's runs), so a Sonnet run
+  closes rather than wrapping up at 80%. `route-1-lake-edit`'s (72k) is
+  unchanged. The price comparison is future.md § *Cheaper models and
+  further delegation*.
+
+**Seen, moved to slice 9d #35 (the spare time) and slice 9b (*Unnamed
+places reach the plan as stops*): the first plan left the spare time
+unused.**
+The rider asked for "many small stops", 5 minutes each, and deferred the
+spare-time question until after the first plan (2 h 13 min of room). Plan
+v1 held 5 stops, 54 min, the day done by 14:34 against a 17:00 limit; the
+rider rejected it ("too many interesting stops are omitted along the way")
+and named the stops for v2: 11 stops, 1 h 40 min, done by 15:24. Two of v2's
+stops are unnamed OSM places ("attraction at km 34.9", "attraction at km
+42.2"), and every stop's research reads "lead, not verified".
 
 ## What it leaves out
 

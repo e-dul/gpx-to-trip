@@ -160,6 +160,10 @@ class AgentStats:
     # The rider's timeline: the coordinator's only, empty for a worker.
     replies: list[Reply] = field(default_factory=list)
     background: list[BackgroundTask] = field(default_factory=list)
+    # The models and effort levels its calls carried, each once, in order of
+    # first use: one each unless the setting changed inside the span.
+    models: list[str] = field(default_factory=list)
+    efforts: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -446,6 +450,12 @@ def agent_stats(
             key = message_id or f"#{index}"
             turn_of.setdefault(key, len(turn_of) + 1)
             usage_of[key] = usage
+            for found, values in (
+                (message.get("model"), stats.models),
+                (entry.get("effort"), stats.efforts),
+            ):
+                if isinstance(found, str) and found not in values:
+                    values.append(found)
             if first_turn_at is None:
                 first_turn_at = index
         for use in _uses(entry):
@@ -872,6 +882,11 @@ def render_markdown(all_stats: list[AgentStats], top: int) -> str:
     for stats in all_stats:
         total = sum(call.result_bytes for call in stats.calls)
         out.append(f"## {stats.name}\n")
+        if stats.models or stats.efforts:
+            out.append(
+                f"Model {', '.join(stats.models) or 'unknown'}, "
+                f"effort {', '.join(stats.efforts) or 'unknown'}.\n"
+            )
         out.append(
             f"{stats.turns} turns; context {stats.first_context_tokens or 0:,} tokens at the "
             f"first, {stats.peak_context_tokens:,} at the largest; "

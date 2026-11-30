@@ -2,7 +2,8 @@
 
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py \\
         tests/fixtures/smoke/SCENARIO [--network live|recorded] [--rider-model M] \\
-        [--trials N] [--skip-probes] [--against EARLIER.json] [--json]
+        [--trials N] [--skip-probes] [--against EARLIER.json] [--json] \\
+        [--planner-model M] [--planner-effort E]   # default sonnet, high
     uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/SCENARIO --set SET.json \
         [--against EARLIER.json]
 
@@ -20,9 +21,10 @@ brief, its turning points, its caps and its track's probe file. Each run:
    other transcript folder, every other session's scratch, the source
    checkout, this worktree, the results, and the fresh one's `tests/` and
    `docs/plan/` are denied (testing § 12).
-3. **The session** (the Agent SDK, testing § 11): the planning tools with
-   `Agent`, `WebSearch` and `WebFetch`; Bash in the sandbox with the Overpass,
-   Wikidata and Wikipedia domains allowed (`live`), or none and task 2's
+3. **The session** (the Agent SDK, testing § 11), the planner on Sonnet at
+   high unless `--planner-model` and `--planner-effort` say otherwise: the planning tools with
+   `Agent`, `WebSearch` and `WebFetch`; Bash in the sandbox with any host
+   allowed (`live`, the prefetch's websites included), or none and task 2's
    recordings (`recorded`, to build and debug, never to grade). The opening
    is sent as written; after each reply the rider model (`rider_model.py`)
    writes the next message from the brief, the dialogue as the rider sees it,
@@ -93,7 +95,8 @@ PROJECTS = planner_trial.PROJECTS
 SCRATCH = planner_trial.SCRATCH
 FORMAT = 1
 TRIALS = 1
-TOOLS = [*planner_trial.PLANNING_TOOLS, "Agent", "WebSearch", "WebFetch"]
+# The session a rider's launcher starts (scripts/runtime/plan_trip.sh).
+TOOLS = planner_trial.planner_session.TOOLS
 # Per message: the planner's turns and the wall clock; the run's caps are the scenario's.
 MAX_TURNS = 200
 MESSAGE_LIMIT_S = 30 * 60
@@ -102,8 +105,11 @@ MESSAGE_LIMIT_S = 30 * 60
 PROGRESS_S = 5 * 60
 PROGRESS_SAY = "Ask the assistant, in a few words, for a very short progress update; nothing else."
 WRAP_UP = 0.8
-# What the commands reach live: the Overpass endpoints, Wikidata, Wikipedia (prefetch).
-DOMAINS = ["ovp.dresel.systems", "overpass-api.de", "www.wikidata.org", "*.wikipedia.org"]
+DOMAINS = planner_trial.planner_session.DOMAINS
+# The planner a smoke run starts by default (owner, 2026-11-30): cheaper than the
+# launcher's Opus at medium, and its labels held on route-1-baseline.
+PLANNER_MODEL = "sonnet"
+PLANNER_EFFORT = "high"
 NETWORKS = ("live", "recorded")
 # A run's own file keeps these; the set holds figures.
 PRIVATE = ("dialogue", "replies", "rider", "session", "started", "calls_opened")
@@ -352,9 +358,8 @@ def denied_paths(work: Path, results: Path, source: Path) -> list[Path]:
 
 
 def sandbox_settings(denied: list[Path], network: str) -> str:
-    settings = json.loads(planner_trial.sandbox_settings(denied))
-    settings["sandbox"]["network"]["allowedDomains"] = DOMAINS if network == "live" else []
-    return json.dumps(settings)
+    domains = DOMAINS if network == "live" else []
+    return json.dumps(planner_trial.planner_session.sandbox_settings(denied, domains))
 
 
 # --- the session ------------------------------------------------------------------------
@@ -405,7 +410,19 @@ class Recorder(planner_trial.Recorder):
         )
 
 
-def session_options(recorder: Recorder, work: Path, results: Path, source: Path, network: str):
+def session_options(
+    recorder: Recorder,
+    work: Path,
+    results: Path,
+    source: Path,
+    network: str,
+    planner: dict[str, str | None],
+):
+    """The session's options, the planner on ``planner``'s model and effort.
+
+    Given ones reach `new-run` as the launcher's do, so the run's manifest
+    records them.
+    """
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
     denied = denied_paths(work, results, source)
@@ -418,6 +435,12 @@ def session_options(recorder: Recorder, work: Path, results: Path, source: Path,
         )
     }
     env = {"UV_OFFLINE": "1"}
+    for key, name in (
+        ("model", "GPX_TO_TRIP_PLANNER_MODEL"),
+        ("effort", "GPX_TO_TRIP_PLANNER_EFFORT"),
+    ):
+        if planner.get(key):
+            env[name] = str(planner[key])
     if network == "recorded":
         env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
     tools = TOOLS if network == "live" else planner_trial.PLANNING_TOOLS
@@ -438,6 +461,8 @@ def session_options(recorder: Recorder, work: Path, results: Path, source: Path,
         max_turns=MAX_TURNS,
         env=env,
         hooks=hooks,
+        model=planner.get("model"),
+        effort=planner.get("effort"),
     )
 
 
@@ -652,6 +677,7 @@ async def run_once(
     network: str,
     rider_name: str,
     probes_state: str,
+    planner: dict[str, str | None],
 ) -> dict[str, Any]:
     """One smoke run: the fresh worktree, the conversation, the grading; the run kept in results."""
     from claude_agent_sdk import ClaudeSDKError
@@ -665,7 +691,7 @@ async def run_once(
     rider_cwd.mkdir(parents=True, exist_ok=True)
     (PROJECTS / worker_trial._project_folder(rider_cwd)).mkdir(parents=True, exist_ok=True)
     recorder = Recorder()
-    options = session_options(recorder, work, results, source, network)
+    options = session_options(recorder, work, results, source, network, planner)
     started = planner_trial._now()
     error, talk = None, {"stop": "error", "fired": [], "rider_calls": [], "caps": []}
     try:
@@ -694,6 +720,7 @@ async def run_once(
         "versions": {
             **versions(scenario, work, rider_name),
             "model": recorder.init.get("model"),
+            "effort": planner.get("effort"),
             "claude_code": recorder.init.get("claude_code_version"),
             "copied": copied,
         },
@@ -804,7 +831,16 @@ def compare(baseline: dict | None, current: dict, caps: dict | None = None) -> l
     if baseline is None:
         lines.append("No earlier set: this set's figures only.")
     else:
-        keys = ("package", "commit", "instructions", "rider", "scenario", "model", "claude_code")
+        keys = (
+            "package",
+            "commit",
+            "instructions",
+            "rider",
+            "scenario",
+            "model",
+            "effort",
+            "claude_code",
+        )
 
         def seen(record: dict, key: str) -> set[str]:
             return {json.dumps(v.get(key)) for v in record.get("versions") or []}
@@ -848,11 +884,12 @@ async def run_set(
     rider_name: str,
     probes_state: str,
     stamp: str,
+    planner: dict[str, str | None],
 ) -> list[dict]:
     out = []
     for number in range(1, trials + 1):
         record = await run_once(
-            scenario, number, results, source, network, rider_name, probes_state
+            scenario, number, results, source, network, rider_name, probes_state, planner
         )
         _write(results / f"smoke-{scenario['id']}-{stamp}-run-{number}.json", record)
         out.append(record)
@@ -872,6 +909,16 @@ def main(argv: list[str]) -> int:
     parser.add_argument("scenario", type=Path, help="The scenario's folder.")
     parser.add_argument("--network", choices=NETWORKS, default="live")
     parser.add_argument("--rider-model", default=rider_model.RIDER_MODEL)
+    parser.add_argument(
+        "--planner-model",
+        default=PLANNER_MODEL,
+        help=f"The planner's model (default: {PLANNER_MODEL}).",
+    )
+    parser.add_argument(
+        "--planner-effort",
+        default=PLANNER_EFFORT,
+        help=f"The planner's effort (default: {PLANNER_EFFORT}).",
+    )
     parser.add_argument("--trials", type=int, default=TRIALS)
     parser.add_argument("--skip-probes", action="store_true", help="Start even on a missed probe.")
     parser.add_argument("--set", type=Path, help="Compare a set already written; run nothing.")
@@ -928,6 +975,7 @@ def main(argv: list[str]) -> int:
             args.rider_model,
             probes_state,
             stamp,
+            {"model": args.planner_model, "effort": args.planner_effort},
         )
         current = summary(scenario, runs)
         current["run_files"] = [

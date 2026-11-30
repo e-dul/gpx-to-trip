@@ -38,6 +38,7 @@ uv run pytest -m "not repo and not network"   # skip the repository checks
 uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run python scripts/repo/state_summary.py   # package snapshot, untracked
+uv run python scripts/repo/bump_version.py minor   # or X.Y.Z, major, patch: set the version and uv sync
 uv run python scripts/measure/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
 uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)

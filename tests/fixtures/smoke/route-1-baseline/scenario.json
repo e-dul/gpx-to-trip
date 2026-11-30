@@ -52,7 +52,7 @@
  "turns": [],
  "stop": {
   "rider_messages": 9,
-  "output_tokens": 74000,
+  "output_tokens": 110000,
   "wall_s": 1460
  },
  "probes": "../../probes/single-day.json",

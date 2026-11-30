@@ -4,6 +4,7 @@ description: Research the food, water and resupply candidates a brief names — 
 omitClaudeMd: true
 tools: Read, Write, Edit, WebSearch, WebFetch
 model: claude-haiku-5-5
+effort: medium
 hooks:
   PreToolUse:
     - matcher: "Read|Write|Edit"

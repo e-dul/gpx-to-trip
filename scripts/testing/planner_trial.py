@@ -88,6 +88,7 @@ def _script(path: str):
 
 
 worker_trial = _script("testing/worker_trial")
+planner_session = _script("runtime/planner_session")
 restart_summary = _script("testing/restart_summary")
 replay_scenario = sys.modules["replay_scenario"]
 grade_run = sys.modules["grade_run"]
@@ -100,7 +101,7 @@ BENCHMARK = "benchmark.json"
 FORMAT = 1
 # The planning tools the skill uses, less delegation and the web: research is
 # the state's saved results (testing § 2, L2a).
-PLANNING_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
+PLANNING_TOOLS = planner_session.PLANNING_TOOLS
 # Fixed when the session starts, for its largest message; the guard is the wall clock.
 MAX_TURNS = 60
 MESSAGE_LIMIT_S = 20 * 60
@@ -444,24 +445,8 @@ def denied_paths(results: Path, source: Path, repo: Path = REPO) -> list[Path]:
 
 
 def sandbox_settings(denied: list[Path]) -> str:
-    """The sandbox, as settings: no network, the denied paths unreadable, uv's cache
-    writable, and no session at all where it cannot start (testing § 12)."""
-    return json.dumps(
-        {
-            "sandbox": {
-                "enabled": True,
-                "failIfUnavailable": True,
-                "autoAllowBashIfSandboxed": True,
-                "allowUnsandboxedCommands": False,
-                "network": {"allowedDomains": []},
-                "filesystem": {
-                    # Plain paths: the sandbox ignores a glob here.
-                    "denyRead": [str(p) for p in denied],
-                    "allowWrite": [str(Path.home() / ".cache" / "uv")],
-                },
-            }
-        }
-    )
+    """The planner's sandbox with no network (testing § 12), as settings."""
+    return json.dumps(planner_session.sandbox_settings(denied, []))
 
 
 def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, str, dict, str]]:

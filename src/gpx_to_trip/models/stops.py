@@ -547,14 +547,12 @@ def candidate_id(field: str, line: str) -> str:
     return f"stop-{label}-{digest}"
 
 
-class StopReading(StrictModel):
-    """The agent's reading of one request line §3.1 resolves.
+class LineReadingParts(StrictModel):
+    """What the agent read one request line §3.1 resolves as, the line itself aside.
 
-    The closest existing type is the line itself, a ``OneLine`` in
-    ``TripRequest.mandatory_stops`` or ``locked_decisions``, and it cannot hold
-    the invariant this exists for: **the rider's words verbatim beside what the
-    agent read them as**, so a misreading can be traced to the interpretation
-    rather than disappearing into it (procedure, *Reading user input*).
+    The part a stored reading and a draft share: a draft names its line by id
+    (:class:`LineReading`), the stored reading carries it verbatim
+    (:class:`StopReading`).
 
     Every part of the reading is optional but the purpose. A line that names
     neither a place nor a kilometre is still read: it comes back unresolved and
@@ -562,8 +560,6 @@ class StopReading(StrictModel):
     name would make one up.
     """
 
-    field: StopLineField = Field(description="The request field the line is in.")
-    line: OneLine = Field(description="The request line, verbatim, as save-request recorded it.")
     name: OneLine | None = Field(
         default=None,
         description="The place the line names, as the agent read it. None where it names none.",
@@ -620,21 +616,63 @@ class StopReading(StrictModel):
     )
 
     @model_validator(mode="after")
-    def _sourced_figure(self) -> StopReading:
+    def _sourced_figure(self) -> LineReadingParts:
         if self.minutes_source_ids and self.minutes is None:
             raise ValueError("minutes_source_ids names the sources of minutes, and none is given")
         return self
 
-    @field_validator("line", "name", "settlement")
+    @field_validator("name", "settlement")
     @classmethod
     def _check_line(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _one_line(value, str(info.field_name))
 
 
+class StopReading(LineReadingParts):
+    """The agent's reading of one request line, the line verbatim, as a candidate stores it.
+
+    The closest existing type is the line itself, a ``OneLine`` in
+    ``TripRequest.mandatory_stops`` or ``locked_decisions``, and it cannot hold
+    the invariant this exists for: **the rider's words verbatim beside what the
+    agent read them as**, so a misreading can be traced to the interpretation
+    rather than disappearing into it (procedure, *Reading user input*).
+    ``resolve-stops`` writes the line from the request version it read, so a
+    stored line is the record's, never retyped.
+    """
+
+    field: StopLineField = Field(description="The request field the line is in.")
+    line: OneLine = Field(description="The request line, verbatim, as save-request recorded it.")
+
+    @field_validator("line")
+    @classmethod
+    def _check_request_line(cls, value: str) -> str:
+        return _one_line(value, "line")
+
+
+class LineReading(LineReadingParts):
+    """The agent's reading of one request line, the line named by its id: a draft's.
+
+    The closest existing type is :class:`StopReading`, and it cannot hold the
+    invariant this exists for: **the line is the request's, never retyped**.
+    A line copied into a draft drifts -- a dropped accent, a straightened quote
+    -- and an index would shift when an edit adds a line. The id is
+    ``candidate_id(field, line)``, a function of the line, so it holds across
+    versions while the line does, and an edited line has a new one: a reading
+    naming the old line is refused rather than resolved against the new.
+    """
+
+    candidate_id: str = Field(
+        description=(
+            "The line read, by its id: save-request's stop_lines lists each mandatory_stops "
+            "and locked_decisions line with its candidate_id. resolve-stops writes the line "
+            "itself from the request version it reads."
+        )
+    )
+
+
 class StopReadings(StrictModel):
     """Every reading the agent hands ``resolve-stops`` for one request version.
 
-    The closest existing type is a bare list of :class:`StopReading`, and it
+    The closest existing type is a bare list of :class:`LineReading`, and it
     cannot hold the invariant this exists for: **one reading per line** -- two
     for the same line would be two answers to one question. The request
     version the readings were made from is not in here: a draft carries
@@ -642,22 +680,21 @@ class StopReadings(StrictModel):
     (docs/development/tools.md § *How a command takes the agent's judgement*).
     """
 
-    readings: list[StopReading] = Field(
+    readings: list[LineReading] = Field(
         default_factory=list, max_length=len(STOP_LINE_FIELDS) * MAX_LIST_ITEMS
     )
 
     @field_validator("readings")
     @classmethod
-    def _one_reading_per_line(cls, value: list[StopReading]) -> list[StopReading]:
-        seen: set[tuple[str, str]] = set()
+    def _one_reading_per_line(cls, value: list[LineReading]) -> list[LineReading]:
+        seen: set[str] = set()
         for reading in value:
-            key = (reading.field, reading.line)
-            if key in seen:
+            if reading.candidate_id in seen:
                 raise ValueError(
-                    f"{reading.field} line {reading.line!r} is read more than once. One "
-                    "reading per line; a better reading replaces the first."
+                    f"line {reading.candidate_id} is read more than once. One reading per "
+                    "line; a better reading replaces the first."
                 )
-            seen.add(key)
+            seen.add(reading.candidate_id)
         return value
 
 

@@ -24,6 +24,7 @@ from .models.request import TripRequest
 from .models.stops import (
     STOP_LINE_FIELDS,
     ConsideredPlace,
+    LineReading,
     NameTag,
     PlaceResolution,
     PositionResolution,
@@ -49,11 +50,13 @@ __all__ = [
     "check_candidates",
     "minutes_source_issues",
     "parse_place_ref",
+    "read_lines",
     "resolve_stops",
     "revise_candidates",
     "revised_ids",
     "settled",
     "settled_outcome",
+    "stop_lines",
 ]
 
 
@@ -507,6 +510,50 @@ def _resolve_one(
         considered_total=offered.total,
         considered_unnamed=offered.unnamed,
     )
+
+
+# --- the lines a reading names ----------------------------------------------------
+
+
+def stop_lines(request: TripRequest) -> list[dict[str, str]]:
+    """Each line §3.1 may read, with the id a reading names it by, in the request's order."""
+    return [
+        {"candidate_id": candidate_id(name, line), "field": name, "line": line}
+        for name in STOP_LINE_FIELDS
+        for line in getattr(request, name)
+    ]
+
+
+def read_lines(
+    drafts: Sequence[LineReading], request: TripRequest
+) -> tuple[list[StopReading], list[Issue]]:
+    """Each draft reading with its line written in from ``request``, or why one has none.
+
+    A reading names its line by id, and the line stored is the request's, so
+    it is never retyped. An id the version does not hold -- a line edited
+    since, or one never there -- is refused, with the version's lines and ids.
+    """
+    lines = {row["candidate_id"]: row for row in stop_lines(request)}
+    unknown = [d.candidate_id for d in drafts if d.candidate_id not in lines]
+    if unknown:
+        listed = "; ".join(f"{i} = {row['line']!r}" for i, row in lines.items()) or "none"
+        return [], [
+            Issue(
+                "stop_line_not_in_request",
+                "error",
+                f"{', '.join(unknown)} names no line of the request version read: a line "
+                f"edited since has a new id. The version's lines: {listed}.",
+                {"candidate_ids": unknown, "lines": list(lines.values())},
+            )
+        ]
+    return [
+        StopReading(
+            field=lines[d.candidate_id]["field"],
+            line=lines[d.candidate_id]["line"],
+            **d.model_dump(exclude={"candidate_id"}, exclude_defaults=True),
+        )
+        for d in drafts
+    ], []
 
 
 # --- the checks both paths run ------------------------------------------------

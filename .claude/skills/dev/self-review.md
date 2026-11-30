@@ -39,7 +39,9 @@ the pass that catches where they were missed.
       bump where a command, an artifact or what a run records changed in a way
       a reader of a run must be able to see — a run's `tool_version` is the only
       thing that tells two runs apart (0.2.0 marks D-61) — and none where every
-      command and artifact is as it was.
+      command and artifact is as it was. Set it with
+      `uv run python scripts/repo/bump_version.py minor` (or `patch`, `major`, `X.Y.Z`),
+      never by hand.
 - [ ] The change assumed wrong: the task reread against the diff, each reader
       of what changed checked, an input tried that its tests take as given,
       and a claimed *all*, *only* or count backed by the search that shows it.

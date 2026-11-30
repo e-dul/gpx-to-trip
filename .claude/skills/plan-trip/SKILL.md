@@ -264,8 +264,9 @@ uv run gpx-to-trip append-note --run <run> --phase discovery --text "..."
 Every `mandatory_stops` line, and every `locked_decisions` line that names a
 place or a position, is read here — and only read: matching is the tool's, and
 nothing is planned yet. Write `<run>/stops/readings.json` (`schema --model
-stop-readings --example`): one reading per line, the line **quoted verbatim**, beside
-what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
+stop-readings --example`): one reading per line, the line **named by its
+`candidate_id`** from `save-request`'s `stop_lines` — never its words, which the
+tool copies from the record — beside what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
 one**, or where the line names the route's start or end ("starting in
 Bardo", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would
@@ -285,15 +286,18 @@ Never estimate a position: a guessed kilometre becomes a stage boundary.
 
 ```json
 {"readings": [
-  {"field": "mandatory_stops", "line": "lunch at Zamek Grodno, an hour",
+  {"candidate_id": "stop-lunch-at-zamek-grodno-an-9adec1",
    "name": "Zamek Grodno", "category": "attraction", "kind": "meal",
    "minutes": 60},
-  {"field": "mandatory_stops", "line": "after 30 km a 15-minute break",
+  {"candidate_id": "stop-after-30-km-a-15-minute-1de4df",
    "at_km": 30, "kind": "rest", "minutes": 15},
-  {"field": "mandatory_stops", "line": "lunch in Bielawa",
+  {"candidate_id": "stop-lunch-in-bielawa-b468bf",
    "settlement": "Bielawa", "category": "food", "kind": "meal"}
 ]}
 ```
+
+An id the request version does not hold is refused: a line edited since has a
+new id, in the new version's `stop_lines`.
 
 ```bash
 uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>

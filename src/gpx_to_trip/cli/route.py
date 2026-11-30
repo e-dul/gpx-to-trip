@@ -19,9 +19,10 @@ from ..examples import (
 )
 from ..geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 from ..gpx_io import load_track
-from ..models import MODELS
+from ..models import MODELS, TripRequest
 from ..output import dumps
 from ..request import example_record
+from ..resolve import stop_lines
 from ..result import Issue, Result
 from ..route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
 from ..runs import open_run, slug_for_track
@@ -50,7 +51,20 @@ EXAMPLE_VALIDITY = {
         "the draft save-plan takes: it fills the days, the request and the run's sources, "
         "so the draft carries none of them"
     ),
+    "stop-readings": (
+        "valid against a request holding its lines: each reading names its line by the "
+        "candidate_id save-request's stop_lines gives it, never by the line's words"
+    ),
 }
+
+
+def _request_stop_lines(example: dict[str, Any]) -> dict[str, Any]:
+    """The ids save-request's response gives the example's lines, as it gives them."""
+    return {"stop_lines": stop_lines(TripRequest.model_validate(example["request"]))}
+
+
+# What a command's response adds to the example, shown beside it.
+EXAMPLE_RESPONSE = {"request-record": _request_stop_lines}
 
 
 def _add_schema(subparsers: Any) -> None:
@@ -90,11 +104,23 @@ def _handle_schema(args: argparse.Namespace) -> Result:
                 detail={"models_with_example": sorted(EXAMPLES)},
             )
         validity = EXAMPLE_VALIDITY.get(args.model, "valid as it stands")
+        example = build()
+        response = EXAMPLE_RESPONSE.get(args.model)
         return Result.ok(
             "schema",
             f"An example {model.__name__}, {validity}. Copy its shape, never its "
-            "places: they are placeholders.",
-            {"model": args.model, "class": model.__name__, "example": build()},
+            "places: they are placeholders."
+            + (
+                " Beside it, response: part of what save-request answers for it."
+                if response
+                else ""
+            ),
+            {
+                "model": args.model,
+                "class": model.__name__,
+                "example": example,
+                **({"response": response(example)} if response else {}),
+            },
         )
     schema = model.model_json_schema()
 

@@ -65,6 +65,7 @@ from ..resolve import (
     check_candidate,
     minutes_source_issues,
     parse_place_ref,
+    read_lines,
     resolve_stops,
     revise_candidates,
     revised_ids,
@@ -714,8 +715,8 @@ def _add_resolve_stops(subparsers: Any) -> None:
         "readings",
         help=(
             "The agent's reading of every mandatory_stops line, and of each locked_decisions "
-            "line it read as a stop, each line quoted verbatim. See schema --model "
-            "stop-readings."
+            "line it read as a stop, each line named by its candidate_id from save-request's "
+            "stop_lines. See schema --model stop-readings --example."
         ),
     )
     parser.add_argument(
@@ -951,13 +952,9 @@ def _line_successors(
 def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     command = "resolve-stops"
     run = open_run(args.run)
-    readings = _read_draft(command, args.readings, StopReadings)
-    if isinstance(readings, Result):
-        return readings
-    held, _ = run_sources(run)
-    unrecorded = minutes_source_issues(readings.readings, held)
-    if unrecorded:
-        return Result.from_issues(command, "Nothing was resolved.", None, unrecorded)
+    drafts = _read_draft(command, args.readings, StopReadings)
+    if isinstance(drafts, Result):
+        return drafts
 
     outside = inputs_outside(run, [("request", args.request), ("places", args.places)])
     containment = outside_run_issues(command, outside, str(run.path))
@@ -968,6 +965,11 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     if isinstance(request, Result):
         return request
     request_read, trip = request
+    readings, unread = read_lines(drafts.readings, trip)
+    held, _ = run_sources(run)
+    refused = unread or minutes_source_issues(readings, held)
+    if refused:
+        return Result.from_issues(command, "Nothing was resolved.", None, refused)
     found = _read_pass(command, run, args.places)
     if isinstance(found, Result):
         return found
@@ -982,7 +984,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         return successors
 
     resolution = resolve_stops(
-        readings.readings,
+        readings,
         trip,
         places,
         newer_request=_newer_request(run, request_read),

@@ -83,7 +83,7 @@ def test_the_moved_readings_name_the_same_spots_on_the_sparse_track():
         ).read_text(encoding="utf-8")
     )["readings"]
     original = json.loads(derive_variants.READINGS.read_text(encoding="utf-8"))["readings"]
-    assert [r["line"] for r in moved] == [r["line"] for r in original]
+    assert [r["candidate_id"] for r in moved] == [r["candidate_id"] for r in original]
     for before, after in zip(original, moved, strict=True):
         if before.get("at_km") is None:
             assert after.get("at_km") is None

@@ -1,48 +1,42 @@
 {
  "readings": [
   {
-   "field": "mandatory_stops",
-   "line": "30min in Bardo to see the Town",
+   "candidate_id": "stop-30min-in-bardo-to-see-th-e2965b",
    "settlement": "Bardo",
    "at_km": 0,
    "kind": "attraction",
    "minutes": 30
   },
   {
-   "field": "mandatory_stops",
-   "line": "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit",
+   "candidate_id": "stop-first-stop-10km-after-ga-a5ff68",
    "name": "Przełęcz Wilcza",
    "category": "natural",
    "kind": "rest",
    "minutes": 15
   },
   {
-   "field": "mandatory_stops",
-   "line": "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min",
+   "candidate_id": "stop-stop-at-twierdza-srebrna-373fbc",
    "name": "Twierdza Srebrna Góra",
    "category": "attraction",
    "kind": "attraction",
    "minutes": 30
   },
   {
-   "field": "mandatory_stops",
-   "line": "next stop lake in Bielawa ~20min; 30min",
+   "candidate_id": "stop-next-stop-lake-in-bielaw-a1b5f8",
    "settlement": "Bielawa",
    "category": "natural",
    "kind": "attraction",
    "minutes": 30
   },
   {
-   "field": "mandatory_stops",
-   "line": "in Świdnica when route finish ~1h to walk around before train; 55 min (accepted: «2 + 3»)",
+   "candidate_id": "stop-in-swidnica-when-route-f-b63826",
    "settlement": "Świdnica",
    "at_km": 64.651,
    "kind": "attraction",
    "minutes": 55
   },
   {
-   "field": "mandatory_stops",
-   "line": "In Świdnica plan 40min for a meal in town center",
+   "candidate_id": "stop-in-swidnica-plan-40min-f-f160f9",
    "settlement": "Świdnica",
    "at_km": 64.651,
    "category": "food",
@@ -50,8 +44,7 @@
    "minutes": 40
   },
   {
-   "field": "mandatory_stops",
-   "line": "Pawilon parkowy z wieżą widokową km 31.6, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "candidate_id": "stop-pawilon-parkowy-z-wieza-22fc10",
    "name": "Pawilon parkowy z wieżą widokową",
    "at_km": 31.6,
    "category": "attraction",
@@ -59,8 +52,7 @@
    "minutes": 5
   },
   {
-   "field": "mandatory_stops",
-   "line": "Pałac w Ostroszowicach km 34.4, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "candidate_id": "stop-palac-w-ostroszowicach-k-dd5e0c",
    "name": "Pałac w Ostroszowicach",
    "at_km": 34.4,
    "category": "attraction",
@@ -68,8 +60,7 @@
    "minutes": 5
   },
   {
-   "field": "mandatory_stops",
-   "line": "Pałac Pieszyce km 44.9, outside only, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "candidate_id": "stop-palac-pieszyce-km-44-9-o-24de5c",
    "name": "Pałac Pieszyce",
    "at_km": 44.9,
    "category": "attraction",
@@ -77,8 +68,7 @@
    "minutes": 5
   },
   {
-   "field": "mandatory_stops",
-   "line": "Krzyżowa km 56.5, the palace and the Berlin Wall fragment, 10 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "candidate_id": "stop-krzyzowa-km-56-5-the-pal-4ab368",
    "name": "Pałac",
    "at_km": 56.5,
    "category": "attraction",
@@ -87,8 +77,7 @@
    "settlement": "Krzyżowa"
   },
   {
-   "field": "mandatory_stops",
-   "line": "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "candidate_id": "stop-ruiny-fortu-witoszowskie-565a07",
    "name": "Ruiny Fortu Witoszowskiego",
    "at_km": 63.7,
    "category": "attraction",
@@ -96,8 +85,7 @@
    "minutes": 5
   },
   {
-   "field": "mandatory_stops",
-   "line": "Photos from the pavilion's tower, km 31.6, 10 min",
+   "candidate_id": "stop-photos-from-the-pavilion-609c8a",
    "at_km": 31.6,
    "kind": "attraction",
    "minutes": 10

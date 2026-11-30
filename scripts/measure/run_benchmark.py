@@ -23,7 +23,8 @@ section not measured this time is kept as it was.
 - **session**, with `--session`: `scripts/measure/transcript_stats.py` on the run's
   transcript, narrowed to `--run-id` (by default the scenario's
   `source.run_id`). Transcripts are private and expire, which is why the
-  record keeps the figures; no test reads one.
+  record keeps the figures; no test reads one. Each agent's `models` and
+  `efforts` are the ones its calls carried, each once.
 
 Exit codes: 0 measured; 3 a replayed step not as recorded or a property
 failed, as `replay_scenario.py`; 1 not measured, the reason on stderr.
@@ -126,6 +127,8 @@ def session_figures(transcript: Path, run_id: str) -> tuple[dict[str, Any], list
         first = stats.first_call
         timed = transcript_stats.seconds_by_class(stats)
         out[key] = {
+            "models": stats.models,
+            "efforts": stats.efforts,
             "turns": stats.turns,
             "first_context_tokens": stats.first_context_tokens,
             "peak_context_tokens": stats.peak_context_tokens,
@@ -215,6 +218,9 @@ def recorded_figures(
     recorded = {
         "run": run.name,
         "package": manifest.get("tool_version"),
+        # The launcher's setting, null for a run it did not start.
+        "planner_model": manifest.get("planner_model"),
+        "planner_effort": manifest.get("planner_effort"),
         "duration_ms": round(sum(row["duration_ms"] for row in commands.values()), 1),
         "commands": dict(sorted(commands.items())),
     }

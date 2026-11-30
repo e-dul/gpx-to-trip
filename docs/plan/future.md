@@ -742,6 +742,37 @@ schedule yet.
   A cheaper model is a comparison the planner evaluation can make on its
   cases before any run (testing § 5): its labels and costs, model as the
   axis, a new baseline per model.
+  - **Sonnet 5.5 at high, first measured** (slice 9e, 2026-11-30, 0.35.0;
+    one run of each). On `route-1-baseline`, against Opus at medium the same
+    day: labels and properties the same (5 of 6), and more tokens: 100
+    turns against 84, output 74.0k against 43.9k (+69%), cache read 12.9M
+    against 8.4M (+54%), model time 572 s against 431 s; the run stopped by
+    the rider model at 80% of the output cap. Faults of its own: a reading
+    refused (`stop_lock_read_twice`) and repaired, three `stages/` documents
+    opened by script. On a driven run (route 2, the launcher, 9 rider
+    messages and a rejected plan) it took 110 turns and 84.4k output, kept
+    batch 1's rules mostly (22 drafts through the Write tool, 2 by heredoc),
+    and the owner read it as much cheaper and good enough for smoke runs.
+    **Priced at API list rates** (the claude-api reference's table, cached
+    2026-11-03; per million tokens: Opus 5.5 $4 input, $20 output, $0.20
+    cache read; Sonnet 5.5 $2, $10, $0.10; Haiku 5.5 $0.10, $0.50, assumed
+    $0.01 cache read; every cache write in both runs a 1-hour one, priced at
+    2× input, an assumption the reference does not state): the Opus run
+    about $3.91 (coordinator $3.86: cache read $1.71, cache write $1.27,
+    output $0.89), the Sonnet run about $2.92 (coordinator $2.87: $1.31,
+    $0.81, $0.75); Haiku's workers about $0.04–0.05 in each. Sonnet at
+    high is about 25% cheaper per run at half the price per token, the
+    extra tokens taking the rest; at a 1.25× write price the gap is the
+    same. The runs use the subscription login, so these are API-equivalent
+    figures, not a bill; one run each, and the Sonnet run took one more
+    rider message and stopped at the cap.
+  - **Smoke runs default to Sonnet at high** (owner, 2026-11-30): the
+    smoke runner's `--planner-model` and `--planner-effort`; a run on
+    another setting passes them, and `--against` names a set on another
+    model or effort.
+  - **Not tried:** Opus at low and Sonnet at medium, the rest of the
+    owner's order (slice 9e: Opus medium > Sonnet high > Opus low > Sonnet
+    medium); a smoke run each, against this pair.
 - **The report delegated to a cheaper model.** The report's prose is written
   from documents the run already holds (plan, sources, worker results), so a
   worker could write it from a brief, as research does. Unknown: what it

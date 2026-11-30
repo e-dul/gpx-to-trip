@@ -26,11 +26,12 @@ can be recorded and then failed by validation. ``datetime`` is imported as
 ``MODELS`` holds the documents a caller writes or reads, and not the parts a
 tool computes inside them (D-92); a test asserts every entry produces a schema.
 §3.1's two contracts are ``StopReadings`` -- the agent's reading of each
-``mandatory_stops`` and ``locked_decisions`` line, verbatim, with the request
-version -- and ``StopCandidate``, a reading plus an ``outcome`` discriminated
-on ``resolution``. ``candidate_id(field, line)`` derives the id from the line
-alone and ``StopCandidate`` refuses any other, which is why ``TripRequest``
-refuses a line repeated within either field.
+``mandatory_stops`` and ``locked_decisions`` line, the line named by its id
+-- and ``StopCandidate``, the stored ``StopReading`` with the line verbatim,
+plus an ``outcome`` discriminated on ``resolution``. ``candidate_id(field,
+line)`` derives the id from the line alone and ``StopCandidate`` refuses any
+other, which is why ``TripRequest`` refuses a line repeated within either
+field.
 
 ``RunManifest`` and ``ManifestDocument`` describe the manifest, which ``runs``
 writes as plain data without importing a model; a test validates a real run's
@@ -157,6 +158,7 @@ from .stops import (
     SETTLEMENTS_DESCRIPTION,
     STOP_LINE_FIELDS,
     ConsideredPlace,
+    LineReading,
     NameTag,
     NearbyPlaces,
     NearestCandidate,
@@ -225,6 +227,7 @@ __all__ = [
     "DayPlan",
     "Derivation",
     "FailedResearch",
+    "LineReading",
     "LineReplacement",
     "LockRelease",
     "ManifestDocument",

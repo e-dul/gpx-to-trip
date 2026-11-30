@@ -427,3 +427,26 @@ Slice 8c's closing runs are `20261121T181202Z-single-day` (run 1),
 - **Case.** Slice 8c's closing runs (3; 0.23.7, X-30). `hours` from OSM reads open on a day when the law closes most shops.
 - **Fix.** A rule beside #11: a non-trading day reads shops' mapped hours as unknown, or closed where the law closes them; the calendar's source to choose. Designed before it is built.
 - **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).
+
+## From slice 9e's driven run (2026-11-30)
+
+### 35. A spare-time answer deferred leaves the first plan sparse
+
+- **What happens.** D-68 puts a day's room before its deadline to the
+  rider. When the rider defers the answer, the plan is built with the room
+  unused, and nothing fills it on the rider's stated wish.
+- **Case.** Run `20261130T123033Z-single-day-alt` (route 2, 0.35.0, Sonnet
+  at high): the rider asked for "many small stops for attractions", 5
+  minutes each, and at §4.1 deferred spare time "until the initial plan is
+  ready" (2 h 13 min of room, recorded in `stop_preferences`). Plan v1 held
+  5 stops, 54 min, the day done by 14:34 against a 17:00 hard finish; the
+  rider rejected it ("too many interesting stops are omitted along the
+  way") and named the stops for v2: 11 stops, 1 h 40 min, done by 15:24.
+- **Cost.** A rejected plan and a round of request versions (7 in the run),
+  where the rider's opening words already said what to do with the room.
+- **Bears on** D-68 (the ask, its threshold) and on how a stated preference
+  for short stops is read: whether a deferred or standing answer fills the
+  room with ranked places at the rider's minutes before the first plan, or
+  is asked again with the plan. A rule with interacting inputs: designed
+  and swept before it is built.
+- **Proposed home.** This slice (from slice 9e's as-built record).

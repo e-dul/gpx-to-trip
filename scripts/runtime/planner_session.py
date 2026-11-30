@@ -1,0 +1,109 @@
+"""The environment a planning session runs in: its tools, its sandbox, what it may not read.
+
+    uv run python scripts/runtime/planner_session.py tools|settings
+
+One source for the launcher a rider starts (`plan_trip.sh`) and the trial
+runners that start the same session headless (testing § 5, § 13), so a smoke
+run measures the session a rider gets:
+
+- **the tools**: the 7 planning tools, `Agent` and the web (`TOOLS`); a
+  planner trial takes the first 7 only (`PLANNING_TOOLS`);
+- **the sandbox**: Bash in it, no unsandboxed command, uv's cache writable
+  (testing § 12), and the network open to any host (`DOMAINS`): the
+  prefetch opens each candidate's own website (D-80), whose domain no list
+  names in advance, and an unlisted host is a prompt per domain in a
+  rider's session and a silent failure in a headless one;
+- **what it may not read** (`denied`): every other project's transcript
+  folder and every other project's scratch; in its own, every transcript
+  and every session's scratch already there when it starts, the development
+  sessions' among them. Its own transcript is made after, so it stays
+  readable: the skill's close exports the dialogue from it. Each is denied to
+  Bash by the sandbox and to Read, Grep and Glob by a permission rule.
+
+`tools` prints the tools comma-separated; `settings`, the settings for the
+repository root as JSON, for `claude --settings`.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+PROJECTS = Path.home() / ".claude" / "projects"
+SCRATCH = Path(f"/tmp/claude-{os.getuid()}")
+PLANNING_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
+TOOLS = [*PLANNING_TOOLS, "Agent", "WebSearch", "WebFetch"]
+# Any host: a bare "*" allows every host and leaves `deniedDomains` in force (checked
+# on Claude Code 2.1.332, 2026-11-30); the sandbox's filesystem rules are unchanged.
+DOMAINS = ["*"]
+
+
+def project_folder(path: Path) -> str:
+    """The harness's transcript folder name for a working directory (testing § 11)."""
+    return str(path).replace("/", "-").replace(".", "-")
+
+
+def sandbox_settings(denied: list[Path], domains: list[str]) -> dict:
+    """The sandbox, as settings: network to ``domains`` only, the denied paths unreadable,
+    uv's cache writable, and no session at all where it cannot start (testing § 12)."""
+    return {
+        "sandbox": {
+            "enabled": True,
+            "failIfUnavailable": True,
+            "autoAllowBashIfSandboxed": True,
+            "allowUnsandboxedCommands": False,
+            "network": {"allowedDomains": list(domains)},
+            "filesystem": {
+                # Plain paths: the sandbox ignores a glob here.
+                "denyRead": [str(p) for p in denied],
+                "allowWrite": [str(Path.home() / ".cache" / "uv")],
+            },
+        }
+    }
+
+
+def read_rules(denied: list[Path]) -> list[str]:
+    """The permission rules refusing Read, Grep and Glob each path: a folder's contents, a file."""
+    return [f"Read(/{p}/**)" if p.is_dir() else f"Read(/{p})" for p in denied]
+
+
+def denied(cwd: Path, projects: Path = PROJECTS, scratch: Path = SCRATCH) -> list[Path]:
+    """What a session started in ``cwd`` may not read: the module's docstring."""
+    own = project_folder(cwd)
+    paths: list[Path] = []
+    for root, files_too in ((projects, True), (scratch, False)):
+        if not root.is_dir():
+            continue
+        for entry in sorted(root.iterdir()):
+            if entry.name == own and entry.is_dir():
+                paths += [p for p in sorted(entry.iterdir()) if files_too or p.is_dir()]
+            elif entry.is_dir():
+                paths.append(entry)
+    return paths
+
+
+def launch_settings(cwd: Path = REPO) -> dict:
+    """The settings a rider's session runs under: the sandbox, live, and the read rules."""
+    paths = denied(cwd)
+    return {
+        **sandbox_settings(paths, DOMAINS),
+        "permissions": {"deny": read_rules(paths)},
+    }
+
+
+def main(argv: list[str]) -> int:
+    if argv == ["tools"]:
+        print(",".join(TOOLS))
+    elif argv == ["settings"]:
+        print(json.dumps(launch_settings()))
+    else:
+        print("usage: planner_session.py tools|settings", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

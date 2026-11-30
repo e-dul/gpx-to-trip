@@ -42,15 +42,13 @@
    },
    "readings": [
     {
-     "field": "mandatory_stops",
-     "line": "90 min stop at km 20",
+     "candidate_id": "stop-90-min-stop-at-km-20-80c40d",
      "at_km": 20.0,
      "kind": "attraction",
      "minutes": 90.0
     },
     {
-     "field": "mandatory_stops",
-     "line": "90 min stop at km 40",
+     "candidate_id": "stop-90-min-stop-at-km-40-75de0f",
      "at_km": 40.0,
      "kind": "attraction",
      "minutes": 90.0

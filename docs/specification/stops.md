@@ -365,7 +365,11 @@ inspectable when the figures it was made on travel with it.
 `resolve-stops` takes the agent's reading of each `mandatory_stops` line, and
 of each `locked_decisions` line it read as a stop, and resolves it against one
 discovery pass. The agent extracts the name, the kilometre the rider gave and
-the category; the tool matches only that. `save-stop-candidates` records the
+the category; the tool matches only that. **A reading names its line by id**
+(owner, 2026-11-30): `candidate_id(field, line)`, which `save-request` lists
+per line, and the tool writes the line itself into the stored reading from
+the request version it reads, so a line is never retyped. The id holds while
+the line does, where an index would shift when an edit adds one. `save-stop-candidates` records the
 agent's or the rider's choice afterwards.
 
 - **A name matches when it is equal once folded**: `casefold`, NFKD, combining
@@ -407,7 +411,8 @@ agent's or the rider's choice afterwards.
   as its label, and a kilometre outside the town is unresolved with the
   conflict named.
 - **Structural checks, run on creation and on every revision**: each reading's
-  line is verbatim in its field of the request version read, every
+  id names a line of the request version read (an edited line has a new id,
+  so a reading of the old line is refused), every
   `mandatory_stops` line has a reading, every place is in the pass by OSM
   reference, and two lines on one place is a warning. A revision changes
   outcomes, not readings; a better reading is a new `resolve-stops` call.

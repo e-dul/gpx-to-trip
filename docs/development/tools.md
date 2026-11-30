@@ -326,8 +326,8 @@ usage: gpx-to-trip resolve-stops [-h] [--request REQUEST] [--places PLACES] --ru
 
 positional arguments:
   readings           The agent's reading of every mandatory_stops line, and of each
-                     locked_decisions line it read as a stop, each line quoted verbatim. See
-                     schema --model stop-readings.
+                     locked_decisions line it read as a stop, each line named by its candidate_id
+                     from save-request's stop_lines. See schema --model stop-readings --example.
 
 options:
   -h, --help         show this help message and exit

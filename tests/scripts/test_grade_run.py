@@ -25,6 +25,7 @@ from helpers.cli_helpers import _found
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip.cli import main
+from gpx_to_trip.models import candidate_id
 from gpx_to_trip.runs import open_run
 
 SCRIPT = REPO_ROOT / "scripts" / "testing" / "grade_run.py"
@@ -146,13 +147,16 @@ def _build(base: Path) -> Path:
     _call("save-request", _write(base / "record.json", record), "--run", run)
     readings = [
         {
-            "field": "mandatory_stops",
-            "line": STOP_LINE,
+            "candidate_id": candidate_id("mandatory_stops", STOP_LINE),
             "name": "Zamek Grodno",
             "kind": "attraction",
             "minutes": 20,
         },
-        {"field": "locked_decisions", "line": LOCK_LINE, "name": "Biedronka", "kind": "resupply"},
+        {
+            "candidate_id": candidate_id("locked_decisions", LOCK_LINE),
+            "name": "Biedronka",
+            "kind": "resupply",
+        },
     ]
     _call("resolve-stops", _write(base / "readings.json", {"readings": readings}), "--run", run)
     proposed = _call("propose-stages", "--run", run)

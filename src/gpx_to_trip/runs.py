@@ -691,6 +691,8 @@ def create_run(
     now: datetime | None = None,
     source_commit: str | None = None,
     source_dirty: bool | None = None,
+    planner_model: str | None = None,
+    planner_effort: str | None = None,
 ) -> Run:
     """Create a timestamped run directory and copy the inputs into it.
 
@@ -702,6 +704,10 @@ def create_run(
     git, and this module stays filesystem-only. Unset means unknown, and the
     manifest records them as ``null`` -- a run from a deployed package has no
     commit to name, and ``tool_version`` is what identifies the code there.
+
+    ``planner_model`` and ``planner_effort`` are the coordinator's, as the
+    launcher that started its session gave them; unset where no launcher
+    did, and the manifest records them as ``null``.
     """
     timestamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"{timestamp}-{_slugify(slug)}"
@@ -743,6 +749,8 @@ def create_run(
             "run_id": run_id,
             "created_at": (now or datetime.now(UTC)).isoformat(),
             "tool_version": __version__,
+            "planner_model": planner_model,
+            "planner_effort": planner_effort,
             "source_commit": source_commit,
             "source_dirty": source_dirty,
             "status": "in_progress",

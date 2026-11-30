@@ -184,8 +184,16 @@ def _rebuilt(run: Recorded, call: dict, dest: str, index: int) -> dict | None:
         row = run.wrote(call, "stop-candidates")
         if row is None:
             return None
+        # A draft names its line by id; the stored reading holds the line itself.
         readings = [
-            {k: v for k, v in c["reading"].items() if v not in (None, [])}
+            {
+                "candidate_id": c["candidate_id"],
+                **{
+                    k: v
+                    for k, v in c["reading"].items()
+                    if k not in ("field", "line") and v not in (None, [])
+                },
+            }
             for c in run.json(row["path"])["candidates"]
         ]
         return {"readings": readings}

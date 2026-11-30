@@ -104,6 +104,22 @@ def test_spend_counts_each_message_once(tmp_path):
     assert (worker.turns, worker.peak_context_tokens, worker.output_tokens) == (2, 900, 70)
 
 
+def test_each_model_and_effort_is_listed_once_in_order_of_use(tmp_path):
+    entries = []
+    for index, (model, effort) in enumerate(
+        [("opus", "medium"), ("opus", "medium"), ("sonnet", "high"), ("opus", None)]
+    ):
+        entry = _assistant(f"m{index}", [], 100, 1)
+        entry["message"]["model"] = model
+        if effort is not None:
+            entry["effort"] = effort
+        entries.append(entry)
+    transcript = tmp_path / "session.jsonl"
+    _write(transcript, entries)
+    stats = stats_module.agent_stats(transcript, "coordinator")
+    assert (stats.models, stats.efforts) == (["opus", "sonnet"], ["medium", "high"])
+
+
 def test_results_are_classed_by_what_the_call_was(tmp_path):
     coordinator, worker = stats_module.session_stats(_session(tmp_path))
     classes = {k: (c, b) for k, c, b in stats_module.by_class(coordinator)}

@@ -65,6 +65,14 @@ class RunManifest(StrictModel):
     run_id: str
     created_at: dt.datetime
     tool_version: str
+    planner_model: str | None = Field(
+        default=None,
+        description="The coordinator's model, as the launcher gave it; null where none did.",
+    )
+    planner_effort: str | None = Field(
+        default=None,
+        description="The coordinator's effort level, as the launcher gave it; null where none did.",
+    )
     source_commit: str | None = Field(
         default=None,
         description="The commit the run was planned from, or null where there is none to name.",

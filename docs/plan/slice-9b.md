@@ -463,6 +463,52 @@ about what reaches research:
   `prefetched` entries already carry what the worker may use. Or the hook
   allows that one file. The first keeps the hook's rule as it is.
 
+### A sights worker's cost is its thinking, not its result
+
+- **What happens.** Most of a sights worker's output is thinking, before and
+  during the turn that writes the result. The result is a small part, and
+  its size did not move with the changes since 0.33.5.
+- **Case.** Nine `sights-constant` trials (2026-11-26 to 2026-11-30, 0.33.5
+  to 0.35.0), the thinking read from each transcript's
+  `output_tokens_details`, the result split by part (slice-9e.md § *As
+  built (0.35.0)*, *Where a sights worker's output goes*):
+  - thinking is 74–82% of output in every trial (23.7–35.2k of
+    30.8–43.2k); the result is 5–7k tokens of the writing turn;
+  - results are 11.6–16.6 KB before slice 9e and 13.5–18.1 KB after,
+    `notes` 1.6–3.3 KB and sources 3.2–5.7 KB throughout;
+  - the writing turn's thinking spreads 13.4–26.0k on identical inputs;
+    its median moved from 17.5k (4 trials) to 21.3k (5), a lean inside the
+    spread. It would fit the stricter value rules batch 1 named in the
+    contract (kind enum, bare number, 300 characters, `tier`, "refused and
+    nothing saved"); the thinking is redacted, so this is not confirmed.
+- **Cost.** About 25–35k output a sights worker, three quarters of it
+  thinking no document keeps.
+- **Bears on** item 7: writing each fact once shrinks the 5–7k the worker
+  writes, not the 18–26k it thinks; its *Measure* should read the result's
+  tokens and the thinking apart, since `writing_turn_output_tokens` is
+  mostly the second. The lever on the thinking is the worker's effort
+  (`effort: medium`, pinned in both definitions by slice 9e) and how many
+  rules a value is checked against before the write; a lower effort needs
+  its own trials, labels included, since less thinking may also mean
+  claims read less carefully.
+
+### Unnamed places reach the plan as stops
+
+- **What happens.** A place OSM holds with no name becomes a planned stop
+  labelled by its kind and kilometre, with no research behind it.
+- **Case.** Driven run `20261130T123033Z-single-day-alt` (route 2, 0.35.0;
+  slice-9e.md § *As built (0.35.0)*): plan v2 holds "attraction at km 34.9"
+  and "attraction at km 42.2", 5 minutes each, after the rider asked to "try
+  all extra stops"; plan v1 held "Viewpoint (unnamed, OSM
+  node/8253428553)". Every stop of the plan reads "lead, not verified".
+- **Cost.** A rider is sent to a place nobody can name or check, and the
+  rider's complaint that "interesting stops are omitted" was answered with
+  places research cannot reach (*An unnamed place is not a research
+  candidate*, the skill's step 5a).
+- **Bears on** *Candidates no web search identifies reach the first round*
+  (above) and the ranking's weight for an object with no name or starting
+  point; the spare time the run left unused is slice 9d #35.
+
 ### Seen again: a stop's bare OSM name
 
 The workers renamed "Pałac" (way/256692653) to "Pałac w Krzyżowej" or

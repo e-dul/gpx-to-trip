@@ -4,6 +4,7 @@ description: Research the attractions on a cycling route in depth — what a pla
 omitClaudeMd: true
 tools: Read, Write, Edit, WebSearch, WebFetch
 model: claude-haiku-5-5
+effort: medium
 hooks:
   PreToolUse:
     - matcher: "Read|Write|Edit"

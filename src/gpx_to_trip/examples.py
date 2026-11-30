@@ -20,9 +20,10 @@ from .models.plan import DayJudgement, OvernightArea
 from .models.request import RequestAmendment
 from .models.research import ResearchCandidate, ResearchPlan, ResearchTopic
 from .models.stages import BreakAdjustment, StageAdjustment, StageSelection
-from .models.stops import StopReading, StopReadings
+from .models.stops import LineReading, StopReadings, candidate_id
 
 __all__ = [
+    "EXAMPLE_STOP_LINES",
     "PLAN_TOOL_FIELDS",
     "example_day_judgement",
     "example_plan",
@@ -33,36 +34,44 @@ __all__ = [
     "example_stop_readings",
 ]
 
+# The mandatory_stops lines the stop-readings example reads.
+EXAMPLE_STOP_LINES = (
+    "lunch at Example Castle, an hour",
+    "after 30 km a 15-minute break",
+    "a snack in Example Village",
+    "when the route finishes, 30 min to walk around Example Town",
+)
+
 
 def example_stop_readings() -> dict[str, Any]:
-    """One reading of each shape: a named place, a kilometre, a town with a kind of place."""
+    """One reading of each shape: a named place, a kilometre, a town with a kind of place.
+
+    Each line is named by its id, as save-request's ``stop_lines`` lists it;
+    :data:`EXAMPLE_STOP_LINES` are the lines the ids are made from.
+    """
+
+    def line(text: str) -> str:
+        return candidate_id("mandatory_stops", text)
+
+    castle, break_, snack, town = EXAMPLE_STOP_LINES
     readings = StopReadings(
         readings=[
-            StopReading(
-                field="mandatory_stops",
-                line="lunch at Example Castle, an hour",
+            LineReading(
+                candidate_id=line(castle),
                 name="Example Castle",
                 category="attraction",
                 kind="meal",
                 minutes=60,
             ),
-            StopReading(
-                field="mandatory_stops",
-                line="after 30 km a 15-minute break",
-                at_km=30,
-                kind="rest",
-                minutes=15,
-            ),
-            StopReading(
-                field="mandatory_stops",
-                line="a snack in Example Village",
+            LineReading(candidate_id=line(break_), at_km=30, kind="rest", minutes=15),
+            LineReading(
+                candidate_id=line(snack),
                 settlement="Example Village",
                 category="supplies",
                 kind="food",
             ),
-            StopReading(
-                field="mandatory_stops",
-                line="when the route finishes, 30 min to walk around Example Town",
+            LineReading(
+                candidate_id=line(town),
                 settlement="Example Town",
                 at_km=64.7,
                 kind="attraction",

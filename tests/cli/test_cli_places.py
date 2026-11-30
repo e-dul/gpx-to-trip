@@ -35,6 +35,7 @@ from gpx_to_trip.models import (
     RequestRecord,
     Source,
     TripRequest,
+    candidate_id,
 )
 from gpx_to_trip.overpass import DEFAULT_ENDPOINT, OverpassError
 from gpx_to_trip.overpass_cache import FileCache
@@ -1148,7 +1149,12 @@ def _save_request(capsys, tmp_path, run: str, mandatory: list[str], name: str = 
 
 
 def _readings(tmp_path, readings: list[dict], name: str = "readings") -> str:
-    return _write(tmp_path / f"{name}.json", {"readings": readings})
+    """A draft naming each line by its id, written from readings that quote it, for legibility."""
+    drafts = [
+        {"candidate_id": candidate_id(r.pop("field"), r.pop("line")), **r} if "line" in r else r
+        for r in (dict(r) for r in readings)
+    ]
+    return _write(tmp_path / f"{name}.json", {"readings": drafts})
 
 
 def _grodno_run(capsys, tmp_path, single_day_gpx) -> str:
@@ -1236,10 +1242,11 @@ def test_resolve_stops_with_no_stop_lines_records_an_empty_answer(capsys, tmp_pa
     assert Path(envelope["data"]["path"]).is_file()
 
 
-def test_resolve_stops_refuses_a_misquoted_line_and_writes_nothing(
+def test_resolve_stops_refuses_an_id_the_request_does_not_hold_and_writes_nothing(
     capsys, tmp_path, single_day_gpx
 ):
     run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    # The id of a line as it was before an edit: "Grodno castle" is now "Zamek Grodno".
     readings = _readings(
         tmp_path,
         [
@@ -1252,8 +1259,22 @@ def test_resolve_stops_refuses_a_misquoted_line_and_writes_nothing(
 
     # Refused by a check, as save-request refuses a record: nothing is written.
     assert code == EXIT_CHECKS_FAILED
-    assert _issue_codes(envelope) == {"stop_line_not_in_request", "mandatory_stop_unread"}
+    assert _issue_codes(envelope) == {"stop_line_not_in_request"}
+    issue = _issue(envelope, "stop_line_not_in_request")
+    assert issue["detail"]["candidate_ids"] == [candidate_id("mandatory_stops", "Grodno castle")]
+    assert candidate_id("mandatory_stops", "Zamek Grodno") in issue["message"]
     assert open_run(run).latest_document("stop-candidates") is None
+
+
+def test_resolve_stops_stores_each_line_as_the_request_holds_it(capsys, tmp_path, single_day_gpx):
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    code, envelope = _resolve(capsys, tmp_path, run)
+    assert code == EXIT_OK, envelope
+    stored = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert [(c["reading"]["field"], c["reading"]["line"]) for c in stored["candidates"]] == [
+        ("mandatory_stops", "Zamek Grodno"),
+        ("mandatory_stops", "Biedronka"),
+    ]
 
 
 def test_resolve_stops_against_an_older_request_warns(capsys, tmp_path, single_day_gpx):

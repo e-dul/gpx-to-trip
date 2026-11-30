@@ -2,7 +2,7 @@
 
 Setup and the deterministic tools available today.
 
-**To plan a trip, you do not call these.** Open the repository in Claude Code
+**To plan a trip, you do not call these.** Start `scripts/runtime/plan_trip.sh`
 and run `/plan-trip <track.gpx>` with a sentence about the ride — see
 [README.md](README.md) § Getting started. This file is the layer underneath:
 the route, schedule, placement, validation and export tools, each usable on its

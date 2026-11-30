@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from ..models.request import RequestRecord
 from ..request import drafted_record, refusal_reason, save_issues, set_fields
+from ..resolve import stop_lines
 from ..result import Issue, Result
 from ..runs import (
     DEFAULT_RUNS_DIR,
@@ -81,6 +83,17 @@ def _source_provenance() -> tuple[str | None, bool | None]:
     return commit.strip(), bool(status.strip())
 
 
+# Set by the launcher that starts a planning session (scripts/runtime/plan_trip.sh):
+# the coordinator's model and effort, which no command can read for itself.
+PLANNER_MODEL_ENV = "GPX_TO_TRIP_PLANNER_MODEL"
+PLANNER_EFFORT_ENV = "GPX_TO_TRIP_PLANNER_EFFORT"
+
+
+def _planner_setting(name: str) -> str | None:
+    """The launcher's setting, or None where the session was started without it."""
+    return os.environ.get(name, "").strip() or None
+
+
 def _handle_new_run(args: argparse.Namespace) -> Result:
     slug = args.slug
     if slug is None:
@@ -96,6 +109,8 @@ def _handle_new_run(args: argparse.Namespace) -> Result:
         track_path=args.track,
         source_commit=source_commit,
         source_dirty=source_dirty,
+        planner_model=_planner_setting(PLANNER_MODEL_ENV),
+        planner_effort=_planner_setting(PLANNER_EFFORT_ENV),
     )
     data = {
         "run_id": run.run_id,
@@ -348,6 +363,8 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         "assumed": sorted(record.assumed),
         "open_questions": list(record.open_questions),
         "locked_decisions": list(record.request.locked_decisions),
+        # The id a stop reading names each line by (resolve-stops).
+        "stop_lines": stop_lines(record.request),
         "released": [release.line for release in record.released],
         "locks_checked_against": previous_path,
         "source": record.source,

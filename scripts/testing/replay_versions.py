@@ -7,7 +7,10 @@ For a change that must alter no output, such as a faster algorithm (testing
 replayed (`replay_scenario.py`) under `--ref`'s package (default `HEAD`, its
 `src/` extracted with `git archive`) and under the working tree's, each
 version in its own process so the two never share an interpreter; the
-harness is the working tree's. Then, per scenario:
+harness is the working tree's. The version stamped in a run's manifest is
+the installed package's in both, since the package reads it from its
+metadata: a document's `tool_version` never tells the two apart. Then, per
+scenario:
 
 - **documents**: each JSON document either replay wrote, compared as
   `replay_scenario.py --against` compares them (times, ids and the run's own

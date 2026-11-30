@@ -1,71 +1,62 @@
 {
  "readings": [
   {
-   "field": "mandatory_stops",
-   "line": "meal at the shop at km 48; make supply stop at 48km as meal",
+   "candidate_id": "stop-meal-at-the-shop-at-km-4-432e83",
    "at_km": 48,
    "category": "supplies",
    "kind": "meal"
   },
   {
-   "field": "mandatory_stops",
-   "line": "supplies in Żmigród, 10 min; get supplies in Zawoja and Żmigród - assume 10min stop for each",
+   "candidate_id": "stop-supplies-in-zmigrod-10-m-01c4c3",
    "settlement": "Żmigród",
    "category": "supplies",
    "kind": "resupply",
    "minutes": 10
   },
   {
-   "field": "mandatory_stops",
-   "line": "supplies in Zawonia, 20 min; get supplies in Zawoja and Żmigród - assume 10min stop for each; Dino in Zawonia 20min stop",
+   "candidate_id": "stop-supplies-in-zawonia-20-m-27d518",
    "settlement": "Zawonia",
    "category": "supplies",
    "kind": "resupply",
    "minutes": 20
   },
   {
-   "field": "mandatory_stops",
-   "line": "Pałac Kornów, 20 min; for shure make Pałac Kronów 20min stop instead 10min",
+   "candidate_id": "stop-palac-kornow-20-min-for-230185",
    "name": "Pałac Kornów",
    "category": "attraction",
    "kind": "attraction",
    "minutes": 20
   },
   {
-   "field": "mandatory_stops",
-   "line": "Zamek w Żmigrodzie, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "candidate_id": "stop-zamek-w-zmigrodzie-10-mi-e6d79f",
    "name": "Zamek w Żmigrodzie",
    "category": "attraction",
    "kind": "attraction",
    "minutes": 10
   },
   {
-   "field": "mandatory_stops",
-   "line": "Pałac in Rzędziszowice, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "candidate_id": "stop-palac-in-rzedziszowice-1-d6d7b8",
    "name": "Pałac",
    "category": "attraction",
    "kind": "attraction",
    "minutes": 10
   },
   {
-   "field": "mandatory_stops",
-   "line": "Pałac rodu Haukohl, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "candidate_id": "stop-palac-rodu-haukohl-10-mi-d83817",
    "name": "Pałac rodu  Haukohl",
    "category": "attraction",
    "kind": "attraction",
    "minutes": 10
   },
   {
-   "field": "mandatory_stops",
-   "line": "Pałac w Skarszynie, 10 min (accepted: «plan more palaces we can trim that later»)",
+   "candidate_id": "stop-palac-w-skarszynie-10-mi-6687dc",
    "name": "Pałac w Skarszynie",
    "category": "attraction",
    "kind": "attraction",
    "minutes": 10
   },
   {
-   "field": "mandatory_stops",
-   "line": "supplies at the end of the route, 10 min; you can plan supplies stop at end of route ~10min is ok; at the end I would prefer Żabka",
+   "candidate_id": "stop-supplies-at-the-end-of-t-6cd572",
    "at_km": 96.198,
    "category": "supplies",
    "kind": "resupply",

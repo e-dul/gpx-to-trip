@@ -64,11 +64,17 @@ Then exercise one correction and show what changed, what remained fixed, and whe
 
 ## Getting started
 
-Install with [QuickStart.md](QuickStart.md) (`uv sync`), then open this repository in Claude Code and ask for a plan:
+Install with [QuickStart.md](QuickStart.md) (`uv sync`), then start a planning session from a terminal and ask for a plan:
+
+```bash
+scripts/runtime/plan_trip.sh            # --model and --effort optional: Opus at medium by default
+```
 
 ```text
 /plan-trip my-ride.gpx — Saturday, nothing over 70 km, I like castles
 ```
+
+The launcher starts Claude Code with the project's settings only, no MCP servers, the tools the planning needs, Bash in a sandbox that may reach the web (Overpass, Wikipedia and the places' own websites) but not your other Claude Code sessions' transcripts. That makes each step cheaper than a session opened in an editor. `/plan-trip` in any Claude Code session in this repository works too, without those limits. The sandbox needs bubblewrap on Linux (Claude Code's sandboxing documentation); where it cannot start, the session does not start.
 
 A track and a sentence is all it needs. The agent drafts the request from your words, shows you which values are yours and which it assumed, and asks about the gaps that matter before it plans anything. It then inspects the route, finds places along it, researches a bounded set of them, assembles and validates the day, and writes everything into a timestamped run directory: `runs/<id>/report-v<N>.md` is the plan as a reader gets it, `notes.md` is why it looks that way, `exports/` holds a GPX per riding day.
 
