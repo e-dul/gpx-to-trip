@@ -62,7 +62,7 @@
  ],
  "stop": {
   "rider_messages": 8,
-  "output_tokens": 72000,
+  "output_tokens": 110000,
   "wall_s": 1320
  },
  "probes": "../../probes/single-day.json",

@@ -157,6 +157,33 @@ enough for now), it loses four things this slice's version should consider:
 - **Bare names.** "Pałac" stands where the coordinator wrote "Krzyżowa —
   palace and Berlin Wall fragment" (RP-6).
 
+### What slice 11 takes from it (slice 9e's close, 2026-11-30)
+
+Item 5 built part of this slice early (owner, 2026-11-28), and closed with
+slice 9e:
+
+- **The content core starts from item 5's data**: day figures, stop rows,
+  register rows, each with its provenance class (`report.py`). This slice
+  extends it with the overnight area, the catalogue and the map, and does
+  not replace it.
+- **The `TO WRITE` markers** the coordinator edits in place are replaced by
+  this slice's edits file (`omit`, `add`), and the skill's report step with
+  it.
+- **RP-2 and RP-6** are taken at their starting points; the provenance
+  legend's form is item 5's first version. **RP-1 is not:** item 5 writes
+  fixed attribution for OpenStreetMap and Wikipedia and lists the plan's
+  `sources`; the register over every retrieval, grouped by source, is this
+  slice's, and `report.SECTIONS`' "one row per retrieval" is read against
+  it then.
+- **Closed:** G-3 (the plan's section written by hand), G-8 (worker sources
+  for the register) and slice 9d #14 (below): in the two smoke runs since
+  item 5 (0.34.0, 0.35.0) the report took 2 turns, one read and the edits,
+  with no projection of the plan or the sources (D-16's Reason). *Why it is
+  a slice* reads them as done.
+- **Measured:** the report's cost before and after is D-16's Reason; the
+  report's delegation to a cheaper model is future.md § *Cheaper models and
+  further delegation*.
+
 ## From slice 9d (2026-11-27)
 
 ### The report's inputs have no query command (slice 9d #14)
@@ -171,6 +198,8 @@ enough for now), it loses four things this slice's version should consider:
 - **Fix.** Local: `query-plan` (day rows, stops, sources), or `save-report`
   writing the register rows itself.
 - **Proposed home.** This slice (owner, 2026-11-27, from slice 9d): the report is rebuilt here, with the register and day tables `save-report` could write (slice 9e's G-3 and G-8).
+- **Closed** by slice 9e's item 5 (0.34.0): `save-report` writes the day
+  tables and the register, and the report window reads neither by script.
 
 ## Not decided
 

@@ -428,7 +428,7 @@ Slice 8c's closing runs are `20261121T181202Z-single-day` (run 1),
 - **Fix.** A rule beside #11: a non-trading day reads shops' mapped hours as unknown, or closed where the law closes them; the calendar's source to choose. Designed before it is built.
 - **Proposed home.** This slice (owner, 2026-11-27, from slice 9b).
 
-## From slice 9e's driven run (2026-11-30)
+## From slice 9e's closing runs (2026-11-30)
 
 ### 35. A spare-time answer deferred leaves the first plan sparse
 
@@ -450,3 +450,19 @@ Slice 8c's closing runs are `20261121T181202Z-single-day` (run 1),
   is asked again with the plan. A rule with interacting inputs: designed
   and swept before it is built.
 - **Proposed home.** This slice (from slice 9e's as-built record).
+
+### 36. The plan's sources read by script before `save-plan`
+
+- **What happens.** Before saving the plan, the coordinator opened the
+  discovery register by script to find source ids, against D-94.
+- **Case.** Smoke run `20261130T115157Z` (route 1, 0.35.0, Opus at medium),
+  turn 77: `python3 -c` over `places/sources-001.json`, just before
+  `save-plan`, which fills the plan's discovery and worker sources itself
+  (`sources_filled`).
+- **Cost.** One call re-reading about 150k of context, for ids the command
+  fills.
+- **Fix.** Local: find what the coordinator was looking for (a day
+  judgement citing a source, or the plan's own `sources`) and whether the
+  skill's step 7 says the ids it may cite come from `query-research` or
+  `query-places`.
+- **Proposed home.** This slice (from slice 9e's close).

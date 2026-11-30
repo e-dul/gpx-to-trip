@@ -369,7 +369,9 @@ the category; the tool matches only that. **A reading names its line by id**
 (owner, 2026-11-30): `candidate_id(field, line)`, which `save-request` lists
 per line, and the tool writes the line itself into the stored reading from
 the request version it reads, so a line is never retyped. The id holds while
-the line does, where an index would shift when an edit adds one. `save-stop-candidates` records the
+the line does, where an index would shift when an edit adds one. Reason: in
+slice 8c's three runs the agent rebuilt the lines by script for each new
+request version, 2–4 calls a run, and a retyped line is refused or drifts. `save-stop-candidates` records the
 agent's or the rider's choice afterwards.
 
 - **A name matches when it is equal once folded**: `casefold`, NFKD, combining

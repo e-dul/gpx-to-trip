@@ -582,8 +582,8 @@ run:
 - **Smoke runs default to Sonnet at high** (owner, 2026-11-30;
   `smoke_run.PLANNER_MODEL`, `PLANNER_EFFORT`), and `route-1-baseline`'s
   output cap is 110k (74k, 1.5× the Opus draft's runs), so a Sonnet run
-  closes rather than wrapping up at 80%. `route-1-lake-edit`'s (72k) is
-  unchanged. The price comparison is future.md § *Cheaper models and
+  closes rather than wrapping up at 80%; `route-1-lake-edit`'s too (72k),
+  its Opus runs' output (47.6k) close to the baseline's. The price comparison is future.md § *Cheaper models and
   further delegation*.
 
 **Seen, moved to slice 9d #35 (the spare time) and slice 9b (*Unnamed

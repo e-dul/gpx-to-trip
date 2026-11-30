@@ -777,9 +777,10 @@ schedule yet.
   from documents the run already holds (plan, sources, worker results), so a
   worker could write it from a brief, as research does. Unknown: what it
   saves against the coordinator's own report turns, and whether a worker
-  without the conversation can say what the rider decided and why. Measure
-  first: the report turns' share of a run's output in the run benchmark's
-  timeline (testing § 4).
+  without the conversation can say what the rider decided and why.
+  Measured (slice 9e, D-16's Reason): since code writes the figures
+  (0.34.0), the report takes 2 turns and 1.3–5.1k output in a smoke run, 3–12%
+  of the coordinator's output, so a worker would move little.
 - **Further delegation** in general: each worker adds a brief, a contract and
   a handoff; slice 9e's lean harness and fewer calls come first.
 

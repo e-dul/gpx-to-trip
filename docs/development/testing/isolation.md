@@ -97,6 +97,14 @@ What each part does, as found:
   (`~/.claude/projects/` lists the projects; what they hold is hidden).
 - **`network.allowedDomains: []` refuses at the connection.** An HTTP status
   in reply, an error one included, means the server was reached.
+- **A host outside `allowedDomains` is a prompt, or a silent failure.**
+  Interactive, Claude Code asks the user per domain; headless, nobody
+  answers and the connection fails like a refused one. Every smoke run
+  before 2026-11-30 lost 14 of its prefetch's 20 references this way, the
+  candidates' own websites, with only a `prefetch_failed` warning to show
+  it. A bare `"*"` allows every host and keeps `deniedDomains` in force
+  (Claude Code 2.1.332), although the CLI's settings text names it only for
+  `deniedDomains`.
 - **Writes** go to the working directory; anything else a command needs is
   named in `filesystem.allowWrite`. `uv run` writes its cache
   (`~/.cache/uv`), and without it no `gpx-to-trip` command runs. An `Edit(…)`

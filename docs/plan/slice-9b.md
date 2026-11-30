@@ -509,6 +509,21 @@ about what reaches research:
   (above) and the ranking's weight for an object with no name or starting
   point; the spare time the run left unused is slice 9d #35.
 
+### A worker writes its candidates without `name`
+
+- **What happens.** The sights worker (Haiku, medium) wrote every candidate
+  with its OSM reference, kind and claims and no `name`.
+- **Case.** Smoke run `20261130T132422Z` (route 1, 0.35.0, the planner on
+  Sonnet at high): all 8 candidates; `save-worker-result` refused twice
+  (`invalid_plan`), and the coordinator copied the names from the brief by
+  script. Not seen in the 9 `sights-constant` trials or the other smoke
+  runs.
+- **Cost.** Two refused saves and a repair by script, the coordinator
+  editing a worker's result.
+- **Bears on** item 7(c): the tool filling the name from the pass by the
+  OSM reference removes the field the worker can leave out, as merging
+  already names a candidate from discovery (`name_from`).
+
 ### Seen again: a stop's bare OSM name
 
 The workers renamed "Pałac" (way/256692653) to "Pałac w Krzyżowej" or

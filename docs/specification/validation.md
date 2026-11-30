@@ -22,9 +22,21 @@ report.
 Status: `save-report` writes the template -- the notice, the section headings
 and a header naming the plan version and stating its granularity (places,
 areas, positions; an area-level plan says it is a proposition to refine), with
-*To refine with the rider* added where the plan holds an area -- and the agent
-fills the prose. The audit pass is not built; until it is, whether the report communicates
-rests on the agent following procedure §9.
+*To refine with the rider* added where the plan holds an area -- and every
+figure the plan holds: each day's distance, ascent, times, limits, sun times
+and `boundary_reason`, the stop table with each stop's research verdict and
+source tiers, the plan's assumptions, open questions, verification tasks and
+uncertainties, and the sources with fixed attribution for OpenStreetMap and
+Wikipedia (owner, 2026-11-28). The agent writes two marked passages, why the
+plan is what it is and what it left out, and `report_issues` counts a marker
+left. The audit pass is not built; until it is, whether the report
+communicates rests on the agent following procedure §9.
+
+Reason for code writing the figures: a figure the agent copies from the plan
+is one no check catches (D-13). With the agent writing them, the report took
+5–7 turns and 0.73–1.05M tokens of context in three smoke runs, 2–3 of the
+turns projections of the plan and the sources; with code writing them, 2
+turns and 0.30M in two runs (0.34.0, 0.35.0), and no projection.
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 
