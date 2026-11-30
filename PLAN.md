@@ -51,9 +51,9 @@ order is not build order. *Not in V1* means V2.
 | Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
 | 8e's open findings | 9d | its local fixes, and the rules it holds to design first | | |
 | Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
-| Research | 9b; 9e | 9b's items 1, 5, 6, 12 and its X-rows; 9e its items 2, 3, 7 and 10 | anything added later, unless critical | design |
+| Research | 9b | items 1, 2, 3, 5, 6, 7, 10, 12 and its X-rows | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X- and T-rows, review of the planning-rule notes | most changes that review suggests | |
-| Run cost | 9e | C-1 session load, C-2 number of calls, C-3 workers' writing, research spent where the day turns, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md) | how a run is started |
+| Run cost | 9e | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
 | Discovery defaults | 9b | minor kinds kept on demand, two name filters, rider told (engineering.md) | | |
 | Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
 | Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
@@ -139,6 +139,7 @@ deleted are in docs/plan/history.md.
 9c  the third consolidation                          placeholder
 10  multi-day, the overnight area                    placeholder
 ├── 10a multi-day test coverage, test fixes          placeholder
+├── 10b the package's structure                      placeholder
 └── 11  the report: content core, MD, map            placeholder
     └── 12  HTML views                               placeholder
         └── 13  the recording                        placeholder
@@ -149,7 +150,8 @@ deleted are in docs/plan/history.md.
   baseline; 9d's fixes under slice 9's regression; 9b's discovery change
   re-records every scenario's recordings (a new query text misses every
   recording, D-100), so it comes after the fixes; 9c consolidates the three
-  before multi-day.
+  before multi-day. 10b after 10a (owner, 2026-11-30): the restructuring
+  runs under 10a's multi-day tests, and slice 11 builds on its layout.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the

@@ -152,6 +152,20 @@ days only.
   - the research merge per day through the commands (D-71, the unanswered
     topic's `day`): its rule is unit tested only.
 
+## From the owner (2026-11-30)
+
+- **Overnight places that need the rider's own equipment, on request.**
+  `overnight` holds `camp_site`, `caravan_site`, `alpine_hut` and
+  `wilderness_hut` beside hotels and hostels, searched whenever the request
+  needs an overnight area, unnamed (`places.py`).
+  Proposed: a category of their own, on demand like `water` or `toilets`, so
+  a rider asks for it in their own words and the agent names it in
+  `preferences.extra_categories` (D-84), the field that already carries a
+  request's on-demand categories. No new request field; the category's name
+  joins the field's enum, and `overnight` loses those four tags. Its name
+  and whether a camping trip makes it the overnight category rather than an
+  addition are this slice's design.
+
 ## Not decided
 
 Its order against slices 8a and 8b — the settlement work in 8b is the

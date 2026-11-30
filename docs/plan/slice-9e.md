@@ -1,6 +1,7 @@
 # Slice 9e — cut the planner's and the research workers' cost
 
-**Status: not started; scope agreed, design not made** (owner, 2026-11-27).
+**Status: the first batch built and measured (0.34.0); the second, the last,
+decided and not built** (owner, 2026-11-30).
 Its place in the sequence is PLAN.md § Slice order: before 9d, so that the
 cost measured at its close is the baseline the fixes after it run on.
 
@@ -34,13 +35,17 @@ below (§ *First batch*; owner, 2026-11-28: the token budget is tight).
    prefetch's first lines, and 29 below, drafts written through the shell.
    About 25–30 scripted calls a run, each re-reading 100–200k. G-3 and G-8
    are item 5's; G-4 goes with slice 9d § 31's fix.
-3. **A worker writes each fact once** (slice 9b's item 7, below), with the
-   two findings on values outside the contract: the tool fills what it can
-   derive, so the writing turn shrinks and a save is not refused.
-4. **Research spent where the day turns** (slice 9b's items 2, 3 and 10,
-   below): claims per candidate and a first round by open claim, so the
-   quota goes to what the day needs. S-7, the fortress's hours page found,
-   is the quality label it should lift (0 of 3 on 2026-11-26).
+3. **Moved back to slice 9b** (owner, 2026-11-30): a worker writes each
+   fact once, slice 9b's item 7. Measured against the trials with `Edit`,
+   what the tool could derive is 16–22% of a result and about 3% of the
+   writing turn's output, below what one trial shows; it is designed in 9b
+   with the `notes` cap and the sources from a log of the web calls, one
+   change of the WorkerResult contract. The two findings on values outside
+   the contract stay here: batch 1's row 5 fixed them.
+4. **Moved back to slice 9b** (owner, 2026-11-30): research spent where the
+   day turns, slice 9b's items 2, 3 and 10. With a fixed retrieval quota
+   they change which pages are read, not what research costs, and they
+   depend on the funnel 9b designs.
 5. **The report written by code, an intermediate version** (owner,
    2026-11-28; § *The report's cost*, below). `save-report` writes the
    report's figures, so the coordinator writes only prose. It is slice 11's
@@ -61,7 +66,7 @@ below (§ *First batch*; owner, 2026-11-28: the token budget is tight).
        and each day's `uncertainties`, as they are: a late item goes into
        the plan before `save-plan` (RP-2 at its starting point);
      - what research could not settle, from the results' `uncertainties`
-       (from item 3 once it lands, as written until then);
+       (from slice 9b's item 7 once it lands, as written until then);
      - the sources: fixed attribution for OpenStreetMap (© OpenStreetMap
        contributors, ODbL) and Wikipedia, then each of the plan's `sources`
        on one line (title, publisher, tier, retrieval date, URL) as the
@@ -92,8 +97,9 @@ below (§ *First batch*; owner, 2026-11-28: the token budget is tight).
      figures (calls, output, context read), the window as § *The report's
      cost* defines it.
 6. **A script that bumps the version** (owner, 2026-11-30): `pyproject.toml`
-   holds it and five modules read it through `importlib.metadata`; the
-   script sets it and checks the active slice's as-built record names it.
+   holds it, and `__init__.py` reads it through `importlib.metadata` (today
+   both hold it); the script sets it and checks the active slice's as-built
+   record names it.
 
 ## First batch
 
@@ -307,18 +313,38 @@ The workers: the four cases' `benchmark.json` in `tests/fixtures/workers/`
 - Item 5: the report window's calls, output and context read, against
   § *The report's cost*; the report's figures equal to the plan's.
 - The first batch: § *First batch*.
-- Items 3 and 4: one smoke run of `route-1-baseline` after them, read with
-  `run_benchmark.py --recorded --session` and `--against` the sets above,
-  and `worker_trial.py` on the constant cases they move (testing § 7). Live
-  runs, the owner's go first.
 
-**Done when** (proposed): a rider's launch starts below the driven run's
-first call; on `route-1-baseline` the coordinator's turns, output and cache
-read fall against both runs above, its labels and properties no worse; on
-the constant worker cases `writing_turn_output_tokens` falls, with no
-refused save; the report window's calls and output fall, no figure in the
-report's code-written parts retyped by the coordinator; the figures measured
-once, in the as-built record.
+**Measured by** (owner, 2026-11-30), after the second batch: the owner's
+driven run started by the launcher; one smoke run of `route-1-baseline`;
+`worker_trial.py` once each on `sights-constant` and `services-constant`.
+Live runs, the owner's go first.
+
+**Done when**: a rider's launch starts below the driven run's first call;
+on `route-1-baseline` the coordinator's turns, output and cache read fall
+against both runs above, its labels and properties no worse; on the
+constant worker cases no refused save, the workers on Haiku at medium
+effort; the report window's calls and output fall, no figure in the report's
+code-written parts retyped by the coordinator; the figures measured once,
+in the as-built record. One run of each: a fall inside the spread batch 1
+showed is recorded as such.
+
+## Second batch
+
+Owner, 2026-11-30. The last batch: built together, measured as § *Measured
+by* above says.
+
+| # | What | Fix |
+| --- | --- | --- |
+| 1 | Item 6, the version | `__init__.py` reads `importlib.metadata.version("gpx-to-trip")`, so `pyproject.toml` is the one source. The script sets it, runs `uv sync` so an editable install reports it, and checks the active slice's as-built record names it. `replay_versions.py --ref` puts a ref's source first on `sys.path` while the version comes from the installed package: a ref made after this change replays stamped with HEAD's version. Accepted |
+| 2 | Item 1, the launcher | `scripts/runtime/plan_trip.sh` starts interactive `claude` from the repository root with `--setting-sources project --strict-mcp-config`, the tools the smoke runner gives (`smoke_run.TOOLS`: the 7 planning tools, `Agent`, `WebSearch`, `WebFetch`), and its live sandbox settings (Overpass, Wikidata and Wikipedia allowed; the denied paths settle the transcript reads, testing § 12). `--model` and `--effort` pass through, today's (Opus, medium) the default. The first message stays `/plan-trip`. Expected first call: the smoke runs' 35k |
+| 3 | The planner's model and effort, recorded | `run_benchmark.py` reads both from the transcript, where every call carries them; the launcher hands them to `create_run` through the environment, and `run.json` carries them beside `tool_version`, null for a run it did not start. That the variables reach a command run through the sandboxed Bash is checked at the launcher's first run |
+| 4 | G-5, a reading names its line by id | A stop reading names its request line by `candidate_id(field, line)`, which `save-request`'s response and the `request-record` example list per line. The tool writes the verbatim `line` into the stored reading from the request version named by flag: the stored shape is unchanged. An id holds across versions where an index would shift; an edited line has a new id, and a reading naming the old one is refused. Amendments are unchanged: a field named is replaced whole (owner, 2026-11-30). The scenarios' recorded readings (5 files) are converted to ids once, by script |
+| 5 | Batch 1's loose ends | The skill's day-judgement step names its example, §4.1's names `query-ranking`'s `first_line`. After the owner's review of batch 1. Whether a rider's snack stop folds into a break is slice 9d #27's rule question (owner, 2026-11-30) |
+| 6 | The workers' effort, pinned | `effort: medium` in both worker definitions, so the launcher's `--effort` moves the coordinator only and the worker trials' sets stay comparable. The model is pinned there already (`claude-haiku-5-5`). Checked on one worker's transcript at the launcher's first run |
+
+**Not in it:** item 3, a worker writes each fact once, with the `notes` cap
+and the sources from a log of the worker's web calls: slice 9b (owner,
+2026-11-30).
 
 ## What it leaves out
 
@@ -502,55 +528,6 @@ top of it would move only 3–5k output, less a brief and a handoff
 
 ## The items moved in
 
-### From slice 9b: 2. Claims per candidate
-
-**Claims per candidate** (P1-16). `ResearchCandidate.claims`, the topic's
-list as its default; a pass-by carries `identity` alone. The claim
-vocabulary is unchanged. 6 of the run's 8 failed sights searches were hours
-or visit lookups for palaces and a viaduct seen from outside.
-
-### From slice 9b: 3. The first round follows the open claims
-
-**The first round follows the open claims** (P1-17). The brief's
-`first_round` puts the rider's stops with open hours or access first; a
-prefetch counts only for the claim it answered. The run's first round
-(viaduct, Grodziszcze, Pieszyce, Zamek, Kościół Pokoju) left out the
-fortress because its prefetch had answered identity; its hours stayed open
-and got search snippets only.
-*Measure*, items 2 and 3 (testing § 7, *The worker benchmark, live*):
-both change the brief the code writes, so the constant cases' `brief`
-digest moves with them. Read `web_calls`, `retrievals_spent` and the S-7
-label (the fortress's hours, 0 of 3 on 2026-11-26) on `sights-constant`.
-
-### From slice 9b: 7. A worker writes each fact once
-
-**A worker writes each fact once** (P1-21 a–c, e). (a) A candidate's open
-claim is its `uncertainty`; the result's top-level `uncertainties` is
-derived by `save-worker-result`. (b) An unwritten claim of a researched
-candidate is filled `not_found` by the tool. (c) The worker writes the
-reference; the tool fills name, kind and kilometre from the pass (D-37
-already rejects a mismatch). (e) `notes` is capped. In the run the fortress's
-hours were in `notes` (497 chars), its `uncertainty` (106) and a top-level
-entry (371), with `failed_research` a fourth wording. The worker's reading
-load is slice 8c's (P1-21 d).
-*Measure* (testing § 7, *The worker benchmark, live*): `sights-constant` and `services-constant`,
-`writing_turn_output_tokens` and `output_tokens` before and after.
-
-### From slice 9b: 10. The sights worker read the brief's narrowed claims as a fault
-
-**The sights worker read the brief's narrowed `claims` as a fault.** The
-plan asked for `identity`, `access` and `visit_forms`, because the rider
-wanted 5-min outdoor looks, not visits. The worker reported missing `hours`
-and `visit_minutes` as "a brief fault to fix": its definition lists those
-claims for the sights topic, and it does not defer to the brief's list. It
-was also not breadth-first (`worker_not_breadth_first`): Zamek w Żmigrodzie
-got a second retrieval while six candidates had none. This bears on items 2
-and 3, the claims per candidate and a first round by open claim.
-*Measure* (testing § 7, *The worker benchmark, live*): `sights-constant`, `save_codes`
-for the order. The "brief fault" reading has no measure yet: it needs a
-label with a judge on the result's `failed_research` (§ 7, *Adding a
-case*).
-
 ### From slice 9b: a worker writes a kind outside the vocabulary
 
 - **What happens.** A worker's result is validated only by
@@ -631,9 +608,10 @@ case*).
 
 ## Not decided
 
-How a run is started under item 1; the order inside item 2; whether item 3's
-fills change the WorkerResult contract's shape (a minor version); item 5's
-legend wording and its layout of a day.
+Nothing (owner, 2026-11-30). How a run is started is § *Second batch*'s
+row 2; item 2's order is moot, G-5 its only gap left (row 4); item 5's
+legend and layout of a day are as built in 0.34.0, slice 11's to revise.
+Items 3 and 4 went to slice 9b; the workers' effort is pinned (row 6).
 
 ## To sync with slice 11
 

@@ -342,6 +342,13 @@ retrieval).
   is a second case beside the fold. Or whether the re-plan comparison tells
   which stop the meal moved to (`planned_*`), which keeps one rule and adds a
   told line. Belongs with engineering.md § *Where the day's breaks fall*.
+- **A third case: a rider's snack stop against a break** (from slice 9e,
+  owner, 2026-11-30). In slice 9e's smoke run (2026-11-28,
+  `smoke-route-1-baseline-20261128T101342Z`) the rider asked for a snack
+  every 25 km (`break_every`). The coordinator spent 4 calls reading D-85
+  in docs/specification/ for whether a snack stop folds into a break; the
+  procedure does not say. The rule this item designs answers it, and the
+  procedure then states it in a sentence, so a run does not look it up.
 - **Proposed home.** This slice, as a rule designed before it is built: the rule in a sentence and a sweep over its inputs first (AGENTS.md § Working approach).
 
 ## From slice 9 (2026-11-27)
